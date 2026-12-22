@@ -1,0 +1,14 @@
+{
+  "name": "camry-evolution",
+  "private": true,
+  "description": "20-second motion piece: nine generations of Toyota Camry",
+  "scripts": {
+    "font": "node font.js",
+    "build": "bash build.sh"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "fontkit": "3.1.1",
+    "@fontsource-variable/anybody": "5.3.1"
+  }
+}
