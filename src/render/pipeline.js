@@ -1,0 +1,160 @@
+// Deferred renderer: G-buffer -> shadows -> GI -> AO -> lighting -> reflections -> sky/haze -> glass -> TAA -> photographic post.
+import { gl, caps, Program, Tex, Target, screen, fullscreen, state, bindTex, setChunks, unbindAll, resetProgram } from '../core/gl.js';
+import { mat4, mul, perspective, ortho, lookDir, invert, frustum, clamp, smooth, lerp, sat } from '../core/math.js';
+import S from '../shaders/index.js';
+
+setChunks(S);
+const F = { vp: 0, vpnj: 16, pvp: 32, ivp: 48, view: 64, proj: 80, iproj: 96, cam: 112, pcam: 116, sun: 120, sunc: 124, res: 128, jit: 132, wind: 136, misc: 140, svp: 144, split: 208, texel: 212, gimin: 216, gisize: 220, fog: 224, night: 228, sh: 232, ground: 268, shz: 272, n: 276 };
+const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+
+// CPU copy of the atmosphere's transmittance, for the colour of direct sunlight
+function sunTransmittance(mu, haze, alt = 0.08) {
+  const RG = 6360, RT = 6460, r = RG + alt, L = -r * mu + Math.sqrt(Math.max(0, r * r * (mu * mu - 1) + RT * RT)), od = [0, 0, 0], N = 60;
+  const b = r * mu, c = r * r - RG * RG; if (mu < 0 && b * b - c > 0) return [0, 0, 0];
+  for (let i = 0; i < N; i++) { const t = L * (i + 0.5) / N, h = Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - RG), ra = Math.exp(-h / 8), m = Math.exp(-h / 1.2) * haze * 4.4e-3, o = Math.max(0, 1 - Math.abs(h - 25) / 15); od[0] += (5.802e-3 * ra + m + 0.65e-3 * o) * L / N; od[1] += (13.558e-3 * ra + m + 1.881e-3 * o) * L / N; od[2] += (33.1e-3 * ra + m + 0.085e-3 * o) * L / N; }
+  return od.map((x) => Math.exp(-x));
+}
+
+export class Renderer {
+  constructor(canvas, q) {
+    this.canvas = canvas; this.q = q; this.f = new Float32Array(F.n); this.ubo = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferData(gl.UNIFORM_BUFFER, this.f.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.ubo);
+    this.layers = []; this.frameNo = 0; this.time = 0; this.reset = true; this.view = mat4(); this.proj = mat4(); this.projJ = mat4(); this.vpNJ = mat4(); this.vp = mat4(); this.pvp = mat4(); this.casc = [0, 1, 2, 3].map(() => ({ vp: mat4(), fr: new Float32Array(24), z: 100, texel: 0.01 }));
+    this.lights = []; this.stats = { draws: 0, tris: 0 }; this.env = { haze: 1, cover: 0.35, fog: 1.4e-4, wind: 0.5 }; this.grade = { exp: 1, con: 1.12, sat: 1.12, warm: 0.1, vig: 0.35, grain: 0.016, sharp: 0.55, bloom: 0.045 };
+    this.compile(); this.fixed(); this.shadowRes = 0;
+  }
+  compile() {
+    const P = (n, k, d) => (this.pr[n] = new Program(n, S[k], d)); this.pr = {};
+    P('trans', 'atmo_lut', { MODE: 0 }); P('multi', 'atmo_lut', { MODE: 1 }); P('skyview', 'atmo_lut', { MODE: 2 }); P('cloud', 'cloud'); P('env0', 'envmap', { MODE: 0 }); P('env1', 'envmap', { MODE: 1 }); P('env2', 'envmap', { MODE: 2 }); P('sh', 'envmap', { MODE: 3 });
+    P('z', 'gtao', { MODE: 0 }); P('ao', 'gtao', { MODE: 1 }); P('aob', 'gtao', { MODE: 2 }); P('light', 'lighting'); P('spec', 'specular'); P('ssr', 'ssr'); P('sky', 'sky'); P('shaft', 'fog', { MODE: 0 }); P('fog', 'fog', { MODE: 1 }); P('gi', 'gi_update'); P('taa', 'taa'); P('down', 'post', { MODE: 0 }); P('up', 'post', { MODE: 1 }); P('expo', 'post', { MODE: 2 }); P('final', 'post', { MODE: 3 }); P('debug', 'debug');
+  }
+  fixed() {
+    const T = (o) => new Tex(o), R = (t, l) => new Target([l == null ? t : { tex: t, level: l }]);
+    this.t = { trans: T({ w: 256, h: 64, fmt: 'rgba16f' }), multi: T({ w: 32, h: 32, fmt: 'rgba16f' }), sky: T({ w: 256, h: 192, fmt: 'rgba16f' }), cloud: T({ w: 1024, h: 1024, fmt: 'rgba16f' }), env: T({ w: 256, h: 256, layers: 1, fmt: 'rgba16f', mips: 7 }), env2: T({ w: 256, h: 256, fmt: 'rgba16f', mips: 7 }), sh: T({ w: 9, h: 1, fmt: 'rgba32f', filter: 'nearest' }), white: T({ w: 1, h: 1, fmt: 'rgba8', data: new Uint8Array([255, 255, 255, 255]) }), black: T({ w: 1, h: 1, fmt: 'rgba8', data: new Uint8Array(4) }), ex: [0, 1].map(() => T({ w: 1, h: 1, fmt: 'r32f', filter: 'nearest', data: new Float32Array([0.5]) })) };
+    gl.activeTexture(gl.TEXTURE0); this.t.sky.bind(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    this.fb = { trans: R(this.t.trans), multi: R(this.t.multi), sky: R(this.t.sky), cloud: R(this.t.cloud), sh: R(this.t.sh), ex: this.t.ex.map((t) => R(t)), env: [...Array(7)].map((_, i) => new Target([{ tex: this.t.env, level: i, layer: 0 }])), env2: [...Array(7)].map((_, i) => R(this.t.env2, i)) };
+    this.cmpS = gl.createSampler(); for (const [k, v] of [['TEXTURE_COMPARE_MODE', 'COMPARE_REF_TO_TEXTURE'], ['TEXTURE_COMPARE_FUNC', 'LEQUAL'], ['TEXTURE_MIN_FILTER', 'LINEAR'], ['TEXTURE_MAG_FILTER', 'LINEAR'], ['TEXTURE_WRAP_S', 'CLAMP_TO_EDGE'], ['TEXTURE_WRAP_T', 'CLAMP_TO_EDGE']]) gl.samplerParameteri(this.cmpS, gl[k], gl[v]);
+    this.rawS = gl.createSampler(); for (const [k, v] of [['TEXTURE_MIN_FILTER', 'NEAREST'], ['TEXTURE_MAG_FILTER', 'NEAREST'], ['TEXTURE_WRAP_S', 'CLAMP_TO_EDGE'], ['TEXTURE_WRAP_T', 'CLAMP_TO_EDGE']]) gl.samplerParameteri(this.rawS, gl[k], gl[v]);
+  }
+  get programsReady() { return Object.values(this.pr).filter((p) => p.ready).length / Object.keys(this.pr).length; }
+  shadowMaps(res) { if (this.shadowRes === res) return; this.shadowRes = res; this.t.shadow?.free(); this.fb.shadow?.forEach((f) => f.free()); this.t.shadow = new Tex({ w: res, h: res, layers: 4, fmt: 'd16', filter: 'nearest' }); this.fb.shadow = [0, 1, 2, 3].map((i) => new Target([], { tex: this.t.shadow, layer: i })); this.staticShadow = false; }
+  resize(W, H) {
+    const s = this.q.scale, w = Math.max(64, Math.round(W * s)), h = Math.max(64, Math.round(H * s)); if (this.W === W && this.H === H && this.w === w && this.h === h) return;
+    const outSame = this.W === W && this.H === H; this.W = W; this.H = H; this.w = w; this.h = h; const t = this.t, f = this.fb; if (!outSame) { this.canvas.width = W; this.canvas.height = H; }
+    for (const k of ['gA', 'gN', 'gM', 'gE', 'depth', 'lit', 'z', 'ao0', 'ao1', 'shaft', 'ssr']) t[k]?.free(); for (const k of ['g', 'lit', 'litD', 'z', 'ao0', 'ao1', 'shaft', 'ssr']) f[k]?.free();
+    const T = (fmt, a = w, b = h, filter = 'nearest') => new Tex({ w: a, h: b, fmt, filter }), hw = (w + 1) >> 1, hh = (h + 1) >> 1;
+    t.gA = T('srgb8'); t.gN = T('rgba16f'); t.gM = T('rgba8'); t.gE = T('r11f'); t.depth = T('d32f'); t.lit = T('rgba16f', w, h, 'linear'); t.z = T('r32f', hw, hh); t.ao0 = T('r8', hw, hh); t.ao1 = T('r8', hw, hh); t.shaft = T('r16f', hw, hh); t.ssr = T('rgba16f', hw, hh, 'linear');
+    f.g = new Target([t.gA, t.gN, t.gM, t.gE], t.depth); f.lit = new Target([t.lit]); f.litD = new Target([t.lit], t.depth); f.z = new Target([t.z]); f.ao0 = new Target([t.ao0]); f.ao1 = new Target([t.ao1]); f.shaft = new Target([t.shaft]); f.ssr = new Target([t.ssr]);
+    if (!outSame) { t.hist?.forEach((x) => x.free()); f.hist?.forEach((x) => x.free()); t.bloom?.forEach((x) => x.free()); f.bloom?.forEach((x) => x.free()); t.hist = [0, 1].map(() => T('rgba16f', W, H, 'linear')); f.hist = t.hist.map((x) => new Target([x])); t.bloom = []; for (let i = 1; i <= 6; i++) t.bloom.push(T('r11f', Math.max(2, W >> i), Math.max(2, H >> i), 'linear')); f.bloom = t.bloom.map((x) => new Target([x])); this.reset = true; }
+  }
+  // ------------------------------------------------------------------ sun, sky, ambient
+  setTime(o) { // {dir:[x,y,z], night, moon}
+    const e = this.env, E0 = 20; this.sunDir = o.dir; const mu = o.dir[1]; let T = sunTransmittance(Math.max(mu, -0.02), e.haze); const fade = smooth(-0.012, 0.03, mu); this.night = 1 - smooth(-0.13, 0.015, mu); const f = this.f; const moon = this.night > 0.92 && mu < -0.02;
+    this.lightDir = moon ? norm([0.45, 0.62, 0.35]) : mu < 0.02 ? norm([o.dir[0], 0.02, o.dir[2]]) : o.dir; const c = moon ? [0.0045, 0.0058, 0.0085] : T.map((x) => x * E0 * fade / Math.PI);
+    this.sunCol = c; this.skyL = o.dir; this.E0 = E0; f.set([...this.lightDir, 0.0088], F.sun); f.set([...c, moon ? 0 : 1], F.sunc); f.set([this.night, this.night > 0.02 ? smooth(0.05, 0.6, this.night) * 0.9 : 0, smooth(0.15, 0.8, this.night) * 0.55, 1], F.night);
+    this.skyDirty = true; this.giN = Math.min(this.giN || 0, 24); this.staticShadow = false; this.probeDirty = true;
+  }
+  renderSky() {
+    const p = this.pr, t = this.t, f = this.fb; state({ depth: false, write: false, cull: null });
+    if (this.lutHaze !== this.env.haze) { f.trans.bind(); p.trans.use().set('uHaze', this.env.haze); fullscreen(); f.multi.bind(); p.multi.use().set('uHaze', this.env.haze).tex('tTrans', t.trans); fullscreen(); this.lutHaze = this.env.haze; }
+    f.sky.bind(); const L = this.skyL, h = Math.hypot(L[0], L[2]); p.skyview.use().set('uHaze', this.env.haze).set('uL', [h, L[1], 0]).set('uE', [this.E0, this.E0, this.E0]).tex('tTrans', t.trans).tex('tMulti', t.multi); fullscreen();
+    // sky lookups are relative to the true sun azimuth even when the shadowing light is clamped/moon
+    this.uboSet(F.sun, [...this.lightDir, 0.0088]); this.clouds(); this.envmap(); this.readSH(); this.skyDirty = false;
+  }
+  clouds() { const t = this.t; this.fb.cloud.bind(); state({ depth: false, write: false, cull: null }); this.pr.cloud.use().set('uCover', this.env.cover).set('uCT', this.time).tex('tSkyView', t.sky); fullscreen(); }
+  envmap() {
+    const p = this.pr, t = this.t, f = this.fb; state({ depth: false, write: false, cull: null }); f.env[0].bind(); p.env0.use().tex('tSkyView', t.sky).tex('tCloud', t.cloud); fullscreen(); this.prefilter(t.env, 0, f.env);
+    for (let i = 0; i < 7; i++) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f.env[i].id); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f.env2[i].id); const s = 256 >> i; gl.blitFramebuffer(0, 0, s, s, 0, 0, s, s, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+  }
+  prefilter(tex, layer, fbs) { // each mip is convolved from the one above; BASE/MAX level guard avoids feedback
+    const p = this.pr.env1.use(); for (let i = 1; i < fbs.length; i++) { fbs[i].bind(); p.tex('tSrc', tex); gl.activeTexture(gl.TEXTURE0 + p.unit.tSrc.u); gl.texParameteri(tex.target, gl.TEXTURE_BASE_LEVEL, i - 1); gl.texParameteri(tex.target, gl.TEXTURE_MAX_LEVEL, i - 1); p.set('uLod', 0).set('uLayer', layer).set('uRough', 0.12 + i * 0.09); fullscreen(); }
+    gl.activeTexture(gl.TEXTURE0 + p.unit.tSrc.u); gl.texParameteri(tex.target, gl.TEXTURE_BASE_LEVEL, 0); gl.texParameteri(tex.target, gl.TEXTURE_MAX_LEVEL, fbs.length - 1);
+  }
+  readSH() { const t = this.t; this.fb.sh.bind(); this.pr.sh.use().tex('tEnv', t.env2); fullscreen(); const a = new Float32Array(36); gl.readPixels(0, 0, 9, 1, gl.RGBA, gl.FLOAT, a); const n = this.night; for (let i = 0; i < 9; i++) { a[i * 4] += i ? 0 : 0.010 * n; a[i * 4 + 1] += i ? 0 : 0.012 * n; a[i * 4 + 2] += i ? 0 : 0.019 * n; }
+    this.f.set(a, F.sh); const up = Math.max(0, this.lightDir[1]), irr = [0, 1, 2].map((k) => a[k] * 0.282 + a[4 + k] * 0.4886); this.f.set([0, 1, 2].map((k) => (this.sunCol[k] * up + irr[k]) * [0.21, 0.20, 0.17][k]), F.ground); this.uboAll(); }
+  uboAll() { gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, this.f); }
+  uboSet(o, a) { this.f.set(a, o); this.uboAll(); }
+  // ------------------------------------------------------------------ cascades
+  cascades(cam) {
+    const q = this.q, near = cam.near, sp = q.splits, L = this.lightDir, res = this.shadowRes, up = Math.abs(L[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0], V = lookDir(mat4(), [0, 0, 0], [-L[0], -L[1], -L[2]], up), th = Math.tan(cam.fov / 2), k2 = th * th * (1 + cam.aspect * cam.aspect);
+    for (let c = 0; c < 3; c++) {
+      if (c === 2 && this.frameNo % 2 && this.casc[2].ok && !this.reset) continue; const n = c ? sp[c - 1] * 0.86 : near, f = sp[c]; let cz = 0.5 * (n + f) * (1 + k2); cz = Math.min(cz, f); const r = Math.ceil(Math.sqrt(Math.max((f - cz) ** 2 + f * f * k2, (n - cz) ** 2 + n * n * k2)) * 8) / 8;
+      const C = [cam.pos[0] + cam.dir[0] * cz, cam.pos[1] + cam.dir[1] * cz, cam.pos[2] + cam.dir[2] * cz], tx = (2 * r) / res; let x = V[0] * C[0] + V[4] * C[1] + V[8] * C[2], y = V[1] * C[0] + V[5] * C[1] + V[9] * C[2], z = V[2] * C[0] + V[6] * C[1] + V[10] * C[2]; x = Math.floor(x / tx) * tx; y = Math.floor(y / tx) * tx;
+      const O = ortho(mat4(), x - r, x + r, y - r, y + r, -(z + r + 70), -(z - r - 6)), s = this.casc[c]; mul(s.vp, O, V); frustum(s.vp, s.fr); s.z = 2 * r + 76; s.texel = tx; s.ok = s.dirty = true;
+    }
+    if (!this.staticShadow && this.world) { const b = this.world.bounds; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < 8; i++) { const p = [b[i & 1 ? 3 : 0], b[i & 2 ? 4 : 1], b[i & 4 ? 5 : 2]], x = V[0] * p[0] + V[4] * p[1] + V[8] * p[2], y = V[1] * p[0] + V[5] * p[1] + V[9] * p[2], z = V[2] * p[0] + V[6] * p[1] + V[10] * p[2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const s = this.casc[3]; mul(s.vp, ortho(mat4(), x0, x1, y0, y1, -z1 - 1, -z0 + 1), V); frustum(s.vp, s.fr); s.z = z1 - z0 + 2; s.texel = Math.max(x1 - x0, y1 - y0) / res; s.dirty = true; }
+    for (let c = 0; c < 4; c++) this.f.set(this.casc[c].vp, F.svp + c * 16); this.f.set([sp[0], sp[1], sp[2], 1e6], F.split); this.f.set(this.casc.map((s) => s.texel), F.texel); this.f.set(this.casc.map((s) => s.z), F.shz);
+  }
+  drawShadows(cam) {
+    for (let c = 0; c < 4; c++) { const s = this.casc[c]; if (!s.dirty) continue; s.dirty = false; this.fb.shadow[c].bind(); state({ cull: null, color: true, offset: [c === 3 ? 2.0 : 1.4, 2] }); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); const v = { pass: 'shadow', vp: s.vp, fr: s.fr, cam: cam.pos, cascade: c, lod: this.q.lod * (c === 0 ? 1 : c === 1 ? 0.7 : 0.4), stats: this.stats, skipNear: true, r: this }; for (const l of this.layers) l.draw(v); if (c === 3) this.staticShadow = true; }
+    state({ offset: null });
+  }
+  // ------------------------------------------------------------------ world hookup
+  setWorld(w) {
+    this.world = w; const t = this.t, g = w.gi; const T = (o) => new Tex(o);
+    if (g) { const [nx, ny, nz] = g.n; t.vox = T({ w: nx * 2, h: nz * 2, d: ny * 2, fmt: 'rgba8', filter: 'nearest', data: g.vox }); t.voxN = T({ w: nx * 2, h: nz * 2, d: ny * 2, fmt: 'rgba8', filter: 'nearest', data: g.voxN }); this.gA = [0, 1, 2].map(() => T({ w: nx, h: nz, d: ny, fmt: 'rgba16f' })); this.gB = [0, 1, 2].map(() => T({ w: nx, h: nz, d: ny, fmt: 'rgba16f' })); this.giFB = [...Array(ny)].map((_, k) => [new Target(this.gA.map((x) => ({ tex: x, layer: k }))), this.gA.map((x) => new Target([{ tex: x, layer: k }])), this.gB.map((x) => new Target([{ tex: x, layer: k }]))]); this.giN = 0; this.giK = 0; this.f.set([...g.min, 1], F.gimin); this.f.set([nx * g.spacing, ny * g.spacing, nz * g.spacing, g.spacing], F.gisize); }
+    const P = w.probes, M = Math.max(1, P.length), ps = this.q.probeRes, fs = (this.probeFace = Math.round(ps * 0.6)); t.probe = T({ w: ps, h: ps, layers: M, fmt: 'rgba16f', mips: 7 }); this.fb.probe = [...Array(M)].map((_, i) => [...Array(7)].map((_, l) => new Target([{ tex: t.probe, layer: i, level: l }]))); t.faces = T({ w: fs, h: fs, layers: 6, fmt: 'rgba16f' }); const X = (fmt) => T({ w: fs, h: fs, fmt, filter: 'nearest' }); const pt = (this.pt = { gA: X('srgb8'), gN: X('rgba16f'), gM: X('rgba8'), gE: X('r11f'), depth: X('d32f') }); this.fb.pg = new Target([pt.gA, pt.gN, pt.gM, pt.gE], pt.depth); this.fb.face = [0, 1, 2, 3, 4, 5].map((i) => new Target([{ tex: t.faces, layer: i }])); this.fb.faceD = [0, 1, 2, 3, 4, 5].map((i) => new Target([{ tex: t.faces, layer: i }], pt.depth));
+    this.probePos = new Float32Array(32 * 4); P.forEach((p, i) => this.probePos.set(p, i * 4)); const m = w.probeMap; t.pidx = T({ w: m.w, h: m.h, fmt: 'rgba8', filter: 'nearest', data: m.data }); this.probeMap = m.xf; this.probeI = 0; this.probeFaceI = 0; this.probeDirty = true; this.probePass = 0;
+    for (const fb of this.fb.probe.flat()) { fb.bind(); gl.clearBufferfv(gl.COLOR, 0, [0.3, 0.35, 0.4, 1]); }
+  }
+  updateGI(layers, rays) {
+    const g = this.world?.gi; if (!g || !this.q.gi) return; const N = this.q.giConv; if (this.giN >= N) return; const p = this.pr.gi, t = this.t, ny = g.n[1]; state({ depth: false, write: false, cull: null, blend: ['CONSTANT_ALPHA', 'ONE_MINUS_CONSTANT_ALPHA'] });
+    for (let k = 0; k < layers; k++) {
+      p.use(); const L = this.giK; gl.blendColor(0, 0, 0, 1 / (Math.min(this.giN, this.giFast ? 12 : N) + 1)); this.giFB[L][0].bind(); p.tex('tVox', t.vox).tex('tVoxN', t.voxN).tex('tG0', this.gB[0]).tex('tG1', this.gB[1]).tex('tG2', this.gB[2]).tex('tSkyView', t.sky).tex('tCloud', t.cloud).tex('tShC', t.shadow, this.cmpS); p.set('uLayer', L).set('uRay0', (this.giRay || 0) % 512).set('uRays', rays).set('uVoxel', g.spacing / 2); gl.uniform3i(p.loc.uVN.l, g.n[0] * 2, g.n[2] * 2, g.n[1] * 2); fullscreen();
+      if (++this.giK >= ny) { this.giK = 0; this.giN++; this.giRay = (this.giRay || 0) + rays; const w = g.n[0], h = g.n[2]; for (let y = 0; y < ny; y++) for (let c = 0; c < 3; c++) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.giFB[y][1][c].id); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.giFB[y][2][c].id); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); } if (this.giN >= N) break; }
+    }
+    state({ blend: null });
+  }
+  updateProbe() { if (this.q.probeNear && this.world?.probes.length) { const c = this.camPos; let g = 0; while (g++ < 40 && Math.hypot(this.world.probes[this.probeI][0] - c[0], this.world.probes[this.probeI][2] - c[2]) > this.q.probeNear) { if (++this.probeI >= this.world.probes.length) { this.probeI = 0; this.probeDirty = false; return false; } } } // renders one cube face; every sixth call resolves an octahedral layer
+    const w = this.world; if (!w || !w.probes.length || !this.probeDirty) return false; const i = this.probeI, k = this.probeFaceI, p = w.probes[i], D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][k], U = [[0, -1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, -1, 0]][k], save = this.f.slice();
+    const cam = { pos: [p[0], p[1], p[2]], dir: D, up: U, fov: Math.PI / 2, aspect: 1, near: 0.15, far: 3000 }, s = this.probeFace; this.camera(cam, s, s, 0, 0, true); const pt = this.pt; this.gbuffer(this.fb.pg, cam, { lod: this.q.lod * 0.3, probe: true }); this.lighting(this.fb.face[k], pt, true); this.skyPass(this.fb.faceD[k]); this.f.set(save); this.uboAll();
+    if (++this.probeFaceI === 6) { this.probeFaceI = 0; state({ depth: false, write: false, cull: null }); this.fb.probe[i][0].bind(); this.pr.env2.use().tex('tFaces', this.t.faces); fullscreen(); this.prefilter(this.t.probe, i, this.fb.probe[i]); if (++this.probeI >= w.probes.length) { this.probeI = 0; this.probePass++; this.probeDirty = this.probePass < 2 && !this.q.oneProbePass; if (!this.probeDirty) this.probePass = 0; } }
+    return true;
+  }
+  // ------------------------------------------------------------------ passes
+  camera(cam, w, h, jx, jy, cut) {
+    const f = this.f, P = perspective(this.proj, cam.fov, cam.aspect, cam.near, cam.far); lookDir(this.view, cam.pos, cam.dir, cam.up || [0, 1, 0]); mul(this.vpNJ, P, this.view); const J = this.projJ; J.set(P); J[8] += (2 * jx) / w; J[9] += (2 * jy) / h; mul(this.vp, J, this.view);
+    f.set(this.vp, F.vp); f.set(this.vpNJ, F.vpnj); f.set(cut ? this.vpNJ : this.pvp, F.pvp); f.set(invert(mat4(), this.vp), F.ivp); f.set(this.view, F.view); f.set(J, F.proj); f.set(invert(mat4(), J), F.iproj); f.set([...cam.pos, this.time], F.cam); f.set([w, h, 1 / w, 1 / h], F.res); f.set([-jx / w, -jy / h, 0, 0], F.jit); f.set([cam.near, cam.far, this.frameNo, this.exposure || 1], F.misc); this.uboAll(); this.fr = frustum(this.vpNJ, this.fr);
+  }
+  gbuffer(fb, cam, o = {}) {
+    fb.bind(); state({}); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); for (let i = 0; i < 4; i++) gl.clearBufferfv(gl.COLOR, i, [0, 0, 0, 0]);
+    const v = { pass: 'gbuf', vp: this.vp, fr: this.fr, cam: cam.pos, dir: cam.dir, lod: o.lod ?? this.q.lod, probe: !!o.probe, stats: this.stats, r: this, bias: o.probe ? 0 : this.q.bias }; for (const l of this.layers) l.draw(v); state({});
+  }
+  lighting(fb, g, probe) {
+    const t = this.t, p = this.pr.light; fb.bind(); state({ depth: false, write: false, cull: null }); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1]); p.use().tex('tAlb', g.gA).tex('tNrm', g.gN).tex('tMat', g.gM).tex('tEmi', g.gE).tex('tDepth', g.depth).tex('tAO', probe || !this.q.ao ? t.white : t.ao1).tex('tAOZ', probe || !this.q.ao ? t.white : t.z).tex('tShC', t.shadow, this.cmpS).tex('tShD', t.shadow, this.rawS); this.bindGI(p); p.set('uShTaps', this.q.shTaps).set('uContact', probe ? -1 : this.q.contact); this.setLights(p); fullscreen();
+  }
+  bindReflect(p) { const t = this.t; p.tex('tEnv', t.env2).tex('tShC', t.shadow, this.cmpS).tex('tZ', t.z); this.bindGI(p); this.bindProbes(p); }
+  bindProbes(p) { const t = this.t; if (t.probe) p.tex('tProbe', t.probe).tex('tProbeIdx', t.pidx).set('uProbePos', this.probePos).set('uProbeMap', this.probeMap); else p.tex('tProbe', t.env).tex('tProbeIdx', t.black).set('uProbeMap', [0, 0, 0, 0]); }
+  bindGI(p) { const G = this.gB || this.dummyGI(); p.tex('tG0', G[0]).tex('tG1', G[1]).tex('tG2', G[2]); }
+  dummyGI() { return (this._dg ||= [0, 1, 2].map(() => new Tex({ w: 1, h: 1, d: 1, fmt: 'rgba16f' }))); }
+  setLights(p) { const c = this.camPos || [0, 0, 0], L = this.lights; if (this.night < 0.01 || !L.length) { p.set('uNL', 0); return; } const s = L.map((l) => [l, (l.p[0] - c[0]) ** 2 + (l.p[2] - c[2]) ** 2 - l.r * 40]).sort((a, b) => a[1] - b[1]).slice(0, 24), P = new Float32Array(96), C = new Float32Array(96); s.forEach(([l], i) => { P.set([...l.p, l.r], i * 4); C.set([...l.c, l.cone || 0], i * 4); }); p.set('uNL', s.length).set('uLP', P).set('uLC', C); }
+  skyPass(fb) { const t = this.t; fb.bind(); state({ write: false, cull: null }); const T = sunTransmittance(this.skyL[1], this.env.haze), k = 520; this.pr.sky.use().tex('tSkyView', t.sky).tex('tCloud', t.cloud).set('uDisc', this.f[F.sunc + 3] ? T.map((x) => x * k) : [0.5, 0.55, 0.6]).set('uStars', smooth(0.75, 1, this.night) * 0.12); fullscreen(); }
+  frame(cam, dt) {
+    const t = this.t, f = this.fb, p = this.pr, q = this.q, F0 = this.f; this.time += dt; this.stats.draws = 0; this.stats.tris = 0; this.camPos = cam.pos; this.shadowMaps(q.shadowRes); if (!caps.cbf) throw new Error('float render targets unavailable');
+    cam.aspect = this.W / this.H; F0.set([0.82, 0.57, this.env.wind, 0.6], F.wind); const hz = this.env.fog; F0.set([hz, 1 / 260, 0.74, 1.0], F.fog); if (this.skyDirty) { this.camera(cam, this.w, this.h, 0, 0, true); this.renderSky(); } else if (this.frameNo % 90 === 45) { this.clouds(); }
+    const n = this.frameNo % 32 + 1, jx = q.taa ? halton(n, 2) - 0.5 : 0, jy = q.taa ? halton(n, 3) - 0.5 : 0; for (const l of this.layers) l.update?.(cam, this); this.camera(cam, this.w, this.h, jx, jy, this.reset); F0.set([...(this.prevCam || cam.pos), this.time - dt], F.pcam); this.cascades(cam); this.uboAll();
+    this.drawShadows(cam); this.updateGI(q.giLayers, q.giRays); for (let i = 0; i < q.probeFaces; i++) if (!this.updateProbe()) break; this.gbuffer(f.g, cam);
+    state({ depth: false, write: false, cull: null });
+    f.z.bind(); p.z.use().tex('tDepth', t.depth); fullscreen();
+    if (q.ao) { f.ao0.bind(); p.ao.use().tex('tZ', t.z).tex('tNrm', t.gN).set('uRad', 1.35); fullscreen(); f.ao1.bind(); p.aob.use().tex('tAOi', t.ao0).tex('tZ', t.z); fullscreen(); }
+    this.lighting(f.lit, t, false);
+    // reflections
+    const H = this.frameNo & 1; if (q.ssr) { f.ssr.bind(); p.ssr.use().tex('tNrm', t.gN).tex('tMat', t.gM).tex('tDepth', t.depth).tex('tZ', t.z).tex('tHist', t.hist[1 - H]); fullscreen(); }
+    f.lit.bind(); // tLit alpha carries AO: copy through ao1 to avoid feedback
+    state({ depth: false, write: false, cull: null, blend: ['ONE', 'ONE'] }); const s = p.spec.use().tex('tAlb', t.gA).tex('tNrm', t.gN).tex('tMat', t.gM).tex('tDepth', t.depth).tex('tLit', q.ao ? t.ao1 : t.white).tex('tSSR', q.ssr ? t.ssr : t.black).tex('tEnv', t.env2).set('uUseSSR', q.ssr && !this.reset ? 1 : 0); this.bindGI(s); this.bindProbes(s); fullscreen(); state({ blend: null });
+    this.skyPass(f.litD);
+    // haze + sun shafts
+    state({ depth: false, write: false, cull: null }); f.shaft.bind(); if (q.shafts) { p.shaft.use().tex('tZ', t.z).tex('tShC', t.shadow, this.cmpS); fullscreen(); } else gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1]);
+    f.lit.bind(); state({ depth: false, write: false, cull: null, blend: ['ONE', 'SRC_ALPHA'] }); p.fog.use().tex('tDepth', t.depth).tex('tShaft', t.shaft).tex('tZ', t.z).tex('tSkyView', t.sky).tex('tCloud', t.cloud); fullscreen(); state({ blend: null });
+    // forward: car glass and other transparents
+    f.litD.bind(); const v = { pass: 'glass', vp: this.vp, fr: this.fr, cam: cam.pos, dir: cam.dir, lod: q.lod, stats: this.stats, r: this }; for (const l of this.layers) l.draw(v);
+    // temporal resolve
+    state({ depth: false, write: false, cull: null }); f.hist[H].bind(); p.taa.use().tex('tCur', t.lit).tex('tHist', t.hist[1 - H]).tex('tNrm', t.gN).tex('tDepth', t.depth).set('uOut', [this.W, this.H, 1 / this.W, 1 / this.H]).set('uReset', this.reset || !q.taa ? 1 : 0); fullscreen(); const src = t.hist[H];
+    // exposure + bloom
+    f.ex[H].bind(); p.expo.use().tex('tSrc', t.bloom[3] && !this.reset ? t.bloom[3] : src).tex('tPrev', t.ex[1 - H]).set('uTx', [0, 0, this.frameNo < 3 || this.expReset ? 1 : 0, 1 - Math.exp(-dt * 1.6)]); fullscreen(); this.expReset = false;
+    let a = src; for (let i = 0; i < f.bloom.length; i++) { f.bloom[i].bind(); p.down.use().tex('tSrc', a).set('uTx', [1 / a.w, 1 / a.h, i ? 0 : 1, 0]); fullscreen(); a = t.bloom[i]; } state({ depth: false, write: false, cull: null, blend: ['ONE', 'ONE'] }); for (let i = f.bloom.length - 2; i >= 0; i--) { f.bloom[i].bind(); const b = t.bloom[i + 1]; p.up.use().tex('tSrc', b).set('uTx', [1 / b.w, 1 / b.h, 0.62, 0]); fullscreen(); } state({ blend: null });
+    screen(this.W, this.H); if (this.debug) { p.debug.use().tex('tAlb', t.gA).tex('tNrm', t.gN).tex('tMat', t.gM).tex('tDepth', t.depth).tex('tAO', t.ao1).tex('tLit', t.lit).set('uMode', this.debug); fullscreen(); }
+    else { const g = this.grade; p.final.use().tex('tSrc', src).tex('tBloom', t.bloom[0]).tex('tExp', t.ex[H]).set('uTx', [1 / this.W, 1 / this.H, 0, 0]).set('uGr0', [g.exp, g.con, g.sat, g.warm]).set('uGr1', [g.vig, g.grain, g.sharp, g.bloom]); fullscreen(); }
+    this.pvp.set(this.vpNJ); this.prevCam = [...cam.pos]; this.reset = false; this.frameNo++;
+  }
+}
+const norm = (a) => { const l = 1 / Math.hypot(...a); return a.map((x) => x * l); };

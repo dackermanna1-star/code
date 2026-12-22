@@ -1,0 +1,51 @@
+#include "common"
+#include "fsq"
+#ifdef FRAG
+#include "shadowfn"
+#include "gifn"
+#include "brdf"
+in vec2 vUv; out vec4 o;
+uniform sampler2D tAlb, tNrm, tMat, tEmi, tDepth, tAO, tAOZ;
+uniform vec4 uLP[24], uLC[24]; uniform int uNL; // local lights: pos + radius, colour + cone
+uniform float uContact;
+float aoUp(vec2 uv, float z, out float raw) { // depth-aware upsample of half-res AO
+  vec2 ts = vec2(textureSize(tAO, 0)), p = uv * ts - 0.5; ivec2 b = ivec2(floor(p)), m = ivec2(ts) - 1; vec2 f = p - floor(p); float s = 0.0, w = 0.0;
+  for (int i = 0; i < 4; i++) { ivec2 q = clamp(b + ivec2(i & 1, i >> 1), ivec2(0), m); float zz = texelFetch(tAOZ, q, 0).r, bw = ((i & 1) == 1 ? f.x : 1.0 - f.x) * ((i >> 1) == 1 ? f.y : 1.0 - f.y) + 0.01, ww = bw / (0.02 + abs(zz - z) / z); s += texelFetch(tAO, q, 0).r * ww; w += ww; }
+  raw = s / w; return raw;
+}
+float contact(vec3 P, vec3 N, float z, float noise) { // short screen-space march toward the sun: grass, leaves, trim
+  float len = clamp(z * 0.035, 0.10, 0.75); vec4 a = uVP * vec4(P + N * z * 0.0012, 1.0), b = uVP * vec4(P + uSun.xyz * len, 1.0); vec3 s = a.xyz / a.w * 0.5 + 0.5, e = b.xyz / b.w * 0.5 + 0.5, d = (e - s) / 10.0; float occ = 0.0;
+  for (int i = 0; i < 10; i++) { vec3 q = s + d * (float(i) + noise); if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) break; float dz = textureLod(tDepth, q.xy, 0.0).r; float a1 = linZ(q.z), a2 = linZ(dz), diff = a1 - a2; if (diff > 0.004 * z * 0.25 + 0.002 && diff < 0.10 + 0.02 * z) { occ = 1.0 - float(i) / 14.0; break; } }
+  return 1.0 - occ;
+}
+vec3 multiAO(float v, vec3 a) { vec3 x = 2.0404 * a - 0.3324, y = -4.7951 * a + 0.6417, z = 2.7552 * a + 0.6903; return max(vec3(v), ((v * x + y) * v + z) * v); }
+void main() {
+  ivec2 px = ivec2(gl_FragCoord.xy); float d = texelFetch(tDepth, px, 0).r; if (d >= 1.0) discard;
+  vec4 A = texelFetch(tAlb, px, 0), Nv = texelFetch(tNrm, px, 0), M = texelFetch(tMat, px, 0); vec3 em = texelFetch(tEmi, px, 0).rgb; int id = int(M.a * 255.0 + 0.5);
+  vec3 P = worldPos(vUv, d), N = octDec(Nv.xy), V = uCam.xyz - P; float dist = length(V); V /= dist; float z = linZ(d), noise = ignT(gl_FragCoord.xy), raw; vec3 L = uSun.xyz;
+  bool fol = id == 2 || id == 5; float ao = aoUp(vUv, z, raw); float ndl = dot(N, L), th; vec3 alb = A.rgb * (1.0 - M.g);
+  vec3 col = em; float sh = 0.0;
+  if (ndl > 0.0 || fol || id == 6) { sh = sunShadow(P, fol ? L : N, z, noise, 1.0, th); if (sh > 0.01 && z < 60.0 && uContact > 0.0) sh *= mix(1.0, contact(P, N, z, noise), uContact * (fol ? 0.55 : 1.0)); }
+  vec3 sun = uSunCol.rgb * sh; float nl = sat(ndl), nv = max(abs(dot(N, V)), 1e-3); vec3 H = normalize(L + V); float nh = sat(dot(N, H)), vh = sat(dot(V, H));
+  // ambient
+  vec3 irr = giIrr(P, N, V); vec3 mao = multiAO(min(ao, A.a), alb); vec3 amb = irr * alb * mao;
+  if (fol) { // thin leaves: light both sides, glow when back-lit
+    float t = M.b; vec3 tc = pow(max(alb, vec3(1e-4)), vec3(0.72)) * vec3(1.12, 1.18, 0.62); float back = sat(-ndl), fwd = pow(sat(dot(V, -L)), 5.0); float occ = mix(1.0, A.a, 0.75);
+    col += sun * occ * (alb * (nl * (1.0 - t * 0.4) + 0.06) + tc * t * (back * 0.85 + 0.10 + fwd * 0.85)); vec3 irb = giIrr(P, -N, V); amb = (irr * (1.0 - t * 0.45) * alb + irb * tc * t * 0.5) * mao * A.a;
+    float a = sq(M.r), f = pow(1.0 - vh, 5.0) * 0.96 + 0.04; col += sun * occ * PI * min(dGGX(nh, a) * vSmith(nv, max(nl, 0.02), a), 8.0) * f * nl;
+  } else {
+    if (id == 6) col += sun * alb * (nl + 0.55 * sat(-ndl)); else col += sun * alb * nl;
+    if (nl > 0.0 && sh > 0.0) {
+      vec3 f0 = mix(vec3(0.04), A.rgb, M.g); float a = max(sq(M.r), 0.0025);
+      if (id == 3) { col += sun * PI * dGGX(nh, a) * vSmith(nv, nl, a) * fSch(mix(vec3(0.03), A.rgb, M.g * 0.85), vh) * nl; a = max(sq(max(M.b, 0.05)), 0.0022); f0 = vec3(0.04); }
+      col += sun * PI * min(dGGX(nh, a) * vSmith(nv, nl, a), 4000.0) * fSch(f0, vh) * nl;
+    }
+  }
+  col += amb;
+  if (uNight.x > 0.001) for (int i = 0; i < uNL; i++) { // street lamps, porch lights
+    vec3 l = uLP[i].xyz - P; float d2 = dot(l, l), r = uLP[i].w; if (d2 > r * r) continue; float dl = sqrt(d2); l /= dl; float at = sq(sat(1.0 - sq(d2 / (r * r)))) / (d2 + 0.6), cone = uLC[i].w > 0.0 ? smoothstep(uLC[i].w, uLC[i].w + 0.35, l.y) : 1.0; float k = at * cone; if (k < 1e-4) continue;
+    float n1 = fol ? 0.35 + 0.65 * sat(dot(N, l)) : sat(dot(N, l)); vec3 h = normalize(l + V); float a = max(sq(id == 3 ? 0.12 : M.r), 0.01); col += uLC[i].rgb * uNight.y * k * n1 * (alb * mix(1.0, ao, 0.6) + min(dGGX(sat(dot(N, h)), a) * vSmith(nv, max(n1, 0.02), a), 30.0) * 0.05);
+  }
+  o = vec4(max(col, vec3(0)), min(ao, A.a));
+}
+#endif

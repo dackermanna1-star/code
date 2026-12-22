@@ -1,0 +1,68 @@
+#include "common"
+#include "gbuf"
+// Street and yard surfaces. aMat: x = texture layer, y = surface (0 asphalt, 1 concrete, 2 yard, 3 paver), z = joint style, w = kerb paint
+// aUv = street coordinates in metres (along, across). aExt: x = map row, y = edge grime, z = age, w = random
+uniform mat4 uSVP;
+#ifdef VERT
+layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(location = 2) in vec2 aUv; layout(location = 3) in uvec4 aMat; layout(location = 4) in vec4 aCol; layout(location = 5) in vec4 aExt;
+out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vCol; out vec4 vExt; out vec4 vC; out vec4 vQ; flat out uvec4 vMat;
+void main() { vP = aPos; vN = octDec(aNrm); vUv = aUv; vCol = aCol; vExt = aExt; vMat = aMat;
+#ifdef SHADOW
+  gl_Position = uSVP * vec4(aPos, 1.0);
+#else
+  gl_Position = uVP * vec4(aPos, 1.0); vC = uVPnj * vec4(aPos, 1.0); vQ = uPrevVP * vec4(aPos, 1.0);
+#endif
+}
+#else
+#ifdef SHADOW
+void main() {}
+#else
+uniform sampler2DArray tA, tB, tBA, tBB; uniform sampler2D tMapA, tMapB, tYard; uniform vec4 uMapS, uYardS; uniform vec4 uMatP[48], uMatI[48], uBigI[4]; uniform float uBias;
+in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vCol; in vec4 vExt; in vec4 vC; in vec4 vQ; flat in uvec4 vMat;
+const mat2 R1 = mat2(0.8, 0.6, -0.6, 0.8);
+struct Sf { vec3 a; vec3 n; float r; };
+// two rotated copies of a texture blended by a wandering mask: hides the repeat
+Sf tri2(sampler2DArray A, sampler2DArray B, vec2 uv, float l, float sc, float k) {
+  vec2 u1 = uv * sc, u2 = R1 * uv * sc * 0.83 + 0.37; float m = smoothstep(0.38, 0.62, vn(uv * k) * 0.7 + vn(uv * k * 3.7) * 0.3); vec4 a = texture(A, vec3(u1, l), uBias), b = texture(A, vec3(u2, l), uBias), c = texture(B, vec3(u1, l), uBias), d = texture(B, vec3(u2, l), uBias);
+  vec2 n2 = (d.xy * 2.0 - 1.0) * R1; vec2 n = mix(c.xy * 2.0 - 1.0, n2, m); Sf s; s.a = mix(a.rgb, b.rgb, m); s.n = vec3(n, sqrt(max(0.05, 1.0 - dot(n, n)))); s.r = mix(c.b, d.b, m); return s;
+}
+float HWd(float t) { return abs(abs(t) - 5.5); }
+float aline(float x, float w, float aa) { return 1.0 - smoothstep(w - aa * 0.5, w + aa * 0.5 + 1e-4, abs(x)); }
+void main() {
+  int ty = int(vMat.y), st = int(vMat.z); vec3 N = normalize(vN), R = vP - uCam.xyz; vec2 uv = vUv, vel = velocity(vC, vQ); float dist = length(R), aa = max(length(dFdx(uv)), length(dFdy(uv)));
+  vec2 mu = vec2((uv.x - uMapS.x) * uMapS.y, ((uv.y + 11.0) / 22.0 + vExt.x * 255.0) * 0.5); bool inMap = abs(uv.y) < 10.9 && vExt.x < 0.01; vec4 A = inMap ? texture(tMapA, mu) : vec4(1, 1, 0.5, 0), B = inMap ? texture(tMapB, mu) : vec4(0);
+  vec4 Y = texture(tYard, (vP.xz - uYardS.xy) * uYardS.zw); vec3 alb; vec3 n = vec3(0, 0, 1); float rough, ao = vCol.a; vec3 tint = vCol.rgb * vCol.rgb * 2.0;
+  float nz = vn(uv * 38.0) * 0.6 + vn(uv * 97.0) * 0.4, big = fbm2(uv * 0.13 + 3.0), mid = fbm2(uv * vec2(0.9, 1.1)); float fine = sat(1.0 - aa * 26.0);
+  float cd = A.r * 0.25 + (nz - 0.5) * 0.010 * fine; // distance to the nearest open crack
+  if (ty == 0) { // ---- asphalt
+    Sf s = tri2(tBA, tBB, uv, 0.0, 1.0 / 1.9, 0.31), o = tri2(tBA, tBB, uv.yx + 4.0, 1.0, 1.0 / 2.6, 0.23); float rav = smoothstep(0.42, 0.72, fbm2(uv * vec2(0.22, 0.6) + 40.0)) * 0.75; s.a = mix(s.a * uBigI[0].rgb, o.a * uBigI[1].rgb, rav); s.n = normalize(mix(s.n, o.n, rav)); s.r = mix(s.r, o.r, rav);
+    float lu = luma(s.a); alb = mix(vec3(lu), s.a, 0.55); alb *= vec3(0.178, 0.175, 0.169) * tint; float band = vn(vec2(uv.x * 0.045, uv.y * 1.7 + 9.0)) * 0.6 + vn(vec2(uv.x * 0.21, uv.y * 4.3)) * 0.4; alb *= 0.80 + 0.40 * band; alb *= 0.86 + 0.28 * big;
+    float tone = (A.b - 0.5020) * 2.0; alb *= tone < 0.0 ? 1.0 + tone * 0.85 : 1.0 + tone * 0.45; s.n.xy *= 1.0 - 0.4 * sat(-tone);
+    alb *= 1.0 - 0.46 * B.b * (0.65 + 0.7 * vn(vec2(uv.x * 0.9, uv.y * 8.0))); rough = s.r - 0.10 * B.b;
+    vec3 dust = vec3(0.36, 0.315, 0.245); float di = sat(B.r * (0.55 + 0.9 * mid)); alb = mix(alb, dust * (0.75 + 0.5 * nz), di * 0.75); s.n.xy *= 1.0 - di * 0.5;
+    float ab = min(aa, 0.18), inR = smoothstep(1.0, 0.86, A.r), inG = smoothstep(1.0, 0.86, A.g); float cw = 0.0032 + 0.004 * vn(uv * 2.7), cr = inR * (1.0 - smoothstep(cw, cw + max(0.004, ab * 1.1), cd)) * sat(0.010 / max(aa, 0.004)); float sp = (1.0 - smoothstep(0.0, 0.055, cd)); alb = mix(alb, alb * 1.16 + 0.012, sp * 0.45 * fine); alb = mix(alb, vec3(0.022, 0.020, 0.018) + di * dust * 0.25, cr * 0.92);
+    vec2 g = vec2(dFdx(cd), dFdy(cd)); s.n = normalize(s.n + vec3(0.0, 0.0, 0.0)); float sd = A.g * 0.25 + (vn(uv * 9.0) - 0.5) * 0.030 + (nz - 0.5) * 0.008; float sl = inG * (1.0 - smoothstep(0.030, 0.034 + ab, sd)) * sat(0.075 / max(aa, 0.075)); float wear = smoothstep(0.35, 0.75, vn(uv * 5.0) * 0.6 + nz * 0.4); alb = mix(alb, mix(vec3(0.020, 0.020, 0.021), alb * 0.55, wear * 0.55), sl * 0.94); rough = mix(rough, 0.50 + 0.25 * wear, sl); s.n.xy *= 1.0 - sl * 0.72;
+    float oil = sat(A.a * 1.25 * (0.55 + 0.75 * vn(uv * 6.0))); alb *= mix(vec3(1), vec3(0.30, 0.285, 0.27), oil); rough = mix(rough, 0.42, oil * 0.6); n = s.n; ao *= 1.0 - cr * 0.5; rough = clamp(rough, 0.55 - oil * 0.2, 0.98);
+    float wet = smoothstep(0.25, 0.6, B.a + (mid - 0.5) * 0.35); alb *= mix(1.0, 0.42, wet); rough = mix(rough, 0.13 + 0.25 * nz, wet * smoothstep(0.55, 0.95, B.a)); n.xy *= 1.0 - wet * 0.55;
+  } else if (ty == 1) { // ---- concrete
+    vec2 q = uv; if (st == 4) q.y += vP.y * 1.3; float L = float(vMat.x); Sf s = tri2(tBA, tBB, q + vExt.w * 17.0, L, L < 2.5 ? 1.0 / 1.7 : 1.0 / 2.2, 0.4); vec2 cell = vec2(0), f = vec2(9.0); float jw = 0.005, jd = 9.0;
+    if (st == 1 || st == 4) { float k = 3.05; cell.x = floor(uv.x / k); f.x = (fract(uv.x / k) - 0.5) * k; jd = k * 0.5 - abs(f.x); } else if (st == 2) { float k = 1.52; cell = vec2(floor(uv.x / k), 0); f.x = (fract(uv.x / k) - 0.5) * k; jd = k * 0.5 - abs(f.x); } else if (st == 3) { float k = 3.0; cell = floor(uv / k); vec2 e = (0.5 - abs(fract(uv / k) - 0.5)) * k; jd = min(e.x, e.y); jw = 0.006; }
+    float h = h12(cell + floor(vExt.w * 255.0) * 3.7 + vExt.x * 900.0), h2 = h12(cell * 1.7 + 9.1); alb = s.a * uBigI[int(vMat.x)].rgb * tint; float lm = luma(alb); alb = mix(vec3(lm), alb, 0.8) * (0.86 + 0.24 * h) * mix(vec3(1), h2 > 0.5 ? vec3(1.03, 1.0, 0.95) : vec3(0.98, 1.0, 1.02), 0.7); n = s.n; rough = s.r;
+    float blot = smoothstep(0.52, 0.85, fbm2(uv * 1.7 + 11.0)), age = vExt.z; alb *= 1.0 - 0.24 * blot * age; alb *= 0.90 + 0.20 * big; float jn = jd + (nz - 0.5) * 0.004, jm = (1.0 - smoothstep(jw, jw + max(0.004, aa), jn)) * sat(0.014 / max(aa, 0.004)); float je = 1.0 - smoothstep(0.0, 0.05, jd); alb *= 1.0 - je * 0.22 * age; alb = mix(alb, vec3(0.045, 0.038, 0.030), jm * 0.86); ao *= 1.0 - jm * 0.5; if (jd < 0.030 && fine > 0.0) { vec2 gd = st == 3 ? (0.5 - abs(fract(uv / 3.0) - 0.5)).x < (0.5 - abs(fract(uv / 3.0) - 0.5)).y ? vec2(sign(fract(uv.x / 3.0) - 0.5), 0) : vec2(0, sign(fract(uv.y / 3.0) - 0.5)) : vec2(sign(f.x), 0); n.xy += gd * (1.0 - jd / 0.030) * 0.55 * fine * vec2(1, -1); n = normalize(n); }
+    float ab = min(aa, 0.18), inR = smoothstep(1.0, 0.86, A.r), cw = 0.0022 + 0.002 * vn(uv * 2.0), cr = inR * (1.0 - smoothstep(cw, cw + max(0.003, ab * 1.1), cd)) * sat(0.008 / max(aa, 0.003)); alb = mix(alb, vec3(0.05, 0.043, 0.036), cr * 0.85); 
+    float gum = 0.0; { vec2 gq = uv * 1.6, gi = floor(gq), gf = fract(gq) - 0.5; float gh = h12(gi + 71.0); if (gh > 0.80 && st == 2) { vec2 o = (h22(gi) - 0.5) * 0.7; gum = 1.0 - smoothstep(0.018, 0.030, length((gf - o) / 1.6) + (nz - 0.5) * 0.008); } } alb = mix(alb, vec3(0.085, 0.08, 0.078), gum * 0.75);
+    float eg = vExt.y; if (st == 1 || st == 4) { float fl = 1.0 - smoothstep(0.0, 0.30, HWd(uv.y)); float gr = fl * (0.5 + 0.8 * mid) * (st == 4 ? 0.7 : 1.0); alb = mix(alb, alb * vec3(0.40, 0.355, 0.30), sat(gr) * 0.85); float bnd = smoothstep(0.35, 0.8, vn(vec2(uv.x * 0.7, uv.y * 14.0))); alb *= 1.0 - 0.18 * bnd; if (st == 4) { float sc = smoothstep(0.66, 0.86, vn(vec2(uv.x * 1.3, vP.y * 9.0)) * 0.65 + vn(vec2(uv.x * 9.0, vP.y * 40.0)) * 0.35) * (1.0 - sat(N.y)); alb = mix(alb, vec3(0.05), sc * 0.55); alb *= 0.92 + 0.16 * vn(uv * vec2(1.7, 1.0)); } }
+    vec3 dust = vec3(0.34, 0.29, 0.22); float di = sat(B.r * (0.5 + 1.0 * mid)); alb = mix(alb, dust * (0.7 + 0.6 * nz), di * 0.72);
+    if (vMat.w > 0u) { float ch = smoothstep(0.36, 0.56, vn(uv * vec2(2.2, 5.0)) * 0.5 + nz * 0.28 + mid * 0.22 + 0.13); vec3 pc = vMat.w == 1u ? vec3(0.50, 0.035, 0.028) : vec3(0.72, 0.70, 0.64); alb = mix(alb, pc * (0.7 + 0.5 * mid), ch * 0.92); rough = mix(rough, 0.55, ch); n.xy *= 1.0 - ch * 0.4; }
+    float dk = sat(A.a * (0.6 + 0.8 * vn(uv * 5.0)) + Y.b * (inMap ? 0.0 : 1.0) * (0.5 + 0.8 * mid)); alb *= mix(vec3(1), vec3(0.36, 0.33, 0.29), dk * 0.85); rough = mix(rough, 0.5, dk * 0.4); alb *= 1.0 - 0.45 * B.b; alb *= mix(vec3(1), vec3(0.62, 0.56, 0.47), eg * (0.35 + 0.65 * mid));
+    float wet = smoothstep(0.25, 0.6, B.a + (mid - 0.5) * 0.35); alb *= mix(1.0, 0.48, wet); rough = mix(clamp(rough, 0.5, 0.97), 0.10 + 0.22 * nz, wet * smoothstep(0.5, 0.95, B.a)); n.xy *= 1.0 - wet * 0.6;
+  } else if (ty == 2) { // ---- lawn, dry patches, planting beds
+    vec2 p = vP.xz; float nb = fbm2(p * 2.6) - 0.5, bed = smoothstep(0.42, 0.58, Y.r + nb * 0.32 + (nz - 0.5) * 0.18), dry = sat(smoothstep(0.35, 0.72, Y.g + nb * 0.5)); Sf g = tri2(tA, tB, p, 17.0, uMatP[17].x, 0.27), so = tri2(tA, tB, p + 7.0, 19.0, uMatP[19].x, 0.33); vec4 dr = texture(tA, vec3(p * uMatP[18].x, 18.0), uBias);
+    float hue = fbm2(p * 0.35 + 60.0); vec3 ga = g.a * uMatI[17].rgb * mix(vec3(0.050, 0.080, 0.020), vec3(0.095, 0.112, 0.034), hue); dr.rgb *= uMatI[18].rgb * vec3(0.27, 0.21, 0.115); so.a *= uMatI[19].rgb * vec3(0.135, 0.092, 0.062); ga = mix(ga, dr.rgb, dry * 0.85); alb = mix(ga, so.a * tint * (0.85 + 0.3 * mid), bed); n = normalize(mix(g.n, so.n, bed)); n.xy *= 0.9; rough = mix(0.86, 0.94, bed); ao *= mix(0.92, 1.0, bed) * (1.0 - 0.35 * Y.b); alb *= 1.0 - 0.35 * Y.b;
+  } else { // ---- brick, tile, gravel
+    int l = int(vMat.x); vec2 q = uv * uMatP[l].x; vec4 a = texture(tA, vec3(q, float(l)), uBias), b = texture(tB, vec3(q, float(l)), uBias); alb = a.rgb * uMatI[l].rgb * tint * (0.84 + 0.32 * mid); n = unpackN(b, 1.0); rough = b.b; float dk = sat(Y.b * (0.4 + 0.9 * mid)); alb *= mix(vec3(1), vec3(0.40, 0.36, 0.31), dk * 0.8); alb *= 1.0 - 0.3 * vExt.y;
+  }
+  vec3 nn = bump(N, R, uv, n); writeG(alb, ao, nn, vel, clamp(rough, 0.08, 1.0), 0.0, 0.0, 1, vec3(0));
+}
+#endif
+#endif

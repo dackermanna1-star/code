@@ -1,0 +1,40 @@
+#include "common"
+#include "gbuf"
+#include "windfn"
+// Leaf cards, fronds and bark. aCol: rgb tint, a = canopy occlusion. aExt: wind weights height, branch, flutter, phase
+uniform mat4 uSVP; uniform sampler2DArray tA, tB; uniform float uBias; uniform vec4 uLeafP[24]; // normal strength, roughness, translucency, spare
+#ifdef VERT
+layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(location = 2) in vec2 aUv; layout(location = 3) in uvec4 aMat; layout(location = 4) in vec4 aCol; layout(location = 5) in vec4 aExt;
+layout(location = 6) in vec4 iR0; layout(location = 7) in vec4 iR1; layout(location = 8) in vec4 iR2; layout(location = 9) in vec4 iCol; layout(location = 10) in vec4 iPar;
+out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vCol; out vec4 vC; out vec4 vQ; flat out uvec4 vMat; flat out vec2 vF;
+void main() {
+  vec4 p = vec4(aPos, 1.0); vec3 w = vec3(dot(iR0, p), dot(iR1, p), dot(iR2, p)), root = vec3(iR0.w, iR1.w, iR2.w), n = octDec(aNrm); float sc = length(vec3(iR0.x, iR1.x, iR2.x));
+  vec4 ww = vec4(aExt.x * aExt.x * iPar.y, aExt.y * 0.32 * sc, aExt.z * 0.035 * sc, aExt.w); vec3 c = w + windOffset(w, root, ww, uCam.w);
+  vUv = aUv; vMat = aMat; vF = vec2(iPar.x, iPar.w);
+#ifdef SHADOW
+  gl_Position = uSVP * vec4(c, 1.0);
+#else
+  vec3 q = w + windOffset(w, root, ww, uPrevCam.w); vP = c; vN = normalize(vec3(dot(iR0.xyz, n), dot(iR1.xyz, n), dot(iR2.xyz, n))); vCol = vec4(aCol.rgb * aCol.rgb * iCol.rgb * iCol.rgb * 4.0, aCol.a);
+  gl_Position = uVP * vec4(c, 1.0); vC = uVPnj * vec4(c, 1.0); vQ = uPrevVP * vec4(q, 1.0);
+#endif
+}
+#else
+in vec2 vUv; flat in uvec4 vMat; flat in vec2 vF;
+#ifdef SHADOW
+void main() { if (vMat.y == 1u) { float a = texture(tA, vec3(vUv, float(vMat.x))).a; if (a < 0.35) discard; } }
+#else
+in vec3 vP; in vec3 vN; in vec4 vCol; in vec4 vC; in vec4 vQ;
+void main() {
+  { float fn = ignT(gl_FragCoord.xy); if (vF.x >= 0.0 ? fn >= vF.x : fn < -vF.x) discard; }
+  vec3 uvl = vec3(vUv, float(vMat.x)); vec4 a = texture(tA, uvl, uBias); bool leaf = vMat.y == 1u;
+  if (leaf) { float w = max(fwidth(a.a), 0.03); float c = (a.a - 0.42) / w + 0.5; if (c < 0.15 + 0.7 * ignT(gl_FragCoord.xy + 17.0)) discard; }
+  vec4 b = texture(tB, uvl, uBias), P = uLeafP[int(vMat.x)]; vec3 N = normalize(vN), R = vP - uCam.xyz; vec2 vel = velocity(vC, vQ);
+  if (leaf) {
+    vec3 fN = normalize(cross(dFdx(R), dFdy(R))); fN *= sign(dot(fN, -R)); // face normal toward viewer
+    vec3 n = normalize(mix(fN, N * (dot(N, -R) < 0.0 && dot(N, fN) < -0.35 ? -1.0 : 1.0), 0.62)); n = normalize(n + (bump(fN, R, vUv, unpackN(b, P.x)) - fN) * 0.8);
+    float h = h13(floor(vP * 1.7)) - 0.5; vec3 alb = a.rgb * vCol.rgb; alb *= 1.0 + h * 0.22; alb = mix(alb, alb * vec3(1.18, 1.04, 0.62), sat(h * 1.4) * 0.6);
+    writeG(alb, vCol.a, n, vel, P.y, 0.0, P.z, 2, vec3(0));
+  } else { vec3 n = bump(N, R, vUv, unpackN(b, P.x)); vec3 alb = a.rgb * vCol.rgb * (0.85 + 0.3 * vn(vP.xz * 3.0 + vP.y)); writeG(alb, vCol.a, n, vel, max(0.5, b.b), 0.0, 0.0, 1, vec3(0)); }
+}
+#endif
+#endif
