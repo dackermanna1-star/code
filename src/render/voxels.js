@@ -1,0 +1,60 @@
+// The voxel scene: a 0.2 m grid with colours and exact Chebyshev distances, traced by GI and reflections.
+import * as THREE from 'three';
+
+export const VS = 0.2;
+export class Voxels {
+  // the grid is shifted by half a voxel so that a 0.2 m wall on a cell edge fills exactly one voxel
+  constructor(W, D, H) {
+    this.nx = Math.round(W / VS) + 1; this.nz = Math.round(D / VS) + 1; this.ny = Math.max(4, Math.round(H / VS));
+    this.ox = -VS / 2; this.oz = -VS / 2; this.oy = 0;
+    this.data = new Uint8Array(this.nx * this.ny * this.nz * 4);
+    const t = this.tex = new THREE.Data3DTexture(this.data, this.nx, this.ny, this.nz);
+    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.generateMipmaps = false;
+    this.dirty = null;
+    this.fill = new Uint8Array(this.nx * this.ny * this.nz); // 1 = solid while building
+  }
+  idx(x, y, z) { return (z * this.ny + y) * this.nx + x; }
+  // fills voxels whose centre lies inside the box
+  box(x0, y0, z0, x1, y1, z1, col) {
+    const e = 1e-4, i0 = Math.max(0, Math.ceil((x0 - this.ox) / VS - 0.5 - e)), i1 = Math.min(this.nx - 1, Math.floor((x1 - this.ox) / VS - 0.5 + e));
+    const j0 = Math.max(0, Math.ceil((y0 - this.oy) / VS - 0.5 - e)), j1 = Math.min(this.ny - 1, Math.floor((y1 - this.oy) / VS - 0.5 + e));
+    const k0 = Math.max(0, Math.ceil((z0 - this.oz) / VS - 0.5 - e)), k1 = Math.min(this.nz - 1, Math.floor((z1 - this.oz) / VS - 0.5 + e));
+    const r = Math.sqrt(col[0]) * 255, g = Math.sqrt(col[1]) * 255, b = Math.sqrt(col[2]) * 255;
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = this.idx(i, j, k); this.fill[q] = 1; this.data[q * 4] = r; this.data[q * 4 + 1] = g; this.data[q * 4 + 2] = b; }
+  }
+  // Two sweeps with the full 26-neighbourhood give the exact Chebyshev distance (all steps cost 1)
+  finish() {
+    const { nx, ny, nz, fill, data } = this, sx = nx, sz = nx * ny, d = new Uint8Array(fill.length); d.fill(255);
+    for (let q = 0; q < d.length; q++) if (fill[q]) d[q] = 0;
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { let q = this.idx(0, j, k); for (let i = 0; i < nx; i++, q++) {
+      if (d[q] === 0) continue; let m = d[q]; const a = i > 0, b = i < nx - 1;
+      if (a && d[q - 1] < m) m = d[q - 1];
+      if (j > 0) { const p = q - sx; if (d[p] < m) m = d[p]; if (a && d[p - 1] < m) m = d[p - 1]; if (b && d[p + 1] < m) m = d[p + 1]; }
+      if (k > 0) for (let y = -1; y <= 1; y++) { if (j + y < 0 || j + y >= ny) continue; const p = q - sz + y * sx; if (d[p] < m) m = d[p]; if (a && d[p - 1] < m) m = d[p - 1]; if (b && d[p + 1] < m) m = d[p + 1]; }
+      if (m < 254) m++; d[q] = m;
+    } }
+    for (let k = nz - 1; k >= 0; k--) for (let j = ny - 1; j >= 0; j--) { let q = this.idx(nx - 1, j, k); for (let i = nx - 1; i >= 0; i--, q--) {
+      if (d[q] === 0) continue; let m = d[q] - 1; const a = i > 0, b = i < nx - 1;
+      if (b && d[q + 1] < m) m = d[q + 1];
+      if (j < ny - 1) { const p = q + sx; if (d[p] < m) m = d[p]; if (a && d[p - 1] < m) m = d[p - 1]; if (b && d[p + 1] < m) m = d[p + 1]; }
+      if (k < nz - 1) for (let y = -1; y <= 1; y++) { if (j + y < 0 || j + y >= ny) continue; const p = q + sz + y * sx; if (d[p] < m) m = d[p]; if (a && d[p - 1] < m) m = d[p - 1]; if (b && d[p + 1] < m) m = d[p + 1]; }
+      if (m < 254) m++; if (m < d[q]) d[q] = m;
+    } }
+    for (let q = 0; q < d.length; q++) data[q * 4 + 3] = d[q];
+    this.tex.needsUpdate = true;
+  }
+  // opens voxels at run time; distances stay valid lower bounds
+  clear(x0, y0, z0, x1, y1, z1) {
+    const f = (v, o) => Math.floor((v - o) / VS), i0 = Math.max(0, f(x0, this.ox)), i1 = Math.min(this.nx - 1, f(x1, this.ox)), j0 = Math.max(0, f(y0, this.oy)), j1 = Math.min(this.ny - 1, f(y1, this.oy)), k0 = Math.max(0, f(z0, this.oz)), k1 = Math.min(this.nz - 1, f(z1, this.oz));
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = this.idx(i, j, k) * 4; if (this.data[q + 3] === 0) this.data[q + 3] = 1; }
+    const r = this.dirty || (this.dirty = [1e9, 1e9, -1, -1]); r[0] = Math.min(r[0], k0); r[2] = Math.max(r[2], k1); r[1] = 0;
+  }
+  // uploads only the touched slices
+  flush(renderer) {
+    if (!this.dirty) return; const [k0, , k1] = this.dirty; this.dirty = null; if (k1 < k0) return;
+    const gl = renderer.getContext(), p = renderer.properties.get(this.tex); if (!p.__webglTexture) return;
+    renderer.state.bindTexture(gl.TEXTURE_3D, p.__webglTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    const s = this.nx * this.ny * 4; gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, k0, this.nx, this.ny, k1 - k0 + 1, gl.RGBA, gl.UNSIGNED_BYTE, this.data.subarray(k0 * s, (k1 + 1) * s));
+  }
+  dispose() { this.tex.dispose(); }
+}

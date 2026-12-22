@@ -1,0 +1,212 @@
+// The level: square cells with walls on their edges, plus free boxes (pillars, headers, steps).
+// It owns every spatial question the game asks of the architecture: rays, sight, collision, wall
+// holes, navigation. Rendering, physics and lighting are built from it, never the other way round.
+import { rng, rayBox, clamp } from '../core/math.js';
+
+export const T = 0.2;            // wall thickness = one voxel
+export const HOLE = 0.025;       // hole mask texel (m)
+export const OPEN = 0, WALL = 1, DOOR = 2, LOW = 3, RACK = 4, ARCH = 5, WINDOW = 6;
+let _n = [0, 0, 0];
+
+export class WallSeg {
+  constructor(level, alongX, i, j, x0, z0, x1, z1, y0, y1) {
+    this.level = level; this.alongX = alongX; this.i = i; this.j = j;
+    this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; this.y0 = y0; this.y1 = y1;
+    this.len = alongX ? x1 - x0 : z1 - z0;
+    this.layer = -1; this.mask = null; this.damage = null; this.open = null; this.rnd = Math.random(); this.box = null; this.breach = false;
+    this.mw = Math.ceil(this.len / HOLE); this.mh = Math.ceil((y1 - y0) / HOLE);
+  }
+  // wall-local coordinates of a world point: u along the wall, v up
+  u(x, z) { return this.alongX ? x - this.x0 : z - this.z0; }
+  holeAt(x, y, z) {
+    if (!this.mask) return false;
+    const a = (this.u(x, z) / HOLE) | 0, b = ((y - this.y0) / HOLE) | 0;
+    return a >= 0 && b >= 0 && a < this.mw && b < this.mh && this.mask[b * this.mw + a] > 127;
+  }
+}
+
+export class Level {
+  constructor(theme, seed) {
+    this.theme = theme; this.seed = seed; this.R = rng(seed);
+    this.cs = theme.cell; this.nx = theme.nx; this.nz = theme.nz; this.H = theme.height;
+    this.W = this.nx * this.cs; this.D = this.nz * this.cs;
+    this.ev = new Uint8Array((this.nx + 1) * this.nz); this.eh = new Uint8Array(this.nx * (this.nz + 1));
+    this.zone = new Uint8Array(this.nx * this.nz);     // room id per cell (generator's use, light mood, audio)
+    this.solid = new Uint8Array(this.nx * this.nz);    // cells that are not walkable at all
+    this.rooms = [];
+    this.boxes = [];      // {b, kind, mat, seg}: static architecture
+    this.segs = [];       // destructible wall segments
+    this.fixtures = [];   // lamps
+    this.props = [];      // {type, x, y, z, yaw, ...}
+    this.decor = [];      // purely visual pieces {type, ...}
+    this.spawns = []; this.start = { x: this.W / 2, z: this.D / 2, yaw: 0 };
+    this.version = 0;     // bumped when walls open
+  }
+  vi(i, j) { return i * this.nz + j; }        // wall at x = i*cs beside cell row j (runs along z)
+  hi(i, j) { return i * (this.nz + 1) + j; }  // wall at z = j*cs above cell column i (runs along x)
+  ci(i, j) { return j * this.nx + i; }
+  cellOf(x, z) { const i = Math.floor(x / this.cs), j = Math.floor(z / this.cs); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
+  cx(i) { return (i + 0.5) * this.cs; }
+  inside(x, z, m = 0) { return x > m && z > m && x < this.W - m && z < this.D - m; }
+  border() {
+    for (let j = 0; j < this.nz; j++) this.ev[this.vi(0, j)] = this.ev[this.vi(this.nx, j)] = WALL;
+    for (let i = 0; i < this.nx; i++) this.eh[this.hi(i, 0)] = this.eh[this.hi(i, this.nz)] = WALL;
+  }
+  // step between neighbouring cells allowed by the edges alone
+  passes(e) { return e === OPEN || e === DOOR || e === ARCH; }
+  link(c, dir) { // 0 +x 1 -x 2 +z 3 -z
+    const i = c % this.nx, j = (c / this.nx) | 0;
+    if (dir === 0) return i < this.nx - 1 && this.passes(this.ev[this.vi(i + 1, j)]) ? c + 1 : -1;
+    if (dir === 1) return i > 0 && this.passes(this.ev[this.vi(i, j)]) ? c - 1 : -1;
+    if (dir === 2) return j < this.nz - 1 && this.passes(this.eh[this.hi(i, j + 1)]) ? c + this.nx : -1;
+    return j > 0 && this.passes(this.eh[this.hi(i, j)]) ? c - this.nx : -1;
+  }
+  // flood fill over open edges; returns component id per cell and the sizes
+  components() {
+    const n = this.nx * this.nz, id = new Int32Array(n).fill(-1), size = []; const st = new Int32Array(n);
+    for (let s = 0; s < n; s++) {
+      if (id[s] >= 0 || this.solid[s]) continue;
+      let top = 0, k = size.length, c = 0; st[top++] = s; id[s] = k;
+      while (top) { const q = st[--top]; c++; for (let d = 0; d < 4; d++) { const o = this.link(q, d); if (o >= 0 && id[o] < 0 && !this.solid[o]) { id[o] = k; st[top++] = o; } } }
+      size.push(c);
+    }
+    return { id, size };
+  }
+  // knock openings until every walkable cell can be reached
+  connect(type = OPEN) {
+    for (let guard = 0; guard < 400; guard++) {
+      const { id, size } = this.components(); if (size.length <= 1) return;
+      const cand = [];
+      for (let i = 1; i < this.nx; i++) for (let j = 0; j < this.nz; j++) { const e = this.vi(i, j), a = this.ci(i - 1, j), b = this.ci(i, j); if (!this.passes(this.ev[e]) && id[a] >= 0 && id[b] >= 0 && id[a] !== id[b]) cand.push([1, i, j, a, b]); }
+      for (let i = 0; i < this.nx; i++) for (let j = 1; j < this.nz; j++) { const e = this.hi(i, j), a = this.ci(i, j - 1), b = this.ci(i, j); if (!this.passes(this.eh[e]) && id[a] >= 0 && id[b] >= 0 && id[a] !== id[b]) cand.push([0, i, j, a, b]); }
+      if (!cand.length) return;
+      const [v, i, j] = this.R.pick(cand); // open it two cells wide where the run allows, for a natural gap
+      if (v) { this.ev[this.vi(i, j)] = type; if (j + 1 < this.nz && this.ev[this.vi(i, j + 1)] === WALL && !this.solid[this.ci(i, j + 1)] && !this.solid[this.ci(i - 1, j + 1)]) this.ev[this.vi(i, j + 1)] = type; }
+      else { this.eh[this.hi(i, j)] = type; if (i + 1 < this.nx && this.eh[this.hi(i + 1, j)] === WALL && !this.solid[this.ci(i + 1, j)] && !this.solid[this.ci(i + 1, j - 1)]) this.eh[this.hi(i + 1, j)] = type; }
+    }
+  }
+  box(x0, y0, z0, x1, y1, z1, kind, mat, extra) { const o = { b: [x0, y0, z0, x1, y1, z1], kind, mat, seg: null, dead: false, ...extra }; this.boxes.push(o); return o; }
+
+  // turn the edges into wall segments, headers and low walls; ends reach into corners
+  buildWalls({ door = 2.15, low = 1.05, mat = 'wall' } = {}) {
+    const { nx, nz, cs, H } = this, h = T / 2, full = (e) => e === WALL;
+    const add = (alongX, i, j, e) => {
+      const at = alongX ? (k) => (k < 0 || k >= nx ? 0 : this.eh[this.hi(k, j)]) : (k) => (k < 0 || k >= nz ? 0 : this.ev[this.vi(i, k)]);
+      const k = alongX ? i : j; const e0 = at(k - 1), e1 = at(k + 1);
+      // extend by half a thickness where the run ends or turns, so corners close
+      const p0 = k * cs - (full(e0) ? 0 : h), p1 = (k + 1) * cs + (full(e1) ? 0 : h);
+      const line = alongX ? j * cs : i * cs;
+      const mk = (a, b, y0, y1, kind) => {
+        const x0 = alongX ? a : line - h, x1 = alongX ? b : line + h, z0 = alongX ? line - h : a, z1 = alongX ? line + h : b;
+        const outer = alongX ? j === 0 || j === nz : i === 0 || i === nx;
+        const seg = new WallSeg(this, alongX, i, j, x0, z0, x1, z1, y0, y1); seg.kind = kind; seg.outer = outer; seg.breakable = this.theme.breakable !== false && !outer;
+        const bx = this.box(x0, y0, z0, x1, y1, z1, kind, mat, { seg }); seg.box = bx; seg.idx = this.segs.length; this.segs.push(seg);
+      };
+      if (e === WALL) mk(p0, p1, 0, H, 'wall');
+      else if (e === DOOR) mk(k * cs - (e0 === DOOR || full(e0) ? 0 : h), (k + 1) * cs + (e1 === DOOR || full(e1) ? 0 : h), door, H, 'lintel');
+      else if (e === LOW) mk(p0, p1, 0, low, 'low');
+    };
+    for (let i = 0; i <= nx; i++) for (let j = 0; j < nz; j++) { const e = this.ev[this.vi(i, j)]; if (e) add(false, i, j, e); }
+    for (let i = 0; i < nx; i++) for (let j = 0; j <= nz; j++) { const e = this.eh[this.hi(i, j)]; if (e) add(true, i, j, e); }
+  }
+
+  // buckets of boxes per cell; call once after generation and whenever boxes are added
+  index() {
+    const n = this.nx * this.nz; this.bucket = Array.from({ length: n }, () => []);
+    this.boxes.forEach((o, k) => this._put(o, k)); this.stamp = new Uint32Array(this.boxes.length + 4096); this.mark = 1;
+  }
+  _put(o, k) {
+    const [x0, , z0, x1, , z1] = o.b, m = 0.02;
+    for (let i = Math.max(0, Math.floor((x0 - m) / this.cs)); i <= Math.min(this.nx - 1, Math.floor((x1 + m) / this.cs)); i++)
+      for (let j = Math.max(0, Math.floor((z0 - m) / this.cs)); j <= Math.min(this.nz - 1, Math.floor((z1 + m) / this.cs)); j++) this.bucket[this.ci(i, j)].push(k);
+  }
+  addBox(o) { const k = this.boxes.length; this.boxes.push(o); this._put(o, k); return o; }
+
+  // visits the cells along a horizontal ray; fn(cell, tExit) returns true to stop
+  march(ox, oz, dx, dz, max, fn) {
+    const cs = this.cs; let i = Math.floor(ox / cs), j = Math.floor(oz / cs); const sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+    const ix = Math.abs(dx) > 1e-9 ? 1 / dx : 1e18, iz = Math.abs(dz) > 1e-9 ? 1 / dz : 1e18;
+    let tx = dx === 0 || Math.abs(dx) <= 1e-9 ? 1e18 : ((dx > 0 ? i + 1 : i) * cs - ox) * ix, tz = Math.abs(dz) <= 1e-9 ? 1e18 : ((dz > 0 ? j + 1 : j) * cs - oz) * iz;
+    const ddx = Math.abs(cs * ix), ddz = Math.abs(cs * iz); let t = 0;
+    for (let k = 0; k < 400 && t <= max; k++) {
+      if (i >= 0 && j >= 0 && i < this.nx && j < this.nz) { if (fn(j * this.nx + i, Math.min(tx, tz))) return; }
+      else if ((i < 0 && dx <= 0) || (j < 0 && dz <= 0) || (i >= this.nx && dx >= 0) || (j >= this.nz && dz >= 0)) return;
+      if (tx < tz) { t = tx; tx += ddx; i += sx; } else { t = tz; tz += ddz; j += sz; }
+    }
+  }
+  // nearest architecture hit. out: {t, nx, ny, nz, box, kind: 'floor'|'ceil'|box kind}. Holes let the ray pass.
+  raycast(ox, oy, oz, dx, dy, dz, max, out = {}, opt = 0) {
+    let best = max; out.box = null; out.kind = null; out.t = -1;
+    if (dy < -1e-6) { const t = -oy / dy; if (t >= 0 && t < best) { best = t; out.kind = 'floor'; out.nx = 0; out.ny = 1; out.nz = 0; } }
+    else if (dy > 1e-6) { const t = (this.H - oy) / dy; if (t >= 0 && t < best) { best = t; out.kind = 'ceil'; out.nx = 0; out.ny = -1; out.nz = 0; } }
+    const m = ++this.mark, boxes = this.boxes, st = this.stamp;
+    this.march(ox, oz, dx, dz, best, (c, te) => {
+      const q = this.bucket[c];
+      for (let a = 0; a < q.length; a++) {
+        const k = q[a]; if (st[k] === m) continue; st[k] = m; const o = boxes[k]; if (o.dead) continue;
+        const t = rayBox(ox, oy, oz, dx, dy, dz, o.b, best, _n); if (t < 0 || t >= best) continue;
+        if (o.seg && o.seg.mask) { // through a hole in both skins?
+          const s = o.seg, x = ox + dx * t, y = oy + dy * t, z = oz + dz * t; const e = Math.abs(s.alongX ? dz : dx), t2 = e > 1e-4 ? t + T / e : t;
+          if (s.holeAt(x + dx * 0.01, y, z + dz * 0.01) && s.holeAt(ox + dx * t2, oy + dy * t2, oz + dz * t2)) continue;
+        }
+        best = t; out.box = o; out.kind = o.kind; out.nx = _n[0]; out.ny = _n[1]; out.nz = _n[2];
+      }
+      return best <= te;
+    });
+    if (out.kind) { out.t = best; return true; }
+    return false;
+  }
+  los(ax, ay, az, bx, by, bz) {
+    let dx = bx - ax, dy = by - ay, dz = bz - az; const d = Math.hypot(dx, dy, dz); if (d < 1e-4) return true; dx /= d; dy /= d; dz /= d;
+    return !this.raycast(ax, ay, az, dx, dy, dz, d - 0.02, this._o || (this._o = {}));
+  }
+  // horizontal ray for the lights' polar maps: nearest full-height blocker, and the first header in front of it
+  polar(ox, oz, dx, dz, max, y, out) {
+    let wall = max, lin = max, lh = 0; const m = ++this.mark, boxes = this.boxes, st = this.stamp;
+    this.march(ox, oz, dx, dz, max, (c, te) => {
+      const q = this.bucket[c];
+      for (let a = 0; a < q.length; a++) {
+        const k = q[a]; if (st[k] === m) continue; st[k] = m; const o = boxes[k]; if (o.dead || o.nolight) continue; const b = o.b;
+        const isWall = b[1] < 0.05 && b[4] > this.H - 0.05, isLin = !isWall && b[4] > this.H - 0.05; if (!isWall && !isLin) continue;
+        if (o.seg && o.seg.layer >= 0) continue; // damaged walls are drawn into the shadow tiles instead
+        // 2D slab test
+        let t0 = 0, t1 = max;
+        if (Math.abs(dx) < 1e-9) { if (ox < b[0] || ox > b[3]) continue; } else { let u = (b[0] - ox) / dx, v = (b[3] - ox) / dx; if (u > v) { const w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; }
+        if (Math.abs(dz) < 1e-9) { if (oz < b[2] || oz > b[5]) continue; } else { let u = (b[2] - oz) / dz, v = (b[5] - oz) / dz; if (u > v) { const w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; }
+        if (t0 > t1) continue; if (isWall) { if (t0 < wall) wall = t0; } else if (t0 < lin) { lin = t0; lh = b[1]; }
+      }
+      return wall <= te;
+    });
+    out[0] = wall; out[1] = lin < wall ? lin : 0; out[2] = lh;
+  }
+
+  // ---- circles on the floor plane (people, the player's fallback) ----
+  // pushes a circle out of everything taller than `step`; returns true if it touched something
+  collide(p, r, step = 0.35, head = 1.7) {
+    let hit = false; const cs = this.cs;
+    for (let it = 0; it < 3; it++) {
+      let any = false; const i0 = Math.floor((p.x - r) / cs), i1 = Math.floor((p.x + r) / cs), j0 = Math.floor((p.z - r) / cs), j1 = Math.floor((p.z + r) / cs); const m = ++this.mark;
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; const q = this.bucket[j * this.nx + i];
+        for (let a = 0; a < q.length; a++) {
+          const k = q[a]; if (this.stamp[k] === m) continue; this.stamp[k] = m; const o = this.boxes[k]; if (o.dead || o.b[4] < step || o.b[1] > head) continue;
+          const b = o.b, cx = clamp(p.x, b[0], b[3]), cz = clamp(p.z, b[2], b[5]); let dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 >= r * r) continue;
+          if (o.seg && o.seg.breach && this._through(o.seg, p, r)) continue;
+          if (d2 > 1e-10) { const d = Math.sqrt(d2), k2 = (r - d) / d; p.x += dx * k2; p.z += dz * k2; }
+          else { const l = p.x - b[0], rr = b[3] - p.x, f = p.z - b[2], g = b[5] - p.z, mn = Math.min(l, rr, f, g); if (mn === l) p.x = b[0] - r; else if (mn === rr) p.x = b[3] + r; else if (mn === f) p.z = b[2] - r; else p.z = b[5] + r; }
+          any = hit = true;
+        }
+      }
+      if (!any) break;
+    }
+    const e = r + T / 2; if (p.x < e) { p.x = e; hit = true; } if (p.z < e) { p.z = e; hit = true; } if (p.x > this.W - e) { p.x = this.W - e; hit = true; } if (p.z > this.D - e) { p.z = this.D - e; hit = true; }
+    return hit;
+  }
+  // a breached segment lets bodies through where its bays are open (seg.open: one flag per 0.4 m bay)
+  _through(s, p, r) {
+    if (!s.open) return false; const n = s.open.length, w = s.len / n, u = s.u(p.x, p.z);
+    const a = clamp(Math.floor((u - r * 0.55) / w), 0, n - 1), b = clamp(Math.floor((u + r * 0.55) / w), 0, n - 1);
+    for (let k = a; k <= b; k++) if (!s.open[k]) return false; return true;
+  }
+  free(x, z, r = 0.35) { const p = { x, z }; return this.inside(x, z, r) && !this.collide(p, r) && !(this.navBlocked && this.navBlocked(x, z)); }
+}

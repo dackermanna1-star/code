@@ -1,0 +1,19 @@
+{
+  "name": "backrooms-2",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "The Backrooms II - When the Hum Stops",
+  "scripts": {
+    "dev": "node tools/build.mjs --dev",
+    "build": "node tools/build.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "dependencies": {
+    "jolt-physics": "1.1.2",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

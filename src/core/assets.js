@@ -1,0 +1,72 @@
+// Asset access. In the single-file build every binary is a base64 string in window.__BR2; in
+// development the same keys are fetched from /assets/. Callers never see the difference.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+const packed = () => (typeof window !== 'undefined' && window.__BR2) || null;
+
+function b64(s) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s);
+  const bin = atob(s), n = bin.length, out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+class Assets {
+  constructor() { this.cache = new Map(); this.done = 0; this.wanted = 0; this.onProgress = null; this.renderer = null; this.repack = null; }
+  has(key) { const p = packed(); return p ? key in p : true; }
+  _once(kind, key, make) {
+    const k = kind + ':' + key;
+    if (!this.cache.has(k)) {
+      this.wanted++;
+      const p = make().then((v) => { this.done++; this.onProgress && this.onProgress(this.done, this.wanted); return v; });
+      this.cache.set(k, p);
+    }
+    return this.cache.get(k);
+  }
+  drop(kind, key) { this.cache.delete(kind + ':' + key); }
+  async bytes(key) {
+    const p = packed();
+    if (p) { const s = p[key]; if (s === undefined) throw new Error('missing asset ' + key); return b64(s); }
+    const r = await fetch('/assets/' + key);
+    if (!r.ok) throw new Error('missing asset ' + key);
+    return new Uint8Array(await r.arrayBuffer());
+  }
+  json(key) { return this._once('json', key, async () => JSON.parse(new TextDecoder().decode(await this.bytes(key)))); }
+  image(key) {
+    return this._once('img', key, async () => {
+      const blob = new Blob([await this.bytes(key)], { type: 'image/webp' });
+      return createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'flipY' });
+    });
+  }
+  glb(key) {
+    return this._once('glb', key, async () => {
+      const b = await this.bytes(key);
+      return new Promise((ok, no) => new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no));
+    });
+  }
+  // plain image texture (sRGB colour unless linear is set)
+  tex(key, { linear = false, aniso = 4, wrap = true } = {}) {
+    return this._once('tex', key, async () => {
+      const t = new THREE.Texture(await this.image(key));
+      t.flipY = false; // the bitmap is already flipped
+      t.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+      t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso;
+      t.generateMipmaps = true; t.needsUpdate = true;
+      this.drop('img', key);
+      return t;
+    });
+  }
+  // the grey 2x2 sheet (normal.x | normal.y / roughness | occlusion) repacked to one RGBA8 texture
+  nra(key, { aniso = 4 } = {}) {
+    return this._once('nra', key, async () => {
+      const img = await this.image(key);
+      const t = this.repack(img, aniso);
+      this.drop('img', key); img.close && img.close();
+      return t;
+    });
+  }
+  async material(name, o) { const [a, n] = await Promise.all([this.tex(`tex/${name}_a.webp`, o), this.nra(`tex/${name}_n.webp`, o)]); return { a, n }; }
+}
+export const assets = new Assets();
