@@ -31,7 +31,7 @@ AntumDeluge, artisticdude, BMacZero, Darsycho, EZduzziteh, GboxMikeFozzy, HaelDB
 | --- | --- | --- |
 | [three.js](https://threejs.org) | WebGL layer | MIT |
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) | Falling bodies and debris | MIT |
-| [Basis Universal](https://github.com/BinomialLLC/basis_universal) | Texture compression | Apache 2.0 |
+| [Basis Universal](https://github.com/BinomialLLC/basis_universal) | Texture compression (the decoder is slightly modified) | Apache 2.0 |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | Simplifying props when the assets are built | MIT |
 
 The mall, its shops, brands, signs, story and characters are fictional.
