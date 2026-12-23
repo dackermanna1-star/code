@@ -15,15 +15,21 @@ uniform sampler2D tYard; uniform vec4 uYardS;
 void main() {
   vec4 p = vec4(aPos, 1.0); vec3 w = vec3(dot(iR0, p), dot(iR1, p), dot(iR2, p)), root = vec3(iR0.w, iR1.w, iR2.w), n = octDec(aNrm); float sc = length(vec3(iR0.x, iR1.x, iR2.x));
   vec4 ww = vec4(aExt.x * aExt.x * iPar.y, aExt.y * 0.32 * sc, aExt.z * 0.035 * sc, aExt.w); vec3 c = w + windOffset(w, root, ww, uCam.w);
+vec3 mv = vec3(0);
 #ifdef GRASS
-  if (iPar.y > 0.5) { // cells on the edge of a lawn: blades rooted outside it fold away
-    vec4 r = vec4(aUv.x, 0.0, aUv.y, 1.0); vec2 g = vec2(dot(iR0, r), dot(iR2, r)); float k = textureLod(tYard, (g - uYardS.xy) * uYardS.zw, 0.0).a; if (k < 0.5) c = vec3(g.x, dot(iR1, r) - 0.2, g.y); }
+  if (iPar.y > 0.5) { // cells on the edge of a lawn: blades rooted just outside gather on the edge and spill over the concrete, all others outside fold away
+    vec4 r = vec4(aUv.x, 0.0, aUv.y, 1.0); vec2 g = vec2(dot(iR0, r), dot(iR2, r)), q = (g - uYardS.xy) * uYardS.zw, e = uYardS.zw * 0.07; float k = textureLod(tYard, q, 0.0).a, rn = fract(sin(dot(aUv, vec2(127.1, 311.7))) * 43758.5);
+    vec2 d = vec2(textureLod(tYard, q + vec2(e.x, 0.0), 0.0).a - textureLod(tYard, q - vec2(e.x, 0.0), 0.0).a, textureLod(tYard, q + vec2(0.0, e.y), 0.0).a - textureLod(tYard, q - vec2(0.0, e.y), 0.0).a);
+    float s = (k - 0.5) * 0.25; // the mask ramps over a quarter metre, so this is metres inside the edge
+    if (k < mix(0.06, 0.46, smoothstep(0.35, 0.7, vn(g * 3.1)))) c = vec3(g.x, dot(iR1, r) - 0.2, g.y);
+    else if (s < 0.05) { vec2 o = d / max(length(d), 1e-4); float t = s < 0.0 ? 0.024 * rn - 0.004 : s, f = 1.0 - max(t, 0.0) / 0.05, v = aPos.y * 22.0, b = sat(t / 0.046); mv.xz = o * (t - s) - o * v * v * f * (0.006 + 0.026 * rn * rn); mv.y = -v * v * f * 0.006 - max(iPar.y - 2.0, 0.0) * (1.0 - sqrt(b * (2.0 - b))); c += mv; }
+  }
 #endif
   vUv = aUv; vMat = aMat; vF = vec2(iPar.x, iPar.w);
 #ifdef SHADOW
   gl_Position = uSVP * vec4(c, 1.0);
 #else
-  vec3 q = w + windOffset(w, root, ww, uPrevCam.w); vP = c; vN = normalize(vec3(dot(iR0.xyz, n), dot(iR1.xyz, n), dot(iR2.xyz, n))); vCol = vec4(aCol.rgb * aCol.rgb * iCol.rgb * iCol.rgb * 4.0, aCol.a);
+  vec3 q = w + windOffset(w, root, ww, uPrevCam.w) + mv; vP = c; vN = normalize(vec3(dot(iR0.xyz, n), dot(iR1.xyz, n), dot(iR2.xyz, n))); vCol = vec4(aCol.rgb * aCol.rgb * iCol.rgb * iCol.rgb * 4.0, aCol.a);
   gl_Position = uVP * vec4(c, 1.0); vC = uVPnj * vec4(c, 1.0); vQ = uPrevVP * vec4(q, 1.0);
 #endif
 }

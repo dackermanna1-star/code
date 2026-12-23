@@ -54,6 +54,10 @@ for (const L of lots) {
 export const cutMain = { 1: drives.filter((d) => !d.cross && d.side > 0), '-1': drives.filter((d) => !d.cross && d.side < 0) }, cutCross = { 1: drives.filter((d) => d.cross && d.side > 0), '-1': drives.filter((d) => d.cross && d.side < 0) };
 const FL = 0.9; // flare length
 export function cut(list, s) { let k = 0; for (const d of list) { if (s < d.s0 - FL || s > d.s1 + FL) continue; k = Math.max(k, s < d.s0 ? 1 - (d.s0 - s) / FL : s > d.s1 ? 1 - (s - d.s1) / FL : 1); } return k; }
+// The turf of the parkway stands a little proud of the concrete and ends in a rounded lip. u along the kerb, d from the kerb face, e to the next drive
+export const turfTop = (u, d) => 0.022 + 0.012 * Math.sin(u * 2.1 + d * 3), LIP = 0.046, lipAt = (e) => { const k = clamp(e / LIP, 0, 1); return Math.sqrt(k * (2 - k)); };
+export const cutDist = (list, u) => list.reduce((m, c) => Math.min(m, Math.max(c.s0 - u, u - c.s1)), 9);
+export function parkway(x, z) { const [s, t] = toST(x, z), a = Math.abs(t) - HW; if (s < -10 && a > -0.15 && a < 2.4) return [s, a]; const b = Math.abs(x) - HW; return Math.abs(z) > 10 && b > -0.15 && b < 2.4 ? [z, b] : null; }
 export const inDrive = (list, s, m = 0) => list.some((d) => s > d.s0 - m && s < d.s1 + m);
 
 // ---------------------------------------------------------------- heights
