@@ -2,7 +2,7 @@
 import { Character } from './character.js';
 import { B } from '../anim/clips.js';
 import { BELOW } from '../anim/rig.js';
-import { qbasis, qrot, qnlerp, axis } from '../anim/quat.js';
+import { qbasis, qmul, qrot, qnlerp, axis } from '../anim/quat.js';
 import { clamp, damp, lerp, wrap, smooth, rng } from '../core/math.js';
 import { PistolModel, MeleeModel, MELEE, PISTOL } from '../combat/arms.js';
 
@@ -79,9 +79,20 @@ export class Player extends Character {
   tryVault(wx, wz) {
     const W = this.g.world, l = Math.hypot(wx, wz), dx = wx / l, dz = wz / l; const h = W.ray(this.sx, this.y + .5, this.sz, dx, 0, dz, 1.15, { skip: c => c.slab || c.y1 - this.y > 1.28 || c.y1 - this.y < .42 }); if (!h) return false; const top = h.c.y1 - this.y; if (W.ray(this.sx, this.y + 1.45, this.sz, dx, 0, dz, h.t + 1.6)) return false; // blocked above
     let far = 0; for (let d = h.t + .1; d < h.t + 1.75; d += .1) { const x = this.sx + dx * d, z = this.sz + dz * d; if (!W.overlap(x, this.y, z, .26, 1.6)) { far = d; break; } } if (!far) return false; const ex = this.sx + dx * (far + .25), ez = this.sz + dz * (far + .25), gy = W.ground(ex, this.y, ez, .5).y; if (gy < this.y - 1.2) return false;
-    const mid = (h.t + far - .1) / 2; this.state = 'vault'; this.crouch = false; const c = this.g.clips.by.vault, D = []; const o = [0, 0, 0]; let q = 0; for (let f = 0; f < c.n; f++) { D.push(q); this.g.clips.root(c, f, f + 1, 0, o); q += Math.hypot(o[0], o[1]); } const len = Math.max(1.7, far + .7), k = len / D[c.n - 1]; this.vaultD = { D, x0: this.sx, z0: this.sz, dx, dz, k, shift: mid - D[19] * k, y0: this.y, y1: gy, top }; this.syaw = Math.atan2(dx, dz); this.anim.play('vault', { rate: 1.18, hl: .09, move: 0, turn: 0, onEnd: () => { this.state = 'move'; this.sx = this.x; this.sz = this.z; this.vx = dx * 2.2; this.vz = dz * 2.2; } }); this.g.audio.play('cloth', { vol: .6 }); this.g.audio.play('thud', { vol: .35, delay: .25, x: this.x, y: this.y, z: this.z }); this.g.noise(this.x, this.y, this.z, 7, 'vault', this); this.stam -= 6; return true;
+    const mid = (h.t + far - .1) / 2; this.state = 'vault'; this.crouch = false; const c = this.g.clips.by.vault, D = []; const o = [0, 0, 0]; let q = 0; for (let f = 0; f < c.n; f++) { D.push(q); this.g.clips.root(c, f, f + 1, 0, o); q += Math.hypot(o[0], o[1]); } const len = Math.max(1.7, far + .7), k = len / D[c.n - 1]; this.vaultD = { D, x0: this.sx, z0: this.sz, dx, dz, k, shift: mid - D[19] * k, y0: this.y, y1: gy, top, near: h.t + Math.min(.16, (far - h.t) * .3) }; this.syaw = Math.atan2(dx, dz); this.anim.play('vault', { rate: 1.18, hl: .09, move: 0, turn: 0, onEnd: () => { this.state = 'move'; this.sx = this.x; this.sz = this.z; this.vx = dx * 2.2; this.vz = dz * 2.2; } }); this.g.audio.play('cloth', { vol: .6 }); this.g.audio.play('thud', { vol: .35, delay: .25, x: this.x, y: this.y, z: this.z }); this.g.noise(this.x, this.y, this.z, 7, 'vault', this); this.stam -= 6; return true;
   }
-  updateVault(dt) { const v = this.vaultD, f = Math.min(v.D.length - 1, this.anim.f), i = Math.floor(f), D = lerp(v.D[i], v.D[Math.min(v.D.length - 1, i + 1)], f - i), s = Math.max(0, D * v.k + v.shift * smooth(0, 12, f)); this.x = v.x0 + v.dx * s; this.z = v.z0 + v.dz * s; this.y = lerp(v.y0, v.y1, smooth(16, 32, f)); this.sx = this.x; this.sz = this.z; this.yaw += wrap(this.syaw - this.yaw) * damp(.04, dt); this.lift = Math.max(0, (v.top - .72)) * smooth(4, 14, f) * (1 - smooth(22, 34, f)); }
+  updateVault(dt) { const v = this.vaultD, f = Math.min(v.D.length - 1, this.anim.f), i = Math.floor(f), D = lerp(v.D[i], v.D[Math.min(v.D.length - 1, i + 1)], f - i), s = Math.max(0, D * v.k + v.shift * smooth(0, 12, f)); this.x = v.x0 + v.dx * s; this.z = v.z0 + v.dz * s; this.y = lerp(v.y0, v.y1, smooth(16, 32, f)); this.sx = this.x; this.sz = this.z; this.yaw += wrap(this.syaw - this.yaw) * damp(.04, dt); this.lift = (v.top - .84) * smooth(4, 14, f) * (1 - smooth(22, 34, f)); this.lean = smooth(5, 15, f) * (1 - smooth(20, 31, f)); }
+  // One hand on the obstacle, body tipped over it, legs swinging past on the other side.
+  vaultLean() {
+    const R = this.rig, P = R.P, G = R.G, v = this.vaultD, w = this.lean, q = this.vq ||= new Float32Array(4), t = [0, 0, 0], px = P[0], py = P[1], pz = P[2];
+    qmul(q, 0, axis(v.dz, 0, -v.dx, .42 * w), 0, axis(v.dx, 0, v.dz, -.62 * w), 0);
+    for (let i = 0; i < 22; i++) { qrot(t, 0, q, 0, P[i * 3] - px, P[i * 3 + 1] - py, P[i * 3 + 2] - pz); P[i * 3] = px + t[0]; P[i * 3 + 1] = py + t[1] + this.lift - .10 * w; P[i * 3 + 2] = pz + t[2]; R.pre(i, q); }
+  }
+  vaultHand() {
+    const v = this.vaultD, f = this.anim.f, w = smooth(3, 9, f) * (1 - smooth(19, 25, f)); if (w < .01) return;
+    const lx = v.dz, lz = -v.dx, n = v.near; const at = [v.x0 + v.dx * n + lx * .30, v.y0 + v.top + .035, v.z0 + v.dz * n + lz * .30];
+    this.reach(B.larm, B.lfore, B.lhand, at, handL([v.dx * .9, -.1, v.dz * .9], [0, 1, 0], [-lx, 0, -lz]), [.05, -.02, 0], [lx, .2, lz], w);
+  }
 
   // ── pistol ──
   reload() { const g = this.g, i = g.inv; if (!this.armed || i.mag >= i.magSize() || i.count('ammo') <= 0) return; this.reloadEmpty = i.mag === 0; this.reloadT = 0; this.reloadLen = this.reloadEmpty ? 2.25 : 1.85; this.reloadStage = 0; this.setAim = false; }
@@ -134,11 +145,11 @@ export class Player extends Character {
   aimAt(cam) { const C = cam.cam.position, F = cam.f, h = this.g.combat ? this.g.combat.look(C, F) : 20; this.lookDist = h; const x = C.x + F[0] * h, y = C.y + F[1] * h, z = C.z + F[2] * h; this.aimPt[0] = x; this.aimPt[1] = y; this.aimPt[2] = z; }
   animate(dt, cam, aiming) {
     const R = this.rig, P = R.P, k = this.def.scale; this.tickShove(dt); const rel = this.reloadT >= 0, heal = this.healT >= 0; this.aimW += ((aiming || (this.aimT > 0 && this.armed && this.state === 'move') ? 1 : 0) - this.aimW) * damp(aiming ? .065 : .09, dt); this.relW = (this.relW || 0) + ((rel ? 1 : 0) - (this.relW || 0)) * damp(.07, dt); this.healW = (this.healW || 0) + ((heal ? 1 : 0) - (this.healW || 0)) * damp(.09, dt); const up = Math.max(this.aimW, this.relW * .55), gunOut = this.armed && !this.useClub;
-    this.extraDrop = this.crouchW * .10 + (this.landT > 0 ? .18 * this.landT / .4 : 0) + (this.lift ? -this.lift : 0); this.landT = Math.max(0, (this.landT || 0) - dt); if (this.state !== 'vault') this.lift = 0; this.ik = this.state === 'vault' ? 0 : 1; const br = Math.sin(this.breath) * (.008 + .022 * this.exert);
+    this.extraDrop = this.crouchW * .10 + (this.landT > 0 ? .18 * this.landT / .4 : 0); this.landT = Math.max(0, (this.landT || 0) - dt); if (this.state !== 'vault') this.lift = 0; this.ik = this.state === 'vault' ? 0 : 1; const br = Math.sin(this.breath) * (.008 + .022 * this.exert);
     let F, r, U, S; const basis = () => { S = [(P[B.larm * 3] + P[B.rarm * 3]) / 2, (P[B.larm * 3 + 1] + P[B.rarm * 3 + 1]) / 2, (P[B.larm * 3 + 2] + P[B.rarm * 3 + 2]) / 2]; const ey = S[1] + .16; let x = this.aimPt[0] - S[0], y = this.aimPt[1] - ey, z = this.aimPt[2] - S[2]; const l = Math.hypot(x, y, z); if (l < .9) { x = cam.f[0]; y = cam.f[1]; z = cam.f[2]; } else { x /= l; y /= l; z /= l; } F = [x, y, z]; const h = Math.hypot(x, z) || 1; r = [-z / h, 0, x / h]; U = [r[1] * z - r[2] * y, r[2] * x - r[0] * z, r[0] * y - r[1] * x]; };
     this.pose(dt, {
       upper: () => {
-        R.turn(B.spine1, axis(Math.cos(this.yaw), 0, -Math.sin(this.yaw), -br), BELOW.spine1); if (this.lift) for (let i = 0; i < 22; i++) P[i * 3 + 1] += this.lift; basis();
+        R.turn(B.spine1, axis(Math.cos(this.yaw), 0, -Math.sin(this.yaw), -br), BELOW.spine1); if (this.state === 'vault') this.vaultLean(); basis();
         if (up > .01) { qrot(T, 0, R.G, B.chest * 4, 0, 0, 1); const d = clamp(wrap(Math.atan2(F[0], F[2]) - .10 - Math.atan2(T[0], T[2])), -1.4, 1.4) * up, p = -Math.asin(clamp(F[1], -.9, .9)) * .42 * this.aimW + .05 * up; const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw); for (const [j, b, w] of [[B.spine, BELOW.spine, .3], [B.spine1, BELOW.spine1, .35], [B.chest, BELOW.chest, .35]]) { R.turn(j, axis(0, 1, 0, d * w), b); R.turn(j, axis(cy, 0, -sy, p * w), b); } }
         if (this.state !== 'vault') { if (this.lookTarget) this.lookAt(this.lookTarget.x, this.lookTarget.y, this.lookTarget.z, 1); else this.lookAt(P[15] + cam.f[0] * 6, P[16] + cam.f[1] * 6 + (this.relW > .3 ? -2.4 : 0), P[17] + cam.f[2] * 6, .55 + .45 * this.aimW); }
       },
@@ -152,6 +163,7 @@ export class Player extends Character {
         if (this.healW > .02) { const e = R.P, a = Math.sin(this.breath * 5) * .05, m = [0, 1, 2].map(i => S[i] + F[i] * .26 + U[i] * (-.20) - r[i] * .02), hq = handR(norm([-r[0] + F[0] * .3, -.1, -r[2] + F[2] * .3]), [F[0], .3, F[2]]), lq = handL(norm([F[0] * .5 + r[0] * .8, .25, F[2] * .5 + r[2] * .8]), [0, 1, 0], r); void e; this.reach(B.larm, B.lfore, B.lhand, m.map((v, i) => v + r[i] * .10), lq, [.07, 0, 0], [-r[0] - U[0], -1, -r[2] - U[2]], this.healW); const fa = R.P, i1 = B.lfore * 3, i2 = B.lhand * 3; const on = [0, 1, 2].map(i => fa[i1 + i] * .35 + fa[i2 + i] * .65 + F[i] * .05 + U[i] * a); this.reach(B.rarm, B.rfore, B.rhand, on, hq, [-.07, -.02, 0], [r[0] - U[0], -1, r[2] - U[2]], this.healW); }
         if (sh > .01) { const o = [0, 1, 2].map(i => S[i] + F[i] * (.25 + .30 * sh) + (i === 1 ? -.06 : 0)), hq = qbasis(...norm([r[0] * -.35, -.94, r[2] * -.35]).map(v => -v), ...norm([-F[0], 0, -F[2]]), 0, 0, 0); void hq; const up1 = [0, 1, 0], fl = norm([F[0], 0, F[2]]); const rq = palmOut(fl, up1, r, 1), lq = palmOut(fl, up1, r, -1); this.reach(B.rarm, B.rfore, B.rhand, o.map((v, i) => v + r[i] * .15), rq, [-.05, 0, 0], [r[0], -1, r[2]], sh); this.reach(B.larm, B.lfore, B.lhand, o.map((v, i) => v - r[i] * .15), lq, [.05, 0, 0], [-r[0], -1, -r[2]], sh); }
         if (this.state === 'grabbed' && this.grabber) { const z = this.grabber.rig.P, c = [z[B.chest * 3], z[B.chest * 3 + 1] + .06, z[B.chest * 3 + 2]], n = norm([c[0] - S[0], 0, c[2] - S[2]]), rr = [-n[2], 0, n[0]], g = this.grab * .1; for (const s of [1, -1]) this.reach(s > 0 ? B.rarm : B.larm, s > 0 ? B.rfore : B.lfore, s > 0 ? B.rhand : B.lhand, [c[0] - n[0] * (.14 - g) + rr[0] * .13 * s, c[1] + .02, c[2] - n[2] * (.14 - g) + rr[2] * .13 * s], palmOut(n, [0, 1, 0], rr, s), [-.05 * s, 0, 0], [rr[0] * s, -1, rr[2] * s], .9); }
+        if (this.state === 'vault') this.vaultHand();
         this.clubArms(club, r);
       },
       late: () => this.placeWeapons(gunOut),
