@@ -42,7 +42,7 @@ export class Post {
     void main(){
       vec2 uv=vUv; vec2 cc=uv-.5;
       if(uLens>.01){ // rain on the lens
-        vec2 g=uv*vec2(uRes.x/uRes.y,1.)*7.; for(int k=0;k<2;k++){ vec2 id=floor(g); vec4 n=texture2D(uNoise,(id+.5)/256.+float(k)*.37); float life=fract(uTime*(.08+n.x*.12)+n.y*7.); vec2 c=vec2(.25)+n.zw*.5; c.y-=life*.18; vec2 q=fract(g)-c; q.y*=.8; float r=(.05+.14*n.x)*(1.-life)*step(.55,n.y*uLens+.28); float m=smoothstep(r,r*.55,length(q)); uv+=q*m*-.12; g=g*1.9+3.1; }
+        vec2 g=uv*vec2(uRes.x/uRes.y,1.)*7.; for(int k=0;k<2;k++){ vec2 id=floor(g); vec4 n=texture2D(uNoise,(id+.5)/256.+float(k)*.37); float life=fract(uTime*(.08+n.x*.12)+n.y*7.); vec2 c=vec2(.25)+n.zw*.5; c.y-=life*.18; vec2 q=fract(g)-c; q.y*=.8; float r=(.05+.14*n.x)*(1.-life)*step(.55,n.y*uLens+.28); if(r>.004){ float m=1.-smoothstep(r*.55,r,length(q)); uv+=q*m*-.55*min(1.,uLens*1.5); } g=g*1.9+3.1; }
       }
       float d=texture2D(tD,uv).r; vec2 v=uMB>0.?vel(uv,d)*uMB:vec2(0.); float vl=length(v*uRes); v*=min(1.,uRes.y*.05/max(vl,1e-3));
       float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))+fract(uTime*13.)*.7)); vec3 c;
