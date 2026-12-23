@@ -9,12 +9,13 @@ import { LAYER } from '../physics/jolt.js';
 import { GUNS } from '../player/arsenal.js';
 
 const KEY = { p9: 'pistol', kv9: 'smg', mp5: 'mp5', m870: 'shotgun', ak74: 'rifle', saiga: 'saiga', acr: 'carbine', rpk: 'lmg', sr10: 'sniper', whisper: 'sniper' }, T = {}, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1);
+const SUP = { cache: 1, ammo: 1, med: 1 }, KIND = { med: 'medbox', water: 'almond' };
 export class Loot {
   constructor(G) { this.g = G; G.loot = this; G.systems.push(this); this.items = []; this.held = new Map(); this.t = 0; G.on('kill', (e) => this.onKill(e)); }
   get scav() { return 1 + 0.4 * this.g.perk('scavenger'); }
   say(text, kind = 'loot') { this.g.emit('feed', { text, kind }); }
   ui(n) { this.g.emit('ui', n); }
-  onLevel(L) { for (const i of this.items) this.free(i); this.items.length = 0; this.held.clear(); for (const p of L.props) if (p.use && p.ref) this.supply(p.ref, p.use); }
+  onLevel(L) { for (const i of this.items) this.free(i); this.items.length = 0; this.held.clear(); for (const p of L.props) if (p.ref && SUP[p.use]) this.supply(p.ref, p.use); }
   // ---- standing supplies ----
   supply(p, use) {
     const c = p.center(new THREE.Vector3()), I = this.g.use; const o = { x: c.x, y: c.y, z: c.z, r: 2, prop: p, kind: use, when: () => p.alive, hold: use === 'cache' ? 0.9 : 0.25, label: use === 'cache' ? 'OPEN SUPPLY CACHE' : use === 'ammo' ? 'TAKE AMMUNITION' : 'TAKE MEDICAL KIT', on: () => { I.remove(o); if (use === 'cache') this.cache(); else if (use === 'ammo') { this.ammo(1); this.g.world.props.destroy(p); } else { if (!this.kit()) { I.add(o); return; } this.g.world.props.destroy(p); } o.done = true; } }; I.add(o); return o;
@@ -24,9 +25,9 @@ export class Loot {
   kit() { const W = this.g.weapons, P = this.g.player; if (W.kits < W.maxKits) { W.kits++; this.say('+1 MEDKIT'); this.ui(['pick', 0.8]); return true; } if (P.hp < P.maxHp - 1) { P.heal(60); this.say('+60 HEALTH'); this.ui(['heart', 0.6]); return true; } this.say('MEDKITS FULL', 'no'); this.ui('ui_no'); return false; }
   // ---- what falls out of pockets ----
   onKill(e) { if (e.a.team === 'hollow' ? chance(0.09) : chance(0.2)) this.g.later(0.4, () => this.drop(this.g.weapons.kits === 0 && this.g.player.hp < 50 ? 'med' : pick(['frag', 'frag', 'med', 'ammo']), e.a.x, 0.7, e.a.z)); }
-  drop(kind, x, y, z) {
+  drop(kind, x, y, z, v = null) {
     const G = this.g, ph = G.world.phys, J = ph.J; let it = { kind, x, y, z, t: 0 }; if (kind === 'frag') { const [g, m] = fragModel(); it.body = ph.body(ph.shape('frag', () => new J.SphereShape(0.034)), { layer: LAYER.DEBRIS, mass: 0.42, feel: 'metal', x, y, z, q: [0, 0, 0, 1], obj: { snd: 'frag', debris: true }, damp: 0.3, adamp: 2.4 }); if (!it.body) return null; ph.setVel(it.body, rand(-1, 1), 1, rand(-1, 1), 3, 2, 1); it.mesh = new THREE.Mesh(g, m); it.mesh.matrixAutoUpdate = it.mesh.matrixWorldAutoUpdate = false; wireMoving(it.mesh); G.R.scene.add(it.mesh); }
-    else { it.prop = G.world.props.spawn(kind === 'med' ? 'medbox' : 'ammobox', x, y, z, rand(0, 6.28), { wake: true }); if (!it.prop) return null; } if (this.items.length > 16) this.gone(this.items[0]); this.items.push(it); return it;
+    else { it.prop = G.world.props.spawn(KIND[kind] || 'ammobox', x, y, z, rand(0, 6.28), { wake: true }); if (!it.prop) return null; if (v && it.prop.body) ph.setVel(it.prop.body, v[0], v[1], v[2], rand(-5, 5), rand(-3, 3), rand(-5, 5)); } if (this.items.length > 16) this.gone(this.items[0]); this.items.push(it); return it;
   }
   free(i) { if (i.mesh) { this.g.R.scene.remove(i.mesh); this.g.world.phys.remove(i.body); } }
   gone(i) { const k = this.items.indexOf(i); if (k >= 0) this.items.splice(k, 1); this.free(i); if (i.prop) this.g.world.props.destroy(i.prop); }
@@ -43,7 +44,7 @@ export class Loot {
   }
   step(dt) {
     const G = this.g, P = G.player; if (!P.alive || !G.actors) return; this.t -= dt; const I = G.use; for (const i of this.items) { i.t += dt; if (i.prop) { i.x = i.prop.x; i.y = i.prop.y; i.z = i.prop.z; if (!i.prop.alive) i.dead = true; } else { G.world.phys.read(i.body, T); i.x = T.x; i.y = T.y; i.z = T.z; i.q = [T.qx, T.qy, T.qz, T.qw]; } }
-    for (let k = this.items.length - 1; k >= 0; k--) { const i = this.items[k]; if (i.dead) { this.items.splice(k, 1); continue; } if (i.t < 0.5 || Math.hypot(i.x - P.x, i.z - P.z) > 0.85 || Math.abs(i.y - P.y) > 1.2) continue; const W = G.weapons; if (i.kind === 'frag') { if (W.frags >= W.maxFrags) continue; W.frags++; this.say('+1 FRAG'); this.ui(['pick', 0.8]); } else if (i.kind === 'med') { if (W.kits >= W.maxKits && P.hp > P.maxHp - 1) continue; this.kit(); } else this.ammo(0.5); this.gone(i); }
+    for (let k = this.items.length - 1; k >= 0; k--) { const i = this.items[k]; if (i.dead) { this.items.splice(k, 1); continue; } if (i.t < 0.5 || Math.hypot(i.x - P.x, i.z - P.z) > 0.85 || Math.abs(i.y - P.y) > 1.2) continue; const W = G.weapons; if (i.kind === 'frag') { if (W.frags >= W.maxFrags) continue; W.frags++; this.say('+1 FRAG'); this.ui(['pick', 0.8]); } else if (i.kind === 'med') { if (W.kits >= W.maxKits && P.hp > P.maxHp - 1) continue; this.kit(); } else if (i.kind === 'water') { if (P.hp > P.maxHp - 3) continue; P.heal(35); this.say('+35 HEALTH'); this.ui(['heart', 0.6]); G.audio.play('p_plastic', { g: 0.3, r: 1.2 }); } else this.ammo(0.5); this.gone(i); }
     for (const d of G.actors.drops) { if (d.n > 0 && Math.hypot(d.x - P.x, d.z - P.z) < 0.95) this.strip(d); let o = this.held.get(d); if (!o) { o = { r: 2.1, label: () => `TAKE ${(d.own ? d.own.def : GUNS[d.def.give]).name.toUpperCase()}`, when: () => d.set && (d.own || !G.weapons.guns.some((q) => q.id === d.def.give)), on: () => this.take(d) }; this.held.set(d, o); I.add(o); } o.x = d.x; o.y = d.y + 0.05; o.z = d.z; }
     if (this.t <= 0) { this.t = 0.5; for (const [d, o] of this.held) if (!G.actors.drops.includes(d)) { I.remove(o); this.held.delete(d); } }
   }

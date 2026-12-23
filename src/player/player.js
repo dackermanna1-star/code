@@ -8,6 +8,7 @@ export const WALK = 3.05, SPRINT = 5.25, CROUCHV = 1.65;
 
 export class Player {
   constructor(game) {
+    this.rp = this.ry = 0;
     this.g = game; this.x = this.y = this.z = 0; this.px = this.py = this.pz = 0; this.vx = this.vy = this.vz = 0; this.yaw = 0; this.pitch = 0; this.crouch = 0; this.pcrouch = 0; this.lean = 0; this.plean = 0; this.ground = true; this.stamina = 1; this.hp = 100; this.maxHp = 100; this.armor = 0; this.maxArmor = 100; this.alive = true; this.events = [];
     this.slide = 0; this.mantle = null; this.bob = 0; this.air = 0; this.lastHurt = -99; this.time = 0; this.speedK = 1; this.wantCrouch = false; this.sprinting = false; this.dip = new Spring(140, 15); this.roll = 0; this.tilt = new Spring(120, 14); this.shk = 0; this.steps = 0; this.jumpBuf = 0; this.coyote = 0; this.exert = 0; this.fear = 0; this.stagger = 0;
     this.vp = new Spring(210, 19); this.vy2 = new Spring(210, 19); this.vr = new Spring(170, 15); // view punch: pitch, yaw, roll
@@ -46,6 +47,7 @@ export class Player {
     this.jumpBuf = inp.jump ? 0.14 : this.jumpBuf - dt; this.coyote = this.ground ? 0.1 : this.coyote - dt;
     if (this.jumpBuf > 0 && this.alive) { if (this.tryMantle(wx, wz, fwd)) { this.jumpBuf = 0; return; } if (this.coyote > 0 && this.stamina > 0.05) { this.jumpBuf = 0; this.coyote = 0; if (this.crouch > 0.5 && this.room(STAND)) { this.wantCrouch = false; } this.vy = 3.75 * (1 - 0.4 * wade); this.ground = false; this.stamina -= 0.06; this.events.push({ type: 'jump' }); } }
     this.vy -= 12.5 * dt; if (this.ground && this.vy < -1) this.vy = -1;
+    if (sp > 4.1 && this.alive) { const q = g.world.glass.ahead(this.x, this.y + 0.9, this.z, this.vx / sp, this.vz / sp, RAD + 0.16 + sp * dt); if (q) { g.world.glass.smash(q.box, this.x + (this.vx / sp) * q.t, this.y + 1.3, this.z + (this.vz / sp) * q.t, [this.vx / sp, 0.05, this.vz / sp], 1.7); this.vx *= 0.86; this.vz *= 0.86; this.punch(-1.8, 0, 2.4); this.shake(0.3); } }
     const ch = this.ch, vyIn = this.vy, x0 = this.x, z0 = this.z; g.world.phys.charMove(ch, dt, this.vx, this.vy, this.vz, 0.34); const p = ch.GetPosition(); this.x = p.GetX(); this.y = p.GetY(); this.z = p.GetZ(); const was = this.ground, gs = ch.GetGroundState(); this.ground = gs === 0; // OnGround
     // what the walls let us keep
     const rvx = (this.x - x0) / dt, rvz = (this.z - z0) / dt, rs = Math.hypot(rvx, rvz); if (rs < sp * 0.8) { this.vx = lerp(this.vx, rvx, 0.5); this.vz = lerp(this.vz, rvz, 0.5); }

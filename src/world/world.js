@@ -9,6 +9,7 @@ import { GI } from '../render/gi.js';
 import { THEMES, avg } from './themes.js';
 import { genLobby } from './gen_lobby.js';
 import { genHotel } from './gen_hotel.js';
+import { genOffice } from './gen_office.js';
 import { T } from './level.js';
 import { PROPS, propGeo, propMat } from './props.js';
 import { PropField } from './propfield.js';
@@ -20,8 +21,9 @@ import { Geo } from './kit.js';
 import { planExit } from './door.js';
 import { Doors } from './doors.js';
 import { signs } from './signs.js';
+import './gear.js';
 
-const GENS = { lobby: genLobby, hotel: genHotel };
+const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice };
 // panelling on the lower part of a wall: stiles and rails with raised fields between them
 const PAPER_DECL = 'uniform sampler2D uPaper; uniform vec4 uPaperS; ', PAPER = '{ vec4 zp = texelFetch(uPaper, ivec2(clamp((vP.xz + Ng.xz * 0.4) / uPaperS.x, vec2(0.0), uPaperS.yz - 1.0)), 0); alb = mix(alb, zp.rgb * zp.rgb * (lum(alb) * uPaperS.w), zp.a); } ';
 const DADO_DECL = 'uniform sampler2D uMap2, uNra2; uniform vec4 uDado, uDadoR; uniform vec3 uDadoT; ';
@@ -81,7 +83,7 @@ export class World {
     this.pending.push(...[...F.batches.values()].flatMap((b) => b.meshes.map((m) => m.material.ready)));
   }
   // furniture left its place: light, rays and paths stop seeing it there
-  propLeft(p) { if (p.o && p.o.lamp !== undefined && this.lampOut) this.lampOut(p.o.lamp); if (p.o && p.o.vox) { const v = this.vox; for (const q of p.o.vox) if (v.data[q * 4 + 3] === 0) v.data[q * 4 + 3] = 1; v.touch(p.z - 2, p.z + 2); p.o.vox = null; if (this.gi) this.gi.boost = Math.max(this.gi.boost, 0.6); } if (p.nav) { this.nav.prop(...p.nav, -1); p.nav = null; } }
+  propLeft(p) { if (this.onLeft && p.y < 0.2) this.onLeft(p); if (p.o && p.o.lamp !== undefined && this.lampOut) this.lampOut(p.o.lamp); if (p.o && p.o.vox) { const v = this.vox; for (const q of p.o.vox) if (v.data[q * 4 + 3] === 0) v.data[q * 4 + 3] = 1; v.touch(p.z - 2, p.z + 2); p.o.vox = null; if (this.gi) this.gi.boost = Math.max(this.gi.boost, 0.6); } if (p.nav) { this.nav.prop(...p.nav, -1); p.nav = null; } }
   propRested(p) { if (!p.alive || p.y > 0.6 || p.def.m < 12 || !this.nav || p.hinged) return; const up = 1 - 2 * (p.qx * p.qx + p.qz * p.qz), yaw = Math.atan2(2 * (p.qw * p.qy + p.qx * p.qz), 1 - 2 * (p.qx * p.qx + p.qy * p.qy)); const d = p.def; p.nav = up > 0.8 ? [p.x, p.z, (d.max[0] - d.min[0]) / 2, (d.max[2] - d.min[2]) / 2, yaw] : [p.x, p.z, p.r * 0.7, p.r * 0.7, 0]; this.nav.prop(...p.nav, 1); }
   architecture() {
     const L = this.level, th = this.theme; this.pending = this.pending || []; this.sets = new Map(); if (!shared.uMasks.value) this.pending.push(assets.tex('tex/masks.webp', { linear: true }).then((t) => { shared.uMasks.value = t; }));
@@ -89,7 +91,7 @@ export class World {
     // bands along the walls: skirting, chair rail, cornice
     this.bands = []; for (const q of th.bands || (th.base ? [{ ...th.base, y: 0 }] : [])) { const B = new Boxes(this.mat(q.mat ? { ...this.def(q.mat), ...q } : q), { bevel: q.bevel ?? 0.006, max: 0 }), d = q.d; B.y0 = q.y; B.y1 = q.y + q.h; for (const o of L.boxes) { if (o.mat !== 'wall' || o.b[1] > q.y + 0.01 || o.b[4] < q.y + q.h - 0.01 || (q.tall && !this.tall(o.b))) continue; const b = o.b; (o.bands || (o.bands = [])).push([B, B.addAABB([b[0] - d, q.y, b[2] - d, b[3] + d, q.y + q.h, b[5] + d], 0.5), d]); } B.max = B.items.length + 160; this.bands.push(B); this.mesh(B.build()); }
     for (const t of L.trim) { if (t.b) this.set(t.mat).addAABB(t.b); else this.set(t.mat, true).add(...t.p, t.yaw || 0, ...t.h); } for (const B of this.sets.values()) this.mesh(B.build());
-    this.floors(); if (th.ceil.drop) { const n = this.tilesX = Math.ceil(L.W / 0.6), k = this.tilesZ = Math.ceil(L.D / 0.6); this.tileMask = new Uint8Array(n * k); const t = this.tileTex = new THREE.DataTexture(this.tileMask, n, k, THREE.RedFormat, THREE.UnsignedByteType); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; this.mCeil = this.mat(th.ceil, { uniforms: { uTiles: V(t) }, code: { fdecl: 'uniform sampler2D uTiles;', fuv: 'if (texelFetch(uTiles, ivec2(vP.xz / 0.6), 0).r > 0.5) discard;' } }); }
+    this.floors(); if (th.ceil.drop) { const n = this.tilesX = Math.ceil(L.W / 0.6), k = this.tilesZ = Math.ceil(L.D / 0.6); this.tileMask = new Uint8Array(n * k); for (const [a, b] of L.missing || []) if (a >= 0 && b >= 0 && a < n && b < k) this.tileMask[b * n + a] = 255; const t = this.tileTex = new THREE.DataTexture(this.tileMask, n, k, THREE.RedFormat, THREE.UnsignedByteType); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; this.mCeil = this.mat(th.ceil, { uniforms: { uTiles: V(t) }, code: { fdecl: 'uniform sampler2D uTiles;', fuv: 'if (texelFetch(uTiles, ivec2(vP.xz / 0.6), 0).r > 0.5) discard;' } }); }
     else { this.tileMask = null; this.mCeil = this.mat(th.ceil); } this.ceil = this.plane(L.H, -1, this.mCeil); if (th.ceil.drop) this.plane(L.H + 0.45, -1, this.mat({ tex: 'concrete_rough', tile: 2, tint: [0.32, 0.30, 0.28], rough: [0.2, 0.8] }));
     signs(this, L.signs);
     // pipes, arches, mouldings: one mesh per material and chunk

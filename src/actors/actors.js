@@ -22,13 +22,13 @@ export class Actors {
   onLevel() { this.clearAll(); this.flowOk = false; this.fv = -1; this.fx = -99; }
   async preload(looks = [], guns = []) { [this.getup] = await Promise.all([loadSet('getup'), loadSet('armed'), loadGuns()]); await Promise.all(['pistol', ...guns].map((g) => gunReady(EGUNS[g].rig))); void looks; }
   get enemies() { return this.list.filter((a) => a.team !== 'ally'); }
-  count() { let n = 0; for (const a of this.list) if (a.team !== 'ally' && !a.crippled) n++; return n; } // whoever is only crawling away is no longer in the fight
+  count() { let n = 0; for (const a of this.list) if (a.team !== 'ally' && !a.crippled && !a.extra) n++; return n; } // whoever is only crawling away is no longer in the fight
 
   // ---- casting ----
   async spawn(type, x, z, yaw = rand(0, 6.28), o = {}) {
     const T0 = TYPES[type], T = { ...T0, id: type, ...(o.T || {}) }, hol = T.kind === 'hollow', gun = hol ? null : o.gun || pick(this.early && !o.team ? T.guns.filter((g) => g === 'pistol' || (this.early > 1 && g !== 'shotgun')) : T.guns), ep = this.epoch; T.hp = Math.round(T.hp * this.tough); if (!this.getup) this.getup = await loadSet('getup'); const v = rand(0.82, 1.12), w = rand(-0.05, 0.05); const looks = this.castBy && this.castBy[type] ? this.castBy[type] : this.cast ? T.looks.filter((l) => this.cast.has(l)) : T.looks;
     const ch = await Character.make(this.g, o.look || pick(looks.length ? looks : T.looks), { gun: gun && EGUNS[gun].rig, set: T.sets ? pick(T.sets) : 'armed', warp: T.warp, scale: (T.scale || 1) * rand(0.965, 1.03), tough: T.tough || 1, sick: hol ? 1 : 0, dirt: T.dirt, tone: T.tone.map((c, i) => clamp(c * v + (i - 1) * w, 0.03, 1.1)), style: hol ? (T.quad ? 'quad' : 'claw') : 'gun' }); if (this.epoch !== ep) { ch.dispose(); return null; }
-    const a = hol ? new Hollow(this, T, ch) : new (o.cls || Gunman)(this, T, ch, gun); if (o.team) a.team = o.team; a.spawn(x, z, yaw); if (hol && o.awake !== false) a.state = 'chase'; this.list.push(a); this.emit('spawn', a); return a;
+    const a = hol ? new Hollow(this, T, ch) : new (o.cls || Gunman)(this, T, ch, gun); if (o.team) a.team = o.team; a.extra = !!o.extra; a.spawn(x, z, yaw); if (hol && o.awake !== false) a.state = 'chase'; this.list.push(a); this.emit('spawn', a); return a;
   }
   // models of the next wave are fetched while it is quiet, one after another
   async warm(C) { const ep = this.epoch, L = []; for (const t in C) for (const l of C[t]) L.push([l, TYPES[t].warp]); const G = new Set(); for (const t in C) for (const g of TYPES[t].guns || []) G.add(EGUNS[g].rig); this.warming = (async () => { for (const g of G) await gunReady(g); for (const [l, w] of L) { if (this.epoch !== ep) return; await Character.warm(this.g, l, w); await new Promise((r) => setTimeout(r, 30)); } })(); return this.warming; }

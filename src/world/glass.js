@@ -44,6 +44,12 @@ export class Glass {
     const m = new THREE.ShaderMaterial({ name: 'glass', glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: COMMON + FRAG, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...R.camU, ...gi.uniforms, ...gi.voxU, ...gi.lightU, ...R.lvU, uLV: R.hU.uLV, uFogT: R.hU.uFogT, uHz: R.hU.uHz, uMasks: shared.uMasks, uFrost: V(0) } });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 2; R.water.add(this.mesh); this.ready = true; for (const q of this.list) q.box.body = W.phys.staticBox(q.b, q.box, 'glass');
   }
+  // bodies and furniture that fly into a pane go through it
+  scan(ev) {
+    if (!this.list.length) return; for (const c of ev) { const A = c.a && c.a.glass, G = A ? c.a : c.b && c.b.glass ? c.b : null; if (!G || G.dead) continue; const o = A ? c.b : c.a, s = A ? -1 : 1, m = o ? (o.rag ? 40 : o.def ? o.def.m : 0) : 0; if (!m || c.v < (o.rag ? 1.9 : 1.6) || m * c.v < 9) continue; this.smash(G, c.x, c.y, c.z, [c.nx * s, c.ny * s, c.nz * s], clamp(c.v * 0.28, 0.5, 2.2)); }
+  }
+  // the pane a runner is about to hit
+  ahead(x, y, z, dx, dz, d) { const H = this._h || (this._h = {}); return this.list.length && this.w.level.raycast(x, y, z, dx, 0, dz, d, H, 1) && H.box && H.box.glass ? H : null; }
   update() { if (!this.ready && this.list.length && this.w.gi) this.make(); }
   // wound in the pane; enough of them and it falls
   hit(box, x, y, z, dmg, dir) { const q = box.pane; if (!q || q.broken) return false; q.hp -= dmg; if (!this.ready) return false; const u = q.alongX ? x - q.x : z - q.z, v = y - q.y; if (q.hp <= 0 || q.hits >= 3) { this.smash(box, x, y, z, dir); return true; } const T = q.hits & 1 ? this.a.iB : this.a.iA; T.setXYZW(q.i, u, v, Math.random(), clamp(0.16 + dmg * 0.006, 0.2, 0.55)); T.needsUpdate = true; q.hits++; return false; }

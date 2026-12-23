@@ -69,6 +69,8 @@ void main() {
   mat4 m = boneM(boneTexture, skinIndex.x) * skinWeight.x + boneM(boneTexture, skinIndex.y) * skinWeight.y + boneM(boneTexture, skinIndex.z) * skinWeight.z + boneM(boneTexture, skinIndex.w) * skinWeight.w;
   w = m * b; n = mat3(m) * (mat3(bindMatrix) * ln); vL = lp;
   mat4 q = boneM(uPrevBones, skinIndex.x) * skinWeight.x + boneM(uPrevBones, skinIndex.y) * skinWeight.y + boneM(uPrevBones, skinIndex.z) * skinWeight.z + boneM(uPrevBones, skinIndex.w) * skinWeight.w; wp = q * b;
+#elif defined(VWORLD)
+  WORLDCODE
 #else
   VDEFORM
   mat4 M = modelMatrix;
@@ -190,7 +192,7 @@ export const flatTex = () => flatN || (flatN = tex1(128, 128, 255, 255));
 //     defines:{}, code:{vdecl, vdeform, fdecl, fuv, fsurf}, uniforms, side}
 export function surface(o = {}) {
   const d = { ...(o.defines || {}) }; if (o.grime) d.GRIME = 1; const c = o.code || {};
-  const put = (s) => s.replace('VDECL', () => c.vdecl || '').replaceAll('VDEFORM', () => c.vdeform || '').replace('FDECL', () => c.fdecl || '').replace('FUV', () => c.fuv || '').replace('FSURF', () => c.fsurf || '').replace('HOLECODE', () => c.hole || '');
+  const put = (s) => s.replace('VDECL', () => c.vdecl || '').replaceAll('VDEFORM', () => c.vdeform || '').replace('WORLDCODE', () => c.vworld || '').replace('FDECL', () => c.fdecl || '').replace('FUV', () => c.fuv || '').replace('FSURF', () => c.fsurf || '').replace('HOLECODE', () => c.hole || '');
   const m = new THREE.ShaderMaterial({
     name: o.name || 'surface', glslVersion: THREE.GLSL3, vertexShader: put(VERT), fragmentShader: COMMON + put(FRAG), defines: d, side: o.side || THREE.FrontSide,
     uniforms: { ...shared, uMap: V(o.map || whiteTex()), uNra: V(o.nra || flatTex()), uTint: V(new THREE.Vector3(...(o.tint || [1, 1, 1]))), uPbr: V(new THREE.Vector4(o.rough ? o.rough[0] : 1, o.rough ? o.rough[1] : 0, o.metal || 0, o.bump ?? 1)),

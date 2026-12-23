@@ -33,7 +33,7 @@ export class HUD {
     const G = this.g, on = (t, f) => G.on(t, f), P = G.player;
     on('banner', (e) => (e.kind === 'floor' ? this.arrive(e) : this.banner(e))); on('note', (s) => this.note(s)); on('feed', (e) => this.add(e)); on('cash', (n) => { this.cash = n; }); on('boss', (a) => this.bosses.push({ a, g: 1 }));
     on('fleshhit', (e) => { if (e.by !== P || e.corpse) return; this.mark(e.head ? '#fff' : e.armour ? '#b9d8ff' : '#f3ecdb', e.head ? 1.25 : 1, 150); }); on('kill', (e) => { if (e.by === 'player') this.mark('#ff4b38', e.head ? 1.5 : 1.25, 330); });
-    on('player:hurt', (e) => this.hurt(e)); on('bark', (e) => this.say(e)); on('level', (L) => { this.map.onLevel(L); this.bosses.length = 0; this.subs.length = 0; for (const x of [this.feed, this.loot]) x.textContent = ''; });
+    on('player:hurt', (e) => this.hurt(e)); on('bark', (e) => this.say(e)); on('sub', (e) => { this.subs.push({ t: e.t || 4, h: `<b style="color:#d9d2b8">${esc(e.who)}</b>${esc(e.text)}` }); if (this.subs.length > 2) this.subs.shift(); }); on('level', (L) => { this.map.onLevel(L); this.bosses.length = 0; this.subs.length = 0; for (const x of [this.feed, this.loot]) x.textContent = ''; });
     on('dry', () => { this.dryT = 1.2; }); on('run', (s) => this.phase(s)); on('hum', (k) => { if (!k) this.hint('light', 2.5); });
   }
   // ---- teaching, once each ----

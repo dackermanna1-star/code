@@ -99,7 +99,7 @@ export class Lights {
     const t = (this.time += dt), C = this.C;
     for (let i = 0; i < this.n; i++) {
       const l = this.list[i]; let v = this.flicker(l, t) * this.power;
-      if (this.blackout > 0 && !l.emergency) v *= Math.max(0, 1 - this.blackout * 1.15 - (this.blackout < 1 ? hash1(Math.floor(t * 18) + i) * this.blackout : 0));
+      if (this.blackout > 0 && !l.emergency && !l.own) v *= Math.max(0, 1 - this.blackout * 1.15 - (this.blackout < 1 ? hash1(Math.floor(t * 18) + i) * this.blackout : 0));
       l.cur = v > l.cur ? l.cur + (v - l.cur) * Math.min(1, dt * 40) : l.cur + (v - l.cur) * Math.min(1, dt * 26); const p = l.cur * l.power, o = i * 4;
       C[o] = p * l.tint[0]; C[o + 1] = p * l.tint[1]; C[o + 2] = p * l.tint[2]; C[o + 3] = l.cur > 0.004 ? 1 : 0;
     }
