@@ -154,7 +154,7 @@ vec4 ssr(vec3 P, vec3 R, float rough){
 export interface PatchOpts {
   key: string; vertPars?: string; vertMain?: string; fragPars?: string;
   /** replaces #include <map_fragment> etc. */ albedo?: string; rough?: string; metal?: string; normal?: string; emissive?: string; spec?: string;
-  uniforms?: Record<string, THREE.IUniform>; ssr?: boolean; noLamps?: boolean; end?: string; preLight?: string;
+  uniforms?: Record<string, THREE.IUniform>; ssr?: boolean; noLamps?: boolean; end?: string; preLight?: string; vertNormal?: string;
 }
 export const QUALITY = { lamps: 4, ssrSteps: 18, dyn: 6 };
 /** Adds city lighting, fog and optional surface code to a standard/physical material. */
@@ -164,7 +164,7 @@ export function patch<T extends THREE.Material>(mat: T, o: PatchOpts): T {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, o.uniforms ?? {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${o.vertPars ?? ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vertMain ?? ''}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.vertNormal ?? ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vertMain ?? ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         { vec4 wp_=vec4(transformed,1.);
         #ifdef USE_BATCHING
