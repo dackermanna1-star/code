@@ -5,7 +5,7 @@ import { CrushBody } from '../vehicle/Crush';
 import { PARTS, PANES, LAMPS } from '../vehicle/DamageState';
 import type { CarState, DamageView, WheelView } from '../vehicle/CarState';
 import type { VehicleSim } from '../vehicle/VehicleSim';
-import { pickTraffic, type VehicleSpec } from '../vehicle/specs';
+import { pickTraffic, SPECS, type VehicleSpec } from '../vehicle/specs';
 import { signalState } from '../world/CityPlan';
 import { clamp, damp, RNG, wrapAngle } from '../core/math';
 
@@ -32,17 +32,19 @@ export class TrafficCar {
 }
 /** Civilian traffic. Cars near the player are simulated in full; the rest follow their lanes on rails. */
 export class Traffic {
-  cars: TrafficCar[] = []; private rng = new RNG(77); private res = new Map<number, Res[]>(); private byLane = new Map<Lane, TrafficCar[]>(); target = 40; time = 0; private spawnT = 0; near = 72; far = 98; maxLive = 13; onHorn: (c: TrafficCar) => void = () => {}; frozen = false; wrecks = 0;
+  cars: TrafficCar[] = []; private rng = new RNG(77); private res = new Map<number, Res[]>(); private byLane = new Map<Lane, TrafficCar[]>(); target = 40; patrols = 0; time = 0; private spawnT = 0; near = 72; far = 98; maxLive = 13; onHorn: (c: TrafficCar) => void = () => {}; frozen = false; wrecks = 0;
   constructor(public nav: NavGraph, private make: (sp: VehicleSpec, x: number, y: number, z: number, yaw: number, v: number) => VehicleSim, private drop: (v: VehicleSim) => void, private groundY: (x: number, y: number, z: number) => number, private onAdd: (c: TrafficCar) => void, private onRemove: (c: TrafficCar) => void) {}
   clear() { for (const c of [...this.cars]) this.remove(c); this.res.clear(); }
   remove(c: TrafficCar) { if (c.sim) { this.drop(c.sim); c.sim = null; } this.release(c); this.cars.splice(this.cars.indexOf(c), 1); c.dead = true; this.onRemove(c); }
+  /** Hand a car over to another system without destroying it. */
+  detach(c: TrafficCar) { this.release(c); this.cars.splice(this.cars.indexOf(c), 1); c.dead = true; }
   private release(c: TrafficCar) { if (c.res < 0) return; const l = this.res.get(c.res); if (l) { const i = l.findIndex(r => r.car === c); if (i >= 0) l.splice(i, 1); } c.res = -1; }
   /** Fill the streets around a point. */
   populate(x: number, z: number, min = 35) { for (let i = 0; i < this.target * 4 && this.cars.length < this.target; i++) this.trySpawn(x, z, min, 250, null); }
   private trySpawn(x: number, z: number, r0: number, r1: number, fwd: { x: number; z: number } | null) {
     const L = this.nav.lanes[this.rng.int(0, this.nav.lanes.length - 1)]; const near = (l: Lane) => { const p = l.pts[(l.pts.length / 2) | 0]; return Math.abs(p.x - x) < r1 + 200 && Math.abs(p.z - z) < r1 + 200; }; let lane: Lane | null = near(L) ? L : null; for (let k = 0; k < 24 && !lane; k++) { const q = this.nav.lanes[this.rng.int(0, this.nav.lanes.length - 1)]; if (near(q)) lane = q; } if (!lane || lane.len < 14) return null; if (lane.edge.kind === 'street' && this.rng.chance(0.35)) return null;
     const s = this.rng.range(6, lane.len - 4); sample(lane.pts, s, P); const dx = P.x - x, dz = P.z - z, d = Math.hypot(dx, dz); if (d < r0 || d > r1) return null; if (fwd && d < 165 && (dx * fwd.x + dz * fwd.z) / d > 0.3) return null; for (const c of this.cars) if (Math.hypot(c.state.pos.x - P.x, c.state.pos.z - P.z) < 11) return null;
-    const sp = pickTraffic(this.rng.next()), c = new TrafficCar(sp, this.rng); c.lane = lane; c.s = s; c.v = lane.edge.speed * 0.7; this.pickNext(c); this.place(c, 0); this.cars.push(c); this.onAdd(c); return c;
+    const cop = this.patrols > 0 && this.cars.filter(q => q.police).length < this.patrols, sp = cop ? (this.rng.chance(0.25) ? SPECS.cop_suv : SPECS.cop_sedan) : pickTraffic(this.rng.next()), c = new TrafficCar(sp, this.rng); c.police = cop; if (cop) c.v0k = 0.95; c.lane = lane; c.s = s; c.v = lane.edge.speed * 0.7; this.pickNext(c); this.place(c, 0); this.cars.push(c); this.onAdd(c); return c;
   }
   private pickNext(c: TrafficCar) {
     const l = c.lane, ex = this.nav.exits(l), two = l.edge.lanes > 1; const ok = ex.filter(e => !two || e.turn === 0 || (e.turn > 0 ? l.k === 0 : l.k === l.edge.lanes - 1)); const w = (e: { e: { kind: string }; turn: number }) => (e.turn === 0 ? 3 : 1) * (e.e.kind === 'street' ? 0.7 : e.e.kind === 'ramp' ? 0.8 : 1.4); const pool = ok.length ? ok : ex; if (!pool.length) { c.next = null; c.link = null; return; }

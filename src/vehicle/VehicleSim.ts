@@ -52,6 +52,8 @@ export class VehicleSim {
   driverless = false; siren = false; isPlayer = false; isPolice = false; tag = '';
   /** cheap flag for solver broad-phase */
   active = true;
+  /** parked and asleep: costs nothing until something touches it */
+  dormant = false;
   /** set by the crush solver */
   contactT = 9; lastHitSpeed = 0; lastHitT = 9; scrapeT = 0;
   id: number; private static nextId = 1;
@@ -100,6 +102,8 @@ export class VehicleSim {
   }
   destroy() { this.pw.world.removeRigidBody(this.body); }
 
+  /** Put a stationary, unattended car to sleep. */
+  rest() { if (this.dormant) return; this.dormant = true; this.vel.set(0, 0, 0); this.ang.set(0, 0, 0); this.speed = 0; this.gx = this.gy = this.gz = 0; for (const w of this.wheels) { w.spin = 0; w.slideV = 0; w.slip = 0; } this.body.setLinvel({ x: 0, y: 0, z: 0 }, false); this.body.setAngvel({ x: 0, y: 0, z: 0 }, false); this.body.sleep(); }
   readBody() {
     const t = this.body.translation(), q = this.body.rotation(), v = this.body.linvel(), a = this.body.angvel();
     this.pos.set(t.x, t.y, t.z); this.quat.set(q.x, q.y, q.z, q.w); this.vel.set(v.x, v.y, v.z); this.ang.set(a.x, a.y, a.z);
@@ -160,6 +164,7 @@ export class VehicleSim {
 
   /** Suspension, tyres and drivetrain for one fixed step. Applies one linear and one angular impulse to the body. */
   step(dt = DT) {
+    if (this.dormant) { if (this.body.isSleeping()) { this.prevPos.copy(this.pos); this.prevQuat.copy(this.quat); this.contactT += dt; this.lastHitT += dt; return; } this.dormant = false; }
     this.prevPos.copy(this.pos); this.prevQuat.copy(this.quat);
     this.readBody();
     const s = this.spec, d = s.dims, dm = this.dmg, c = this.ctrl, A = this.assists, V = Math.abs(this.speed);

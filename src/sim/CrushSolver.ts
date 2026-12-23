@@ -32,9 +32,9 @@ export class CrushSolver {
   constructor(private pw: PhysicsWorld, private props: PropSystem, private bus: EventBus) {}
 
   step(vs: VehicleSim[], dt: number) {
-    for (const s of vs) if (s.active) this.world(s, dt);
+    for (const s of vs) if (s.active && !s.dormant) this.world(s, dt);
     for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) {
-      const A = vs[i], B = vs[j]; if (!A.active || !B.active) continue;
+      const A = vs[i], B = vs[j]; if (!A.active || !B.active || (A.dormant && B.dormant)) continue;
       const R = A.crush.radius + B.crush.radius, dx = A.pos.x - B.pos.x, dz = A.pos.z - B.pos.z;
       if (dx * dx + dz * dz > R * R || Math.abs(A.pos.y - B.pos.y) > 2.6) continue;
       this.pair(A, B, dt);
@@ -141,13 +141,13 @@ export class CrushSolver {
     const acc = this.acc; acc.clear();
     this.probe(A, B, dt, acc, 1); this.probe(B, A, dt, acc, -1);
     if (!acc.count) return;
+    A.dormant = B.dormant = false;
     const vn = acc.vn, nrm = new Vector3();
     this.finish(A, B, acc, nrm);
-    const mA = A.spec.mass, mB = B.spec.mass, bt = B.contactT;
+    const mA = A.spec.mass, mB = B.spec.mass;
     this.report(A, B, acc, nrm, vn, (vn * mB) / (mA + mB), 'metal', -1);
-    nrm.negate(); void bt;
+    nrm.negate();
     this.report(B, A, acc, nrm, vn, (vn * mA) / (mA + mB), 'metal', -1);
-    A.driverless = A.driverless; // state changes are the AI's business
   }
   /** Nodes of S against the outline of O. sign=+1 when S is the accumulator's first body. */
   private probe(S: VehicleSim, O: VehicleSim, dt: number, acc: Accum, sign: number) {
