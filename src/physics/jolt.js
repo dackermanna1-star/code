@@ -14,6 +14,7 @@ export async function initPhysics() {
   J = await initJolt({ locateFile: (f) => f, instantiateWasm: (imports, done) => { WebAssembly.instantiate(b, imports).then((r) => done(r.instance, r.module)); return {}; } }); return J;
 }
 
+const fin = (a, b, c) => Number.isFinite(a + b + c);
 const va = [0, 0, 0], vb = [0, 0, 0];
 // velocity of a body at a world point
 function pointVel(B, x, y, z, o) { if (B.IsStatic()) { o[0] = o[1] = o[2] = 0; return; } const l = B.GetLinearVelocity(), lx = l.GetX(), ly = l.GetY(), lz = l.GetZ(), w = B.GetAngularVelocity(), wx = w.GetX(), wy = w.GetY(), wz = w.GetZ(), c = B.GetCenterOfMassPosition(), rx = x - c.GetX(), ry = y - c.GetY(), rz = z - c.GetZ(); o[0] = lx + wy * rz - wz * ry; o[1] = ly + wz * rx - wx * rz; o[2] = lz + wx * ry - wy * rx; }
@@ -25,7 +26,7 @@ export class Physics {
     S.mObjectLayerPairFilter = pf; S.mBroadPhaseLayerInterface = bp; S.mObjectVsBroadPhaseLayerFilter = new J.ObjectVsBroadPhaseLayerFilterTable(bp, 2, pf, n); S.mMaxBodies = 6000; S.mMaxBodyPairs = 12000; S.mMaxContactConstraints = 4000; S.mMaxWorkerThreads = 0;
     const I = this.jolt = new J.JoltInterface(S); J.destroy(S); this.sys = I.GetPhysicsSystem(); this.bi = this.sys.GetBodyInterface(); const ps = this.sys.GetPhysicsSettings(); ps.mTimeBeforeSleep = 0.55; ps.mPointVelocitySleepThreshold = 0.045; this.sys.SetPhysicsSettings(ps); this.ps = ps;
     this.v = new J.Vec3(); this.v2 = new J.Vec3(); this.r = new J.RVec3(); this.r2 = new J.RVec3(); this.q = new J.Quat(0, 0, 0, 1); this.v.Set(0, -9.81 * 1.12, 0); this.sys.SetGravity(this.v);
-    this.objs = new Map(); this.shapes = new Map(); this.events = []; this.active = new Set(); this.time = 0; this.groups = 1; this.joints = new Set(); this.listen(); this.extra = [];
+    this.objs = new Map(); this.shapes = new Map(); this.events = []; this.active = new Set(); this.time = 0; this.groups = 1; this.joints = new Set(); this.live = new Set(); this.none = new J.BodyID(); this.listen(); this.extra = [];
   }
   listen() {
     const C = this.listener = new J.ContactListenerJS(), self = this; C.OnContactValidate = () => J.ValidateResult_AcceptAllContactsForThisBodyPair; C.OnContactPersisted = () => {}; C.OnContactRemoved = () => {};
@@ -51,37 +52,40 @@ export class Physics {
   shape(key, make) { let s = this.shapes.get(key); if (!s) { s = make(); s.AddRef(); this.shapes.set(key, s); } return s; }
   // ---- bodies ----
   // o: {layer, mass, feel, x,y,z, q:[x,y,z,w], obj, sleep, fast, kinematic, damp}
+  // a rotation that is not one (all zeros, NaN) makes the solver spin for ever or write past its memory: nothing gets in unchecked
+  rot(q) { const l = Math.hypot(q[0], q[1], q[2], q[3]); if (l > 1e-4 && l < 1e4) this.q.Set(q[0] / l, q[1] / l, q[2] / l, q[3] / l); else this.q.Set(0, 0, 0, 1); }
   body(shape, o) {
-    const st = o.layer === LAYER.STATIC; this.r.Set(o.x, o.y, o.z); const q = o.q || [0, 0, 0, 1]; this.q.Set(q[0], q[1], q[2], q[3]); const B = new J.BodyCreationSettings(shape, this.r, this.q, st ? J.EMotionType_Static : o.kinematic ? J.EMotionType_Kinematic : J.EMotionType_Dynamic, o.layer), f = FEEL[o.feel] || FEEL.wood;
+    const st = o.layer === LAYER.STATIC; this.r.Set(o.x, o.y, o.z); this.rot(o.q || [0, 0, 0, 1]); const B = new J.BodyCreationSettings(shape, this.r, this.q, st ? J.EMotionType_Static : o.kinematic ? J.EMotionType_Kinematic : J.EMotionType_Dynamic, o.layer), f = FEEL[o.feel] || FEEL.wood;
     B.mFriction = f[0]; B.mRestitution = f[1]; if (!st && !o.kinematic) { B.mOverrideMassProperties = J.EOverrideMassProperties_CalculateInertia; B.mMassPropertiesOverride.mMass = o.mass || 1; B.mLinearDamping = o.damp ?? 0.06; B.mAngularDamping = o.adamp ?? 0.12; B.mMaxLinearVelocity = 60; if (o.fast) B.mMotionQuality = J.EMotionQuality_LinearCast; } if (o.group) { B.mCollisionGroup = o.group; }
-    const b = this.bi.CreateBody(B); J.destroy(B); if (!b || !b.GetID) return null; const id = b.GetID(), key = id.GetIndexAndSequenceNumber(); this.bi.AddBody(id, st || o.sleep ? J.EActivation_DontActivate : J.EActivation_Activate); const h = { b, id, key, obj: o.obj || null, st, mass: o.mass || 1, layer: o.layer }; if (o.obj) this.objs.set(key, o.obj); return h;
+    const b = this.bi.CreateBody(B); J.destroy(B); if (!b || !b.GetID) return null; const id = b.GetID(), key = id.GetIndexAndSequenceNumber(); this.bi.AddBody(id, st || o.sleep ? J.EActivation_DontActivate : J.EActivation_Activate); const h = { b, id, key, obj: o.obj || null, st, mass: o.mass || 1, layer: o.layer }; if (o.obj) this.objs.set(key, o.obj); this.live.add(h); return h;
   }
   staticBox(b, obj = null, feel = 'concrete') { const s = this.boxShape((b[3] - b[0]) / 2, (b[4] - b[1]) / 2, (b[5] - b[2]) / 2); return this.body(s, { layer: LAYER.STATIC, x: (b[0] + b[3]) / 2, y: (b[1] + b[4]) / 2, z: (b[2] + b[5]) / 2, feel, obj }); }
-  remove(h) { if (!h || h.dead) return; h.dead = true; this.objs.delete(h.key); this.bi.RemoveBody(h.id); this.bi.DestroyBody(h.id); }
+  // a handle that outlives its body points at no body at all: its memory may belong to somebody else by now
+  remove(h) { if (!h || h.dead) return; h.dead = true; this.live.delete(h); this.objs.delete(h.key); const id = h.id; h.id = this.none; this.bi.RemoveBody(id); this.bi.DestroyBody(id); }
   awake(h) { return this.bi.IsActive(h.id); }
   wake(h) { this.bi.ActivateBody(h.id); }
   // out: {x,y,z,qx,qy,qz,qw}
   read(h, o) { this.bi.GetPositionAndRotation(h.id, this.r, this.q); const r = this.r, q = this.q; o.x = r.GetX(); o.y = r.GetY(); o.z = r.GetZ(); o.qx = q.GetX(); o.qy = q.GetY(); o.qz = q.GetZ(); o.qw = q.GetW(); return o; }
-  place(h, x, y, z, q, wake = true) { this.r.Set(x, y, z); this.q.Set(q[0], q[1], q[2], q[3]); this.bi.SetPositionAndRotation(h.id, this.r, this.q, wake ? J.EActivation_Activate : J.EActivation_DontActivate); }
-  moveTo(h, x, y, z, q, dt) { this.r.Set(x, y, z); this.q.Set(q[0], q[1], q[2], q[3]); this.bi.MoveKinematic(h.id, this.r, this.q, dt); }
+  place(h, x, y, z, q, wake = true) { if (!fin(x, y, z)) return; this.r.Set(x, y, z); this.rot(q); this.bi.SetPositionAndRotation(h.id, this.r, this.q, wake ? J.EActivation_Activate : J.EActivation_DontActivate); }
+  moveTo(h, x, y, z, q, dt) { if (!fin(x, y, z)) return; this.r.Set(x, y, z); this.rot(q); this.bi.MoveKinematic(h.id, this.r, this.q, dt); }
   vel(h, o) { const v = this.bi.GetLinearVelocity(h.id); o.x = v.GetX(); o.y = v.GetY(); o.z = v.GetZ(); return o; }
-  setVel(h, x, y, z, ax, ay, az) { this.v.Set(x, y, z); if (ax === undefined) { this.bi.SetLinearVelocity(h.id, this.v); return; } this.v2.Set(ax, ay, az); this.bi.SetLinearAndAngularVelocity(h.id, this.v, this.v2); }
+  setVel(h, x, y, z, ax, ay, az) { if (!fin(x, y, z) || (ax !== undefined && !fin(ax, ay, az))) return; this.v.Set(x, y, z); if (ax === undefined) { this.bi.SetLinearVelocity(h.id, this.v); return; } this.v2.Set(ax, ay, az); this.bi.SetLinearAndAngularVelocity(h.id, this.v, this.v2); }
   // velocity and spin in one go, and a change to both
   motion(h, o) { this.bi.GetLinearAndAngularVelocity(h.id, this.v, this.v2); const v = this.v, w = this.v2; o.x = v.GetX(); o.y = v.GetY(); o.z = v.GetZ(); o.wx = w.GetX(); o.wy = w.GetY(); o.wz = w.GetZ(); return o; }
-  nudge(h, x, y, z, wx, wy, wz) { this.v.Set(x, y, z); this.v2.Set(wx, wy, wz); this.bi.AddLinearAndAngularVelocity(h.id, this.v, this.v2); }
+  nudge(h, x, y, z, wx, wy, wz) { if (!fin(x, y, z) || !fin(wx, wy, wz)) return; this.v.Set(x, y, z); this.v2.Set(wx, wy, wz); this.bi.AddLinearAndAngularVelocity(h.id, this.v, this.v2); }
   weight(h, k) { this.bi.SetGravityFactor(h.id, k); }
   // lift and drag of water whose surface passes through a point; nx, nz: slope of a wave
   float(h, x, y, z, nx, nz, lift, drag, spin, dt) { if (h.dead) return; this.r.Set(x, y, z); this.v.Set(nx, 1, nz); this.v2.Set(0, 0, 0); if (!this.g3) this.g3 = new J.Vec3(0, -9.81 * 1.12, 0); this.bi.ApplyBuoyancyImpulse(h.id, this.r, this.v, lift, drag, spin, this.v2, this.g3, dt); }
   layer(h, l) { this.bi.SetObjectLayer(h.id, l); }
   sleep(h) { this.bi.DeactivateBody(h.id); }
-  impulse(h, ix, iy, iz, px, py, pz) { if (h.dead || h.st) return; this.v.Set(ix, iy, iz); if (px === undefined) this.bi.AddImpulse(h.id, this.v); else { this.r.Set(px, py, pz); this.bi.AddImpulse(h.id, this.v, this.r); } }
+  impulse(h, ix, iy, iz, px, py, pz) { if (h.dead || h.st || !fin(ix, iy, iz) || (px !== undefined && !fin(px, py, pz))) return; this.v.Set(ix, iy, iz); if (px === undefined) this.bi.AddImpulse(h.id, this.v); else { this.r.Set(px, py, pz); this.bi.AddImpulse(h.id, this.v, this.r); } }
   // a vertical hinge between the building and h. dir0 is where the leaf points when shut, dir where it points now
   hinge(h, x, y, z, dir0, dir, lo, hi, fr = 1.2) { if (!this.anchor) this.anchor = this.staticBox([-9, -9, -9, -8, -8, -8]); const S = new J.HingeConstraintSettings(); S.mSpace = J.EConstraintSpace_WorldSpace; S.mPoint1.Set(x, y, z); S.mPoint2.Set(x, y, z); S.mHingeAxis1.Set(0, 1, 0); S.mHingeAxis2.Set(0, 1, 0); S.mNormalAxis1.Set(dir0[0], 0, dir0[1]); S.mNormalAxis2.Set(dir[0], 0, dir[1]); S.mLimitsMin = lo; S.mLimitsMax = hi; S.mMaxFrictionTorque = fr; const c = J.castObject(S.Create(this.anchor.b, h.b), J.HingeConstraint); J.destroy(S); this.sys.AddConstraint(c); this.joints.add(c); return c; }
   unhinge(c) { if (this.joints.delete(c)) this.sys.RemoveConstraint(c); }
   step(dt) { this.time += dt; this.jolt.Step(dt, 1); }
   drain() { const e = this.events; this.events = []; return e; }
   // everything except cached shapes goes; called between levels
-  clear() { for (const c of this.joints) this.sys.RemoveConstraint(c); this.joints.clear(); const ids = new J.BodyIDVector(); this.sys.GetBodies(ids); for (let i = 0; i < ids.size(); i++) { const id = ids.at(i); if (this.bi.IsAdded(id)) this.bi.RemoveBody(id); this.bi.DestroyBody(id); } J.destroy(ids); this.objs.clear(); this.events.length = 0; this.anchor = null; }
+  clear() { for (const c of this.joints) this.sys.RemoveConstraint(c); this.joints.clear(); const ids = new J.BodyIDVector(); this.sys.GetBodies(ids); for (let i = 0; i < ids.size(); i++) { const id = ids.at(i); if (this.bi.IsAdded(id)) this.bi.RemoveBody(id); this.bi.DestroyBody(id); } J.destroy(ids); for (const h of this.live) { h.dead = true; h.id = this.none; } this.live.clear(); this.objs.clear(); this.events.length = 0; this.anchor = null; }
 
   // ---- the player's capsule ----
   character(x, y, z, r, h) {

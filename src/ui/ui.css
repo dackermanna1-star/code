@@ -140,6 +140,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:.62rem;hei
 input[type=range]::-moz-range-track{height:.2rem;background:linear-gradient(90deg,var(--acc) var(--k,50%),var(--faint) var(--k,50%))}
 input[type=range]::-moz-range-thumb{border:0;border-radius:0;width:.62rem;height:1.25rem;background:var(--ink)}
 .menu.low{bottom:3.6rem}
+/* level picker */
+.lv{top:16.4rem;width:48rem}.lv button{padding:.62rem 1.1rem .68rem;grid-template-columns:20rem 1fr;font-size:1.16rem}.lv button b{font-size:1.6rem}.lv small{display:block;font:500 .84rem/1.4 var(--mono);color:var(--dim)}
+.set.side{left:auto;right:6rem;top:16.4rem;width:26rem;display:block}.seg.wrap{flex-wrap:wrap;gap:.3rem 1.5rem}
+.amt{display:flex;align-items:baseline;gap:.4rem;font:700 2.6rem/1 var(--cond);color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:.5rem;margin-bottom:.7rem}
+.amt input{appearance:textfield;-moz-appearance:textfield;width:100%;border:0;outline:0;background:none;color:var(--ink);font:inherit}
+.amt input::-webkit-inner-spin-button{-webkit-appearance:none}
 /* controls */
 .keys{position:absolute;left:7rem;right:7rem;top:13.6rem;display:grid;grid-template-columns:repeat(3,1fr);gap:0 4rem}
 .keys div{display:flex;justify-content:space-between;align-items:center;height:2.45rem;border-top:1px solid var(--line);font-weight:500;font-size:1.25rem}

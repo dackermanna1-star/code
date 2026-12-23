@@ -74,11 +74,13 @@ export class Character {
   setGun(key) { if (this.gun) { this.gun.dispose(); this.gun = null; } if (!key) return; this.gun = new WorldGun(this.R, key); this.hold = holdOf(this.body, key); }
   place(x, y, z, yaw) { this.x = x; this.y = y; this.z = z; this.yaw = this.lastYaw = yaw; this.tex.fresh = true; if (this.gun) this.gun.fresh(); }
   get speed() { return Math.hypot(this.vx, this.vz); }
+  // false until the first animated frame: before that every bone is zero
+  get posed() { const q = this.pose.wq, b = B.Pelvis * 4; return q[b] ** 2 + q[b + 1] ** 2 + q[b + 2] ** 2 + q[b + 3] ** 2 > 0.5; }
 
   // ---- every rendered frame ----
   frame(dt) {
     this.t += dt; for (let i = 0; i < 8; i++) if (this.wr[i] > this.wounds[i].w) this.wounds[i].w = Math.min(this.wr[i], this.wounds[i].w + dt * (0.03 + 0.5 * Math.max(0, this.wr[i] * 0.55 - this.wounds[i].w) / Math.max(0.02, this.wr[i])));
-    if (this.mode === 'rag') return this.fall(dt); if (dt > 0) { this.last.wp.set(this.pose.wp); this.last.wq.set(this.pose.wq); this.lastDt = dt; } this.animate(dt); if (this.mode === 'up') { this.upT += dt; if (this.upT > this.upD) this.mode = 'live'; }
+    if (this.mode === 'rag') return this.fall(dt); if (dt > 0 && this.posed) { this.last.wp.set(this.pose.wp); this.last.wq.set(this.pose.wq); this.lastDt = dt; } this.animate(dt); if (this.mode === 'up') { this.upT += dt; if (this.upT > this.upD) this.mode = 'live'; }
     if (this.blend > 0) { this.blend = Math.max(0, this.blend - dt / (this.mode === 'up' ? 0.62 : 0.34)); const k = smooth(0, 1, this.blend), P = this.pose; for (let b = 0; b < NB; b++) nlerp(P.wq, b * 4, P.wq, b * 4, this.from.wq, b * 4, k); const lp = this.body.lp; for (let j = 0; j < 3; j++) P.wp[B.Pelvis * 3 + j] = lerp(P.wp[B.Pelvis * 3 + j], this.from.wp[B.Pelvis * 3 + j], k); for (const i of subtree(B.Pelvis)) { const p = this.par(i); qrot(P.wp, i * 3, P.wq, p * 4, lp[i * 3] * this.s, lp[i * 3 + 1] * this.s, lp[i * 3 + 2] * this.s); for (let j = 0; j < 3; j++) P.wp[i * 3 + j] += P.wp[p * 3 + j]; } }
     this.finish();
   }
@@ -212,7 +214,7 @@ export class Character {
 
   // ---- falling, lying, getting up ----
   // hands the body to physics. k: strength left in the muscles, decays over `t` seconds
-  ragdoll(k = 0.8, t = 0.55) { if (this.mode === 'rag') return this.rag; if (!this.rag) this.rag = new Ragdoll(this.g.world.phys, this); this.rag.start(this.pose, this.last, this.lastDt || 0, [this.vx, 0, this.vz]); if (this.gone) for (const j of this.rag.j) if (this.gone[B[RP[j.i]]]) this.rag.sever(j.i); this.mode = 'rag'; this.mus = k; this.musT = t; this.ragT = 0; this.quiet = 0; if (this.motor) this.motor.on = false; this.rag.muscle(k); this.handQ = [B.R_Hand, B.L_Hand].map((b) => this.pose.lq.slice(b * 4, b * 4 + 4)); this.curlK = [0, 0]; this.pose.lq.set(this.pose.lq); this.rag.lq = this.pose.lq.slice(); return this.rag; }
+  ragdoll(k = 0.8, t = 0.55) { if (this.mode === 'rag') return this.rag; if (!this.posed) this.animate(0); if (!this.rag) this.rag = new Ragdoll(this.g.world.phys, this); this.rag.start(this.pose, this.last, this.lastDt || 0, [this.vx, 0, this.vz]); if (this.gone) for (const j of this.rag.j) if (this.gone[B[RP[j.i]]]) this.rag.sever(j.i); this.mode = 'rag'; this.mus = k; this.musT = t; this.ragT = 0; this.quiet = 0; if (this.motor) this.motor.on = false; this.rag.muscle(k); this.handQ = [B.R_Hand, B.L_Hand].map((b) => this.pose.lq.slice(b * 4, b * 4 + 4)); this.curlK = [0, 0]; this.pose.lq.set(this.pose.lq); this.rag.lq = this.pose.lq.slice(); return this.rag; }
   // the body goes physical but its owner is still in there: returns what steers it
   physical() { if (this.mode !== 'rag') this.ragdoll(0.5, 0.1); return this.motor || (this.motor = new LiveBody(this)); }
   // back to walking from wherever the feet are now

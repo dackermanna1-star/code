@@ -32,9 +32,11 @@ class App {
   async menu() {
     const G = this.g; G.input.unlock(); this.inRun = false; this.soft(false); this.hud.show(false); G.run.set('idle'); if (!G.fresh) { this.ui.loading('lobby', 0); await G.enter('lobby', (Math.random() * 1e9) | 0); G.fresh = true; } G.state = 'menu'; this.attract.start(this.ui); this.ui.main(); G.audio.score.set('calm', 0.35);
   }
-  async start() { const G = this.g; G.audio.unlock(); G.input.lock(); this.soft(false); this.attract.stop(); await G.run.start(1); }
-  async resume() { const G = this.g, s = store.get('save', null); if (!s) return this.start(); G.audio.unlock(); G.input.lock(); this.soft(false); this.attract.stop(); G.fresh = false; await G.run.resume(s); }
-  async deeper() { const G = this.g; G.input.lock(); this.soft(false); await G.run.enter(G.run.depth + 1); }
+  async start(depth = 1, cash = null) { const G = this.g; G.audio.unlock(); G.input.lock(); this.soft(false); this.attract.stop(); if (depth > 1) G.fresh = false; await this.into(() => G.run.start(depth, cash)); }
+  // a floor that cannot be built must never leave a frozen bar behind: the run is saved before loading, so reloading picks it up there
+  async into(f) { try { await f(); } catch (e) { console.error(e); this.g.input.unlock(); this.ui.broken(); } }
+  async resume() { const G = this.g, s = store.get('save', null); if (!s) return this.start(); G.audio.unlock(); G.input.lock(); this.soft(false); this.attract.stop(); G.fresh = false; await this.into(() => G.run.resume(s)); }
+  async deeper() { const G = this.g; G.input.lock(); this.soft(false); await this.into(() => G.run.enter(G.run.depth + 1)); }
   pause() { const G = this.g; if (G.state !== 'play') return; G.state = 'pause'; this.soft(true); this.hud.show(false); this.ui.pause(); }
   unpause() { const G = this.g; G.input.lock(); G.audio.unlock(); G.state = 'play'; this.soft(false); this.ui.close(); this.hud.show(true); }
   shop(on) { const G = this.g; if (on) { if (!G.run.safe) { this.hud.note('THE QUARTERMASTER ONLY ANSWERS BETWEEN WAVES'); return; } G.state = 'pause'; G.shopping = true; this.soft(true); this.hud.show(false); this.ui.shop(); G.input.unlock(); this.g.emit('ui', ['velcro', 0.6]); } else { G.shopping = false; this.unpause(); } }
