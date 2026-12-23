@@ -6,8 +6,8 @@ import type { Effects } from '../fx/effects';
 import type { Pipeline } from '../render/pipeline';
 import type { UniformMap } from '../render/gfx';
 import { lerp, smoothstep, type Vec3 } from '../shared/vec';
-import { SHOTS, type Shot, type SimEvent } from '../sim/protocol';
-import { Arsenal, HELD_FOV, type ArsenalHost, type Controls, type Motion } from './arsenal';
+import { SHOTS, type Lasting, type Shot, type SimEvent } from '../sim/protocol';
+import { Arsenal, HELD_FOV, type Art, type ArsenalHost, type Controls, type Motion } from './arsenal';
 import type { WeaponId } from './holds';
 import { charge, grenade, launcher, remote, rpg } from './models';
 import { mirrored } from './pose';
@@ -16,7 +16,16 @@ import { Shots } from './shots';
 import { ViewModel, type HeldModel } from './viewmodel';
 
 /** Magnification of the sights. */
-const ZOOM: Record<WeaponId, number> = { rpg: 2.7, mgl: 1.28, frag: 1, sticky: 1, purple: 1 };
+const ZOOM: Record<WeaponId, number> = {
+  rpg: 2.7,
+  mgl: 1.28,
+  frag: 1,
+  sticky: 1,
+  purple: 1,
+  kame: 1,
+  limitless: 1,
+  gate: 1,
+};
 /** Cues are world sounds at a point, or handling sounds at the player's ear when `at` is missing. */
 export type CueSink = (name: string, at?: Vec3) => void;
 
@@ -26,13 +35,23 @@ export class Armoury implements ArsenalHost, SimListener {
   readonly shots: Shots;
   readonly vm: ViewModel;
   private readonly reticle: Reticle;
-  /** The Hollow Purple needs bare hands only. */
-  private readonly models: Record<Exclude<WeaponId, 'purple'>, HeldModel>;
+  private readonly models: Record<Exclude<WeaponId, Art>, HeldModel>;
   private readonly remote: HeldModel;
   private readonly v = new THREE.Vector3();
   private readonly player: Vec3 = [0, 0, 0];
+  private readonly feet: Vec3 = [0, 0, 0];
   /** Rounds fired since the castle was built. */
-  readonly fired: Record<Shot, number> = { rocket: 0, shell: 0, frag: 0, sticky: 0, purple: 0 };
+  readonly fired: Record<Shot, number> = {
+    rocket: 0,
+    shell: 0,
+    frag: 0,
+    sticky: 0,
+    purple: 0,
+    beam: 0,
+    blue: 0,
+    red: 0,
+    sword: 0,
+  };
   /** Time holds its breath when the two orbs meet: 1 = nearly still. */
   private still = 0;
   private pull = 0;
@@ -53,6 +72,12 @@ export class Armoury implements ArsenalHost, SimListener {
     pipe.gExtra.add(vm.group, this.shots.group);
     this.reticle = new Reticle(pipe);
     fx.nudge = (id) => this.shots.nudge(id);
+    fx.gates.launch = (pos, vel, blade) => {
+      this.sim.send({ t: 'shot', kind: 'sword', pos, vel, fuse: blade });
+      this.fired.sword++;
+      this.rig.kick(0.035);
+    };
+    fx.gates.heard = (what, p) => this.sound(`gate.${what}`, p);
   }
 
   get eye(): Vec3 {
@@ -83,6 +108,14 @@ export class Armoury implements ArsenalHost, SimListener {
     this.shots.launched(SHOTS.indexOf(kind), this.world(from));
     this.sim.send({ t: 'shot', kind, pos: p, vel: v, fuse });
     this.fired[kind]++;
+    if (kind === 'beam') {
+      const at = this.world(from);
+      this.fx.kame.release(at, this.rig.dir);
+      this.fx.shock(at, 1.4);
+      this.rig.kick(1);
+      this.still = 0.55;
+    }
+    if (kind === 'red') this.rig.kick(0.4);
     if (heavy) {
       const at = this.world(from);
       this.fx.hollow.release(at, this.rig.dir);
@@ -105,8 +138,14 @@ export class Armoury implements ArsenalHost, SimListener {
     this.fx.hollow.merge(this.world(at));
     this.rig.kick(0.3);
   }
-  implode(): void {
-    this.sim.send({ t: 'implode' });
+  end(kind: Lasting): void {
+    this.sim.send({ t: 'end', kind });
+  }
+  gates(on: boolean): void {
+    this.fx.gates.on = on;
+  }
+  rain(): void {
+    this.fx.gates.rain({ eye: this.eye, dir: this.rig.dir });
   }
   detonate(): void {
     this.sim.send({ t: 'detonate' });
@@ -127,6 +166,8 @@ export class Armoury implements ArsenalHost, SimListener {
       const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z),
         k = Math.cbrt(e.kg) / (1 + d * 0.5);
       if (k > 0.1) a.shake(Math.min(1, k));
+      // Red met Blue: the moment holds its breath.
+      if (e.kind === 'purple' && e.kg > 50 && e.kg < 100) this.still = 1;
     } else if (e.k === 'dead') a.lowered = true;
   }
 
@@ -144,12 +185,21 @@ export class Armoury implements ArsenalHost, SimListener {
       vm = this.vm,
       cam = this.rig.cam;
     for (let i = 0; i < 3; i++) this.player[i] = vel[i]!;
+    this.feet.splice(0, 3, cam.position.x, cam.position.y - 1.6, cam.position.z);
     a.update(sim, controls, motion);
     this.rig.zoom = lerp(1, ZOOM[a.id], smoothstep(0, 1, a.aim) * (a.id === 'rpg' ? smoothstep(0.55, 0.95, a.aim) : 1));
     // The view narrows on the orbs and is thrown wide open when they leave.
     this.pull += (a.charge - this.pull) * (1 - Math.exp(-sim * (a.charge > this.pull ? 4 : 14)));
     this.rig.zoom *= 1 + 0.13 * this.pull;
     if (a.charge > 0.05) this.rig.tremor(0.16 * a.charge ** 2);
+    if (a.flow > 0) {
+      // The beam throws the view wide open and shakes everything.
+      this.rig.zoom *= 0.88;
+      this.rig.tremor(0.34);
+    }
+    const { gates } = this.fx;
+    gates.update(sim, { eye: this.eye, dir: this.rig.dir });
+    this.shots.rising.push(...gates.rising);
     this.shots.update(sim, this.sim.alpha, this.fx.sparks);
     this.lamps.follow(this.shots.tails);
     const zoom = Math.tan((cam.fov * Math.PI) / 360) / Math.tan((HELD_FOV * Math.PI) / 360);
@@ -157,8 +207,20 @@ export class Armoury implements ArsenalHost, SimListener {
       this.fx.hollow.hold(
         a.orbs.map((o) => ({ tone: o.tone, p: this.world(o.p), r: o.r * zoom, power: o.power })),
         a.charge,
+        a.id === 'purple',
       );
-    this.fx.hollow.fly(this.shots.spheres);
+    this.fx.hollow.fly(this.shots.of('purple'));
+    // Seen from elsewhere, the beam still comes from where the player stands.
+    const { player: P } = this.sim,
+      d = this.rig.dir,
+      own: Vec3 = [P[0]! + d[0] * 0.55, P[1]! + P[6]! - 0.15 + d[1] * 0.55, P[2]! + d[2] * 0.55],
+      mouth = this.world(a.mouth);
+    this.fx.kame.draw(
+      this.shots.of('beam'),
+      Math.hypot(mouth[0] - own[0], mouth[1] - own[1], mouth[2] - own[2]) > 1.2 ? own : mouth,
+    );
+    if (a.id === 'kame' && a.flow <= 0 && a.charge > 0) this.fx.kame.gather(a.charge, this.feet);
+    this.fx.limitless.draw(this.shots.of('blue'), this.shots.of('red'));
     const out = hidden || a.scope > 0.55;
     for (const [id, m] of Object.entries(this.models)) {
       const on = !out && id === a.id;

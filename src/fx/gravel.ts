@@ -235,6 +235,7 @@ export class Gravel {
       d[o + 6] = C * l;
       d[o + 7] = D * l;
     }
+    if (hi <= lo) return;
     this.buf.clearUpdateRanges();
     this.buf.addUpdateRange(lo * STRIDE, (hi - lo) * STRIDE);
     this.buf.needsUpdate = true;

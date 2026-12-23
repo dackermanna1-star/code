@@ -188,18 +188,19 @@ export class Cloths {
       if (hit) c.wake();
     }
   }
-  /** A Hollow Purple of radius `r` arrives at `p` moving along `v`: fabric inside is gone, the rest is torn along. */
-  pierce(p: Vec3, v: Vec3, r: number): void {
+  /** Something of radius `r` came the last `back` metres to `p` along `v`: fabric inside is gone, the rest is torn along. */
+  pierce(p: Vec3, v: Vec3, r: number, back = 1): void {
     for (const c of this.items) {
       const m = c.centre(),
-        size = Math.max(c.def.w, c.def.h);
-      if (Math.hypot(m[0] - p[0], m[1] - p[1], m[2] - p[2]) > size + r * 3) continue;
+        size = Math.max(c.def.w, c.def.h),
+        s = clamp((m[0] - p[0]) * v[0] + (m[1] - p[1]) * v[1] + (m[2] - p[2]) * v[2], -back, 0);
+      if (Math.hypot(m[0] - p[0] - v[0] * s, m[1] - p[1] - v[1] * s, m[2] - p[2] - v[2] * s) > size + r * 3) continue;
       for (let i = 0; i < c.n; i++) {
         const k = i * 3,
           x = c.p[k]! - p[0],
           y = c.p[k + 1]! - p[1],
           z = c.p[k + 2]! - p[2],
-          along = clamp(x * v[0] + y * v[1] + z * v[2], -1, 0),
+          along = clamp(x * v[0] + y * v[1] + z * v[2], -back, 0),
           l = Math.hypot(x - v[0] * along, y - v[1] * along, z - v[2] * along);
         if (l < r) c.burn[i] = 2;
         else if (l < r * 3) {
@@ -208,6 +209,26 @@ export class Cloths {
           c.q[k + 1]! += y * s - v[1] * 0.03;
           c.q[k + 2]! += z * s - v[2] * 0.03;
         }
+      }
+      c.wake();
+    }
+  }
+  /** Blue at `p` with strength `k` 0..1: fabric streams towards it and tears where it comes too close. */
+  draw(p: Vec3, k: number): void {
+    for (const c of this.items) {
+      const m = c.centre();
+      if (Math.hypot(m[0] - p[0], m[1] - p[1], m[2] - p[2]) > 11) continue;
+      for (let i = 0; i < c.n; i++) {
+        const o = i * 3,
+          x = p[0] - c.p[o]!,
+          y = p[1] - c.p[o + 1]!,
+          z = p[2] - c.p[o + 2]!,
+          l = Math.hypot(x, y, z) + 0.2;
+        if (l < 0.8) c.burn[i] = 2;
+        const s = (Math.min(60, 150 / l) * k) / (3600 * l);
+        c.q[o]! -= x * s;
+        c.q[o + 1]! -= y * s;
+        c.q[o + 2]! -= z * s;
       }
       c.wake();
     }

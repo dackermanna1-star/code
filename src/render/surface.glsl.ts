@@ -47,6 +47,12 @@ void applyFire(inout vec3 c, inout float rough, inout float metal, inout float h
     float cell = textureLod(uNoise, p * vec3(2.6, 3.4, 3.4), 0.0).a, crack = 1.0 - smoothstep(0.02, 0.24, cell);
     c = mix(c, mix(vec3(0.018), vec3(0.05), h), b); rough = mix(rough, 0.86, b);
     heat = max(heat, hot * b * (crack * 0.9 + 0.12) * (0.75 + 0.25 * sin(uTime * 2.3 + p.x * 9.0 + n * 20.0)));
+  } else if (hot > 0.01) {
+    // Stone that something very bright has just passed: a dark crust with molten veins that close as it cools.
+    float cell = textureLod(uNoise, p * vec3(1.7, 2.1, 1.9), 0.0).a, vein = 1.0 - smoothstep(0.02, 0.06 + 0.3 * hot * hot, cell + (n - 0.5) * 0.12);
+    float area = smoothstep(0.78, 0.22, n - hot * 0.38), m = area * (0.34 * hot * hot + 0.9 * vein);
+    heat = max(heat, hot * (0.5 + 0.5 * hot) * m * (0.88 + 0.12 * sin(uTime * 1.7 + p.x * 5.0 + n * 16.0)));
+    c = mix(c, vec3(0.03, 0.026, 0.024), 0.85 * area * min(1.0, hot * 1.6)); rough = mix(rough, 0.42, hot * m * 0.6);
   }
 }
 `;

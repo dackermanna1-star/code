@@ -59,8 +59,8 @@ export class Hollow {
     this.drag(o.p, o.p, o.r * 2.2, [0, 0, 0], 3.2);
   }
 
-  /** Remove everything within `r` of the line from a to b. */
-  erase(a: Vec3, b: Vec3, r: number, dir: Vec3): void {
+  /** Remove everything within `r` of the line from a to b. With `sear` the rim of the hole is left glowing. */
+  erase(a: Vec3, b: Vec3, r: number, dir: Vec3, sear?: (i: number, f: number) => void): void {
     const { d, rng } = this,
       { e, load } = d,
       mid: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
@@ -71,7 +71,7 @@ export class Hollow {
     let count = 0,
       mass = 0,
       mat = 0,
-      breaks = Math.round(3 + 11 * load.detail());
+      breaks = Math.round(sear ? 1 + 2.5 * load.detail() : 3 + 11 * load.detail());
     const box = d.grid.box;
     for (const { i } of found) {
       if (e.body[i] === -1) continue;
@@ -113,12 +113,17 @@ export class Hollow {
       } else if (d.structural[i]) {
         const f = 1 - (near - r) / rim;
         if (f <= 0) continue;
-        if (rng.chance(f * 0.3)) d.unbond(i);
+        if (sear) {
+          // A beam passes the same stone for many steps.
+          sear(i, f);
+          if (rng.chance(f * 0.05)) d.unbond(i);
+          else if (rng.chance(0.25)) d.weaken(i, 0.05 + 0.2 * f);
+        } else if (rng.chance(f * 0.3)) d.unbond(i);
         else d.weaken(i, 0.12 + 0.5 * f);
       } else if (frozen && near < r + 0.3) d.rubble.stir(this.b.bodyOf[i]!);
     }
-    d.detach();
-    if (count) d.events.push({ k: 'bore', pos: [...b], dir: [...dir], r, count, mass, mat });
+    if (!sear) d.detach();
+    if (count) d.events.push({ k: 'bore', pos: [...b], dir: [...dir], r, count, mass, mat, hot: !!sear });
   }
 
   /** Loose things vanish inside and are pulled along outside. */

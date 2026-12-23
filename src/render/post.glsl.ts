@@ -157,6 +157,8 @@ void main() {
     vec3 c = uShock[i].xyz - uCam; float b = dot(c, ray), h2 = dot(c, c) - b * b, R = uShock[i].w, h = sqrt(max(h2, 0.0)); if (b < 0.0 || h > R || b - sqrt(max(R * R - h2, 0.0)) > z0) continue;
     float w = 0.16 * R + 0.25, k = smoothstep(R - w, R, h) * smoothstep(R, R - w * 0.25, h); vec4 q = uCleanViewProj * vec4(uShock[i].xyz, 1.0); vec2 cs = q.xy / max(q.w, 0.1) * 0.5 + 0.5; off += normalize(uv - cs + 1e-5) * k * uShockK[i];
   }
+  // Never look past the edge of the picture: there is nothing but smeared pixels.
+  vec2 rim = mix(uv, 1.0 - uv, step(0.0, off)); off *= rim / (abs(off) + rim + 1e-5);
   vec2 suv = uv;
   if (dot(off, off) > 1e-8) { suv = clamp(uv + off, vec2(0.001), vec2(0.999)); if (linearZ(textureLod(tDepth, toTex(suv), 0.0).r) < 0.45 && d0 > 0.9) suv = uv; }
   // Alpha above one marks light that was not there a frame ago: sparks and lightning.
@@ -164,7 +166,8 @@ void main() {
   // Depth-aware upsampling of the fog buffer.
   float z = linearZ(d0); vec2 vp = uv * uVol.xy - 0.5; ivec2 b = ivec2(floor(vp)); vec2 f = fract(vp); vec4 v = vec4(0.0); float w = 1e-5;
   for (int i = 0; i < 4; i++) { ivec2 q = clamp(b + ivec2(i & 1, i >> 1), ivec2(0), ivec2(uVol.xy) - 1); vec2 g = mix(1.0 - f, f, vec2(i & 1, i >> 1)); float qz = linearZ(textureLod(tDepth, toTex((vec2(q) + 0.5) * uVol.zw), 0.0).r), k = (g.x * g.y + 0.02) / (0.02 + abs(qz - z) / z); v += texelFetch(tVolume, q, 0) * k; w += k; }
-  v /= w; c = (c * v.a + v.rgb) * uDusk;
+  // The fog is that in front of the surface; little of it lies in front of light much closer than that.
+  v = mix(v / w, vec4(0.0, 0.0, 0.0, 1.0), 0.88 * saturate((lit.a - 1.0) * 2.6)); c = (c * v.a + v.rgb) * uDusk;
   vec4 p = textureLod(tParticles, min(uv, 1.0 - uHalf.zw * 0.5) * uHalfScale, 0.0);
   c = c * (1.0 - p.a) + p.rgb;
   o = vec4(max(c, 0.0), saturate(p.a * 0.85 + luma(p.rgb) * 0.2 + dot(off, off) * 900.0) + 2.0 * saturate(lit.a - 1.0));

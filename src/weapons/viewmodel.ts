@@ -33,8 +33,17 @@ ${GBUF_OUT}
 #endif
 in vec3 vN, vR, vRn; in vec4 vCur, vOld; in float vDepth; flat in float vLayer; in vec2 vUv; in vec4 vTint;
 uniform float uDirt;
+#ifdef BLADE
+flat in vec2 vCut; /* where the portal ends it, how far it has turned into light */
+#endif
 void main() {
-  vec3 N = normalize(vN), c; float rough, metal = 0.0, ao = 1.0;
+  vec3 N = normalize(vN), c; float rough, metal = 0.0, ao = 1.0, shine = 0.0;
+#ifdef BLADE
+  // What is still behind the portal does not exist yet.
+  if (vR.z > vCut.x) discard;
+  shine = 0.95 * smoothstep(0.05, 0.0, vCut.x - vR.z);
+  if (vCut.y > 0.0) { float k = textureLod(uNoise, vR * vec3(2.2, 2.2, 1.1), 0.0).g - mix(0.12, 0.92, vCut.y); if (k < 0.0) discard; shine = max(shine, smoothstep(0.09, 0.0, k)); }
+#endif
   // Rounded edges have strongly curved normals: that is where finish wears off.
   float curve = length(fwidth(vRn)) / max(length(fwidth(vR)), 1e-6);
   vec4 n1 = textureLod(uNoise, vR * 1.9, 0.0), n2 = textureLod(uNoise, vR * 11.0, 0.0), n3 = textureLod(uNoise, vR * 37.0 + 0.2, 0.0);
@@ -47,13 +56,16 @@ void main() {
     float scratch = smoothstep(0.62, 0.7, textureLod(uNoise, vR * vec3(60.0, 60.0, 3.5), 0.0).b) * smoothstep(0.45, 0.7, n1.r); rough = clamp(rough + fine + (n1.g - 0.5) * 0.16, 0.05, 1.0);
     if (vLayer < 201.5) {
       metal = vLayer > 200.5 ? 1.0 : 0.0; float w = smoothstep(130.0, 420.0, curve + (n2.r - 0.5) * 320.0 + (n1.b - 0.5) * 240.0); w = max(w * 0.85, scratch * 0.5) * smoothstep(0.02, 0.05, vTint.a);
+      #ifdef BLADE
+      w = 0.0;
+      #endif
       c = mix(c * (0.86 + 0.28 * n2.g), metal > 0.5 ? vec3(0.42, 0.41, 0.4) : vec3(0.27, 0.27, 0.265), w); metal = max(metal, w); rough = mix(rough, 0.34, w);
     } else if (rough > 0.25) { c *= 0.85 + 0.3 * n2.g; c += 0.02 * smoothstep(140.0, 420.0, curve + (n2.r - 0.5) * 300.0) * luma(c) / (luma(c) + 0.02); N = normalize(N + (n3.rgb - 0.5) * 0.05); }
   }
   // Dust and powder residue settle in recesses.
   float grime = smoothstep(0.45, 0.8, n1.g + (n2.b - 0.5) * 0.5) * uDirt; c = mix(c, vec3(0.13, 0.11, 0.085), grime * 0.35); rough = mix(rough, 0.85, grime * 0.5); metal *= 1.0 - grime * 0.4;
   if (!gl_FrontFacing) N = -N;
-  writeG(c, metal, N, rough, ao, 0.0, HELD_CLASS, ${MOTION});
+  writeG(c, metal, N, rough, ao, shine, HELD_CLASS, ${MOTION});
 }`;
 
 const HAND_VS = /* glsl */ `

@@ -108,6 +108,14 @@ export const POSES = {
     [1.14, 1.3, 0.68, -0.04],
     [0.42, 0.46, 0.34, 0.7],
   ],
+  /** Index finger straight, the rest curled. */
+  point: [
+    [0.04, 0.08, 0.05, 0.02],
+    [1.0, 1.3, 0.7, 0.02],
+    [1.12, 1.36, 0.72, 0],
+    [1.18, 1.4, 0.75, -0.02],
+    [0.45, 0.5, 0.36, 0.72],
+  ],
   /** Around a ball of energy that must not be touched, and pushing it away. */
   claw: [
     [0.3, 0.5, 0.42, 0.13],

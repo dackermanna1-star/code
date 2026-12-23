@@ -150,6 +150,8 @@ export class Pipeline {
   readonly fx = new THREE.Scene();
   readonly distort = new THREE.Scene();
   readonly sparks = new THREE.Scene();
+  /** Volumes of light at full resolution that find out for themselves what stands in front of them. */
+  readonly beams = new THREE.Scene();
   readonly look = new THREE.Vector4(1, 0.05, 0.75, 0.012);
   readonly lens = new THREE.Vector4(0.42, 0, 0, 0.0012);
   readonly flash = new THREE.Vector3();
@@ -428,6 +430,10 @@ export class Pipeline {
     if (this.sparks.children.length) {
       r.setRenderTarget(this.litZ);
       r.render(this.sparks, NOCAM);
+    }
+    if (this.beams.children.some((x) => x.visible)) {
+      r.setRenderTarget(this.lit);
+      r.render(this.beams, NOCAM);
     }
     P.volume!.render(r, this.vol);
     r.setClearColor(0, 0);

@@ -424,4 +424,190 @@ export const HOLLOW_FIRE: Clip = {
     [0.7, 'cloth'],
   ],
 };
+
+// ------------------------------------------------------------------ Kamehameha
+/** Hands meet, are drawn back to the hip, and from then on the light between them grows until `full`. */
+export const KAME_TIMES = { lit: 0.42, back: 0.8, least: 0.95, full: 2.9 } as const;
+const KR = HOLDS.kame.right.at,
+  KL = HOLDS.kame.left.at,
+  /** Held at the right hip, tilted so that the light shows between the fingers. */
+  SIDE: readonly number[] = [0.175, -0.085, 0.075, 0.05, 0.42, -0.55],
+  /** Palms facing each other, fingers bent around the ball. */
+  CUP_R: Six = [0.098, -0.052, 0.098, 0.34, 0.34, -1.72],
+  CUP_L: Six = [-0.098, -0.052, 0.098, 0.34, -0.34, 1.72],
+  /** Both palms thrust forward, heels together. */
+  PALM_R: Six = [0.074, -0.105, 0.035, 1.16, 0.3, -0.34],
+  PALM_L: Six = [-0.074, -0.105, 0.035, 1.16, -0.3, 0.34],
+  THRUST: readonly number[] = [0, -0.1, -0.075, 0.1, 0, 0];
+export const KAME_CHARGE: Clip = {
+  len: 1e9,
+  gun: [
+    [0, 0, 0, 0, 0, 0, 0],
+    [0.3, 0, 0.012, -0.02, 0, 0, 0],
+    [0.46, 0.01, 0.01, -0.015, 0, 0.03, -0.03],
+    [KAME_TIMES.back, ...SIDE],
+  ],
+  right: [key(0, 'gun', KR, 'relaxed'), key(0.28, 'gun', CUP_R, 'claw')],
+  left: [key(0, 'gun', KL, 'relaxed'), key(0.28, 'gun', CUP_L, 'claw')],
+  cues: [
+    [0.02, 'cloth'],
+    [KAME_TIMES.lit, 'kame.lit'],
+    [0.6, 'cloth'],
+  ],
+};
+/** Seconds into the thrust at which the beam leaves. */
+export const KAME_LEAVES = 0.16;
+export const KAME_FIRE: Clip = {
+  len: 0.34,
+  gun: [
+    [0, ...SIDE],
+    [0.06, SIDE[0]! + 0.02, SIDE[1]! - 0.012, SIDE[2]! + 0.03, 0.05, 0.46, -0.6],
+    [0.17, ...THRUST],
+    [0.34, 0, -0.1, -0.055, 0.1, 0, 0],
+  ],
+  right: [key(0, 'gun', CUP_R, 'claw'), key(0.06, 'gun', CUP_R, 'claw'), key(0.17, 'gun', PALM_R, 'push')],
+  left: [key(0, 'gun', CUP_L, 'claw'), key(0.06, 'gun', CUP_L, 'claw'), key(0.17, 'gun', PALM_L, 'push')],
+  cues: [
+    [0.01, 'swing'],
+    [KAME_LEAVES, 'release'],
+  ],
+};
+export const KAME_FLOW: Clip = {
+  len: 1e9,
+  gun: [[0, 0, -0.1, -0.055, 0.1, 0, 0]],
+  right: [key(0, 'gun', PALM_R, 'push')],
+  left: [key(0, 'gun', PALM_L, 'push')],
+  cues: [],
+};
+export const KAME_END: Clip = {
+  len: 0.95,
+  gun: [
+    [0, 0, -0.1, -0.055, 0.1, 0, 0],
+    [0.12, 0, -0.06, 0.02, 0.05, 0, 0],
+    [0.6, 0, -0.02, 0, 0, 0, 0],
+    [0.95, 0, 0, 0, 0, 0, 0],
+  ],
+  right: [key(0, 'gun', PALM_R, 'push'), key(0.24, 'gun', PALM_R, 'open'), key(0.92, 'gun', KR, 'relaxed')],
+  left: [key(0, 'gun', PALM_L, 'push'), key(0.24, 'gun', PALM_L, 'open'), key(0.9, 'gun', KL, 'relaxed')],
+  cues: [[0.3, 'cloth']],
+};
+
+// ------------------------------------------------------------------ Blue and Red
+const LR = HOLDS.limitless.right.at,
+  LL = HOLDS.limitless.left.at,
+  /** Palm up under a new light, then the arm stretched out with the palm towards it. */
+  OFFER: Six = [0.17, -0.12, 0.09, 0.34, 0.26, -2.75],
+  LEAD: Six = [0.175, -0.07, 0.0, 0.98, 0.22, -0.2],
+  CLENCH: Six = [0.165, -0.085, 0.045, 0.7, 0.2, -0.45],
+  CAST: Six = [0.15, -0.075, -0.05, 1.12, 0.3, -0.3],
+  POINT: Six = [-0.115, -0.045, 0.045, 0.2, 0.26, 0.5],
+  JERK: Six = [-0.125, -0.02, 0.095, 0.62, 0.2, 0.55];
+export const BLUE_LEAVES = 0.36;
+export const BLUE_CAST: Clip = {
+  len: 0.5,
+  gun: [[0, 0, 0, 0, 0, 0, 0]],
+  right: [
+    key(0, 'gun', LR, 'relaxed'),
+    key(0.2, 'gun', OFFER, 'claw'),
+    key(0.28, 'gun', OFFER, 'claw'),
+    key(0.42, 'gun', LEAD, 'claw'),
+  ],
+  cues: [
+    [0.02, 'cloth'],
+    [0.08, 'blue.lit'],
+    [BLUE_LEAVES, 'blue'],
+  ],
+};
+export const BLUE_HOLD: Clip = {
+  len: 1e9,
+  gun: [[0, 0, 0, 0, 0, 0, 0]],
+  right: [key(0, 'gun', LEAD, 'claw'), key(0.5, 'gun', LEAD, 'cup')],
+  cues: [],
+};
+/** The fist closes on what Blue holds, then casts it away. */
+export const BLUE_CRUSH: Clip = {
+  len: 1.15,
+  gun: [[0, 0, 0, 0, 0, 0, 0]],
+  right: [
+    key(0, 'gun', LEAD, 'cup'),
+    key(0.2, 'gun', CLENCH, 'fist'),
+    key(0.4, 'gun', CLENCH, 'fist'),
+    key(0.5, 'gun', CAST, 'push'),
+    key(0.7, 'gun', CAST, 'open'),
+    key(1.12, 'gun', LR, 'relaxed'),
+  ],
+  cues: [[0.42, 'swing']],
+};
+export const RED_TIMES = { lit: 0.14, fire: 0.52 } as const;
+/** Runs on its own while the other hand does something else. */
+export const RED_SHOT: Clip = {
+  len: 1.15,
+  gun: [],
+  left: [
+    key(0, 'gun', LL, 'relaxed'),
+    key(0.2, 'gun', POINT, 'point'),
+    key(RED_TIMES.fire - 0.01, 'gun', POINT, 'point'),
+    key(RED_TIMES.fire + 0.07, 'gun', JERK, 'point'),
+    key(0.78, 'gun', JERK, 'point'),
+    key(1.12, 'gun', LL, 'relaxed'),
+  ],
+  cues: [
+    [0.02, 'cloth'],
+    [RED_TIMES.lit, 'red.lit'],
+    [RED_TIMES.fire, 'red'],
+  ],
+};
+
+// ------------------------------------------------------------------ Gate of Babylon
+const GR = HOLDS.gate.right.at,
+  /** Palm turned up beside the view, the arm sweeping to the front, and raised to the sky. */
+  BECKON: Six = [0.205, -0.075, 0.1, 0.5, 0.3, -2.6],
+  COMMAND: Six = [0.185, -0.045, 0.0, 0.42, 0.24, -0.35],
+  SKY: Six = [0.17, 0.05, 0.06, 1.35, 0.1, -0.1],
+  FALL: Six = [0.15, -0.085, -0.03, -0.1, 0.22, -0.25];
+export const GATE_OPEN: Clip = {
+  len: 0.5,
+  gun: [[0, 0, 0, 0, 0, 0, 0]],
+  right: [
+    key(0, 'gun', GR, 'relaxed'),
+    key(0.24, 'gun', BECKON, 'open'),
+    key(0.32, 'gun', BECKON, 'open'),
+    key(0.48, 'gun', COMMAND, 'open'),
+  ],
+  cues: [
+    [0.02, 'cloth'],
+    [0.1, 'gate.open'],
+    [0.34, 'swing'],
+  ],
+};
+export const GATE_HOLD: Clip = {
+  len: 1e9,
+  gun: [[0, 0, 0, 0, 0, 0, 0]],
+  right: [key(0, 'gun', COMMAND, 'open')],
+  cues: [],
+};
+export const GATE_END: Clip = {
+  len: 0.6,
+  gun: [[0, 0, 0, 0, 0, 0, 0]],
+  right: [key(0, 'gun', COMMAND, 'open'), key(0.58, 'gun', GR, 'relaxed')],
+  cues: [[0.1, 'gate.close']],
+};
+/** Raise a hand to the sky and let everything come down. */
+export const GATE_RAIN: Clip = {
+  len: 1.75,
+  gun: [[0, 0, 0, 0, 0, 0, 0]],
+  right: [
+    key(0, 'gun', GR, 'relaxed'),
+    key(0.3, 'gun', SKY, 'open'),
+    key(0.86, 'gun', SKY, 'open'),
+    key(1.0, 'gun', FALL, 'open'),
+    key(1.35, 'gun', FALL, 'open'),
+    key(1.72, 'gun', GR, 'relaxed'),
+  ],
+  cues: [
+    [0.02, 'cloth'],
+    [0.24, 'gate.sky'],
+    [0.88, 'swing'],
+  ],
+};
 export const DRUM_Y = DRUM.y;

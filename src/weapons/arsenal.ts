@@ -1,20 +1,37 @@
 import * as THREE from 'three';
-import type { Shot } from '../sim/protocol';
+import { beamTime, BLUE, RED } from '../shared/arts';
+import type { Lasting, Shot } from '../sim/protocol';
 import {
+  BLUE_CAST,
+  BLUE_CRUSH,
+  BLUE_HOLD,
+  BLUE_LEAVES,
   COCKED as COCKPOSE,
   LOW as LOWPOSE,
   DRAW,
   FRAG_OVER,
   FRAG_PRIME,
   FRAG_UNDER,
+  GATE_END,
+  GATE_HOLD,
+  GATE_OPEN,
+  GATE_RAIN,
   HOLLOW_FIRE,
   HOLLOW_FORM,
   HOLLOW_HOLD,
   HOLLOW_LEAVES,
   HOLLOW_TIMES,
+  KAME_CHARGE,
+  KAME_END,
+  KAME_FIRE,
+  KAME_FLOW,
+  KAME_LEAVES,
+  KAME_TIMES,
   LOAD_ANGLE,
   mglReload,
   MGL_FIRE,
+  RED_SHOT,
+  RED_TIMES,
   RPG_FIRE,
   RPG_RELOAD,
   STICKY_THROW,
@@ -42,14 +59,31 @@ export const NAMES: Record<WeaponId, string> = {
   frag: 'M67 grenade',
   sticky: 'Sticky charge',
   purple: 'Hollow Purple',
+  kame: 'Kamehameha',
+  limitless: 'Blue and Red',
+  gate: 'Gate of Babylon',
 };
-export const ORDER: readonly WeaponId[] = ['rpg', 'mgl', 'frag', 'sticky', 'purple'];
+export const ORDER: readonly WeaponId[] = ['rpg', 'mgl', 'frag', 'sticky', 'purple', 'kame', 'limitless', 'gate'];
+/** Attacks that need bare hands only. */
+export type Art = 'purple' | 'kame' | 'limitless' | 'gate';
+const ARTS: ReadonlySet<WeaponId> = new Set<Art>(['purple', 'kame', 'limitless', 'gate']);
 /** Case rims rest on the back of the drum. */
 const RIM = -DRUM.d0 + 0.0036;
-const CAPACITY: Record<WeaponId, number> = { rpg: 1, mgl: 6, frag: 1, sticky: 1, purple: 1 };
+const CAPACITY: Record<WeaponId, number> = {
+  rpg: 1,
+  mgl: 6,
+  frag: 1,
+  sticky: 1,
+  purple: 1,
+  kame: 1,
+  limitless: 1,
+  gate: 1,
+};
 export const FRAG_FUSE = 4.2;
-/** Seconds between two Hollow Purples. */
-const REST = 1.3;
+/** Seconds between two Hollow Purples, between two beams, and between two rains of blades. */
+const REST = 1.3,
+  PAUSE = 0.9,
+  DROUGHT = 5;
 
 export interface Controls {
   fire: boolean;
@@ -77,8 +111,12 @@ export interface ArsenalHost {
   detonate(): void;
   /** The two orbs became one at `at`. */
   merge(at: THREE.Vector3): void;
-  /** Let a Hollow Purple in flight fall into itself. */
-  implode(): void;
+  /** Let go of an attack that lasts. */
+  end(kind: Lasting): void;
+  /** Open portals around the player that fire for as long as they are wanted. */
+  gates(on: boolean): void;
+  /** Open the sky over what the player looks at. */
+  rain(): void;
   cue(name: string): void;
 }
 interface Hand {
@@ -96,7 +134,8 @@ interface Case {
 
 /** Energy between the hands, in view space. */
 export interface HandOrb {
-  tone: 0 | 1 | 2;
+  /** One of `Tone`. */
+  tone: number;
   p: THREE.Vector3;
   r: number;
   power: number;
@@ -162,8 +201,19 @@ export class Arsenal {
   /** Orbs between the hands, and how strongly they draw the world in. */
   readonly orbs: HandOrb[] = [];
   charge = 0;
-  /** Progress of the Hollow Purple, 1 = ready to be let go, else null. */
+  /** The other hand's own action, running beside `clip`. */
+  private aside: { clip: Clip; t: number; cue: number } | null = null;
+  /** Seconds the beam goes on, how long it has, and how strongly it was charged. */
+  flow = 0;
+  private flowed = 0;
+  power = 0;
+  /** Seconds a Blue has been led, and since the last rain of blades. */
+  private led = 0;
+  private dry = DROUGHT;
+  /** Progress of a Hollow Purple or Kamehameha, 1 = complete, else null. */
   get formed(): number | null {
+    if (this.clip === KAME_CHARGE) return clamp((this.t - KAME_TIMES.lit) / (KAME_TIMES.full - KAME_TIMES.lit), 0, 1);
+    if (this.flow > 0) return this.flow / beamTime(this.power);
     return this.clip === HOLLOW_FORM ? this.t / HOLLOW_FORM.len : this.clip === HOLLOW_HOLD ? 1 : null;
   }
   /** 1 while the weapon is up, 0 when it is put away. */
@@ -201,6 +251,9 @@ export class Arsenal {
     this.pinOut = this.held = false;
     this.cook = 0;
     this.inHand = true;
+    this.aside = null;
+    this.flow = 0;
+    this.dry = DROUGHT;
   }
 
   private play(c: Clip): void {
@@ -294,6 +347,15 @@ export class Arsenal {
     if (name === 'release') {
       const p = new V3(0, 0, 0).applyMatrix4(this.gun),
         sticky = this.id === 'sticky';
+      if (this.id === 'kame') {
+        h.shoot('beam', p, 1, 0, this.power);
+        h.cue('kame.fire');
+        this.flow = beamTime(this.power);
+        this.flowed = 0;
+        this.bump([0, 0.02, 0.1, 0.14, 0, 0]);
+        this.jolt(0.045, 0.004, 0.014);
+        return;
+      }
       if (this.id === 'purple') {
         h.shoot('purple', p, 1, 0, 0);
         h.cue('purple.fire');
@@ -319,6 +381,22 @@ export class Arsenal {
       this.jolt(0.016, 0, 0.01);
       return;
     }
+    if (name === 'blue') {
+      h.shoot('blue', this.palm(this.right), 1, 0, 0);
+      h.cue('blue.fire');
+      this.led = 0;
+      this.bump([0, 0.012, 0.03, 0.05, 0.02, 0]);
+      return;
+    }
+    if (name === 'red') {
+      h.shoot('red', this.tip(this.left), RED.speed, 0, 0);
+      h.cue('red.fire');
+      this.bump([-0.01, 0.02, 0.05, 0.1, -0.03, 0.04]);
+      this.jolt(0.03, -0.012, 0.012);
+      return;
+    }
+    if (name === 'gate.open') h.gates(true);
+    if (name === 'gate.sky') h.rain();
     if (name === 'pin') {
       this.pinOut = true;
       h.cue('frag.pin');
@@ -346,8 +424,18 @@ export class Arsenal {
   private finished(): void {
     const c = this.clip;
     this.clip = null;
-    if (c === HOLLOW_FORM) {
-      this.play(HOLLOW_HOLD);
+    const next =
+      c === HOLLOW_FORM
+        ? HOLLOW_HOLD
+        : c === KAME_FIRE
+          ? KAME_FLOW
+          : c === BLUE_CAST
+            ? BLUE_HOLD
+            : c === GATE_OPEN
+              ? GATE_HOLD
+              : null;
+    if (next) {
+      this.play(next);
       return;
     }
     if (c === FRAG_PRIME) {
@@ -392,16 +480,81 @@ export class Arsenal {
     ];
   }
 
+  /** Break off whatever the hands were doing. */
+  private letDown(): void {
+    const { host, clip } = this;
+    if (this.id === 'purple' ? this.formed !== null : clip === KAME_CHARGE) host.cue('purple.fizzle');
+    if (this.flow > 0) host.end('beam');
+    if (clip === BLUE_HOLD) host.end('blue');
+    if (clip === GATE_OPEN || clip === GATE_HOLD) host.gates(false);
+    this.flow = 0;
+    this.clip = this.aside = null;
+  }
+  private kame(c: Controls, dt: number): void {
+    if (this.queued && !this.clip && this.since > PAUSE) {
+      this.queued = false;
+      this.play(KAME_CHARGE);
+    } else if (this.clip && this.clip !== KAME_END) this.queued = false;
+    if (this.clip === KAME_CHARGE && !c.fire && this.t >= KAME_TIMES.least) {
+      this.power = this.formed ?? 0;
+      this.play(KAME_FIRE);
+    }
+    if (this.flow <= 0) return;
+    this.flow -= dt;
+    this.flowed += dt;
+    // The hands have trouble holding it.
+    const k = 0.5 + 0.5 * this.power;
+    for (let i = 0; i < 6; i++)
+      this.recoil.v[i]! += (Math.random() - 0.5) * k * (i < 3 ? 0.13 : 0.55) * Math.sqrt(dt * 60);
+    if ((c.firePressed || c.aimPressed) && this.flowed > 0.5) {
+      this.host.end('beam');
+      this.flow = 0;
+    }
+    if (this.flow <= 0) {
+      this.flow = this.since = 0;
+      this.play(KAME_END);
+    }
+  }
+  private limitless(c: Controls, dt: number): void {
+    if (this.queued && !this.clip) {
+      this.queued = false;
+      this.play(BLUE_CAST);
+    } else if (this.clip) this.queued = false;
+    if (this.clip === BLUE_HOLD) {
+      this.led += dt;
+      const age = this.led + BLUE_CAST.len - BLUE_LEAVES;
+      if ((!c.fire && age > BLUE.least) || age > BLUE.most) {
+        this.host.end('blue');
+        this.host.cue('blue.crush');
+        this.play(BLUE_CRUSH);
+      }
+    }
+    if (c.aimPressed && !this.aside) this.aside = { clip: RED_SHOT, t: 0, cue: 0 };
+  }
+  private gate(c: Controls, dt: number): void {
+    this.dry += dt;
+    if (this.queued && (!this.clip || this.clip === GATE_END)) {
+      this.queued = false;
+      this.play(GATE_OPEN);
+    } else if (this.clip) this.queued = false;
+    const on = this.clip === GATE_HOLD;
+    if (c.aimPressed && this.dry > DROUGHT && (!this.clip || on || this.clip === GATE_END)) {
+      if (on) this.host.gates(false);
+      this.dry = 0;
+      this.play(GATE_RAIN);
+    } else if (on && !c.fire) {
+      this.host.gates(false);
+      this.play(GATE_END);
+    }
+  }
+
   private act(c: Controls, dt: number): void {
     const ready = this.raise > 0.97 && this.next === this.id && !this.lowered;
     if (this.since < 9) this.since += dt;
     if (!ready) {
       this.queued = false;
-      if (this.formed !== null) {
-        // Hands go down: what they were making falls apart.
-        this.clip = null;
-        this.host.cue('purple.fizzle');
-      }
+      // Hands go down: what they were making falls apart.
+      if (ARTS.has(this.id) && (this.clip || this.aside)) this.letDown();
       return;
     }
     if (c.firePressed) this.queued = true;
@@ -454,13 +607,16 @@ export class Arsenal {
         this.play(STICKY_THROW);
       }
       if (c.aimPressed && this.squeeze <= 0) this.squeeze = 0.42;
-    } else {
+    } else if (this.id === 'kame') this.kame(c, dt);
+    else if (this.id === 'limitless') this.limitless(c, dt);
+    else if (this.id === 'gate') this.gate(c, dt);
+    else {
       if (this.queued && !this.clip && this.since > REST) {
         this.queued = false;
         this.play(HOLLOW_FORM);
       } else if (this.clip && this.clip !== HOLLOW_FIRE) this.queued = false;
       if (this.clip === HOLLOW_HOLD && !c.fire) this.play(HOLLOW_FIRE);
-      if (c.aimPressed) this.host.implode();
+      if (c.aimPressed) this.host.end('purple');
     }
     if (this.squeeze > 0) {
       const was = this.squeeze;
@@ -477,7 +633,7 @@ export class Arsenal {
     this.raise = clamp(this.raise + (this.next !== this.id || this.lowered ? -dt / 0.2 : dt / 0.34), 0, 1);
     if (this.raise === 0 && this.next !== this.id) {
       this.id = this.next;
-      this.clip = null;
+      this.clip = this.aside = null;
       this.held = this.pinOut = false;
       this.cook = 0;
       this.inHand = true;
@@ -493,6 +649,12 @@ export class Arsenal {
       while (this.clip === k && this.cueAt < k.cues.length && this.t >= k.cues[this.cueAt]![0])
         this.onCue(k.cues[this.cueAt++]![1]);
       if (this.clip === k && this.t >= k.len) this.finished();
+    }
+    const o = this.aside;
+    if (o) {
+      o.t += dt;
+      while (o.cue < o.clip.cues.length && o.t >= o.clip.cues[o.cue]![0]) this.onCue(o.clip.cues[o.cue++]![1]);
+      if (o.t >= o.clip.len) this.aside = null;
     }
     this.act(c, dt);
     const canAim =
@@ -566,7 +728,7 @@ export class Arsenal {
       });
     else OFFS.fill(0);
     this.follow.step(OFFS, dt);
-    const tight = this.id === 'frag' || this.id === 'sticky' || this.id === 'purple';
+    const tight = this.id !== 'rpg' && this.id !== 'mgl';
     const f = this.follow.x,
       k = this.recoil.x;
     for (let i = 0; i < 6; i++) o[i]! += (tight ? OFFS[i]! * 0.6 + f[i]! * 0.4 : f[i]!) + k[i]!;
@@ -576,18 +738,83 @@ export class Arsenal {
     this.energy();
   }
 
-  /** Blue over the left palm, red over the right, then purple where they meet. */
+  /** Points a hand's breadth above the palm, and in front of the index finger. */
+  private palm(h: Hand): THREE.Vector3 {
+    return new V3(0, -0.108, -0.075).applyMatrix4(h.m);
+  }
+  private tip(h: Hand): THREE.Vector3 {
+    return new V3(0.03, 0.022, -0.245).applyMatrix4(h.m);
+  }
+  /** Where a beam leaves the palms, in view space. */
+  get mouth(): THREE.Vector3 {
+    return new V3(0, 0.005, -0.045).applyMatrix4(this.gun);
+  }
+
   private energy(): void {
+    this.orbs.length = 0;
+    this.charge = 0;
+    if (this.id === 'purple') this.hollow();
+    else if (this.id === 'kame') this.ball();
+    else if (this.id === 'limitless') this.pair();
+    else if (this.id === 'gate') this.key();
+  }
+  /** A spark of gold in the raised palm calls the rain down. */
+  private key(): void {
+    const { clip, t } = this;
+    if (clip === GATE_RAIN) {
+      this.charge = 0.42 * smooth(t / 0.5) * smooth((1.75 - t) / 0.5);
+      const k = smooth((t - 0.12) / 0.25) * smooth((1.05 - t) / 0.12);
+      if (k > 0.01) this.orbs.push({ tone: 4, p: this.palm(this.right), r: 0.021 * k, power: 0.6 + 1.1 * k });
+    } else if (clip === GATE_OPEN || clip === GATE_HOLD) this.charge = 0.2;
+  }
+  /** The Kamehameha between the cupped hands, and at the palms while it flows. */
+  private ball(): void {
+    const { clip, t } = this;
+    if (clip === KAME_CHARGE && t > KAME_TIMES.lit) {
+      const k = this.formed!,
+        born = clamp((t - KAME_TIMES.lit) / 0.3, 0, 1),
+        beat = 1 + 0.05 * Math.sin(t * (9 + 16 * k)) * k;
+      this.charge = (0.2 + 0.7 * k) * born;
+      this.orbs.push({
+        tone: 3,
+        p: new V3(0, 0, 0).applyMatrix4(this.gun),
+        r: (0.016 + 0.04 * k ** 0.7) * smooth(born) * beat,
+        power: (0.75 + 1.1 * k) * born,
+      });
+    } else if (clip === KAME_FIRE && t < KAME_LEAVES)
+      this.orbs.push({ tone: 3, p: this.mouth, r: 0.04 + 0.03 * this.power, power: 1.6 + this.power });
+    else if (this.flow > 0) this.charge = 0.3;
+  }
+  /** Blue over the right palm until it leaves, Red at the left fingertip. */
+  private pair(): void {
+    const { clip, t, aside } = this;
+    if (clip === BLUE_CAST && t < BLUE_LEAVES) {
+      const u = clamp((t - 0.08) / 0.24, 0, 1);
+      if (u) this.orbs.push({ tone: 0, p: this.palm(this.right), r: 0.034 * smooth(u), power: 0.7 + 0.8 * u });
+      this.charge = 0.2 * u;
+    } else if (clip === BLUE_HOLD) this.charge = 0.22;
+    else if (clip === BLUE_CRUSH && t < 0.42) this.charge = 0.22 + 0.5 * smooth(t / 0.42);
+    if (!aside || aside.t < RED_TIMES.lit || aside.t > RED_TIMES.fire) return;
+    const u = clamp((aside.t - RED_TIMES.lit) / (RED_TIMES.fire - RED_TIMES.lit), 0, 1);
+    // It flares up, draws together, and goes.
+    this.orbs.push({
+      tone: 1,
+      p: this.tip(this.left),
+      r: 0.037 * smooth(u * 3) * (1 - 0.55 * smooth((u - 0.55) / 0.45)),
+      power: 0.8 + 1.8 * u * u,
+    });
+    this.charge = Math.max(this.charge, 0.35 * u);
+  }
+
+  /** Blue over the left palm, red over the right, then purple where they meet. */
+  private hollow(): void {
     const { orbs, clip, t } = this,
       T = HOLLOW_TIMES;
-    orbs.length = 0;
-    this.charge = 0;
-    if (this.id !== 'purple' || !clip) return;
+    if (!clip) return;
     const forming = clip === HOLLOW_FORM,
       centre = new V3().setFromMatrixPosition(this.gun);
     if (forming && t < T.merge) {
       const u = smooth((t - T.close) / (T.merge - T.close)),
-        palm = (h: Hand): THREE.Vector3 => new V3(0, -0.108, -0.075).applyMatrix4(h.m),
         // They circle each other faster and faster while the gap closes.
         a = 13 * u ** 2.4,
         gap = 0.105 * (1 - u ** 3) + 0.012;
@@ -598,7 +825,7 @@ export class Arsenal {
       ] as const) {
         const lit = clamp((t - from) / 0.42, 0, 1);
         if (!lit) continue;
-        const p = palm(hand),
+        const p = this.palm(hand),
           around = new V3(
             side * Math.cos(a) * gap,
             Math.sin(a) * gap * 0.55 * side,
@@ -695,7 +922,7 @@ export class Arsenal {
         n[1]!.copy(g);
         if (!this.pinOut) n[2]!.copy(g);
       } else n[0]!.copy(HIDE);
-    } else if (this.id === 'purple' || !this.inHand) n[0]!.copy(HIDE);
+    } else if (ARTS.has(this.id) || !this.inHand) n[0]!.copy(HIDE);
     const keys = this.clip?.parts;
     if (keys)
       for (const k in keys) {
@@ -724,20 +951,20 @@ export class Arsenal {
       });
   }
 
-  private handAt(keys: HandKey[], out: Hand): void {
+  private handAt(keys: HandKey[], out: Hand, t = this.t): void {
     let i = 0;
-    while (i < keys.length - 1 && this.t >= keys[i + 1]!.t) i++;
+    while (i < keys.length - 1 && t >= keys[i + 1]!.t) i++;
     const a = keys[i]!,
       b = keys[i + 1],
       pa = POSES[a.pose] as HandPose;
     T1.multiplyMatrices(this.anchor(a.on), matrix(a.at, T2));
-    if (!b || this.t <= a.t) {
+    if (!b || t <= a.t) {
       out.m.copy(T1);
       out.pose = pa;
       return;
     }
     T3.multiplyMatrices(this.anchor(b.on), matrix(b.at, T2));
-    const u = smooth((this.t - a.t) / (b.t - a.t));
+    const u = smooth((t - a.t) / (b.t - a.t));
     blend(T1, T3, u, out.m);
     out.pose = mixPose(pa, POSES[b.pose] as HandPose, smooth(u * 1.15));
   }
@@ -751,11 +978,12 @@ export class Arsenal {
       const p: PoseName = st.right.pose;
       R.pose = two && (this.aim > 0.3 || this.since < 1) ? POSES.trigger : (POSES[p] as HandPose);
     }
-    if (c?.left) this.handAt(c.left, L);
+    if (this.aside?.clip.left) this.handAt(this.aside.clip.left, L, this.aside.t);
+    else if (c?.left) this.handAt(c.left, L);
     else if (two) {
       L.m.multiplyMatrices(id === 'mgl' ? this.nodes[2]! : this.gun, matrix(st.left.at, T2));
       L.pose = POSES[st.left.pose] as HandPose;
-    } else if (id === 'purple') {
+    } else if (ARTS.has(id)) {
       L.m.multiplyMatrices(this.gun, matrix(st.left.at, T2));
       L.pose = POSES[st.left.pose] as HandPose;
     } else if (id === 'sticky') {

@@ -62,9 +62,10 @@ interface Nova {
   s: number;
   far: boolean;
   seed: number;
+  tone: number;
 }
 
-const R = Math.random,
+export const R = Math.random,
   near = (a: number, b: number): number => a + R() * (b - a),
   ball = (): Vec3 => {
     const z = 2 * R() - 1,
@@ -76,17 +77,21 @@ const R = Math.random,
   sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
   len = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
 /** Light each tone throws on its surroundings, and what its lightning looks like. */
-const LIGHT: readonly Vec3[] = [
+export const LIGHT: readonly Vec3[] = [
     [0.12, 0.42, 1],
     [1, 0.13, 0.06],
     [0.36, 0.11, 1],
+    [0.24, 0.62, 1],
+    [1, 0.62, 0.2],
   ],
   BOLT: readonly Vec3[] = [
     [10, 34, 90],
     [90, 14, 8],
     [44, 12, 96],
+    [22, 62, 96],
+    [96, 58, 16],
   ],
-  HUES = [Hue.Blue, Hue.Red, Hue.Violet] as const,
+  HUES = [Hue.Blue, Hue.Red, Hue.Violet, Hue.Cyan, Hue.Gold] as const,
   HELD = -1;
 
 /** Everything that is seen of the Hollow Purple: orbs, lightning, light, bent space, dust and the final nova. */
@@ -99,6 +104,8 @@ export class HollowFx {
   private held: HeldOrb[] = [];
   private free: FreeOrb[] = [];
   private charge = 0;
+  /** Whether the orbs in the hands are about to become one. */
+  private binding = true;
   private dim = 0;
   private time = 0;
   private debt = 0;
@@ -118,8 +125,9 @@ export class HollowFx {
   }
 
   /** Orbs in the hands this frame; `charge` 0..1 is how far the world is drawn in. */
-  hold(orbs: HeldOrb[], charge: number): void {
+  hold(orbs: HeldOrb[], charge: number, binding = true): void {
     this.held = orbs;
+    this.binding = binding;
     this.charge = charge;
   }
   /** Spheres in flight this frame. */
@@ -203,16 +211,18 @@ export class HollowFx {
   }
 
   /** What it was made of comes apart at last. */
-  nova(p: Vec3, kg: number): void {
+  nova(p: Vec3, kg: number, tone: number = Tone.Purple): void {
     const { sparks, puffs, lamps, haze, smoke, gravel, terrain } = this.k,
       cam = U.uCam.value,
+      hue = HUES[tone]!,
       far = kg > 400,
       s = far ? 3.4 : Math.cbrt(kg / 46);
-    this.novas.push({ p: [...p], t: 0, s, far, seed: R() * 9 });
+    this.novas.push({ p: [...p], t: 0, s, far, seed: R() * 9, tone });
     if (this.novas.length > 4) this.novas.shift();
-    lamps.flash(p, far ? 60 : 9 * s, true);
-    sparks.emit(Spark.Glow, ...p, 0, 0, 0, 22 * s, 0.16, 0.42, 0, 0, 0, Hue.Violet);
-    sparks.emit(Spark.Glow, ...p, 0, 0, 0, 9 * s, 0.4, 0.6, 0, 0, 0, Hue.Violet);
+    // The light stands clear of the hole it may have made.
+    lamps.flash([p[0], p[1] + 1.4 * s, p[2]], far ? 60 : 9 * s, LIGHT[tone]!);
+    sparks.emit(Spark.Glow, ...p, 0, 0, 0, 22 * s, 0.16, 0.42, 0, 0, 0, hue);
+    sparks.emit(Spark.Glow, ...p, 0, 0, 0, 9 * s, 0.4, 0.6, 0, 0, 0, hue);
     for (let i = this.k.n(420); i > 0; i--) {
       const d = ball(),
         v = near(8, 62) * s * (0.35 + 0.65 * R());
@@ -228,7 +238,7 @@ export class HollowFx {
         near(0.6, 1.8),
         0.5,
         1,
-        Hue.Violet,
+        hue,
       );
     }
     for (let i = this.k.n(150); i > 0; i--) {
@@ -246,7 +256,7 @@ export class HollowFx {
         1.1,
         -0.03,
         1,
-        Hue.Violet,
+        hue,
       );
     }
     if (far) {
@@ -304,18 +314,18 @@ export class HollowFx {
       });
     }
     smoke.add(p, 2.4 * s, 0.1, 1.4, 0.3, 13 * s);
-    for (let i = 0; i < 16; i++) this.arc(p, HELD - 1, near(4, 11) * s, 0.2, Tone.Purple, 2.4);
+    for (let i = 0; i < 16; i++) this.arc(p, HELD - 1, near(4, 11) * s, 0.2, tone, 2.4);
     void cam;
   }
 
   /** Position as drawn for things held in front of the eye. */
-  private near(p: Vec3): Vec3 {
+  near(p: Vec3): Vec3 {
     const c = U.uCam.value;
     return [c.x + (p[0] - c.x) * SQUEEZE, c.y + (p[1] - c.y) * SQUEEZE, c.z + (p[2] - c.z) * SQUEEZE];
   }
 
   // ------------------------------------------------------------------ lightning
-  private strike(
+  strike(
     a: Vec3,
     b: Vec3,
     on: number,
@@ -377,7 +387,7 @@ export class HollowFx {
     }
   }
   /** Lightning from the skin of a sphere to the nearest thing in a random direction. */
-  private arc(p: Vec3, on: number, reach: number, r: number, tone: number, scale = 1): boolean {
+  arc(p: Vec3, on: number, reach: number, r: number, tone: number, scale = 1): boolean {
     const d = ball();
     d[1] -= 0.25;
     const l = len(d),
@@ -401,7 +411,7 @@ export class HollowFx {
         1.2,
         1,
         0,
-        Hue.Violet,
+        HUES[tone]!,
       );
     }
     return true;
@@ -434,6 +444,11 @@ export class HollowFx {
     }
   }
 
+  /** Light sources do not go dark with the world around them. */
+  get glare(): number {
+    return 1 / (1 - 0.72 * this.dim);
+  }
+
   // ------------------------------------------------------------------ per frame
   update(dt: number): void {
     this.time += dt;
@@ -452,14 +467,20 @@ export class HollowFx {
         k = o.power * (0.9 + 0.2 * R()),
         col = LIGHT[o.tone]!;
       seat.push(q);
-      this.orbs.add(q, r, o.tone, (o.tone === Tone.Purple ? 1.05 : 1.4) * o.power * glare, o.tone * 3.1);
+      this.orbs.add(
+        q,
+        r,
+        o.tone,
+        (o.tone === Tone.Purple ? 1.05 : o.tone === Tone.Cyan ? 1.15 : 1.4) * o.power * glare,
+        o.tone * 3.1,
+      );
       haze.lens(o.p, o.r * 4.5, o.r, (o.tone === Tone.Red ? -0.7 : 1.2) * o.power);
       lamps.glow(
         `held${o.tone}`,
         o.p,
         col,
-        (o.tone === Tone.Purple ? 85 : 26) * k * glare,
-        o.tone === Tone.Purple ? 20 : 11,
+        (o.tone === Tone.Purple ? 85 : o.tone === Tone.Cyan ? 60 : 26) * k * glare,
+        o.tone >= Tone.Purple ? 20 : 11,
         0.12,
         0.12,
       );
@@ -470,7 +491,7 @@ export class HollowFx {
         const d = ball(),
           s = near(1.6, 5) * r,
           v = near(0.35, 1.1),
-          pull = o.tone === Tone.Blue || (o.tone === Tone.Purple && R() < 0.6),
+          pull = o.tone === Tone.Blue || o.tone === Tone.Cyan || (o.tone === Tone.Purple && R() < 0.6),
           x = add(q, d, pull ? s + r : r);
         sparks.emit(
           Spark.Streak,
@@ -487,7 +508,7 @@ export class HollowFx {
           HUES[o.tone]!,
         );
       }
-      if (R() < dt * (o.tone === Tone.Purple ? 34 : 9) * o.power) {
+      if (R() < dt * (o.tone === Tone.Purple ? 34 : o.tone === Tone.Cyan ? 5 : 9) * o.power) {
         const a = ball(),
           b = ball(),
           e: Vec3 = [a[0] * 0.5 + b[0], a[1] * 0.5 + b[1], a[2] * 0.5 + b[2]],
@@ -506,7 +527,14 @@ export class HollowFx {
       }
     }
     const core = seat[seat.length - 1] ?? null;
-    if (seat.length > 1 && this.charge > 0.25 && R() < dt * 60 * this.charge) {
+    if (
+      seat.length > 1 &&
+      this.held[0]!.tone === Tone.Blue &&
+      this.held[1]!.tone === Tone.Red &&
+      this.binding &&
+      this.charge > 0.25 &&
+      R() < dt * 60 * this.charge
+    ) {
       // Lightning between the two while they close in.
       const a = seat[0]!,
         b = seat[1]!;
@@ -659,7 +687,7 @@ export class HollowFx {
   }
 
   /** Dust and light where masonry was erased. */
-  bore(p: Vec3, dir: Vec3, r: number, count: number, tint: Vec3): void {
+  bore(p: Vec3, dir: Vec3, r: number, count: number, tint: Vec3, tone: number = Tone.Purple): void {
     const { puffs, sparks } = this.k;
     for (let i = this.k.n(Math.min(9, 2 + count * 0.6)); i > 0; i--) {
       const b = ball(),
@@ -696,7 +724,7 @@ export class HollowFx {
         1,
         1,
         0,
-        Hue.Violet,
+        tone === Tone.Cyan && R() < 0.6 ? Hue.Fire : HUES[tone]!,
       );
     }
   }
@@ -704,9 +732,11 @@ export class HollowFx {
   private burst(dt: number, glare: number): void {
     const { lamps } = this.k;
     for (let i = this.novas.length - 1; i >= 0; i--) {
-      const v = this.novas[i]!;
+      const v = this.novas[i]!,
+        // The Kamehameha ends in a dome of light that stands for a moment before it goes out.
+        dome = v.tone === Tone.Cyan;
       v.t += dt;
-      const life = v.far ? 2.6 : 1.5,
+      const life = v.far ? 2.6 : dome ? 2.1 : 1.5,
         u = v.t / life;
       if (u >= 1) {
         this.novas.splice(i, 1);
@@ -716,19 +746,33 @@ export class HollowFx {
         ease = 1 - Math.exp(-v.t * (v.far ? 2.6 : 5.5)),
         fade = (1 - u) ** 2;
       // A white core, the plasma around it that thins out, and a front racing ahead.
-      this.orbs.add(
-        v.p,
-        (0.6 + 3.8 * (1 - Math.exp(-v.t * 13))) * s * (1 - 0.5 * smoothstep(0.35, 1, u)),
-        Tone.Purple,
-        (5 * Math.exp(-v.t * 8) + 2 * fade ** 3) * glare,
-        v.seed,
-      );
-      this.orbs.add(v.p, (1.5 + 14 * ease) * s, Tone.Purple, 2.6 * fade * fade * (1 - u) * glare, v.seed + 2, true);
+      if (dome) {
+        const grow = 1 - Math.exp(-v.t * 5.2),
+          k = 1 - smoothstep(0.42, 1, u);
+        this.orbs.add(v.p, (0.5 + 5.4 * grow) * s, v.tone, (1.3 * k + 2.6 * Math.exp(-v.t * 9)) * glare, v.seed);
+        this.orbs.add(v.p, (0.7 + 6.4 * grow) * s, v.tone, 2.2 * k * glare, v.seed + 1, true);
+      } else
+        this.orbs.add(
+          v.p,
+          (0.6 + 3.8 * (1 - Math.exp(-v.t * 13))) * s * (1 - 0.5 * smoothstep(0.35, 1, u)),
+          v.tone,
+          (5 * Math.exp(-v.t * 8) + 2 * fade ** 3) * glare,
+          v.seed,
+        );
+      this.orbs.add(v.p, (1.5 + 14 * ease) * s, v.tone, 2.6 * fade * fade * (1 - u) * glare, v.seed + 2, true);
       if (!v.far) {
-        lamps.glow(`nova${v.seed}`, v.p, LIGHT[Tone.Purple]!, 2600 * s * s * Math.exp(-v.t * 3.4), 44, 1.6, 0.4, true);
+        lamps.glow(
+          `nova${v.seed}`,
+          [v.p[0], v.p[1] + (dome ? 3.4 : 0.9) * s, v.p[2]],
+          LIGHT[v.tone]!,
+          2600 * s * s * (dome ? 1 - smoothstep(0.35, 1, u) : Math.exp(-v.t * 3.4)),
+          44,
+          1.6,
+          0.4,
+          true,
+        );
         if (v.t < 0.7)
-          for (let j = 0; j < 3; j++)
-            if (R() < dt * 40) this.arc(v.p, HELD - 1, near(5, 13) * s, 0.6, Tone.Purple, 1.9);
+          for (let j = 0; j < 3; j++) if (R() < dt * 40) this.arc(v.p, HELD - 1, near(5, 13) * s, 0.6, v.tone, 1.9);
       }
     }
   }

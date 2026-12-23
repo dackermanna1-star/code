@@ -20,7 +20,7 @@ import { loadMaterials } from '../render/textures';
 import { TIMES, type TimeOfDay } from '../shared/atmosphere';
 import { Flag } from '../shared/elements';
 import { MATERIALS } from '../shared/materials';
-import { clamp, damp, smoothstep } from '../shared/vec';
+import { clamp, damp, smoothstep, type Vec3 } from '../shared/vec';
 import type { MoveInput, SimEvent, StepMsg } from '../sim/protocol';
 import type { Controls, Motion } from '../weapons/arsenal';
 import { Armoury, type CueSink } from '../weapons/armoury';
@@ -69,6 +69,14 @@ export interface FrameInput {
 export const IDLE_FRAME: FrameInput = { move: STILL, controls: IDLE, motion: REST, hidden: true, free: true };
 
 /** The world and everything that simulates, lights, draws and sounds it. Knows nothing about menus. */
+/** Colour of the glare of blasts that are not fire. */
+const TINT: Partial<Record<string, Vec3>> = {
+  purple: [0.75, 0.45, 1],
+  beam: [0.5, 0.82, 1],
+  blue: [0.4, 0.65, 1],
+  red: [1, 0.42, 0.32],
+};
+
 export class Engine {
   readonly tally: Tally = { stones: 0, total: 1, mass: 0, burnt: 0, booms: 0 };
   time: TimeOfDay = TIMES[0]!;
@@ -246,10 +254,9 @@ export class Engine {
       this.daze = Math.max(this.daze, k / (1 + walls * 2.5));
       if (walls < 0.4) {
         this.glare = Math.max(this.glare, k);
-        if (e.kind === 'purple') this.glow.set(0.75, 0.45, 1);
-        else this.glow.set(1, 0.9, 0.72);
+        this.glow.fromArray(TINT[e.kind] ?? [1, 0.9, 0.72]);
       }
-      if (e.kind === 'purple') this.sun.farDirty = true;
+      if (e.kind === 'purple' || e.kind === 'beam') this.sun.farDirty = true;
     } else if (e.k === 'hurt') this.pain = Math.min(1, this.pain + e.amount / 45);
     else if (e.k === 'collapse') {
       const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z);
@@ -257,7 +264,7 @@ export class Engine {
     } else if (e.k === 'crater') this.sun.farDirty = true;
     else if (e.k === 'bore') {
       const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z);
-      this.rig.tremor(0.42 / (1 + d * 0.05));
+      this.rig.tremor((e.hot ? 0.24 : 0.42) / (1 + d * 0.05));
     }
   }
   /** Stones of the castle, and how many have come down. */
@@ -392,9 +399,14 @@ export class Engine {
     fx.launch('rocket', [0.4, 2, 12], [0.4, 2, 13], [0, 0, -1]);
     fx.hollow.merge([0, 2.2, 13]);
     fx.hollow.nova([0, 3, 4], 46);
+    fx.gates.on = true;
     for (let i = 0; i < 3; i++) {
       fx.hollow.hold([{ tone: 0, p: [0, 2.2, 13], r: 0.1, power: 1 }], 0);
       fx.hollow.fly([{ id: 1, p: [0, 3, 9 - i], r: 1, age: 1 }]);
+      const light = { id: 2, kind: 0, p: [0, 3, 7] as Vec3, d: [0, 0, -1] as Vec3, r: 1, age: 1, extra: 0 };
+      fx.kame.draw([light], [0, 2.4, 13]);
+      fx.limitless.draw([light], [light]);
+      fx.gates.update(0.1, { eye: [0, 2.2, 14], dir: [0, 0, -1] });
       this.frame(1 / 60, 0.001, IDLE_FRAME);
     }
     undo();

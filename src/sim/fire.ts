@@ -57,6 +57,16 @@ export class Fire {
     this.hot.add(i);
     if (t > MATERIALS[this.d.e.mat[i]!]!.ignite && !this.burning.has(i) && this.burning.size < this.max) this.ignite(i);
   }
+  /** Stone and metal take on a glow that fades over the next seconds; what burns is set alight. */
+  sear(i: number, f: number): void {
+    this.heat(i, 90 * f * this.rng.next());
+    // One pass is enough to make it glow; staying makes it white.
+    const g = Math.min(255, Math.max(this.d.heat[i]! + 70 * f, 235 * Math.sqrt(f)));
+    if (g < this.d.heat[i]! + 1) return;
+    this.d.heat[i] = Math.max(this.d.heat[i]!, g);
+    this.d.look.add(i);
+    this.hot.add(i);
+  }
   ignite(i: number): void {
     if (!this.burnable(i) || this.burning.has(i)) return;
     if (this.d.burn[i]!) this.inherit(i);
@@ -179,7 +189,7 @@ export class Fire {
       this.temp[i] = AMBIENT + (this.temp[i]! - AMBIENT) * Math.exp(-0.16 * t);
       const g = this.d.heat[i]!;
       if (g > 0) {
-        this.d.heat[i] = Math.max(0, g - 26 * t);
+        this.d.heat[i] = Math.max(0, g - (this.burnable(i) ? 26 : 9 + 0.07 * g) * t);
         this.d.look.add(i);
       }
       if (this.temp[i]! < AMBIENT + 4 && this.d.heat[i] === 0) this.hot.delete(i);

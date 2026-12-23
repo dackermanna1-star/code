@@ -123,3 +123,12 @@ export function nearest(a: Vec3, b: Vec3, c: Vec3): Vec3 {
     u = l < 1e-9 ? 0 : clamp(((c[0] - a[0]) * x + (c[1] - a[1]) * y + (c[2] - a[2]) * z) / l, 0, 1);
   return [a[0] + x * u, a[1] + y * u, a[2] + z * u];
 }
+/** Quaternion turning -Z towards a direction. */
+export function aim(d: Vec3): Quat {
+  const l = Math.hypot(d[0], d[1], d[2]) || 1,
+    x = d[0] / l,
+    y = d[1] / l,
+    z = d[2] / l;
+  if (z > 0.99999) return [0, 1, 0, 0];
+  return qnorm([y, -x, 0, 1 - z]);
+}

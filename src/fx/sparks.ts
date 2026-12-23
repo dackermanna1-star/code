@@ -39,8 +39,8 @@ void main() {
 }`;
 
 export const Spark = { Streak: 0, Ember: 1, Glow: 2, Candle: 3, Bolt: 4 } as const;
-/** What a spark glows like while it cools: burning steel, or the colours of the Hollow Purple. */
-export const Hue = { Fire: 0, Blue: 1, Red: 2, Violet: 3 } as const;
+/** What a spark glows like while it cools: burning steel, or the colours of the anime attacks. */
+export const Hue = { Fire: 0, Blue: 1, Red: 2, Violet: 3, Cyan: 4, Gold: 5 } as const;
 /** Radiance of a glowing fragment, h from 1 (white hot) down to 0. */
 export function hot(h: number, k = 1): Vec3 {
   const t = Math.max(0, Math.min(1, h)),
@@ -53,13 +53,15 @@ const COLD: readonly Vec3[] = [
   [0.05, 0.3, 1],
   [1, 0.05, 0.03],
   [0.42, 0.06, 1],
+  [0.1, 0.52, 1],
+  [1, 0.5, 0.09],
 ];
 function cold(hue: number, h: number, k: number): Vec3 {
   const t = Math.max(0, Math.min(1, h)),
     e = k * (t * t * 34 + t * 5),
     w = t ** 4 * 0.7,
     c = COLD[hue]!;
-  return [e * (c[0] + (1 - c[0]) * w), e * (c[1] + (0.8 - c[1]) * w), e * (c[2] + (1 - c[2]) * w)];
+  return [e * (c[0] + (1 - c[0]) * w), e * (c[1] + (0.86 - c[1]) * w), e * (c[2] + (0.95 - c[2]) * w)];
 }
 const F = 14,
   STRIDE = 12,

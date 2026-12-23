@@ -9,6 +9,9 @@ const HINTS: Record<WeaponId, string> = {
   frag: 'Hold to cook, right button to roll',
   sticky: 'Right button: detonate',
   purple: 'Hold to keep it in your hands, right button to burst it in flight',
+  kame: 'Hold to charge, let go to fire, then steer the beam',
+  limitless: 'Hold for Blue, right button for Red. Try Red on Blue',
+  gate: 'Hold for a storm of blades, right button to open the sky',
 };
 const PROMPTS = ['', 'Open or close the door', 'Pick up', 'Throw'];
 
@@ -107,7 +110,7 @@ export class Hud {
       c = f === null ? 0 : Math.round(f * 100);
     set('cook', f === null ? -1 : c, () => {
       this.cook.style.opacity = f === null ? '0' : '1';
-      this.cook.classList.toggle('violet', a.id === 'purple');
+      this.cook.dataset.tone = a.id;
       this.ring.style.strokeDashoffset = String(100 - c);
     });
     set('prompt', focus, () => {

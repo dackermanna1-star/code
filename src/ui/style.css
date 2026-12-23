@@ -380,8 +380,11 @@ output {
   stroke: var(--ember);
   stroke-dasharray: 100;
 }
-#cook.violet circle + circle {
+#cook[data-tone='purple'] circle + circle {
   stroke: #b07cff;
+}
+#cook[data-tone='kame'] circle + circle {
+  stroke: #7fd6ff;
 }
 #hurt {
   position: absolute;

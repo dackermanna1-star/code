@@ -77,9 +77,10 @@ uniform highp usampler2D uTileTex;
 /** Octahedral variance shadow maps traced through the voxel castle. */
 uniform sampler2DArray uLightShadow;
 uniform vec4 uTile; // tiles x, tiles y, 1/tile px, count
+/** v runs from the light to the point, like the rays the map was traced with. */
 float lightShadow(vec3 v, float dist, float radius, float layer) {
   if (layer < -0.5) return 1.0;
-  vec2 e = octEnc(-v) * 0.5 + 0.5;
+  vec2 e = octEnc(v) * 0.5 + 0.5;
   vec2 m = textureLod(uLightShadow, vec3(e * (62.0 / 64.0) + 1.0 / 64.0, layer), 0.0).rg; float t = dist / radius;
   if (t <= m.x + 0.02) return 1.0;
   float var = max(m.y - m.x * m.x, 0.0004), k = t - m.x;

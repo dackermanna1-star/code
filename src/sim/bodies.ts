@@ -26,6 +26,8 @@ export const GROUPS = {
   shot: grp(SHOT, STATIC | SOLID | SMALL | DOOR),
   /** A leaf on its hinges does not rub against its own frame. */
   door: grp(DOOR, SOLID | SMALL | PLAYER | SHOT),
+  /** Circling in a Blue. */
+  captive: grp(SOLID, STATIC | PLAYER | SHOT),
   /** Ray filters. */
   rayAll: grp(0xffff, STATIC | SOLID | SMALL | DOOR),
   raySolid: grp(0xffff, STATIC | SOLID | DOOR),
@@ -239,6 +241,14 @@ export class Bodies {
     }
     this.all.add(b);
     return b;
+  }
+  /** Give the parts of a body the collision groups they were made with. */
+  regroup(b: Body): void {
+    for (const i of b.elems) this.col[i]?.setCollisionGroups(this.group(i, b));
+  }
+  private group(i: number, b: Body): number {
+    const small = b.kind === 'debris' && this.mass[i]! / MATERIALS[this.e.mat[i]!]!.density < SMALL_VOLUME;
+    return small ? GROUPS.small : b.kind === 'door' && b.joint ? GROUPS.door : GROUPS.solid;
   }
   /** Loose from its hinges: from now on it collides with everything. */
   unhinge(b: Body): void {

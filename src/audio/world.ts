@@ -2,7 +2,7 @@ import type { Engine } from '../game/engine';
 import type { SimListener } from '../game/simclient';
 import { MATERIALS, type SoundClass } from '../shared/materials';
 import { clamp, smoothstep, type Vec3 } from '../shared/vec';
-import { PROJ, type SimEvent, type StepMsg, SHOTS } from '../sim/protocol';
+import { PROJ, type Shot, type SimEvent, type StepMsg, SHOTS } from '../sim/protocol';
 import { Loop, Mixer, type Path, type Play } from './mixer';
 import { Acoustics, OPEN_AIR } from './rooms';
 import type { BankOut } from './worker';
@@ -27,6 +27,38 @@ const HANDLING: Record<string, number> = {
   'purple.red': 0.4,
   'purple.rise': 0.5,
   'purple.fizzle': 0.3,
+  'kame.lit': 0.5,
+  'blue.lit': 0.36,
+  'red.lit': 0.42,
+  'gate.open': 0.55,
+  'gate.close': 0.3,
+};
+/** Shots from the hand: level, room, tail (level, more in the open, pitch, rank), how much the ears flinch. */
+interface Loud {
+  gain: number;
+  wet: number;
+  tail: readonly [number, number, number, number];
+  shy: number;
+  rank: number;
+}
+const LOUD: Record<string, Loud> = {
+  'rpg.fire': { gain: 1.15, wet: 0.7, tail: [0.1, 0.26, 1.15, 3], shy: 0.62, rank: 6 },
+  'mgl.fire': { gain: 0.75, wet: 0.6, tail: [0.03, 0.1, 1.4, 2], shy: 0.35, rank: 6 },
+  'purple.merge': { gain: 0.95, wet: 0.7, tail: [0, 0, 1, 0], shy: 0.5, rank: 9 },
+  'purple.fire': { gain: 1.25, wet: 0.8, tail: [0.16, 0.34, 0.8, 4], shy: 0.85, rank: 9 },
+  'kame.fire': { gain: 1.3, wet: 0.8, tail: [0.16, 0.34, 0.85, 4], shy: 0.85, rank: 9 },
+  'blue.fire': { gain: 0.8, wet: 0.7, tail: [0.02, 0.06, 1, 2], shy: 0.35, rank: 8 },
+  'red.fire': { gain: 1.1, wet: 0.8, tail: [0.08, 0.2, 1.2, 4], shy: 0.6, rank: 9 },
+  'gate.sky': { gain: 0.9, wet: 0.8, tail: [0, 0, 1, 0], shy: 0.4, rank: 9 },
+};
+/** The same sound under another name. */
+const ALIAS: Record<string, string> = {
+  'purple.raise': 'cloth',
+  'kame.raise': 'cloth',
+  'limitless.raise': 'cloth',
+  'gate.raise': 'cloth',
+  'blue.lit': 'purple.blue',
+  'red.lit': 'purple.red',
 };
 /** Birds and beasts by time of day: sound, variants, level, mean pause in seconds. */
 const LIFE: Record<string, readonly (readonly [string, readonly number[] | null, number, number])[]> = {
@@ -72,7 +104,29 @@ interface Flight {
   seen: number;
 }
 
-const PURPLE = SHOTS.indexOf('purple');
+const kindOf = (s: Shot): number => SHOTS.indexOf(s),
+  ROCKET = kindOf('rocket'),
+  PURPLE = kindOf('purple'),
+  BEAM = kindOf('beam'),
+  BLUE = kindOf('blue'),
+  RED = kindOf('red'),
+  SWORD = kindOf('sword');
+/** What an attack adds to its blast: sound, level, distance at full level for one kilogram. */
+const BURST: Partial<Record<string, readonly [string, number, number]>> = {
+  purple: ['purple.nova', 1.5, 15],
+  beam: ['kame.nova', 1.5, 15],
+  blue: ['blue.hurl', 1.3, 8],
+  red: ['red.nova', 1.45, 14],
+  sword: ['gate.burst', 0.8, 9],
+};
+/** What is heard of things in flight. */
+const FLIGHT: Record<number, readonly [string, Play]> = {
+  [ROCKET]: ['rocket.loop', { ref: 5, wet: 0.45, rank: 8 }],
+  [PURPLE]: ['purple.loop', { ref: 11, wet: 0.6, rank: 9 }],
+  [BEAM]: ['bore.loop', { ref: 12, wet: 0.7, rank: 9 }],
+  [BLUE]: ['well.loop', { ref: 9, wet: 0.6, rank: 9 }],
+  [RED]: ['red.loop', { ref: 7, wet: 0.6, rank: 9 }],
+};
 
 /** Turns what happens in the world into sound: blasts, falling stone, fire, wind, footsteps and handling. */
 export class AudioWorld implements SimListener {
@@ -86,8 +140,13 @@ export class AudioWorld implements SimListener {
   private readonly knocks: Knock[] = [];
   private readonly shells = new Map<number, Flight>();
   private readonly spare = new Map<number, Loop[]>();
-  /** Blue, red and purple between the hands. */
+  /** Blue, red, purple and the Kamehameha between the hands. */
   private orbs: Loop[] = [];
+  /** The beam as it leaves the hands, and the open portals. */
+  private stream!: Loop;
+  private gates!: Loop;
+  /** Blades that turn into light: the step they were last seen in. */
+  private readonly fading = new Map<number, number>();
   private fires: Loop[] = [];
   private torches: Loop[] = [];
   private winds: Loop[] = [];
@@ -162,7 +221,11 @@ export class AudioWorld implements SimListener {
     this.cricket = new Loop(m, 'crickets.loop', { ref: 30, wet: 0.1, bus: 'air', free: true });
     this.slide = new Loop(m, 'slide.loop', { ref: 9, wet: 0.5, rank: 3 });
     this.trickle = new Loop(m, 'trickle.loop', { ref: 5, wet: 0.5, rank: 2 });
-    this.orbs = ['blue.loop', 'red.loop', 'hold.loop'].map((x) => new Loop(m, x, { bus: 'hand', wet: 0.3, rank: 8 }));
+    this.orbs = ['blue.loop', 'red.loop', 'hold.loop', 'kame.loop'].map(
+      (x) => new Loop(m, x, { bus: 'hand', wet: 0.3, rank: 8 }),
+    );
+    this.stream = new Loop(m, 'beam.loop', { bus: 'hand', wet: 0.5, rank: 9 });
+    this.gates = new Loop(m, 'gate.loop', { bus: 'hand', wet: 0.6, rank: 8 });
     this.ringing = new Loop(m, 'ring.loop', { bus: 'ui', wet: 0, rank: 9 });
   }
   suspend(): void {
@@ -187,6 +250,7 @@ export class AudioWorld implements SimListener {
     this.mix?.silence();
     this.knocks.length = 0;
     this.shells.clear();
+    this.fading.clear();
     this.load = this.stun = this.ring = this.quiet = this.shy = 0;
     this.calls.length = 0;
     this.down = false;
@@ -254,35 +318,38 @@ export class AudioWorld implements SimListener {
     const m = this.mix;
     if (!m) return;
     const vary = 0.96 + Math.random() * 0.08,
-      open = this.rooms.weights[OPEN_AIR]!;
-    if (name === 'rpg.fire') {
-      m.play(name, { gain: 1.15, wet: 0.7, bus: 'hand', rate: vary, rank: 6 });
-      m.play('blast.tail', { gain: 0.1 + 0.26 * open, wet: 0.2, delay: 0.05, rate: 1.15, rank: 3 });
-      this.startle(0.62);
+      loud = LOUD[name];
+    if (loud) {
+      const [low, open, rate, rank] = loud.tail;
+      m.play(name, { gain: loud.gain, wet: loud.wet, bus: 'hand', rate: vary, rank: loud.rank });
+      if (low > 0)
+        m.play('blast.tail', {
+          gain: low + open * this.rooms.weights[OPEN_AIR]!,
+          wet: 0.22,
+          delay: 0.05,
+          rate,
+          rank,
+        });
+      this.startle(loud.shy);
       return;
     }
-    if (name === 'mgl.fire') {
-      m.play(name, { gain: 0.75, wet: 0.6, bus: 'hand', rate: vary, rank: 6 });
-      m.play('blast.tail', { gain: 0.03 + 0.1 * open, wet: 0.2, delay: 0.04, rate: 1.4, rank: 2 });
-      this.startle(0.35);
+    if (name === 'gate.ripple') {
+      if (at && this.once(name, 0.045)) this.at(name, at, 0.2, 4, { rate: vary, rank: 4, wet: 0.7 });
       return;
     }
-    if (name === 'purple.merge') {
-      m.play(name, { gain: 0.95, wet: 0.7, bus: 'hand', rank: 9 });
-      this.startle(0.5);
+    if (name === 'gate.launch') {
+      if (at) this.at(name, at, 0.5, 4.5, { rate: 0.86 + Math.random() * 0.3, rank: 5, wet: 0.6 });
+      this.quiet = Math.max(this.quiet, 0.3);
       return;
     }
-    if (name === 'purple.fire') {
-      m.play(name, { gain: 1.25, wet: 0.8, bus: 'hand', rate: vary, rank: 9 });
-      m.play('blast.tail', { gain: 0.16 + 0.34 * open, wet: 0.25, delay: 0.06, rate: 0.8, rank: 4 });
-      this.startle(0.85);
-      return;
-    }
-    if (name === 'purple.raise') name = 'cloth';
-    if (at) this.at(name, at, 0.4, 3);
+    // The crush is heard where it happens.
+    if (name === 'blue.crush') return;
+    const gain = HANDLING[name] ?? 0.24,
+      sound = ALIAS[name] ?? name;
+    if (at) this.at(sound, at, 0.4, 3);
     else
-      m.play(name, {
-        gain: HANDLING[name] ?? 0.24,
+      m.play(sound, {
+        gain,
         wet: 0.16,
         bus: name.startsWith('slow') ? 'ui' : 'hand',
         rate: vary,
@@ -302,18 +369,16 @@ export class AudioWorld implements SimListener {
       n = m.step;
     for (let k = 0; k < p.length; k += PROJ) {
       const kind = p[k + 1]!,
-        orb = kind === PURPLE;
-      if (!orb && (kind !== 0 || p[k + 10] !== 0)) continue;
+        size = p[k + 10]!;
+      if (kind === SWORD && size > 2) this.fade(p[k]!, [p[k + 2]!, p[k + 3]!, p[k + 4]!], n);
+      const what = FLIGHT[kind];
+      if (!what || (kind === ROCKET && size !== 0)) continue;
       const id = p[k]!,
         at: Vec3 = [p[k + 2]!, p[k + 3]!, p[k + 4]!];
       let f = this.shells.get(id);
       if (!f) {
         f = {
-          loop:
-            this.spare.get(kind)?.pop() ??
-            (orb
-              ? new Loop(x, 'purple.loop', { ref: 11, wet: 0.6, rank: 9 })
-              : new Loop(x, 'rocket.loop', { ref: 5, wet: 0.45, rank: 8 })),
+          loop: this.spare.get(kind)?.pop() ?? new Loop(x, ...what),
           kind,
           folds: false,
           at,
@@ -333,17 +398,7 @@ export class AudioWorld implements SimListener {
       f.time = m.time;
       f.seen = n;
       const shift = clamp(SPEED / (SPEED - clamp(closing, -900, 170)), 0.45, 1.7);
-      if (!orb) f.loop.set(1.1, at, shift);
-      else {
-        const size = p[k + 10]!;
-        if (size < 0 && !f.folds) {
-          f.folds = true;
-          this.at('purple.fold', at, 1.3, 14, { rank: 9 });
-        }
-        f.loop.set(size < 0 ? 0.5 : 0.7 + 0.35 * size, at, shift * (1.25 - 0.12 * Math.min(2.4, Math.abs(size))));
-        if (Math.random() < 0.3 && this.once('zap', 0.08))
-          this.at('purple.zap', at, 0.5 + 0.4 * Math.random(), 7, { rate: 0.75 + Math.random() * 0.6, rank: 2 });
-      }
+      this.fly(f, size, p[k + 11]!, shift);
     }
     for (const [id, f] of this.shells)
       if (f.seen !== n) {
@@ -353,16 +408,74 @@ export class AudioWorld implements SimListener {
         else this.spare.set(f.kind, [f.loop]);
         this.shells.delete(id);
       }
+    for (const [id, seen] of this.fading) if (seen !== n) this.fading.delete(id);
+  }
+  /** Something in flight goes on: `size` is negative while it ends, `extra` depends on what it is. */
+  private fly(f: Flight, size: number, extra: number, shift: number): void {
+    const at = f.at,
+      first = size < 0 && !f.folds,
+      zap = (chance: number, gain: number): void => {
+        if (Math.random() < chance && this.once('zap', 0.08))
+          this.at('purple.zap', at, gain * (0.55 + 0.45 * Math.random()), 7, {
+            rate: 0.75 + Math.random() * 0.6,
+            rank: 2,
+          });
+      };
+    f.folds ||= first;
+    switch (f.kind) {
+      case ROCKET:
+        f.loop.set(1.1, at, shift);
+        break;
+      case PURPLE:
+        if (first) this.at('purple.fold', at, 1.3, 14, { rank: 9 });
+        f.loop.set(size < 0 ? 0.5 : 0.7 + 0.35 * size, at, shift * (1.25 - 0.12 * Math.min(2.4, Math.abs(size))));
+        zap(0.3, 0.9);
+        break;
+      case BEAM:
+        // Its front jumps from wall to wall while it sweeps, so there is no pitch to follow.
+        f.loop.set(size > 0 && extra >= 0 ? 1.15 : 0.12, at, 1.12 - 0.16 * Math.abs(size));
+        break;
+      case BLUE:
+        if (first) this.at('blue.crush', at, 1.35, 13, { rank: 9 });
+        f.loop.set(size < 0 ? 0.55 : 0.25 + 1.3 * size + 0.02 * Math.min(12, extra), at, 0.7 + 0.55 * Math.abs(size));
+        zap(0.12, 0.7);
+        break;
+      case RED:
+        f.loop.set(1, at, 1.5 * shift);
+        zap(0.4, 0.8);
+        break;
+    }
+  }
+  private fade(id: number, p: Vec3, step: number): void {
+    if (!this.fading.has(id) && this.once('fade', 0.09))
+      this.at('blade.fade', p, 0.16, 3.5, { rate: 0.9 + Math.random() * 0.25, wet: 0.6 });
+    this.fading.set(id, step);
   }
 
   event(e: SimEvent): void {
     const m = this.mix;
     if (!m || m.c.state !== 'running') return;
     switch (e.k) {
-      case 'boom':
-        this.boom(e.pos, e.kg, e.confined, e.ground);
-        if (e.kind === 'purple') this.at('purple.nova', e.pos, 1.5, 15 * Math.cbrt(e.kg), { rank: 10, wet: 0.8 });
+      case 'boom': {
+        const extra = BURST[e.kind];
+        // Blue lets go without a blast.
+        if (e.kind !== 'blue') this.boom(e.pos, e.kg, e.confined, e.ground);
+        else this.startle(0.5);
+        if (extra)
+          this.at(extra[0], e.pos, extra[1], extra[2] * Math.cbrt(e.kg), {
+            rate: 0.96 + Math.random() * 0.08,
+            rank: 10,
+            wet: 0.8,
+          });
         break;
+      }
+      case 'strike': {
+        const c = this.classOf(e.mat),
+          name = c === 'wood' ? 'blade.wood' : c === 'earth' || c === 'soft' ? 'blade.earth' : 'blade.stone';
+        if (this.once(name, 0.03))
+          this.at(name, e.pos, e.through ? 0.5 : 0.72, 5, { rate: 0.86 + Math.random() * 0.3, rank: 5, wet: 0.7 });
+        break;
+      }
       case 'hit': {
         const s = this.classOf(e.a),
           o = this.classOf(e.b),
@@ -652,13 +765,21 @@ export class AudioWorld implements SimListener {
     if (dead && !this.down) m.play('hurt', { gain: 0.9, wet: 0.2, bus: 'hand', rate: 0.75, rank: 9 });
     this.down = dead;
     m.hearing(Math.max(smoothstep(0, 0.75, this.stun), dead ? 0.85 : 0), vol);
-    // While the Hollow Purple forms, the world falls silent around it.
+    // While an attack gathers, the world falls silent around it.
     const a = e.arms.arsenal,
       hold = 1 - 0.7 * a.charge;
-    for (let i = 0; i < 3; i++) {
-      const o = a.orbs.find((x) => x.tone === i);
-      this.orbs[i]!.set(o ? Math.min(0.5, 0.3 * o.power) : 0, undefined, 0.92 + 0.3 * a.charge * (i < 2 ? 1 : 0));
+    const flow = a.flow > 0;
+    for (let i = 0; i < this.orbs.length; i++) {
+      const o = i === 3 && flow ? undefined : a.orbs.find((x) => x.tone === i);
+      this.orbs[i]!.set(
+        o ? Math.min(0.5, 0.3 * o.power) * (i === 3 ? 0.35 + 1.1 * a.charge : 1) : 0,
+        undefined,
+        i === 3 ? 0.78 + 0.72 * a.charge : 0.92 + 0.3 * a.charge * (i < 2 ? 1 : 0),
+      );
     }
+    // The stream grows thin towards its end.
+    this.stream.set(flow ? 0.55 + 0.3 * Math.min(1, a.flow / 0.4) : 0, undefined, 1.06 - 0.16 * a.power);
+    this.gates.set(0.42 * Math.sqrt(clamp(e.fx.gates.presence - 0.02, 0, 1)));
     m.duck('world', hold * (1 - 0.55 * smoothstep(0.1, 1, this.stun)));
     m.duck('air', hold * (1 - 0.9 * smoothstep(0.05, 0.6, this.quiet)), 0.08);
     m.duck('hand', 1 - 0.5 * this.stun);

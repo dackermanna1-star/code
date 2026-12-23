@@ -11,7 +11,12 @@ import { FIRE, PROJ, PUFF, Puff, type SimEvent, type StepMsg } from '../sim/prot
 import type { Air } from './air';
 import { Bit, Gravel } from './gravel';
 import { Haze } from './haze';
-import { HollowFx } from './hollow';
+import { BLADE } from '../shared/arts';
+import { Gates } from './gates';
+import { HollowFx, type HollowKit } from './hollow';
+import { KameFx } from './kame';
+import { LimitlessFx } from './limitless';
+import { Tone } from './orbs';
 import { Puffs } from './puffs';
 import { SmokeVolume } from './smoke';
 import { Spark, Sparks } from './sparks';
@@ -56,6 +61,9 @@ export class Effects implements SimListener {
   readonly smoke: SmokeVolume;
   readonly haze: Haze;
   readonly hollow: HollowFx;
+  readonly kame: KameFx;
+  readonly limitless: LimitlessFx;
+  readonly gates: Gates;
   /** Fraction of particles to emit; lowered by the governor when frames get long. */
   scale = 1;
   private fires: Float32Array | null = null;
@@ -89,21 +97,22 @@ export class Effects implements SimListener {
     pipe.sparks.add(this.sparks.mesh);
     pipe.gExtra.add(this.gravel.mesh);
     pipe.distort.add(this.haze.mesh);
-    this.hollow = new HollowFx(
-      {
-        pipe,
-        puffs: this.puffs,
-        sparks: this.sparks,
-        gravel: this.gravel,
-        haze: this.haze,
-        smoke: this.smoke,
-        lamps,
-        air,
-        terrain,
-        n: (count) => this.n(count),
-      },
-      u,
-    );
+    const kit: HollowKit = {
+      pipe,
+      puffs: this.puffs,
+      sparks: this.sparks,
+      gravel: this.gravel,
+      haze: this.haze,
+      smoke: this.smoke,
+      lamps,
+      air,
+      terrain,
+      n: (count) => this.n(count),
+    };
+    this.hollow = new HollowFx(kit, u);
+    this.kame = new KameFx(kit, this.hollow, u, (p, r, amount) => this.soot.add(p, r, amount, this.air.vox));
+    this.limitless = new LimitlessFx(kit, this.hollow);
+    this.gates = new Gates(kit, this.hollow, u);
   }
   /** Shift between a projectile's simulated and drawn position. */
   nudge: ((id: number) => Vec3 | null) | null = null;
@@ -121,6 +130,18 @@ export class Effects implements SimListener {
             this.shock(e.pos, 2.2);
             this.soot.add(e.pos, 4, 0.35, this.air.vox);
           }
+        } else if (e.kind === 'beam') {
+          this.hollow.nova(e.pos, e.kg, Tone.Cyan);
+          if (e.kg < 400) {
+            this.shock(e.pos, 0.7 * Math.cbrt(e.kg));
+            this.soot.add(e.pos, 1.3 * Math.cbrt(e.kg), 0.5, this.air.vox);
+          }
+        } else if (e.kind === 'blue') {
+          this.limitless.hurl(e.pos, e.kg);
+          this.shock(e.pos, 1);
+        } else if (e.kind === 'red') {
+          this.limitless.repel(e.pos, e.normal);
+          this.shock(e.pos, 2);
         } else this.explode(e.pos, e.kg, e.normal, e.mat, e.confined, e.ground);
         break;
       case 'scorch':
@@ -135,7 +156,17 @@ export class Effects implements SimListener {
         this.gravel.wake(e.pos, e.r * 1.6);
         break;
       case 'bore':
-        this.hollow.bore(e.pos, e.dir, e.r, e.count, DUST[e.mat] ?? DUST[0]!);
+        this.hollow.bore(e.pos, e.dir, e.r, e.count, DUST[e.mat] ?? DUST[0]!, e.hot ? Tone.Cyan : Tone.Purple);
+        break;
+      case 'strike':
+        this.gates.strike(
+          e.pos,
+          e.dir,
+          e.normal,
+          DUST[e.mat] ?? DUST[0]!,
+          MATERIALS[e.mat]?.sound === 'stone',
+          e.blade >= BLADE.noble,
+        );
         break;
       case 'collapse':
         this.collapse(e.pos, e.mass, e.count);
@@ -703,6 +734,8 @@ export class Effects implements SimListener {
       this.pipe.shockK[i] = h.t > 0.6 ? 0 : 0.055 * h.s * Math.exp(-r / (17 * h.s));
     }
     while (this.shocks[0] && this.shocks[0].t > 0.6) this.shocks.shift();
+    this.kame.update(dt);
+    this.limitless.update(dt);
     this.hollow.update(dt);
     puffs.update(dt, t, this.q.puffs);
     sparks.update(dt, t);
@@ -865,5 +898,8 @@ export class Effects implements SimListener {
     this.shocks.length = 0;
     this.trails.clear();
     this.hollow.clear();
+    this.kame.clear();
+    this.limitless.clear();
+    this.gates.clear();
   }
 }

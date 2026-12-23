@@ -37,7 +37,8 @@ interface Flash {
   peak: number;
   layer: number;
   /** Violet instead of fire. */
-  cold?: boolean;
+  /** Colour it fades to instead of that of fire. */
+  tint?: Vec3 | null;
 }
 /** A light that someone moves by hand; it goes out when nobody asks for it any more. */
 interface Glow {
@@ -251,7 +252,7 @@ export class Lamps {
   }
 
   /** Light of an explosion: a hot flash that decays into orange. */
-  flash(p: Vec3, kg: number, cold = false): void {
+  flash(p: Vec3, kg: number, tint: Vec3 | null = null): void {
     const w3 = Math.cbrt(kg),
       layer = this.freeLayers.pop() ?? -1,
       light = this.grid.add({
@@ -262,7 +263,7 @@ export class Lamps {
         power: 0,
         fill: 0.3,
       }),
-      f: Flash = { light, t: 0, life: (cold ? 0.6 : 0.34) + 0.14 * w3, peak: 900 * w3 * w3, layer, cold };
+      f: Flash = { light, t: 0, life: (tint ? 0.6 : 0.34) + 0.14 * w3, peak: 900 * w3 * w3, layer, tint };
     this.flashes.push(f);
     if (layer >= 0)
       this.gi.shadow(light.pos, light.radius, (d) => {
@@ -437,7 +438,10 @@ export class Lamps {
       const e = clamp(f.t / 0.012, 0, 1) * (0.86 * Math.exp(-x * 9) + 0.14 * (1 - x) ** 2);
       f.light.power = f.peak * e;
       const h = Math.exp(-x * 5);
-      f.light.color = f.cold ? [0.5 + 0.35 * h, 0.1 + 0.5 * h, 1] : [1, 0.46 + 0.3 * h, 0.16 + 0.34 * h];
+      const c = f.tint;
+      f.light.color = c
+        ? [c[0] + (1 - c[0]) * 0.35 * h, c[1] + (1 - c[1]) * 0.35 * h, c[2] + (1 - c[2]) * 0.35 * h]
+        : [1, 0.46 + 0.3 * h, 0.16 + 0.34 * h];
       f.light.fill = 0.34 * Math.exp(-x * 3);
       this.reaction = Math.max(this.reaction, e);
     }

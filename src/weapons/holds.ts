@@ -74,5 +74,38 @@ export const HOLDS = {
     elbowR: [0.36, -0.46, 0.02],
     elbowL: [-0.36, -0.46, 0.02],
   },
+  /** The point between the cupped hands. */
+  kame: {
+    hip: [0, -0.07, -0.5, 0, 0, 0],
+    aim: [0, -0.07, -0.5, 0, 0, 0],
+    run: [0.02, -0.2, -0.42, 0.1, 0.1, 0.05],
+    low: [0, -0.55, -0.35, 0, 0, 0],
+    right: { at: [0.2, -0.15, 0.16, 0.3, 0.32, -1.75], pose: 'relaxed' },
+    left: { at: [-0.2, -0.16, 0.17, 0.26, -0.36, 1.7], pose: 'relaxed' },
+    elbowR: [0.36, -0.46, 0.02],
+    elbowL: [-0.36, -0.46, 0.02],
+  },
+  /** Blue is led by the right palm, Red leaves the left index finger. */
+  limitless: {
+    hip: [0, -0.07, -0.48, 0, 0, 0],
+    aim: [0, -0.07, -0.48, 0, 0, 0],
+    run: [0.02, -0.2, -0.42, 0.1, 0.1, 0.05],
+    low: [0, -0.55, -0.35, 0, 0, 0],
+    right: { at: [0.21, -0.15, 0.15, 0.32, 0.28, -1.9], pose: 'relaxed' },
+    left: { at: [-0.21, -0.165, 0.16, 0.26, -0.3, 1.6], pose: 'relaxed' },
+    elbowR: [0.36, -0.46, 0.02],
+    elbowL: [-0.36, -0.46, 0.02],
+  },
+  /** Nothing but a gesture. */
+  gate: {
+    hip: [0, -0.07, -0.5, 0, 0, 0],
+    aim: [0, -0.07, -0.5, 0, 0, 0],
+    run: [0.02, -0.2, -0.42, 0.1, 0.1, 0.05],
+    low: [0, -0.55, -0.35, 0, 0, 0],
+    right: { at: [0.215, -0.16, 0.14, 0.3, 0.3, -1.6], pose: 'relaxed' },
+    left: { at: [-0.23, -0.22, 0.17, 0.26, -0.3, 1.5], pose: 'relaxed' },
+    elbowR: [0.36, -0.46, 0.02],
+    elbowL: [-0.36, -0.46, 0.02],
+  },
 } satisfies Record<string, Stance>;
 export type WeaponId = keyof typeof HOLDS;

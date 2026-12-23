@@ -4,7 +4,7 @@ import { HEAD, SCREEN } from '../render/glsl';
 import type { Vec3 } from '../shared/vec';
 import { dataAttribute } from './instances';
 
-export const Tone = { Blue: 0, Red: 1, Purple: 2 } as const;
+export const Tone = { Blue: 0, Red: 1, Purple: 2, Cyan: 3, Gold: 4 } as const;
 
 const VS = /* glsl */ `
 ${HEAD}
@@ -21,9 +21,9 @@ void main() {
 const FS = /* glsl */ `
 ${HEAD}
 uniform sampler3D uNoise; in vec3 vW; flat in vec4 a0, a1; out vec4 o;
-const vec3 DEEP[3] = vec3[3](vec3(0.004, 0.05, 0.85), vec3(0.75, 0.004, 0.006), vec3(0.13, 0.004, 0.72));
-const vec3 MID[3] = vec3[3](vec3(0.03, 0.36, 1.0), vec3(1.0, 0.06, 0.03), vec3(0.5, 0.05, 1.0));
-const vec3 HOT[3] = vec3[3](vec3(0.7, 0.92, 1.0), vec3(1.0, 0.72, 0.55), vec3(0.93, 0.72, 1.0));
+const vec3 DEEP[5] = vec3[5](vec3(0.004, 0.05, 0.85), vec3(0.75, 0.004, 0.006), vec3(0.13, 0.004, 0.72), vec3(0.006, 0.16, 0.9), vec3(0.6, 0.2, 0.01));
+const vec3 MID[5] = vec3[5](vec3(0.03, 0.36, 1.0), vec3(1.0, 0.06, 0.03), vec3(0.5, 0.05, 1.0), vec3(0.12, 0.66, 1.0), vec3(1.0, 0.56, 0.1));
+const vec3 HOT[5] = vec3[5](vec3(0.7, 0.92, 1.0), vec3(1.0, 0.72, 0.55), vec3(0.93, 0.72, 1.0), vec3(0.88, 0.98, 1.0), vec3(1.0, 0.9, 0.62));
 vec4 noise(vec3 p) { return textureLod(uNoise, p, 0.0); }
 float depthOf(vec3 p) { vec4 c = uViewProj * vec4(p, 1.0); return c.z / c.w * 0.5 + 0.5; }
 void main() {
@@ -62,6 +62,7 @@ void main() {
       float fil = pow(saturate(1.0 - abs(w.g * 2.0 - 1.0) * 3.4), 3.0) * smoothstep(1.02, 0.86, d), core = exp(-d * d * 15.0) * (0.5 + w.r);
       acc += tr * dt * (deep * (0.03 + 1.1 * sq(q.r)) + mid * 13.0 * fil + hot * (22.0 * fil * fil * fil * smoothstep(0.45, 0.8, q.r) + 34.0 * core)); tr *= exp(-dt * (1.7 + 9.0 * fil + 2.0 * core));
     }
+    if (k == 3) acc += (hot * 9.0 + mid * 5.0) * (1.0 - tr) * smoothstep(1.0, 0.2, b);
     float rim = pow(b, 7.0), lip = pow(b, 46.0); vec4 skin = noise(n * 0.36 + vec3(t * 0.3, seed, -t * 0.21)); float torn = smoothstep(0.32, 0.72, skin.g);
     acc += deep * rim * 1.2 + mid * 3.4 * rim * torn + (mid * 1.6 + hot * 5.0 * torn) * lip; acc *= breathe;
     float inside = smoothstep(0.0, 0.06, h2); col = mix(col, acc, inside); alpha = (1.0 - tr * 0.3) * inside;
@@ -69,7 +70,7 @@ void main() {
   gl_FragDepth = z > 0.0 ? depthOf(uCam + rd * z * a0.w) : 0.0; o = vec4(min(col * power, vec3(260.0)), alpha * min(1.0, power));
 }`;
 
-/** Balls of blue, red and purple plasma, and the shells they burst into. Drawn for one frame at a time. */
+/** Balls of coloured plasma, and the shells they burst into. Drawn for one frame at a time. */
 export class Orbs {
   readonly mesh: THREE.Mesh;
   private readonly d: Float32Array;
@@ -78,7 +79,7 @@ export class Orbs {
   private n = 0;
   constructor(
     uniforms: UniformMap,
-    private readonly cap = 24,
+    private readonly cap = 40,
   ) {
     [this.geo, this.buf] = dataAttribute(cap, ['i0', 'i1']);
     this.d = this.buf.array as Float32Array;

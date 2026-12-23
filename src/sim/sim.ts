@@ -99,7 +99,7 @@ export class Simulation {
     this.cloths.enabled = quality.cloth;
     this.player = new Player(this.bodies, w.spawn.pos, this.height);
     this.player.onKick = (b) => this.d.rubble.wake(b);
-    this.shots = new Projectiles(this.bodies, this.d, this.rng, this.height, () => undefined);
+    this.shots = new Projectiles(this.bodies, this.d, this.rng, this.height, () => undefined, this.fire);
     this.d.onRemove = (i) => this.fire.reset(i);
     this.d.onExplosive = (i, delay) => {
       const f = this.fuses.find((x) => x.i === i);
@@ -132,8 +132,8 @@ export class Simulation {
   }
 
   private blast(p: Vec3, kg: number, conf: number, kind: Shot | 'keg'): void {
-    // The Hollow Purple is not hot: hardly anything catches fire.
-    this.fire.blast(p, kind === 'purple' ? 0.6 : kg);
+    // Neither the Hollow Purple nor Red is hot: hardly anything catches fire.
+    this.fire.blast(p, kind === 'purple' || kind === 'red' ? 0.6 : kind === 'beam' ? kg * 0.3 : kg);
     this.cloths.blast(p, kg);
     this.shots.blast(p, kg);
     const e = this.player.eye,
@@ -156,8 +156,8 @@ export class Simulation {
       case 'detonate':
         this.shots.detonate();
         break;
-      case 'implode':
-        this.shots.implode();
+      case 'end':
+        this.shots.end(m.kind);
         break;
       case 'boom':
         this.d.blasts.explode(m.pos, m.kg, null, 'keg', [0, 1, 0], 0);
@@ -232,10 +232,12 @@ export class Simulation {
         d.blasts.explode(p, 11, null, 'keg', [0, 1, 0], m);
       }
     P.step(dt, move);
-    this.shots.step(dt);
+    const cp = Math.cos(move.pitch),
+      dir: Vec3 = [-Math.sin(move.yaw) * cp, Math.sin(move.pitch), -Math.cos(move.yaw) * cp];
+    if (P.dead > 0) for (const k of ['beam', 'blue'] as const) this.shots.end(k);
+    this.shots.step(dt, { eye: P.eye, dir });
     this.pierce(dt);
-    const cp = Math.cos(move.pitch);
-    P.carry(dt, [-Math.sin(move.yaw) * cp, Math.sin(move.pitch), -Math.cos(move.yaw) * cp]);
+    P.carry(dt, [...dir]);
     B.step();
     P.struck();
     d.impacts(dt);
@@ -271,7 +273,9 @@ export class Simulation {
   }
   /** What a Hollow Purple does to cloth and to anyone in its way. */
   private pierce(dt: number): void {
-    for (const s of this.shots.paths()) this.cloths.pierce(s.p, s.v, s.r);
+    for (const s of this.shots.paths()) this.cloths.pierce(s.p, s.v, s.r, s.back);
+    const w = this.shots.well;
+    if (w) this.cloths.draw(w.p, w.k);
     const P = this.player,
       at = this.shots.swallowed([P.pos[0], P.pos[1] + 0.9, P.pos[2]], dt);
     if (at && !this.move.fly) P.hurt(1000, at, 1);
@@ -351,7 +355,13 @@ export function rehearse(seed: number, props: ArrayBuffer, structure: ArrayBuffe
   s.handle({ t: 'shot', kind: 'frag', pos: [0, 2.2, 2], vel: [3, 4, -6], fuse: 0.2 });
   s.handle({ t: 'boom', pos: [-6.6, 2, -14], kg: 13 });
   s.handle({ t: 'shot', kind: 'purple', pos: [-12, 2.2, 4], vel: [-1, 0, 0], fuse: 0 });
-  for (let i = 0; i < 16; i++) s.tick(STEP, 1, move);
+  s.handle({ t: 'shot', kind: 'beam', pos: [0, 0, 0], vel: [0, 0, -1], fuse: 0.5 });
+  s.handle({ t: 'shot', kind: 'blue', pos: [0, 2, -4], vel: [0, 0, -1], fuse: 0 });
+  s.handle({ t: 'shot', kind: 'sword', pos: [6, 2.2, 0], vel: [82, 0, 0], fuse: 0 });
+  for (let i = 0; i < 16; i++) {
+    if (i === 8) s.handle({ t: 'shot', kind: 'red', pos: [0, 2.2, 8], vel: [62, 0, 0], fuse: 0 });
+    s.tick(STEP, 1, move);
+  }
   s.dispose();
 }
 export { CHARGE };
