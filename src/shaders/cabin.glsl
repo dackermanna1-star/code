@@ -21,7 +21,7 @@ vec4 others(vec3 p) { return vec4(qd(0, vec2(p.y, p.z)) - 0.022 - abs(p.x), qd(1
 #ifdef SHADOW
 void main() { int ty = int(vMat.y), s = int(vMat.x); if (ty == 3) { vec4 e = others(vLp); e[s] = 1.0; if (min(min(e.x, e.y), min(e.z, e.w)) < 0.0) discard; if (s < 3 && glassEdge(s, vLp) < 0.0) discard; } if (ty == 8 || ty == 7) discard; }
 #else
-uniform sampler2DArray tG, tMi; uniform sampler2D tArt, tGlow, tLive; uniform vec4 uIll, uLm[3], uDome, uDomeP; // backlight, screens, mirror brightness, dirt | lamps 0-11 | light of the roof lamp and its place
+uniform sampler2DArray tG, tMi; uniform sampler2D tArt, tGlow, tLive; uniform vec4 uIll, uLm[3], uDome, uDomeP, uGlow; // backlight, screens, mirror brightness, dirt | lamps 0-11 | light of the roof lamp and its place
 vec3 inner(int s, vec3 p) { float h = 0.03; if (s == 0) return normalize(vec3(-sign(p.x), (qd(0, vec2(p.y + h, p.z)) - qd(0, p.yz)) / h, (qd(0, vec2(p.y, p.z + h)) - qd(0, p.yz)) / h)); if (s == 1) return normalize(vec3((qd(1, p.xy + vec2(h, 0.0)) - qd(1, p.xy)) / h, (qd(1, p.xy + vec2(0.0, h)) - qd(1, p.xy)) / h, -1.0)); if (s == 2) return normalize(vec3(-(qd(2, p.xy + vec2(h, 0.0)) - qd(2, p.xy)) / h, -(qd(2, p.xy + vec2(0.0, h)) - qd(2, p.xy)) / h, 1.0)); return normalize(vec3((qd(3, p.xz + vec2(h, 0.0)) - qd(3, p.xz)) / h, -1.0, (qd(3, p.xz + vec2(0.0, h)) - qd(3, p.xz)) / h)); }
 uniform mat3 uRot; uniform float uFrit; // 1 = dotted border on the windshield, 2 added while a mirror is rendered
 void main() {
@@ -38,11 +38,12 @@ void main() {
     N = bump(N, R, uv, unpackN(a, l == 4 ? 1.0 : 0.75)); rough = sat(rough * (0.5 + a.a)); if (l == 0) rough = mix(rough, rough * 0.8, smoothstep(0.45, 0.7, w)); float up = sat(uRot[1].y * N.y); alb = mix(alb, vec3(0.20, 0.18, 0.15), uIll.z * 0.10 * smoothstep(0.6, 1.0, up) * (0.4 + w)); /* a little dust on top */
   } else if (ty == 1) { alb *= texture(tArt, vUv, uIll.w).rgb; em = texture(tGlow, vUv, uIll.w).rgb * uIll.x; }
   else if (ty == 2) { vec3 c = texture(tLive, vUv, uIll.w).rgb; if (l == 1) { em = c * uIll.y; alb = vec3(0.004); rough = 0.12; } else { alb = c * 0.8; em = c * uIll.x * 0.45; } }
-  else if (ty == 4) { vec3 c = textureLod(tMi, vec3(vUv.x, vUv.y, float(l)), 0.0).rgb; vec2 q = abs(vUv - 0.5) * 2.0; em = c * tint; alb = vec3(0.0); rough = 1.0; ao = 0.0; }
+  else if (ty == 4) { vec3 c = textureLod(tMi, vec3(1.0 - vUv.x, vUv.y, float(l)), 0.0).rgb; vec2 q = abs(vUv - 0.5) * 2.0; em = c * tint; alb = vec3(0.0); rough = 1.0; ao = 0.0; }
   else if (ty == 5) { float I = uLm[l >> 2][l & 3]; vec3 g = l == 0 || l == 9 ? vec3(1.0) : texture(tGlow, vUv, uIll.w).rgb; if (l > 0 && l < 9 && g.r < 0.35) discard; em = tint * g * I; alb = l == 9 ? tint * 0.55 : l == 0 ? tint * 0.7 : vec3(0.02); }
   else if (ty == 6) { float n = vn(vLp.xy * 900.0) * 0.5 + vn(vLp.zy * 300.0) * 0.5; rough = sat(rough + 0.06 * (n - 0.5)); }
   else if (ty == 7) { float f = fract(vUv.x / 0.0062); if (f > 0.72) discard; alb *= 0.6 + 0.6 * sin(f / 0.72 * 3.14159); }
   else if (ty == 8) { if (texture(tGlow, vUv, uIll.w).r < 0.42) discard; if (l == 1) alb *= mix(vec3(1.0), vec3(3.0), step(texture(tArt, vUv).r, 0.8)); }
+  if (ty != 4) { vec3 q = uGlow.xyz - vP; float d2 = dot(q, q); em += alb * vec3(0.82, 0.90, 1.0) * uGlow.w * (0.3 + 0.7 * sat(dot(N, q / sqrt(d2 + 1e-5)))) / (d2 + 0.03); } /* what the instruments spill */
   if (uDome.w > 0.0 && ty != 4) { vec3 q = uDomeP.xyz - vP; float d2 = dot(q, q), d = sqrt(d2); em += alb * uDome.rgb * uDome.w * (0.25 + 0.75 * sat(dot(N, q / d))) / (d2 + 0.05) * (metal > 0.5 ? 0.3 : 1.0); }
   writeG(alb, ao, N, vel, max(0.05, rough), metal, 0.0, id, em);
 }

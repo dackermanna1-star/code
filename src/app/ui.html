@@ -11,6 +11,7 @@
       <input type="range" id="time" class="sky" min="5" max="22" step="0.02" aria-label="Time of day">
       <div class="chips" id="times"></div>
     </div>
+    <div class="set" id="dk" hidden><label id="dl">Behind the wheel</label><ul class="wheel" id="dkeys" aria-labelledby="dl"></ul></div>
     <div class="set"><label id="wl">Weather <span id="wxV"></span></label><div class="chips" id="wx" role="group" aria-labelledby="wl"></div></div>
     <div class="set"><label id="tl">Traffic</label><div class="chips" id="traf" role="group" aria-labelledby="tl"></div></div>
     <div class="set"><label for="haze">Haze <span id="hazeV"></span></label><input type="range" id="haze" min="0" max="1" step="0.01"></div>
@@ -29,4 +30,5 @@
 <button id="use" hidden></button>
 <div id="pedals" aria-hidden="true"><button id="brk" tabindex="-1">Brake</button><button id="gas" tabindex="-1">Gas</button></div>
 <div id="toast" role="status"></div>
+<div id="knobs" aria-hidden="true"></div>
 <div id="veil" aria-hidden="true"></div>

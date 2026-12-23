@@ -96,3 +96,13 @@ body.clean #start,body.clean #panel,body.clean #toast,body.clean #gear{visibilit
 #pedals button.on{background:rgba(242,240,234,.3)}
 .touch.driving #pedals{display:flex}
 body.clean #use,body.clean #pedals{visibility:hidden}
+.wheel{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;font-size:13.5px;line-height:1.35;color:var(--dim)}
+.wheel b{font-weight:600;color:var(--stripe);margin-right:.4em}
+#knobs{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);display:none;gap:6px;z-index:3;max-width:calc(100vw - 136px);flex-wrap:wrap;justify-content:center}
+#knobs button{border:0;border-radius:5px;background:var(--sheet);padding:12px 12px 9px;font-size:13.5px;line-height:1.1;touch-action:manipulation}
+#knobs button:active{background:rgba(242,240,234,.3)}
+.touch.driving #knobs{display:flex}
+.touch.driving.panel #knobs,.touch.driving.panel #pedals{display:none}
+body.clean #knobs{visibility:hidden}
+.touch.driving #toast{bottom:auto;top:76px}
+.touch.driving #use{bottom:max(24px,env(safe-area-inset-bottom))}

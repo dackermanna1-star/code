@@ -12,8 +12,8 @@ void main() { // bloom downsample, 13 tap, first level suppresses fireflies
 #elif MODE == 1
 void main() { vec2 t = uTx.xy; vec3 s = textureLod(tSrc, vUv, 0.0).rgb * 4.0; s += (textureLod(tSrc, vUv + vec2(t.x, 0), 0.0).rgb + textureLod(tSrc, vUv - vec2(t.x, 0), 0.0).rgb + textureLod(tSrc, vUv + vec2(0, t.y), 0.0).rgb + textureLod(tSrc, vUv - vec2(0, t.y), 0.0).rgb) * 2.0; s += textureLod(tSrc, vUv + t, 0.0).rgb + textureLod(tSrc, vUv - t, 0.0).rgb + textureLod(tSrc, vUv + vec2(t.x, -t.y), 0.0).rgb + textureLod(tSrc, vUv + vec2(-t.x, t.y), 0.0).rgb; o = vec4(s / 16.0 * uTx.z, 1); }
 #elif MODE == 2
-uniform sampler2D tPrev; // adaptive exposure: centre-weighted log average, stored as 1x1
-void main() { float s = 0.0, w = 0.0; for (int y = 0; y < 12; y++) for (int x = 0; x < 16; x++) { vec2 u = (vec2(x, y) + 0.5) / vec2(16, 12); vec2 q = u - vec2(0.5, 0.42); float k = exp(-dot(q, q) * 3.2) * (u.y > 0.62 ? 0.55 : 1.0); float l = log2(clamp(luma(textureLod(tSrc, u, 0.0).rgb), 1e-3, 40.0)); s += l * k; w += k; } float a = exp2(s / w), p = texelFetch(tPrev, ivec2(0), 0).r; o = vec4(uTx.z > 0.5 ? a : mix(p, a, uTx.w)); }
+uniform sampler2D tPrev, tDepth; // adaptive exposure: centre-weighted log average, stored as 1x1
+void main() { float s = 0.0, w = 0.0; for (int y = 0; y < 12; y++) for (int x = 0; x < 16; x++) { vec2 u = (vec2(x, y) + 0.5) / vec2(16, 12); vec2 q = u - vec2(0.5, 0.42); float k = exp(-dot(q, q) * 3.2) * (u.y > 0.62 ? 0.55 : 1.0); if (uTx.x > 0.0 && linZ(textureLod(tDepth, u, 0.0).r) < uTx.x) k *= 0.16; /* a driver's eyes are set for the road */ float l = log2(clamp(luma(textureLod(tSrc, u, 0.0).rgb), 1e-3, 40.0)); s += l * k; w += k; } float a = exp2(s / w), p = texelFetch(tPrev, ivec2(0), 0).r; o = vec4(uTx.z > 0.5 ? a : mix(p, a, uTx.w)); }
 #else
 uniform sampler2D tBloom, tExp; uniform vec3 uWB; uniform vec4 uGr0, uGr1; // exposure comp, contrast, saturation, warmth | vignette, grain, sharpen, bloom
 vec3 agx(vec3 v) {

@@ -31,7 +31,7 @@ void main() {
   if ((ndl > 0.0 || fol || id == 6) && luma(uSunCol.rgb) > 1e-4) { sh = sunShadow(P, fol ? L : N, z, noise, 1.0, th); if (sh > 0.01 && z < 60.0 && uContact > 0.0) sh *= mix(1.0, contact(P, N, z, noise), uContact * (id == 5 ? 0.35 : fol ? 0.55 : 1.0)); }
   if (id == 11 && uContact < -1.5) sh *= smoothstep(0.10, 0.45, A.a); vec3 sun = uSunCol.rgb * sh; float nl = sat(ndl), nv = max(abs(dot(N, V)), 1e-3); vec3 H = normalize(L + V); float nh = sat(dot(N, H)), vh = sat(dot(V, H));
   // ambient
-  vec3 irr = giIrr(P, N, V); bool cab = id == 11; if (cab) ao = A.a * mix(1.0, ao, 0.42); /* inside a car: light through its windows is known per vertex */ vec3 mao = multiAO(fol ? mix(min(ao, A.a), 1.0, 0.36) : min(ao, A.a), alb); /* the volume already darkens the inside of crowns */ vec3 amb = irr * alb * mao;
+  vec3 irr = giIrr(P, N, V); bool cab = id == 11; if (cab) { irr = irr * 0.30 + giIrr(P, normalize(vec3(N.x, 0.05, N.z + 1e-3)), V) * 0.40 + giIrr(P, vec3(0.0, -1.0, 0.0), V) * 0.45; irr = mix(irr, vec3(luma(irr)) * vec3(1.04, 1.0, 0.95), 0.72) * 1.2; ao = (0.10 + 0.90 * A.a) * mix(1.0, ao, 0.42); A.a = max(A.a, ao); } /* inside a car: light through its windows is known per vertex */ vec3 mao = multiAO(fol ? mix(min(ao, A.a), 1.0, 0.36) : min(ao, A.a), alb); /* the volume already darkens the inside of crowns */ vec3 amb = irr * alb * mao;
   if (fol) { // thin leaves: light both sides, glow when back-lit
     float t = M.b; vec3 tc = pow(max(alb, vec3(1e-4)), vec3(0.72)) * vec3(1.12, 1.18, 0.62); float back = sat(-ndl), fwd = pow(sat(dot(V, -L)), 5.0); float occ = mix(1.0, A.a, 0.75);
     col += sun * occ * (alb * (nl * (1.0 - t * 0.4) + 0.06) + tc * t * (back * 0.85 + 0.10 + fwd * 0.85)); vec3 irb = giIrr(P, -N, V); amb = (irr * (1.0 - t * 0.45) * alb + irb * tc * t * 0.55) * mao;
@@ -55,6 +55,7 @@ void main() {
     vec3 l, E = beamAt(i, P, l); if (maxc(E) < 2e-4) continue; if (cab) E *= A.a; float dn = dot(N, l), n1 = fol ? 0.30 + 0.70 * abs(dn) : sat(dn); int k = int(uHC[i].w); if (k >= 0) { float s = beamShadow(k, P, N, noise); if (s <= 0.0) continue; E *= s; }
     vec3 h = normalize(l + V); float g = sq(id == 3 ? max(M.b, 0.05) : M.r) + 0.012, sp = PI * min(dGGX(sat(dot(N, h)), g) * vSmith(nv, max(n1, 0.02), g), 700.0) * fSch(vec3(0.035), sat(dot(V, h))).x * (fol ? 0.15 : id == 8 ? 0.10 : 1.0) * smoothstep(-0.05, 0.02, dn); col += E * (n1 * alb * mix(1.0, ao, 0.6) + n1 * sp);
   }
+  if (uContact < -1.5 && !fol && !cab) { /* a mirror has no reflection pass of its own: paint and glass take the light from where they would reflect it */ vec3 r = reflect(-V, N); float f = pow(1.0 - nv, 5.0); vec3 f0 = id == 3 ? vec3(0.05) + A.rgb * M.g * 0.6 : mix(vec3(0.03), A.rgb, M.g); col += giIrr(P, r, V) * (f0 + (id == 3 || id == 4 ? 0.7 : 0.15) * f) * mao * (id == 3 || id == 4 ? 1.0 : sq(1.0 - M.r)); }
   o = vec4(fin(col), min(ao, A.a));
 }
 #endif

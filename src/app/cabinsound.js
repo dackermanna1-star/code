@@ -1,8 +1,9 @@
 // Sounds made in and by the car the visitor drives: doors, starter, switches, relay, wipers, rain on the roof, knocks.
-import { clamp, sat, smooth } from '../core/math.js';
+import { clamp, sat } from '../core/math.js';
 const rnd = Math.random;
+import { Radio } from './radio.js';
 export class CabinSound {
-  constructor(snd, cars) { this.s = snd; this.c = snd.c; this.cars = cars; const C = this.c; this.g = C.createGain(); this.g.connect(snd.in); cars.tick = (on) => this.relay(on); this.roof = snd.loop('bandpass', 620, 0.7, 0, this.g); this.roof2 = snd.loop('highpass', 2600, 0.4, 0, this.g); this.fan = snd.loop('bandpass', 380, 0.6, 0, this.g); this.wp = 0; this.wv = 0; this.drops = 0; this.road = snd.loop('lowpass', 95, 0.9, 0, this.g); this.lawn = snd.loop('bandpass', 900, 0.5, 0, this.g); }
+  constructor(snd, cars) { this.s = snd; this.c = snd.c; this.cars = cars; const C = this.c; this.g = C.createGain(); this.g.connect(snd.in); cars.tick = (on) => this.relay(on); this.roof = snd.loop('bandpass', 620, 0.7, 0, this.g); this.roof2 = snd.loop('highpass', 2600, 0.4, 0, this.g); this.fan = snd.loop('bandpass', 380, 0.6, 0, this.g); this.radio = new Radio(snd, this.g); this.wp = 0; this.wv = 0; this.drops = 0; this.road = snd.loop('lowpass', 95, 0.9, 0, this.g); this.lawn = snd.loop('bandpass', 900, 0.5, 0, this.g); }
   // a burst of filtered noise; a decaying tone
   n(t, f, q, d, g, type = 'bandpass', pan = 0, at = 0.003) { const C = this.c, s = C.createBufferSource(), F = C.createBiquadFilter(), G = C.createGain(), P = C.createStereoPanner(); s.buffer = this.s.nb; F.type = type; F.frequency.value = f; F.Q.value = q; G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(g, t + at); G.gain.exponentialRampToValueAtTime(0.0001, t + d); P.pan.value = pan; s.connect(F); F.connect(G); G.connect(P); P.connect(this.g); s.start(t, rnd() * 4, d + 0.05); }
   o(t, f0, f1, d, g, type = 'sine', pan = 0) { const C = this.c, o = C.createOscillator(), G = C.createGain(), P = C.createStereoPanner(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(10, f1), t + d); G.gain.setValueAtTime(0, t); G.gain.linearRampToValueAtTime(g, t + Math.min(0.004, d * 0.2)); G.gain.exponentialRampToValueAtTime(0.0001, t + d); P.pan.value = pan; o.connect(G); G.connect(P); P.connect(this.g); o.start(t); o.stop(t + d + 0.02); }
@@ -22,6 +23,6 @@ export class CabinSound {
     if (v && bump > 0.55 && now - (this.lb || 0) > 0.12 && sp > 0.7) { this.lb = now; const k = Math.min(1, bump / 2.4); this.o(this.t, 78, 40, 0.13, 0.7 * k); this.n(this.t, 210, 0.7, 0.12, 0.6 * k, 'lowpass'); }
     if (inn && r > 0.02) { this.drops += dt * (10 + 70 * r); while (this.drops > 1) { this.drops--; const big = rnd() ** 3; this.n(now + 0.02 + rnd() * 0.05, 700 + rnd() * 1800, 1.4, 0.02 + 0.03 * big, (0.02 + 0.10 * big) * (0.5 + 0.5 * r), 'bandpass', rnd() * 1.4 - 0.7); } }
     if (inn && c.wiping) { const p = c.wp || 0, d = (p - this.wp) / Math.max(dt, 1e-3), mv = Math.min(1, Math.abs(d) / 3); if (Math.sign(d) !== this.wv && Math.abs(d) > 0.2) { this.wv = Math.sign(d); const t = this.t; this.n(t, 150, 0.9, 0.09, 0.30, 'lowpass', d > 0 ? 0.2 : -0.2); this.n(t + 0.03, 1100, 0.8, 0.32, 0.045 + 0.02 * (1 - wx.wet), 'bandpass', 0, 0.12); this.o(t, 118, 104, 0.4, 0.03 * (0.5 + 0.5 * mv), 'sawtooth'); } this.wp = p; }
-    for (const [k, y] of Object.entries(this.rad || {})) void k, y; void smooth;
+    this.radio.update(dt, !!(v && (v.on || D.crank > 0 || (this.key = v.on ? 9 : Math.max(0, (this.key || 0) - dt)) > 0)), inn, !!(c?.cab?.st.old || c?.cab?.st.k === 'work'));
   }
 }
