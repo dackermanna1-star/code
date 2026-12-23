@@ -6,7 +6,8 @@ downloads, no plug-ins. Open `dist/la-suburb.html` in a current desktop browser 
 There is no body, no goal and no score. You walk along two blocks of Camphor Avenue, with W 68th Street crossing in between, and look at things:
 Spanish, craftsman, ranch, post-war and modern houses on the straight block, a 1980s stucco tract around the bend,
 jacarandas and palms, cracked asphalt, parked cars, bins, hoses, newspapers and leaves. The weather is yours to choose:
-clear, overcast, drizzle, rain, thunderstorm, or the hour after the rain. Now and then a car comes by.
+clear, overcast, drizzle, rain, thunderstorm, or the hour after the rain. Now and then a car comes by. And any parked car is
+yours to take: walk up to it, press **F** and drive.
 
 ## Controls
 
@@ -15,13 +16,40 @@ clear, overcast, drizzle, rain, thunderstorm, or the hour after the rain. Now an
 | W A S D or arrow keys | walk |
 | Mouse | look around |
 | Shift | jog |
+| F | get in the car next to you |
 | R | next weather |
 | Esc | settings: time of day, weather, traffic, haze, picture quality, field of view, sound |
 | H | hide all text |
 | P | save a photo |
 | M | sound on or off |
 
-On a phone or tablet the left thumb walks and the right thumb looks around.
+Behind the wheel:
+
+| Input | Action |
+| --- | --- |
+| W | gas |
+| S | brake; keep holding it at a standstill to reverse |
+| A D | steer |
+| Shift | full throttle |
+| Space | handbrake |
+| X Z | gear up, gear down |
+| Q E | turn signals |
+| G | hazard lights |
+| L | headlights |
+| N | wipers |
+| B | horn |
+| T | radio: next station, or off |
+| C | dome light |
+| V | view from outside |
+| I | engine on or off |
+| Mouse | look around the cabin |
+| F | get out (once you have stopped) |
+
+A game controller works too: the sticks walk and look, Y gets you in and out. In the seat, triggers are gas and brake, the left
+stick steers, A is the handbrake, B the horn, the shoulder buttons shift, and the D-pad works signals and lights.
+
+On a phone or tablet the left thumb walks and the right thumb looks around. In a car the left thumb steers, gas and brake are
+on the right, and the most used switches are along the top edge.
 
 ## What it needs
 
@@ -53,6 +81,14 @@ Everything is drawn by a renderer written for this scene (`src/render`, `src/sha
   over to drop somebody off, stops for you, waits, honks, and finally drives around you. Low beams have a cut-off and cast
   shadows. In the wet, tyres throw up spray and wipers run. Engine notes are computed firing by firing, with Doppler shift
   and echoes from the road and the houses.
+- **Driving**: your car runs on the same simulation as the traffic: torque curves per engine, a slipping converter, gears that
+  shift under load, weight that moves onto the front wheels when you brake, tyres that let go when you ask too much of them,
+  longer stopping distances in the wet, soft lawns, curbs you feel. You can hit things: posts and walls stop you, parked cars
+  get shoved. Traffic sees you, brakes for you and honks.
+- **Cabins**: every one of the 22 car types has its own interior, built to fit inside its body when you walk up to it:
+  dashboard, seats, door cards, headliner, pedals, a wheel that turns. Speedometer, tachometer, fuel, clock, warning lamps and
+  the map screen are live. The three mirrors are real reflections. Rain runs down the windshield until the wipers clear it.
+  The radio has four stations; their music is composed on the fly.
 - **Speed**: GPU instancing, three detail levels per object with dithered transitions, occlusion culling against the
   previous depth buffer, streaming of light volumes and probes over many frames, texture compression on the graphics
   card, and adaptive resolution.

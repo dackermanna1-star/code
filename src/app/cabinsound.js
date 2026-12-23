@@ -23,6 +23,6 @@ export class CabinSound {
     if (v && bump > 0.55 && now - (this.lb || 0) > 0.12 && sp > 0.7) { this.lb = now; const k = Math.min(1, bump / 2.4); this.o(this.t, 78, 40, 0.13, 0.7 * k); this.n(this.t, 210, 0.7, 0.12, 0.6 * k, 'lowpass'); }
     if (inn && r > 0.02) { this.drops += dt * (10 + 70 * r); while (this.drops > 1) { this.drops--; const big = rnd() ** 3; this.n(now + 0.02 + rnd() * 0.05, 700 + rnd() * 1800, 1.4, 0.02 + 0.03 * big, (0.02 + 0.10 * big) * (0.5 + 0.5 * r), 'bandpass', rnd() * 1.4 - 0.7); } }
     if (inn && c.wiping) { const p = c.wp || 0, d = (p - this.wp) / Math.max(dt, 1e-3), mv = Math.min(1, Math.abs(d) / 3); if (Math.sign(d) !== this.wv && Math.abs(d) > 0.2) { this.wv = Math.sign(d); const t = this.t; this.n(t, 150, 0.9, 0.09, 0.30, 'lowpass', d > 0 ? 0.2 : -0.2); this.n(t + 0.03, 1100, 0.8, 0.32, 0.045 + 0.02 * (1 - wx.wet), 'bandpass', 0, 0.12); this.o(t, 118, 104, 0.4, 0.03 * (0.5 + 0.5 * mv), 'sawtooth'); } this.wp = p; }
-    this.radio.update(dt, !!(v && (v.on || D.crank > 0 || (this.key = v.on ? 9 : Math.max(0, (this.key || 0) - dt)) > 0)), inn, !!(c?.cab?.st.old || c?.cab?.st.k === 'work'));
+    this.radio.update(dt, !!(v && (v.on || D.crank > 0 || (this.key = v.on ? 9 : Math.max(0, (this.key || 0) - dt)) > 0)), inn, !!(c?.cab?.st.old || c?.cab?.st.k === 'work'), sp);
   }
 }

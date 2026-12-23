@@ -21,7 +21,7 @@ export class Driver {
   find() { // the car the walker could get into: close by and in view
     const w = this.walk, fx = Math.sin(w.yaw), fz = -Math.cos(w.yaw); let best = null, bd = REACH; const see = (q) => { const dx = q.x - w.x, dz = q.z - w.z; if (dx * dx + dz * dz > 25) return; const d = this.reach(q); if (d >= bd) return; const k = (dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1); if (k < 0.1) return; bd = d; best = q; }; for (const p of this.parked) if (!p.dyn) see(p); for (const c of this.dyn) if (Math.abs(c.veh.v) < 0.4) see(c); return best;
   }
-  enter(q) { if (this.phase || this.car) return; const c = q.veh ? q : this.take(q); this.phase = { k: 'in', t: 0, c }; this.snd?.door(true); }
+  enter(q) { if (this.phase || this.car) return; (this.pb ||= {})[3] = this.walk.py = true; const c = q.veh ? q : this.take(q); this.phase = { k: 'in', t: 0, c }; this.snd?.door(true); }
   leave() {
     const c = this.car; if (!c || this.phase) return; if (Math.abs(c.veh.v) > 0.9) { this.ui.toast('Stop the car first', 1800); return; } const [s, t] = P.toST(c.x, c.z); if (!(s > P.WALK[0] + 1 && s < P.WALK[1] - 1 && Math.abs(t) < 45) && !(Math.abs(c.x) < 11.5 && Math.abs(c.z) < 72)) { this.ui.toast('Drive back to the block before you get out', 2600); return; } this.phase = { k: 'out', t: 0, c }; c.veh.hand = 1; c.veh.sel = 0; this.gearEvent(c); if (c.veh.on) this.key(false); this.snd?.door(true);
   }
