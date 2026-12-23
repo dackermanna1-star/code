@@ -25,6 +25,10 @@ export interface MapDef {
   far: number;
   /** Contrast, colourfulness and gain of the picture. */
   grade: Vec3;
+  /** Strength of flashes: pale rooms throw more of the light back. */
+  dazzle: number;
+  /** Colour and thickness of the dust of broken walls. */
+  dust: readonly [number, number, number, number];
   /** Middle and half width of all that casts shadows. */
   shade: { at: Vec3; r: number };
   rehearsal: readonly Act[];
@@ -42,6 +46,8 @@ export const MAPS: Record<MapId, MapDef> = {
     times: TIMES,
     far: 900,
     grade: [1.18, 1.24, 1],
+    dazzle: 1,
+    dust: [0.72, 0.62, 0.5, 1],
     shade: { at: [0, 6, -5], r: 56 },
     rehearsal: [
       { at: 0, shot: 'rocket', pos: [0, 2.2, -2], vel: [0, 2, -85] },
@@ -88,6 +94,8 @@ export const MAPS: Record<MapId, MapDef> = {
     }),
     far: 20000,
     grade: [1.36, 1.36, 1.14],
+    dazzle: 0.5,
+    dust: [0.8, 0.79, 0.77, 0.42],
     shade: { at: [0, 7, 0], r: 32 },
     rehearsal: [
       { at: 0, shot: 'rocket', pos: [0, 6.2, 8], vel: [-85, 2, 0] },

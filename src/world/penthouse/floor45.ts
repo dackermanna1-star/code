@@ -145,7 +145,7 @@ export function living(b: Builder): void {
   }
   // Conversation circle around the fire.
   const c = new Frame(b, [-4.9, y, 7.4], PI / 2);
-  b.box([-5.0, y + 0.007, 7.4], [2.3, 0.006, 3.1], Mat.Rug, { tone: Picture.pic6, flags: FIX, quat: [0, 0, 0, 1] });
+  b.box([-5.0, y + 0.007, 7.4], [2.3, 0.006, 3.1], Mat.Rug, { tone: Picture.art3, flags: FIX, quat: [0, 0, 0, 1] });
   F.roundSofa(new Frame(b, [-4.6, y, 7.4], -PI / 2), 5, Tone.ivory, [
     Tone.blush,
     Tone.taupe,
@@ -254,7 +254,7 @@ export function foyer(b: Builder): void {
   f.set('vasering', [-0.3, 0.861, 0.2], 0.3);
   f.set('sunglasses', [-0.05, 0.861, 0.34], 0.7);
   f.set('photo', [0.02, 0.861, 0.18], -PI / 2);
-  b.box([-6, y + 0.006, -1.5], [1.7, 0.005, 1.05], Mat.Rug, { tone: Picture.pic7, flags: FIX });
+  b.box([-6, y + 0.006, -1.5], [1.7, 0.005, 1.05], Mat.Rug, { tone: Picture.pic6, flags: FIX });
   // Round table with flowers in the middle.
   const t = new Frame(b, [-6, y, -1.5], 0);
   t.set('roundtable', [0, 0, 0], 0);
@@ -467,7 +467,7 @@ export function kitchen(b: Builder): void {
 export function dining(b: Builder): void {
   const y = Y45,
     f = new Frame(b, [-4.7, y, -7.9], 0);
-  b.box([-4.7, y + 0.007, -7.9], [2.9, 0.006, 1.7], Mat.Rug, { tone: Picture.pic7, flags: FIX });
+  b.box([-4.7, y + 0.007, -7.9], [2.9, 0.006, 1.7], Mat.Rug, { tone: Picture.art3, flags: FIX });
   F.slabTable(f, 3.9, 1.15, 0.76, Mat.Calacatta, Mat.Champagne);
   for (let i = 0; i < 4; i++)
     for (const s of [1, -1]) {
@@ -503,7 +503,7 @@ export function dining(b: Builder): void {
 export function bedroom(b: Builder): void {
   const y = Y45,
     f = new Frame(b, [-11.15, y, 7.4], -PI / 2);
-  b.box([-13.4, y + 0.007, 7.4], [2.1, 0.006, 2.6], Mat.Rug, { tone: Picture.pic6, flags: FIX });
+  b.box([-13.4, y + 0.007, 7.4], [2.1, 0.006, 2.6], Mat.Rug, { tone: Picture.art2, flags: FIX });
   F.bed(f, Tone.ivory, Tone.taupe, [Tone.mocha, Tone.cream, Tone.taupe, Tone.cream]);
   for (const s of [1, -1]) F.nightstand(f.sub([s * 1.75, 0, -0.95]), s > 0 ? 3.4 : 3.4);
   F.books(f, [1.9, 0.467, -0.92], 2, [Tone.navy, Tone.white]);
@@ -523,6 +523,29 @@ export function bedroom(b: Builder): void {
   light(b, b.e.n - 1, { power: 6, radius: 7, offset: [0, 0.62, 0] });
   F.plant(new Frame(b, [-20.3, y, 0.6], 0), 'strelitzia', [0, 0, 0], { pot: Tone.white });
   F.plant(new Frame(b, [-10.7, y, 10.6], 0), 'snakeplant', [0, 0, 0], { pot: Tone.brass, ps: 0.75 });
+  // A place to read with the bay in view.
+  b.box([-16.8, y + 0.007, 1.5], [1.9, 0.006, 1.45], Mat.Rug, { tone: Picture.pic6, flags: FIX });
+  const n = new Frame(b, [-16.8, y, 1.5], 0);
+  for (const q of [1, -1])
+    F.seat(
+      n.sub([q * 1.15, 0, 0.1], (-q * PI) / 2 + q * 0.35),
+      'armchair',
+      [0, 0, 0],
+      0,
+      q > 0 ? Tone.ocean : Tone.rust,
+      [0, 0.66, -0.05],
+    );
+  F.drumTable(n.sub([0, 0, -0.1]), 0.34, 0.46, Mat.Nero);
+  const top = F.books(n, [-0.1, 0.462, -0.15], 3, [Tone.rust, Tone.white, Tone.navy], 0.4);
+  n.set('sunglasses', [-0.1, top, -0.15], 0.6);
+  n.set('mug', [0.17, 0.462, 0.02], 1, { tone: Tone.sand });
+  F.arcLamp(n.sub([-1.2, 0, -0.95], 0.5));
+  // Chest of drawers under the picture.
+  const h = new Frame(b, [-19.9, y, -2.13], 0);
+  F.cupboards(h.sub([0, 0, 0.235]), 2, 0.7, 0, 0.7, 0.44, Mat.Walnut, { split: 3 });
+  h.box([0, 0.7155, 0.245], [1.44, 0.03, 0.47], Mat.Nero);
+  h.set('vaseC', [-0.42, 0.732, 0.24], 0);
+  h.set('pebbles', [0.1, 0.732, 0.26], 0.4, { tone: Tone.white });
   // Dressing table on the wall to the bath.
   const d = new Frame(b, [-15.3, y, -2.13], 0);
   F.slabTable(d.sub([0, 0, 0.26]), 1.5, 0.44, 0.76, Mat.Calacatta, Mat.Champagne);
@@ -729,7 +752,7 @@ export function poolHall(b: Builder): void {
           tone: Tone.daylight,
         });
       if ((i === 1 || i === 4) && (k === 1 || k === 3))
-        light(b, e, { power: 15, radius: 11, offset: [0, -0.7, 0], color: SOFT });
+        light(b, e, { power: 32, radius: 13, offset: [0, -0.7, 0], color: SOFT });
     }
   for (let i = 0; i <= 6; i++)
     b.box([11.25 + i * 1.5, TOP - 0.05, -2.45], [0.03, 0.05, 3.03], Mat.Steel, { flags: HANG, tone: Tone.black });

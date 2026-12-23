@@ -108,7 +108,7 @@ export class Water {
         }
         if (flow > 0) {
           const d = b.def;
-          b.level = Math.max(d.floor, b.level - (flow * dt * 6) / ((d.x1 - d.x0) * (d.z1 - d.z0)));
+          b.level = Math.max(d.floor, b.level - Math.min(0.3, flow / ((d.x1 - d.x0) * (d.z1 - d.z0))) * dt * 6);
           if (b.level < d.floor + 0.02) b.level = d.floor;
           this.dirty = true;
           if (this.tick % 30 === 0) this.stir(b);

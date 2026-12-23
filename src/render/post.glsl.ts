@@ -25,6 +25,8 @@ export const FOG = /* glsl */ `
 /** density at the ground, height falloff, interior dust, anisotropy */
 uniform vec4 uFog;
 uniform vec3 uFogTint;
+/** Colour and thickness of dust in the air. */
+uniform vec4 uDust;
 float phase(float c, float g) { float k = 1.0 - g * g, d = 1.0 + g * g - 2.0 * g * c; return k / (4.0 * PI * d * sqrt(d)); }
 `;
 
@@ -128,9 +130,9 @@ void main() {
     vec3 pu = probeUv(p); vec4 a = textureLod(uProbeTA, pu, 0.0), b = textureLod(uProbeTB, pu, 0.0); float w = max(a.a, 0.05), sky = saturate(b.w / w);
     vec3 drift = p - uWind * uTime * 0.35; float nz = textureLod(uNoise, drift * 0.045, 0.0).r * 0.7 + textureLod(uNoise, drift * 0.17 + 0.3, 0.0).g * 0.5;
     float dens = uFog.x * exp(-max(p.y, 0.0) * uFog.y) * nz * 1.6 + uFog.z * (1.0 - sky) * (0.4 + nz);
-    vec4 sm = smokeAt(p); float soot = sm.r * (0.55 + nz * 0.8), dust = sm.g * (0.55 + nz * 0.8), ext = dens + soot * 1.1 + dust * 0.8;
+    vec4 sm = smokeAt(p); float soot = sm.r * (0.55 + nz * 0.8), dust = sm.g * uDust.a * (0.55 + nz * 0.8), ext = dens + soot * 1.1 + dust * 0.8;
     if (ext < 1e-5) continue;
-    vec3 alb = (uFogTint * dens + vec3(0.2, 0.185, 0.17) * soot * 1.1 + vec3(0.72, 0.62, 0.5) * dust * 0.8) / ext;
+    vec3 alb = (uFogTint * dens + vec3(0.2, 0.185, 0.17) * soot * 1.1 + uDust.rgb * dust * 0.8) / ext;
     vec3 E = a.rgb / w * (1.0 + 0.6 * dot(b.xyz / w, -r)) + sunFast(p + (noise - 0.5) * 0.1) * ph;
     // Fire inside thick smoke makes it glow.
     vec3 S = alb * E + vec3(1.0, 0.36, 0.08) * smoothstep(0.35, 1.6, sm.b) * sm.b * soot / ext * 0.5;

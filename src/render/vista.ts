@@ -127,7 +127,7 @@ function palm(fronds: number, parts: number): Shape {
 }
 function tree(detail: number): Shape {
   const s = new Shape(),
-    g = new THREE.IcosahedronGeometry(1, detail).toNonIndexed().getAttribute('position'),
+    g = new THREE.IcosahedronGeometry(1, detail).getAttribute('position'),
     f = (i: number): number[] => {
       const x = g.getX(i),
         y = g.getY(i),

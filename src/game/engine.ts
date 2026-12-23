@@ -175,6 +175,7 @@ export class Engine {
         uSmokeOn: { value: 0 },
         uFog: { value: new THREE.Vector4(time.fog, 0.12, 0.0065, 0.72) },
         uFogTint: { value: new THREE.Vector3(...time.fogTint) },
+        uDust: { value: new THREE.Vector4(...map.dust) },
       };
     await breathe();
     const el = new ElementRenderer(world.store, mats, props, shared, map.id);
@@ -370,6 +371,7 @@ export class Engine {
     (this.shared.uFogTint!.value as THREE.Vector3).set(...t.fogTint);
     this.pipe.shared.uLampGlow!.value = t.glow ?? 0;
     this.pipe.meter.x = t.key ?? 0.16;
+    this.lamps.dazzle = (this.map.dazzle * 0.16) / (t.key ?? 0.16);
     this.land.light(t);
     this.sun.farDirty = true;
     this.pipe.reset();

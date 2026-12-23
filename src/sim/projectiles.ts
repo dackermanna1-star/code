@@ -201,8 +201,13 @@ export class Projectiles {
     s.dead = true;
   }
 
-  /** First thing on the segment p..p+d. Glass gives way and does not stop projectiles. */
-  private sweep(p: Vec3, d: Vec3, glass: boolean): Hit | null {
+  /** Large sheets of architectural glass set off a fuse and hold a charge; thin panes do neither. */
+  private sheet(i: number): boolean {
+    const { mat, half } = this.d.e;
+    return mat[i] === Mat.Crystal && half[i * 3]! * half[i * 3 + 1]! > 0.2;
+  }
+  /** First thing on the segment p..p+d. Glass gives way and does not stop projectiles, unless they are `blunt`. */
+  private sweep(p: Vec3, d: Vec3, glass: boolean, blunt = false): Hit | null {
     const l = Math.hypot(d[0], d[1], d[2]);
     if (l < 1e-6) return null;
     const ray = new RAPIER.Ray({ x: p[0], y: p[1], z: p[2] }, { x: d[0] / l, y: d[1] / l, z: d[2] / l }),
@@ -218,7 +223,7 @@ export class Projectiles {
       glass
         ? (c) => {
             const i = this.b.elemOf.get(c.handle);
-            if (i === undefined || !(this.d.e.flags[i]! & Flag.Pane)) return true;
+            if (i === undefined || !(this.d.e.flags[i]! & Flag.Pane) || (blunt && this.sheet(i))) return true;
             panes.push(i);
             return false;
           }
@@ -346,7 +351,12 @@ export class Projectiles {
       const d: Vec3 = [v[0] * dt + ax * dt * dt * 0.5, v[1] * dt + ay * dt * dt * 0.5, v[2] * dt + az * dt * dt * 0.5],
         len = Math.hypot(...d),
         tip = s.kind === 'sword' ? BLADE.tip / sp : 0,
-        h = this.sweep(tip ? [p[0] + v[0] * tip, p[1] + v[1] * tip, p[2] + v[2] * tip] : p, d, true);
+        h = this.sweep(
+          tip ? [p[0] + v[0] * tip, p[1] + v[1] * tip, p[2] + v[2] * tip] : p,
+          d,
+          true,
+          s.kind !== 'frag' && s.kind !== 'sword',
+        );
       s.travelled += h ? h.t : len;
       v[0] += ax * dt;
       v[1] += ay * dt;

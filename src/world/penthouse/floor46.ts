@@ -85,7 +85,7 @@ export function gallery(b: Builder): void {
   });
   // Hall between the lifts, gym and cinema.
   const h = new Frame(b, [-6.2, y, -2.3], 0);
-  b.box([-6.4, y + 0.006, -2.3], [1.9, 0.005, 0.85], Mat.Rug, { tone: Picture.pic7, flags: FIX });
+  b.box([-6.4, y + 0.006, -2.3], [1.9, 0.005, 0.85], Mat.Rug, { tone: Picture.pic6, flags: FIX });
   h.set('ottoman', [-0.3, 0, 0], 0.2);
   F.plant(h, 'monstera', [2.9, 0, -0.9], { pot: Tone.white, scale: 0.6, ps: 0.7 });
   F.plant(h, 'snakeplant', [-2.95, 0, 1.0], { pot: Tone.brass, ps: 0.8 });
@@ -319,7 +319,7 @@ export function cinema(b: Builder): void {
   f.set('soundbox', [0, 0.401, 0.3], 0, { tone: Tone.black, scale: 1.2 });
   f.set('gamepad', [-0.7, 0.401, 0.35], 0.3);
   f.set('vr', [0.75, 0.401, 0.32], 0.2, { tone: Tone.white });
-  b.box([-5.3, y + 0.006, -7.7], [3.6, 0.005, 3.0], Mat.Rug, { tone: Picture.pic7, flags: FIX });
+  b.box([-5.3, y + 0.006, -7.7], [3.6, 0.005, 3.0], Mat.Rug, { tone: Picture.art3, flags: FIX });
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < 2; j++) f.box([(i - 1.5) * 1.5, 0.12, 7.55 + j * 1.0], [1.498, 0.24, 0.998], Mat.Oakwood);
   const rows: [number, number, number][] = [
@@ -496,7 +496,7 @@ export function games(b: Builder): void {
 export function lounge(b: Builder): void {
   // Looks down into the living hall over the stairs.
   const f = new Frame(b, [6.3, y, -1.7], 0);
-  b.box([6.3, y + 0.006, -1.5], [2.0, 0.005, 1.3], Mat.Rug, { tone: Picture.pic6, flags: FIX });
+  b.box([6.3, y + 0.006, -1.5], [2.0, 0.005, 1.3], Mat.Rug, { tone: Picture.art2, flags: FIX });
   F.sofa(f.sub([-0.3, 0, -0.95]), 3, Tone.teal, [Tone.mustard, Tone.ivory, Tone.mustard]);
   F.glassTable(f.sub([-0.3, 0, 0.55]), 1.2, 0.6, 0.38);
   F.books(f, [-0.55, 0.381, 0.6], 2, [Tone.black, Tone.mustard], 0.3);

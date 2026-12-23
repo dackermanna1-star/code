@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "First-person castle destruction simulator: real masonry, structural collapse, ray-traced GI and fluid smoke, tuned for Apple Silicon.",
+  "description": "First-person destruction simulator with a castle and a Miami penthouse: real masonry, structural collapse, ray-traced GI and fluid smoke, tuned for Apple Silicon.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

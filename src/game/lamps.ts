@@ -263,6 +263,8 @@ export class Lamps {
   }
 
   /** Light of an explosion: a hot flash that decays into orange. */
+  /** Strength of short flashes: pale rooms and wide open eyes need less. */
+  dazzle = 1;
   flash(p: Vec3, kg: number, tint: Vec3 | null = null): void {
     const w3 = Math.cbrt(kg),
       layer = this.freeLayers.pop() ?? -1,
@@ -274,7 +276,7 @@ export class Lamps {
         power: 0,
         fill: 0.3,
       }),
-      f: Flash = { light, t: 0, life: (tint ? 0.6 : 0.34) + 0.14 * w3, peak: 900 * w3 * w3, layer, tint };
+      f: Flash = { light, t: 0, life: (tint ? 0.6 : 0.34) + 0.14 * w3, peak: 900 * w3 * w3 * this.dazzle, layer, tint };
     this.flashes.push(f);
     if (layer >= 0)
       this.gi.shadow(light.pos, light.radius, (d) => {
@@ -286,7 +288,7 @@ export class Lamps {
   /** Brief light at the muzzle. */
   muzzle(p: Vec3, power: number, life: number): void {
     const light = this.grid.add({ pos: [...p], color: [1, 0.66, 0.34], radius: 14, size: 0.2, power: 0, fill: 0.12 });
-    this.flashes.push({ light, t: 0, life, peak: power, layer: -1 });
+    this.flashes.push({ light, t: 0, life, peak: power * this.dazzle, layer: -1 });
   }
 
   private readonly glows = new Map<string, Glow>();
@@ -301,6 +303,7 @@ export class Lamps {
     fill: number,
     shadow = false,
   ): void {
+    power *= Math.sqrt(this.dazzle);
     let g = this.glows.get(key);
     if (!g) {
       g = {

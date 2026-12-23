@@ -84,9 +84,17 @@ void main() {
   // The skyline stands on its head in the bay.
   if (q.y > 300.0 && ray.z > 0.02) {
     vec3 r = reflect(ray, normalize(vec3(-s.x * 0.3, 1.0, -s.y * 0.3))); float far = (uMain - q.y) / max(r.z, 0.05), x = q.x + r.x * far, y = r.y * far;
-    float h = textureLod(tSkyline, vec2((x - uWideAt.x) * uWideAt.z, 0.5), 0.0).r * 320.0, in_ = smoothstep(h * 1.25 + 4.0, h * 0.6, y) * step(2.0, h);
-    ao = mix(1.0, 0.45, in_);
-    if (night > 0.02) { float col = hash11(floor(x / 13.0)); light = mix(vec3(1.0, 0.62, 0.3), mix(vec3(0.5, 0.75, 1.0), vec3(1.0, 0.35, 0.6), step(0.93, col)), step(0.72, col)) * in_ * pow(col, 1.5) * 0.34 * night * uTown.y * pow(1.0 - saturate(-ray.y), 5.0); }
+    float in_ = 0.0;
+    for (int k = -2; k <= 2; k++) {
+      float h = textureLod(tSkyline, vec2((x + float(k) * 9.0 - uWideAt.x) * uWideAt.z, 0.5), 0.0).r * 320.0;
+      in_ += 0.2 * smoothstep(h * 1.3 + 4.0, h * 0.4, y) * step(2.0, h);
+    }
+    ao = mix(1.0, 0.62, in_ * smoothstep(0.75, 0.2, night));
+    float lit = smoothstep(0.1, 0.45, night);
+    if (lit > 0.0) {
+      float k = x / 17.0, f = fract(k), col = mix(hash11(floor(k)), hash11(floor(k) + 1.0), f * f * (3.0 - 2.0 * f)), tint = hash11(floor(x / 70.0) + 3.0);
+      light = mix(vec3(1.0, 0.66, 0.36), tint > 0.9 ? vec3(1.0, 0.4, 0.62) : vec3(0.62, 0.8, 1.0), smoothstep(0.72, 0.8, tint)) * in_ * col * col * 0.3 * lit * night * uTown.y * pow(1.0 - saturate(-ray.y), 5.0);
+    }
   }
   town(c, 0.0, n, rough, ao, sun, light, vec2(0.0));
 }`;

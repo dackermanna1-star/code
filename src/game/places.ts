@@ -64,7 +64,7 @@ export const PLACES: Record<MapId, Place> = {
     id: 'penthouse',
     name: 'Penthouse',
     tag: 'The 45th floor in Miami. Glass, marble and an ocean view. Nothing here has to survive.',
-    note: '45th floor in Miami: pool, terraces, ocean view',
+    note: 'Pool, glass walls and an ocean view',
     enter: 'Enter the penthouse',
     back: 'Back to the penthouse',
     rebuild: 'Rebuild the penthouse',
@@ -81,7 +81,7 @@ export const PLACES: Record<MapId, Place> = {
     ],
     dead: 'You did not make it',
     tour: [
-      { from: [7, 6.4, 9.5], to: [2, 6.6, 9.8], at: [-6, 7, 2], at2: [-9, 7.2, 1], secs: 14 },
+      { from: [3.4, 6.3, 10.3], to: [-0.5, 6.7, 10.4], at: [-4, 7, 0], at2: [-3, 7.4, -2], secs: 14 },
       { from: [12, 6.3, 9], to: [12.6, 6.5, 2], at: [18, 6.4, -4], at2: [18, 6.6, -9], secs: 13 },
       { from: [-34, 12, 24], to: [-22, 15, 34], at: [0, 6, 0], at2: [2, 7, 0], secs: 15 },
       { from: [-11.5, 6.2, 8.6], to: [-14, 6.1, 5], at: [-20, 5.6, 2], at2: [-13, 5.6, -1], secs: 13 },
