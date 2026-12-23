@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Vec3 } from '../shared/vec';
 import { dataTexture, setFormat, U, type UniformMap } from './gfx';
 
-export const MAX_LIGHTS = 64, TILE = 64;
+/** Lights shaded per frame, voxel shadow maps kept, and screen tile size in pixels. */
+export const MAX_LIGHTS = 64, SHADOW_LAYERS = 112, TILE = 64;
 
 /** A point light with a small spherical source. Lights live in a list and are re-ranked each frame. */
 export interface PointLight {
@@ -29,7 +30,7 @@ export class LightGrid {
   constructor() {
     this.tex = dataTexture(this.data, 3, MAX_LIGHTS, 'rgba32f');
     this.tileTex = this.makeTiles(1, 1);
-    this.shadow = new THREE.DataArrayTexture(new Float32Array(64 * 64 * 2 * MAX_LIGHTS).fill(1), 64, 64, MAX_LIGHTS);
+    this.shadow = new THREE.DataArrayTexture(new Float32Array(64 * 64 * 2 * SHADOW_LAYERS).fill(1), 64, 64, SHADOW_LAYERS);
     setFormat(this.shadow, 'rg16f'); this.shadow.type = THREE.FloatType; this.shadow.internalFormat = 'RG16F'; this.shadow.needsUpdate = true;
     this.uniforms = { uLightTex: { value: this.tex }, uTileTex: { value: this.tileTex }, uTile: { value: this.tile }, uLightShadow: { value: this.shadow } };
   }

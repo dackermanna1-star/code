@@ -1,6 +1,6 @@
 import type { GiLamp } from '../gi/tracer';
 import type { Gi } from '../render/gi';
-import { MAX_LIGHTS, type LightGrid, type PointLight } from '../render/lights';
+import { SHADOW_LAYERS, type LightGrid, type PointLight } from '../render/lights';
 import { clamp, damp, type Vec3 } from '../shared/vec';
 import { FIRE, type StepMsg } from '../sim/protocol';
 import type { LightDef } from '../world/types';
@@ -26,7 +26,8 @@ export class Lamps {
       this.lamps.push({ def, light, id, lit: true, traced: [...s.pos], giAt: [...s.pos], seed: (id * 7.31) % 19, flicker: 1 });
     });
     for (let i = 0; i < FIRE_SLOTS; i++) { const layer = defs.length + i; this.fires.push({ light: grid.add({ pos: [0, 0, 0], color: [1, 0.42, 0.13], radius: 12, layer: -1, power: 0, size: 0.4 }), layer, used: false, s: 0, target: 0, to: [0, 0, 0], traced: [1e9, 0, 0], giS: 0, giAt: [1e9, 0, 0] }); }
-    for (let i = defs.length + FIRE_SLOTS; i < MAX_LIGHTS; i++) this.freeLayers.push(i);
+    for (let i = defs.length + FIRE_SLOTS; i < SHADOW_LAYERS; i++) this.freeLayers.push(i);
+    if (!this.freeLayers.length) throw new Error(`${defs.length} lamps need more than ${SHADOW_LAYERS} shadow layers`);
   }
   /** Trace the first shadow maps. */
   async warm(): Promise<void> { await Promise.all(this.lamps.map((l) => new Promise<void>((ok) => this.gi.shadow(l.light.pos, l.light.radius, (d) => { this.grid.setShadow(l.id, d); l.light.layer = l.id; ok(); })))); }
