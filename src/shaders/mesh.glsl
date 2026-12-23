@@ -49,15 +49,17 @@ in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vCol; in vec4 vExt; in vec4 vC; in 
 // Procedural interior seen through a window: blinds / curtains just behind the pane, then a parallax room.
 vec3 interior(vec2 p, vec3 d, vec2 size, float rnd, out float cover) {
   float kind = fract(rnd * 7.31), r2 = fract(rnd * 13.7), r3 = fract(rnd * 29.3); vec3 sky = uSH[0].rgb * 0.282, sunIn = uSunCol.rgb * 0.02;
-  float day = 1.0 - uNight.x; cover = 0.0; vec3 lamp = vec3(1.0, 0.62, 0.30) * uNight.z * step(0.42, fract(rnd * 5.17)) * (0.5 + r3); float dz = max(-d.z, 0.04);
+  float day = 1.0 - uNight.x; cover = 0.0; float r5 = fract(rnd * 5.17), r6 = fract(rnd * 43.7); vec3 lamp = mix(vec3(1.0, 0.56, 0.25), vec3(1.0, 0.78, 0.53), r6 * r6) * step(0.30, r5) * (0.5 + r3);
+  if (r5 > 0.90) lamp = vec3(0.30, 0.46, 1.0) * (0.10 + 0.55 * sq(vn(vec2(uCam.w * 2.3, rnd * 91.0))) + 0.18 * step(0.55, vn(vec2(uCam.w * 0.7, rnd * 57.0)))); /* somebody is watching television */
+  lamp *= uNight.z; float dz = max(-d.z, 0.04);
   vec2 q = p + d.xy / dz * 0.07; vec3 cloth = mix(vec3(0.80, 0.76, 0.68), mix(vec3(0.58, 0.54, 0.48), vec3(0.75, 0.72, 0.70), r3), step(0.5, r2));
   if (q.x > 0.0 && q.x < size.x && q.y > 0.0 && q.y < size.y) {
     if (kind < 0.34) { // horizontal blinds
-      float drop = mix(0.25, 1.0, smoothstep(0.1, 0.6, r2)); if (q.y > size.y * (1.0 - drop)) { float s = fract(q.y / 0.035), aa = fwidth(q.y / 0.035); float gap = smoothstep(0.16 + aa, 0.16, s) * (1.0 - sat(aa * 1.2)); cover = 1.0 - gap * 0.9; vec3 c = vec3(0.82, 0.80, 0.75) * (0.62 + 0.38 * s) * (sky * 0.55 + sunIn); return c * day + c * lamp * 0.5; }
+      float drop = mix(0.25, 1.0, smoothstep(0.1, 0.6, r2)); if (q.y > size.y * (1.0 - drop)) { float s = fract(q.y / 0.035), aa = fwidth(q.y / 0.035); float gap = smoothstep(0.16 + aa, 0.16, s) * (1.0 - sat(aa * 1.2)); cover = 1.0 - gap * 0.9; vec3 c = vec3(0.82, 0.80, 0.75) * (0.62 + 0.38 * s); return c * (sky * 0.55 + sunIn) * day + lamp * (c * 0.11 + 0.26 * gap); }
     } else if (kind < 0.80) { // drapes
       float open = mix(0.12, 0.46, r2), x = q.x / size.x; float side = min(x, 1.0 - x);
-      if (side < open || r2 < 0.12) { float f = q.x * 46.0 + sin(q.x * 9.0 + rnd * 20.0) * 2.0, s = 0.5 + 0.5 * sin(f), aa = sat(fwidth(f) * 0.35); s = mix(s, 0.5, aa); cover = 1.0; vec3 c = cloth * (0.45 + 0.55 * s) * (sky * 0.5 + sunIn); return c * day + c * lamp * 0.8; }
-    } else if (kind < 0.90) { float h = mix(0.45, 0.9, r2); if (q.y > size.y * (1.0 - h)) { cover = 1.0; vec3 c = vec3(0.86, 0.82, 0.72) * (sky * 0.6 + sunIn); return c * day + c * lamp * 0.9; } }
+      if (side < open || r2 < 0.12) { float f = q.x * 46.0 + sin(q.x * 9.0 + rnd * 20.0) * 2.0, s = 0.5 + 0.5 * sin(f), aa = sat(fwidth(f) * 0.35); s = mix(s, 0.5, aa); cover = 1.0; vec3 c = cloth * (0.45 + 0.55 * s); return c * (sky * 0.5 + sunIn) * day + c * lamp * (0.17 + 0.05 * s); }
+    } else if (kind < 0.90) { float h = mix(0.45, 0.9, r2); if (q.y > size.y * (1.0 - h)) { cover = 1.0; vec3 c = vec3(0.86, 0.82, 0.72); return c * (sky * 0.6 + sunIn) * day + c * lamp * 0.19; } }
   }
   // room box: x in [-1.4, size+1.4], y in [-0.95, 1.75], z depth 4.2
   vec3 lo = vec3(-1.4 - r2, -0.95, -4.2 - r3), hi = vec3(size.x + 1.2 + r3, max(1.8, size.y + 0.4), 0.0), o = vec3(p, 0.0), inv = 1.0 / (d + vec3(1e-5)); vec3 tb = max((lo - o) * inv, (hi - o) * inv); float t = min(tb.x, min(tb.y, tb.z)); vec3 h = o + d * t;
