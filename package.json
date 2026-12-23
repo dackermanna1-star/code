@@ -1,0 +1,19 @@
+{
+  "name": "warehouse-fire",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "First-person warehouse store with a full fire simulation (Three.js + Rapier)",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
