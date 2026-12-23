@@ -74,7 +74,7 @@ function one(plan: CityPlan, b: Building, g: Geo, d: Geo, lights: StaticLight[])
   const awning = (side: number, s: number, w: number, c: number) => { at(d, side, s, y); d.use({ l: LAY.carpet, r: 0.95, c }); const a = 3.42, e = 2.72, o = 1.35; d.quad([-w / 2, e, o], [w / 2, e, o], [w / 2, a, 0.02], [-w / 2, a, 0.02], [0, 0.88, 0.47], 0, 0, w, 1.4); d.quad([w / 2, e, o], [-w / 2, e, o], [-w / 2, a, 0.02], [w / 2, a, 0.02], [0, -0.88, -0.47], 0, 0, w, 1.4); d.quad([-w / 2, e - 0.24, o], [w / 2, e - 0.24, o], [w / 2, e, o], [-w / 2, e, o], [0, 0, 1], 0, 0, w, 0.24); d.xf(); };
   const sign = (side: number, s: number, Y: number, w: number, h: number, idx: number, em: number, out = 0.1) => {
     at(g, side, s, Y); g.use({ l: LAY.concrete, r: 0.6, c: 0x202224 }); g.box(-w / 2 - 0.05, w / 2 + 0.05, -h / 2 - 0.05, h / 2 + 0.05, 0, out - 0.01, 63 - 1); g.sign(em); const [a, b2, c, e] = ATLAS.sign(idx); g.quad([-w / 2, -h / 2, out], [w / 2, -h / 2, out], [w / 2, h / 2, out], [-w / 2, h / 2, out], [0, 0, 1], a, b2, c, e); g.xf();
-    if (em > 0.2) { const [lx, lz] = fp(side, s, 2.0); lights.push({ x: lx, y: Y, z: lz, type: 3 + (idx % 5 === 0 ? 1 : idx % 7 === 0 ? 2 : 0), power: 9 + w }); }
+    if (em > 0.2) { const [lx, lz] = fp(side, s, 2.0); lights.push({ x: lx, y: Y, z: lz, type: 3 + (idx % 11 === 5 ? 1 : idx % 11 === 6 ? 2 : 0), power: idx % 11 === 5 || idx % 11 === 6 ? 6 : 9 + w }); }
   };
   const decal = (side: number, s: number, Y: number, w: number, h: number, r: [number, number, number, number]) => { at(d, side, s, Y); d.sign(0, 1, 1); d.quad([-w / 2, -h / 2, 0.02], [w / 2, -h / 2, 0.02], [w / 2, h / 2, 0.02], [-w / 2, h / 2, 0.02], [0, 0, 1], ...r); d.xf(); };
   /** Set-back shopfront with a display area you can drive into. */

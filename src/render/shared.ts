@@ -13,7 +13,10 @@ export const U = {
   uProbe: { value: null as THREE.CubeTexture | THREE.Texture | null }, uProbeK: { value: 0 },
   uRes: { value: new THREE.Vector2(1, 1) },
   uCine: { value: 0 },
+  /** Moving lights (headlights, light bars, flashes): 3 vec4 each - pos+range, colour+kind, dir+cone. */
+  uDyn: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uDynN: { value: 0 },
 };
+export const DYN_MAX = 8;
 
 export function noiseTexture() {
   const t = new THREE.DataTexture(new Uint8Array(sharedNoise()), NOISE_SIZE, NOISE_SIZE, THREE.RGBAFormat);
@@ -54,7 +57,17 @@ export function buildLampGrid(lights: StaticLight[], x0: number, z0: number, x1:
   const t = new THREE.DataTexture(data, nx * 4, nz, THREE.RGBAFormat, THREE.FloatType);
   t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
   U.uLamp.value = t; U.uLampOrg.value.set(x0, z0, cell, 1);
+  let dirty = false;
+  const each = (l: StaticLight, fn: (i: number) => void) => { for (let b = Math.max(0, Math.floor((l.z - R - z0) / cell)); b <= Math.min(nz - 1, Math.floor((l.z + R - z0) / cell)); b++) for (let a = Math.max(0, Math.floor((l.x - R - x0) / cell)); a <= Math.min(nx - 1, Math.floor((l.x + R - x0) / cell)); a++) fn(b * nx + a); };
+  const write = (i: number) => { const q = lists[i], a = i % nx, b = Math.floor(i / nx); for (let k = 0; k < 4; k++) { const o = (b * nx * 4 + a * 4 + k) * 4, l = q[k]?.l; data[o] = l?.x ?? 0; data[o + 1] = l?.y ?? 0; data[o + 2] = l?.z ?? 0; data[o + 3] = l ? l.type + 0.02 + Math.min(0.95, l.power / 60) : 0; } };
+  return {
+    /** Put out one lamp. */
+    kill(l: StaticLight) { each(l, i => { const q = lists[i], k = q.findIndex(e => e.l === l); if (k >= 0) { q.splice(k, 1); if (k < 4) write(i); } }); dirty = true; },
+    relight(l: StaticLight) { each(l, i => { const q = lists[i]; if (q.some(e => e.l === l)) return; const dx = x0 + ((i % nx) + 0.5) * cell - l.x, dz = z0 + (Math.floor(i / nx) + 0.5) * cell - l.z, d2 = dx * dx + dz * dz; if (d2 < R * R) { q.push({ w: l.power / (d2 + 20), l }); q.sort((a, b) => b.w - a.w); write(i); } }); dirty = true; },
+    flush() { if (dirty) { dirty = false; t.needsUpdate = true; } },
+  };
 }
+export type LampGrid = ReturnType<typeof buildLampGrid>;
 
 export const GLSL_COMMON = /* glsl */ `
 uniform float uTime, uWet, uPuddle, uRain, uNight, uFogD, uFogH, uSSR, uHistMip;
@@ -63,6 +76,7 @@ uniform sampler2D uNoise, uHist;
 uniform highp sampler2D uLamp;
 uniform vec4 uLampOrg;
 uniform mat4 uPrevVP;
+uniform vec4 uDyn[24]; uniform int uDynN;
 varying vec3 vWPos;
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
@@ -95,10 +109,23 @@ if(uNight>.01){
     vec3 dn=d/r;
     float cone=ty<2.5?smoothstep(-.05,.55,dn.y):.55+.45*dn.y*.5;
     directLight.direction=normalize((viewMatrix*vec4(dn,0.)).xyz);
-    directLight.color=lampColor(ty)*(pw*cone*win*win/(r2+2.)*uNight*2.6);
+    directLight.color=lampColor(ty)*(pw*cone*win*win/(r2+2.)*uNight*6.5);
     directLight.visible=true;
     RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
   }
+}
+#endif
+#if defined(RE_Direct) && !defined(NO_DYN)
+for(int k=0;k<uDynN&&k<DYN_N;k++){
+  vec4 A=uDyn[k*3]; vec3 d=A.xyz-vWPos; float r2=dot(d,d); if(r2>A.w*A.w) continue;
+  vec4 C=uDyn[k*3+1], D=uDyn[k*3+2]; float r=sqrt(r2); vec3 dn=d/max(r,.01); float win=1.-r2/(A.w*A.w), a=win*win/(r2+1.);
+  if(C.w>.5){ // low-beam pattern: broad hot spot, sharp cut-off above the horizon
+    vec3 q=-dn; float f=dot(q,D.xyz); if(f<.1) continue; vec3 rt=normalize(vec3(D.z,0.,-D.x)+1e-5), up=cross(D.xyz,rt); float lx=dot(q,rt)/f, ly=dot(q,up)/f;
+    a=win*win/(r2+3.)*(exp(-lx*lx*9.)*.75+exp(-lx*lx*60.)*1.1)*smoothstep(.035+.03*max(-lx,0.),-.03,ly)*smoothstep(-.75,-.12,ly);
+    a*=1.+.12*sin(lx*26.)*exp(-lx*lx*20.);
+  }
+  directLight.direction=normalize((viewMatrix*vec4(dn,0.)).xyz); directLight.color=C.rgb*a; directLight.visible=true;
+  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 }
 #endif
 `;
@@ -129,11 +156,11 @@ export interface PatchOpts {
   /** replaces #include <map_fragment> etc. */ albedo?: string; rough?: string; metal?: string; normal?: string; emissive?: string; spec?: string;
   uniforms?: Record<string, THREE.IUniform>; ssr?: boolean; noLamps?: boolean; end?: string; preLight?: string;
 }
-export const QUALITY = { lamps: 4, ssrSteps: 18 };
+export const QUALITY = { lamps: 4, ssrSteps: 18, dyn: 6 };
 /** Adds city lighting, fog and optional surface code to a standard/physical material. */
 export function patch<T extends THREE.Material>(mat: T, o: PatchOpts): T {
   const defs = (mat.defines ??= {}) as Record<string, unknown>;
-  defs.LAMP_N = QUALITY.lamps; defs.SSR_N = QUALITY.ssrSteps; if (o.noLamps) defs.NO_LAMPS = 1; if (o.ssr) defs.USE_SSR = 1;
+  defs.LAMP_N = QUALITY.lamps; defs.SSR_N = QUALITY.ssrSteps; defs.DYN_N = QUALITY.dyn; if (o.noLamps) defs.NO_LAMPS = 1; if (o.ssr) defs.USE_SSR = 1;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, o.uniforms ?? {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos;\n${o.vertPars ?? ''}`)
@@ -159,6 +186,6 @@ export function patch<T extends THREE.Material>(mat: T, o: PatchOpts): T {
     f = f.replace('#include <fog_fragment>', `gl_FragColor.rgb=cityFog(gl_FragColor.rgb);\n${o.end ?? ''}`);
     s.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => `${o.key}|${QUALITY.lamps}|${QUALITY.ssrSteps}|${o.ssr ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `${o.key}|${QUALITY.lamps}|${QUALITY.ssrSteps}|${QUALITY.dyn}|${o.ssr ? 1 : 0}`;
   return mat;
 }

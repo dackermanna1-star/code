@@ -68,9 +68,9 @@ export interface Prop {
   x: number; y: number; z: number; yaw: number;
   pos: Vector3; quat: Quaternion;
   body: RAPIER.RigidBody | null; col: RAPIER.Collider | null;
-  still: number; load: number; dirty: boolean; anchored: boolean;
+  still: number; load: number; dirty: boolean; anchored: boolean; ppos: Vector3; pquat: Quaternion; id: number;
 }
-export interface Debris { body: RAPIER.RigidBody; kind: string; pos: Vector3; quat: Quaternion; scale: Vector3; life: number; color: number; mesh: unknown; id: number; mat: StaticMat }
+export interface Debris { body: RAPIER.RigidBody; kind: string; pos: Vector3; quat: Quaternion; scale: Vector3; life: number; color: number; mesh: unknown; id: number; mat: StaticMat; ppos: Vector3; pquat: Quaternion }
 
 const CELL = 24, key = (a: number, b: number) => a * 4096 + b;
 /**
@@ -82,6 +82,8 @@ export class PropSystem {
   debris: Debris[] = [];
   maxDebris = 90;
   version = 0;
+  /** types with something moving this frame; the renderer drains it */
+  moved = new Set<string>();
   private cells = new Map<number, number[]>();
   private live = new Set<number>();
   private t = 0; private debrisId = 1;
@@ -93,8 +95,9 @@ export class PropSystem {
     const y = r.abs ?? this.pw.ground.heightAt(r.x, r.z) + (r.y ?? 0);
     const p: Prop = {
       type: r.type, def, v: r.v ?? 0, state: PS.Intact, x: r.x, y, z: r.z, yaw: r.yaw, pos: new Vector3(r.x, y + def.hy, r.z), quat: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), r.yaw),
-      body: null, col: null, still: 0, load: 0, dirty: false, anchored: def.brk > 0 || r.type === 'tree',
+      body: null, col: null, still: 0, load: 0, dirty: false, anchored: def.brk > 0 || r.type === 'tree', ppos: new Vector3(), pquat: new Quaternion(), id: this.props.length,
     };
+    p.ppos.copy(p.pos); p.pquat.copy(p.quat);
     const i = this.props.length; this.props.push(p);
     const k = key(Math.floor(r.x / CELL), Math.floor(r.z / CELL)), l = this.cells.get(k); if (l) l.push(i); else this.cells.set(k, [i]);
     this.version++;
@@ -165,7 +168,7 @@ export class PropSystem {
     const b = this.pw.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y, pos.z).setRotation(quat).setLinvel(vel.x, vel.y, vel.z)
       .setAngvel({ x: (Math.random() - 0.5) * 14, y: (Math.random() - 0.5) * 10, z: (Math.random() - 0.5) * 14 }).setAngularDamping(0.5).setLinearDamping(0.15));
     this.pw.world.createCollider(RAPIER.ColliderDesc.cuboid(Math.max(half.x, 0.02), Math.max(half.y, 0.02), Math.max(half.z, 0.02)).setMass(mass).setCollisionGroups(GR.debris).setFriction(0.5).setRestitution(0.25), b);
-    const d: Debris = { body: b, kind, pos: pos.clone(), quat: quat.clone(), scale: half.clone().multiplyScalar(2), life: 0, color, mesh, id: this.debrisId++, mat };
+    const d: Debris = { body: b, kind, pos: pos.clone(), quat: quat.clone(), scale: half.clone().multiplyScalar(2), life: 0, color, mesh, id: this.debrisId++, mat, ppos: pos.clone(), pquat: quat.clone() };
     this.debris.push(d);
     return d;
   }
@@ -178,14 +181,15 @@ export class PropSystem {
     }
     for (const i of this.live) {
       const p = this.props[i]; p.load = 0;
-      const b = p.body; if (!b || b.isSleeping()) continue;
+      const b = p.body; if (!b) continue; if (b.isSleeping()) { if (p.ppos.x !== p.pos.x || p.ppos.y !== p.pos.y || p.ppos.z !== p.pos.z) { p.ppos.copy(p.pos); p.pquat.copy(p.quat); this.moved.add(p.type); } continue; }
+      p.ppos.copy(p.pos); p.pquat.copy(p.quat); this.moved.add(p.type);
       const t = b.translation(), q = b.rotation(), ox = p.pos.x, oz = p.pos.z;
       p.pos.set(t.x, t.y, t.z); p.quat.set(q.x, q.y, q.z, q.w); p.dirty = true; if (p.state === PS.Intact) p.state = PS.Dynamic;
       this.rehash(i, ox, oz);
       if (t.y < -30) { p.state = PS.Gone; this.despawn(i); }
     }
     for (let k = this.debris.length - 1; k >= 0; k--) {
-      const d = this.debris[k]; d.life += dt;
+      const d = this.debris[k]; d.life += dt; d.ppos.copy(d.pos); d.pquat.copy(d.quat);
       if (!d.body.isSleeping()) { const t = d.body.translation(), q = d.body.rotation(); d.pos.set(t.x, t.y, t.z); d.quat.set(q.x, q.y, q.z, q.w); }
       if (d.life > 60 || d.pos.y < -30) { this.pw.world.removeRigidBody(d.body); this.debris.splice(k, 1); }
     }
@@ -195,7 +199,7 @@ export class PropSystem {
     for (const i of [...this.live]) this.despawn(i);
     this.props.forEach((p, i) => {
       const ox = p.pos.x, oz = p.pos.z;
-      p.pos.set(p.x, p.y + p.def.hy, p.z); p.quat.setFromAxisAngle(new Vector3(0, 1, 0), p.yaw); if (p.state !== PS.Intact) p.dirty = true; p.state = PS.Intact; this.rehash(i, ox, oz);
+      p.pos.set(p.x, p.y + p.def.hy, p.z); p.quat.setFromAxisAngle(new Vector3(0, 1, 0), p.yaw); if (p.state !== PS.Intact) p.dirty = true; p.state = PS.Intact; p.ppos.copy(p.pos); p.pquat.copy(p.quat); this.rehash(i, ox, oz);
     });
     for (const d of this.debris) this.pw.world.removeRigidBody(d.body);
     this.debris = []; this.t = 0; this.version++;

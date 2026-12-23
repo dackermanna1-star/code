@@ -100,15 +100,15 @@ Surf facade(vec2 uv, vec4 M, vec3 tint, float store, vec3 vdT, float dist){
         } else {
           float isT=step(.4,D.x); // curtain-wall towers light whole floor plates
           float hl=mix(hs,h21(vec2(floor(id.x/6.),id.y)+seed*37.),isT*.8);
-          float occ=mix(.42,.5,isT); float litOn=aband?0.:step(1.-occ,fract(hl*17.3+.13));
+          float occ=mix(.36,.42,isT); float litOn=aband?0.:step(1.-occ,fract(hl*17.3+.13));
           float em; vec3 vd=normalize(vec3(-vdT.xy,vdT.z));
           float dl=smoothstep(140.,50.,dist); vec3 rm=dl>0.?room(qi,vd,wsz+vec2(.0,.25),hs,litOn,em):vec3(.4);
           if(dl<=0.) em=litOn; rm=mix(vec3(.42),rm,dl);
           float ct=fract(hs*41.); // blinds and curtains
           if(isT<.5&&!aband){ if(ct<.32){ float bl=step(w.y,1.-fract(hs*77.)*.9)<.5?1.:0.; if(bl>.5) rm=mix(rm,vec3(.74,.7,.62)*(.75+.25*step(.5,fract(qi.y*22.))),.85); } else if(ct<.6){ float cx=min(w.x,1.-w.x); if(cx<.2) rm=mix(rm,mix(vec3(.6,.52,.44),vec3(.4,.28,.26),fract(hs*9.))*(.7+.3*sin(qi.x*60.)),.9); } }
-          vec3 warm=mix(vec3(1.,.72,.42),vec3(.86,.93,1.),max(isT*.75,step(.86,fract(hs*23.))));
+          vec3 warm=mix(vec3(1.,.66,.34),vec3(.8,.92,1.),max(isT*(.25+.6*fract(hl*7.)),step(.86,fract(hs*23.))));
           float bright=mix(.55,1.35,fract(hs*5.7));
-          o.emis=rm*warm*em*uNight*bright*mix(1.25,.95,isT);
+          o.emis=rm*warm*em*uNight*bright*mix(1.1,.34+.5*fract(hl*3.3),isT);
           o.col=mix(rm*D.yzw*.22,D.yzw*D.yzw,D.x); o.metal=D.x; o.rough=.07+.05*hs;
           // slight waviness of old glass, and pane tilt that breaks up tower reflections
           vec2 tilt=(h22(id+seed*7.)-.5)*mix(.03,.012,isT); o.n=vec3(tilt+(texture(uNoise,uv*.09).rg-.5)*.03,1.);
@@ -139,7 +139,7 @@ Surf facade(vec2 uv, vec4 M, vec3 tint, float store, vec3 vdT, float dist){
 export function worldMaterial(instanced = false): THREE.MeshStandardMaterial {
   const flat = new Float32Array(STYLES.flat());
   const sty = Array.from({ length: STYLES.length * 4 }, (_, i) => new THREE.Vector4(flat[i * 4], flat[i * 4 + 1], flat[i * 4 + 2], flat[i * 4 + 3]));
-  const m = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: 1, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: 1, metalness: 0 }); if (instanced) m.defines = { ...m.defines, W_INST: 1 };
   return patch(m, {
     key: instanced ? 'world-i' : 'world', uniforms: { uSty: { value: sty }, uSigns: SIGNS },
     vertPars: `attribute vec4 aMat; attribute vec4 aCol; attribute vec2 aUv; flat varying vec4 vMat; varying vec4 vCol; varying vec2 vUvM; varying vec3 vWN;
@@ -152,7 +152,7 @@ export function worldMaterial(instanced = false): THREE.MeshStandardMaterial {
       #endif
       vWN=normalize(mat3(modelMatrix)*on_);`,
     fragPars: `${LAYER}${FACADE}
-      #ifdef USE_INSTANCING
+      #ifdef W_INST
         flat varying vec4 vInst;
       #endif
       uniform sampler2D uSigns; flat varying vec4 vMat; varying vec4 vCol; varying vec2 vUvM; varying vec3 vWN; Surf S_; vec3 Tt_,Bt_,Nw_;`,
@@ -168,10 +168,11 @@ export function worldMaterial(instanced = false): THREE.MeshStandardMaterial {
           vec3 c=layC(vUvM,vMat.x), n=layN(vUvM,vMat.x); float gr=texture(uNoise,vWPos.xz*.07+vWPos.y*.05).r;
           S_.col=c*tint*1.7*(.78+.44*gr); S_.rough=clamp(n.b*vMat.y,.04,1.); S_.metal=vMat.z; S_.n=vec3((n.rg*2.-1.)*(vMat.z>.5?.4:.8),1.); S_.emis=S_.col*vMat.w*(vMat.w>0.?uNight:-1.); S_.ao=1.;
           if(vMat.w<0.) S_.emis=tint*-vMat.w; // always lit
-          #ifdef USE_INSTANCING
+          #ifdef W_INST
           if(vMat.w<-90.){ // traffic signal lens: 91 red, 92 amber, 93 green. aInst=(axis, -, phase offset, -)
             float t=mod(uTime+vInst.z+(vInst.x>.5?13.:0.),26.), st=t<10.?3.:t<12.6?2.:1.; bool on=abs(-vMat.w-90.-st)<.5; S_.emis=on?tint*7.:tint*.02; S_.col=tint*.15; }
           else S_.col*=.82+.36*vInst.y;
+          S_.emis*=vInst.w;
           #endif
         }
         // rain darkens porous walls near the ground and on up-facing surfaces
@@ -180,7 +181,7 @@ export function worldMaterial(instanced = false): THREE.MeshStandardMaterial {
     rough: 'roughnessFactor=S_.rough;', metal: 'metalnessFactor=S_.metal;',
     normal: 'normal=normalize((viewMatrix*vec4(normalize(Tt_*S_.n.x+Bt_*S_.n.y+Nw_*max(S_.n.z,.2)),0.)).xyz);',
     emissive: 'totalEmissiveRadiance=S_.emis;',
-    spec: 'reflectedLight.indirectDiffuse*=S_.ao; iblIrradiance*=S_.ao;',
+    spec: 'irradiance*=S_.ao; radiance*=mix(1.,S_.ao,.6);',
   });
 }
 export const SIGNS = { value: null as THREE.Texture | null };
@@ -216,7 +217,7 @@ export function groundMaterial(): THREE.MeshStandardMaterial {
             float oil=exp(-lx*lx/.12)*smoothstep(.45,.8,texture(uNoise,vec2(uv.x*.2,uv.y*.03)).r); gC*=1.-.35*oil; gR-=.12*oil;
             float stain=smoothstep(.8,.9,texture(uNoise,p*.21+5.).r); gC*=1.-.5*stain; gR-=.25*stain;
             // rubber laid down approaching the junction
-            float br=smoothstep(16.,5.,min(uv.y,L-uv.y))*tracks*smoothstep(.4,.7,n3); gC*=1.-.3*br;
+            float br=step(1.,L)*smoothstep(16.,5.,min(uv.y,L-uv.y))*tracks*smoothstep(.4,.7,n3); gC*=1.-.3*br;
           } else { float blot=smoothstep(.55,.8,n2); gC*=1.-.18*blot; }
           // paint
           float wear=smoothstep(.2,.62,n3*.55+n4*.45+.1), pw=0.; vec3 pc3=vec3(.78,.77,.73);

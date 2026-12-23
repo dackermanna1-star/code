@@ -116,6 +116,12 @@ export const STYLE = {
   concreteGrid: 8, limestone: 9, ribbon: 10, warehouse: 11, metalShed: 12, siding: 13, abandoned: 14, blank: 15,
 } as const;
 
+/** Signal cycle, shared by the lens shader, traffic and police. */
+export const SIGNAL_CYCLE = 26;
+export const signalOffset = (i: number, j: number) => ((i * 7 + j * 11) % 13) * 0.9;
+/** 0 green, 1 amber, 2 red for traffic on an axis (0 = north/south, 1 = east/west). */
+export function signalState(time: number, i: number, j: number, axis: 0 | 1) { const t = (time + signalOffset(i, j) + (axis ? 13 : 0)) % SIGNAL_CYCLE; return t < 10 ? 0 : t < 12.6 ? 1 : 2; }
+
 export class CityPlan {
   blocks: Block[] = [];
   /** cell -> block index */

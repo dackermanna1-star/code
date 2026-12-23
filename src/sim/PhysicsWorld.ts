@@ -51,7 +51,7 @@ export class PhysicsWorld {
     const cx = (XS[0] + XS[NX - 1]) / 2, cz = (ZS[0] + ZS[NZ - 1]) / 2;
     const h = new Float32Array((nr + 1) * (nc + 1));
     for (let c = 0; c <= nc; c++) for (let r = 0; r <= nr; r++)
-      h[c * (nr + 1) + r] = this.plan.baseHeight(cx - w / 2 + (c / nc) * w, cz - d / 2 + (r / nr) * d);
+    { const x = cx - w / 2 + (c / nc) * w, z = cz - d / 2 + (r / nr) * d; h[c * (nr + 1) + r] = this.plan.baseHeight(x, z) - (Math.abs(x - TUNNEL.x) < 13.6 ? this.plan.parkHill(x, z) : 0); } // the coarse grid must not bulge into the tunnel
     const desc = RAPIER.ColliderDesc.heightfield(nr, nc, h, { x: w, y: 1, z: d }).setTranslation(cx, 0, cz).setCollisionGroups(GR.ground).setFriction(0.55);
     this.world.createCollider(desc);
     for (const r of this.plan.ribbons) this.ribbonCollider(r);
