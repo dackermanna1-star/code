@@ -11,6 +11,6 @@ const fit = () => R.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2
   await Promise.all([initPhysics(), loadProps()]); const G = new Game(R, canvas), W = G.world; Object.assign(window.__br, { G, W, THREE: { Vector3, Matrix4, Matrix3 }, Character, B });
   W.rounds = +(q.get('rounds') || 24); const t0 = performance.now(); let last = '';
   for (const [p, msg] of G.load(q.get('level') || 'lobby', +(q.get('seed') || 7))) { if (msg !== last) { console.log(Math.round(performance.now() - t0), msg); last = msg; } void p; }
-  await W.ready(); await G.weapons.show(); console.log('loaded', Math.round(performance.now() - t0)); G.state = 'play'; window.__br.step = (dt) => G.frame(dt); window.__br.ready = true;
-  if (q.has('shot')) return; canvas.addEventListener('click', () => G.input.lock()); let prev = performance.now(); const loop = (t) => { const dt = Math.min(0.1, (t - prev) / 1000); prev = t; G.frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  await Promise.all([W.ready(), G.weapons.show(), q.has('mute') ? 0 : G.audio.load()]); console.log('loaded', Math.round(performance.now() - t0)); G.state = 'play'; window.__br.step = (dt) => G.frame(dt); window.__br.ready = true;
+  if (q.has('shot')) return; canvas.addEventListener('click', () => { G.input.lock(); G.audio.unlock(); }); let prev = performance.now(); const loop = (t) => { const dt = Math.min(0.1, (t - prev) / 1000); prev = t; G.frame(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 })();

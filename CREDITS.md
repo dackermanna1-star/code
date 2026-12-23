@@ -31,15 +31,44 @@ repacked, materials converted to metal/roughness; laser, optics, grips and some 
 - **ambientCG** by Lennart Demes — https://ambientcg.com (scanned materials)
 
 ## Sound
-- **Free Firearm Sound Library** (recorded firearms) — CC0
+All recordings are cut, filtered, layered and re-encoded for this game; room reverberation and the music
+(including the ballroom waltz) are synthesised by the game itself.
+- **"Prepared SFX Library" / Free Firearm Sound Library** (recorded firearms, near and far) — CC0
 - **Kenney "Impact Sounds"** — CC0, https://kenney.nl
-- Voices, CC BY-SA 4.0 (the edited clips are shared under the same licence): "damage sounds male audio pack" and "death sounds
-  male audio pack" by **VoiceBosch**, OpenGameArt
-- Voices, CC0, OpenGameArt: "male grunt/yelling sounds" by HaelDB; "Aargh! Male screams"; "15 vocal male strain/hurt/pain/jump
-  sounds"; "Zombies sound pack" (Summoning Wars); "Zombie noises and moans" by ianzazz; "Zombie moans" and "Hungry ghoul" by
-  Darsycho; "Undead moans" by AntumDeluge; "Monster sound effects pack" by Ogrebane
-- "Zombie groan" by **gustavoasilveira** — CC BY 3.0; "Zombie Noises" by **DonkeyMan** — CC BY 4.0, OpenGameArt
-- Callouts: "Free Shooter Voice Lines" by **Outta This World Audio** (royalty free; not to be redistributed as a sound pack)
+- **OpenGameArt.org**, all CC0 (https://opengameart.org):
+  - rubberduck: "75 CC0 breaking / falling / hit sfx", "100 CC0 metal and wood SFX", "100 CC0 SFX", "100 CC0 SFX #2", "40 CC0 water / splash / slime SFX", "30 CC0 SFX loops", "80 CC0 creature SFX", "80 CC0 creture SFX #2", "25 CC0 mud sfx", "25 CC0 bang / firework SFX"
+  - qubodup: "Door Open, Door Close Set", "40 wet towel club/pound/hit/attack sounds", "35 wooden cracks/hits/destructions", "Metal Interactions", "Jump Landing Sound", "8 wet squish, slurp impacts", "Ghost breath", "4 Atmospheric ghostly loops", "Dripping water loop"
+  - BMacZero: "Mechanical Sounds", "Metal Impact Sounds", "Gun Reload Sound Effects"
+  - bart: "Heartbeat sounds", "Steam boiler sound loop"
+  - pauliuw: "Monster or beast sounds", "High pitch scream sounds(2)"
+  - AntumDeluge: "Tree Creaking"
+  - CleytonKauffman: "SFX - Circuit breaker"
+  - HaelDB: "Footsteps Leather, Cloth, Armor"
+  - JaggedStone: "Loopable Dungeon Ambience"
+  - Joth: "Chunky Explosion"
+  - Kresiek The Furry: "Radio Noise 1"
+  - mikeask: "Breathing Tired"
+  - NenadSimic: "Muffled Distant Explosion"
+  - OwlishMedia: "202 More Sound Effects"
+  - sinny: "old elevator door"
+  - StarNinjas: "2 Gun Reloads"
+  - themightyglider: "Electric Buzz"
+  - Thimras: "Metal footsteps on concrete"
+  - TinyWorlds: "Glass Break"
+  - Vinrax: "Horror scream1"
+  - YCbCr: "Generator (loop)"
+- Voices, CC0 (OpenGameArt.org): "male grunt/yelling sounds" by HaelDB, "Aargh! Male screams" and "15 vocal male
+  strain/hurt/pain/jump sounds", "Zombies sound pack" (Summoning Wars team), zombie voices by ianzazz and Darsycho,
+  "Hungry ghoul" by Darsycho, "Undead moans" by AntumDeluge, "Monster sound effects pack" by Ogrebane
+- Voices, CC BY-SA 4.0 — "damage sounds male" by **VoiceBosch** (OpenGameArt.org). The edited clips (`pain` and `death`
+  in `assets/audio/vox.mp3`) are shared under the same licence, https://creativecommons.org/licenses/by-sa/4.0/
+- Voices, CC BY 3.0 — "Zombie groan" by **gustavoasilveira** (OpenGameArt.org), https://creativecommons.org/licenses/by/3.0/
+- Voices, CC BY 4.0 — "Zombie Noises" by **DonkeyMan** (OpenGameArt.org), https://creativecommons.org/licenses/by/4.0/
+- "Free Shooter Voice Lines" by **Outta This World Audio** — used under its royalty-free licence; not to be extracted or
+  redistributed as sounds
+- Some builds also contain radio call-outs from "Military Voice Pack" by VOiD1 Gaming, "Modern Soldier — Combat
+  Communications" by Andrew Helbig and "Squad Net 01" by CSAF (AI-generated voices). Those recordings are licensed for use
+  in games only and are therefore not part of this repository.
 
 ## MIT licence text (three.js, Jolt Physics, meshoptimizer, Microsoft Rocketbox, Torque 3D)
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files

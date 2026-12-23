@@ -15,7 +15,7 @@ export class Nav {
   open(c) { return c >= 0 && !this.hard[c] && !this.soft[c]; }
   rebuild(i0, j0, i1, j1) {
     const L = this.L, p = { x: 0, z: 0 }; i0 = clamp(i0, 0, this.nx - 1); i1 = clamp(i1, 0, this.nx - 1); j0 = clamp(j0, 0, this.nz - 1); j1 = clamp(j1, 0, this.nz - 1);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { p.x = (i + 0.5) * this.s; p.z = (j + 0.5) * this.s; const c = j * this.nx + i, cell = L.cellOf(p.x, p.z); this.hard[c] = L.solid[cell] || L.touches(p.x, p.z, this.r * 0.82, L.theme.step || 0.35, 1.7) ? 1 : 0; }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { p.x = (i + 0.5) * this.s; p.z = (j + 0.5) * this.s; const c = j * this.nx + i, cell = L.cellOf(p.x, p.z); this.hard[c] = L.solid[cell] || L.touches(p.x, p.z, this.r * 0.82, L.theme.climb || 0.35, 1.7) ? 1 : 0; }
     this.costs(i0 - 2, j0 - 2, i1 + 2, j1 + 2); this.version++;
   }
   area(x, z, r) { const s = this.s; this.rebuild(Math.floor((x - r) / s), Math.floor((z - r) / s), Math.floor((x + r) / s), Math.floor((z + r) / s)); }

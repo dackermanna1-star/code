@@ -15,9 +15,9 @@ export class Actors {
     this.g = G; this.list = []; this.corpses = []; this.drops = []; this.tick = 0; this.epoch = 0; this.reset(); G.actors = this; G.systems.push(this); const P = G.player; this.me = { isPlayer: true, p: P, get x() { return P.x; }, get y() { return P.y; }, get z() { return P.z; }, get vx() { return P.vx; }, get vz() { return P.vz; }, get eye() { return P.y + P.eyeH; }, get alive() { return P.alive; } };
     G.on('shot', ({ gun, quiet }) => { this.flashT = quiet ? 0.12 : 0.5; this.noise(P.x, P.z, quiet ? 7 : 46, 'gun'); }); G.on('player:step', (e) => { const r = e.crouch > 0.5 ? 0.8 : e.v > 4 ? 9.5 : 4; this.noise(P.x, P.z, r, 'step'); }); G.on('player:land', (e) => this.noise(P.x, P.z, 3 + e.v, 'step')); G.on('kickhit', (e) => this.noise(e.x, e.z, 11, 'bang')); G.on('explosion', (e) => this.noise(e.x, e.z, 40, 'boom', true)); G.on('break', (e) => e && e.x !== undefined && this.noise(e.x, e.z, 9, 'bang'));
   }
-  reset() { this.speed = 1; this.spread = 1; this.react = 1; this.dmg = 1; this.agg = 1; this.track = 1; this.tough = 1; this.pace = 1.55; this.shooters = 3; this.fuzz = 9; this.barkT = 0; this.fragT = 0; this.flowT = 0; this.flowOk = false; this.flashT = 0; this.planB = 1; this.lastShot = -9; this.pushT = 0; }
+  reset() { this.fv = -1; this.speed = 1; this.spread = 1; this.react = 1; this.dmg = 1; this.agg = 1; this.track = 1; this.tough = 1; this.pace = 1.55; this.shooters = 3; this.fuzz = 9; this.barkT = 0; this.fragT = 0; this.flowT = 0; this.flowOk = false; this.flashT = 0; this.planB = 1; this.lastShot = -9; this.pushT = 0; }
   emit(t, d) { this.g.emit(t, d); }
-  onLevel() { this.clearAll(); }
+  onLevel() { this.clearAll(); this.flowOk = false; this.fv = -1; this.fx = -99; }
   async preload(looks = [], guns = []) { [this.getup] = await Promise.all([loadSet('getup'), loadSet('armed'), loadGuns()]); await Promise.all(guns.map((g) => gunReady(EGUNS[g].rig))); void looks; }
   get enemies() { return this.list.filter((a) => a.team !== 'ally'); }
   count() { let n = 0; for (const a of this.list) if (a.team !== 'ally') n++; return n; }
@@ -91,8 +91,10 @@ export class Actors {
   melee(x, y, z, fx, fz, max) { let best = null, bd = max + 0.35; for (const a of this.list) { if (a.team === 'ally') continue; const dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz); if (d > bd || (dx * fx + dz * fz) / (d || 1) < 0.55 || Math.abs(a.y) > 1) continue; bd = d; best = a; } if (!best) return false; const a = best, b = { x: a.x - fx * 0.16, y: a.y + (a.ch.style === 'quad' ? 0.5 : 1.05), z: a.z - fz * 0.16, dx: fx, dy: 0.1, dz: fz, blade: true, owner: this.g.player, gone: bd }; a.struck(b, { zone: 'abdomen', part: 1, bone: B.Spine1, t: bd }, 42); if (a.alive) { if ((a.T.tough || 1) < 1.6) { if (chance(0.45) || a.stun > 0) a.knock(fx * 5, 1.4, fz * 5, null, rand(1, 1.6)); else { a.stun = 0.8; a.vx += fx * 3.4; a.vz += fz * 3.4; } } else { a.stun = Math.max(a.stun, 0.2); } } return true; }
 
   // ---- time ----
+  // distances to the player along the floor, for the horde and for sound
+  flow() { if (this.flowT > 0) return; const P = this.g.player, N = this.g.world.nav; if (!N) return; if (Math.hypot(P.x - (this.fx ?? -99), P.z - (this.fz ?? -99)) > 0.5 || N.version !== this.fv) { N.field(P.x, P.z, 1400); this.fx = P.x; this.fz = P.z; this.fv = N.version; this.flowOk = true; this.flowT = 0.3; } }
   step(dt) {
-    this.tick++; this.planB = 1; if (this.flashT > 0) this.flashT -= dt; const P = this.g.player, W = this.g.world; let hol = 0; for (const a of this.list) if (a.team === 'hollow') hol++; this.flowT -= dt; if (hol && this.flowT <= 0) { const m = Math.hypot(P.x - (this.fx ?? -99), P.z - (this.fz ?? -99)); if (m > 0.5 || W.nav.version !== this.fv) { W.nav.field(P.x, P.z, 1400); this.fx = P.x; this.fz = P.z; this.fv = W.nav.version; this.flowOk = true; this.flowT = 0.3; } }
+    this.tick++; this.planB = 1; if (this.flashT > 0) this.flashT -= dt; let hol = 0; for (const a of this.list) if (a.team === 'hollow') hol++; this.flowT -= dt; if (hol) this.flow();
     for (let i = this.list.length - 1; i >= 0; i--) { const a = this.list[i]; if (a) a.step(dt); } for (const a of this.corpses) a.deadStep(dt); if (this.corpses.length > 11 && this.tick % 30 === 0) this.sweep();
   }
   // the halls take their dead, but never while you watch

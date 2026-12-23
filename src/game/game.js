@@ -12,13 +12,14 @@ import { FX } from '../fx/fx.js';
 import { Character } from '../actors/character.js';
 import { Actors } from '../actors/actors.js';
 import { Throwables } from '../player/throwables.js';
+import { Sound } from '../audio/audio.js';
 
 export const DT = 1 / 60;
 const NONE = () => ({ mx: 0, mz: 0, lean: 0, ads: 0, pressed: [], wheel: 0, toggleCrouch: settings.toggleCrouch });
 export class Game {
   constructor(renderer, canvas) {
     this.R = renderer; this.world = new World(renderer); this.input = new Input(canvas); this.handlers = new Map(); this.timers = []; this.time = 0; this.acc = 0; this.alphaT = 0; this.state = 'menu'; this.slow = 1; this.slowT = 0; this.systems = []; this.fov = settings.fov; this.zoom = 1; this.adsK = 0; this.look = [0, 0]; this.lightHere = 1; this.bobSet = settings.bob; this.perks = {}; this.boosts = {}; this.actors = null;
-    this.player = new Player(this); this.vm = new Viewmodel(this); this.weapons = new Weapons(this); this.weapons.reset(); this.bal = new Ballistics(this); this.fx = new FX(this); this.throwables = new Throwables(this); new Actors(this); this.wire();
+    this.player = new Player(this); this.vm = new Viewmodel(this); this.weapons = new Weapons(this); this.weapons.reset(); this.bal = new Ballistics(this); this.fx = new FX(this); this.throwables = new Throwables(this); new Actors(this); new Sound(this); this.wire();
   }
   // ---- events ----
   on(t, f) { let l = this.handlers.get(t); if (!l) this.handlers.set(t, (l = [])); l.push(f); return () => l.splice(l.indexOf(f), 1); }
