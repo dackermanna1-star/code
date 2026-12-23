@@ -1,0 +1,285 @@
+{
+ "start": [
+  {
+   "file": "start_0.mp3",
+   "who": "DISPATCH",
+   "text": "All units, all units. Vehicle failing to yield, now in pursuit. Unit twelve is primary."
+  },
+  {
+   "file": "start_1.mp3",
+   "who": "UNIT 12",
+   "text": "Twelve, I've got a vehicle refusing to stop. Starting pursuit."
+  },
+  {
+   "file": "start_2.mp3",
+   "who": "UNIT 7",
+   "text": "Dispatch, seven Adam. Suspect vehicle just took off on me. In pursuit."
+  }
+ ],
+ "level2": [
+  {
+   "file": "level2_0.mp3",
+   "who": "DISPATCH",
+   "text": "Ten four. Additional units, start heading that way."
+  },
+  {
+   "file": "level2_1.mp3",
+   "who": "UNIT 22",
+   "text": "Twenty two, I'm responding. E T A thirty seconds."
+  }
+ ],
+ "level3": [
+  {
+   "file": "level3_0.mp3",
+   "who": "DISPATCH",
+   "text": "All units be advised, suspect is considered reckless. Interceptors are authorized."
+  },
+  {
+   "file": "level3_1.mp3",
+   "who": "UNIT 7",
+   "text": "I'm going to try and get ahead of him. Cutting through on the parallel."
+  }
+ ],
+ "level4": [
+  {
+   "file": "level4_0.mp3",
+   "who": "DISPATCH",
+   "text": "Units in position, set up roadblocks. Close it down."
+  },
+  {
+   "file": "level4_1.mp3",
+   "who": "UNIT 12",
+   "text": "We're blocking the intersection now. Barricades are going up."
+  }
+ ],
+ "level5": [
+  {
+   "file": "level5_0.mp3",
+   "who": "DISPATCH",
+   "text": "City wide alert. All available units, converge on the suspect. Repeat, all available units."
+  },
+  {
+   "file": "level5_1.mp3",
+   "who": "UNIT 22",
+   "text": "I've got at least six units behind this guy. This is out of control."
+  }
+ ],
+ "roadblock": [
+  {
+   "file": "roadblock_0.mp3",
+   "who": "UNIT 7",
+   "text": "Roadblock is set. Let him come to us."
+  },
+  {
+   "file": "roadblock_1.mp3",
+   "who": "UNIT 22",
+   "text": "Spike strip is down. Stand by."
+  },
+  {
+   "file": "roadblock_2.mp3",
+   "who": "UNIT 12",
+   "text": "Road is closed. Everybody hold your position."
+  }
+ ],
+ "crash": [
+  {
+   "file": "crash_0.mp3",
+   "who": "UNIT 12",
+   "text": "He just hit something. Hard impact, still moving."
+  },
+  {
+   "file": "crash_1.mp3",
+   "who": "UNIT 7",
+   "text": "Suspect has crashed. No, wait. He's still going."
+  },
+  {
+   "file": "crash_2.mp3",
+   "who": "UNIT 22",
+   "text": "Big wreck! Suspect just wrecked out!"
+  },
+  {
+   "file": "crash_3.mp3",
+   "who": "UNIT 12",
+   "text": "Whoa! Major collision, major collision."
+  }
+ ],
+ "unitdown": [
+  {
+   "file": "unitdown_0.mp3",
+   "who": "UNIT 7",
+   "text": "I'm out of it. My unit is disabled."
+  },
+  {
+   "file": "unitdown_1.mp3",
+   "who": "UNIT 22",
+   "text": "Officer involved collision. Unit is out of service."
+  },
+  {
+   "file": "unitdown_2.mp3",
+   "who": "DISPATCH",
+   "text": "Copy, unit disabled. Sending medical to your location."
+  }
+ ],
+ "lost": [
+  {
+   "file": "lost_0.mp3",
+   "who": "UNIT 12",
+   "text": "I've lost visual. Repeat, I've lost visual on the suspect."
+  },
+  {
+   "file": "lost_1.mp3",
+   "who": "UNIT 7",
+   "text": "He's gone. Anybody got eyes on him?"
+  },
+  {
+   "file": "lost_2.mp3",
+   "who": "DISPATCH",
+   "text": "All units, suspect is out of sight. Search the area."
+  }
+ ],
+ "found": [
+  {
+   "file": "found_0.mp3",
+   "who": "UNIT 12",
+   "text": "Got him! Suspect in sight, resuming pursuit."
+  },
+  {
+   "file": "found_1.mp3",
+   "who": "UNIT 22",
+   "text": "There he is. I have a visual."
+  }
+ ],
+ "escaped": [
+  {
+   "file": "escaped_0.mp3",
+   "who": "DISPATCH",
+   "text": "All units, terminate the pursuit. Suspect got away."
+  },
+  {
+   "file": "escaped_1.mp3",
+   "who": "UNIT 7",
+   "text": "Negative contact. He's gone, dispatch."
+  }
+ ],
+ "busted": [
+  {
+   "file": "busted_0.mp3",
+   "who": "UNIT 12",
+   "text": "Suspect is stopped. Suspect in custody."
+  },
+  {
+   "file": "busted_1.mp3",
+   "who": "DISPATCH",
+   "text": "Ten four. Good work everyone. Clear the channel."
+  }
+ ],
+ "pit": [
+  {
+   "file": "pit_0.mp3",
+   "who": "UNIT 7",
+   "text": "Going for the pit. Stand clear."
+  },
+  {
+   "file": "pit_1.mp3",
+   "who": "UNIT 22",
+   "text": "Trying to spin him out."
+  }
+ ],
+ "speed": [
+  {
+   "file": "speed_0.mp3",
+   "who": "UNIT 12",
+   "text": "Speed is over one hundred. He's flying."
+  },
+  {
+   "file": "speed_1.mp3",
+   "who": "UNIT 22",
+   "text": "Traffic is moderate, speed is one ten."
+  }
+ ],
+ "traffic": [
+  {
+   "file": "traffic_0.mp3",
+   "who": "UNIT 22",
+   "text": "Heavy traffic here, watch the civilians."
+  },
+  {
+   "file": "traffic_1.mp3",
+   "who": "UNIT 7",
+   "text": "Careful, civilian vehicles ahead."
+  }
+ ],
+ "highway": [
+  {
+   "file": "highway_0.mp3",
+   "who": "UNIT 12",
+   "text": "He's getting on the expressway."
+  },
+  {
+   "file": "highway_1.mp3",
+   "who": "UNIT 7",
+   "text": "Suspect is on the elevated, heading out."
+  }
+ ],
+ "damage": [
+  {
+   "file": "damage_0.mp3",
+   "who": "UNIT 12",
+   "text": "Suspect vehicle has heavy damage. It won't last much longer."
+  },
+  {
+   "file": "damage_1.mp3",
+   "who": "UNIT 22",
+   "text": "He's leaking fluid all over the road."
+  }
+ ],
+ "chatter": [
+  {
+   "file": "chatter_0.mp3",
+   "who": "DISPATCH",
+   "text": "Copy. Units, continue updates."
+  },
+  {
+   "file": "chatter_1.mp3",
+   "who": "DISPATCH",
+   "text": "Ten four, showing you on scene."
+  },
+  {
+   "file": "chatter_2.mp3",
+   "who": "UNIT 22",
+   "text": "Copy that, dispatch."
+  },
+  {
+   "file": "chatter_3.mp3",
+   "who": "UNIT 7",
+   "text": "Right behind you."
+  },
+  {
+   "file": "chatter_4.mp3",
+   "who": "UNIT 12",
+   "text": "Stay on him."
+  }
+ ],
+ "pa": [
+  {
+   "file": "pa_0.mp3",
+   "who": "PA",
+   "text": "Pull over! Pull the vehicle over, now!"
+  },
+  {
+   "file": "pa_1.mp3",
+   "who": "PA",
+   "text": "Driver! Stop the vehicle!"
+  },
+  {
+   "file": "pa_2.mp3",
+   "who": "PA",
+   "text": "This is the police. Pull over immediately."
+  },
+  {
+   "file": "pa_3.mp3",
+   "who": "PA",
+   "text": "Shut off the engine and show me your hands!"
+  }
+ ]
+}

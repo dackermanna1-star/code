@@ -1,0 +1,155 @@
+{
+ "size": 512,
+ "layers": [
+  {
+   "name": "brickRed",
+   "tile": 1.4,
+   "src": "red_brick"
+  },
+  {
+   "name": "brickOrange",
+   "tile": 3.0,
+   "src": "brick_wall_006"
+  },
+  {
+   "name": "brickDark",
+   "tile": 1.0,
+   "src": "red_brick_03"
+  },
+  {
+   "name": "brickTan",
+   "tile": 4.0,
+   "src": "brick_wall_003"
+  },
+  {
+   "name": "brickPaint",
+   "tile": 2.0,
+   "src": "white_sandstone_bricks_03"
+  },
+  {
+   "name": "concrete",
+   "tile": 2.71,
+   "src": "concrete_wall_008"
+  },
+  {
+   "name": "concreteStain",
+   "tile": 3.0,
+   "src": "concrete_wall_003"
+  },
+  {
+   "name": "concreteDirty",
+   "tile": 3.0,
+   "src": "dirty_concrete"
+  },
+  {
+   "name": "plaster",
+   "tile": 2.0,
+   "src": "painted_plaster_wall"
+  },
+  {
+   "name": "asphaltCrack",
+   "tile": 3.0,
+   "src": "asphalt_02"
+  },
+  {
+   "name": "asphalt",
+   "tile": 4.04,
+   "src": "asphalt_04"
+  },
+  {
+   "name": "asphaltNew",
+   "tile": 2.1,
+   "src": "clean_asphalt"
+  },
+  {
+   "name": "sidewalk",
+   "tile": 1.8,
+   "src": "concrete_pavement"
+  },
+  {
+   "name": "concreteFloor",
+   "tile": 3.0,
+   "src": "concrete_floor_worn_001"
+  },
+  {
+   "name": "grass",
+   "tile": 2.0,
+   "src": "leafy_grass"
+  },
+  {
+   "name": "dryGrass",
+   "tile": 2.0,
+   "src": "withered_grass"
+  },
+  {
+   "name": "gravel",
+   "tile": 1.0,
+   "src": "ground_grey"
+  },
+  {
+   "name": "corrugated",
+   "tile": 1.12,
+   "src": "corrugated_iron"
+  },
+  {
+   "name": "corrugatedOld",
+   "tile": 1.8,
+   "src": "worn_corrugated_iron"
+  },
+  {
+   "name": "siding",
+   "tile": 1.57,
+   "src": "weathered_plank_siding"
+  },
+  {
+   "name": "rust",
+   "tile": 2.0,
+   "src": "rusty_metal_sheet"
+  },
+  {
+   "name": "roofTar",
+   "tile": 2.2,
+   "src": "tarred_gravel"
+  },
+  {
+   "name": "shingle",
+   "tile": 3.0,
+   "src": "roof_slates_02"
+  },
+  {
+   "name": "wood",
+   "tile": 2.0,
+   "src": "weathered_planks"
+  },
+  {
+   "name": "container",
+   "tile": 1.94,
+   "src": "container_side"
+  },
+  {
+   "name": "tile",
+   "tile": 1.27,
+   "src": "long_white_tiles"
+  },
+  {
+   "name": "shutter",
+   "tile": 2.0,
+   "src": "painted_metal_shutter"
+  },
+  {
+   "name": "cobble",
+   "tile": 2.0,
+   "src": "brick_pavement_02"
+  },
+  {
+   "name": "leather",
+   "tile": 0.4,
+   "src": "fabric_leather_01"
+  },
+  {
+   "name": "carpet",
+   "tile": 0.6,
+   "src": "dirty_carpet"
+  }
+ ]
+}
