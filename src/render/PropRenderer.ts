@@ -15,6 +15,8 @@ export class PropRenderer {
   private batches: Batch[] = []; private map = new Map<string, Batch>(); private lx = 1e9; private lz = 1e9; private ver = -1; private debris: THREE.InstancedMesh; private dInst: THREE.InstancedBufferAttribute;
   private lights = new Map<number, StaticLight>(); private glass: THREE.InstancedMesh; wires: THREE.LineSegments; private wirePole = new Map<number, number[]>(); private rGlass = 130;
   range = 1;
+  /** replay supplies its own debris */
+  debrisSrc: { mesh: unknown; pos: THREE.Vector3; ppos: THREE.Vector3; quat: THREE.Quaternion; pquat: THREE.Quaternion; scale: THREE.Vector3 }[] | null = null;
   constructor(private ps: PropSystem, plan: CityPlan, mat: THREE.Material, glassMat: THREE.Material, scene: THREE.Object3D) {
     const by = new Map<string, number[]>(); ps.props.forEach((p, i) => { const l = by.get(p.type); if (l) l.push(i); else by.set(p.type, [i]); });
     const leafMat = patch(new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 }), {
@@ -23,7 +25,7 @@ export class PropRenderer {
       emissive: '{ vec3 Vl=normalize(cameraPosition-vWPos); totalEmissiveRadiance=diffuseColor.rgb*uSunCol*(pow(max(dot(-Vl,uSunDir),0.),3.)*.05+.012); }' });
     // uTime/uRain are declared once in GLSL_COMMON for the fragment stage only
     for (const [type, ids] of by) this.make(type, ids, mat, leafMat, scene);
-    for (const t of ['roadblock', 'jersey', 'cone', 'crate', 'barrel', 'drum']) if (!this.map.has(t)) this.make(t, [], mat, leafMat, scene);
+    for (const t of ['roadblock', 'jersey', 'cone', 'crate', 'barrel', 'drum', 'barricade']) if (!this.map.has(t)) this.make(t, [], mat, leafMat, scene);
     for (const m of this.batches) if (m.type === 'signal') for (const i of m.ids) { const p = ps.props[i]; let a = 0, b = 0; XS.forEach((x, k) => { if (Math.abs(x - p.x) < Math.abs(XS[a] - p.x)) a = k; }); ZS.forEach((z, k) => { if (Math.abs(z - p.z) < Math.abs(ZS[b] - p.z)) b = k; }); this.phase.set(i, signalOffset(a, b)); }
     const pane = new THREE.PlaneGeometry(2.2, 2.7); this.glass = new THREE.InstancedMesh(pane, glassMat, 900); this.glass.frustumCulled = false; this.glass.renderOrder = 3; this.glass.count = 0; scene.add(this.glass);
     const g = new Geo(); g.use({ l: LAY.wood, r: 1, c: 0xa89478 }); g.box(-0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 63); const dg = g.build(); this.dInst = new THREE.InstancedBufferAttribute(new Float32Array(120 * 4).fill(1), 4); dg.setAttribute('aInst', this.dInst); this.debris = new THREE.InstancedMesh(dg, mat, 120); this.debris.frustumCulled = false; this.debris.castShadow = true; this.debris.receiveShadow = true; scene.add(this.debris);
@@ -58,7 +60,7 @@ export class PropRenderer {
     const ps = this.ps, moved = Math.hypot(x - this.lx, z - this.lz) > 7, ver = ps.version !== this.ver;
     if (moved || ver) { this.lx = x; this.lz = z; if (ver) for (const b of this.batches) b.ids.length = 0; if (ver) ps.props.forEach((p, i) => this.map.get(p.type)?.ids.push(i)); this.ver = ps.version; for (const b of this.batches) this.fill(b, x, z, alpha); this.fillGlass(x, z); ps.moved.clear(); }
     else if (ps.moved.size) { for (const t of ps.moved) { const b = this.map.get(t); if (b) this.fill(b, x, z, alpha); } ps.moved.clear(); }
-    let n = 0; for (const d of ps.debris) if (!d.mesh && n < 120) { V.lerpVectors(d.ppos, d.pos, alpha); Q.slerpQuaternions(d.pquat, d.quat, alpha); M.compose(V, Q, d.scale); M.toArray(this.debris.instanceMatrix.array, n * 16); n++; } this.debris.count = n; if (n) this.debris.instanceMatrix.needsUpdate = true;
+    let n = 0; for (const d of this.debrisSrc ?? ps.debris) if (!d.mesh && n < 120) { V.lerpVectors(d.ppos, d.pos, alpha); Q.slerpQuaternions(d.pquat, d.quat, alpha); M.compose(V, Q, d.scale); M.toArray(this.debris.instanceMatrix.array, n * 16); n++; } this.debris.count = n; if (n) this.debris.instanceMatrix.needsUpdate = true;
   }
   private fill(b: Batch, x: number, z: number, alpha: number) {
     const A = b.mesh.instanceMatrix.array as Float32Array, I = b.inst.array as Float32Array, cap = A.length / 16, r2 = (b.r * this.range) ** 2; let n = 0;

@@ -28,6 +28,10 @@ export class Ground {
   constructor(public plan: CityPlan) {
     plan.ribbons.forEach((r, i) => this.addRibbon(r, i));
   }
+  /** Temporary ramps for the crash sandbox. */
+  addTemp(r: Ribbon) { this.temps ??= this.plan.ribbons.length; this.plan.ribbons.push(r); this.addRibbon(r, this.plan.ribbons.length - 1); }
+  clearTemp() { if (this.temps === null) return; const n = this.temps; this.temps = null; this.plan.ribbons.length = n; this.segs = this.segs.filter(s => s.rib < n); for (const [k, l] of this.cells) this.cells.set(k, l.filter(s => s.rib < n)); }
+  private temps: number | null = null;
   private addRibbon(r: Ribbon, idx: number) {
     let s = 0;
     for (let k = 1; k < r.pts.length; k++) {

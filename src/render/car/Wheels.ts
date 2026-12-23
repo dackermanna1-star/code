@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { VehicleSpec } from '../../vehicle/specs';
 import { shapeFor } from './shapes';
-import { carMaterial, newCarUniforms } from './CarMaterial';
+import { carMaterial, newCarUniforms, type CarUniforms } from './CarMaterial';
 import { MT } from './CarGeo';
 
 class WG { p: number[] = []; n: number[] = []; i: number[] = []; uv: number[] = []; idx: number[] = []; m = 0; ch = 0;
@@ -32,14 +32,14 @@ export function wheelGeometry(sp: VehicleSpec, lod: number, bare = false) {
 }
 export function caliperGeometry(sp: VehicleSpec) { const d = sp.dims, g = new WG(), r = d.rim * 0.8, w = d.tireW / 2; g.m = MT.caliper; const n = 5; for (let k = 0; k < n; k++) { const a = Math.PI / 2 + (k - (n - 1) / 2) * 0.15; g.spoke(a, r * 0.62, r * 1.04, 0.026 * (r / 0.2), 0.03 * (r / 0.2), 0.03 - w * 0.02, 0.03 - w * 0.02, 0.085); } return g.build(); }
 
-interface Pool { mesh: THREE.InstancedMesh; attr: THREE.InstancedBufferAttribute; n: number; cap: number }
+interface Pool { u: CarUniforms; mesh: THREE.InstancedMesh; attr: THREE.InstancedBufferAttribute; n: number; cap: number }
 /** Every wheel in the scene, batched by vehicle type. Refilled each frame. */
 export class WheelPool {
-  private pools = new Map<string, Pool>(); private scene: THREE.Object3D;
+  private pools = new Map<string, Pool>(); private rims = new Map<string, string | number>(); private scene: THREE.Object3D;
   constructor(scene: THREE.Object3D) { this.scene = scene; }
-  private get(sp: VehicleSpec, lod: number, kind: 'w' | 'c') { const k = `${sp.id}|${lod}|${kind}`; let p = this.pools.get(k); if (!p) { const s = shapeFor(sp.body, sp.dims), u = newCarUniforms(); u.uCols.value[0].set(sp.police ? 0x1a1b1d : s.rimColor); u.uCols.value[1].set(s.caliper); const g = kind === 'w' ? wheelGeometry(sp, lod) : caliperGeometry(sp), cap = lod === 2 ? 40 : 120, attr = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); attr.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aWheel', attr); const mesh = new THREE.InstancedMesh(g, carMaterial(u, 'wheel'), cap); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = kind === 'w'; mesh.receiveShadow = true; this.scene.add(mesh); p = { mesh, attr, n: 0, cap }; this.pools.set(k, p); } return p; }
+  private get(sp: VehicleSpec, lod: number, kind: 'w' | 'c') { const k = `${sp.id}|${lod}|${kind}`; let p = this.pools.get(k); if (!p) { const s = shapeFor(sp.body, sp.dims), u = newCarUniforms(); u.uCols.value[0].set(this.rims.get(sp.id) ?? (sp.police ? 0x1a1b1d : s.rimColor)); u.uCols.value[1].set(s.caliper); const g = kind === 'w' ? wheelGeometry(sp, lod) : caliperGeometry(sp), cap = lod === 2 ? 40 : 120, attr = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); attr.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aWheel', attr); const mesh = new THREE.InstancedMesh(g, carMaterial(u, 'wheel'), cap); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.castShadow = kind === 'w'; mesh.receiveShadow = true; this.scene.add(mesh); p = { mesh, attr, n: 0, cap, u }; this.pools.set(k, p); } return p; }
   begin() { for (const p of this.pools.values()) p.n = 0; }
   add(sp: VehicleSpec, lod: number, m: THREE.Matrix4, spin: number, caliper: THREE.Matrix4 | null) { const p = this.get(sp, lod, 'w'); if (p.n < p.cap) { m.toArray(p.mesh.instanceMatrix.array, p.n * 16); p.attr.setXYZW(p.n, Math.min(1, Math.max(0, (Math.abs(spin) - 14) / 30)), Math.random() * 40, 0, 0); p.n++; } if (caliper) { const c = this.get(sp, 2, 'c'); if (c.n < c.cap) { caliper.toArray(c.mesh.instanceMatrix.array, c.n * 16); c.attr.setXYZW(c.n, 0, 0, 0, 0); c.n++; } } }
   end() { for (const p of this.pools.values()) { p.mesh.count = p.n; p.mesh.visible = p.n > 0; if (p.n) { p.mesh.instanceMatrix.needsUpdate = true; p.attr.needsUpdate = true; } } }
-  rimColor(sp: VehicleSpec, hex: number) { for (const [k, p] of this.pools) if (k.startsWith(sp.id + '|')) { (p.mesh.material as THREE.Material & { userData: { u?: unknown } }); void hex; } }
+  rimColor(sp: VehicleSpec, hex: string) { const c = hex || shapeFor(sp.body, sp.dims).rimColor; this.rims.set(sp.id, c); for (const [k, p] of this.pools) if (k.startsWith(sp.id + '|')) p.u.uCols.value[0].set(c); }
 }
