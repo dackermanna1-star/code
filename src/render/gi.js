@@ -15,7 +15,7 @@ vec3 directAt(vec3 P, vec3 N, int maxN) {
   for (int i = 0; i < K; i++) { if (i >= maxN) break; uint e = texelFetch(uLightG, ivec2(c.x * K + i, c.y), 0).r; if (e == 65535u) break; int id = int(e & 1023u); vec4 col = texelFetch(uLightC, ivec2(0, id), 0); if (col.w <= 0.0) continue;
     Lamp l = getLamp(id); vec3 d = P - l.p; float dist = length(d); if (dist > l.range) continue; vec3 L = d / dist; float cs = -dot(L, N); if (cs <= 0.0) continue; float g;
     if (l.type < 0.5) { float cl = dot(L, l.ax); if (cl <= 0.0) continue; float A = 4.0 * l.hu * l.hv; g = A * cl * cs / (PI * dist * dist + A); }
-    else { g = cs / (PI * dist * dist + 0.05); if (l.type > 1.5) g *= smoothstep(l.tile.w - 0.12, l.tile.w + 0.12, dot(L, l.ax)); }
+    else { g = cs / (PI * dist * dist + 0.05); g *= lampShape(l, L); }
     g *= lampWindow(dist, l.range); float hd = length(d.xz); if ((e & 1024u) != 0u && hd > 0.15) g *= polarHard(float(id), d.xz, hd, P.y, l.p.y); s += col.rgb * g; }
   for (int k = 0; k < 4; k++) { if (uDynP[k].w <= 0.0) continue; vec3 d = P - uDynP[k].xyz; float dist = length(d); if (dist > uDynP[k].w) continue; float g = max(0.0, -dot(d / dist, N)) / (PI * dist * dist + 0.1) * lampWindow(dist, uDynP[k].w), hd = length(d.xz);
     if (uDynC[k].w >= 0.0 && hd > 0.15) g *= polarHard(uDynC[k].w, d.xz, hd, P.y, uDynP[k].y); s += uDynC[k].rgb * g; }

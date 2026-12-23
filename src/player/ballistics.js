@@ -14,12 +14,12 @@ export class Ballistics {
   fly(b, len) {
     const G = this.g, W = G.world, L = W.level; let left = Math.min(len, b.left);
     for (let guard = 0; guard < 7 && left > 1e-3; guard++) {
-      const A = this.hitA, P = this.hitP, C = this.hitC; let t = left, what = 0; if (L.raycast(b.x, b.y, b.z, b.dx, b.dy, b.dz, t, A)) { t = A.t; what = 1; } if (W.props.raycast(b.x, b.y, b.z, b.dx, b.dy, b.dz, t, P)) { t = P.t; what = 2; }
+      const A = this.hitA, P = this.hitP, C = this.hitC; let t = left, what = 0; if (L.raycast(b.x, b.y, b.z, b.dx, b.dy, b.dz, t, A, 1)) { t = A.t; what = 1; } if (W.props.raycast(b.x, b.y, b.z, b.dx, b.dy, b.dz, t, P)) { t = P.t; what = 2; }
       if (G.actors && G.actors.raycast(b, t, C)) { t = C.t; what = 3; } if (b.team === 'enemy') { const h = this.player(b, t); if (h >= 0) { t = h; what = 4; } else this.whiz(b, t); }
       if (!what) { b.x += b.dx * left; b.y += b.dy * left; b.z += b.dz * left; b.gone += left; b.left -= left; return; }
       b.x += b.dx * t; b.y += b.dy * t; b.z += b.dz * t; b.gone += t; b.left -= t; left -= t; const dmg = this.dmgAt(b, b.gone); let pass = 0.01, cost = 9;
       if (what === 1) { const s = L.theme.surf || {}, surf = A.box ? A.box.surf || (A.kind === 'wall' || A.kind === 'lintel' || A.kind === 'low' ? s.wall || 'gypsum' : 'concrete') : A.kind === 'floor' ? s.floor || 'carpet' : s.ceil || 'tile'; const outer = A.box && A.box.seg && A.box.seg.outer; G.fx.arch(b, A, surf, dmg); if (A.box && !outer) { cost = (THICK[surf] ?? 9) / Math.max(b.pen, 0.01) * (b.pellet ? 2.2 : 1); const n = Math.abs(A.nx * b.dx + A.ny * b.dy + A.nz * b.dz); pass = this.exit(A.box.b, b, n); if (pass > 0.7) cost = 9; } else if (A.kind === 'ceil' && surf === 'tile') cost = 9; }
-      else if (what === 2) { G.fx.prop(b, P, dmg); const d = P.prop.def; cost = (THICK[d.s] ?? 0.3) / Math.max(b.pen, 0.01); pass = d.m < 3 ? 0.03 : 0.12; if (d.s === 'metal' && d.m > 60) cost = 9; b.last = P.prop; }
+      else if (what === 2) { if (P.prop.leaf) G.doors.shot(P.prop, b.x, b.y, b.z, dmg); G.fx.prop(b, P, dmg); const d = P.prop.def; cost = (THICK[d.s] ?? 0.3) / Math.max(b.pen, 0.01); pass = d.m < 3 ? 0.03 : 0.12; if (d.s === 'metal' && d.m > 60) cost = 9; b.last = P.prop; }
       else if (what === 3) { G.actors.hit(b, C, dmg); cost = 0.42 / Math.max(b.pen, 0.05) * (b.pellet ? 1.6 : 1); pass = 0.28; if (b.gun && b.owner === G.player && !b.counted) { b.counted = true; G.weapons.stats.hits++; } }
       else { G.hurtPlayer(dmg, b); b.left = 0; return; }
       if (cost >= 0.95 * b.e) { b.left = 0; b.stop = what; return; } b.e -= cost; b.x += b.dx * pass; b.y += b.dy * pass; b.z += b.dz * pass; left -= pass; b.left -= pass; if (what === 1) { b.walls = (b.walls || 0) + 1; G.fx.exit(b, A, b.e); }

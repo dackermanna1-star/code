@@ -18,9 +18,12 @@ import { Walls } from './walls.js';
 import { Glass } from './glass.js';
 import { Geo } from './kit.js';
 import { planExit } from './door.js';
+import { Doors } from './doors.js';
+import { signs } from './signs.js';
 
 const GENS = { lobby: genLobby, hotel: genHotel };
 // panelling on the lower part of a wall: stiles and rails with raised fields between them
+const PAPER_DECL = 'uniform sampler2D uPaper; uniform vec4 uPaperS; ', PAPER = '{ vec4 zp = texelFetch(uPaper, ivec2(clamp((vP.xz + Ng.xz * 0.4) / uPaperS.x, vec2(0.0), uPaperS.yz - 1.0)), 0); alb = mix(alb, zp.rgb * zp.rgb * (lum(alb) * uPaperS.w), zp.a); } ';
 const DADO_DECL = 'uniform sampler2D uMap2, uNra2; uniform vec4 uDado, uDadoR; uniform vec3 uDadoT; ';
 const DADO = `{ vec2 q2 = uv * uTile; vec4 a2 = texture(uMap2, q2 / uDado.y), t2 = texture(uNra2, q2 / uDado.y); if (abs(Ng.y) < 0.5 && vP.y < uDado.x) {
   float pw = uDado.z, ln = floor(dot(abs(Ng), vP) * 5.0 + 0.5) * 3.7, k = floor(q2.x / pw), u = (q2.x / pw - k - 0.5) * pw, dirt = texture(uMasks, vec2(q2.x + ln, vP.y) / 1.7).g; vec2 hs = vec2(pw * 0.5 - 0.055, (uDado.x - 0.33) * 0.5), c = vec2(u, vP.y - 0.19 - hs.y), d2 = abs(c) - hs; float d = max(d2.x, d2.y);
@@ -33,7 +36,7 @@ export class World {
   constructor(renderer) { this.R = renderer; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; renderer.scene.add(this.group); this.phys = new Physics(); this.props = new PropField(this, this.phys); this.walls_ = new Walls(this); this.glass = new Glass(this); }
   // generator: yields [progress 0..1, message]
   *load(themeId, seed) {
-    this.clear(); const th = this.theme = THEMES[themeId]; yield [0.02, 'drawing the floor plan']; const L = this.level = GENS[th.gen](th, seed); planExit(L);
+    this.clear(); const th = this.theme = THEMES[themeId]; yield [0.02, 'drawing the floor plan']; const L = this.level = GENS[th.gen](th, seed); planExit(L); Doors.plan(L);
     yield [0.08, 'raising walls']; this.voxelise(); this.architecture(); this.walls_.build(); this.glass.build(); this.bodies(); yield [0.14, 'moving the furniture in'];
     yield [0.2, 'wiring the lamps']; for (const f of L.fixtures) { f.power = f.power || th.lamp.power; f.tint = f.tint || th.lamp.tint; } this.lights = new Lights(L, L.fixtures); for (const p of this.lights.bake()) yield [0.2 + p * 0.35, 'wiring the lamps']; this.lights.update(0.1); this.lamps(); this.furnish(); this.casters();
     this.gi = new GI(L, this.vox, this.lights, { rays: this.R.preset.rays, perFrame: this.R.preset.gi }); this.R.setLevel({ level: L, vox: this.vox, lights: this.lights, gi: this.gi, fog: th.fog }); this.R.expoRange = th.expo; this.R.pPost.u.uGrade.value.set(...th.grade);
@@ -43,10 +46,14 @@ export class World {
   // def: see themes.js. mesh: true for shapes that bring their own texture coordinates (in metres)
   mat(def, o = {}) {
     const code = { ...(o.code || {}) }, uni = { ...(o.uniforms || {}) }; if (def.dado && !o.mesh) { const d = def.dado; code.fdecl = DADO_DECL + (code.fdecl || ''); code.fsurf = DADO + (code.fsurf || ''); Object.assign(uni, { uMap2: V(null), uNra2: V(null), uDado: V(new THREE.Vector4(d.h, d.tile, d.pw || 0.62, d.flat ? 0 : 1)), uDadoT: V(new THREE.Vector3(...d.tint)), uDadoR: V(new THREE.Vector4(d.rough[0], d.rough[1], d.bump ?? 0.6, 0)) }); }
+    if (def === this.theme.wall && this.level.paint) { code.fdecl = PAPER_DECL + (code.fdecl || ''); code.fsurf = PAPER + (code.fsurf || ''); uni.uPaper = V(this.paper()); const a = this.theme.wallCol; uni.uPaperS = V(new THREE.Vector4(this.level.cs, this.level.nx, this.level.nz, 1 / Math.max(0.01, a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722))); }
     if (def.code) for (const k in def.code) code[k] = def.code[k] + (code[k] || ''); const arch = !o.mesh || def.arch;
     const m = surface({ name: def.tex, tint: def.tint, tile: arch ? def.tile : 1 / def.tile, rough: def.rough, bump: def.bump, metal: def.metal, grime: def.grime, sss: def.matte || 0, flat: def.flat, avg: avg(def.tex), side: o.side || (def.twoSided ? THREE.DoubleSide : undefined), ...o, code, uniforms: uni, defines: { ...(arch ? { ARCH: 1 } : {}), ...(o.defines || {}) } });
     m.uniforms.uMasks = shared.uMasks; const p = assets.material(def.tex).then(({ a, n }) => { m.uniforms.uMap.value = a; m.uniforms.uNra.value = n; }); this.pending.push(p); if (uni.uMap2) this.pending.push(assets.material(def.dado.tex).then(({ a, n }) => { m.uniforms.uMap2.value = a; m.uniforms.uNra2.value = n; })); return m;
   }
+  paper() { if (this.paperT) return this.paperT; const L = this.level, t = (this.paperT = new THREE.DataTexture(L.paint, L.nx, L.nz, THREE.RGBAFormat)); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }
+  // what a wall looks like on average: both of its sides count
+  wallCol(b) { const L = this.level, th = this.theme, c = th.wallCol; if (!L.paint) return c; const o = [0, 0, 0], x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, ax = b[3] - b[0] > b[5] - b[2]; let n = 0; for (const s of [-0.4, 0.4]) { const k = L.cellOf(ax ? x : x + s, ax ? z + s : z); if (k < 0) continue; const a = L.paint[k * 4 + 3] / 255; for (let i = 0; i < 3; i++) { const p = L.paint[k * 4 + i] / 255; o[i] += c[i] + (p * p - c[i]) * a; } n++; } return n ? o.map((v) => v / n) : c; }
   def(n) { const th = this.theme; return n === 'wall' ? th.wall : n === 'floor' ? th.floor : n === 'ceil' ? th.ceil : n === 'base' ? th.base : (th.mats || {})[n]; }
   colOf(n) { const d = this.def(n); return d ? d.col || avg(d.tex, d.tint) : this.theme.wallCol; }
   // boxes of one material share a batch; the turned ones carry their texture with them
@@ -57,7 +64,7 @@ export class World {
   surfAt(x, z) { return this.floorDef(x, z).surf || (this.theme.surf || {}).floor || 'carpet'; }
   voxelise() {
     const L = this.level, th = this.theme, v = this.vox = new Voxels(L.W, L.D, L.H), dd = th.wall.dado, dc = dd && avg(dd.tex, dd.tint);
-    for (const o of L.boxes) { if (o.glass || o.thin) continue; const b = o.b; if (o.door) { const m = L.H, a = b[3] - b[0] > b[5] - b[2]; v.box(b[0] - 0.02, 0, a ? b[2] - 0.06 : b[2], b[3] + 0.02, Math.min(m, 2.0), a ? b[5] + 0.06 : b[5] + 0.0, o.col || th.wallCol); if (!a) v.box(b[0] - 0.06, 0, b[2] - 0.02, b[3] + 0.06, 2.0, b[5] + 0.02, o.col || th.wallCol); continue; } v.box(b[0], b[1], b[2], b[3], b[4], b[5], o.col || (o.mat ? this.colOf(o.mat) : th.wallCol)); if (dd && o.mat === 'wall' && b[1] < 0.05) v.box(b[0], b[1], b[2], b[3], Math.min(b[4], dd.h), b[5], dc); }
+    for (const o of L.boxes) { if (o.glass || o.thin) continue; const b = o.b; if (o.door) { const m = L.H, a = b[3] - b[0] > b[5] - b[2]; v.box(b[0] - 0.02, 0, a ? b[2] - 0.06 : b[2], b[3] + 0.02, Math.min(m, 2.0), a ? b[5] + 0.06 : b[5] + 0.0, o.col || th.wallCol); if (!a) v.box(b[0] - 0.06, 0, b[2] - 0.02, b[3] + 0.06, 2.0, b[5] + 0.02, o.col || th.wallCol); continue; } v.box(b[0], b[1], b[2], b[3], b[4], b[5], o.col || (o.mat && o.mat !== 'wall' ? this.colOf(o.mat) : this.wallCol(b))); if (dd && o.mat === 'wall' && b[1] < 0.05) v.box(b[0], b[1], b[2], b[3], Math.min(b[4], dd.h), b[5], dc); }
     // furniture big enough to matter for bounce light and reflections
     for (const p of L.props) { const d = PROPS[p.type]; if (!d) continue; const sx = d.max[0] - d.min[0], sy = d.max[1] - d.min[1], sz = d.max[2] - d.min[2]; if (Math.min(sx, sz) < 0.28 || sy < 0.38 || p.tipped || p.wake) continue; const col = d.parts[0].col; p.vox = []; for (const b of d.boxes) v.obb(p, b, col, p.vox); }
     const cols = new Map(), of = (d) => { let c = cols.get(d); if (!c) cols.set(d, (c = d.col || avg(d.tex, d.tint))); return c; }; v.finish((x, z) => of(this.floorDef(x, z)), () => th.ceilCol); for (const d of L.doors) if (d.open) v.set(d.vb || (d.vb = this.doorVox(d)), false);
@@ -80,13 +87,16 @@ export class World {
     const L = this.level, th = this.theme; this.pending = this.pending || []; this.sets = new Map(); if (!shared.uMasks.value) this.pending.push(assets.tex('tex/masks.webp', { linear: true }).then((t) => { shared.uMasks.value = t; }));
     this.mWall = this.mat(th.wall); this.walls = new Boxes(this.mWall); for (const o of L.boxes) { if (o.mat === 'wall') o.inst = this.walls.addAABB(o.b, 0.5); else if (o.mat) { o.set = this.set(o.mat); o.inst = o.set.addAABB(o.b); } } this.mesh(this.walls.build());
     // bands along the walls: skirting, chair rail, cornice
-    this.bands = []; for (const q of th.bands || (th.base ? [{ ...th.base, y: 0 }] : [])) { const B = new Boxes(this.mat(q.mat ? { ...this.def(q.mat), ...q } : q), { bevel: q.bevel ?? 0.006, max: 0 }), d = q.d; B.y0 = q.y; B.y1 = q.y + q.h; for (const o of L.boxes) { if (o.mat !== 'wall' || o.b[1] > q.y + 0.01 || o.b[4] < q.y + q.h - 0.01) continue; const b = o.b; (o.bands || (o.bands = [])).push([B, B.addAABB([b[0] - d, q.y, b[2] - d, b[3] + d, q.y + q.h, b[5] + d], 0.5), d]); } B.max = B.items.length + 160; this.bands.push(B); this.mesh(B.build()); }
+    this.bands = []; for (const q of th.bands || (th.base ? [{ ...th.base, y: 0 }] : [])) { const B = new Boxes(this.mat(q.mat ? { ...this.def(q.mat), ...q } : q), { bevel: q.bevel ?? 0.006, max: 0 }), d = q.d; B.y0 = q.y; B.y1 = q.y + q.h; for (const o of L.boxes) { if (o.mat !== 'wall' || o.b[1] > q.y + 0.01 || o.b[4] < q.y + q.h - 0.01 || (q.tall && !this.tall(o.b))) continue; const b = o.b; (o.bands || (o.bands = [])).push([B, B.addAABB([b[0] - d, q.y, b[2] - d, b[3] + d, q.y + q.h, b[5] + d], 0.5), d]); } B.max = B.items.length + 160; this.bands.push(B); this.mesh(B.build()); }
     for (const t of L.trim) { if (t.b) this.set(t.mat).addAABB(t.b); else this.set(t.mat, true).add(...t.p, t.yaw || 0, ...t.h); } for (const B of this.sets.values()) this.mesh(B.build());
     this.floors(); if (th.ceil.drop) { const n = this.tilesX = Math.ceil(L.W / 0.6), k = this.tilesZ = Math.ceil(L.D / 0.6); this.tileMask = new Uint8Array(n * k); const t = this.tileTex = new THREE.DataTexture(this.tileMask, n, k, THREE.RedFormat, THREE.UnsignedByteType); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; this.mCeil = this.mat(th.ceil, { uniforms: { uTiles: V(t) }, code: { fdecl: 'uniform sampler2D uTiles;', fuv: 'if (texelFetch(uTiles, ivec2(vP.xz / 0.6), 0).r > 0.5) discard;' } }); }
     else { this.tileMask = null; this.mCeil = this.mat(th.ceil); } this.ceil = this.plane(L.H, -1, this.mCeil); if (th.ceil.drop) this.plane(L.H + 0.45, -1, this.mat({ tex: 'concrete_rough', tile: 2, tint: [0.32, 0.30, 0.28], rough: [0.2, 0.8] }));
+    signs(this, L.signs);
     // pipes, arches, mouldings: one mesh per material and chunk
-    L.deco.each((g, n) => { const m = this.mats.get('deco:' + n) || this.mat(this.def(n), { mesh: true }); this.mats.set('deco:' + n, m); const geo = g.build(); const o = this.mesh(new THREE.Mesh(geo, m)); geo.computeBoundingSphere(); const s = geo.boundingSphere; if (L.deco.cast.has(n)) (this.decoCast || (this.decoCast = [])).push({ geo, matrix: new THREE.Matrix4(), x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius }); void o; });
+    L.deco.each((g, n) => { const m = this.mats.get('deco:' + n) || this.mat(this.def(n), n === 'wall' ? {} : { mesh: true }); this.mats.set('deco:' + n, m); const geo = g.build(); const o = this.mesh(new THREE.Mesh(geo, m)); geo.computeBoundingSphere(); const s = geo.boundingSphere; if (L.deco.cast.has(n)) (this.decoCast || (this.decoCast = [])).push({ geo, matrix: new THREE.Matrix4(), x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius }); void o; });
   }
+  // does this wall face a room without a lowered ceiling?
+  tall(b) { const L = this.level; if (!L.high) return true; const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, ax = b[3] - b[0] > b[5] - b[2]; for (const s of [-0.4, 0.4]) { const k = L.cellOf(ax ? x : x + s, ax ? z + s : z); if (k >= 0 && L.high[k]) return true; } return false; }
   plane(y, up, mat) { const L = this.level, g = new THREE.BufferGeometry(), W = L.W, D = L.D; g.setAttribute('position', new THREE.Float32BufferAttribute([0, y, 0, W, y, 0, W, y, D, 0, y, D], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, up, 0, 0, up, 0, 0, up, 0, 0, up, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex(up > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return this.mesh(m); }
   // one grid of vertices, one index list per floor material; sunken cells get a floor and sides of their own
   floors() {
@@ -116,7 +126,7 @@ export class World {
   clear() {
     this.props.clear(); this.phys.clear();
     for (const c of [...this.group.children]) { this.group.remove(c); c.geometry && c.geometry.dispose(); if (c.material && c.material.dispose) c.material.dispose(); }
-    this.vox && this.vox.dispose(); this.lights && this.lights.dispose(); this.gi && this.gi.dispose(); this.vox = this.lights = this.gi = null; this.R.shadows.reset(); this.pending = []; this.mats = new Map(); this.decoCast = null; this.glass.clear();
+    this.vox && this.vox.dispose(); this.lights && this.lights.dispose(); this.gi && this.gi.dispose(); this.vox = this.lights = this.gi = null; this.R.shadows.reset(); this.pending = []; this.mats = new Map(); this.decoCast = null; if (this.paperT) { this.paperT.dispose(); this.paperT = null; } this.glass.clear();
   }
 }
 export { T };

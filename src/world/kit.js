@@ -36,6 +36,11 @@ export class Geo {
   }
   // like face, with texture coordinates taken from the position so that neighbours line up
   uvface(A, B, C, D, alongX) { const e = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], f = [D[0] - A[0], D[1] - A[1], D[2] - A[2]], g = [C[0] - B[0], C[1] - B[1], C[2] - B[2]], w = Math.hypot(...f) > 1e-5 ? f : g, n = [e[1] * w[2] - e[2] * w[1], e[2] * w[0] - e[0] * w[2], e[0] * w[1] - e[1] * w[0]], l = Math.hypot(...n) || 1; const k = [A, B, C, D].map((q) => this.v(q[0], q[1], q[2], n[0] / l, n[1] / l, n[2] / l, alongX ? q[0] * Math.sign(n[2] || 1) : -q[2] * Math.sign(n[0] || 1), q[1])); this.quad(...k); }
+  // cloth hanging in folds from (x0, z0) to (x1, z1); amp = depth of a fold
+  drape(x0, z0, x1, z1, y0, y1, amp, folds, seg = 8) {
+    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, n = Math.ceil(folds * seg), rows = 5, V = []; let run = 0, px = 0, pd = 0; for (let k = 0; k <= n; k++) { const t = k / n, a = t * folds * 2 * PI, d = Math.sin(a) + 0.35 * Math.sin(a * 0.5 + 1.3), s = (Math.cos(a) + 0.175 * Math.cos(a * 0.5 + 1.3)) * folds * 2 * PI / l, col = []; if (k) run += Math.hypot(t * l - px, (d - pd) * amp); px = t * l; pd = d; for (let r = 0; r <= rows; r++) { const v = r / rows, q = amp * (0.62 + 0.5 * (1 - v)), y = y0 + (y1 - y0) * v, e = d * q, m = 1 / Math.hypot(1, s * q); col.push(this.v(x0 + ux * t * l - uz * e, y, z0 + uz * t * l + ux * e, (-uz - ux * s * q) * m, 0, (ux - uz * s * q) * m, run, y)); } V.push(col); }
+    for (let k = 0; k < n; k++) for (let r = 0; r < rows; r++) this.quad(V[k][r], V[k + 1][r], V[k + 1][r + 1], V[k][r + 1]); return this;
+  }
   build() { const g = new THREE.BufferGeometry(); if (this.c.length) g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 4)); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.t, 2)); g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
 }
 

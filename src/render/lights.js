@@ -29,12 +29,12 @@ export class Lights {
   }
   make(f) {
     const tint = f.tint || TINT.neutral, w = f.warm || 0; const type = f.type === 'panel' ? 0 : f.type === 'cone' ? 2 : 1;
-    return { ...f, kind: type, ax: f.ax || [0, -1, 0], hx: f.hx || 0.05, hz: f.hz || 0.05, yaw: f.yaw || 0, r: f.r || Math.min(0.42, Math.sqrt((f.hx || 0.1) * (f.hz || 0.1)) * 0.95),
+    return { ...f, kind: type, ax: f.ax || [0, -1, 0], hx: f.shade ? 1 : f.hx || 0.05, hz: f.hz || 0.05, yaw: f.yaw || 0, r: f.r || Math.min(0.42, Math.sqrt((f.hx || 0.1) * (f.hz || 0.1)) * 0.95),
       range: f.range || 7.6, power: f.power || 9, tint: [tint[0] * (1 + w * 0.03), tint[1], tint[2] * (1 - w * 0.06)], state: f.state || 'on', level: f.level || 1, seed: hash1((f.x * 13.7 + f.z * 71.3) % 977) * 100, cur: 0, tileA: -1, tileB: -1, tan: f.tan || Math.tan(70 * Math.PI / 180), hum: 1 };
   }
   writeRow(i) {
     const l = this.list[i], o = i * 16, T = this.T; T[o] = l.x; T[o + 1] = l.y - (l.kind === 0 && l.ax[1] < -0.9 ? 0.03 : 0); T[o + 2] = l.z; T[o + 3] = l.range; T[o + 4] = l.ax[0]; T[o + 5] = l.ax[1]; T[o + 6] = l.ax[2]; T[o + 7] = l.kind;
-    T[o + 8] = l.hx; T[o + 9] = l.hz; T[o + 10] = l.yaw; T[o + 11] = l.r; T[o + 12] = l.tileA; T[o + 13] = l.tileB; T[o + 14] = l.tan; T[o + 15] = 0; this.texT.needsUpdate = true;
+    T[o + 8] = l.hx; T[o + 9] = l.hz; T[o + 10] = l.yaw; T[o + 11] = l.r; T[o + 12] = l.tileA; T[o + 13] = l.tileB; T[o + 14] = l.tan; T[o + 15] = l.cut || 0; this.texT.needsUpdate = true;
   }
   // 2D ray casts around a lamp: distance to the first full-height wall, and the first door header before it
   bakePolar(row, x, y, z, max, step = 1) {
@@ -90,7 +90,8 @@ export class Lights {
     if (l.state === 'dead' || l.state === 'off') return 0; let v = l.level;
     if (l.state === 'flicker') { // failing starter: runs, stutters, tries again
       const s = t * 0.35 + l.seed, ph = noise1(s, 3) + 0.35 * noise1(s * 3.1, 5); if (ph < -0.12) { const k = hash1(Math.floor(t * 22) + l.seed * 7); v *= k > 0.72 ? 0.75 + k * 0.3 : k > 0.55 ? 0.22 : 0.03; } else v *= 0.93 + 0.07 * noise1(t * 9 + l.seed, 1);
-    } else if (l.state === 'pulse') v *= 0.55 + 0.45 * Math.sin(t * 3.2 + l.seed);
+    } else if (l.state === 'fire') v *= 0.72 + 0.20 * noise1(t * 5.1 + l.seed, 3) + 0.16 * noise1(t * 11.7 + l.seed, 5) + 0.07 * noise1(t * 23 + l.seed, 7);
+    else if (l.state === 'pulse') v *= 0.55 + 0.45 * Math.sin(t * 3.2 + l.seed);
     else v *= 0.985 + 0.015 * noise1(t * 6 + l.seed, 2);
     return v;
   }

@@ -43,7 +43,7 @@ export class PropField {
   cast(p) { const S = this.w.R.shadows, dyn = !p.rest; this.uncast(p); if (p.r < 0.09) return; p.center(_o); p.cs = p.def.parts.map((q) => S.add({ geo: propGeo(q.key), matrix: this.matrix(p, new THREE.Matrix4()), x: _o.x, y: _o.y, z: _o.z, r: p.r, dynamic: dyn })); }
   uncast(p) { if (p.cs) for (const c of p.cs) this.w.R.shadows.remove(c); p.cs = null; }
   wakeup(p, phys = true) { if (p.fixed || !p.alive) return; if (phys) this.ph.wake(p.body); if (p.rest) { p.rest = false; this.awake.add(p); if (p.idx >= 0) this.cast(p); if (!p.touched) { p.touched = true; this.w.propLeft && this.w.propLeft(p); } } }
-  push(p, ix, iy, iz, x, y, z) { if (p.fixed || !p.alive) return; this.wakeup(p); this.ph.impulse(p.body, ix, iy, iz, x, y, z); }
+  push(p, ix, iy, iz, x, y, z) { if (p.fixed || !p.alive) return; p.onPush && p.onPush(ix, iy, iz); this.wakeup(p); this.ph.impulse(p.body, ix, iy, iz, x, y, z); }
 
   step() { // after the physics step
     for (const o of this.awake) { const p = o; if (!p.alive) { this.awake.delete(p); continue; } p.px = p.x; p.py = p.y; p.pz = p.z; p.pqx = p.qx; p.pqy = p.qy; p.pqz = p.qz; p.pqw = p.qw; this.ph.read(p.body, p); const k = this.key(p.x, p.z); if (k !== p.gk) { this.unput(p); this.put(p); }

@@ -23,6 +23,7 @@ export class FX {
   // ---- a bullet meets the building ----
   arch(b, A, surf, dmg) {
     const G = this.g, W = G.world, x = b.x, y = b.y, z = b.z, { nx, ny, nz } = A, big = b.pellet ? 0.62 : clamp(0.8 + dmg / 90, 0.8, 1.7), near = Math.hypot(x - G.player.x, z - G.player.z) < 16;
+    if (A.box && A.box.lamp !== undefined) { A.box.dead = true; this.lamp(A.box.lamp, x, z); return; }
     if (A.kind === 'ceil') { const li = W.lampAt(x, z); if (li >= 0) { this.lamp(li, x, z); return; } if (surf === 'tile') this.tileHit(x, z, dmg); }
     if (surf === 'carpet' && W.waterAt && W.waterAt(x, z) > 0) { this.splash(x, W.waterAt(x, z), z, big); return; }
     const c = this.dustCol(surf), rx = b.dx - 2 * (b.dx * nx + b.dy * ny + b.dz * nz) * nx, ry = b.dy - 2 * (b.dx * nx + b.dy * ny + b.dz * nz) * ny, rz = b.dz - 2 * (b.dx * nx + b.dy * ny + b.dz * nz) * nz, mx = nx * 0.75 + rx * 0.25, my = ny * 0.75 + ry * 0.25, mz = nz * 0.75 + rz * 0.25, hard = surf === 'concrete' || surf === 'poolt' || surf === 'brick';
@@ -57,7 +58,7 @@ export class FX {
   leak(p, x, y, z, nx, ny, nz) { if (p.leak) return; p.leak = 2.4; const q = { p, l: [x - p.x, y - p.y, z - p.z], n: [nx, ny, nz], t: p.def.burst === 'gas' ? 1.7 : 2.8 }; this.gasT.push(q); this.g.emit('hiss', { x, y, z }); }
   // ---- lamps and ceiling tiles ----
   lamp(i, x, z) {
-    const W = this.g.world, l = W.lights.list[i], y = l.y; if (!W.lights.kill(i)) return; const c = [0.75, 0.76, 0.72]; this.sparks(x, y - 0.03, z, 0, -1, 0, 26, 4); for (let k = 0; k < 9; k++) this.sparks(l.x + rand(-l.hx, l.hx), y - 0.03, l.z + rand(-l.hz, l.hz), 0, -1, 0, 1, 2); this.chunks(['glass0', 'glass1', 'glass0'], x, y - 0.08, z, 0, -1, 0, 9, 1.6); this.puff(x, y - 0.05, z, 0, -1, 0, c, 4, 0.5, 0.9, 0.4, 1.8); this.flash(3, x, y - 0.25, z, 6, 6, 0.09, [0.8, 0.9, 1], false); this.g.emit('lampbreak', { x, y, z, i }); W.R.shadows.invalidate(l.x, l.z, 0.1); if (W.gi) W.gi.boost = Math.max(W.gi.boost, 1); this.gasT.push({ lamp: l, t: rand(3, 7) });
+    const W = this.g.world, l = W.lights.list[i], y = l.y; if (!W.lights.kill(i)) return; const c = [0.75, 0.76, 0.72]; this.sparks(x, y - 0.03, z, 0, -1, 0, 26, 4); const pn = l.kind === 0, sx = pn ? l.hx : 0.06, sz = pn ? l.hz : 0.06; for (let k = 0; k < (pn ? 9 : 4); k++) this.sparks(l.x + rand(-sx, sx), y - 0.03, l.z + rand(-sz, sz), 0, -1, 0, 1, 2); this.chunks(['glass0', 'glass1', 'glass0'], x, y - 0.08, z, 0, -1, 0, 9, 1.6); this.puff(x, y - 0.05, z, 0, -1, 0, c, 4, 0.5, 0.9, 0.4, 1.8); this.flash(3, x, y - 0.25, z, 6, 6, 0.09, [0.8, 0.9, 1], false); this.g.emit('lampbreak', { x, y, z, i }); W.R.shadows.invalidate(l.x, l.z, 0.1); if (W.gi) W.gi.boost = Math.max(W.gi.boost, 1); this.gasT.push({ lamp: l, t: rand(3, 7) });
   }
   tileHit(x, z, dmg) { const W = this.g.world; if (!W.tileMask) return; const i = Math.floor(x / 0.6), k = Math.floor(z / 0.6), q = k * W.tilesX + i, v = (this.tiles.get(q) || 0) + dmg; this.tiles.set(q, v); if (v > 90) this.tileFall(i, k, x, z); }
   tileFall(i, k, x, z) {

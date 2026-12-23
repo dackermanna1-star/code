@@ -13,7 +13,7 @@ export class Furnish {
   okay(x, z, r, far = 3.2) { const L = this.L, p = { x, z }; return L.inside(x, z, r + 0.2) && !L.collide(p, r, 0.1, 2.5) && !this.hits(x, z, r) && Math.hypot(x - L.start.x, z - L.start.z) > far; }
   put(type, x, z, yaw = 0, o = {}) { if (!PROPS[type]) return null; const p = { type, x, y: o.y || 0, z, yaw, ...o }; this.L.props.push(p); return p; }
   // on top of an already placed prop, at a local offset
-  on(p, type, u = 0, v = 0, yaw = 0, o = {}) { if (!p) return null; const h = PROPS[p.type].max[1], c = Math.cos(p.yaw), s = Math.sin(p.yaw); return this.put(type, p.x + u * c + v * s, p.z - u * s + v * c, p.yaw + yaw, { y: p.y + (o.h ?? h) + 0.003, ...o }); }
+  on(p, type, u = 0, v = 0, yaw = 0, o = {}) { if (!p || !PROPS[p.type]) return null; let h = 0; for (const b of PROPS[p.type].boxes) if (u > b[0] - 0.02 && u < b[3] + 0.02 && v > b[2] - 0.02 && v < b[5] + 0.02) h = Math.max(h, b[4]); h = h || PROPS[p.type].max[1]; const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return this.put(type, p.x + u * c + v * s, p.z - u * s + v * c, p.yaw + yaw, { y: p.y + (o.h ?? h) + 0.003, ...o }); }
   // free stretch of wall in room r (cells x0..x1, z0..z1); yaw faces into the room
   wall(r, width, depth, o = {}) {
     const L = this.L, R = this.R, cs = L.cs, T2 = L.theme.wallT ? L.theme.wallT / 2 : 0.1;

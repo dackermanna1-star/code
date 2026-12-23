@@ -127,6 +127,8 @@ Lamp getLamp(int i) { vec4 a = texelFetch(uLightT, ivec2(0, i), 0), b = texelFet
   Lamp l; l.p = a.xyz; l.range = a.w; l.ax = b.xyz; l.type = b.w; l.hu = c.x; l.hv = c.y; l.yaw = c.z; l.r = c.w; l.tile = texelFetch(uLightT, ivec2(3, i), 0); return l; }
 void lampAxes(Lamp l, out vec3 U, out vec3 V) {
   if (abs(l.ax.y) > 0.9) { U = vec3(cos(l.yaw), 0.0, sin(l.yaw)); V = vec3(-U.z, 0.0, U.x); } else { U = normalize(vec3(-l.ax.z, 0.0, l.ax.x)); V = vec3(0.0, 1.0, 0.0); } }
+// how the lamp's own housing shapes its light: a reflector's cone, or a cloth shade open above and below. L points away from it
+float lampShape(Lamp l, vec3 L) { return l.type > 1.5 ? smoothstep(l.tile.w - 0.12, l.tile.w + 0.12, dot(L, l.ax)) : l.hu > 0.5 ? mix(0.30, 1.30, smoothstep(0.48, 0.74, abs(L.y))) : 1.0; }
 float lampWindow(float d, float range) { float x = d / range; x *= x; return sq(sat(1.0 - x * x)); }
 vec3 edgeF(vec3 a, vec3 b) { float x = dot(a, b), y = abs(x), v = 0.8543985 + (0.4965155 + 0.0145206 * y) * y, w = 3.4175940 + (4.1616724 + y) * y, t = v / w;
   return cross(a, b) * (x > 0.0 ? t : 0.5 * inversesqrt(max(1.0 - x * x, 1e-7)) - t); }

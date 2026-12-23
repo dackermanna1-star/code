@@ -39,7 +39,7 @@ void main() { vec2 f = gl_FragCoord.xy; float k = floor(f.x / uLVn.x); vec3 P = 
   P.xz += (hash22(f + uProjF * 1.37) - 0.5) * uLVn.w * 0.8;
   ivec2 c = ivec2(clamp(P.xz / uLightGN.z, vec2(0.0), uLightGN.xy - 1.0)); int K = int(uLightGN.w); vec3 s = vec3(0.0);
   for (int i = 0; i < K; i++) { uint e = texelFetch(uLightG, ivec2(c.x * K + i, c.y), 0).r; if (e == 65535u) break; int id = int(e & 1023u); vec4 col = texelFetch(uLightC, ivec2(0, id), 0); if (col.w <= 0.0) continue; Lamp l = getLamp(id); vec3 d = P - l.p; float D = length(d); if (D > l.range) continue; float g;
-    if (l.type < 0.5) { float A = 4.0 * l.hu * l.hv; g = A * max(0.0, dot(d, l.ax) / D) / (D * D + A); } else { g = 1.0 / (D * D + 0.06); if (l.type > 1.5) g *= smoothstep(l.tile.w - 0.1, l.tile.w + 0.1, dot(d, l.ax) / D); }
+    if (l.type < 0.5) { float A = 4.0 * l.hu * l.hv; g = A * max(0.0, dot(d, l.ax) / D) / (D * D + A); } else { g = 1.0 / (D * D + 0.06); g *= lampShape(l, d / D); }
     float hd = length(d.xz); if ((e & 1024u) != 0u && hd > 0.1) g *= polarHard(float(id), d.xz, hd, P.y, l.p.y); s += col.rgb * g * lampWindow(D, l.range) * 0.0796; }
   s += (sampleGIFast(P, vec3(0.0, 1.0, 0.0)) + sampleGIFast(P, vec3(0.0, -1.0, 0.0))) * 0.5; o = vec4(mix(texelFetch(uPrevLV, ivec2(f), 0).rgb, s, 0.25), 1.0); }`;
 
@@ -67,7 +67,7 @@ void main() {
         float rz = max(-dot(R, l.ax), 0.02), t = h / rz; vec3 q = d + R * t; float br = t * (alpha * 0.9 + 0.012) + 0.004; vec2 u = vec2(dot(q, U), dot(q, W)), hh = vec2(l.hu, l.hv);
         vec2 cv = smoothstep(-hh - br, -hh + br, u) - smoothstep(hh - br, hh + br, u); sp = max(cv.x, 0.0) * max(cv.y, 0.0) * smoothstep(0.0, 0.08, -dot(R, l.ax)); }
     } else {
-      vec3 L = -d / D; float cs = max(0.0, (dot(N, L) + wrap) / (1.0 + wrap)); float g = 1.0 / (PI * D * D + 0.02); if (l.type > 1.5) g *= smoothstep(l.tile.w - 0.12, l.tile.w + 0.12, -dot(L, l.ax)); df = cs * g;
+      vec3 L = -d / D; float cs = max(0.0, (dot(N, L) + wrap) / (1.0 + wrap)); float g = 1.0 / (PI * D * D + 0.02); g *= lampShape(l, -L); df = cs * g;
       if (ls > 0.0) { float re = l.r + D * (alpha * 0.9 + 0.01), off = length(R * max(dot(R, L), 0.0) * D - L * D); sp = g * D * D / max(re * re, 1e-3) * (1.0 - smoothstep(re * 0.4, re * 1.25, off)) * step(0.0, dot(R, L)); }
     }
     if ((df + sp) * win * max(col.r, col.g) < 0.0006) continue;

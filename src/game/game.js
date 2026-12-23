@@ -16,6 +16,7 @@ import { Sound } from '../audio/audio.js';
 import { Interact } from './interact.js';
 import { Loot } from './loot.js';
 import { ExitDoor } from '../world/door.js';
+import { Doors } from '../world/doors.js';
 import { Run } from './run.js';
 
 export const DT = 1 / 60;
@@ -27,7 +28,7 @@ const vfov = (h, z = 1) => (Math.atan((Math.tan((h * Math.PI) / 360) * 0.5625) /
 export class Game {
   constructor(renderer, canvas) {
     this.R = renderer; this.world = new World(renderer); this.input = new Input(canvas); this.handlers = new Map(); this.timers = []; this.time = 0; this.acc = 0; this.alphaT = 0; this.state = 'menu'; this.slow = 1; this.slowT = 0; this.systems = []; this.fov = vfov(settings.fov); this.zoom = 1; this.adsK = 0; this.look = [0, 0]; this.lightHere = 1; this.bobSet = settings.bob; this.perks = {}; this.boosts = {}; this.actors = null;
-    this.player = new Player(this); this.vm = new Viewmodel(this); this.weapons = new Weapons(this); this.weapons.reset(); this.bal = new Ballistics(this); this.fx = new FX(this); this.throwables = new Throwables(this); new Actors(this); new Sound(this); new Interact(this); new Loot(this); new ExitDoor(this); new Run(this); this.wire();
+    this.player = new Player(this); this.vm = new Viewmodel(this); this.weapons = new Weapons(this); this.weapons.reset(); this.bal = new Ballistics(this); this.fx = new FX(this); this.throwables = new Throwables(this); new Actors(this); new Sound(this); new Interact(this); new Loot(this); new ExitDoor(this); new Doors(this); this.world.lampOut = (i) => { const l = this.world.lights.list[i]; this.fx.lamp(i, l.x, l.z); }; new Run(this); this.wire();
   }
   // ---- events ----
   on(t, f) { let l = this.handlers.get(t); if (!l) this.handlers.set(t, (l = [])); l.push(f); return () => l.splice(l.indexOf(f), 1); }
@@ -76,8 +77,8 @@ export class Game {
   kick() {
     const P = this.player, W = this.world, L = W.level, e = this.R.camera.matrixWorld.elements, dx = -e[8], dz = -e[10], l = Math.max(0.2, Math.hypot(dx, dz)), fx = dx / l, fz = dz / l, fy = clamp(-e[9] * 0.6, -0.5, 0.35), x = P.x, y = P.y + 0.95 * (1 - 0.35 * P.crouch) + fy * 0.3, z = P.z, max = 1.35; let what = null, t = max;
     if (this.actors) { const h = this.actors.melee(x, y, z, fx, fz, max); if (h) { this.emit('kickhit', { x: x + fx * 0.8, y, z: z + fz * 0.8, surf: 'flesh' }); P.punch(-1.6, 0, 1.4); return; } }
-    const p = {}, a = {}; for (const oy of [0, -0.45, 0.35]) { if (W.props.raycast(x, y + oy, z, fx, 0, fz, max, p) && p.t < t) { t = p.t; what = { p: p.prop, y: y + oy, nx: p.nx, ny: p.ny, nz: p.nz }; } } if (L.raycast(x, y, z, fx, 0, fz, Math.min(t, max - 0.1), a) && a.box) what = { a, t: a.t };
-    if (!what) return; P.punch(-2.2, 0, 2); P.shake(0.16); if (what.p) { const q = what.p, m = clamp(q.def.m, 1.2, 46) * 4.2, hx = x + fx * t, hz = z + fz * t; W.props.push(q, fx * m, m * (q.def.m < 14 ? 0.3 : 0.12), fz * m, hx, Math.max(q.y + 0.1, what.y), hz); this.emit('kickhit', { x: hx, y: what.y, z: hz, surf: q.def.s, prop: q }); this.fx.puff(hx, what.y, hz, -fx, 0, -fz, this.fx.dustCol(q.def.s), 2, 0.25, 0.8, 0.3); if (W.props.hurt(q, 34, { owner: P })) this.fx.breakProp(q, hx, what.y, hz, fx, 0.1, fz, 3); return; }
+    const p = {}, a = {}; for (const oy of [0, -0.45, 0.35]) { if (W.props.raycast(x, y + oy, z, fx, 0, fz, max, p) && p.t < t) { t = p.t; what = { p: p.prop, y: y + oy, nx: p.nx, ny: p.ny, nz: p.nz }; } } if (L.raycast(x, y, z, fx, 0, fz, Math.min(t, max - 0.1), a, 1) && a.box) what = { a, t: a.t };
+    if (!what) return; P.punch(-2.2, 0, 2); P.shake(0.16); if (what.p) { const q = what.p, m = clamp(q.def.m, 1.2, 46) * 4.2, hx = x + fx * t, hz = z + fz * t; if (q.leaf) { this.emit('kickhit', { x: hx, y: what.y, z: hz, surf: q.def.s, prop: q }); this.doors.kick(q, hx, what.y, hz, fx, fz); return; } W.props.push(q, fx * m, m * (q.def.m < 14 ? 0.3 : 0.12), fz * m, hx, Math.max(q.y + 0.1, what.y), hz); this.emit('kickhit', { x: hx, y: what.y, z: hz, surf: q.def.s, prop: q }); this.fx.puff(hx, what.y, hz, -fx, 0, -fz, this.fx.dustCol(q.def.s), 2, 0.25, 0.8, 0.3); if (W.props.hurt(q, 34, { owner: P })) this.fx.breakProp(q, hx, what.y, hz, fx, 0.1, fz, 3); return; }
     const hx = x + fx * a.t, hz = z + fz * a.t, s = a.box.seg, surf = a.box.surf || (L.theme.surf || {}).wall || 'gypsum'; this.emit('kickhit', { x: hx, y, z: hz, surf }); this.fx.puff(hx, y, hz, a.nx, 0, a.nz, this.fx.dustCol(surf), 4, 0.4, 1, 0.45); if (s && s.breakable && s.kind !== 'lintel') { const u = s.u(hx, hz), v = y - s.y0, near = W.walls_.near(s, u, v, 0.34), q = s.boot && Math.hypot(s.boot[0] - u, s.boot[1] - v) < 0.4; if (!near && !q) { s.boot = [u, v]; this.fx.crack(hx, y, hz, a.nx, a.nz); } else { const R = 0.29 + Math.random() * 0.08; W.walls_.carve(s, s.u(hx, hz), y - s.y0, R, 0.8); W.walls_.carve(s, s.u(hx, hz) + (Math.random() - 0.5) * 0.2, y - s.y0 - 0.25, R * 0.8, 0.8); this.fx.opened(s, hx, y, hz, a.nx, a.nz, R, fx, fz); } }
   }
   throwFrag() { const P = this.player, e = this.R.camera.matrixWorld.elements; if (this.throwables) this.throwables.throw(e[12] - e[8] * 0.35 + e[0] * 0.12, e[13] + 0.02, e[14] - e[10] * 0.35 + e[2] * 0.12, -e[8] * 14.5 + P.vx * 0.7, -e[9] * 14.5 + 2.4, -e[10] * 14.5 + P.vz * 0.7, P); }

@@ -9,7 +9,7 @@ const LOOK = { default: { rough: [1, 0] }, cloth: { rough: [0.9, 0.12] } };
 export async function loadProps() {
   if (PROPS) return PROPS; const [t, g] = await Promise.all([assets.json('props.json'), assets.glb('props.glb')]); g.scene.updateMatrixWorld(true);
   g.scene.traverse((o) => { if (o.isMesh) geos.set(o.name.replace(/_(\d+)$/, '~$1').replace('~~', '~'), bake(o)); }); g.scene.traverse((o) => { if (o.isMesh && o.userData.name) geos.set(o.userData.name, geos.get(o.name)); });
-  PROPS = t; return t;
+  PROPS = t; for (const f of late) f(); return t;
 }
 // quantised attributes -> plain floats in the prop's own space, image-up texture coordinates
 export function bake(o) {
@@ -20,8 +20,8 @@ export function bake(o) {
 export const propGeo = (key) => { const k = key.replace('~', '~'); if (!geos.has(k)) throw new Error('no prop geometry ' + key); return geos.get(k); };
 export const propKeys = () => [...geos.keys()];
 // a prop we shape ourselves: its definition, its geometry and what it is made of
-const own = new Map();
-export function ownProp(name, def, geo, mat) { if (PROPS[name]) return; PROPS[name] = def; geos.set(def.parts[0].key, geo); own.set(def.parts[0].key, mat); }
+const own = new Map(), late = []; export const later = (f) => (PROPS ? f() : late.push(f));
+export function ownProp(name, def, geo, mat, force) { if (PROPS[name] && (!force || own.has(name))) return; PROPS[name] = def; geos.set(def.parts[0].key, geo); own.set(def.parts[0].key, mat); }
 export function propMat(key, moving) {
   const k = key + (moving ? '|m' : ''); if (mats.has(k)) return mats.get(k); if (own.has(key)) { const m = own.get(key)(moving); mats.set(k, m); return m; } const m = surface({ name: 'prop-' + key, defines: { METALMAP: 1, ...(moving ? { INST_PREV: 1 } : {}) }, ...LOOK.default }); m.ready = assets.sheet('prop/' + key.replace('~', '-')).then((t) => { m.uniforms.uMap.value = t.a; m.uniforms.uNra.value = t.n; }); mats.set(k, m); return m;
 }

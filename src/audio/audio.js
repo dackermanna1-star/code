@@ -42,6 +42,7 @@ export class Sound {
   onLevel(L) {
     if (!this.ctx) return; this.quiet(); const q = (this.th = { rt: [0.5, 0.42, 0.24], soft: 0.6, wet: 0.5, hum: 1, beds: [['air', 0.5]], far: ['far_knock'], ...(L.theme.audio || {}) }), s = q.rt; this.cA.buffer = this.impulse([s[0] * 0.62, s[1] * 0.6, s[2] * 0.6], 4.2, 5.1, L.H, q.soft * 0.9); this.cB.buffer = this.impulse(s, 13, 17, Math.max(3, L.H), q.soft); if (!this.live) return;
     for (const [n, g] of q.beds) this.beds.push({ v: this.loop('a_' + n, { g: 0, bus: this.amb }), g }); if (q.hum) this.beds.push({ v: this.loop('a_hum0', { g: 0, bus: this.amb, lp: 900 }), g: 0.07 * q.hum, hum: true }); for (let i = 0; i < 4 && q.hum; i++) this.lamps.push({ i: -1, k: 0, v: this.loop('a_hum' + (i % 3), { g: 0, x: 0, y: 2, z: 0, d0: 0.9, max: 14, r: 1 + (i - 1.5) * 0.004, wet: 0.25, open: true }) }); this.farT = rand(5, 12);
+    for (const s of L.sounds || []) { const v = this.loop(s.kind, { x: s.x, y: s.y, z: s.z, g: s.g ?? 0.6, d0: s.d0 ?? 2.4, max: s.max ?? 40, keep: true, wet: s.wet ?? 1.4, lp: s.lp }); s.v = v; if (s.prop && s.prop.ref) { const r = s.prop.ref, old = r.onGone; r.onGone = () => { old && old(); this.stop(v, 0.05); this.at('zap', s, { g: 0.5 }); }; } }
   }
   quiet() { for (const v of [...this.v]) this.stop(v, 0.15); this.beds.length = 0; this.lamps.length = 0; this.breathV = null; }
 
