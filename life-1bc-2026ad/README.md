@@ -1,6 +1,6 @@
 # Life, 1 BC to 2026 AD
 
-A 30-second 3D film: one olive tree, planted in 1 BC, and the 2,026 years that happen around it.
+A 30-second 3D film: one olive tree that sprouts in 1 BC, and the 2,026 years that happen around it.
 `life-1bc-2026ad.mp4` is 1920x1080, 30 fps, 900 frames, stereo.
 
 ## The film
@@ -41,8 +41,9 @@ The sets are imagined composites, not reconstructions of real places. The rocket
 * `src/render.py`, `src/work.sh`, `src/finish.sh`: resumable render queue, compositing and encode
 
 The 3D layer is rendered at 1440x810 and enlarged; effects, light and lettering are drawn at 1920x1080.
+The video stored here is encoded at 12.5 Mbit/s to stay under GitHub's file size limit; `finish.sh` makes a larger, higher-bitrate one.
 
-To rebuild: `./setup.sh`, then `cd src`, `./work.sh 1440 810` (start it twice to use two processes), `../env/bin/python audio.py`, `./finish.sh parts 0 899` and `./finish.sh join 899 ../life-1bc-2026ad.mp4`. The render took about RENDER_HOURS hours on four CPU cores.
+To rebuild: `./setup.sh`, then `cd src`, `./work.sh 1440 810` (start it twice to use two processes), `../env/bin/python audio.py`, `./finish.sh parts 0 899` and `./finish.sh join 899 ../life-1bc-2026ad.mp4`. The render took about three and a half hours on four CPU cores.
 
 ## Credits
 
