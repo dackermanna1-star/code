@@ -27,5 +27,6 @@ import specular from './specular.glsl';
 import ssr from './ssr.glsl';
 import taa from './taa.glsl';
 import windfn from './windfn.glsl';
+import life from "./life.glsl";
 import wire from './wire.glsl';
-export default { atmo, atmo_lut, brdf, cloud, common, debug, decal, envmap, fog, foliage, fsq, gbuf, gi_update, gifn, glass, ground, gtao, leafpack, lighting, mesh, post, probefn, shadowfn, sky, skyfn, specular, ssr, taa, windfn, wire };
+export default { atmo, atmo_lut, brdf, cloud, common, debug, decal, envmap, fog, foliage, fsq, gbuf, gi_update, gifn, glass, ground, gtao, leafpack, life, lighting, mesh, post, probefn, shadowfn, sky, skyfn, specular, ssr, taa, windfn, wire };
