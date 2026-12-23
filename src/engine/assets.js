@@ -7,19 +7,25 @@ import {U} from './shared.js'
 import PACKS from '../packs.js'
 
 export const BASE=new URL('../../assets/',import.meta.url).href
-// A published copy ships its assets as a few large packs (tools/pack.py writes src/packs.js); a checkout reads loose files.
-const packs=new Map();export const progress={got:0,need:0,on:null}
-export function pack(p){if(!PACKS||!PACKS.sizes[p])return Promise.resolve(null);if(!packs.has(p))packs.set(p,(async()=>{const r=await fetch(BASE+'packs/'+p+'.bin');if(!r.ok)throw new Error(p+' '+r.status);const out=new Uint8Array(PACKS.sizes[p]),rd=r.body.getReader();let o=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,o);o+=value.length;progress.got+=value.length;progress.on?.(progress.got)}if(o!==out.length)throw new Error(p+' incomplete');return out.buffer})());return packs.get(p)}
-export const CORE=PACKS?PACKS.sizes.core+PACKS.sizes.props+PACKS.sizes.cars:1
-export async function buf(u){const e=PACKS?.files[u];if(e)return(await pack(e[0])).slice(e[1],e[1]+e[2]);const r=await fetch(BASE+u);if(!r.ok)throw new Error(u+' '+r.status);return r.arrayBuffer()}
-export const json=async u=>JSON.parse(new TextDecoder().decode(await buf(u)))
+// A published copy ships its assets as a few JSON packs (tools/pack.py writes them and src/packs.js); a checkout reads loose files.
+const packs=new Map();export const progress={got:0,on:null}
+const group=g=>PACKS?Object.keys(PACKS.sizes).filter(k=>k.startsWith(g+'-')):[]
+function pack(p){if(!packs.has(p))packs.set(p,(async()=>{const r=await fetch(BASE+'packs/'+p+'.json');if(!r.ok)throw new Error(p+' '+r.status);const out=new Uint8Array(PACKS.sizes[p]),rd=r.body.getReader();let o=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,o);o+=value.length;progress.got+=value.length;progress.on?.(progress.got)}if(o!==out.length)throw new Error(p+' incomplete');return JSON.parse(new TextDecoder().decode(out))})());return packs.get(p)}
+export const prefetch=g=>Promise.all(group(g).map(pack))
+export const CORE=['core','props','cars'].flatMap(group).reduce((n,k)=>n+PACKS.sizes[k],0)
+const packed=async u=>(await pack(PACKS.files[u]))[u]
+const has=u=>!!PACKS?.files[u]
+const bytes=uri=>{const t=uri.slice(uri.indexOf(',')+1);if(Uint8Array.fromBase64)return Uint8Array.fromBase64(t).buffer;const s=atob(t),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return b.buffer}
+async function loose(u){const r=await fetch(BASE+u);if(!r.ok)throw new Error(u+' '+r.status);return r.arrayBuffer()}
+export const buf=async u=>has(u)?bytes(await packed(u)):loose(u)
+export const json=async u=>has(u)?packed(u):JSON.parse(new TextDecoder().decode(await loose(u)))
 const bmp=(b,type='image/webp')=>createImageBitmap(new Blob([b],{type}),{premultiplyAlpha:'none',colorSpaceConversion:'none'})
 const bitmap=async u=>bmp(await buf(u))
 const gltf=new GLTFLoader();gltf.setMeshoptDecoder(MeshoptDecoder)
 // decode embedded images directly instead of through blob: URLs, which a strict content policy may block
 const WR={33071:THREE.ClampToEdgeWrapping,33648:THREE.MirroredRepeatWrapping}
-gltf.register(P=>({name:'EXT_texture_webp',loadTexture(i){const t=P.json.textures[i],im=P.json.images[t.extensions?.EXT_texture_webp?.source??t.source],s=P.json.samplers?.[t.sampler]||{};if(!im||im.bufferView===undefined)return null
-  return P.getDependency('bufferView',im.bufferView).then(b=>bmp(b,im.mimeType)).then(b=>{const x=new THREE.Texture(b);x.flipY=false;x.wrapS=WR[s.wrapS]||THREE.RepeatWrapping;x.wrapT=WR[s.wrapT]||THREE.RepeatWrapping;x.minFilter=THREE.LinearMipmapLinearFilter;x.magFilter=THREE.LinearFilter;x.generateMipmaps=true;x.needsUpdate=true;P.associations.set(x,{textures:i});return x})}}))
+gltf.register(P=>({name:'EXT_texture_webp',beforeRoot(){const u=P.json.buffers?.[0]?.uri;if(u?.startsWith('data:'))P.cache.add('buffer:0',Promise.resolve(bytes(u)))},loadTexture(i){const t=P.json.textures[i],im=P.json.images[t.extensions?.EXT_texture_webp?.source??t.source],s=P.json.samplers?.[t.sampler]||{};if(!im||im.bufferView===undefined&&!im.uri?.startsWith('data:'))return null
+  return(im.uri?Promise.resolve(bytes(im.uri)):P.getDependency('bufferView',im.bufferView)).then(b=>bmp(b,im.mimeType)).then(b=>{const x=new THREE.Texture(b);x.flipY=false;x.wrapS=WR[s.wrapS]||THREE.RepeatWrapping;x.wrapT=WR[s.wrapT]||THREE.RepeatWrapping;x.minFilter=THREE.LinearMipmapLinearFilter;x.magFilter=THREE.LinearFilter;x.generateMipmaps=true;x.needsUpdate=true;P.associations.set(x,{textures:i});return x})}}))
 export async function texture(u,{srgb=true,repeat=false,mips=true,aniso=4}={}){const b=await bitmap(u);const t=new THREE.Texture(b);t.flipY=false;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.generateMipmaps=mips;t.minFilter=mips?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.anisotropy=aniso;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;return t}
 
 export async function textureArray(names,suffix,size,srgb,tick){
@@ -31,20 +37,21 @@ export async function textureArray(names,suffix,size,srgb,tick){
 
 const KIND=['skin','top','legs','shoes','hair','eyes','teeth','extra']
 export async function character(name){
-  const [b,map,nrm]=await Promise.all([buf(`chars/${name}.chr`),texture(`chars/${name}_c.webp`),texture(`chars/${name}_n.webp`,{srgb:false})])
-  const dv=new DataView(b),hl=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))),o=4+hl
-  const v=(i,T)=>new T(b,o+h.views[i][0],h.views[i][1]/T.BYTES_PER_ELEMENT)
+  const [b,map,nrm]=await Promise.all([(has(`chars/${name}.chr`)?packed:buf)(`chars/${name}.chr`),texture(`chars/${name}_c.webp`),texture(`chars/${name}_n.webp`,{srgb:false})])
+  let h=b,v=(i,T)=>T.from(b.data[i])
+  if(b instanceof ArrayBuffer){const hl=new DataView(b).getUint32(0,true),o=4+hl;h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl)));v=(i,T)=>new T(b,o+h.views[i][0],h.views[i][1]/T.BYTES_PER_ELEMENT)}
   const attrs={position:new THREE.BufferAttribute(v(0,Int16Array),4),normal:new THREE.BufferAttribute(v(1,Int8Array),4,true),uv:new THREE.BufferAttribute(v(2,Uint16Array),2,true),aSI:new THREE.BufferAttribute(v(3,Uint8Array),4),aSW:new THREE.BufferAttribute(v(4,Uint8Array),4,true)}
   attrs.aPK=attrs.position // same buffer, read as vec4: w is the part id
   const lods=[5,6].map(i=>new THREE.BufferAttribute(v(i,Uint16Array),1))
   return{name,...h,attrs,lods,map,nrm,hip:h.joints[0][1]}
 }
-export async function clips(){const [m,b]=await Promise.all([json('anim/clips.json'),buf('anim/clips.bin')]);const d=new Int16Array(b);for(const k in m){m[k].name=k;m[k].data=d;m[k].dur=m[k].frames/m[k].fps;m[k].speed=Math.hypot(m[k].vx,m[k].vz)}return m}
+export async function clips(){const [m,b]=await Promise.all([json('anim/clips.json'),(has('anim/clips.bin')?packed:buf)('anim/clips.bin')]);const d=new Int16Array(b);for(const k in m){m[k].name=k;m[k].data=d;m[k].dur=m[k].frames/m[k].fps;m[k].speed=Math.hypot(m[k].vx,m[k].vz)}return m}
 
 const cache=new Map()
-export function glb(path){if(!cache.has(path))cache.set(path,buf('models/'+path+'.glb').then(b=>gltf.parseAsync(b,'')).then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;const t=m.material;for(const k of['map','normalMap','roughnessMap','metalnessMap'])if(t[k])t[k].anisotropy=2}});return g.scene}));return cache.get(path)}
+export function glb(path){if(!cache.has(path))cache.set(path,(has('models/'+path+'.glb')?packed:buf)('models/'+path+'.glb').then(b=>gltf.parseAsync(b,'')).then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;const t=m.material;for(const k of['map','normalMap','roughnessMap','metalnessMap'])if(t[k])t[k].anisotropy=2}});return g.scene}));return cache.get(path)}
 
-export async function environments(renderer,names){const p=new THREE.PMREMGenerator(renderer);const out={};const L=new HDRLoader();await Promise.all(names.map(async n=>{const d=L.parse(await buf(`tex/${n}.hdr`)),t=new THREE.DataTexture(d.data,d.width,d.height,THREE.RGBAFormat,d.type);t.colorSpace=THREE.LinearSRGBColorSpace;t.minFilter=t.magFilter=THREE.LinearFilter;t.flipY=true;t.needsUpdate=true;t.mapping=THREE.EquirectangularReflectionMapping;out[n]={eq:t}}));
+const sky=async u=>{if(!has(u))return loose(u);const h=await packed(u),t=new TextEncoder().encode(h.head),b=new Uint8Array(t.length+h.rgbe.length);b.set(t);b.set(h.rgbe,t.length);return b.buffer}
+export async function environments(renderer,names){const p=new THREE.PMREMGenerator(renderer);const out={};const L=new HDRLoader();await Promise.all(names.map(async n=>{const d=L.parse(await sky(`tex/${n}.hdr`)),t=new THREE.DataTexture(d.data,d.width,d.height,THREE.RGBAFormat,d.type);t.colorSpace=THREE.LinearSRGBColorSpace;t.minFilter=t.magFilter=THREE.LinearFilter;t.flipY=true;t.needsUpdate=true;t.mapping=THREE.EquirectangularReflectionMapping;out[n]={eq:t}}));
   for(const n of names){const rt=p.fromEquirectangular(out[n].eq);out[n]=rt.texture}p.dispose();return out}
 
 // tileable value noise: r medium, g large blobs, b fine, a streaks
