@@ -66,6 +66,8 @@ g++ -O3 -march=native -ffast-math -std=c++17 tools/bake.cpp -o bake -lembree4 -l
 mkdir -p work && python tools/build.py prep data/tex models.npz work data && ./bake work/bake.bin work/bake.out 24 256 && python tools/build.py pack data/tex models.npz work data
 ```
 
+Some hosts refuse `.bin` files. `python tools/web_json.py data/school.bin data/school.json` writes the same data as JSON, which the page falls back to.
+
 `tools/art/fonts.py` turns the `@fontsource` packages listed in it into the TTFs that the art scripts use.
 
 ## Credits

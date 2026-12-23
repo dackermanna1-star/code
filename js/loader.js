@@ -10,9 +10,15 @@ export async function fetchBytes(url, onBytes) {
   const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
 }
 
+async function fromJson(url, onBytes) {
+  const L = JSON.parse(new TextDecoder().decode(await fetchBytes(url, onBytes))), parts = L.map(s => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; });
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+
 export async function loadSchool(url, onBytes) {
-  let b = await fetchBytes(url, onBytes);
-  if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  let b = await fetchBytes(url, onBytes).catch(() => null);
+  if (!b || b[0] !== 0x1f || b[1] !== 0x8b) b = await fromJson(url.replace(/\.bin$/, '.json'), onBytes);   // some hosts do not serve .bin files (see tools/web_json.py)
+  b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const head = new Uint32Array(b.buffer, b.byteOffset, 2), jl = head[1], meta = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + jl)).trimEnd()), base = 8 + jl, sec = {};
   for (const [k, [o, n, t]] of Object.entries(meta.sec)) sec[k] = new TYPES[t](b.buffer, b.byteOffset + base + o, n);
   return { meta, sec };
