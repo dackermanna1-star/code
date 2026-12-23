@@ -6,7 +6,7 @@ The fire spreads by itself, and the game records data you can use in a lesson.
 
 ## Play
 
-Open `dist/index.html` in Chrome, Edge, Safari or Firefox. It is one self-contained file: no server, install or
+Open `dist/index.html` in Chrome (tested in Chromium only; Safari and Firefox are untested). It is one self-contained file: no server, install or
 internet connection needed. Build it with:
 
 ```bash
