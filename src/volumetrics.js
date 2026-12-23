@@ -194,7 +194,8 @@ Tor tornado(vec3 p, float t){
 }
 float cyl(vec2 q, vec2 s, float R){ float b = dot(q,s), c = dot(q,q)-R*R, D = b*b-c; if(D<=0.) return 0.; D = sqrt(D); return max(0.,-b+D)-max(0.,-b-D); }
 
-vec3 skyCol(vec3 rd){ return textureLod(tSky, eq(normalize(vec3(rd.x,max(rd.y,.012),rd.z))), 0.).rgb; }
+uniform float uOver; // rain overhead means cloud overhead: no blue may leak through
+vec3 skyCol(vec3 rd){ vec3 c = textureLod(tSky, eq(normalize(vec3(rd.x,max(rd.y,.012),rd.z))), 0.).rgb; float up = smoothstep(.02,.35,rd.y)*uOver; return mix(c, vec3(.92,.98,1.)*dot(c,vec3(.3333))*.45, up); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 
 int CNT;
@@ -316,7 +317,7 @@ export class Volumetrics {
     this.mNoise = pass(NOISE_FRAG, { uZ: { value: 0 } });
     this.uMacW = { value: new T.Vector2() };
     this.mMacro = pass(MACRO_FRAG, { ...U, uZ: { value: 0 }, uMacC: this.uMacW }); this.mSky = pass(SKY_FRAG, U);
-    this.mEnv = pass(ENV_FRAG, { ...U, uFlash: { value: [0, 1, 2].map(() => new T.Vector4(0, 0, 0, 0)) } }, { defines: { STEPS: 56 } }); // lightning is added as its own light, so a strobe never sticks in the sky capture
+    this.uOverE = { value: 0 }; this.mEnv = pass(ENV_FRAG, { ...U, uOver: this.uOverE, uFlash: { value: [0, 1, 2].map(() => new T.Vector4(0, 0, 0, 0)) } }, { defines: { STEPS: 56 } }); // lightning is added as its own light, so a strobe never sticks in the sky capture
   }
   *bakeNoise() { for (let z = 0; z < 128; z++) { this.mNoise.uniforms.uZ.value = (z + .5) / 128; blit(this.r, this.mNoise, this.noise, z); if (z % 8 === 7) yield z / 128; } }
   bakeSky() { blit(this.r, this.mSky, this.sky); }
@@ -370,4 +371,4 @@ export function stormUniforms(U, s, t) {
 export const makeUniforms = () => { const v = x => ({ value: x }), V2 = () => v(new T.Vector2()), V3 = () => v(new T.Vector3()), V4 = () => v(new T.Vector4()); return {
   tNoise: v(null), tMacro: v(null), tSky: v(null), tEnv: v(null), uS: V3(), uBase: v(1000), uM: v(1), uWall: v(0), uSpin: v(0), uTime: v(0), uType: v(1), uAx: V2(), uSun: v(new T.Vector3(0, 1, 0)), uCells: v([0, 1, 2].map(() => new T.Vector4())), uMacC: V2(),
   uSunC: V3(), uSunHi: V3(), uAmbT: V3(), uAmbH: V3(), uGroundC: V3(), uFlashC: v(new T.Vector3(4.6, 5.0, 6.6)), uFlash: v([0, 1, 2].map(() => new T.Vector4())), uTG: V4(), uTC: V4(), uTR: V4(), uTD: V4(), uTX: V4(), uTM: V4(), uDustC: V3(), uHookR: v(1500), uHaze: v(1 / 52000), uFrame: v(0), uCam: V3(), uEnvFlash: V3(),
-  uMie: v(1), uE: v(20), uNight: v(0), uCu: v(.5), uAlto: v(.3) }; };
+  uOver: v(0), uMie: v(1), uE: v(20), uNight: v(0), uCu: v(.5), uAlto: v(.3) }; };

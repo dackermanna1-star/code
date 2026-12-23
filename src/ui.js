@@ -35,6 +35,7 @@ export class UI {
   select(k, o, f, pre = 'opt-') { const s = el('select', { id: pre + k }, ...o.map(([v, t]) => el('option', { value: v, textContent: t }))); s.value = this.cfg[k]; s.onchange = () => { this.cfg[k] = s.value; this.save(); f?.(s.value); }; return s; }
   info() { const x = INFO[this.cfg.ef]; $('efinfo').replaceChildren(el('b', { textContent: `${x[1]}, winds ${x[0].toLowerCase()}. ` }), x[2]); }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.cfg)); } catch { } }
+  quality(k) { this.cfg.quality = k; $('set-quality').value = k; this.save(); this.hint('Graphics set to ' + SETS[0][3].find(o => o[0] === k)[1] + ' to keep it smooth', 5); }
   /** the storm behind the menu follows the choices */
   changed() { this.save(); clearTimeout(this.ct); this.ct = setTimeout(() => { if (!this.g.menu) return; this.g.fade = 0; this.g.newStorm(true); }, 350); }
   closeSub() { if (!this.sub) return false; const [a, b] = this.sub; this.sub = null; $(a).hidden = true; if (b) $(b).hidden = false; return true; }

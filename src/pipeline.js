@@ -4,14 +4,14 @@ import { T, pass, blit, half } from './gl.js';
 import { VolumeView } from './volumetrics.js';
 
 const COMPOSITE = /* glsl */`
-in vec2 vUv; out vec4 o; uniform sampler2D tScene, tDepth, tVol, tVolZ, tSky, tEnv; uniform mat4 uInvVP, uInvP; uniform vec3 uCam, uSun, uSunC; uniform float uHaze, uNight, uTime;
+in vec2 vUv; out vec4 o; uniform sampler2D tScene, tDepth, tVol, tVolZ, tSky, tEnv; uniform mat4 uInvVP, uInvP; uniform vec3 uCam, uSun, uSunC; uniform float uHaze, uNight, uTime, uOver;
 vec2 eq(vec3 d){ return vec2(atan(d.z,d.x)*.15915494+.5, acos(clamp(d.y,-1.,1.))*.31830989); }
 float h1(vec3 p){ p = fract(p*vec3(443.897,441.423,437.195)); p += dot(p,p.yzx+19.19); return fract((p.x+p.y)*p.z); }
 void main(){ float z = texture(tDepth,vUv).r; vec4 f = uInvVP*vec4(vUv*2.-1.,1.,1.); vec3 rd = normalize(f.xyz/f.w-uCam); vec4 v = uInvP*vec4(vUv*2.-1.,z*2.-1.,1.); float d = z<1.? length(v.xyz/v.w) : 6e4;
   vec2 sz = vec2(textureSize(tVol,0)), p = vUv*sz-.5, fr = fract(p); ivec2 b = ivec2(floor(p)), mx = ivec2(sz)-1; vec4 V = vec4(0.); float W = 0.;
   for(int i=0;i<4;i++){ ivec2 q = clamp(b+ivec2(i&1,i>>1),ivec2(0),mx); float zz = texelFetch(tVolZ,q,0).y; vec2 w2 = mix(1.-fr,fr,vec2(float(i&1),float(i>>1))); float w = (w2.x*w2.y+.002)/(.02+abs(zz-d)/max(min(d,zz),1.)); V += texelFetch(tVol,q,0)*w; W += w; } V /= W;
   vec3 c; if(z<1.){ c = texture(tScene,vUv).rgb; float fa = 1.-exp(-d*uHaze*1.7); vec3 h = normalize(vec3(rd.x,max(rd.y,.03),rd.z)); vec3 fc = mix(textureLod(tEnv,eq(h),3.5).rgb, texture(tSky,eq(h)).rgb*V.a, .25); c = mix(c,fc,fa); }
-  else { vec3 r = normalize(vec3(rd.x,max(rd.y,.008),rd.z)); c = textureLod(tSky,eq(r),0.).rgb; float cs = dot(rd,uSun); if(uNight<.5){ float a = smoothstep(.99994,.99998,cs); c += uSunC*(a*320.+.9*pow(max(cs,0.),900.)); }
+  else { vec3 r = normalize(vec3(rd.x,max(rd.y,.008),rd.z)); c = textureLod(tSky,eq(r),0.).rgb; c = mix(c, vec3(.92,.98,1.)*dot(c,vec3(.3333))*.45, smoothstep(.02,.35,r.y)*uOver); float cs = dot(rd,uSun); if(uNight<.5){ float a = smoothstep(.99994,.99998,cs); c += uSunC*(a*320.+.9*pow(max(cs,0.),900.)); }
     else { vec3 q = floor(rd*260.); float s = h1(q); if(s>.9965){ vec3 fp = fract(rd*260.)-.5; c += vec3(.8,.9,1.)*.09*uNight*exp(-dot(fp,fp)*30.)*(.6+.4*sin(uTime*3.+s*900.))*smoothstep(.02,.3,rd.y); } c += vec3(.8,.88,1.)*.8*smoothstep(.99990,.99994,cs)*uNight; } }
   o = vec4(c*V.a+V.rgb, 1.); }`;
 const DOWN = /* glsl */`in vec2 vUv; out vec4 o; uniform sampler2D t; uniform float uK; void main(){ vec2 e = 1./vec2(textureSize(t,0)); vec3 c = texture(t,vUv).rgb*4.; vec3 a = texture(t,vUv+e*vec2(-1,-1)).rgb, b = texture(t,vUv+e*vec2(1,-1)).rgb, d = texture(t,vUv+e*vec2(-1,1)).rgb, f = texture(t,vUv+e*vec2(1,1)).rgb;
