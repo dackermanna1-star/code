@@ -2,7 +2,7 @@
 
 A first-person night at a gas station in rural Pennsylvania, October 1999. You ring up customers, brew coffee, stock shelves, mop floors and run the pumps. Then the same man buys the same thing twice, a phone rings that isn't connected, and the cameras stop agreeing with the room.
 
-One night, four endings, eight papers to find. A full shift is about an hour and a quarter; the short one is about half an hour.
+One night, four endings, eight papers to find. A full shift takes up to two hours; the short one about 45 minutes.
 
 ## Play
 

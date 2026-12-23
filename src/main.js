@@ -70,5 +70,9 @@ export class Game {
   }
   runShot(dt) { const s = this.shot, c = this.view.camera; s.t += dt; const k = smooth(0, 1, clamp(s.t / s.d)), p = i => V(...s.a[i]).lerp(V(...s.b[i]), k); c.position.copy(p(0)); c.up.set(0, 1, 0); c.lookAt(p(1)); const f = s.a[2] + (s.b[2] - s.a[2]) * k; if (Math.abs(f - c.fov) > .01) { c.fov = f; c.updateProjectionMatrix(); } if (s.t >= s.d && s.e) { const e = s.e; s.e = null; e.res(); } }
   titleCam(dt) { this.titleT = (this.titleT || 0) + dt; const c = this.view.camera, q = Math.sin(this.titleT * .045); c.position.set(9.5 + q * 1.6, 1.55, 27.4 - q * .8); c.lookAt(-5.4 + q * .8, 3.1, 2); if (c.fov !== 47) { c.fov = 47; c.updateProjectionMatrix(); } }
-  draw(dt) { const v = this.view, c = v.camera; if (this.cams.active) { this.cams.render(dt); this.forest.update(c.position); return; } this.cams.tick(dt); this.forest.update(c.position); v.render(this.inside ? 0 : -.12, this.world.noReflect); }
+  draw(dt) { const v = this.view, c = v.camera; if (this.cams.active) { this.cams.render(dt); this.forest.update(c.position); return; } this.cams.tick(dt); this.forest.update(c.position); 
+    // a blurred floor or puddle never shows single bottles, and the shop floor never shows the woods: leave them out of the mirror pass
+    this.mirror ??= { in: [...this.world.noReflect, this.stock.group, this.forest.root, ...this.world.root.children.filter(o => /^(far|ext|terrain)/.test(o.name))], out: [...this.world.noReflect, this.stock.group] };
+    v.render(this.inside ? 0 : -.12, this.inside ? this.mirror.in : this.mirror.out);
+  }
 }
