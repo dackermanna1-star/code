@@ -10,6 +10,7 @@ import { THEMES, avg } from './themes.js';
 import { genLobby } from './gen_lobby.js';
 import { genHotel } from './gen_hotel.js';
 import { genOffice } from './gen_office.js';
+import { genPipes } from './gen_pipes.js';
 import { genWarehouse } from './gen_warehouse.js';
 import { T } from './level.js';
 import { PROPS, propGeo, propMat } from './props.js';
@@ -25,8 +26,9 @@ import { signs } from './signs.js';
 import { Sight, cellsOf } from './sight.js';
 import './gear.js';
 import './stock.js';
+import './plant.js';
 
-const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice, warehouse: genWarehouse };
+const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice, warehouse: genWarehouse, pipes: genPipes };
 // panelling on the lower part of a wall: stiles and rails with raised fields between them
 const PAPER_DECL = 'uniform sampler2D uPaper; uniform vec4 uPaperS; ', PAPER = '{ vec4 zp = texelFetch(uPaper, ivec2(clamp((vP.xz + Ng.xz * 0.4) / uPaperS.x, vec2(0.0), uPaperS.yz - 1.0)), 0); alb = mix(alb, zp.rgb * zp.rgb * (lum(alb) * uPaperS.w), zp.a); } ';
 const DADO_DECL = 'uniform sampler2D uMap2, uNra2; uniform vec4 uDado, uDadoR; uniform vec3 uDadoT; float gDado = 1.0; ', BARE = 'if (zp.a > 0.97) gDado = 0.0; } ';

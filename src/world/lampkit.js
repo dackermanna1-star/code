@@ -15,6 +15,12 @@ export function sconce(L, x, z, out, o = {}) {
   L.glow.push({ lamp: i, k: o.k ?? 0.62, cloth: 1, make: (q) => { const r = [[0.088, 0.03, 0.72], [0.078, 0.068, 1.15], [0.066, 0.115, 1.0], [0.054, 0.165, 0.62]]; q.lathe(lx, y, lz, r, 24); q.paint[1] = 7; q.paint[2] = 0; q.lathe(lx, y, lz, [[0, 0.076], [0.016, 0.082], [0.019, 0.098], [0.012, 0.118], [0, 0.126]], 10); q.paint[1] = o.k ?? 0.62; } });
   hitbox(L, i, lx, y + 0.09, lz, 0.075, 0.075); return i;
 }
+// a cast-iron lamp behind thick glass and a wire cage; n = the way it looks
+export function bulkhead(L, x, y, z, n, o = {}) {
+  const P = (t) => [x + n[0] * t, y + n[1] * t, z + n[2] * t], i = add(L, { type: 'point', x: x + n[0] * 0.10, y: y + n[1] * 0.10, z: z + n[2] * 0.10, ax: n, tan: Math.tan(1.38), r: 0.07, power: 8, range: 8, tint: [1, 0.62, 0.36], ...o }), g = L.deco.at(o.metal || 'dark', x, z), u = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [-n[2], 0, n[0]], v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], Q = (a, r, t) => [0, 1, 2].map((k) => [x, y, z][k] + n[k] * t + (u[k] * Math.cos(a) + v[k] * Math.sin(a)) * r);
+  g.tube([P(0), P(0.03), P(0.034), P(0.046)], [0.128, 0.128, 0.118, 0.112], 20, true); for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI, p = []; for (let j = 0; j <= 10; j++) { const w = (j / 10) * Math.PI, r = Math.cos(w) * 0.108, t = 0.045 + Math.sin(w) ** 0.7 * 0.088; p.push(Q(a, r, t)); } g.tube(p, 0.0038, 5, false); } const c = []; for (let j = 0; j <= 20; j++) c.push(Q((j / 20) * 2 * Math.PI, 0.1, 0.092)); g.tube(c, 0.0038, 5, false);
+  L.glow.push({ lamp: i, k: o.k ?? 1.5, cloth: -1, make: (q) => q.tube([P(0.03), P(0.06), P(0.088), P(0.108), P(0.117), P(0.119)], [0.088, 0.09, 0.08, 0.056, 0.024, 0.004], 18, false) }); hitbox(L, i, x + n[0] * 0.07, y + n[1] * 0.07, z + n[2] * 0.07, 0.1, 0.1); return i;
+}
 // ceiling-hung props: candles of the chandelier, the single bulb of the lantern
 const CANDLES = [[0.352, [78, 47, -104, -136, 19, -13, -163, 165, 135, 102, -44, -76], -0.665], [0.23, [63, -120, 3, -179, 119, -60], -0.585]];
 export function chandelier(L, x, y, z, o = {}) {

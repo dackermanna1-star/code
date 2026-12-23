@@ -104,8 +104,8 @@ export class Level {
   box(x0, y0, z0, x1, y1, z1, kind, mat, extra) { const o = { b: [x0, y0, z0, x1, y1, z1], kind, mat, seg: null, dead: false, ...extra }; this.boxes.push(o); return o; }
 
   // turn the edges into wall segments, headers and low walls; ends reach into corners
-  buildWalls({ door = 2.15, low = 1.05, mat = 'wall' } = {}) {
-    const { nx, nz, cs, H } = this, h = T / 2, full = (e) => e === WALL;
+  buildWalls({ door = 2.15, low = 1.05, mat = 'wall', rock = false } = {}) { // rock: what lies in closed cells cannot be broken into
+    const { nx, nz, cs, H } = this, h = T / 2, full = (e) => e === WALL, shut = (i, j) => rock && this.solid[this.ci(i, j)] > 0;
     const add = (alongX, i, j, e) => {
       const at = alongX ? (k) => (k < 0 || k >= nx ? 0 : this.eh[this.hi(k, j)]) : (k) => (k < 0 || k >= nz ? 0 : this.ev[this.vi(i, k)]);
       const k = alongX ? i : j; const e0 = at(k - 1), e1 = at(k + 1);
@@ -114,7 +114,7 @@ export class Level {
       const line = alongX ? j * cs : i * cs;
       const mk = (a, b, y0, y1, kind) => {
         const x0 = alongX ? a : line - h, x1 = alongX ? b : line + h, z0 = alongX ? line - h : a, z1 = alongX ? line + h : b;
-        const outer = alongX ? j === 0 || j === nz : i === 0 || i === nx;
+        const outer = alongX ? j === 0 || j === nz || shut(i, j - 1) || shut(i, j) : i === 0 || i === nx || shut(i - 1, j) || shut(i, j);
         const seg = new WallSeg(this, alongX, i, j, x0, z0, x1, z1, y0, y1); seg.kind = kind; seg.outer = outer; seg.breakable = this.theme.breakable !== false && !outer;
         const bx = this.box(x0, y0, z0, x1, y1, z1, kind, mat, { seg }); seg.box = bx; seg.idx = this.segs.length; this.segs.push(seg);
       };

@@ -11,4 +11,22 @@ export function tray(L, a, b, y, w, n = [0, 0], R = Math.random) {
 }
 // conduit that drops from a tray to a box on the wall
 export function drop(L, x, z, n, y0, y1, r = 0.013) { const o = 0.03, px = x + n[0] * o, pz = z + n[1] * o; L.deco.at('galv', x, z).tube(bend([[x + n[0] * 0.2, y0, z + n[1] * 0.2], [px, y0, pz], [px, y1, pz]], 0.07), r, 7, false); for (let y = y1 + 0.25; y < y0 - 0.2; y += 0.9) L.deco.at('galv', x, z).box(px - 0.022, y, pz - 0.022, px + 0.022, y + 0.018, pz + 0.022); }
-export { PI, len, mix };
+
+// ---- fittings: p a point on the pipe's axis, a its direction, r its radius ----
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], add = (p, a, t) => [p[0] + a[0] * t, p[1] + a[1] * t, p[2] + a[2] * t], sides = (a) => { const u = Math.abs(a[1]) > 0.9 ? [1, 0, 0] : (() => { const c = cross(a, [0, 1, 0]), l = Math.hypot(...c); return c.map((q) => q / l); })(); return [u, cross(a, u)]; };
+const G = (L, mat, p) => L.deco.at(mat, p[0], p[2]), ring = (c, a, r, n) => { const [u, v] = sides(a), o = []; for (let k = 0; k <= n; k++) { const w = (k / n) * 2 * PI; o.push([0, 1, 2].map((i) => c[i] + (u[i] * Math.cos(w) + v[i] * Math.sin(w)) * r)); } return o; };
+export function flange(L, mat, p, a, r) { const t = 0.013 + r * 0.05, R = r * 1.3 + 0.026, g = G(L, mat, p), n = r > 0.08 ? 10 : 6, [u, v] = sides(a); g.tube([add(p, a, -t), add(p, a, t)], R, 18, true); const b = G(L, 'dark', p); for (let k = 0; k < n; k++) { const w = ((k + 0.5) / n) * 2 * PI, q = [0, 1, 2].map((i) => p[i] + (u[i] * Math.cos(w) + v[i] * Math.sin(w)) * ((R + r) / 2 + 0.002)); b.tube([add(q, a, -t - 0.012), add(q, a, t + 0.012)], 0.006 + r * 0.02, 5, true); } }
+// a sleeve where a pipe goes into a wall
+export function collar(L, p, a, r) { G(L, 'dark', p).tube([add(p, a, 0), add(p, a, 0.02)], [r * 1.42 + 0.02, r * 1.36 + 0.018], 18, true); }
+// strap with an arm to the point w on the wall or ceiling
+export function clamp(L, p, a, r, w) { const g = G(L, 'dark', p); g.tube([add(p, a, -0.018), add(p, a, 0.018)], r + 0.005, 14, true); const d = [w[0] - p[0], w[1] - p[1], w[2] - p[2]], l = Math.hypot(...d); if (l > r + 0.02) g.tube([add(p, d.map((q) => q / l), r * 0.7), w], 0.011, 5, false); }
+// gate valve; up points to the handwheel. returns the wheel's centre
+export function valve(L, mat, p, a, r, up, col = 'redpipe') {
+  const g = G(L, mat, p), b = r * 2.0 + 0.03, o = (t) => add(p, a, t * b); g.tube([o(-0.62), o(-0.5), o(-0.3), o(0), o(0.3), o(0.5), o(0.62)], [r * 1.08, r * 1.12, r * 1.4, r * 1.62, r * 1.4, r * 1.12, r * 1.08], 16, false); flange(L, mat, o(-0.72), a, r); flange(L, mat, o(0.72), a, r); const h = r * 2.1 + 0.05, W = Math.min(0.24, r * 1.25 + 0.045), c = add(p, up, h + r * 1.0 + 0.05); g.tube([add(p, up, r), add(p, up, r * 1.5 + 0.01), add(p, up, r * 1.55 + 0.012), add(p, up, r * 1.8 + 0.02), add(p, up, h)], [r * 0.85, r * 0.8, r * 1.15, r * 1.1, r * 0.42 + 0.006], 14, true);
+  G(L, 'galv', p).tube([add(p, up, h), add(c, up, 0.035)], 0.006 + r * 0.05, 7, true); const q = G(L, col, p); q.tube(ring(c, up, W, 20), 0.007 + W * 0.045, 6, false); const [u, v] = sides(up); for (let k = 0; k < 4; k++) { const w = (k / 4) * 2 * PI; q.tube([c, [0, 1, 2].map((i) => c[i] + (u[i] * Math.cos(w) + v[i] * Math.sin(w)) * W)], 0.006 + W * 0.03, 5, false); } q.tube([add(c, up, -0.014), add(c, up, 0.016)], 0.014 + W * 0.12, 9, true); return c;
+}
+// dial on a short stem; n = the way it looks (horizontal)
+export function dial(L, x, y, z, n, r, v) { const p = [x, y, z], a = [n[0], 0, n[1]]; G(L, 'dark', p).tube([add(p, a, -0.032), add(p, a, -0.028), add(p, a, 0.008), add(p, a, 0.010)], [r * 0.7, r * 1.04, r * 1.07, r * 0.99], 18, true); L.signs.push({ x, y, z, yaw: Math.atan2(n[0], n[1]), w: r * 1.94, h: r * 1.94, style: 'dial', text: String(v), off: 0.012 }); }
+// what a bullet can hit: boxes round a straight run along axis 0 (x), 1 (y) or 2 (z); they know they are round
+export function solid(L, ax, p0, l, r, o = {}) { const n = Math.max(1, Math.ceil(l / 4.8)); for (let k = 0; k < n; k++) { const a = p0.slice(), b = p0.slice(); a[ax] += (l * k) / n; b[ax] += (l * (k + 1)) / n; for (let i = 0; i < 3; i++) if (i !== ax) { a[i] -= r; b[i] += r; } L.box(a[0], a[1], a[2], b[0], b[1], b[2], 'pipe', null, { soft: true, thin: true, nolight: true, surf: 'metal', pipe: [ax, p0[0], p0[1], p0[2], r], ...o }); } }
+export { PI, len, mix, add };

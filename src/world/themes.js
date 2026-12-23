@@ -4,6 +4,12 @@ import { TINT } from '../render/lights.js';
 const mul = (a, b) => a.map((x, i) => x * b[i]);
 export const avg = (name, tint = [1, 1, 1]) => mul(AVG[name] || [0.4, 0.4, 0.4], tint);
 
+// standing water: a height field of slow noise fills up to a level; now and then something drips into it
+const PUDDLE = `float rings(vec2 p) { float s = 0.0; for (int i = 0; i < 2; i++) { vec2 g = p / 0.9 + float(i) * 0.5, c = floor(g), o = hash22(c + float(i) * 17.0); float T = 1.7 + 2.6 * o.x, t = uTime / T + o.y * 7.0, k = fract(t); vec2 q = (fract(g) - 0.25 - 0.5 * hash22(c + floor(t))) * 0.9; float d = length(q); s += sin((d - k * 0.62) * 74.0) * exp(-abs(d - k * 0.62) * 13.0) * (1.0 - k) * step(d, 0.42); } return s; }
+void puddles(vec3 P, float more, inout vec3 alb, inout float rough, inout vec2 nx, inout float ao) { float h = vnoise(P.xz * 0.47) * 0.56 + vnoise(P.xz * 1.31 + 9.0) * 0.28 + vnoise(P.xz * 4.7 + 3.0) * 0.12 + 0.04 * dot(alb, vec3(3.0)) + more, damp = smoothstep(0.42, 0.60, h), w = smoothstep(0.585, 0.605, h); alb *= 1.0 - 0.52 * damp; rough = mix(rough, rough * 0.55, damp); if (w > 0.001) { float a = rings(P.xz), b = rings(P.xz + vec2(0.006, 0.0)), c = rings(P.xz + vec2(0.0, 0.006)); vec2 n = vec2(a - b, a - c) * 0.55; alb = mix(alb, alb * vec3(0.44, 0.40, 0.32), w); rough = mix(rough, 0.035, w); nx = mix(nx, n, w); ao = mix(ao, 1.0, w); } }`;
+// paint that has been peeling for thirty years
+const WORN = '{ float w = texture(uMasks, vec2(vP.x + vP.z, vP.y * 1.7) * 0.83).r * 0.7 + texture(uMasks, vec2(vP.x - vP.z, vP.y) * 2.3).g * 0.42; w = smoothstep(0.50, 0.72, w); alb = mix(alb, vec3(0.115, 0.048, 0.022) * (0.7 + 0.6 * hash12(floor(vP.xz * 90.0))), 0.86 * w); rough = mix(rough, 0.82, w); }';
+
 export const THEMES = {
   lobby: {
     id: 'lobby', name: 'LEVEL 0', title: 'THE LOBBY', cell: 1.2, nx: 48, nz: 48, height: 2.7, probeStep: 2, gen: 'lobby',
@@ -58,6 +64,31 @@ export const THEMES = {
     },
     lamp: { power: 10, tint: [1, 0.95, 0.80] }, fog: { p: [0.0055, 0, 60, 0.35], c: [1, 0.88, 0.70, 0] }, expo: [0.5, 3.4], grade: [1.015, 0.995, 0.965, 1.06], step: 'hard', surf: { floor: 'concrete' },
     audio: { rt: [2.2, 1.6, 0.7], soft: 0.2, wet: 0.62, hum: 0.7, beds: [['air', 0.5], ['vent', 0.18]], far: ['far_knock', 'mdoor', 'far_knock', 'creak'] },
+  },
+
+  pipes: {
+    id: 'pipes', name: 'LEVEL 4', title: 'PIPE DREAMS', cell: 1.2, nx: 44, nz: 44, height: 4.8, probeStep: 2, gen: 'pipes', wip: true, inner: [0.20, 0.17, 0.14], core: [0.30, 0.28, 0.25],
+    wall: { tex: 'concrete_wall', tile: 2.6, tint: [0.66, 0.57, 0.47], rough: [0.45, 0.45], bump: 1.1, matte: 0.1, grime: [0.85, 0.55, 0.9, 0.26], dado: { tex: 'concrete_wall', tile: 2.6, tint: [0.165, 0.185, 0.125], rough: [0.5, 0.24], bump: 0.9, h: 1.12, flat: true, bare: true } },
+    base: { tex: 'concrete_rough', tile: 1.2, tint: [0.8, 0.72, 0.62], rough: [0.3, 0.6], h: 0.1, d: 0.03 },
+    floor: { tex: 'concrete_floor', tile: 2.8, tint: [1.35, 1.12, 0.92], rough: [0.8, 0.10], bump: 1.0, flat: 0.8, grime: [0.75, 0.6, 0, 0.26], wet: 1, step: 'hard', surf: 'concrete', code: { fdecl: PUDDLE, fsurf: 'puddles(vP, 0.0, alb, rough, nx, ao);' } },
+    floors: [
+      { tex: 'tile_white', tile: 0.9, tint: [0.62, 0.68, 0.62], rough: [0.7, 0.10], bump: 1.0, grime: [0.9, 0.6, 0, 0.24], wet: 1, step: 'tile', surf: 'poolt', code: { fdecl: PUDDLE, fsurf: 'puddles(vP, -0.03, alb, rough, nx, ao);' } },
+      { tex: 'terrazzo', tile: 0.8, tint: [0.50, 0.50, 0.42], rough: [0.5, 0.16], flat: 0.45, grime: [0.75, 0.5, 0, 0.16], step: 'hard', surf: 'concrete', code: { fsurf: '{ vec2 q = vP.xz / 0.4, c = floor(q), e = abs(fract(q) - 0.5); float d = mod(c.x + c.y, 2.0); alb *= mix(0.52, 1.1, d) * (0.92 + 0.12 * hash12(c)); float g = smoothstep(0.492, 0.498, max(e.x, e.y)); alb *= 1.0 - 0.5 * g; }' } },
+      { tex: 'steel', tile: 0.7, tint: [0.05, 0.05, 0.052], rough: [0.25, 0.55], bump: 0.5, metal: 0, grime: [0.6, 0.5, 0, 0.2], step: 'hard', surf: 'concrete', code: { fsurf: '{ vec2 q = fract(vP.xz * 28.0) - 0.5; float d = length(q); nx += q * 0.9 * (1.0 - smoothstep(0.18, 0.34, d)) * step(0.08, d); alb *= 1.0 + 0.6 * (1.0 - smoothstep(0.24, 0.34, d)); }' } },
+      { tex: 'concrete_floor', tile: 2.8, tint: [0.80, 0.86, 0.66], rough: [0.8, 0.10], bump: 1.0, flat: 0.8, grime: [0.85, 0.7, 0, 0.3], wet: 1, step: 'wet', surf: 'concrete', code: { fdecl: PUDDLE, fsurf: 'puddles(vP, 0.20, alb, rough, nx, ao);' } },
+    ],
+    ceil: { tex: 'concrete_rough', tile: 2.2, tint: [1.15, 1.0, 0.84], rough: [0.3, 0.65], bump: 1.0, grime: [0, 0.5, 0, 0.14] },
+    mats: {
+      conc: { tex: 'concrete_rough', tile: 1.4, tint: [1.5, 1.28, 1.06], rough: [0.3, 0.62], bump: 1.0, surf: 'concrete' }, vault: { tex: 'concrete_rough', tile: 2.2, tint: [1.35, 1.14, 0.93], rough: [0.3, 0.62], bump: 1.1, surf: 'concrete', code: { fsurf: '{ vec2 q = abs(Ng.y) > 0.5 ? vP.xz : vec2(vP.x + vP.z, vP.y); float s = abs(fract(q.y / 0.46) - 0.5); alb *= 1.0 - 0.30 * smoothstep(0.485, 0.499, s); float d = texture(uMasks, q / 3.1).r; alb = mix(alb, alb * vec3(0.42, 0.33, 0.24), smoothstep(0.52, 0.80, d)); }' } },
+      steelwork: { tex: 'steel', tile: 1.1, tint: [0.10, 0.11, 0.115], metal: 0, rough: [0.4, 0.4], bump: 0.4, surf: 'metal', code: { fsurf: WORN } }, castiron: { tex: 'steel', tile: 0.6, tint: [0.075, 0.074, 0.07], metal: 0.25, rough: [0.35, 0.42], bump: 0.9, surf: 'metal' }, dark: { tex: 'steel', tile: 0.8, tint: [0.050, 0.048, 0.046], metal: 0.2, rough: [0.4, 0.42], bump: 0.4, surf: 'metal' }, hollow: { tex: 'steel', tile: 1.0, tint: [0.004, 0.004, 0.004], metal: 0, rough: [0, 0.95], bump: 0 },
+      lag: { tex: 'plaster', tile: 0.9, tint: [0.62, 0.55, 0.41], rough: [0.3, 0.62], bump: 1.2, matte: 0.3, surf: 'cloth', code: { fsurf: '{ float d = texture(uMasks, vec2(vP.x + vP.z, vP.y * 2.0) * 0.55).r, e = texture(uMasks, vec2(vP.x - vP.z, vP.y) * 1.9).g; alb *= mix(1.0, 0.34, smoothstep(0.45, 0.85, d)) * (0.80 + 0.28 * e); alb = mix(alb, vec3(0.20, 0.10, 0.045), 0.55 * smoothstep(0.62, 0.86, e * 0.6 + d * 0.5)); alb *= 0.72 + 0.28 * smoothstep(-0.9, 0.4, Ng.y); }' } }, band: { tex: 'steel', tile: 0.5, tint: [0.50, 0.49, 0.46], metal: 0.8, rough: [0.5, 0.3], bump: 0.3, surf: 'metal' },
+      rustpipe: { tex: 'rust_metal', tile: 0.9, tint: [0.62, 0.52, 0.42], metal: 0.12, rough: [0.7, 0.28], bump: 1.0, surf: 'metal' }, greenpipe: { tex: 'steel', tile: 0.8, tint: [0.045, 0.135, 0.085], metal: 0, rough: [0.4, 0.30], bump: 0.5, surf: 'metal', code: { fsurf: WORN } }, bluepipe: { tex: 'steel', tile: 0.8, tint: [0.035, 0.105, 0.20], metal: 0, rough: [0.4, 0.30], bump: 0.5, surf: 'metal', code: { fsurf: WORN } }, yellowpipe: { tex: 'steel', tile: 0.8, tint: [0.56, 0.34, 0.03], metal: 0, rough: [0.4, 0.30], bump: 0.5, surf: 'metal', code: { fsurf: WORN } }, redpipe: { tex: 'steel', tile: 0.7, tint: [0.40, 0.040, 0.020], metal: 0, rough: [0.4, 0.28], bump: 0.4, surf: 'metal' },
+      galv: { tex: 'steel', tile: 0.8, tint: [0.54, 0.55, 0.54], metal: 0.8, rough: [0.6, 0.28], bump: 0.5, flat: 0.5, surf: 'metal' }, copper: { tex: 'steel', tile: 0.6, tint: [0.80, 0.38, 0.20], metal: 0.95, rough: [0.6, 0.20], bump: 0.4, flat: 0.4, surf: 'metal' }, brass: { tex: 'steel', tile: 0.8, tint: [0.90, 0.62, 0.26], metal: 0.95, rough: [0.5, 0.18], bump: 0.3, flat: 0.4, surf: 'metal' }, flue: { tex: 'steel', tile: 0.9, tint: [0.21, 0.20, 0.19], metal: 0.6, rough: [0.6, 0.32], bump: 0.8, surf: 'metal' }, rubber: { tex: 'steel', tile: 0.6, tint: [0.022, 0.022, 0.023], metal: 0, rough: [0.2, 0.68], bump: 0.5, surf: 'rubber' },
+      grate: { tex: 'steel', tile: 0.8, tint: [0.16, 0.155, 0.15], metal: 0.6, rough: [0.6, 0.3], bump: 0.6, bevel: 0, surf: 'metal', code: { fsurf: '{ vec2 q = vP.xz / vec2(0.032, 0.032), e = abs(fract(q) - 0.5); float b = max(step(0.34, e.x), step(0.34, e.y)); vec2 o = vP.xz / 0.6; float f = step(0.485, max(abs(fract(o.x) - 0.5), abs(fract(o.y) - 0.5))); b = max(b, f); alb *= mix(0.03, 1.0, b); ao *= mix(0.25, 1.0, b); rough = mix(1.0, rough, b); metal *= b; }' } },
+      haz: { tex: 'steel', tile: 0.9, tint: [0.62, 0.36, 0.02], metal: 0, rough: [0.4, 0.34], bump: 0.4, surf: 'metal', code: { fsurf: '{ float s = fract((vP.x + vP.z + vP.y) / 0.22), k = smoothstep(0.48, 0.50, s) * (1.0 - smoothstep(0.98, 1.0, s)); float w = smoothstep(0.52, 0.74, texture(uMasks, vec2(vP.x + vP.z, vP.y) * 1.3 + vP.xz * 0.4).r); alb = mix(alb, vec3(0.018), k); alb = mix(alb, vec3(0.13, 0.105, 0.08), 0.85 * w); rough = mix(rough, 0.7, w); }' } },
+    },
+    lamp: { power: 9, tint: [1, 0.62, 0.34] }, fog: { p: [0.0135, 0, 60, 0.42], c: [1, 0.86, 0.68, 0] }, expo: [0.5, 2.7], grade: [1.03, 0.99, 0.93, 1.08], step: 'hard', surf: { wall: 'concrete', floor: 'concrete', ceil: 'concrete' },
+    audio: { rt: [1.35, 1.0, 0.5], soft: 0.12, wet: 0.6, hum: 0.6, beds: [['dungeon', 0.42], ['vent', 0.24], ['air', 0.22]], far: ['far_knock', 'mdoor', 'creak', 'steam', 'far_knock'] },
   },
 
   office: {

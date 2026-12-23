@@ -41,4 +41,10 @@ export class Sight {
 }
 
 // the cells a mesh built in world coordinates stands in or next to
-export function cellsOf(geo, L) { const P = geo.attributes.position, s = new Set(); for (let i = 0; i < P.count; i++) for (const u of [-0.25, 0.25]) for (const w of [-0.25, 0.25]) { const a = Math.min(L.nx - 1, Math.max(0, Math.floor((P.getX(i) + u) / L.cs))), b = Math.min(L.nz - 1, Math.max(0, Math.floor((P.getZ(i) + w) / L.cs))); s.add(b * L.nx + a); } return Int32Array.from(s); }
+export function cellsOf(geo, L) {
+  const P = geo.attributes.position, I = geo.index ? geo.index.array : null, s = new Set(), cs = L.cs, put = (x, z) => { for (const u of [-0.25, 0.25]) for (const w of [-0.25, 0.25]) { const a = Math.min(L.nx - 1, Math.max(0, Math.floor((x + u) / cs))), b = Math.min(L.nz - 1, Math.max(0, Math.floor((z + w) / cs))); s.add(b * L.nx + a); } };
+  for (let i = 0; i < P.count; i++) put(P.getX(i), P.getZ(i));
+  // long edges pass through cells that hold no corner of theirs
+  if (I) for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = I[t + e], b = I[t + ((e + 1) % 3)], x = P.getX(a), z = P.getZ(a), dx = P.getX(b) - x, dz = P.getZ(b) - z, n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / cs); for (let k = 1; k < n; k++) put(x + (dx * k) / n, z + (dz * k) / n); }
+  return Int32Array.from(s);
+}

@@ -43,7 +43,7 @@ export class Run {
   }
 
   // the staff of the office never went home
-  async workers(W) { if (!W || !W.length) return; const A = this.g.actors, ep = A.epoch, F = ['business_male_01', 'business_male_03', 'male_adult_09', 'male_adult_02'].sort(() => Math.random() - 0.5).slice(0, 3); for (const [i, w] of W.entries()) { if (A.epoch !== ep) return; const a = await A.spawn('hollow', w.x, w.z, w.yaw, { awake: false, extra: true, look: F[i % 3] }); a && a.sitAt(w); } }
+  async workers(W) { if (!W || !W.length) return; const A = this.g.actors, ep = A.epoch, F = ['business_male_01', 'business_male_03', 'male_adult_09', 'male_adult_02'].sort(() => Math.random() - 0.5).slice(0, 3); for (const [i, w] of W.entries()) { if (A.epoch !== ep) return; const a = await A.spawn('hollow', w.x, w.z, w.yaw, { awake: false, extra: true, look: w.id || F[i % 3] }); if (a) { a.sitAt(w); w.actor = a; } } }
   // ---- what comes next ----
   plan() {
     const n = this.wave + 1, k = (n - 1) % WAVES, boss = n % 5 === 0, swarm = !boss && n >= 4 && n % 5 === 4; let m = 'clear', mod = null; if (boss) m = 'boss'; else if (swarm) m = 'swarm'; else if (n > 1) { const pool = ['cases', 'power', 'uplink', 'hunt', 'clear'].filter((q) => q !== this.lastM && (q !== 'hunt' || n >= 6) && (q !== 'uplink' || n >= 4)); m = n === 2 ? 'cases' : n === 3 ? 'power' : pick(pool); if (m === 'clear' && chance(0.75)) mod = pick(Object.keys(MODS)); }
