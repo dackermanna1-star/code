@@ -56,7 +56,7 @@ The first launch picks a preset from the reported GPU. Dynamic resolution then h
 | Folder | Contents |
 | --- | --- |
 | `src/world` | City plan (roads, blocks, buildings, props), ground heights and surfaces, weather, city meshes |
-| `src/sim` | Rapier world, breakable props and debris, crash solver |
+| `src/sim` | Rapier world, breakable props and debris, crash solver, spilled fluids, small fragments |
 | `src/vehicle` | Car specifications, tyres, suspension, drivetrain, assists, crumple structure, damage |
 | `src/ai` | Road graph, driver model, traffic, police, pedestrians, parked cars |
 | `src/render` | Materials, sky, post-processing, reflections, particles, props, and `car/` for vehicles |
@@ -67,6 +67,15 @@ The first launch picks a preset from the reported GPU. Dynamic resolution then h
 
 The simulation runs at a fixed 120 Hz with AI at 30 Hz, and rendering interpolates between steps. Each car carries a grid of crush nodes. The crash solver turns contact speed and stiffness into permanent crush, the visible mesh follows those nodes, and damage to steering, cooling, wheels, lights and doors is read back from them.
 
+## What a crash leaves behind
+
+- **Fluids** (`src/sim/Fluids.ts`). Each car carries oil, coolant, fuel and washer fluid. A crash decides what leaks, the fluid falls from the damaged part, pools on the road, runs downhill along the camber and stops at the kerb. Tyres carry it down the street, oil reduces grip, and an engine that has lost its oil wears out. Rain washes it away.
+- **Fragments** (`src/sim/Fragments.ts`). Twenty-one kinds of small piece, including tempered glass cubes, windscreen shards, lamp lenses, painted panel and bumper pieces, clips, bolts, springs, hoses and tyre rubber. Each one flies, bounces, tumbles and settles on its own, and tyres crush or kick it.
+- **Recipes** (`src/sim/Wreckage.ts`). Turns impacts, broken windows, lost parts and burst tyres into the right mix of the two above.
+- **Drawing.** `src/render/fx/SpillMap.ts` paints fluid into a map that the road shader reads, so pools reflect the scene. `src/render/fx/Shards.ts` draws the fragments with instancing.
+
+Both are recorded, so crash replays show pieces in flight and pools shrinking as you rewind. The graphics preset sets how many pieces appear.
+
 ## Tests
 
 ```bash
@@ -74,7 +83,7 @@ npm test
 npm run typecheck
 ```
 
-The suite drives the real simulation without a browser: acceleration and braking of every car, crush against speed, damage building up, side impacts, breakaway street lamps, twenty seconds of traffic, a police arrest, and key bindings.
+The suite drives the real simulation without a browser: acceleration and braking of every car, crush against speed, damage building up, side impacts, breakaway street lamps, twenty seconds of traffic, a police arrest, key bindings, and crash aftermath: fluid volumes, flow and grip, fragments settling on the road, and replay.
 
 ## Credits
 
