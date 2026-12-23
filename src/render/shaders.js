@@ -119,7 +119,7 @@ uniform highp sampler2D uFlSh; uniform mat4 uFlVP; uniform vec4 uFlP, uFlD, uFlC
 void main() { float z = textureLod(uHz, vUv, 0.0).r; vec3 rd = viewRay(vUv); float len = length(rd), D = min(z * len, uFog.z); rd /= len; float n = ign(gl_FragCoord.xy, uProj.z), T = 1.0; vec3 S = vec3(0.0); const int N = 10;
   float pt = 0.0; for (int i = 0; i < N; i++) { float f = (float(i) + 0.5 + (n - 0.5)) / float(N), t1 = (float(i) + 1.0) / float(N); t1 = t1 * t1 * 0.6 + t1 * 0.4; float t = (f * f * 0.6 + f * 0.4) * D, dt = t1 * D - pt; pt = t1 * D; vec3 P = uCam + rd * t;
     float dn = uFog.x * (1.0 + uFog.y * exp(-P.y * 1.6)); if (uFog.w > 0.0) dn *= max(0.0, 1.0 + uFog.w * (vnoise3(P * 0.55 + vec3(uProj.w * 0.05, uProj.w * 0.02, 0.0)) * 2.0 - 1.0));
-    vec3 L = lightVol(P) + uFogC.a * uFogC.rgb; for (int k = 0; k < 4; k++) { if (uDynP[k].w <= 0.0) continue; vec3 q = P - uDynP[k].xyz; float d2 = dot(q, q); L += uDynC[k].rgb * 0.0796 / (d2 + 0.25) * lampWindow(sqrt(d2), uDynP[k].w); }
+    vec3 L = lightVol(P) + uFogC.a * uFogC.rgb; for (int k = 0; k < 4; k++) { if (uDynP[k].w <= 0.0) continue; vec3 q = P - uDynP[k].xyz; float d2 = dot(q, q); L += uDynC[k].rgb * 0.020 / (d2 + 0.35) * lampWindow(sqrt(d2), uDynP[k].w); }
     if (uFlP.w > 0.0) { vec3 q = P - uFlP.xyz; float d = length(q), cd = dot(q / max(d, 1e-3), uFlD.xyz); if (cd > uFlD.w) { float r = acos(min(cd, 1.0)) / acos(uFlD.w); vec4 h = uFlVP * vec4(P, 1.0); vec3 c = h.xyz / h.w * 0.5 + 0.5; float v = step(c.z - 0.0002, textureLod(uFlSh, c.xy, 0.0).r); L += uFlC.rgb * uFlP.w * (exp(-r * r * 26.0) + 0.2 * exp(-r * r * 6.0)) / (d * d + 0.3) * v * 0.16; } }
     float a = 1.0 - exp(-dn * dt); S += T * a * L * uFogC.rgb; T *= 1.0 - a; }
   o = vec4(S, T); }`;
