@@ -65,7 +65,7 @@ export class InstLayer {
           let t = 0, c = m.cl[i]; while (t < L && d >= (m.lods[t].dist || 1e9) * v.lod) t++; if (m.fs[i] !== v.frame - 1 || v.snap) { c = m.cl[i] = t; m.ft[i] = 0; } else if (t !== c && !(m.ft[i] > 0)) { const e = (m.lods[Math.min(t, c)].dist || 1e9) * v.lod; if (Math.abs(d - e) > Math.min(1.2, e * 0.03)) { m.pl[i] = c; c = m.cl[i] = t; m.ft[i] = 1; } } m.fs[i] = v.frame;
           if (m.ft[i] > 0) { const f = (m.ft[i] = Math.max(0, m.ft[i] - v.step)), k = Math.max(0.004, 1 - f); if (f > 0) { if (c < L) lists[c * 2 + 1].push(i, k); if (m.pl[i] < L) lists[m.pl[i] * 2 + 1].push(i, -k); continue; } } if (c < L) lists[c * 2].push(i, 1); continue;
         }
-        if (d > maxD) continue; if (sh) { if (d > m.shadowDist || r < m.minCascadeSize * v.cascade) continue; let l = Math.min(L - 1, m.shadowLod + (v.cascade > 1 ? 1 : 0)); while (l < L - 1 && d > m.lods[l].dist * v.lod * 1.2) l++; lists[l * 2].push(i, 1); continue; }
+        if (d > maxD) continue; if (sh) { if (d > m.shadowDist || r < m.minCascadeSize * v.cascade) continue; let l = Math.min(L - 1, m.shadowLod + (m.kind === 'foliage' && !v.r.fullShadow ? Math.min(2, v.cascade) : v.cascade > 1 ? 1 : 0)); while (l < L - 1 && d > m.lods[l].dist * v.lod * 1.2) l++; lists[l * 2].push(i, 1); continue; }
         if (gp) { if (d < (m.glass.dist || 1e9) * v.lod) lists[L * 2].push(i, 1); continue; }
         for (let l = 0; l < L; l++) if (d < (m.lods[l].dist || 1e9) * v.lod) { lists[l * 2].push(i, 1); break; }
       }

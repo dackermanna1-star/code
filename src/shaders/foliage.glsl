@@ -53,7 +53,7 @@ void main() {
     vec3 n = normalize(mix(fN, N * (dot(N, -R) < 0.0 && dot(N, fN) < -0.35 ? -1.0 : 1.0), 0.62)); n = normalize(n + (bump(fN, R, vUv, unpackN(b, P.x)) - fN) * 1.15);
     float h = h13(floor(vP * 1.7)) - 0.5; vec3 alb = a.rgb * (0.55 + 1.12 * dot(a.rgb, vec3(0.36, 0.5, 0.14))) * vCol.rgb; alb *= 1.0 + h * 0.22; alb = mix(alb, alb * vec3(1.18, 1.04, 0.62), sat(h * 1.4) * 0.6);
     writeG(alb, mix(0.22, 1.0, vCol.a), n, vel, min(0.85, P.y + 0.05 * lod), 0.0, P.z, 2, vec3(0));
-  } else { vec3 n = bump(N, R, vUv, unpackN(b, P.x)); vec3 alb = a.rgb * vCol.rgb * (0.85 + 0.3 * vn(vP.xz * 3.0 + vP.y)); writeG(alb, vCol.a, n, vel, max(0.5, b.b), 0.0, 0.0, 1, vec3(0)); }
+  } else { vec3 n = bump(N, R, vUv, unpackN(b, P.x)); vec3 alb = a.rgb * vCol.rgb * (0.85 + 0.3 * vn(vP.xz * 3.0 + vP.y)); writeG(alb, vCol.a, n, vel, mix(1.0, max(0.5, b.b), sat(vCol.a * 1.6 - 0.45)), 0.0, 0.0, 1, vec3(0)); }
 }
 #endif
 #endif

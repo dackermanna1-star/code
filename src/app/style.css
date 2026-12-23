@@ -31,7 +31,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .go:active,.alt:active{transform:translateY(1px)}
 .alt{background:var(--sheet);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .alt:hover{background:rgba(38,43,48,.88)}
-.keys{margin:0;padding:12px 14px 9px;border-radius:5px;background:var(--sheet);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14.5px;line-height:1.35;list-style:none;max-width:min(640px,88vw)}
+.keys{margin:0;padding:12px 14px 9px;border-radius:5px;background:var(--sheet);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14.5px;line-height:1.35;list-style:none;max-width:min(780px,88vw)}
 .keys b{font-weight:600;color:var(--stripe);margin-right:.35em}
 
 #toast{position:fixed;left:50%;bottom:max(34px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 15px 7px;border-radius:5px;background:var(--sheet);font-size:15px;line-height:1.3;z-index:3;opacity:0;transition:opacity .5s;pointer-events:none;text-align:center;max-width:88vw}
