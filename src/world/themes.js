@@ -7,6 +7,13 @@ export const avg = (name, tint = [1, 1, 1]) => mul(AVG[name] || [0.4, 0.4, 0.4],
 // standing water: a height field of slow noise fills up to a level; now and then something drips into it
 const PUDDLE = `float rings(vec2 p) { float s = 0.0; for (int i = 0; i < 2; i++) { vec2 g = p / 0.9 + float(i) * 0.5, c = floor(g), o = hash22(c + float(i) * 17.0); float T = 1.7 + 2.6 * o.x, t = uTime / T + o.y * 7.0, k = fract(t); vec2 q = (fract(g) - 0.25 - 0.5 * hash22(c + floor(t))) * 0.9; float d = length(q); s += sin((d - k * 0.62) * 74.0) * exp(-abs(d - k * 0.62) * 13.0) * (1.0 - k) * step(d, 0.42); } return s; }
 void puddles(vec3 P, float more, inout vec3 alb, inout float rough, inout vec2 nx, inout float ao) { float h = vnoise(P.xz * 0.47) * 0.56 + vnoise(P.xz * 1.31 + 9.0) * 0.28 + vnoise(P.xz * 4.7 + 3.0) * 0.12 + 0.04 * dot(alb, vec3(3.0)) + more, damp = smoothstep(0.42, 0.60, h), w = smoothstep(0.585, 0.605, h); alb *= 1.0 - 0.52 * damp; rough = mix(rough, rough * 0.55, damp); if (w > 0.001) { float a = rings(P.xz), b = rings(P.xz + vec2(0.006, 0.0)), c = rings(P.xz + vec2(0.0, 0.006)); vec2 n = vec2(a - b, a - c) * 0.55; alb = mix(alb, alb * vec3(0.44, 0.40, 0.32), w); rough = mix(rough, 0.035, w); nx = mix(nx, n, w); ao = mix(ao, 1.0, w); } }`;
+// walls of the tunnels: paint lets go in flakes, rust runs down, damp climbs up
+const PEEL = `if (abs(Ng.y) < 0.5) { float al = abs(Ng.x) > 0.5 ? vP.z : vP.x, ln = floor(dot(abs(Ng), vP) * 2.0 + 0.5) * 3.7; vec2 q = vec2(al + ln, vP.y); vec4 k1 = texture(uMasks, q / 2.7), k2 = texture(uMasks, q.yx / 1.13 + 0.31);
+  float m = vnoise(q * vec2(0.62, 0.9)) * 0.46 + vnoise(q * 2.9 + 4.0) * 0.26 + k1.r * 0.20 + k2.g * 0.14, lim = mix(0.565, 0.66, smoothstep(0.0, 1.5, vP.y)), fl = smoothstep(lim, lim + 0.010, m), ed = smoothstep(lim - 0.030, lim, m) * (1.0 - fl);
+  vec2 dq1 = dFdx(q), dq2 = dFdy(q); float de = dq1.x * dq2.y - dq1.y * dq2.x, mx = dFdx(m), my = dFdy(m); vec2 g = abs(de) < 1e-9 ? vec2(0.0) : vec2(mx * dq2.y - my * dq1.y, my * dq1.x - mx * dq2.x) / de; float gl = length(g) + 1e-4;
+  vec3 bare = vec3(0.205, 0.182, 0.158) * (0.62 + 0.55 * k2.r + 0.25 * k1.g); alb = mix(alb, bare, fl); alb *= 1.0 + 0.22 * ed; rough = mix(rough, 0.92, fl); nx += (g / gl) * ed * 0.55 * vec2(Ng.x + Ng.z > 0.0 ? (abs(Ng.x) > 0.5 ? -1.0 : 1.0) : (abs(Ng.x) > 0.5 ? 1.0 : -1.0), 1.0); ao *= 1.0 - 0.25 * fl * (1.0 - smoothstep(lim + 0.01, lim + 0.05, m));
+  float st = texture(uMasks, vec2(q.x * 0.62, vP.y * 0.045 + ln)).r * smoothstep(0.35, 0.75, vnoise(vec2(q.x * 0.8, ln))), rs = smoothstep(0.42, 0.75, st) * smoothstep(0.1, 1.9, vP.y); alb = mix(alb, alb * vec3(0.62, 0.36, 0.19), rs * 0.85); rough = mix(rough, 0.5, rs * 0.4);
+  float dh = 0.25 + 0.75 * vnoise(vec2(q.x * 0.55, ln + 2.0)) + 0.12 * k2.r, dm = (1.0 - smoothstep(dh - 0.35, dh, vP.y)); alb *= 1.0 - 0.42 * dm; rough = mix(rough, rough * 0.68, dm); float sa = (1.0 - smoothstep(0.0, 0.10, abs(vP.y - dh + 0.08))) * smoothstep(0.45, 0.7, k1.g); alb = mix(alb, vec3(0.42, 0.40, 0.36), 0.35 * sa); }`;
 // paint that has been peeling for thirty years
 const WORN = '{ float w = texture(uMasks, vec2(vP.x + vP.z, vP.y * 1.7) * 0.83).r * 0.7 + texture(uMasks, vec2(vP.x - vP.z, vP.y) * 2.3).g * 0.42; w = smoothstep(0.50, 0.72, w); alb = mix(alb, vec3(0.115, 0.048, 0.022) * (0.7 + 0.6 * hash12(floor(vP.xz * 90.0))), 0.86 * w); rough = mix(rough, 0.82, w); }';
 
@@ -67,8 +74,8 @@ export const THEMES = {
   },
 
   pipes: {
-    id: 'pipes', name: 'LEVEL 4', title: 'PIPE DREAMS', cell: 1.2, nx: 44, nz: 44, height: 4.8, probeStep: 2, gen: 'pipes', wip: true, inner: [0.20, 0.17, 0.14], core: [0.30, 0.28, 0.25],
-    wall: { tex: 'concrete_wall', tile: 2.6, tint: [0.66, 0.57, 0.47], rough: [0.45, 0.45], bump: 1.1, matte: 0.1, grime: [0.85, 0.55, 0.9, 0.26], dado: { tex: 'concrete_wall', tile: 2.6, tint: [0.165, 0.185, 0.125], rough: [0.5, 0.24], bump: 0.9, h: 1.12, flat: true, bare: true } },
+    id: 'pipes', name: 'LEVEL 4', title: 'PIPE DREAMS', cell: 1.2, nx: 44, nz: 44, height: 4.8, probeStep: 2, gen: 'pipes', inner: [0.20, 0.17, 0.14], core: [0.30, 0.28, 0.25],
+    wall: { tex: 'concrete_wall', tile: 2.6, tint: [0.66, 0.57, 0.47], rough: [0.45, 0.45], bump: 1.1, matte: 0.1, grime: [0.85, 0.55, 0.9, 0.26], dado: { tex: 'concrete_wall', tile: 2.6, tint: [0.165, 0.185, 0.125], rough: [0.5, 0.24], bump: 0.9, h: 1.12, flat: true, bare: true }, code: { fsurf: PEEL } },
     base: { tex: 'concrete_rough', tile: 1.2, tint: [0.8, 0.72, 0.62], rough: [0.3, 0.6], h: 0.1, d: 0.03 },
     floor: { tex: 'concrete_floor', tile: 2.8, tint: [1.35, 1.12, 0.92], rough: [0.8, 0.10], bump: 1.0, flat: 0.8, grime: [0.75, 0.6, 0, 0.26], wet: 1, step: 'hard', surf: 'concrete', code: { fdecl: PUDDLE, fsurf: 'puddles(vP, 0.0, alb, rough, nx, ao);' } },
     floors: [

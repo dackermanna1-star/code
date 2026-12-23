@@ -1,4 +1,6 @@
 // Entry point: loads what everything needs, then moves between the first screen, the floors and the menus.
+import { GENS } from './world/world.js';
+import { THEMES } from './world/themes.js';
 import { Vector3, Matrix4, Matrix3 } from 'three';
 import CSS from './ui/ui.css';
 import { Renderer } from './render/renderer.js';
@@ -51,7 +53,7 @@ const R = new Renderer(canvas, { keep: test }); window.__br = { R }; R.setPreset
 const fit = () => { R.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)); if (app) app.still = 14; }; let app = null; fit(); addEventListener('resize', fit);
 (async () => {
   const early = new Screens({ emit() {} }, root, {}); if (!test) { await fonts().catch(() => {}); early.boot(); assets.onProgress = (d, w) => early.progress(0.04 + 0.2 * Math.min(1, d / Math.max(w, 40))); await new Promise((r) => setTimeout(r, 30)); } else await fonts().catch(() => {});
-  await Promise.all([initPhysics(), loadProps()]); const G = new Game(R, canvas), W = G.world; early.root.remove(); app = new App(G, R); Object.assign(window.__br, { G, W, app, ui: app.ui, hud: app.hud, THREE: { Vector3, Matrix4, Matrix3 }, Character, B }); W.rounds = +(q.get('rounds') || 24); const seed = +(q.get('seed') || (test ? 7 : (Math.random() * 1e9) | 0));
+  await Promise.all([initPhysics(), loadProps()]); const G = new Game(R, canvas), W = G.world; early.root.remove(); app = new App(G, R); Object.assign(window.__br, { G, W, app, ui: app.ui, hud: app.hud, THREE: { Vector3, Matrix4, Matrix3 }, Character, B, GENS, THEMES }); W.rounds = +(q.get('rounds') || 24); const seed = +(q.get('seed') || (test ? 7 : (Math.random() * 1e9) | 0));
   if (test) { const t0 = performance.now(); for (const [p, msg] of G.load(q.get('level') || 'lobby', seed)) void p, msg; await Promise.all([W.ready(), G.weapons.show(), q.has('mute') ? 0 : G.audio.load()]); console.log('loaded', Math.round(performance.now() - t0)); G.state = 'play'; window.__br.step = (dt) => G.frame(dt); window.__br.ready = true; return; }
   app.ui.boot(); app.ui.progress(0.24, 'reaching level 0'); const sound = G.audio.load(); const tick = setInterval(() => { if (G.loading) app.ui.progress(0.24 + 0.7 * G.loading.k, G.loading.msg); }, 60); await G.enter('lobby', seed); app.ui.progress(0.95, 'tuning the microphone'); await sound; clearInterval(tick); app.ui.progress(1); G.fresh = true; G.state = 'menu'; app.attract.start(app.ui); app.ui.any(); G.fade(0, 2.4); app.run(); window.__br.ready = true;
 })().catch((e) => { console.error(e); const m = el('div', '', '', document.body); m.style.cssText = 'position:fixed;left:7%;bottom:12%;max-width:60ch;font:500 16px/1.5 Menlo,monospace;color:#f3ecdb;z-index:9'; m.textContent = `The recording is damaged and cannot be played. ${e && e.message ? e.message : e}. A current Chrome, Edge, Firefox or Safari with WebGL 2 is needed.`; });

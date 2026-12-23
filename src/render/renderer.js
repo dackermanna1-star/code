@@ -51,7 +51,7 @@ export class Renderer {
     const c = this.camU = { uCam: v3(), uRay0: v3(), uRayX: v3(), uRayY: v3(), uFwd: v3(), uProj: v4(), uRes: v4() };
     const G = this.gU = { uG0: V(), uG1: V(), uG2: V(), uDepth: V(), uVel: V() }, H = this.hU = { uHz: V(), uAO: V(), uLit: V(), uRefl: V(), uFogT: V(), uLV: V() };
     this.shU = { uShA: V(), uShB: V(), uShN: v4() }; this.flU = { uFlSh: V(), uFlVP: m4(), uFlP: v4(), uFlD: v4(), uFlC: v4() }; this.lvU = { uLVn: v4(), uLVh: V(2.7) }; this.uVPj = m4(); this.uOut = v4(); this.uExpo = V();
-    this.uFog = v4(); this.uFogC = v4(); this.uFog.value.set(0.012, 0, 40, 0.35); this.uFogC.value.set(1, 0.95, 0.85, 0);
+    this.uFog = v4(); this.uFogC = v4(); this.uFan = V([new THREE.Vector4(), new THREE.Vector4()]); this.fan = null; this.uFog.value.set(0.012, 0, 40, 0.35); this.uFogC.value.set(1, 0.95, 0.85, 0);
     this.pHz = new Pass('hz', S.HZ, { ...c, uDepth: G.uDepth });
     this.pAO = new Pass('ao', S.AO, { ...c, uHz: H.uHz, uG1: G.uG1, uRight: v3(), uUp: v3(), uAoP: V(new THREE.Vector4(0.75, 1, 1.35, 0)) });
     this.pAOb = new Pass('ao-blur', S.AO_BLUR, { ...c, uAOr: V(), uHz: H.uHz });
@@ -71,7 +71,7 @@ export class Renderer {
     const noMap = { ...lu }; delete noMap.uLampMap;
     this.pLight = new Pass('light', S.LIGHT, { ...c, ...G, uHz: H.uHz, uAO: H.uAO, ...pu, ...noMap, ...this.shU, ...this.flU, uDebug: V(0) }, { defines: { GLOSS: 1 } });
     this.pRefl = new Pass('refl', S.REFL, { ...c, ...G, ...H, ...vu, ...pu, ...lu, ...this.lvU, uVPj: this.uVPj });
-    this.pFog = new Pass('fog', S.FOG, { ...c, uHz: H.uHz, uLV: H.uLV, ...noMap, ...this.lvU, ...this.flU, uFog: this.uFog, uFogC: this.uFogC });
+    this.pFog = new Pass('fog', S.FOG, { ...c, uHz: H.uHz, uLV: H.uLV, ...noMap, ...this.lvU, ...this.flU, uFog: this.uFog, uFogC: this.uFogC, uFan: this.uFan, uLightT: V(lights.texT), uLightC: V(lights.texC), uPolar: V(lights.texP) });
     const cell = 0.6, nx = Math.ceil(level.W / cell), nz = Math.ceil(level.D / cell), ny = clamp(Math.round(level.H / 0.55), 4, 12);
     this.lvU.uLVn.value.set(nx, ny, nz, cell); this.lvU.uLVh.value = level.H; this.lvA && this.lvA.dispose(); this.lvB && this.lvB.dispose(); this.lvA = target(nx * ny, nz); this.lvB = target(nx * ny, nz); for (const t of [this.lvA, this.lvB]) this.clearRT(t);
     this.pLV = new Pass('lv', S.LV, { ...pu, ...noMap, ...this.lvU, uProjF: V(0), uPrevLV: V() });
@@ -120,7 +120,7 @@ export class Renderer {
     if (this.debug) { this.clearRT(this.rfA); this.clearRT(this.fogT, 1); }
     else {
       this.pRefl.render(g, this.rfC); const t = this.pReflT.u; t.uCur.value = this.rfC.texture; t.uHist.value = this.rfB.texture; this.pReflT.render(g, this.rfA); this.hU.uRefl.value = this.rfA.texture; [this.rfA, this.rfB] = [this.rfB, this.rfA];
-      if (this.fog0) this.uFog.value.x = this.fog0 * (this.fogK || 1); this.pFog.render(g, this.fogT);
+      if (this.fog0) this.uFog.value.x = this.fog0 * (this.fogK || 1); { const f = this.fan, u = this.uFan.value; if (f) { u[0].set(f.x, f.y, f.z, f.a); u[1].set(f.nx, f.nz, f.r, f.lamp + 1); } else u[1].w = 0; } this.pFog.render(g, this.fogT);
     }
     this.pComp.render(g, this.hdrC); if (this.water.children.length) { g.setRenderTarget(this.hdr); g.render(this.water, c); } if (this.fx.children.length) { g.setRenderTarget(this.hdr); g.render(this.fx, c); }
     // reconstruct, expose, develop

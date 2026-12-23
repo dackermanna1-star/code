@@ -115,12 +115,13 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), m = textureSize(uCur, 0) - 1; ve
 
 // ---- fog -------------------------------------------------------------------------------------------------
 export const FOG = CAMERA + LIGHTS + LV_SAMPLE + /* glsl */ `out vec4 o; in vec2 vUv; uniform sampler2D uHz; uniform vec4 uFog, uFogC; // density, height falloff, far, noise | tint, ambient
-uniform highp sampler2D uFlSh; uniform mat4 uFlVP; uniform vec4 uFlP, uFlD, uFlC;
+uniform highp sampler2D uFlSh; uniform mat4 uFlVP; uniform vec4 uFlP, uFlD, uFlC, uFan[2]; // hub, angle | normal x, z, radius, lamp + 1
 void main() { float z = textureLod(uHz, vUv, 0.0).r; vec3 rd = viewRay(vUv); float len = length(rd), D = min(z * len, uFog.z); rd /= len; float n = ign(gl_FragCoord.xy, uProj.z), T = 1.0; vec3 S = vec3(0.0); const int N = 10;
   float pt = 0.0; for (int i = 0; i < N; i++) { float f = (float(i) + 0.5 + (n - 0.5)) / float(N), t1 = (float(i) + 1.0) / float(N); t1 = t1 * t1 * 0.6 + t1 * 0.4; float t = (f * f * 0.6 + f * 0.4) * D, dt = t1 * D - pt; pt = t1 * D; vec3 P = uCam + rd * t;
     float dn = uFog.x * (1.0 + uFog.y * exp(-P.y * 1.6)); if (uFog.w > 0.0) dn *= max(0.0, 1.0 + uFog.w * (vnoise3(P * 0.55 + vec3(uProj.w * 0.05, uProj.w * 0.02, 0.0)) * 2.0 - 1.0));
     vec3 L = lightVol(P) + uFogC.a * uFogC.rgb; for (int k = 0; k < 4; k++) { if (uDynP[k].w <= 0.0) continue; vec3 q = P - uDynP[k].xyz; float d2 = dot(q, q); L += uDynC[k].rgb * 0.020 / (d2 + 0.35) * lampWindow(sqrt(d2), uDynP[k].w); }
     if (uFlP.w > 0.0) { vec3 q = P - uFlP.xyz; float d = length(q), cd = dot(q / max(d, 1e-3), uFlD.xyz); if (cd > uFlD.w) { float r = acos(min(cd, 1.0)) / acos(uFlD.w); vec4 h = uFlVP * vec4(P, 1.0); vec3 c = h.xyz / h.w * 0.5 + 0.5; float v = step(c.z - 0.0002, textureLod(uFlSh, c.xy, 0.0).r); L += uFlC.rgb * uFlP.w * (exp(-r * r * 26.0) + 0.2 * exp(-r * r * 6.0)) / (d * d + 0.3) * v * 0.16; } }
+    if (uFan[1].w > 0.5) { int id = int(uFan[1].w - 0.5); vec4 lt = texelFetch(uLightT, ivec2(0, id), 0); vec3 n3 = vec3(uFan[1].x, 0.0, uFan[1].y), q = P - lt.xyz; float qn = dot(q, n3), hn = dot(uFan[0].xyz - lt.xyz, n3); if (qn > hn + 0.12 && dot(q, q) < lt.w * lt.w) { vec3 h = lt.xyz + q * (hn / qn) - uFan[0].xyz; float r = length(h); if (r < uFan[1].z && r > 0.17) { float w = atan(h.y, h.x * n3.z - h.z * n3.x) - uFan[0].w, b = smoothstep(-0.35, 0.25, cos(w * 5.0)), hd = length(q.xz); L += texelFetch(uLightC, ivec2(0, id), 0).rgb * b * polarHard(float(id), q.xz, hd, P.y, lt.y) * lampWindow(length(q), lt.w) / (dot(q, q) + 0.5) * 0.10; } } }
     float a = 1.0 - exp(-dn * dt); S += T * a * L * uFogC.rgb; T *= 1.0 - a; }
   o = vec4(S, T); }`;
 

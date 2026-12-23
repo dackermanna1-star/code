@@ -28,7 +28,7 @@ import './gear.js';
 import './stock.js';
 import './plant.js';
 
-const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice, warehouse: genWarehouse, pipes: genPipes };
+export const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice, warehouse: genWarehouse, pipes: genPipes };
 // panelling on the lower part of a wall: stiles and rails with raised fields between them
 const PAPER_DECL = 'uniform sampler2D uPaper; uniform vec4 uPaperS; ', PAPER = '{ vec4 zp = texelFetch(uPaper, ivec2(clamp((vP.xz + Ng.xz * 0.4) / uPaperS.x, vec2(0.0), uPaperS.yz - 1.0)), 0); alb = mix(alb, zp.rgb * zp.rgb * (lum(alb) * uPaperS.w), zp.a); } ';
 const DADO_DECL = 'uniform sampler2D uMap2, uNra2; uniform vec4 uDado, uDadoR; uniform vec3 uDadoT; float gDado = 1.0; ', BARE = 'if (zp.a > 0.97) gDado = 0.0; } ';
