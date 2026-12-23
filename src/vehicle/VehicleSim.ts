@@ -56,18 +56,21 @@ export class VehicleSim {
   /** parked and asleep: costs nothing until something touches it */
   dormant = false;
   /** set by the crush solver */
-  contactT = 9; lastHitSpeed = 0; lastHitT = 9; scrapeT = 0;
+  contactT = 9; /** seconds left in which a much heavier car may have thrown this one */ flungT = 0; lastHitSpeed = 0; lastHitT = 9; scrapeT = 0;
   id: number; private static nextId = 1;
-  readonly invMass: number; readonly peakT: number; private noiseSeed = Math.random() * 100;
+  /** Weight multiplier. The car's own forces are scaled to match, so it drives the same and only what it hits can tell. */
+  heft = 1; private inertia = { x: 1, y: 1, z: 1 };
+  /** velocity handed to the rigid body solver, null when it does not matter */ private handed: { x: number; y: number; z: number } | null = null;
+  readonly peakT: number; private noiseSeed = Math.random() * 100;
   lights = { head: false, brake: 0, reverse: false, turnL: false, turnR: false, hazard: false };
 
   constructor(public spec: VehicleSpec, public pw: PhysicsWorld, public bus: EventBus, x: number, y: number, z: number, yaw: number) {
     this.id = VehicleSim.nextId++;
     const d = spec.dims, m = spec.mass;
-    this.invMass = 1 / m; this.peakT = peakTorque(spec);
+    this.peakT = peakTorque(spec);
     this.crush = new CrushBody(d, spec.stiff, m);
     this.dmg = new DamageState(this);
-    const I = { x: (m / 12) * (d.H * d.H + d.L * d.L) * 0.86, y: (m / 12) * (d.L * d.L + d.W * d.W) * 0.92, z: (m / 12) * (d.W * d.W + d.H * d.H) * 1.05 };
+    const I = this.inertia = { x: (m / 12) * (d.H * d.H + d.L * d.L) * 0.86, y: (m / 12) * (d.L * d.L + d.W * d.W) * 0.92, z: (m / 12) * (d.W * d.W + d.H * d.H) * 1.05 };
     const desc = RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
       .setAdditionalMassProperties(m, { x: 0, y: spec.cgH, z: spec.cgZ }, I, { x: 0, y: 0, z: 0, w: 1 }).setAngularDamping(0.04).setLinearDamping(0);
     this.body = pw.world.createRigidBody(desc);
@@ -102,6 +105,13 @@ export class VehicleSim {
     if (d.H - d.hood > 0.25) box(d.W / 2 - 0.22, d.hood, d.H - 0.05, -d.WB * 0.42, d.WB * 0.22, GR.hull, 0.4);
   }
   destroy() { this.pw.world.removeRigidBody(this.body); }
+  /** What the rest of the world feels when this car runs into it, kg. */
+  get mass() { return this.spec.mass * this.heft; }
+  setHeft(k: number) {
+    if (k === this.heft) return; this.heft = k; const I = this.inertia;
+    this.body.setAdditionalMassProperties(this.mass, { x: 0, y: this.spec.cgH, z: this.spec.cgZ }, { x: I.x * k, y: I.y * k, z: I.z * k }, { x: 0, y: 0, z: 0, w: 1 }, !this.dormant);
+    this.body.recomputeMassPropertiesFromColliders(); // otherwise the new mass only counts one step late, and the car hops
+  }
 
   /** Put a stationary, unattended car to sleep. */
   rest() { if (this.dormant) return; this.dormant = true; this.vel.set(0, 0, 0); this.ang.set(0, 0, 0); this.speed = 0; this.gx = this.gy = this.gz = 0; for (const w of this.wheels) { w.spin = 0; w.slideV = 0; w.slip = 0; } this.body.setLinvel({ x: 0, y: 0, z: 0 }, false); this.body.setAngvel({ x: 0, y: 0, z: 0 }, false); this.body.sleep(); }
@@ -125,7 +135,7 @@ export class VehicleSim {
   teleport(x: number, y: number, z: number, yaw: number, speed = 0) {
     this.body.setTranslation({ x, y, z }, true); this.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true);
     this.body.setLinvel({ x: Math.sin(yaw) * speed, y: 0, z: Math.cos(yaw) * speed }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    for (const w of this.wheels) { w.spin = speed / this.spec.dims.R; w.sx = w.sy = w.comp = 0; }
+    this.handed = null; for (const w of this.wheels) { w.spin = speed / this.spec.dims.R; w.sx = w.sy = w.comp = 0; }
     this.readBody(); this.prevPos.copy(this.pos); this.prevQuat.copy(this.quat); this.lastV.copy(this.vel);
     this.steerAngle = 0; this.gear = 1; if (speed > 5) this.autoPick(speed);
   }
@@ -163,11 +173,22 @@ export class VehicleSim {
     }
   }
 
+  /** Call once all impulses for a step are in, just before the rigid bodies are solved. */
+  handOver() { this.handed = this.heft > 1 ? this.body.linvel() : null; }
+  /** A light car squeezed between a very heavy one and a wall makes the rigid solver push back far too hard. Let the heavy car stop, not bounce. */
+  private noRebound() {
+    const a = this.handed; if (!a) return; this.handed = null; const b = this.body.linvel(), x = b.x - a.x, y = b.y - a.y + 9.81 * DT, z = b.z - a.z, l = Math.hypot(x, y, z); if (l < 0.15) return;
+    const out = (b.x * x + b.y * y + b.z * z) / l - 0.6; if (out > 0) { const q = Math.min(out, l) / l; this.body.setLinvel({ x: b.x - x * q, y: b.y - y * q, z: b.z - z * q }, true); }
+  }
+  /** Cars hit by something enormous may leave the ground and spin, but not reach orbit. */
+  private tame(dt: number) {
+    this.flungT -= dt; const v = this.body.linvel(), a = this.body.angvel(), s = Math.hypot(a.x, a.y, a.z); if (v.y > 7) this.body.setLinvel({ x: v.x, y: 7, z: v.z }, true); if (s > 11) { const q = 11 / s; this.body.setAngvel({ x: a.x * q, y: a.y * q, z: a.z * q }, true); }
+  }
   /** Suspension, tyres and drivetrain for one fixed step. Applies one linear and one angular impulse to the body. */
   step(dt = DT) {
     if (this.dormant) { if (this.body.isSleeping()) { this.prevPos.copy(this.pos); this.prevQuat.copy(this.quat); this.contactT += dt; this.lastHitT += dt; return; } this.dormant = false; }
     this.prevPos.copy(this.pos); this.prevQuat.copy(this.quat);
-    this.readBody();
+    this.noRebound(); if (this.flungT > 0) this.tame(dt); this.readBody();
     const s = this.spec, d = s.dims, dm = this.dmg, c = this.ctrl, A = this.assists, V = Math.abs(this.speed);
     const latV = this.vel.dot(this.left);
     this.beta = V > 3 ? Math.atan2(latV, Math.max(V, 1)) : 0;
@@ -347,8 +368,9 @@ export class VehicleSim {
     // aero
     const sp = this.vel.length(), dragF = 0.6 * s.cdA * (1 + dm.aero) * sp;
     fTot.x -= this.vel.x * dragF; fTot.y -= this.vel.y * dragF; fTot.z -= this.vel.z * dragF;
-    this.body.applyImpulse({ x: fTot.x * dt, y: fTot.y * dt, z: fTot.z * dt }, true);
-    this.body.applyTorqueImpulse({ x: tTot.x * dt, y: tTot.y * dt, z: tTot.z * dt }, true);
+    const J = dt * this.heft;
+    this.body.applyImpulse({ x: fTot.x * J, y: fTot.y * J, z: fTot.z * J }, true);
+    this.body.applyTorqueImpulse({ x: tTot.x * J, y: tTot.y * J, z: tTot.z * J }, true);
 
     // felt acceleration
     const ax = (this.vel.x - this.lastV.x) / dt, ay = (this.vel.y - this.lastV.y) / dt, az = (this.vel.z - this.lastV.z) / dt; this.lastV.copy(this.vel);

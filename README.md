@@ -31,6 +31,7 @@ Open the printed address in Chrome, Edge, Firefox or Safari with WebGL 2. `npm r
 | Horn, headlights | H, L | Left stick click, D-pad up |
 | Turn signals | , and . | D-pad left, right |
 | Crash replay | B | X |
+| Plow weight on or off | G | Pause menu |
 | Recover the car | Hold R | Hold View |
 | Skip the crash camera | Enter | B |
 | Enlarge map | M | D-pad down |
@@ -39,6 +40,10 @@ Open the printed address in Chrome, Edge, Firefox or Safari with WebGL 2. `npm r
 Keys can be rebound under Settings, Controls. Touch controls appear on phones and tablets.
 
 Damage stays until you repair it: stop in a repair bay (the yellow marker on the map), or use Repair in the pause menu.
+
+## Vehicle weight
+
+Pick Normal, Heavy (x4), Tank (x15) or Freight train (x60) before a drive, under Settings, Driving, or in the pause menu. Press G to switch while driving. Speed, grip and braking stay the same; only what you hit can tell. Traffic and police cars get thrown aside, while buildings still stop you. Challenges always use normal weight.
 
 ## Graphics presets
 
@@ -83,7 +88,7 @@ npm test
 npm run typecheck
 ```
 
-The suite drives the real simulation without a browser: acceleration and braking of every car, crush against speed, damage building up, side impacts, breakaway street lamps, twenty seconds of traffic, a police arrest, key bindings, and crash aftermath: fluid volumes, flow and grip, fragments settling on the road, and replay.
+The suite drives the real simulation without a browser: acceleration and braking of every car, crush against speed, damage building up, side impacts, breakaway street lamps, twenty seconds of traffic, a police arrest, key bindings, crash aftermath (fluid volumes, flow and grip, fragments settling on the road, replay), and vehicle weight.
 
 ## Credits
 

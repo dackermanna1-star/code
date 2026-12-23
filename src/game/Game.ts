@@ -1,3 +1,4 @@
+import { WEIGHTS } from '../vehicle/weights';
 import * as THREE from 'three';
 import { Simulation } from './Simulation';
 import { View } from './View';
@@ -44,8 +45,8 @@ export class Game {
   }
   private wire() {
     const b = this.sim.bus; b.on('impact', e => {
-      const p = this.player; if (e.vehicle === p) { this.stats.hits++; if (e.other || e.ebs > 4) this.stats.contacts++; this.rig.hit(saturate(e.ebs / 13)); this.input.rumble(e.ebs / 14, e.ebs / 7, 130 + e.ebs * 12); this.onceImpact?.(e.speed, e.ebs); if (e.speed > 2 && (e.other || e.ebs > 2.6)) this.onContact?.(); if (e.other) this.stats.damage += e.ebs * 480; else if (e.ebs > 3) this.stats.damage += e.ebs * 60; this.maybeCrashCam(e.pos, e.ebs); }
-    }); b.on('propBreak', e => { if (this.player && e.pos.distanceTo(this.player.pos) < 14) { this.stats.damage += COST[e.type] ?? 200; if (e.type === 'lamp' || e.type === 'signal' || e.type === 'tree') this.maybeCrashCam(e.pos, 7 + e.vel.length() * 0.12); } });
+      const p = this.player; if (e.vehicle === p) { const plow = p.heft > 1 && !!e.other, felt = plow ? Math.max(e.ebs, e.speed * 0.17) : e.ebs; /* a heavy car barely slows, but the hit should still register */ this.stats.hits++; if (e.other || e.ebs > 4) this.stats.contacts++; this.rig.hit(saturate(felt / 13)); this.input.rumble(felt / 14, felt / 7, 130 + felt * 12); this.onceImpact?.(e.speed, e.ebs); if (e.speed > 2 && (e.other || e.ebs > 2.6)) this.onContact?.(); if (e.other) this.stats.damage += (plow ? e.speed : e.ebs) * 480; else if (e.ebs > 3) this.stats.damage += e.ebs * 60; this.maybeCrashCam(e.pos, plow && this.cfg.mode === 'sandbox' ? e.speed * 0.5 : e.ebs); }
+    }); b.on('propBreak', e => { if (this.player && e.pos.distanceTo(this.player.pos) < 14) { this.stats.damage += COST[e.type] ?? 200; if (this.player.heft === 1 && (e.type === 'lamp' || e.type === 'signal' || e.type === 'tree')) this.maybeCrashCam(e.pos, 7 + e.vel.length() * 0.12); } });
     b.on('tireBlow', e => { if (e.vehicle === this.player) this.toast(['Front left', 'Front right', 'Rear left', 'Rear right'][e.wheel] + ' tyre punctured', true); }); b.on('engineDead', e => { if (e.vehicle === this.player) this.toast('Engine failure', true); }); b.on('partDetach', e => { if (e.vehicle === this.player && e.part.startsWith('wheel')) this.toast('Wheel lost', true); });
     b.on('pursuitLevel', e => { this.maxLevel = Math.max(this.maxLevel, e.level); if (e.level > e.prev && e.level > 1) this.toast(['', '', 'Pursuit level 2. Backup requested', 'Pursuit level 3. PIT authorised', 'Pursuit level 4. Roadblocks and spike strips', 'Pursuit level 5. All units'][e.level]); });
     b.on('pursuitState', e => { if (this.state !== 'drive') return; if (this.mode?.police?.(e.state)) return; if (e.state === 'busted') this.finish({ kind: 'busted', title: 'Busted', note: 'Suspect in custody. The car is going to the impound lot.', medal: 0, retry: true, rows: this.runRows() }); else if (e.state === 'escaped') { this.toast('You lost them'); this.save.data.best.escape = Math.max(this.save.data.best.escape, this.sim.police.duration); this.save.write(); } else if (e.state === 'search') this.toast('Out of sight. Stay hidden'); else if (e.state === 'found') this.toast('Spotted', true); });
@@ -60,7 +61,12 @@ export class Game {
   setCar(id: string, x: number, z: number, yaw: number) {
     const s = this.sim; if (this.player) { this.view.removeCar(this.player); s.drop(this.player); } const sp = SPECS[id], y = s.groundY(x, 60, z) + 0.01, p = s.make(sp, x, y, z, yaw, 0); this.player = p; p.isPlayer = true; s.player = p; const look = this.save.data.paint[id] ?? { hex: sp.paint[0], finish: 0, rim: '' }, v = this.view.addCar(p, sp, p, look.hex, 0.31); v.setPaint(look.hex, look.finish); this.view.pool.rimColor(sp, look.rim); this.view.playerKey = p; this.applyAssists(); this.audio.setEngine(sp); this.rig.snap(p); return p;
   }
-  applyAssists() { const a = this.player?.assists, s = this.settings; if (!a) return; a.abs = s.abs; a.tcs = s.tcs; a.esc = s.esc; a.manual = s.manual; }
+  applyAssists() { const a = this.player?.assists, s = this.settings; if (!a) return; a.abs = s.abs; a.tcs = s.tcs; a.esc = s.esc; a.manual = s.manual; this.player.setHeft(this.weightLocked ? 1 : WEIGHTS[s.weight]?.k ?? 1); }
+  /** Medals are for the factory car. */
+  get weightLocked() { return this.cfg.mode === 'challenge'; }
+  massText(k: number) { const kg = SPECS[this.save.data.car].mass * k; return this.settings.mph ? `${(Math.round((kg * 2.2046) / 100) * 100).toLocaleString('en-US')} lb` : `${(kg / 1000).toFixed(kg < 1e4 ? 1 : 0)} t`; }
+  setWeight(i: number) { const s = this.settings; s.weight = i; if (i) s.plow = i; this.applyAssists(); this.save.write(); }
+  private togglePlow() { if (this.weightLocked) { this.toast('Challenges use normal weight', true); return; } const s = this.settings; this.setWeight(s.weight ? 0 : s.plow || 3); this.toast(`${WEIGHTS[s.weight].name} weight, ${this.massText(WEIGHTS[s.weight].k)}`); }
   get visual() { return this.view.cars.get(this.player)!; }
 
   // --- flow --------------------------------------------------------------------------------------------------------
@@ -77,7 +83,7 @@ export class Game {
   finish(r: Result) { if (this.endT >= 0) return; this.pending = r; this.endT = r.kind === 'busted' ? 2.6 : 1.8; this.save.write(); }
   private showResult() { const r = this.pending!; this.pending = null; this.endT = -1; this.result = r; this.state = 'result'; this.audio.mute(true); this.ui.result(r); }
   /** After a result, keep driving in the same city without a pursuit. */
-  carryOn() { this.mode?.stop(); this.sim.police.clear(); this.cfg = { ...this.cfg, mode: 'roam' }; this.mode = makeMode(this, this.cfg); this.mode.start(); this.result = null; if (this.player.dmg.disabled) { this.player.dmg.reset(); } this.state = 'drive'; this.ui.drive(this.mode); this.audio.mute(false); }
+  carryOn() { this.mode?.stop(); this.sim.police.clear(); this.cfg = { ...this.cfg, mode: 'roam' }; this.applyAssists(); this.mode = makeMode(this, this.cfg); this.mode.start(); this.result = null; if (this.player.dmg.disabled) { this.player.dmg.reset(); } this.state = 'drive'; this.ui.drive(this.mode); this.audio.mute(false); }
   pause() { if (this.state !== 'drive' || this.after) return; this.state = 'pause'; this.audio.mute(true); this.ui.pause(); }
   resume() { if (this.state !== 'pause') return; this.state = 'drive'; this.input.flush(); this.audio.mute(false); this.ui.drive(this.mode!, true); }
   canReplay() { return this.rec.t - this.rec.start > 1.5; }
@@ -106,7 +112,7 @@ export class Game {
     if (S.manual) { c.reverse = false; c.throttle = i.throttle; c.brake = i.brake; if (i.hit('shiftUp')) p.requestShift(1); if (i.hit('shiftDown')) p.requestShift(-1); if (p.gear < 0) { c.reverse = false; } } else { i.hit('shiftUp'); i.hit('shiftDown'); if (i.brake > 0.05 && i.throttle < 0.05 && p.speed < 0.7) { c.reverse = true; c.throttle = i.brake; c.brake = 0; } else if (c.reverse && i.throttle > 0.05 && p.speed < -0.7) { c.throttle = 0; c.brake = i.throttle; } else { c.reverse = c.reverse && i.throttle < 0.05 && p.speed < -0.3; c.throttle = c.reverse ? 0 : i.throttle; c.brake = i.brake; } }
     if (!S.manual && c.throttle < 0.02 && c.brake < 0.02 && Math.abs(p.speed) < 1.8 && Math.abs(p.fwd.y) < 0.2) c.brake = 0.4; // auto hold, so the car stays where you stop it
     if (!p.engineOn && !p.dmg.engineDead && p.stallT <= 0 && i.throttle > 0.1) p.engineOn = true;
-    if (i.hit('camera')) { this.skipCrash(); this.toast(this.rig.next() + ' camera'); this.view.post.cut(); } if (i.hit('lights')) this.lightsUser = !p.lights.head; if (i.hit('signalL')) this.setSig(1); if (i.hit('signalR')) this.setSig(-1); if (i.hit('map')) this.ui.toggleMap(); if (i.hit('skip')) this.skipCrash(); if (i.hit('replay')) this.openReplay(); if ((i.held.reset ?? 0) > 0.7) { i.held.reset = -99; if (this.cfg.mode === 'sandbox') this.restart(); else if (this.sim.police.state === 'pursuit' && !p.dmg.disabled) this.toast('Lose the police first', true); else this.recover(); }
+    if (i.hit('camera')) { this.skipCrash(); this.toast(this.rig.next() + ' camera'); this.view.post.cut(); } if (i.hit('lights')) this.lightsUser = !p.lights.head; if (i.hit('signalL')) this.setSig(1); if (i.hit('signalR')) this.setSig(-1); if (i.hit('map')) this.ui.toggleMap(); if (i.hit('weight')) this.togglePlow(); if (i.hit('skip')) this.skipCrash(); if (i.hit('replay')) this.openReplay(); if ((i.held.reset ?? 0) > 0.7) { i.held.reset = -99; if (this.cfg.mode === 'sandbox') this.restart(); else if (this.sim.police.state === 'pursuit' && !p.dmg.disabled) this.toast('Lose the police first', true); else this.recover(); }
     if (this.sig) { this.sigT += rdt; if (Math.abs(p.steerAngle) > 0.12) this.sigT = Math.max(this.sigT, 20); if (this.sigT > 20 && Math.abs(p.steerAngle) < 0.03) this.sig = 0; } p.lights.turnL = this.sig > 0; p.lights.turnR = this.sig < 0; const dark = this.view.sky.night > 0.22 || this.view.weather.rain > 0.3 || this.view.weather.fog > 0.4; p.lights.head = this.lightsUser ?? dark; this.sim.traffic.lightsOn = dark; for (const c2 of this.sim.police.cops) c2.v.lights.head = dark || c2.v.siren;
   }
   private setSig(d: number) { this.sig = this.sig === d ? 0 : d; this.sigT = 0; }

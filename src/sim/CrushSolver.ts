@@ -39,6 +39,7 @@ export class CrushSolver {
       if (dx * dx + dz * dz > R * R || Math.abs(A.pos.y - B.pos.y) > 2.6) continue;
       this.pair(A, B, dt);
     }
+    for (const s of vs) if (s.active && !s.dormant) s.handOver();
   }
 
   private world(s: VehicleSim, dt: number) {
@@ -70,11 +71,11 @@ export class CrushSolver {
       const parent = hit.collider.parent(), dyn = parent && parent.isDynamic() ? parent : null;
       if (dyn) { const lv = dyn.linvel(), av = dyn.angvel(), tr = dyn.translation(); const rx = a.x - tr.x, ry = a.y - tr.y, rz = a.z - tr.z; v.x -= lv.x + av.y * rz - av.z * ry; v.y -= lv.y + av.z * rx - av.x * rz; v.z -= lv.z + av.x * ry - av.y * rx; }
       const vn = -v.dot(n), ix = this.pw.colliderProp.get(hit.collider.handle) ?? -1, pr = ix >= 0 ? this.props.props[ix] : null;
-      const fy = c.yieldForce(k) * (road ? (k.region === 'roof' ? 0.3 : 0.5) : 1), kd = k.k * 0.024;
-      let F = k.k * pen + kd * vn;
+      const kk = k.k * s.heft, fy = c.yieldForce(k) * s.heft * (road ? (k.region === 'roof' ? 0.3 : 0.5) : 1), kd = kk * 0.024;
+      let F = kk * pen + kd * vn;
       const cap = pr && pr.anchored && pr.def.brk > 0 ? pr.def.brk : 1e9; // the thing we hit may be the weaker part
       if (F > fy) {
-        if (cap > fy * 0.8) c.crush(i, Math.min((k.k * pen - fy) / k.k, 0.35));
+        if (cap > fy * 0.8 && !(dyn && s.heft > 1 && dyn.mass() < s.mass * 0.1)) c.crush(i, Math.min((kk * pen - fy) / kk, 0.35));
         F = fy;
       }
       if (F <= 0) continue;
@@ -95,7 +96,7 @@ export class CrushSolver {
     let shed = 0, share = 1;
     for (const [ix, h] of this.propHits) {
       const p = this.props.props[ix]; if (!p.anchored || p.def.brk <= 0) continue;
-      if (h.f > p.def.brk || (h.vn > 1.5 && 0.5 * s.spec.mass * h.vn * h.vn * 0.02 > p.def.brk * 0.06)) {
+      if (h.f > p.def.brk || (h.vn > 1.5 && 0.5 * s.mass * h.vn * h.vn * 0.02 > p.def.brk * 0.06)) {
         tmp.copy(s.vel); tmp.y = 0; const sp = tmp.length(); tmp.normalize();
         shed += this.props.break(ix, tmp, sp, acc.P);
       }
@@ -119,7 +120,7 @@ export class CrushSolver {
       if (z > c.zf - 0.1 + r || z < c.zr + 0.1 - r || Math.abs(x) > hw - 0.1 + r) return;
       const vn = Math.max(0, z > 0 ? ff : -ff, Math.abs(z) < 1.6 ? Math.abs(fl) : 0); if (vn <= 2.5) return; this.propHits.set(i, { f: 0, vn });
       // it went between two nodes: dent the nearest ones
-      const face = Math.abs(z) > 1.6 ? (z > 0 ? 'front' : 'rear') : x > 0 ? 'left' : 'right', dent = Math.min(0.22, (vn * p.def.brk) / 6.5e6); c.nodes.forEach((n, k) => { const o = face === 'front' || face === 'rear' ? Math.abs(n.x - x) : Math.abs(n.z - z); if (n.region === face && o < 0.34) c.crush(k, dent * (1 - o / 0.5)); });
+      const face = Math.abs(z) > 1.6 ? (z > 0 ? 'front' : 'rear') : x > 0 ? 'left' : 'right', dent = Math.min(0.22, (vn * p.def.brk) / 6.5e6 / s.heft); c.nodes.forEach((n, k) => { const o = face === 'front' || face === 'rear' ? Math.abs(n.x - x) : Math.abs(n.z - z); if (n.region === face && o < 0.34) c.crush(k, dent * (1 - o / 0.5)); });
     });
   }
   /** Returns the share of the impulse that was used. loose = the free object hit, if nothing fixed was. */
@@ -127,7 +128,7 @@ export class CrushSolver {
     const J = acc.J.length(); if (J < 1e-3) return 1;
     const P = acc.P.multiplyScalar(1 / acc.w); nrm.copy(acc.J).multiplyScalar(1 / J);
     const eff = (s: VehicleSim) => {
-      const r = tmp.subVectors(P, s.com).cross(nrm), m = s.spec.mass, d = s.spec.dims;
+      const r = tmp.subVectors(P, s.com).cross(nrm), m = s.mass, d = s.spec.dims;
       const il = 12 / (m * (d.L * d.L + d.W * d.W)), l = r.lengthSq();
       return 1 / m + l * il;
     };
@@ -140,7 +141,7 @@ export class CrushSolver {
     return q;
   }
   private report(A: VehicleSim, B: VehicleSim | null, acc: Accum, nrm: Vector3, speed: number, ebs: number, mat: ImpactMaterial, prop: number) {
-    if (prop >= 0) { const p = this.props.props[prop]; if (p.def.brk > 0) ebs = Math.min(ebs, 3 + p.def.brk / 26000); else if (p.def.mass < 3000) ebs *= p.def.mass / (p.def.mass + A.spec.mass); }
+    if (prop >= 0) { const p = this.props.props[prop]; if (p.def.brk > 0) ebs = Math.min(ebs, (3 + p.def.brk / 26000) / A.heft); else if (p.def.mass < 3000) ebs *= p.def.mass / (p.def.mass + A.mass); }
     const fresh = (A.contactT > 0.22 || speed > A.lastHitSpeed * 0.75) && (A.lastHitT > 0.28 || speed > A.lastHitSpeed * 1.4);
     A.contactT = 0;
     if (speed > 1.1 && fresh) {
@@ -166,10 +167,16 @@ export class CrushSolver {
     A.dormant = B.dormant = false;
     const vn = acc.vn, nrm = new Vector3();
     this.finish(A, B, acc, nrm);
-    const mA = A.spec.mass, mB = B.spec.mass;
+    if (A.heft > B.heft * 3) this.plow(A, B, dt); else if (B.heft > A.heft * 3) this.plow(B, A, dt);
+    const mA = A.mass, mB = B.mass;
     this.report(A, B, acc, nrm, vn, (vn * mB) / (mA + mB), 'metal', -1);
     nrm.negate();
     this.report(B, A, acc, nrm, vn, (vn * mA) / (mA + mB), 'metal', -1);
+  }
+  /** A much heavier car sheds what it hits to the nearer side, so wrecks do not ride along on its bumper. */
+  private plow(H: VehicleSim, L: VehicleSim, dt: number) {
+    L.flungT = 0.6; const v = Math.abs(H.speed); if (v < 4 || H.up.y < 0.7) return; const dx = L.com.x - H.com.x, dz = L.com.z - H.com.z, ahead = (dx * H.fwd.x + dz * H.fwd.z) * Math.sign(H.speed); if (ahead < 1) return;
+    const side = dx * H.left.x + dz * H.left.z, s = Math.abs(side) > 0.05 ? Math.sign(side) : L.id % 2 ? 1 : -1, J = L.mass * Math.min(14, v * 0.6) * dt * s; L.body.applyImpulse({ x: H.left.x * J, y: 0, z: H.left.z * J }, true);
   }
   /** Nodes of S against the outline of O. sign=+1 when S is the accumulator's first body. */
   private probe(S: VehicleSim, O: VehicleSim, dt: number, acc: Accum, sign: number) {
@@ -204,8 +211,8 @@ export class CrushSolver {
       qrot(O.quat, mx / ml, 0, mz / ml, n);
       a.lerp(b, toi);
       S.velAt(a.x, a.y, a.z, v); O.velAt(a.x, a.y, a.z, v2); v.sub(v2);
-      const vn = -v.dot(n), fS = c.yieldForce(k), fO = (oc.yieldForce(o1) * (1 - bu) + oc.yieldForce(o2) * bu) * 1.15;
-      const kk = (k.k * o1.k) / (k.k + o1.k), fy = Math.min(fS, fO);
+      const vn = -v.dot(n), fS = c.yieldForce(k) * S.heft, fO = (oc.yieldForce(o1) * (1 - bu) + oc.yieldForce(o2) * bu) * 1.15 * O.heft;
+      const kS = k.k * S.heft, kO = o1.k * O.heft, kk = (kS * kO) / (kS + kO), fy = Math.min(fS, fO);
       let F = (kk * pen + kk * 0.03 * vn) * 0.75;
       if (F > fy) {
         const ex2 = clamp(pen - fy / kk, 0, 0.3), r = fS / (fS + fO), toS = clamp(0.5 + (0.5 - r) * 5, 0, 1);
