@@ -31,7 +31,7 @@ vec4 cell(float c, vec2 p, out float h, out float r) { float d = length(p), n = 
   else if (c < 17.5) { a = smoothstep(1.0, 0.0, d + (n - 0.5) * 0.7) * 0.7; k = vec3(0.03, 0.028, 0.025); r = 0.95; }
   else if (c < 18.5) { float cr = min(abs(vnoise(p * 3.1 + 3.0) - 0.5), abs(vnoise(p * 5.3 + 9.0) - 0.5) * 1.4); a = smoothstep(0.022, 0.006, cr) * smoothstep(1.0, 0.3, d); k = vec3(0.05); h = -a; }
   else if (c < 19.5) { vec2 q = p; float so = smoothstep(0.02, -0.02, length((q - vec2(0.0, 0.38)) * vec2(1.75, 1.0)) - 0.52) + smoothstep(0.02, -0.02, length((q + vec2(0.02, 0.62)) * vec2(1.75, 1.25)) - 0.36); float tr = step(0.35, fract(q.y * 7.0 + abs(q.x) * 1.5)); a = sat(so) * tr * smoothstep(0.2, 0.55, n + 0.2); k = vec3(0.09, 0.004, 0.003); r = 0.25; }
-  else if (c < 20.5) { a = smoothstep(1.0, 0.75, rad(p, 6.0, 0.6)) * 0.55; k = vec3(0.10, 0.09, 0.07); r = 0.08; }
+  else if (c < 20.5) { a = smoothstep(1.0, 0.70, rad(p, 2.3, 0.42)) * 0.46; k = vec3(0.012, 0.012, 0.013); r = 0.04; }
   else if (c < 21.5) { a = smoothstep(1.0, 0.1, d + (n - 0.5) * 0.9) * (0.35 + 0.5 * n2); k = vec3(0.78, 0.76, 0.72); r = 0.98; }
   else if (c < 22.5) { float h2 = 0.0; for (int i = 0; i < 18; i++) { vec2 q = hash22(vec2(float(i), 9.0)) * 1.8 - 0.9; float rr = 0.02 + 0.07 * pow(hash12(vec2(float(i), 2.0)), 3.0); h2 = max(h2, smoothstep(rr, rr * 0.7, length(p - q))); } a = h2; k = vec3(0.10, 0.004, 0.003); h = h2 * 0.3; r = 0.1; }
   return vec4(k, a); }

@@ -49,7 +49,7 @@ export class Walls {
     return n;
   }
   cut(s, u, v, r, jag, sd) {
-    if (!this.adopt(s)) return 0; const M = s.mask, n = Math.ceil((r * 1.6 + 0.12) / HOLE), a0 = Math.floor(u / HOLE), b0 = Math.floor(v / HOLE); let opened = 0;
+    if (!this.adopt(s)) return 0; if (this.w.sight) this.w.sight.open(s); const M = s.mask, n = Math.ceil((r * 1.6 + 0.12) / HOLE), a0 = Math.floor(u / HOLE), b0 = Math.floor(v / HOLE); let opened = 0;
     for (let j = b0 - n; j <= b0 + n; j++) for (let i = a0 - n; i <= a0 + n; i++) { if (i < 0 || j < 0 || i >= s.mw || j >= s.mh) continue; const dx = (i + 0.5) * HOLE - u, dy = (j + 0.5) * HOLE - v, d = Math.hypot(dx, dy), an = Math.atan2(dy, dx); const w = 1 + jag * (0.36 * noise1(an * 1.6 + sd, 1) + 0.22 * noise1(an * 4.3 + sd, 2) + 0.16 * noise1(an * 11 + sd, 3)) + 0.10 * jag * (hash1(i * 3.7 + j * 9.1 + sd) - 0.5), e = r * w - d; const q = clamp(Math.round(127.5 + (e / 0.075) * 127), 0, 255), k = j * s.mw + i; if (q > M[k]) { if (M[k] <= 127 && q > 127) opened++; M[k] = q; } }
     if (!s.dirty) { s.dirty = true; this.jobs.push(['mask', s]); } return opened;
   }

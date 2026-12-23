@@ -13,6 +13,8 @@ export class Bank {
     try { if (assets.has('private/voxp.mp3')) { const q = await assets.json('private/audiop.json'); await one('voxp', 'private/voxp.mp3', 24000); Object.assign(this.t, q); } } catch { /* the public build has fewer voices */ }
     this.ready = true;
   }
+  // sounds made here: f(t) for t in 0..d seconds
+  make(ctx, n, d, f) { const r = 22050, b = ctx.createBuffer(1, Math.ceil(d * r), r), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) { const t = i / r; a[i] = f(t) * Math.min(1, t * 200, (d - t) * 200); } this.buf['#' + n] = b; this.off['#' + n] = 0; (this.t[n] ||= []).push(['#' + n, 0, d]); }
   has(n) { return !!this.t[n]; }
   // a take that is not the one you just heard
   pick(n, i) { const L = this.t[n]; if (!L) return null; if (i === undefined) { const p = this.last.get(n); i = (Math.random() * L.length) | 0; if (L.length > 1 && i === p) i = (i + 1 + ((Math.random() * (L.length - 1)) | 0)) % L.length; this.last.set(n, i); } const [s, at, d] = L[i % L.length]; return { buf: this.buf[s], at: Math.max(0, at + this.off[s]), d }; }

@@ -16,7 +16,7 @@ export class Prop {
 
 export class PropField {
   constructor(world, phys) { this.w = world; this.ph = phys; this.list = []; this.batches = new Map(); this.awake = new Set(); this.grid = new Map(); this.frac = new Map(); this.pieces = new Set(); this.onMoved = null; }
-  batch(type, cap = 0) { let b = this.batches.get(type); if (!b) { b = new PropBatch(type, Math.max(4, cap), true); this.batches.set(type, b); for (const m of b.meshes) this.w.group.add(m); } return b; }
+  batch(type, cap = 0) { let b = this.batches.get(type); if (!b) { b = new PropBatch(type, Math.max(4, cap)); this.batches.set(type, b); for (const m of b.meshes) this.w.group.add(m); } return b; }
   shape(type) {
     const d = PROPS[type]; return this.ph.shape('prop:' + type, () => {
       const [x0, y0, z0] = d.min, [x1, y1, z1] = d.max; if (d.ball) return this.ph.offsetShape(new (this.J().SphereShape)((x1 - x0) / 2), 0, (y0 + y1) / 2, 0); if (d.s === 'drum') return this.ph.offsetShape(new (this.J().CylinderShape)((y1 - y0) / 2, (x1 - x0) / 2, 0.02), 0, (y0 + y1) / 2, 0);
@@ -29,7 +29,7 @@ export class PropField {
   reserve(list) { const n = {}; for (const p of list) n[p.type] = (n[p.type] || 0) + 1; for (const k in n) if (PROPS[k]) this.batch(k, n[k] + 6); }
   spawn(type, x, y, z, yaw, o = {}) {
     const def = PROPS[type]; if (!def) { console.warn('unknown prop', type); return null; } const p = new Prop(type, def); _q.setFromAxisAngle(UP, yaw); if (o.quat) _q.set(...o.quat); if (o.tipped) _q.multiply(new THREE.Quaternion().setFromAxisAngle(_a.set(1, 0, 0), o.tipped > 0 ? Math.PI / 2 : -Math.PI / 2));
-    p.x = p.px = x; p.y = p.py = y; p.z = p.pz = z; p.qx = p.pqx = _q.x; p.qy = p.pqy = _q.y; p.qz = p.pqz = _q.z; p.qw = p.pqw = _q.w; p.o = o; p.fixed = !!(def.fix || o.fix); p.idx = this.batch(type).add(this.matrix(p, _m)); if (p.idx < 0) return null;
+    p.x = p.px = x; p.y = p.py = y; p.z = p.pz = z; p.qx = p.pqx = _q.x; p.qy = p.pqy = _q.y; p.qz = p.pqz = _q.z; p.qw = p.pqw = _q.w; p.o = o; p.fixed = !!(def.fix || o.fix); p.idx = this.batch(type).add(this.matrix(p, _m));
     p.body = this.ph.body(this.shape(type), { layer: o.layer ?? (p.fixed ? LAYER.STATIC : LAYER.MOVING), mass: def.m, feel: def.s, x, y, z, q: [p.qx, p.qy, p.qz, p.qw], obj: p, sleep: !o.wake }); if (o.wake) this.wakeup(p, false);
     this.list.push(p); this.put(p); this.cast(p); return p;
   }
@@ -92,15 +92,19 @@ export class PropField {
   // replaces a prop by its pieces, thrown away from (x, y, z)
   shatter(p, x, y, z, force = 2, dir = null) {
     if (!p.alive) return []; const F = this.fracture(p.type), v = this.ph.vel(p.body, _t), vx = v.x, vy = v.y, vz = v.z; this.destroy(p); _q.set(p.qx, p.qy, p.qz, p.qw); const rot = _q.clone(), made = []; const vol = F.reduce((s, f) => s + f.h[0] * f.h[1] * f.h[2], 0);
-    F.forEach((f, k) => { _a.set(...f.c).applyQuaternion(rot).add(_b.set(p.x, p.y, p.z)); const key = p.type + '#' + k; let b = this.batches.get(key); if (!b) { b = Object.create(PropBatch.prototype); const g = f.geo; g.setAttribute('iPrev', new THREE.InstancedBufferAttribute(new Float32Array(8 * 16), 16)); const m = new THREE.InstancedMesh(g, propMat(f.key, true), 8); m.count = 0; m.frustumCulled = false; m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); Object.assign(b, { name: key, cap: 8, n: 0, free: [], moving: true, meshes: [m] }); this.batches.set(key, b); this.w.group.add(m); }
+    F.forEach((f, k) => { _a.set(...f.c).applyQuaternion(rot).add(_b.set(p.x, p.y, p.z)); const key = p.type + '#' + k; let b = this.batches.get(key); if (!b) { b = new PropBatch(key, 8, [[f.geo, propMat(f.key, true)]], [f.h.map((v) => -v), f.h]); this.batches.set(key, b); for (const m of b.meshes) this.w.group.add(m); }
       const c = { x: _a.x, y: _a.y, z: _a.z, px: _a.x, py: _a.y, pz: _a.z, qx: rot.x, qy: rot.y, qz: rot.z, qw: rot.w, pqx: rot.x, pqy: rot.y, pqz: rot.z, pqw: rot.w, rest: false, settle: 2, batch: b, key: b.name, surf: p.def.s, born: this.ph.time, piece: true, vol: f.h[0] * f.h[1] * f.h[2] * 8 };
-      _m.compose(_a, rot, _s); if (b.n >= b.cap && !b.free.length) { const old = [...this.pieces].find((o) => o.batch === b); if (old) this.dropPiece(old); } c.idx = b.add(_m); if (c.idx < 0) return; const mass = clamp((p.def.m * f.h[0] * f.h[1] * f.h[2]) / vol, 0.05, 30);
+      _m.compose(_a, rot, _s); if (b.n >= 8 && !b.free.length) { const old = [...this.pieces].find((o) => o.batch === b); if (old) this.dropPiece(old); } c.idx = b.add(_m); const mass = clamp((p.def.m * f.h[0] * f.h[1] * f.h[2]) / vol, 0.05, 30);
       c.body = this.ph.body(this.ph.shape('piece:' + key, () => this.ph.boxShape(...f.h)), { layer: LAYER.DEBRIS, mass, feel: p.def.s, x: c.x, y: Math.max(c.y, 0.03), z: c.z, q: [rot.x, rot.y, rot.z, rot.w], obj: c }); const ax = c.x - x, ay = c.y - y + 0.12, az = c.z - z, l = Math.max(0.15, Math.hypot(ax, ay, az)), s = force * (0.5 + Math.random() * 0.8) / (0.45 + l); this.ph.setVel(c.body, vx + (ax / l) * s + (dir ? dir[0] * force * 0.5 : 0), vy + (ay / l) * s + Math.random() * 0.8, vz + (az / l) * s + (dir ? dir[2] * force * 0.5 : 0), (Math.random() - 0.5) * s * 5, (Math.random() - 0.5) * s * 5, (Math.random() - 0.5) * s * 5); this.pieces.add(c); made.push(c); });
     while (this.pieces.size > 90) this.dropPiece(this.pieces.values().next().value); return made;
   }
   dropPiece(c) { this.pieces.delete(c); this.ph.remove(c.body); c.batch.remove(c.idx); }
   stepPieces() { for (const c of this.pieces) { if (c.rest) { if (this.ph.awake(c.body)) c.rest = false; else continue; } c.px = c.x; c.py = c.y; c.pz = c.z; c.pqx = c.qx; c.pqy = c.qy; c.pqz = c.qz; c.pqw = c.qw; this.ph.read(c.body, c); if (!this.ph.awake(c.body)) { c.rest = true; c.settle = 2; } if (c.y < -5) this.dropPiece(c); } }
-  clear() { for (const p of this.list) this.uncast(p); this.list.length = 0; this.awake.clear(); this.pieces.clear(); this.grid.clear(); this.settling && this.settling.clear(); for (const b of this.batches.values()) for (const m of b.meshes) { m.removeFromParent(); m.dispose(); } this.batches.clear(); this.frac.clear(); }
+  clear() { for (const p of this.list) this.uncast(p); this.list.length = 0; this.awake.clear(); this.pieces.clear(); this.grid.clear(); this.settling && this.settling.clear(); for (const b of this.batches.values()) b.release(); this.batches.clear(); for (const F of this.frac.values()) for (const f of F) f.geo.dispose(); this.frac.clear(); }
+  // hands the GPU what the camera sees
+  cull(S) { for (const b of this.batches.values()) b.cull(S); }
+  // something that was part of the building comes loose
+  release(p, vx = 0, vy = 0, vz = 0, wx = 0, wy = 0, wz = 0) { if (!p.alive || !p.fixed || p.def.fix) return false; p.fixed = false; this.ph.remove(p.body); p.body = this.ph.body(this.shape(p.type), { layer: LAYER.MOVING, mass: p.def.m, feel: p.def.s, x: p.x, y: p.y, z: p.z, q: [p.qx, p.qy, p.qz, p.qw], obj: p }); this.ph.setVel(p.body, vx, vy, vz, wx, wy, wz); this.wakeup(p, false); return true; }
 }
 const _o4 = new THREE.Quaternion();
 export { FEEL };

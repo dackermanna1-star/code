@@ -17,6 +17,7 @@ import { Interact } from './interact.js';
 import { Services } from './services.js';
 import { Loot } from './loot.js';
 import { ExitDoor } from '../world/door.js';
+import { Stacks } from '../world/stacks.js';
 import { Doors } from '../world/doors.js';
 import { Run } from './run.js';
 
@@ -29,7 +30,7 @@ const vfov = (h, z = 1) => (Math.atan((Math.tan((h * Math.PI) / 360) * 0.5625) /
 export class Game {
   constructor(renderer, canvas) {
     this.R = renderer; this.world = new World(renderer); this.input = new Input(canvas); this.handlers = new Map(); this.timers = []; this.time = 0; this.acc = 0; this.alphaT = 0; this.state = 'menu'; this.slow = 1; this.slowT = 0; this.systems = []; this.fov = vfov(settings.fov); this.zoom = 1; this.adsK = 0; this.look = [0, 0]; this.lightHere = 1; this.bobSet = settings.bob; this.perks = {}; this.boosts = {}; this.actors = null;
-    this.player = new Player(this); this.vm = new Viewmodel(this); this.weapons = new Weapons(this); this.weapons.reset(); this.bal = new Ballistics(this); this.fx = new FX(this); this.throwables = new Throwables(this); new Actors(this); new Sound(this); new Interact(this); new Loot(this); new Services(this); new ExitDoor(this); new Doors(this); this.world.lampOut = (i) => { const l = this.world.lights.list[i]; this.fx.lamp(i, l.x, l.z); }; new Run(this); this.wire();
+    this.player = new Player(this); this.vm = new Viewmodel(this); this.weapons = new Weapons(this); this.weapons.reset(); this.bal = new Ballistics(this); this.fx = new FX(this); this.throwables = new Throwables(this); new Actors(this); new Sound(this); new Interact(this); new Loot(this); new Services(this); new ExitDoor(this); new Doors(this); new Stacks(this); this.world.lampOut = (i) => { const l = this.world.lights.list[i]; this.fx.lamp(i, l.x, l.z); }; new Run(this); this.wire();
   }
   // ---- events ----
   on(t, f) { let l = this.handlers.get(t); if (!l) this.handlers.set(t, (l = [])); l.push(f); return () => l.splice(l.indexOf(f), 1); }
@@ -90,7 +91,7 @@ export class Game {
   torch(dt) { const F = this.R.flash, c = this.R.camera.matrixWorld.elements, on = this.weapons.light && this.player.alive ? 1 : 0; F.on = damp(F.on, on, 40, dt); if (F.on < 0.01) F.on = 0; const m = this.vm.mz, d = this.vm.mzDir, k = 1 - this.adsK * 0.5; F.pos.set(c[12] + (m.x - c[12]) * 0.4 * k, c[13] + (m.y - c[13]) * 0.4 * k - 0.02, c[14] + (m.z - c[14]) * 0.4 * k); F.dir.set(d.x * 0.6 - c[8] * 0.4, d.y * 0.6 - c[9] * 0.4, d.z * 0.6 - c[10] * 0.4).normalize(); }
   frame(real) {
     this.turn(); if (this.slowT > 0) { this.slowT -= real; if (this.slowT <= 0) this.slow = 1; } const dt = Math.min(real, 0.1) * this.slow; let n = 0; if (this.state !== 'pause' && this.state !== 'menu') { this.acc += dt; while (this.acc >= DT && n < 5) { this.step(DT); this.acc -= DT; n++; } if (this.acc > DT * 2) this.acc = 0; }
-    const a = clamp(this.acc / DT), P = this.player, W = this.world, R = this.R; this.alphaT = this.acc; const fdt = this.state === 'pause' ? 0 : dt, sdt = Math.max(fdt, 1e-4); this.placeCamera(a, sdt); W.props.frame(a); W.update(fdt); this.vm.frame(sdt); this.torch(sdt); this.fx.frame(fdt, a); for (const o of this.systems) o.frame && o.frame(fdt, a);
+    const a = clamp(this.acc / DT), P = this.player, W = this.world, R = this.R; this.alphaT = this.acc; const fdt = this.state === 'pause' ? 0 : dt, sdt = Math.max(fdt, 1e-4); this.placeCamera(a, sdt); W.props.frame(a); W.update(fdt); this.vm.frame(sdt); this.torch(sdt); this.fx.frame(fdt, a); for (const o of this.systems) o.frame && o.frame(fdt, a); if (W.sight) { W.cull(R.camera); this.actors && this.actors.cull(W.sight); }
     this.lightT = (this.lightT || 0) - real; if (this.lightT <= 0) { this.lightT = 0.12; this.lightRaw = W.lights.levelAt(P.x, P.y + 1.4, P.z); } this.lightHere = damp(this.lightHere, clamp(0.15 + this.lightRaw * 0.9, 0.12, 1.6), 5, sdt);
     const S = R.fxState; S.scope = this.weapons.scoped > 0.92 ? 1 : 0; S.damage = damp(S.damage, 0, 3.2, sdt); S.blind = damp(S.blind, 0, 2.2, sdt); S.low = damp(S.low, P.alive ? clamp(1 - P.hp / 45) : 1, 4, sdt); if (this.fadeK !== undefined) S.black += clamp(this.fadeK - S.black, -real / this.fadeS, real / this.fadeS); if (S.glitch > 0) S.glitch = Math.max(0, S.glitch - sdt * 1.6); R.render(sdt);
   }

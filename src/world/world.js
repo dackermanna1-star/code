@@ -22,6 +22,7 @@ import { Geo } from './kit.js';
 import { planExit } from './door.js';
 import { Doors } from './doors.js';
 import { signs } from './signs.js';
+import { Sight, cellsOf } from './sight.js';
 import './gear.js';
 import './stock.js';
 
@@ -40,7 +41,7 @@ export class World {
   constructor(renderer) { this.R = renderer; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; renderer.scene.add(this.group); this.phys = new Physics(); this.props = new PropField(this, this.phys); this.walls_ = new Walls(this); this.glass = new Glass(this); }
   // generator: yields [progress 0..1, message]
   *load(themeId, seed) {
-    this.clear(); const th = this.theme = THEMES[themeId]; yield [0.02, 'drawing the floor plan']; const L = this.level = GENS[th.gen](th, seed); planExit(L); Doors.plan(L);
+    this.clear(); const th = this.theme = THEMES[themeId]; yield [0.02, 'drawing the floor plan']; const L = this.level = GENS[th.gen](th, seed); planExit(L); Doors.plan(L); this.sight = new Sight(L); this.chunks = [];
     yield [0.08, 'raising walls']; this.voxelise(); this.architecture(); this.walls_.build(); this.glass.build(); this.bodies(); yield [0.14, 'moving the furniture in'];
     yield [0.2, 'wiring the lamps']; for (const f of L.fixtures) { f.power = f.power || th.lamp.power; f.tint = f.tint || th.lamp.tint; } this.lights = new Lights(L, L.fixtures); for (const p of this.lights.bake()) yield [0.2 + p * 0.35, 'wiring the lamps']; this.lights.update(0.1); this.lamps(); this.furnish(); this.casters();
     this.gi = new GI(L, this.vox, this.lights, { rays: this.R.preset.rays, perFrame: this.R.preset.gi }); this.R.setLevel({ level: L, vox: this.vox, lights: this.lights, gi: this.gi, fog: th.fog }); this.R.expoRange = th.expo; this.R.pPost.u.uGrade.value.set(...th.grade);
@@ -88,7 +89,7 @@ export class World {
   }
   // furniture left its place: light, rays and paths stop seeing it there
   propLeft(p) { if (p.veil) { p.veil.dead = true; p.veil = null; } if (this.onLeft && p.y < 0.2) this.onLeft(p); if (p.o && p.o.lamp !== undefined && this.lampOut) this.lampOut(p.o.lamp); if (p.o && p.o.vox) { const v = this.vox; for (const q of p.o.vox) if (v.data[q * 4 + 3] === 0) v.data[q * 4 + 3] = 1; v.touch(p.z - 2, p.z + 2); p.o.vox = null; if (this.gi) this.gi.boost = Math.max(this.gi.boost, 0.6); } if (p.nav) { this.nav.prop(...p.nav, -1); p.nav = null; } }
-  propRested(p) { if (!p.alive || p.y > 0.6 || p.def.m < 12 || !this.nav || p.hinged) return; const up = 1 - 2 * (p.qx * p.qx + p.qz * p.qz), yaw = Math.atan2(2 * (p.qw * p.qy + p.qx * p.qz), 1 - 2 * (p.qx * p.qx + p.qy * p.qy)); const d = p.def; p.nav = up > 0.8 ? [p.x, p.z, (d.max[0] - d.min[0]) / 2, (d.max[2] - d.min[2]) / 2, yaw] : [p.x, p.z, p.r * 0.7, p.r * 0.7, 0]; this.nav.prop(...p.nav, 1); }
+  propRested(p) { if (!p.alive || p.y > 0.6 || p.def.m < 12 || !this.nav || p.hinged) return; const up = 1 - 2 * (p.qx * p.qx + p.qz * p.qz), yaw = Math.atan2(2 * (p.qw * p.qy + p.qx * p.qz), 1 - 2 * (p.qx * p.qx + p.qy * p.qy)); const d = p.def; if (up > 0.8 && d.max[1] - d.min[1] < 0.3) return; p.nav = up > 0.8 ? [p.x, p.z, (d.max[0] - d.min[0]) / 2, (d.max[2] - d.min[2]) / 2, yaw] : [p.x, p.z, p.r * 0.7, p.r * 0.7, 0]; this.nav.prop(...p.nav, 1); }
   architecture() {
     const L = this.level, th = this.theme; this.pending = this.pending || []; this.sets = new Map(); if (!shared.uMasks.value) this.pending.push(assets.tex('tex/masks.webp', { linear: true }).then((t) => { shared.uMasks.value = t; }));
     this.mWall = this.mat(th.wall); this.walls = new Boxes(this.mWall); for (const o of L.boxes) { if (o.mat === 'wall') o.inst = this.walls.addAABB(o.b, 0.5); else if (o.mat) { o.set = this.set(o.mat); o.inst = o.set.addAABB(o.b); } } this.mesh(this.walls.build());
@@ -99,8 +100,10 @@ export class World {
     else { this.tileMask = null; this.mCeil = this.mat(th.ceil); } this.ceil = this.plane(L.H, -1, this.mCeil); if (th.ceil.drop) this.plane(L.H + 0.45, -1, this.mat({ tex: 'concrete_rough', tile: 2, tint: [0.32, 0.30, 0.28], rough: [0.2, 0.8] }));
     signs(this, L.signs);
     // pipes, arches, mouldings: one mesh per material and chunk
-    L.deco.each((g, n) => { const m = this.mats.get('deco:' + n) || this.mat(this.def(n), n === 'wall' ? {} : { mesh: true }); this.mats.set('deco:' + n, m); const geo = g.build(); const o = this.mesh(new THREE.Mesh(geo, m)); geo.computeBoundingSphere(); const s = geo.boundingSphere; if (L.deco.cast.has(n)) (this.decoCast || (this.decoCast = [])).push({ geo, matrix: new THREE.Matrix4(), x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius }); void o; });
+    L.deco.each((g, n) => { const m = this.mats.get('deco:' + n) || this.mat(this.def(n), n === 'wall' ? {} : { mesh: true }); this.mats.set('deco:' + n, m); const geo = g.build(); const o = this.mesh(new THREE.Mesh(geo, m)); o.cells = cellsOf(geo, L); this.chunks.push(o); geo.computeBoundingSphere(); const s = geo.boundingSphere; if (L.deco.cast.has(n)) (this.decoCast || (this.decoCast = [])).push({ geo, matrix: new THREE.Matrix4(), x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius });  });
   }
+  // the last thing before a picture: only what the camera can see goes to the GPU
+  cull(cam) { const S = this.sight; if (!S) return; S.update(cam); this.props.cull(S); if (this.cullV !== S.ver) { this.cullV = S.ver; for (const m of this.chunks) m.visible = S.any(m.cells); } }
   // does this wall face a room without a lowered ceiling?
   tall(b) { const L = this.level; if (!L.high) return true; const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, ax = b[3] - b[0] > b[5] - b[2]; for (const s of [-0.4, 0.4]) { const k = L.cellOf(ax ? x : x + s, ax ? z + s : z); if (k >= 0 && L.high[k]) return true; } return false; }
   plane(y, up, mat) { const L = this.level, g = new THREE.BufferGeometry(), W = L.W, D = L.D; g.setAttribute('position', new THREE.Float32BufferAttribute([0, y, 0, W, y, 0, W, y, D, 0, y, D], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, up, 0, 0, up, 0, 0, up, 0, 0, up, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex(up > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return this.mesh(m); }

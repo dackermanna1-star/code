@@ -26,14 +26,29 @@ export function propMat(key, moving) {
   const k = key + (moving ? '|m' : ''); if (mats.has(k)) return mats.get(k); if (own.has(key)) { const m = own.get(key)(moving); mats.set(k, m); return m; } const m = surface({ name: 'prop-' + key, defines: { METALMAP: 1, ...(moving ? { INST_PREV: 1 } : {}) }, ...LOOK.default }); m.ready = assets.sheet('prop/' + key.replace('~', '-')).then((t) => { m.uniforms.uMap.value = t.a; m.uniforms.uNra.value = t.n; }); mats.set(k, m); return m;
 }
 
-// one draw call per prop part; instances can be moved, hidden and recycled
+// one draw call per prop part. All transforms stay here; the GPU only receives the instances in sight.
+// The vertex data is shared with the shadow passes, so only what belongs to the batch is ever freed.
 export class PropBatch {
-  constructor(name, cap, moving) {
-    this.name = name; this.cap = cap; this.n = 0; this.free = []; this.moving = moving; this.meshes = PROPS[name].parts.map((p) => { const g = moving ? propGeo(p.key).clone() : propGeo(p.key); if (moving) g.setAttribute('iPrev', new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16)); const m = new THREE.InstancedMesh(g, propMat(p.key, moving), cap); m.count = 0; m.frustumCulled = false; m.matrixAutoUpdate = false; if (moving) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return m; });
+  constructor(name, cap, parts, box) {
+    const P = PROPS[name], b = box || [P.min, P.max]; this.name = name; this.parts = parts || P.parts.map((p) => [propGeo(p.key), propMat(p.key, true)]); this.c = [0, 1, 2].map((i) => (b[0][i] + b[1][i]) / 2); this.r = Math.hypot(...[0, 1, 2].map((i) => (b[1][i] - b[0][i]) / 2)); this.rh = Math.hypot((b[1][0] - b[0][0]) / 2, (b[1][2] - b[0][2]) / 2);
+    this.n = 0; this.free = []; this.cnt = -1; this.ver = -1; this.dirty = true; this.meshes = []; this.alloc(cap);
   }
-  add(M) { const i = this.free.length ? this.free.pop() : this.n++; if (i >= this.cap) { this.n--; return -1; } this.set(i, M); if (this.moving) for (const m of this.meshes) M.toArray(m.geometry.attributes.iPrev.array, i * 16); for (const m of this.meshes) m.count = this.n; return i; }
-  set(i, M) { for (const m of this.meshes) { m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true; } }
-  remove(i) { const Z = new THREE.Matrix4().makeScale(0, 0, 0); this.set(i, Z); this.free.push(i); }
+  alloc(cap) {
+    const M = new Float32Array(cap * 16), O = new Float32Array(cap * 16), on = new Uint8Array(cap); if (this.M) { M.set(this.M); O.set(this.O); on.set(this.on); } this.M = M; this.O = O; this.on = on; this.pick = new Int32Array(cap).fill(-1); this.cap = cap; const up = this.meshes.length && this.meshes[0].parent; this.release();
+    this.A = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16); this.B = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16); this.A.setUsage(THREE.DynamicDrawUsage); this.B.setUsage(THREE.DynamicDrawUsage);
+    this.meshes = this.parts.map(([g, mat]) => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.setAttribute('iPrev', this.B); const m = new THREE.InstancedMesh(o, mat, 0); m.instanceMatrix = this.A; m.count = 0; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; if (up) up.add(m); return m; }); this.cnt = -1; this.dirty = true;
+  }
+  release() { for (const m of this.meshes) { m.removeFromParent(); m.dispose(); const g = m.geometry; for (const k of Object.keys(g.attributes)) if (k !== 'iPrev') g.deleteAttribute(k); g.index = null; g.dispose(); } this.meshes = []; }
+  add(M) { if (!this.free.length && this.n >= this.cap) this.alloc(this.cap * 2); const i = this.free.length ? this.free.pop() : this.n++; M.toArray(this.M, i * 16); M.toArray(this.O, i * 16); this.on[i] = 1; this.dirty = true; return i; }
+  set(i, M) { M.toArray(this.M, i * 16); this.dirty = true; }
+  remove(i) { this.on[i] = 0; this.free.push(i); this.dirty = true; }
   // called once per frame before new transforms are written: last frame's matrices become "previous"
-  roll() { if (!this.moving) return; for (const m of this.meshes) { const p = m.geometry.attributes.iPrev; p.array.set(m.instanceMatrix.array.subarray(0, this.n * 16)); p.needsUpdate = true; } }
+  roll() { this.O.set(this.M.subarray(0, this.n * 16)); this.dirty = true; }
+  // S: what the camera sees (sight.js). Buffers are only touched when the picked set or a transform changed
+  cull(S) {
+    if (S.ver === this.ver && !this.dirty) return; this.ver = S.ver; const { M, O, on, pick, n } = this, [cx, cy, cz] = this.c; let k = 0, same = !this.dirty;
+    for (let i = 0, q = 0; i < n; i++, q += 16) { if (!on[i]) continue; const x = M[q] * cx + M[q + 4] * cy + M[q + 8] * cz + M[q + 12], y = M[q + 1] * cx + M[q + 5] * cy + M[q + 9] * cz + M[q + 13], z = M[q + 2] * cx + M[q + 6] * cy + M[q + 10] * cz + M[q + 14]; if (!S.ball(x, y, z, this.r) || !S.cell(x, z, M[q + 5] > 0.9 ? this.rh : this.r)) continue; if (pick[k] !== i) { same = false; pick[k] = i; } k++; }
+    this.dirty = false; if (same && k === this.cnt) return; this.cnt = k; const a = this.A.array, b = this.B.array; for (let j = 0; j < k; j++) { const s = pick[j] * 16, d = j * 16; for (let e = 0; e < 16; e++) { a[d + e] = M[s + e]; b[d + e] = O[s + e]; } }
+    if (k) for (const t of [this.A, this.B]) { t.clearUpdateRanges(); t.addUpdateRange(0, k * 16); t.needsUpdate = true; } for (const m of this.meshes) { m.count = k; m.visible = k > 0; }
+  }
 }

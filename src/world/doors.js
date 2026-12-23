@@ -76,7 +76,7 @@ export class Doors {
   // which way is "away" for somebody at (x, z): the sign of the opening angle
   away(d, x, z) { const side = (x - d.x) * d.nx + (z - d.z) * d.nz, t = d.dir[0] * d.nz - d.dir[1] * d.nx; return (side > 0 ? 1 : -1) * (t > 0 ? 1 : -1); }
   // light, rays, sight and paths learn that the way is free (or not)
-  way(d, free) { const W = this.g.world, L = W.level; if (d.box.dead === free) return; d.box.dead = free; W.vox.set(d.vb || (d.vb = W.doorVox({ alongX: d.r.alongX, x: d.x, z: d.z, w: d.w })), !free); W.lights.soon(d.x, d.z, 0.5); W.R.shadows.invalidate(d.x, d.z, 0.6); W.gi.boost = Math.max(W.gi.boost, 0.8); L.version++; if (free && d.room) this.enter(d.room); }
+  way(d, free) { const W = this.g.world, L = W.level; if (d.box.dead === free) return; d.box.dead = free; if (W.sight && !d.r.glass) W.sight.edge(d.r.alongX, d.x, d.z, d.w, free ? 0 : 1); W.vox.set(d.vb || (d.vb = W.doorVox({ alongX: d.r.alongX, x: d.x, z: d.z, w: d.w })), !free); W.lights.soon(d.x, d.z, 0.5); W.R.shadows.invalidate(d.x, d.z, 0.6); W.gi.boost = Math.max(W.gi.boost, 0.8); L.version++; if (free && d.room) this.enter(d.room); }
   // a locked room becomes part of the floor
   enter(r) { if (!r.solid) return; r.solid = false; const W = this.g.world, L = W.level, cs = L.cs; for (let i = r.x0; i < r.x1; i++) for (let j = r.z0; j < r.z1; j++) L.solid[L.ci(i, j)] = 0; for (let i = r.x0; i < r.x1; i += 4) for (let j = r.z0; j < r.z1; j += 4) W.nav.area((i + 2) * cs, (j + 2) * cs, 2 * cs + 0.4); L.version++; }
   latch(d, silent) { d.shut = true; d.j.SetLimits(-SHUT, SHUT); d.j.SetMotorState(J.EMotorState_Off); d.motor = 0; d.open = false; this.way(d, false); if (!silent) this.sound(d, 'door_close', clamp(0.35 + d.spd * 0.25, 0.3, 1)); }

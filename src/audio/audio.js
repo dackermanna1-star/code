@@ -23,7 +23,7 @@ export class Sound {
     this.g = G; G.audio = this; G.systems.push(this); this.bank = new Bank(); this.v = []; this.live = false; this.ear = { x: 0, y: 1.6, z: 0 }; this.room = 0.3; this.deaf = 0; this.duckT = 0; this.tick = 0; this.lim = new Map(); this.lamps = []; this.beds = []; this.humK = 1; this.farT = 6; this.want = 0; this.tension = 0; const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     this.ctx = new C({ latencyHint: 'interactive' }); this.graph(); this.score = new Score(this); this.wire();
   }
-  async load(step) { if (!this.ctx) return; await this.bank.load(this.ctx, step); await this.score.prepare(); this.live = true; if (this.g.world.level) this.onLevel(this.g.world.level); }
+  async load(step) { if (!this.ctx) return; await this.bank.load(this.ctx, step); const S = (f, t) => Math.sin(6.2832 * f * t); this.bank.make(this.ctx, 'beep', 0.34, (t) => (S(1180, t) + 0.45 * S(2360, t) + 0.3 * S(3540, t) + 0.12 * S(5900, t)) * 0.36); await this.score.prepare(); this.live = true; if (this.g.world.level) this.onLevel(this.g.world.level); }
   unlock() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); }
   node(k, o) { const n = this.ctx['create' + k](); for (const q in o) { if (n[q] && n[q].value !== undefined) n[q].value = o[q]; else n[q] = o[q]; } return n; }
   graph() {
