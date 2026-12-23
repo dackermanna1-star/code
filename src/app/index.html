@@ -2,11 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Los Angeles, on foot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Camphor Avenue, Los Angeles</title>
+<style>
+@font-face{font-family:Overpass;font-weight:400;src:url(data:font/woff2;base64,%B64:src/app/fonts/overpass-latin-400-normal.woff2%) format("woff2")}
+@font-face{font-family:Overpass;font-weight:600;src:url(data:font/woff2;base64,%B64:src/app/fonts/overpass-latin-600-normal.woff2%) format("woff2")}
+@font-face{font-family:Overpass;font-weight:800;src:url(data:font/woff2;base64,%B64:src/app/fonts/overpass-latin-800-normal.woff2%) format("woff2")}
+/*CSS*/
+</style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="c" tabindex="-1" aria-label="A walkable street in Los Angeles"></canvas>
+<div id="load" role="status">
+  <div class="blade" aria-hidden="true"><b>CAMPHOR AV</b><i>2300</i><u>LOS ANGELES</u></div>
+  <div class="paint"><span id="bar"></span></div>
+  <p id="msg">Opening the neighborhood</p>
+</div>
+<!--UI-->
+<noscript><p style="position:fixed;inset:auto 0 20% 0;text-align:center">This scene needs JavaScript.</p></noscript>
 <!--ASSETS-->
 <!--APP-->
 </body>

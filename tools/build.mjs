@@ -17,7 +17,7 @@ const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true 
 const files = walk(path.join(ROOT, 'assets')).map((f) => [path.relative(path.join(ROOT, 'assets'), f).replace(/\\/g, '/'), f]).filter(([n]) => !/\.(md|txt|json5)$/.test(n) && (!pick || new RegExp(pick).test(n))).sort((a, b) => (a[0] < b[0] ? -1 : 1));
 let raw = 0; const tags = files.map(([n, f]) => { const b = fs.readFileSync(f); raw += b.length; return `<script type="text/plain" data-a="${n}">${b.toString('base64')}</script>`; });
 
-const tpl = fs.readFileSync(path.join(ROOT, 'src/app/index.html'), 'utf8');
+const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8'), tpl = rd('src/app/index.html').replace('/*CSS*/', () => rd('src/app/style.css')).replace('<!--UI-->', () => rd('src/app/ui.html')).replace(/%B64:([^%]+)%/g, (_, f) => fs.readFileSync(path.join(ROOT, f)).toString('base64'));
 const html = tpl.replace('<!--ASSETS-->', () => tags.join('\n')).replace('<!--APP-->', () => `<script>${code}</script>`);
 fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html);
 console.log(`${path.relative(ROOT, out)}  ${(html.length / 1048576).toFixed(2)} MB  (code ${(code.length / 1024).toFixed(0)} KB, ${files.length} assets ${(raw / 1048576).toFixed(2)} MB raw)`);

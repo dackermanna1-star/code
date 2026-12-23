@@ -7,4 +7,11 @@ export const PRESETS = {
   ultra: { ...base, scale: 1, lod: 1.45, aniso: 16, shadowRes: 3072, splits: [10, 36, 110], shTaps: 18, grass: 1.5, giLayers: 4, giConv: 160, dpr: 2 },
   test: { ...base, tex: 512, shTaps: 8, giLayers: 4, giRays: 16, giConv: 6, probeFaces: 2, probeRes: 128, oneProbePass: 1, probeNear: 16, aniso: 4 },
 };
+// what can change while the scene is running; the rest is fixed when textures and grids are built
+export const LIVE = ['scale', 'lod', 'bias', 'shadowRes', 'splits', 'shTaps', 'contact', 'ssr', 'shafts', 'grass', 'giLayers', 'giRays', 'dpr'];
+// a first guess from the name of the graphics card; the frame-time governor corrects it afterwards
+export function guess(name) {
+  const n = name.toLowerCase(), m = matchMedia('(pointer:coarse)').matches; if (/swiftshader|llvmpipe|software|basic render/.test(n)) return 'low'; if (/rtx\s?(30[789]|40[789]|50[789])|rx\s?(68|69|78|79|90)\d\d|apple m\d+ (max|ultra)/.test(n)) return 'ultra'; if (/rtx|gtx\s?(1[06][678]0|980)|rx\s?(5[67]00|6[67]|7[67]|580|590)|arc|apple m[2-9]|apple m1 pro|radeon pro/.test(n)) return 'high';
+  if (m) return /apple gpu|adreno.*(7[34]\d|8\d\d)|mali-g7[1-9]\d/.test(n) ? 'medium' : 'low'; if (/apple|gtx|radeon|quadro|iris|geforce/.test(n)) return 'medium'; if (/intel/.test(n)) return /arc|iris/.test(n) ? 'medium' : 'low'; return 'medium';
+}
 export const quality = (n) => ({ name: n, ...PRESETS[n] });

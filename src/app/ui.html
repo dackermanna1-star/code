@@ -1,0 +1,26 @@
+<section id="start" class="off" aria-label="Start" hidden>
+  <div class="blade" aria-hidden="true"><b>CAMPHOR AV</b><i>2300</i><u>LOS ANGELES</u></div>
+  <div class="row"><button class="go" id="go">Start walking</button><button class="alt" id="opts">Settings</button></div>
+  <ul class="keys" id="keys"></ul>
+</section>
+<aside id="panel" class="off" aria-label="Settings" hidden>
+  <div id="main" style="display:contents">
+    <div>
+      <div class="clock"><output id="clock" for="time"></output><h2 id="when"></h2></div>
+      <input type="range" id="time" class="sky" min="5" max="22" step="0.02" aria-label="Time of day">
+      <div class="chips" id="times"></div>
+    </div>
+    <div class="set"><label for="haze">Haze <span id="hazeV"></span></label><input type="range" id="haze" min="0" max="1" step="0.01"></div>
+    <div class="set"><label id="ql">Picture quality</label><div class="chips" id="quals" role="group" aria-labelledby="ql"></div><p class="note" id="perf"></p></div>
+    <div class="set"><label for="fov">Field of view <span id="fovV"></span></label><input type="range" id="fov" min="40" max="85" step="1"></div>
+    <div>
+      <label class="sw">Sound <input type="checkbox" id="snd"></label>
+      <label class="sw">Walking motion <input type="checkbox" id="bob"></label>
+    </div>
+    <div class="foot"><button class="go" id="back">Keep walking</button><button class="alt" id="photo">Save a photo</button><button class="alt" id="cred">Credits</button></div>
+  </div>
+  <div id="credits" class="credits" hidden></div>
+</aside>
+<button id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+<div id="stick" aria-hidden="true"></div>
+<div id="toast" role="status"></div>

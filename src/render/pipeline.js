@@ -51,7 +51,7 @@ export class Renderer {
     const e = this.env, E0 = 20; this.sunDir = o.dir; const mu = o.dir[1]; let T = sunTransmittance(Math.max(mu, -0.02), e.haze); const fade = smooth(-0.012, 0.03, mu); this.night = 1 - smooth(-0.13, 0.015, mu); const f = this.f; const moon = this.night > 0.92 && mu < -0.02;
     this.lightDir = moon ? norm([0.45, 0.62, 0.35]) : mu < 0.02 ? norm([o.dir[0], 0.02, o.dir[2]]) : o.dir; const c = moon ? [0.0045, 0.0058, 0.0085] : T.map((x) => x * E0 * fade / Math.PI);
     this.sunCol = c; this.skyL = o.dir; this.E0 = E0; f.set([...this.lightDir, 0.0088], F.sun); f.set([...c, moon ? 0 : 1], F.sunc); f.set([this.night, this.night > 0.02 ? smooth(0.05, 0.6, this.night) * 0.9 : 0, smooth(0.15, 0.8, this.night) * 0.55, 1], F.night);
-    this.skyDirty = true; this.giN = Math.min(this.giN || 0, 24); this.staticShadow = false; this.probeDirty = true;
+    this.skyDirty = true; this.giN = Math.min(this.giN || 0, 3); this.giBoost = 140; this.staticShadow = false; this.probeDirty = true;
   }
   renderSky() {
     const p = this.pr, t = this.t, f = this.fb; state({ depth: false, write: false, cull: null });
@@ -132,7 +132,7 @@ export class Renderer {
     const t = this.t, f = this.fb, p = this.pr, q = this.q, F0 = this.f; this.time += dt; this.stats.draws = 0; this.stats.tris = 0; this.camPos = cam.pos; this.shadowMaps(q.shadowRes); if (!caps.cbf) throw new Error('float render targets unavailable');
     cam.aspect = this.W / this.H; F0.set([0.82, 0.57, this.env.wind, 0.6], F.wind); const hz = this.env.fog; F0.set([hz, 1 / 260, 0.74, 1.0], F.fog); if (this.skyDirty) { this.camera(cam, this.w, this.h, 0, 0, true); this.renderSky(); } else if (this.frameNo % 90 === 45) { this.clouds(); }
     const n = this.frameNo % 32 + 1, jx = q.taa ? halton(n, 2) - 0.5 : 0, jy = q.taa ? halton(n, 3) - 0.5 : 0; for (const l of this.layers) l.update?.(cam, this); this.camera(cam, this.w, this.h, jx, jy, this.reset); F0.set([...(this.prevCam || cam.pos), this.time - dt], F.pcam); this.cascades(cam); this.uboAll();
-    this.drawShadows(cam); this.updateGI(q.giLayers, q.giRays); for (let i = 0; i < q.probeFaces; i++) if (!this.updateProbe()) break; this.gbuffer(f.g, cam);
+    this.drawShadows(cam); this.updateGI(q.giLayers * (this.giBoost > 0 && !this.q.oneProbePass ? (this.giBoost--, 3) : 1), q.giRays); for (let i = 0; i < q.probeFaces; i++) if (!this.updateProbe()) break; this.gbuffer(f.g, cam);
     state({ depth: false, write: false, cull: null });
     f.z.bind(); p.z.use().tex('tDepth', t.depth); fullscreen();
     if (q.ao) { f.ao0.bind(); p.ao.use().tex('tZ', t.z).tex('tNrm', t.gN).set('uRad', 1.35); fullscreen(); f.ao1.bind(); p.aob.use().tex('tAOi', t.ao0).tex('tZ', t.z); fullscreen(); }
