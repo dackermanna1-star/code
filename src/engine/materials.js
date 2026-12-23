@@ -54,14 +54,16 @@ const SURFACE=/*glsl*/`
   float grd=up*(1.-smoothstep(.55,.75,vWP.y));
   if(grd>0.){vec2 pu=wuv(vWP.xz);vec4 pt=texture2D(uPaint,pu);float n=texture2D(uNoise,vWP.xz*.9).r;
     float sc=pt.b*grd;diffuseColor.rgb*=1.-.9*sc;roughnessFactor=mix(roughnessFactor,.95,sc*.7);
-    float bl=smoothstep(.10,.42,pt.r*(.72+.56*n))*grd;
-    if(bl>.004){float fresh=1.-smoothstep(.0,.22,uNow-pt.g);float thick=smoothstep(.35,.95,pt.r);
-      vec3 bc=mix(vec3(.075,.0034,.0022),vec3(.030,.0016,.0012),thick);bc=mix(vec3(.030,.0075,.0045),bc,.3+.7*fresh);
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.03,.02)+bc,bl*(.75+.25*thick));
-      roughnessFactor=mix(roughnessFactor,mix(.55,.2,fresh*thick),bl*.92);gSpec=mix(gSpec,.4,bl);
+    // blood is a film that absorbs light: thin smears stain the ground dark red-brown, anything deep reads almost black
+    if(pt.r>.012){vec4 n1=texture2D(uNoise,vWP.xz*1.7),n2=texture2D(uNoise,vWP.zx*.61+.37);vec2 wp=(vec2(n1.b,n2.b)-.5)*.10+(vec2(n1.r,n2.r)-.5)*.07;pt.r=texture2D(uPaint,wuv(vWP.xz+wp)).r;
+    float nf=n1.b*.6+n2.b*.4,body=smoothstep(.20,.36,pt.r+(nf-.5)*.20),mist=smoothstep(.60,.70,n1.b*.55+n2.b*.45+pt.r*.42)*smoothstep(.02,.14,pt.r)*.8;float bl=max(body,mist)*grd;
+    if(bl>.004){float fresh=1.-smoothstep(.0,.16,uNow-pt.g);float d=body*(.22+1.1*smoothstep(.28,.95,pt.r))*(.75+.5*n)+mist*.35;float thick=smoothstep(.35,1.05,d),rim=body*(1.-smoothstep(.30,.46,pt.r+(nf-.5)*.2));
+      d+=rim*.22*(1.-fresh);vec3 tr=exp(-d*mix(vec3(2.6,4.4,4.9),vec3(2.5,6.4,7.2),fresh));vec3 deep=mix(vec3(.0105,.0036,.0026),vec3(.0125,.0011,.0009),fresh);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*tr+deep*(1.-tr.g),bl);
+      roughnessFactor=mix(roughnessFactor,mix(.62,.17,fresh*thick),bl*.92);gSpec=mix(gSpec,.45,bl*thick);
       vec2 e=vec2(.03,0.);float gx=texture2D(uPaint,wuv(vWP.xz+e.xy)).r-texture2D(uPaint,wuv(vWP.xz-e.xy)).r,gz=texture2D(uPaint,wuv(vWP.xz+e.yx)).r-texture2D(uPaint,wuv(vWP.xz-e.yx)).r;
       vec3 bn=normalize(vec3(-gx*.9,1.,-gz*.9));normal=normalize(mix(normal,(viewMatrix*vec4(bn,0.)).xyz,bl*.85*thick));
-    }}
+    }}}
   #endif
   #ifndef G_NOWET
   float outd=1.-texture2D(uOcc,wuv(vWP.xz)).g*(1.-smoothstep(2.75,2.95,vWP.y));gWet=uWet*outd;

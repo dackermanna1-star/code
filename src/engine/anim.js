@@ -32,6 +32,13 @@ export class Skel{ // world-space result: joint positions J, world rotations R, 
       const a=A[i],x1=R[o],y1=R[o+1],z1=R[o+2],w1=R[o+3],x=w1*a[0]+x1*a[3]+y1*a[2]-z1*a[1],y=w1*a[1]-x1*a[2]+y1*a[3]+z1*a[0],z=w1*a[2]+x1*a[1]-y1*a[0]+z1*a[3],w=w1*a[3]-x1*a[0]-y1*a[1]-z1*a[2],b=Bd[i],j=i*3
       const a00=1-2*(y*y+z*z),a01=2*(x*y-z*w),a02=2*(x*z+y*w),a10=2*(x*y+z*w),a11=1-2*(x*x+z*z),a12=2*(y*z-x*w),a20=2*(x*z-y*w),a21=2*(y*z+x*w),a22=1-2*(x*x+y*y)
       M[m]=a00;M[m+1]=a01;M[m+2]=a02;M[m+3]=J[j]-a00*b[0]-a01*b[1]-a02*b[2];M[m+4]=a10;M[m+5]=a11;M[m+6]=a12;M[m+7]=J[j+1]-a10*b[0]-a11*b[1]-a12*b[2];M[m+8]=a20;M[m+9]=a21;M[m+10]=a22;M[m+11]=J[j+2]-a20*b[0]-a21*b[1]-a22*b[2]}return M}
+  // remember last frame, so a body that goes limp keeps the motion it had
+  keep(dt){if(!this.Jp){this.Jp=new Float32Array(NB*3);this.Rp=new Float32Array(NB*4)}this.Jp.set(this.J);this.Rp.set(this.R);this.kdt=dt}
+  // two-bone leg: u = thigh bone, target ankle position; `turn` swings the foot and half the knee around the vertical
+  leg(u,tx,ty,tz,turn=0){const l=u+1,f=u+2,{J,R,ch}=this,s=u*3,L1=ch.len[l],L2=ch.len[f],hx=J[s],hy=J[s+1],hz=J[s+2],kx=J[l*3]-hx,ky=J[l*3+1]-hy,kz=J[l*3+2]-hz,cx=J[f*3]-J[l*3],cy=J[f*3+1]-J[l*3+1],cz=J[f*3+2]-J[l*3+2];let dx=tx-hx,dy=ty-hy,dz=tz-hz,d=Math.hypot(dx,dy,dz)||1e-4;dx/=d;dy/=d;dz/=d;d=Math.min(d,(L1+L2)*.998);d=Math.max(d,Math.abs(L1-L2)+.05)
+    const T=this.R,fw=qrot([T[u*4],T[u*4+1],T[u*4+2],T[u*4+3]],0,0,1);let px=kx/L1+fw[0]*.12,py=ky/L1+fw[1]*.12,pz=kz/L1+fw[2]*.12;if(turn){const c=Math.cos(turn*.5),q=Math.sin(turn*.5),a=px;px=a*c+pz*q;pz=-a*q+pz*c}let k=px*dx+py*dy+pz*dz;px-=dx*k;py-=dy*k;pz-=dz*k;let n=Math.hypot(px,py,pz);if(n<1e-4){px=fw[0];py=fw[1];pz=fw[2];n=1}px/=n;py/=n;pz/=n
+    const a=(L1*L1-L2*L2+d*d)/(2*d),b=Math.sqrt(Math.max(0,L1*L1-a*a)),ex=dx*a+px*b,ey=dy*a+py*b,ez=dz*a+pz*b,gx=dx*d-ex,gy=dy*d-ey,gz=dz*d-ez;J[l*3]=hx+ex;J[l*3+1]=hy+ey;J[l*3+2]=hz+ez;J[f*3]=hx+dx*d;J[f*3+1]=hy+dy*d;J[f*3+2]=hz+dz*d
+    const Q=i=>[R[i*4],R[i*4+1],R[i*4+2],R[i*4+3]],yw=t=>[0,Math.sin(t/2),0,Math.cos(t/2)];this.setR(u,swing(Q(u),kx/L1,ky/L1,kz/L1,ex/L1,ey/L1,ez/L1));this.setR(l,swing(Q(l),cx/L2,cy/L2,cz/L2,gx/L2,gy/L2,gz/L2));if(turn)this.setR(f,qmul(yw(turn),Q(f)))}
   // side 1 = left (+X), -1 = right. target wrist position, pole = where the elbow points, hq = world rotation of the hand
   arm(side,tx,ty,tz,px,py,pz,hq){const u=side>0?7:11,l=u+1,h=u+2,{J,ch}=this,s=u*3;let L1=ch.len[l],L2=ch.len[h],sx=J[s],sy=J[s+1],sz=J[s+2],dx=tx-sx,dy=ty-sy,dz=tz-sz,d=Math.hypot(dx,dy,dz)||1e-4;const mx=(L1+L2)*.995;dx/=d;dy/=d;dz/=d;if(d>mx)d=mx;const mn=Math.abs(L1-L2)+.03;if(d<mn)d=mn
     let k=px*dx+py*dy+pz*dz;px-=dx*k;py-=dy*k;pz-=dz*k;let n=Math.hypot(px,py,pz);if(n<1e-4){px=0;py=-1;pz=0;n=1}px/=n;py/=n;pz/=n
@@ -40,6 +47,49 @@ export class Skel{ // world-space result: joint positions J, world rotations R, 
     const f=(i,vx,vy,vz)=>{const L=side/Math.hypot(vx,vy,vz);vx*=L;vy*=L;vz*=L;let zx=-px,zy=-py,zz=-pz;const c=zx*vx+zy*vy+zz*vz;zx-=vx*c;zy-=vy*c;zz-=vz*c;const m=Math.hypot(zx,zy,zz)||1;zx/=m;zy/=m;zz/=m;this.setR(i,mat2q(vx,vy,vz,zy*vz-zz*vy,zz*vx-zx*vz,zx*vy-zy*vx,zx,zy,zz))}
     f(u,ex,ey,ez);f(l,dx*d-ex,dy*d-ey,dz*d-ez);if(hq)this.setR(h,hq);else this.setR(h,[...this.R.subarray(l*4,l*4+4)])}
 }
+// ---------------------------------------------------------------- motion helpers
+export const angd=(a,b)=>{let d=(b-a)%6.2831853;if(d>Math.PI)d-=6.2831853;if(d<-Math.PI)d+=6.2831853;return d}
+// damped spring toward a target; w = stiffness in rad/s, z = damping (1 settles without overshoot)
+export class Spring{constructor(w=20,z=.6){this.w=w;this.z=z;this.x=0;this.v=0}
+  step(dt,to=0){let n=Math.max(1,Math.ceil(dt*this.w*1.6));const h=dt/n;while(n--){this.v+=(this.w*this.w*(to-this.x)-2*this.z*this.w*this.v)*h;this.x+=this.v*h}return this.x}
+  zero(){this.x=this.v=0}}
+// yaw spring that takes the short way round
+export class YawSpring extends Spring{step(dt,to){const t=this.x+angd(this.x,to);super.step(dt,t);this.x=angd(0,this.x);return this.x}}
+// hides a jump: capture the last value when something switches, fade the difference out
+export class Ease{constructor(n,T=.18){this.off=new Float32Array(n);this.last=new Float32Array(n);this.t=0;this.T=T;this.has=false}
+  start(T=.18){if(this.has){this.go=true;this.T=T}}
+  apply(v,dt){const n=this.off.length;if(this.go){this.go=false;let s=1;if(n===4){let d=0;for(let i=0;i<4;i++)d+=this.last[i]*v[i];s=d<0?-1:1}for(let i=0;i<n;i++)this.off[i]=this.last[i]*s-v[i];this.t=this.T}
+    if(this.t>0){this.t-=dt;let k=Math.max(0,this.t/this.T);k=k*k*(3-2*k);for(let i=0;i<n;i++)v[i]+=this.off[i]*k;if(n===4){const l=1/Math.hypot(v[0],v[1],v[2],v[3]);for(let i=0;i<4;i++)v[i]*=l}}
+    for(let i=0;i<n;i++)this.last[i]=v[i];this.has=true;return v}}
+// Where each foot carries weight in a looping clip. Phase 0 is the middle of a left step, .5 the middle of a right one,
+// so clips of any length can be mixed without the legs crossing.
+export function gait(c,ch){if(c.gait)return c.gait;const n=c.frames,sk=new Skel(ch),P=new Pose(),sp=c.speed||.01,dx=c.vx/sp,dz=c.vz/sp,f=[[],[]],h=[[],[]];for(let i=0;i<n;i++){sample(c,i/c.fps,true,P);sk.fk(P,0,0,0,0);const J=sk.J;for(const[k,a]of[[0,48],[1,57]]){f[k].push(((J[a]-J[0])*dx+(J[a+2]-J[2])*dz)/ch.hip);h[k].push(J[a+1])}}
+  const runs=k=>{const m=Math.min(...h[k]),on=f[k].map((_,i)=>h[k][i]<m+.05&&(f[k][(i+1)%n]-f[k][(i-1+n)%n])*c.fps/2<-sp*.35);let s=0;while(s<n&&on[s])s++;if(s===n)return[0];const out=[];let a=-1;for(let q=0;q<=n;q++){const i=(s+q)%n;if(on[i]&&q<n){if(a<0)a=q}else if(a>=0){if(q-a>2)out.push((s+(a+q-1)/2)%n);a=-1}}return out.sort((x,y)=>x-y)}
+  const L=runs(0),R=runs(1);let key=[];if(L.length!==R.length||!L.length)key=[[0,0],[n/2,.5]];else{const l0=L[0];L.forEach((t,i)=>{key.push([t,i]);const r=R.map(x=>x<=t?x+n:x).sort((a,b)=>a-b)[0];key.push([r>=l0+n?r-n:r,i+.5])});key.sort((a,b)=>a[0]-b[0]);const base=key[0][1];key=key.map(([t],i)=>[t,base%1+i*.5])}
+  const cyc=key.length/2;key.push([key[0][0]+n,key[0][1]+cyc]);return c.gait={key,cyc,stride:sp*c.dur/cyc}}
+// clip time for a phase
+export function atPhase(c,p){const{key,cyc}=c.gait,a=key[0][1];p=a+(((p-a)%cyc)+cyc)%cyc;let i=0;while(i<key.length-2&&p>=key[i+1][1])i++;const[t0,p0]=key[i],[t1,p1]=key[i+1];return(t0+(t1-t0)*(p-p0)/(p1-p0))/c.fps}
+export function phaseAt(c,t){const{key,cyc}=c.gait,n=c.frames,a=key[0][0];t=a+((t*c.fps-a)%n+n)%n;let i=0;while(i<key.length-2&&t>=key[i+1][0])i++;const[t0,p0]=key[i],[t1,p1]=key[i+1];return(p0+(p1-p0)*(t-t0)/(t1-t0))%cyc}
+// Keeps feet where they were put down. Walking: a planted foot is pinned until the clip lifts it. Standing: feet stay
+// put while the body turns or settles, and take a real step when they have been left behind.
+export class Feet{
+  constructor(){this.f=[0,1].map(()=>({on:false,x:0,z:0,a:0,ox:0,oz:0,oa:0,g:0,st:-1,sx:0,sz:0,sa:0,lift:0}));this.drop=0}
+  release(){for(const f of this.f){f.on=false;f.ox=f.oz=f.oa=0;f.st=-1}}
+  solve(sk,dt,x,y,z,yaw,v,ground,low,o={}){const J=sk.J,F=this.f,idle=v<(o.idle??.22);let need=0;const gh=[0,0];
+    for(let i=0;i<2;i++){const f=F[i],a=(i?19:16)*3;if(o.skip>>>i&1){f.on=false;f.ox=f.oz=f.oa=0;continue}const g=ground(J[a],J[a+2])-y;f.g+=(cl_(g,-.4,.4)-f.g)*Math.min(1,16*dt);gh[i]=f.g;if(f.g<need)need=f.g}
+    this.drop+=(need-this.drop)*Math.min(1,14*dt);if(this.drop<-.004)for(let i=1;i<60;i+=3)J[i]+=this.drop
+    for(let i=0;i<2;i++){if(o.skip>>>i&1)continue;const f=F[i],u=i?17:14,a=(u+2)*3,ax=J[a],ay=J[a+1]-this.drop,az=J[a+2];let tx=ax,tz=az,ta=yaw,up=0;const h=ay-y
+      if(idle){if(!f.on&&f.st<0){f.on=true;f.x=ax+f.ox;f.z=az+f.oz;f.a=yaw+f.oa;f.ox=f.oz=f.oa=0}
+        const ex=ax-f.x,ez=az-f.z,e=Math.hypot(ex,ez),da=Math.abs(angd(f.a,yaw)),q=F[1-i];if(f.st<0&&(e>.1||da>.55)&&(q.st<0||q.st>.7)&&!(q.st<0&&this.pri(sk,i,yaw)>e+da*.2+.02)){f.st=0;f.sx=f.x;f.sz=f.z;f.sa=f.a;f.lift=Math.min(.13,.045+e*.16+da*.03)}
+        if(f.st>=0){f.st+=dt/(o.step||.24);const k=Math.min(1,f.st),s=k*k*(3-2*k);tx=f.sx+(ax-f.sx)*s;tz=f.sz+(az-f.sz)*s;ta=f.sa+angd(f.sa,yaw)*s;up=Math.sin(k*Math.PI)*f.lift;f.x=tx;f.z=tz;f.a=ta;if(k>=1){f.st=-1;f.on=true;if(this.onStep)this.onStep(i,tx,tz)}}else{tx=f.x;tz=f.z;ta=f.a}}
+      else{if(f.st>=0){f.st=-1;f.on=false;f.ox=f.x-ax;f.oz=f.z-az;f.oa=angd(yaw,f.a)}
+        const stance=h<low;if(stance&&!f.on){f.on=true;f.x=ax+f.ox;f.z=az+f.oz;f.a=yaw+f.oa}
+        if(f.on){const ex=f.x-ax,ez=f.z-az,m=.1+Math.min(.12,v*.04);if(!stance||ex*ex+ez*ez>m*m||Math.abs(angd(yaw,f.a))>.8){f.on=false;f.ox=ex;f.oz=ez;f.oa=angd(yaw,f.a)}}
+        if(f.on){tx=f.x;tz=f.z;ta=f.a;f.ox=f.x-ax;f.oz=f.z-az;f.oa=angd(yaw,f.a)}else{const k=Math.exp(-13*dt);f.ox*=k;f.oz*=k;f.oa*=k;tx=ax+f.ox;tz=az+f.oz;ta=yaw+f.oa}}
+      sk.leg(u,tx,ay+gh[i]+up,tz,angd(yaw,ta))}}
+  pri(sk,i,yaw){const f=this.f[1-i],a=((1-i)?19:16)*3;return Math.hypot(sk.J[a]-f.x,sk.J[a+2]-f.z)+Math.abs(angd(f.a,yaw))*.2}
+}
+const cl_=(x,a,b)=>x<a?a:x>b?b:x
 export function qrot(q,x,y,z){const tx=2*(q[1]*z-q[2]*y),ty=2*(q[2]*x-q[0]*z),tz=2*(q[0]*y-q[1]*x);return[x+q[3]*tx+q[1]*tz-q[2]*ty,y+q[3]*ty+q[2]*tx-q[0]*tz,z+q[3]*tz+q[0]*ty-q[1]*tx]}
 export const qmul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]]
 export const qaxis=(x,y,z,a)=>{const s=Math.sin(a/2);return[x*s,y*s,z*s,Math.cos(a/2)]}

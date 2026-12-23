@@ -122,7 +122,7 @@ export class Gfx{
         c=tm(c*1.35);
         l=dot(c,vec3(.3,.59,.11));vec3 shd=vec3(.94,1.01,1.075),hil=vec3(1.045,1.,.945);c*=mix(shd,hil,smoothstep(.05,.6,l));
         c=enc(c);float g=fract(sin(dot(floor(u*uRes)+fract(uTime)*vec2(61.,37.),vec2(12.9898,78.233)))*43758.5453)-.5;c+=g*uGrain*(1.-l*.7);
-        float bl=smoothstep(.16,.62,length(cc*vec2(1.,.92))+(texture2D(tN,u*vec2(1.6,1.)).r-.5)*.28);c=mix(c,c*vec3(.55,.03,.02)+vec3(.07,0.,0.),bl*uHurt*.9);
+        float bl=smoothstep(.16,.62,length(cc*vec2(1.,.92))+(texture2D(tN,u*vec2(1.6,1.)).r-.5)*.28);c=mix(c,c*vec3(.42,.07,.06)+vec3(.018,.001,.001),bl*uHurt*.92);
         gl_FragColor=vec4(c*uFade,1.);}`,u({tC:null,tB:null,tN:null,uPx:new THREE.Vector2(),uRes:new THREE.Vector2(),uExp:1,uTime:0,uHurt:0,uLow:0,uFade:1,uSat:1,uCA:.35,uWhite:0,uDof:0,uGrain:.035}))
   }
   resize(){const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,this.q.dpr||1.5);this.r.setPixelRatio(1);this.cw=Math.max(2,Math.round(w*dpr));this.ch=Math.max(2,Math.round(h*dpr));this.r.setSize(this.cw,this.ch,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this._targets()}

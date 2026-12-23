@@ -21,6 +21,6 @@ export function bodies(G){const Z=G.zombies,T=G.town,put=(n,x,z,o)=>Z.dress(n,x,
   // drag marks, spatters, a hand print or two
   const trail=(x0,z0,x1,z1,w=.34)=>{const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(z1-z0,x1-x0);for(let d=0;d<L;d+=w*1.15){const t=d/L;sp(x0+(x1-x0)*t+rnd(-.06,.06),z0+(z1-z0)*t+rnd(-.06,.06),w,w*.62,a+rnd(-.12,.12),9,.85-.45*t,0)}}
   trail(-27.7,-.2,-24.8,2.9);trail(8.8,-3.4,5.6,-6.2);trail(-3.6,8.6,-1.8,12.9);trail(44.6,26.2,41.2,29.8);trail(-49.6,-2.9,-47.4,-5.9);trail(19.8,3.4,22.6,6.9,.3)
-  for(let i=0;i<150;i++){const x=rnd(-60,46),z=rnd(-4.4,4.4);if(rnd()<.45)sp(x,z,rnd(.15,.6),undefined??rnd(.15,.6),rnd(6),4+(rnd(3)|0),rnd(.5,1),0)}
-  for(const h of T.houses)if(h.id!==2&&rnd()<.8){const r=h.loot[0];for(let i=0;i<5;i++)sp(r.x+rnd(-1.4,1.4),r.z+rnd(-1.4,1.4),rnd(.2,.7),rnd(.2,.7),rnd(6),4+(rnd(4)|0),1,0)}
+  for(let i=0;i<150;i++){const x=rnd(-60,46),z=rnd(-4.4,4.4);if(rnd()<.45)sp(x,z,rnd(.12,.36),rnd(.12,.36),rnd(6),4+(rnd(3)|0),rnd(.5,1),0)}
+  for(const h of T.houses)if(h.id!==2&&rnd()<.8){const r=h.loot[0];for(let i=0;i<5;i++)sp(r.x+rnd(-1.4,1.4),r.z+rnd(-1.4,1.4),rnd(.15,.42),rnd(.15,.42),rnd(6),4+(rnd(4)|0),1,0)}
   for(let i=0;i<9;i++)sp(17.4+rnd(-2,2),1.5+rnd(-2,2),rnd(1,2.4),rnd(1,2.4),rnd(6),13,.8,1)}
