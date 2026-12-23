@@ -17,7 +17,7 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--paper);outline-offset:3px}
 [hidden]{display:none!important}
-#title,#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,72px);background:linear-gradient(75deg,rgba(8,9,7,.86) 0%,rgba(8,9,7,.55) 38%,rgba(8,9,7,0) 72%);transition:opacity .9s ease}
+#title,#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,72px);border:0 solid transparent;border-width:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background-clip:border-box;background:linear-gradient(75deg,rgba(8,9,7,.86) 0%,rgba(8,9,7,.55) 38%,rgba(8,9,7,0) 72%);transition:opacity .9s ease}
 #title{overflow:auto}#title>*,#menu>*{flex-shrink:0}#title>:first-child{margin-top:auto}#title.off{opacity:0;pointer-events:none}
 .plate{align-self:flex-start;background:linear-gradient(170deg,#274579,var(--enamel) 45%,#162a4f);border-radius:7px;padding:5px;box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 6px 22px rgba(0,0,0,.45);margin-bottom:26px}
 .plate div{border:2px solid #f3f0e6;border-radius:4px;padding:9px 20px 10px;text-align:center;color:#f6f3ea;font-size:16px;line-height:1.22;text-wrap:balance}
@@ -47,7 +47,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#d8c9a0;justify-self:st
 #prompt{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.65);opacity:0;transition:opacity .15s;white-space:nowrap;font-size:18px}
 #prompt.on{opacity:1}
 #prompt kbd{font:700 15px/1 "PT Sans Narrow",sans-serif;border:1px solid var(--paper);border-radius:3px;padding:2px 7px;margin-right:8px}
-#place{position:absolute;left:clamp(16px,3vw,40px);bottom:clamp(16px,3.4vw,38px);opacity:0;transition:opacity 1s;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+#place{position:absolute;left:calc(clamp(16px,3vw,40px) + env(safe-area-inset-left));bottom:calc(clamp(16px,3.4vw,38px) + env(safe-area-inset-bottom));opacity:0;transition:opacity 1s;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 #place.on{opacity:1}
 #place b{display:block;font-size:25px;line-height:1.1}
 #place span{color:var(--dim)}

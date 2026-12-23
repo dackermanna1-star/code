@@ -7,9 +7,9 @@ const ROOMS = { c1: { d: [42, 3.3, 3.4], rt: [2.6, 2.2, 1.1], w: .62 }, c2: { d:
 export class Audio {
   constructor(meta, player) { this.m = meta; this.p = player; this.vol = .9; this.on = false; this.voices = []; this.irs = {}; this.room = null; this.next = {}; this.closed = {}; }
   start() {
-    if (this.on) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C({ latencyHint: 'interactive' }); this.on = true; this.sr = c.sampleRate;
+    if (this.on) { this.c.resume().catch(() => {}); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C({ latencyHint: 'interactive' }); this.on = true; this.sr = c.sampleRate;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.release.value = .25; this.out = c.createGain(); this.out.gain.value = 0; this.out.gain.linearRampToValueAtTime(this.vol, c.currentTime + 2.5); this.out.connect(comp).connect(c.destination);
-    this.send = c.createGain(); this.rev = [0, 1].map(() => { const v = c.createConvolver(); v.normalize = false; const g = c.createGain(); g.gain.value = 0; this.send.connect(v); v.connect(g).connect(this.out); return { v, g }; }); this.ri = 0; this.build(); c.resume();
+    this.send = c.createGain(); this.rev = [0, 1].map(() => { const v = c.createConvolver(); v.normalize = false; const g = c.createGain(); g.gain.value = 0; this.send.connect(v); v.connect(g).connect(this.out); return { v, g }; }); this.ri = 0; this.build(); c.resume().catch(() => {});
   }
   setVolume(v) { this.vol = v; if (this.on) this.out.gain.setTargetAtTime(v, this.c.currentTime, .05); }
   buf(sec, fn, ch = 1) { const n = Math.ceil(sec * this.sr), b = this.c.createBuffer(ch, n, this.sr); for (let k = 0; k < ch; k++) fn(b.getChannelData(k), n, this.sr, k); return b; }

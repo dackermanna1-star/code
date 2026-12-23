@@ -94,6 +94,7 @@ def tube(pts, r, mat, tint=(1,1,1), n=8, cap=True, flags=0, sq=False):
     return join(ms)
 def lathe(prof, mat, tint=(1,1,1), n=16, flags=0, sx=1, sz_=1, hard=()):
     """Revolve [(r,y),...] about Y; repeated points make hard edges. The profile may be listed either way up."""
+    if prof[0][0] < 1e-6 and prof[-1][0] < 1e-6: flags &= ~TWO   # a closed vessel has its own inner wall; two-sided light is for cloth
     p = np.array(prof,float); q = np.vstack([[0,p[0,1]],p,[0,p[-1,1]]]); p = p[::-1] if (q[:,0]*np.roll(q[:,1],-1)-np.roll(q[:,0],-1)*q[:,1]).sum() < -1e-9 else p; d = np.gradient(p,axis=0); seg = np.diff(p,axis=0); nr = np.zeros_like(p)
     for i in range(len(p)):
         for s in (seg[i-1] if i else None, seg[i] if i<len(seg) else None):
@@ -109,9 +110,9 @@ def card(art, w, h=None, seg=.25, flags=0, sub=None, tint=(1,1,1), emit=0, uvrot
     if curl: m = m.warp(lambda P: P+np.stack([0*P[:,0],0*P[:,0],curl*((P[:,0]/w)**2*4*.6+(np.maximum(0,P[:,1]/h-.2))**2*4)],1))
     return m
 def disc(art, r, n=32, inset=0.0, flags=0):
-    """Round cut-out of an art piece, facing +Z."""
-    a = L.art[art]; u0,v0,u1,v1 = a['uv']; t = np.arange(n)/n*2*math.pi; q = np.vstack([[0,0],np.stack([np.cos(t),np.sin(t)],1)]); k = .5*(1-inset); U = np.stack([(u0+u1)/2+q[:,0]*k*(u1-u0),(v0+v1)/2-q[:,1]*k*(v1-v0)],1)
-    return M(np.column_stack([q*r,0*q[:,0]]),[(0,0,1)]*(n+1),U,[(0,1+i,1+(i+1)%n) for i in range(n)],None,lin((1,1,1)),ART|flags,0,a['p'],np.array(a['avg']))
+    """Round cut-out of an art piece, facing +Z. No vertex at the centre, where a spindle would leave its light black."""
+    a = L.art[art]; u0,v0,u1,v1 = a['uv']; t = np.arange(n)/n*2*math.pi; o = np.stack([np.cos(t),np.sin(t)],1); q = np.vstack([o*.55,o]); j = (np.arange(n)+1)%n; i_ = np.arange(n); k = .5*(1-inset); U = np.stack([(u0+u1)/2+q[:,0]*k*(u1-u0),(v0+v1)/2-q[:,1]*k*(v1-v0)],1)
+    return M(np.column_stack([q*r,0*q[:,0]]),[(0,0,1)]*(2*n),U,[(0,k,k+1) for k in range(1,n-1)]+[t_ for a_,b_ in zip(i_,j) for t_ in ((a_,n+a_,n+b_),(a_,n+b_,b_))],None,lin((1,1,1)),ART|flags,0,a['p'],np.array(a['avg']))
 def flatcard(art, w, h=None, **k): return card(art,w,h,**k).r('x',-90)   # lying on a table, readable from +Z
 def quad(w, h, mat, tint=(1,1,1), seg=.3, flags=0): s = sz(mat); return M([(-w/2,-h/2,0),(w/2,-h/2,0),(w/2,h/2,0),(-w/2,h/2,0)],[(0,0,1)]*4,[(0,0),(w/s,0),(w/s,h/s),(0,h/s)],[(0,1,2),(0,2,3)],mat,tint,flags).tess(seg)
 def hero(n, only=None, skip=None, cutdown=1):

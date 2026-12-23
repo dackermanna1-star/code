@@ -38,7 +38,11 @@ Touch screens: left thumb walks, right thumb looks, tap to interact.
 | Body | `js/player.js` | gait-driven camera, stairs, collision with walls, furniture and door leaves |
 | Sound | `js/audio.js` | nothing is sampled: footsteps per floor type, lamps, wind, pipes, creaks and a distant piano are synthesised; each room has its own impulse response; sources travel through the portal graph and are muffled by closed doors |
 
-Performance comes from doing the expensive lighting offline, drawing each room in a handful of merged calls, skipping rooms that cannot be seen through any doorway, dropping small clutter in distant rooms, re-rendering the sun shadow only when a door moves, and adjusting the internal resolution to hold the frame rate.
+Performance comes from doing the expensive lighting offline, drawing each room in a handful of merged calls, skipping rooms that cannot be seen through any doorway, dropping clutter and then furniture in rooms seen as slivers through distant doors, re-rendering the sun shadow only when a door moves, and adjusting the internal resolution to hold the frame rate.
+
+Budget at the High preset, measured over 128 viewpoints in every space: median 730 thousand triangles and 88 draw calls per frame including the floor reflection, worst case 1.7 million and 183; about 600 MB of textures (the Low preset halves texture resolution). High renders at most 2.6 megapixels, which suits a MacBook Air M1; Ultra lifts that to 6. These are counts, not frame times: the frame rate has not been measured on an M1.
+
+`index.html?q=low|medium|high|ultra` starts with a given preset. `index.html?dev=1` skips the interface and exposes `shot(x, y, z, yaw, pitch, fov)` in the console for still views.
 
 ## Rebuild the assets
 

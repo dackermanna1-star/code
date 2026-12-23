@@ -17,6 +17,7 @@ let engine, player, audio, state = 'load', target = null, last = 0, flick = 1, f
 const fail = e => { console.error(e); $('#err').hidden = false; $('#err').textContent = 'The school could not be loaded. ' + (String(e.message || e)) + ' Reload the page to try again; if it keeps failing, check that this browser supports WebGL 2.'; };
 const progress = p => { go.querySelector('span').textContent = `Loading ${Math.round(p * 100)}%`; go.querySelector('i').style.width = p * 100 + '%'; };
 
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (state === 'play') pause(); state = 'lost'; $('#err').hidden = false; $('#err').textContent = 'The browser took the graphics card away from this page, which can happen when memory runs short. Reload to go back in; the Low graphics setting needs the least memory.'; });
 async function boot() {
   engine = new Engine(canvas, opt.q); const onBytes = n => { bytes += n; progress(Math.min(.96, bytes / TOTAL)); };
   const school = await loadSchool(DATA + 'school.bin', onBytes); await engine.load(school, DATA, onBytes);
@@ -27,7 +28,7 @@ function titleCam(t) { const c = engine.cam, k = calm ? 0 : Math.sin(t * .05) * 
 
 // ---- input ----
 const lock = () => { try { const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* drag to look instead */ } };
-function enter() { if (state === 'title') player.spawn(19.2, 0, -5.8, -2.98, 0); audio.start(); title.classList.add('off'); hud.hidden = false; menu.hidden = true; state = 'play'; canvas.focus({ preventScroll: true }); engine.cam.fov = opt.fov; engine.cam.updateProjectionMatrix(); if (!coarse) lock(); }
+function enter() { if (state === 'title') player.spawn(19.2, 0, -5.8, -2.98, 0); try { audio.start(); } catch (e) { console.warn('No sound:', e); } title.classList.add('off'); hud.hidden = false; menu.hidden = true; state = 'play'; canvas.focus({ preventScroll: true }); engine.cam.fov = opt.fov; engine.cam.updateProjectionMatrix(); if (!coarse) lock(); }
 function pause() { if (state !== 'play') return; state = 'menu'; player.keys = {}; menu.hidden = false; hud.hidden = true; $('#found').textContent = seen.size ? `You have read ${seen.size} of ${new Set(engine.meta.items.map(i => i.art)).size} things around the school.` : 'There is plenty to read on the walls and desks.'; document.exitPointerLock?.(); $('#resume').focus({ preventScroll: true }); }
 go.onclick = enter; $('#resume').onclick = enter; $('#full').onclick = () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); } catch { /* not allowed here */ } };
 let unlockAt = 0; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && state === 'play' && performance.now() - unlockAt > 300) pause(); });
