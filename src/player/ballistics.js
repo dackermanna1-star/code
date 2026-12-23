@@ -22,7 +22,7 @@ export class Ballistics {
       else if (what === 2) { G.fx.prop(b, P, dmg); const d = P.prop.def; cost = (THICK[d.s] ?? 0.3) / Math.max(b.pen, 0.01); pass = d.m < 3 ? 0.03 : 0.12; if (d.s === 'metal' && d.m > 60) cost = 9; b.last = P.prop; }
       else if (what === 3) { G.actors.hit(b, C, dmg); cost = 0.42 / Math.max(b.pen, 0.05) * (b.pellet ? 1.6 : 1); pass = 0.28; if (b.gun && b.owner === G.player && !b.counted) { b.counted = true; G.weapons.stats.hits++; } }
       else { G.hurtPlayer(dmg, b); b.left = 0; return; }
-      if (cost >= 0.95 * b.e) { b.left = 0; b.stop = what; return; } b.e -= cost; b.x += b.dx * pass; b.y += b.dy * pass; b.z += b.dz * pass; left -= pass; b.left -= pass; if (what === 1) G.fx.exit(b, A, b.e);
+      if (cost >= 0.95 * b.e) { b.left = 0; b.stop = what; return; } b.e -= cost; b.x += b.dx * pass; b.y += b.dy * pass; b.z += b.dz * pass; left -= pass; b.left -= pass; if (what === 1) { b.walls = (b.walls || 0) + 1; G.fx.exit(b, A, b.e); }
       // bullets tumble a little after passing something solid
       const k = 0.012 * (1 - b.e); b.dx += (Math.random() - 0.5) * k; b.dy += (Math.random() - 0.5) * k; b.dz += (Math.random() - 0.5) * k;
     }

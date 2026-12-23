@@ -84,7 +84,7 @@ export class Lights {
   kill(i) { const l = this.list[i]; if (l.state === 'dead') return false; l.state = 'dead'; l.cur = 0; this.lists([i]); this.map(); return true; }
   // brightness of one lamp now
   flicker(l, t) {
-    if (l.state === 'dead') return 0; let v = l.level;
+    if (l.state === 'dead' || l.state === 'off') return 0; let v = l.level;
     if (l.state === 'flicker') { // failing starter: runs, stutters, tries again
       const s = t * 0.35 + l.seed, ph = noise1(s, 3) + 0.35 * noise1(s * 3.1, 5); if (ph < -0.12) { const k = hash1(Math.floor(t * 22) + l.seed * 7); v *= k > 0.72 ? 0.75 + k * 0.3 : k > 0.55 ? 0.22 : 0.03; } else v *= 0.93 + 0.07 * noise1(t * 9 + l.seed, 1);
     } else if (l.state === 'pulse') v *= 0.55 + 0.45 * Math.sin(t * 3.2 + l.seed);

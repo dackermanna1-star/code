@@ -16,9 +16,11 @@ import { Sound } from '../audio/audio.js';
 
 export const DT = 1 / 60;
 const NONE = () => ({ mx: 0, mz: 0, lean: 0, ads: 0, pressed: [], wheel: 0, toggleCrouch: settings.toggleCrouch });
+// the setting is the horizontal angle on a 16:9 screen; the camera wants the vertical one
+const vfov = (h, z = 1) => (Math.atan((Math.tan((h * Math.PI) / 360) * 0.5625) / z) * 360) / Math.PI;
 export class Game {
   constructor(renderer, canvas) {
-    this.R = renderer; this.world = new World(renderer); this.input = new Input(canvas); this.handlers = new Map(); this.timers = []; this.time = 0; this.acc = 0; this.alphaT = 0; this.state = 'menu'; this.slow = 1; this.slowT = 0; this.systems = []; this.fov = settings.fov; this.zoom = 1; this.adsK = 0; this.look = [0, 0]; this.lightHere = 1; this.bobSet = settings.bob; this.perks = {}; this.boosts = {}; this.actors = null;
+    this.R = renderer; this.world = new World(renderer); this.input = new Input(canvas); this.handlers = new Map(); this.timers = []; this.time = 0; this.acc = 0; this.alphaT = 0; this.state = 'menu'; this.slow = 1; this.slowT = 0; this.systems = []; this.fov = vfov(settings.fov); this.zoom = 1; this.adsK = 0; this.look = [0, 0]; this.lightHere = 1; this.bobSet = settings.bob; this.perks = {}; this.boosts = {}; this.actors = null;
     this.player = new Player(this); this.vm = new Viewmodel(this); this.weapons = new Weapons(this); this.weapons.reset(); this.bal = new Ballistics(this); this.fx = new FX(this); this.throwables = new Throwables(this); new Actors(this); new Sound(this); this.wire();
   }
   // ---- events ----
@@ -60,7 +62,7 @@ export class Game {
   throwFrag() { const P = this.player, e = this.R.camera.matrixWorld.elements; if (this.throwables) this.throwables.throw(e[12] - e[8] * 0.35 + e[0] * 0.12, e[13] + 0.02, e[14] - e[10] * 0.35 + e[2] * 0.12, -e[8] * 14.5 + P.vx * 0.7, -e[9] * 14.5 + 2.4, -e[10] * 14.5 + P.vz * 0.7, P); }
   hurtPlayer(d, b) { const P = this.player; if (!P.alive || this.state !== 'play') return; const before = P.hp; P.hurt(d * (this.tough || 1), b); if (P.hp < before || !b.blast) { P.punch(d * 0.10, (Math.random() - 0.5) * d * 0.14, (Math.random() - 0.5) * d * 0.2); P.shake(clamp(d / 70, 0.08, 0.45)); } }
 
-  placeCamera(a, dt) { const c = this.R.camera; this.player.camera(c, a, dt, { ads: this.adsK || 0, bob: settings.bob, shake: settings.shake }); const run = this.player.sprinting ? 1.045 : this.player.slide > 0 ? 1.06 : 1; this.runF = damp(this.runF || 1, run, 7, dt); this.fov = damp(this.fov, (settings.fov * this.runF) / this.zoom, 30, dt); c.fov = this.fov; c.updateMatrixWorld(true); }
+  placeCamera(a, dt) { const c = this.R.camera; this.player.camera(c, a, dt, { ads: this.adsK || 0, bob: settings.bob, shake: settings.shake }); const run = this.player.sprinting ? 1.045 : this.player.slide > 0 ? 1.06 : 1; this.runF = damp(this.runF || 1, run, 7, dt); this.fov = damp(this.fov, vfov(settings.fov * this.runF, this.zoom), 30, dt); c.fov = this.fov; c.updateMatrixWorld(true); }
   torch(dt) { const F = this.R.flash, c = this.R.camera.matrixWorld.elements, on = this.weapons.light && this.player.alive ? 1 : 0; F.on = damp(F.on, on, 40, dt); if (F.on < 0.01) F.on = 0; const m = this.vm.mz, d = this.vm.mzDir, k = 1 - this.adsK * 0.5; F.pos.set(c[12] + (m.x - c[12]) * 0.4 * k, c[13] + (m.y - c[13]) * 0.4 * k - 0.02, c[14] + (m.z - c[14]) * 0.4 * k); F.dir.set(d.x * 0.6 - c[8] * 0.4, d.y * 0.6 - c[9] * 0.4, d.z * 0.6 - c[10] * 0.4).normalize(); }
   frame(real) {
     this.turn(); if (this.slowT > 0) { this.slowT -= real; if (this.slowT <= 0) this.slow = 1; } const dt = Math.min(real, 0.1) * this.slow; let n = 0; if (this.state !== 'pause' && this.state !== 'menu') { this.acc += dt; while (this.acc >= DT && n < 5) { this.step(DT); this.acc -= DT; n++; } if (this.acc > DT * 2) this.acc = 0; }

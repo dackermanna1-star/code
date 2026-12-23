@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { Character } from './character.js';
 import { Gunman } from './gunman.js';
 import { Hollow } from './hollow.js';
+import { Ally } from './ally.js';
+import { Smilers } from './smiler.js';
 import { gunReady, loadGuns } from './guns.js';
 import { loadSet, B } from './skeleton.js';
 import { TYPES, EGUNS } from './types.js';
@@ -12,7 +14,7 @@ import { clamp, lerp, rand, pick, chance, gauss, smooth } from '../core/math.js'
 const h1 = {}, h2 = {}, TT = {}, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _m = new THREE.Matrix4();
 export class Actors {
   constructor(G) {
-    this.g = G; this.list = []; this.corpses = []; this.drops = []; this.tick = 0; this.epoch = 0; this.reset(); G.actors = this; G.systems.push(this); const P = G.player; this.me = { isPlayer: true, p: P, get x() { return P.x; }, get y() { return P.y; }, get z() { return P.z; }, get vx() { return P.vx; }, get vz() { return P.vz; }, get eye() { return P.y + P.eyeH; }, get alive() { return P.alive; } };
+    this.g = G; new Smilers(G); this.list = []; this.corpses = []; this.drops = []; this.tick = 0; this.epoch = 0; this.reset(); G.actors = this; G.systems.push(this); const P = G.player; this.me = { isPlayer: true, p: P, get x() { return P.x; }, get y() { return P.y; }, get z() { return P.z; }, get vx() { return P.vx; }, get vz() { return P.vz; }, get eye() { return P.y + P.eyeH; }, get alive() { return P.alive; } };
     G.on('shot', ({ gun, quiet }) => { this.flashT = quiet ? 0.12 : 0.5; this.noise(P.x, P.z, quiet ? 7 : 46, 'gun'); }); G.on('player:step', (e) => { const r = e.crouch > 0.5 ? 0.8 : e.v > 4 ? 9.5 : 4; this.noise(P.x, P.z, r, 'step'); }); G.on('player:land', (e) => this.noise(P.x, P.z, 3 + e.v, 'step')); G.on('kickhit', (e) => this.noise(e.x, e.z, 11, 'bang')); G.on('explosion', (e) => this.noise(e.x, e.z, 40, 'boom', true)); G.on('break', (e) => e && e.x !== undefined && this.noise(e.x, e.z, 9, 'bang'));
   }
   reset() { this.fv = -1; this.speed = 1; this.spread = 1; this.react = 1; this.dmg = 1; this.agg = 1; this.track = 1; this.tough = 1; this.pace = 1.55; this.shooters = 3; this.fuzz = 9; this.barkT = 0; this.fragT = 0; this.flowT = 0; this.flowOk = false; this.flashT = 0; this.planB = 1; this.lastShot = -9; this.pushT = 0; }
@@ -24,17 +26,21 @@ export class Actors {
 
   // ---- casting ----
   async spawn(type, x, z, yaw = rand(0, 6.28), o = {}) {
-    const T0 = TYPES[type], T = { ...T0, id: type, ...(o.T || {}) }, hol = T.kind === 'hollow', gun = hol ? null : o.gun || pick(T.guns), ep = this.epoch; T.hp = Math.round(T.hp * this.tough); if (!this.getup) this.getup = await loadSet('getup'); const v = rand(0.82, 1.12), w = rand(-0.05, 0.05); const looks = this.cast ? T.looks.filter((l) => this.cast.has(l)) : T.looks;
+    const T0 = TYPES[type], T = { ...T0, id: type, ...(o.T || {}) }, hol = T.kind === 'hollow', gun = hol ? null : o.gun || pick(T.guns), ep = this.epoch; T.hp = Math.round(T.hp * this.tough); if (!this.getup) this.getup = await loadSet('getup'); const v = rand(0.82, 1.12), w = rand(-0.05, 0.05); const looks = this.castBy && this.castBy[type] ? this.castBy[type] : this.cast ? T.looks.filter((l) => this.cast.has(l)) : T.looks;
     const ch = await Character.make(this.g, o.look || pick(looks.length ? looks : T.looks), { gun: gun && EGUNS[gun].rig, set: T.sets ? pick(T.sets) : 'armed', warp: T.warp, scale: (T.scale || 1) * rand(0.965, 1.03), tough: T.tough || 1, sick: hol ? 1 : 0, dirt: T.dirt, tone: T.tone.map((c, i) => clamp(c * v + (i - 1) * w, 0.03, 1.1)), style: hol ? (T.quad ? 'quad' : 'claw') : 'gun' }); if (this.epoch !== ep) { ch.dispose(); return null; }
     const a = hol ? new Hollow(this, T, ch) : new (o.cls || Gunman)(this, T, ch, gun); if (o.team) a.team = o.team; a.spawn(x, z, yaw); if (hol && o.awake !== false) a.state = 'chase'; this.list.push(a); this.emit('spawn', a); return a;
   }
+  // models of the next wave are fetched while it is quiet, one after another
+  async warm(C) { const ep = this.epoch, L = []; for (const t in C) for (const l of C[t]) L.push([l, TYPES[t].warp]); const G = new Set(); for (const t in C) for (const g of TYPES[t].guns || []) G.add(EGUNS[g].rig); this.warming = (async () => { for (const g of G) await gunReady(g); for (const [l, w] of L) { if (this.epoch !== ep) return; await Character.warm(this.g, l, w); await new Promise((r) => setTimeout(r, 30)); } })(); return this.warming; }
+  async hire(x, z) { const a = await this.spawn('contractor', x, z, this.g.player.yaw + Math.PI, { team: 'ally', cls: Ally }); if (a) { a.tough = 1; a.hp = a.max = 230; } return a; }
+  smile() { return this.g.smilers.spawn(); }
   // somewhere he is not looking
   place(min = 13, max = 34, hidden = true) {
     const N = this.g.world.nav, P = this.g.player, L = this.g.world.level; let best = null, bs = -1e9; for (let i = 0; i < 160; i++) { const c = (Math.random() * N.n) | 0; if (!N.open(c) || N.cost[c] > 3) continue; const x = N.x(c), z = N.z(c), d = Math.hypot(x - P.x, z - P.z); if (d < min || d > max * 1.6) continue; const see = L.los(P.x, P.y + P.eyeH, P.z, x, 1.5, z) || L.los(P.x, P.y + P.eyeH, P.z, x, 0.6, z); if (hidden && see) continue; if (this.list.some((a) => Math.hypot(a.x - x, a.z - z) < 1.1)) continue; const w = N.flow[c]; const s = -Math.abs(d - (min + max) / 2) * 0.3 + rand(0, 6) - (this.flowOk && w > 60000 ? 50 : 0); if (s > bs) { bs = s; best = { x, z }; } } return best;
   }
 
   // ---- who sees and hears what ----
-  foes(a) { const o = this._f || (this._f = []); o.length = 0; if (a.team === 'ally') { for (const e of this.list) if (e.alive && e.team !== 'ally') o.push(e); } else { if (this.me.alive) o.push(this.me); for (const e of this.list) if (e.alive && (e.team === 'ally' || (this.feud && e.team !== a.team))) o.push(e); } return o; }
+  foes(a) { const o = this._f || (this._f = []); o.length = 0; if (a.team === 'ally') { for (const e of this.list) if (e.alive && e.team !== 'ally') o.push(e); } else { if (this.me.alive) o.push(this.me); for (const e of this.list) if (e.alive && !(e.wounded > 0) && (e.team === 'ally' || (this.feud && e.team !== a.team))) o.push(e); } return o; }
   nearFoe(a) { let b = null, bd = 1e9; for (const f of this.foes(a)) { const d = Math.hypot(f.x - a.x, f.z - a.z) * (f.isPlayer ? 0.8 : 1); if (d < bd) { bd = d; b = f; } } return b; }
   playerLit() { const G = this.g; return clamp(G.lightHere * 0.95 + (G.weapons.light ? 0.45 : 0) + (this.flashT > 0 ? 0.9 : 0), 0.05, 1.6); }
   playerSeen(a, hot) { const l = clamp(this.playerLit()), P = this.g.player, r = lerp(4.5, 38, l ** 1.2) * (P.crouch > 0.5 ? 0.75 : 1); return hot ? Math.max(r, 16) : a.wary > 0 ? r * 1.2 : r; }
@@ -99,8 +105,10 @@ export class Actors {
   }
   // the halls take their dead, but never while you watch
   sweep() { const e = this.g.R.camera.matrixWorld.elements; for (let i = 0; i < this.corpses.length; i++) { const a = this.corpses[i], c = a.ch.cast, dx = c.x - e[12], dz = c.z - e[14], d = Math.hypot(dx, dz); if (this.g.time - a.dead < 6) continue; const front = (-dx * e[8] - dz * e[10]) / d > 0.2; if (this.corpses.length > 18 || !front || d > 22) { a.dispose(); this.corpses.splice(i, 1); return; } } }
+  // a marksman's laser: thin while it searches, bright when it has you
+  beam(l, dt) { const G = this.g, d = Math.hypot(l.dx, l.dy, l.dz) || 1, ux = l.dx / d, uy = l.dy / d, uz = l.dz / d, q = this._b || (this._b = {}); const t = G.world.level.raycast(l.x, l.y, l.z, ux, uy, uz, 70, q) ? q.t : 70, x = l.x + ux * t, y = l.y + uy * t, z = l.z + uz * t, f = 0.35 + 0.65 * l.k, bl = l.k > 0.8 && Math.sin(G.time * 60) > 0 ? 1.8 : 1; G.fx.pt.add({ t: 1, x, y, z, vx: ux, vy: uy, vz: uz, len: t, life: Math.max(dt, 0.001) * 0.9, s: 0.0016, c: [5 * bl, 0.12, 0.06], a: 0.32 * f, fade: 0 }); G.fx.pt.add({ t: 2, x: x - ux * 0.02, y: y - uy * 0.02, z: z - uz * 0.02, life: Math.max(dt, 0.001) * 0.9, s: 0.05, c: [6, 0.2, 0.1], a: f, fade: 0 }); }
   frame(dt, k) {
-    for (const a of this.list) a.frame(dt, k); for (const a of this.corpses) a.frame(dt, k); for (const d of this.drops) { const ph = this.g.world.phys; if (ph.awake(d.body) || !d.set) { ph.read(d.body, TT); d.x = TT.x; d.y = TT.y; d.z = TT.z; _m.compose(_p.set(TT.x, TT.y, TT.z), _q.set(TT.qx, TT.qy, TT.qz, TT.qw), _s); d.gun.set(_m); d.set = 2; } else if (d.set === 2) { d.gun.set(d.gun.m); d.set = 1; } }
+    for (const a of this.list) { a.frame(dt, k); if (a.laser) this.beam(a.laser, dt); } for (const a of this.corpses) a.frame(dt, k); for (const d of this.drops) { const ph = this.g.world.phys; if (ph.awake(d.body) || !d.set) { ph.read(d.body, TT); d.x = TT.x; d.y = TT.y; d.z = TT.z; _m.compose(_p.set(TT.x, TT.y, TT.z), _q.set(TT.qx, TT.qy, TT.qz, TT.qw), _s); d.gun.set(_m); d.set = 2; } else if (d.set === 2) { d.gun.set(d.gun.m); d.set = 1; } }
   }
 }
 void smooth;

@@ -61,6 +61,7 @@ function holdOf(body, key) {
 }
 
 export class Character {
+  static async warm(G, id, warp) { const body = await loadVariant(id, warp); maskHands(body); const m = material(body); await m.ready; for (const u of [m.uniforms.uMap, m.uniforms.uNra]) if (u.value && G.R.gl.initTexture) G.R.gl.initTexture(u.value); }
   static async make(G, id, o = {}) { const [body, set, base] = await Promise.all([loadVariant(id, o.warp), loadSet(o.set || 'armed'), loadSet('armed'), loadGuns()]); prep(set, body); prep(base, body); maskHands(body); await Promise.all([material(body).ready, o.gun && gunReady(o.gun)]); return new Character(G, body, set, base, o); }
   constructor(G, body, set, base, o) {
     this.g = G; this.R = G.R; this.body = body; this.set = set; this.base = base; this.s = o.scale || 1; this.tough = o.tough || 1; const P = (this.pose = new Pose(body)); P.s = this.s; this.last = { wp: new Float32Array(NB * 3), wq: new Float32Array(NB * 4) }; this.tex = new PoseTex(body);

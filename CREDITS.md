@@ -57,11 +57,12 @@ All recordings are cut, filtered, layered and re-encoded for this game; room rev
   - TinyWorlds: "Glass Break"
   - Vinrax: "Horror scream1"
   - YCbCr: "Generator (loop)"
-- Voices, CC0 (OpenGameArt.org): "male grunt/yelling sounds" by HaelDB, "Aargh! Male screams" and "15 vocal male
-  strain/hurt/pain/jump sounds", "Zombies sound pack" (Summoning Wars team), zombie voices by ianzazz and Darsycho,
-  "Hungry ghoul" by Darsycho, "Undead moans" by AntumDeluge, "Monster sound effects pack" by Ogrebane
-- Voices, CC BY-SA 4.0 — "damage sounds male" by **VoiceBosch** (OpenGameArt.org). The edited clips (`pain` and `death`
-  in `assets/audio/vox.mp3`) are shared under the same licence, https://creativecommons.org/licenses/by-sa/4.0/
+- Voices, CC0 (OpenGameArt.org): "male grunt/yelling sounds" by HaelDB; "Aargh! Male screams"; "15 vocal male
+  strain/hurt/pain/jump sounds"; "Zombies sound pack" (Summoning Wars); "Zombie noises and moans" by ianzazz; "Zombie moans"
+  and "Hungry ghoul" by Darsycho; "Undead moans" by AntumDeluge; "Monster sound effects pack" by Ogrebane
+- Voices, CC BY-SA 4.0 — "damage sounds male audio pack" and "death sounds male audio pack" by **VoiceBosch**
+  (OpenGameArt.org). The edited clips (`pain` and `death` in `assets/audio/vox.mp3`) are shared under the same licence,
+  https://creativecommons.org/licenses/by-sa/4.0/
 - Voices, CC BY 3.0 — "Zombie groan" by **gustavoasilveira** (OpenGameArt.org), https://creativecommons.org/licenses/by/3.0/
 - Voices, CC BY 4.0 — "Zombie Noises" by **DonkeyMan** (OpenGameArt.org), https://creativecommons.org/licenses/by/4.0/
 - "Free Shooter Voice Lines" by **Outta This World Audio** — used under its royalty-free licence; not to be extracted or
