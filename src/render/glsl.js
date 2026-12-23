@@ -11,7 +11,7 @@ uniform mat4 uVP; uniform mat4 uPVP; uniform float uTime; uniform vec2 uRes; uni
 export const PROBE = /* glsl */`
 precision highp sampler3D; precision highp sampler2DArray; precision highp sampler2DShadow;
 uniform sampler3D tSHR, tSHG, tSHB; uniform sampler2D tRoom; uniform vec3 uP0, uPC, uPN;
-vec3 probeCoord(vec3 p, int room){ vec3 lo=texelFetch(tRoom,ivec2(room,0),0).xyz, hi=texelFetch(tRoom,ivec2(room,1),0).xyz; if(p.y>4.59&&p.y<5.67) p.y=p.y<5.15?4.59:5.67; vec3 c=(p-uP0)/uPC; c=clamp(c,lo,hi); return (c+.5)/uPN; }
+vec3 probeCoord(vec3 p, int room){ vec3 lo=texelFetch(tRoom,ivec2(room,0),0).xyz, hi=texelFetch(tRoom,ivec2(room,1),0).xyz; if(p.y>4.59&&p.y<5.67) p.y=p.y<5.15?4.59:5.67; vec3 c=(p-uP0)/uPC; c=clamp(c,lo,hi); return ((c+.5)/uPN).xzy; } // stored as x, z, y
 void probeSH(vec3 p, int room, out vec4 r, out vec4 g, out vec4 b){ vec3 c=probeCoord(p,room); r=texture(tSHR,c); g=texture(tSHG,c); b=texture(tSHB,c); }
 // Two-band SH irradiance with a non-linear fit: a linear one clips to black on the side facing away from the light.
 float shOne(vec4 c, vec3 n){ float r0=max(c.x,1e-6), l=length(c.yzw)*.5, k=min(l/r0,.98); vec3 d=c.yzw/max(l*2.,1e-6); float q=.5+.5*dot(d,n), p=1.+2.*k, a=(1.-k)/(1.+k); return r0*(a+(1.-a)*(p+1.)*pow(q,p)); }
@@ -45,7 +45,7 @@ vec3 shade(Surf s, vec3 amb, vec2 frag, vec2 puv, float prevOK){
     if(uSSR>0.&&s.rough<.6&&s.ssrW>0.){ vec3 rj=normalize(r+(vec3(h13(vec3(frag,uFrame)),h13(vec3(frag.yx,uFrame+7.)),h13(vec3(frag,uFrame+13.)))-.5)*s.rough*s.rough*.55); vec4 q=ssr(s.p+s.ng*.02,rj,j,s.rough); e=mix(e,q.rgb,q.a*s.ssrW); }
 #endif
     vec2 b=envBRDF(s.rough,nv); c+=e*(f0*b.x+b.y)*so; }
-  if(uSunCol.x+uSunCol.y>0.&&dot(s.ng,uSunDir)>-.2){ float sh=sunShadow(s.p,s.ng,j); if(sh>0.) c+=direct(s.n,v,uSunDir,dif,f0,s.rough,s.wrap)*uSunCol*sh; }
+  if(uSunCol.x+uSunCol.y>0.&&dot(s.ng,uSunDir)>-.2&&texelFetch(tRoom,ivec2(s.room,0),0).w>0.){ float sh=sunShadow(s.p,s.ng,j); if(sh>0.) c+=direct(s.n,v,uSunDir,dif,f0,s.rough,s.wrap)*uSunCol*sh; }
   if(uFlOn>0.){ vec3 l=uFlPos-s.p; float d=length(l); if(d<34.){ l/=d; float q=flCone(-l,d); if(q>1e-5&&dot(s.ng,l)>-.3) c+=direct(s.n,v,l,dif,f0,max(s.rough,.12),s.wrap)*uFlCol*(q*flShadow(s.p,s.ng,j,d)); } }
   for(int i=0;i<uPtN;i++){ vec3 l=uPt[i].xyz-s.p; float d2=dot(l,l), r=uPt[i].w; if(d2>r*r) continue; float d=sqrt(d2), f=1.-d2/(r*r); c+=direct(s.n,v,l/d,dif,f0,max(s.rough,.15),s.wrap)*uPtC[i]*(f*f/(d2+.06)); }
   return c+s.em; }

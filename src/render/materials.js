@@ -101,15 +101,15 @@ void main(){ vec3 alb=uC; float rough=uR, metal=uM; vec3 ng=normalize(vN); vec3 
   { float bl=0., fr=0.; vec3 q=vB; float n1=vn3(q*38.), n2=vn3(q*110.); for(int i=0;i<uWn;i++){ vec3 d=q-uWd[i].xyz; float r=abs(uWd[i].w), l=length(d); float k=l/r+(n1-.5)*.9; if(uWd[i].w>0.) fr=max(fr,1.-smoothstep(.30,.42,k)); bl=max(bl,(1.-smoothstep(.5,2.0,k+(n2-.5)*.6))); float dr=smoothstep(0.,-.02,d.y)*smoothstep(-r*7.,0.,d.y)*(1.-smoothstep(r*.4,r*1.3,length(d.xz)+(vn3(vec3(q.x*60.,q.y*6.,q.z*60.))-.5)*r*1.6)); bl=max(bl,dr); }
     bl=max(bl,uBloody*smoothstep(1.02-uBloody*.75,1.12-uBloody*.6,n1*.55+n2*.45+.25)); vec3 bc=mix(vec3(.17,.008,.006),vec3(.06,.006,.004),n2); alb=mix(alb,bc,bl*.94); rough=mix(rough,mix(.42,.16,uWet),bl*.85); alb=mix(alb,vec3(.11,.012,.01)*(.4+n2),fr); rough=mix(rough,.14,fr); if(fr>.01){ float e=.004; vec3 gr=vec3(vn3((q+vec3(e,0,0))*110.)-n2,vn3((q+vec3(0,e,0))*110.)-n2,vn3((q+vec3(0,0,e))*110.)-n2); n=normalize(n-gr*fr*1.4); } }
 #endif
-  vec4 r_,g_,b_; probeSH(vW+ng*.30,vRoom,r_,g_,b_); vec3 amb=shEval(r_,g_,b_,n);
+  vec4 r_,g_,b_; probeSH(vW+ng*.30,vRoom,r_,g_,b_); vec3 amb=shEval(r_,g_,b_,n)+vec3(.0009,.0011,.0014);
 #ifdef SKIN
-  float rim=1.-abs(dot(n,normalize(cameraPosition-vW))); amb=amb*.9+shAvg(r_,g_,b_)*(.85+1.1*rim*rim*rim); // skin and cloth pass light around the body
+  float rim=1.-abs(dot(n,normalize(cameraPosition-vW))); amb=amb*.92+shAvg(r_,g_,b_)*(.22+.7*rim*rim*rim); // skin and cloth pass light around the body
 #endif
 #ifdef DYN
-  amb=amb*.9+shAvg(r_,g_,b_)*.55;
+  amb=amb*.95+shAvg(r_,g_,b_)*.12;
 #endif
 #ifdef INST
-  amb=amb*.95+shAvg(r_,g_,b_)*.45;
+  amb=amb*.95+shAvg(r_,g_,b_)*.10;
 #endif
 #ifdef ARCH
   if(vLuv.x<.9999){ vec3 e0=shEval(r_,g_,b_,ng); vec3 lm=texture(tLM,vLuv).rgb; amb=lm*clamp((lum(amb)+.001)/(lum(e0)+.001),.35,2.); }

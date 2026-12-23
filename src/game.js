@@ -45,13 +45,13 @@ export class Game {
 
   // ── loading ──
   async load() {
-    this.menus.open('load'); let done = 0; const total = 13 + 4, tick = p => p.then(v => { this.menus.progress(++done / (total + 6)); return v; });
+    this.menus.open('load'); let done = 0; const total = 13 + 4, bar = () => { const b = A.stats.size ? A.stats.got / A.stats.size : 1; this.menus.progress(A.stats.size ? b * .72 + .28 * done / (total + 6) : done / (total + 6)); }, tick = p => p.then(v => { done++; bar(); return v; }); A.stats.onprogress = bar;
     const r = this.r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: this.manual }); r.autoClear = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.setPixelRatio(1); r.info.autoReset = false; r.debug.checkShaderErrors = this.manual;
     this.scene = new THREE.Scene(); this.trans = new THREE.Scene(); this.shadow = new THREE.Scene(); this.dynShadow = new THREE.Scene(); for (const s of [this.scene, this.trans, this.shadow, this.dynShadow]) s.matrixWorldAutoUpdate = false;
     await A.initAssets(); A.initTextures(r); this.pl = new Pipeline(r); U.tNoise.value = noiseTexture();
     this.view = new LevelView(r, this.scene, this.shadow); this.charLib = new CharLib(); this.clips = new ClipLib(); this.physics = new Physics();
     const [atlas, blood] = await Promise.all([A.tex('atlas/decals', { clamp: 1 }), A.tex('atlas/blood', { clamp: 1 }), tick(this.view.load()), tick(this.clips.load()), tick(this.audio.load().catch(e => console.warn('No sound:', e.message))), tick(this.physics.init()), ...CAST.map(id => tick(this.charLib.load([id])))]);
-    await Promise.all(this.view.texJobs); this.menus.progress((total + 2) / (total + 6));
+    await Promise.all(this.view.texJobs); done = total + 2; bar();
 
     // simulation
     const L = this.view.L; this.world = new World(this.view); this.nav = new Nav(this.view); this.physics.buildStatic(this.world, L.ramps); this.dyn = new DynKit(this.view, this.scene, this.dynShadow);
@@ -62,9 +62,9 @@ export class Game {
     // rules
     this.combat = new Combat(this); this.throwing = new Throwing(this); this.zombies = new Zombies(this); this.doors = new Doors(this); this.interact = new Interact(this); this.director = new Director(this);
     const s = L.pois.start; this.player = new Player(this, { x: s.x, y: s.y, z: s.z, yaw: s.yaw }); this.buildMarsh(); this.buildFixtures(L.dyn);
-    await Promise.all(this.dyn.jobs); this.env = new EnvProbes(r, this.view.rooms.length); this.quality = new Quality(this); this.applyOptions(); this.setLight(this.director.sky(), true); this.menus.progress((total + 4) / (total + 6)); await breathe();
+    await Promise.all(this.dyn.jobs); this.env = new EnvProbes(r, this.view.rooms.length); this.quality = new Quality(this); this.applyOptions(); this.setLight(this.director.sky(), true); done = total + 4; bar(); await breathe();
     this.resize(); addEventListener('resize', () => this.resize()); this.input.onunlock = () => { if (this.mode === 'play') this.menus.open('pause'); }; this.input.onblur = () => { if (this.mode === 'play' && !this.manual) this.menus.open('pause'); };
-    await this.captureProbes(); this.toTitle();
+    await this.captureProbes(); A.stats.onprogress = null; A.freePacks(); this.toTitle();
   }
   async captureProbes() { const R = this.view.rooms; for (let i = 0; i < R.length; i++) { const p = this.view.envPos(R[i], i); this.view.cull({ x: p[0], y: p[1], z: p[2] }, everywhere, { lodK: .3 }); this.env.capture(i, p, this.scene, this.pl, i === R.length - 1); if (i % 4 === 3) await breathe(); } U.uEnvOn.value = 1; this.envPower = this.view.gain.power; this.envSky = this.view.gain.sky; }
   buildFixtures(list) {
@@ -127,7 +127,7 @@ export class Game {
     const L = U.uFlCol.value, k = this.title ? 0 : p.lampW; U.uFlOn.value = k > .02 ? 1 : 0; if (k > .02 && p.lampPos) { U.uFlPos.value.set(...p.lampPos); U.uFlDir.value.set(...p.lampDir).normalize(); const s = 8.2 * k; L.set(s, s * .94, s * .82); }
     this.torchBounce(k);
     this.tickLight(); this.lights.update(dt, cam.position); this.dyn.commit(); this.charLib.live.dirty(); this.motes.u.uSnowOn.value = 1; this.r.info.reset();
-    this.pl.render({ scene: this.scene, trans: this.trans, shadow: this.shadow, dynShadow: this.dynShadow, cam, time: this.time, dt, density: this.director.night ? .013 : .010, sunOn: U.uSunCol.value.x > .02, sunStatic: fn => { this.view.cull({ x: 0, y: 7, z: 0 }, everywhere, { rooms: ALL(this.view) }); fn(); this.view.cull(cam.position, this.frustum); }, hidePlayer: h => { for (const m of [p.mesh.sh, p.mesh.hsh]) if (m) m.visible = !h; for (const w of p.gearMeshes()) w.visible = !h; } });
+    this.pl.render({ scene: this.scene, trans: this.trans, shadow: this.shadow, dynShadow: this.dynShadow, cam, time: this.time, dt, density: this.director.night ? .012 : .0085, sunOn: U.uSunCol.value.x > .02, sunStatic: fn => { this.view.cull({ x: 0, y: 7, z: 0 }, everywhere, { rooms: ALL(this.view) }); fn(); this.view.cull(cam.position, this.frustum); }, hidePlayer: h => { for (const m of [p.mesh.sh, p.mesh.hsh]) if (m) m.visible = !h; for (const w of p.gearMeshes()) w.visible = !h; } });
     const v = this.view.rooms[this.view.camRoom], F = this.cam.f; if (!this.title) this.audio.update(dt, { x: cam.position.x, y: cam.position.y, z: cam.position.z, fx: F[0], fy: F[1], fz: F[2], verb: v.verb, tension: this.director.tension, danger: this.director.danger, power: !!this.flags.power, night: this.director.night, health: p.hp / 100 });
   }
   // The torch lights whatever it hits, and that surface lights the room around it. One soft light stands in for that bounce.
@@ -135,7 +135,7 @@ export class Game {
     const p = this.player, b = this.bounce ||= this.lights.add({ x: 0, y: -50, z: 0, r: 9, c: [1, .93, .80], k: 0 }); if (!this.lights.list.has(b)) this.lights.list.add(b);
     if (k < .02 || !p.lampPos) { b.k = 0; return; }
     const [x, y, z] = p.lampPos, [dx, dy, dz] = p.lampDir, h = this.world.ray(x, y, z, dx, dy, dz, 16), d = h ? h.t : 16, back = Math.min(1.1, d * .55), e = Math.max(.2, d - back);
-    b.x = x + dx * e; b.y = Math.max(p.y + .5, y + dy * e); b.z = z + dz * e; b.k = k * (h ? 1.15 / (1 + d * d * .035) : .05); b.r = 6 + Math.min(6, d);
+    b.x = x + dx * e; b.y = Math.max(p.y + .5, y + dy * e); b.z = z + dz * e; b.k = k * (h ? 2.1 * clamp(d / 3, .12, 1) / (1 + d * d * .03) : .08); b.r = 6 + Math.min(6, d);
   }
   frameTick(now) {
     const raw = (now - (this.last || now)) / 1000; this.last = now; const dt = Math.min(raw, 1 / 20); if (this.mode === 'load') return; const live = this.mode !== 'paused' || this.title;

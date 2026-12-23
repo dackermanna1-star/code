@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "level": "node tools/level/build.mjs",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "pack": "node tools/pack.mjs"
   },
   "repository": {
     "type": "git",

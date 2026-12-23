@@ -153,6 +153,7 @@ def build(cfg):
             gx=np.gradient(fresh*(.6+.8*fbm(P,120,seed+41,3)),axis=1)*w/110.; gy=np.gradient(fresh*(.6+.8*fbm(P,120,seed+41,3)),axis=0)*h/110.
             n[...,0]=np.clip(n[...,0]-gx*.5,0,1); n[...,1]=np.clip(n[...,1]+gy*.5,0,1)
         elif cfg.get('grime',0)>0:
+            if cfg.get('cloth') and pn=='body': c=c*lerp(np.ones(3,np.float32),np.array(cfg['cloth'],np.float32)*(.78+.44*n1)[...,None],ss(.22,.42,L)*(1-ss(.02,.25,hd))) # wear down bright fabric
             G=cfg['grime']; cl=1-sk*.55; dirt=ss(.45,.78,n1*.55+n2*.45+.22*ss(.55,.05,P[...,1])); c=lerp(c*(.86+.22*n1)[...,None],np.array([.15,.12,.09],np.float32)*(.6+.8*n2)[...,None],dirt*G*cl); rough=np.clip(rough+.05,0,.95)
         c=np.clip(c,0,1)
         # dilate outside charts
