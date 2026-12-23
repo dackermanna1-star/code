@@ -29,7 +29,7 @@ export class Renderer {
     this.maxAniso = Math.min(8, g.capabilities.getMaxAnisotropy());
     this.scene = new THREE.Scene(); this.view = new THREE.Scene(); this.decals = new THREE.Scene(); this.fx = new THREE.Scene(); this.water = new THREE.Scene();
     for (const s of [this.scene, this.view, this.decals, this.fx, this.water]) s.matrixAutoUpdate = false;
-    this.camera = new THREE.PerspectiveCamera(75, 1.6, 0.03, 160); this.frame = 0; this.time = 0; this.preset = PRESETS.high; this.dyn = 1; this.debug = 0; this.cut = true;
+    this.camera = new THREE.PerspectiveCamera(75, 1.6, 0.012, 160); this.frame = 0; this.time = 0; this.preset = PRESETS.high; this.dyn = 1; this.debug = 0; this.cut = true;
     this.fxState = { damage: 0, low: 0, glitch: 0, blind: 0, scope: 0, sat: 1, black: 0, night: 0 }; this.lens = 0.055;
     this.flash = { on: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), color: [1, 0.95, 0.86], power: 55, cos: Math.cos(0.5) };
     this.vm = { fov: 58, depth: 0.35 };

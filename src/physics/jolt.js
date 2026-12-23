@@ -14,6 +14,10 @@ export async function initPhysics() {
   J = await initJolt({ locateFile: (f) => f, instantiateWasm: (imports, done) => { WebAssembly.instantiate(b, imports).then((r) => done(r.instance, r.module)); return {}; } }); return J;
 }
 
+const va = [0, 0, 0], vb = [0, 0, 0];
+// velocity of a body at a world point
+function pointVel(B, x, y, z, o) { if (B.IsStatic()) { o[0] = o[1] = o[2] = 0; return; } const l = B.GetLinearVelocity(), lx = l.GetX(), ly = l.GetY(), lz = l.GetZ(), w = B.GetAngularVelocity(), wx = w.GetX(), wy = w.GetY(), wz = w.GetZ(), c = B.GetCenterOfMassPosition(), rx = x - c.GetX(), ry = y - c.GetY(), rz = z - c.GetZ(); o[0] = lx + wy * rz - wz * ry; o[1] = ly + wz * rx - wx * rz; o[2] = lz + wx * ry - wy * rx; }
+
 export class Physics {
   constructor() {
     const S = new J.JoltSettings(), n = LAYER.N, pf = new J.ObjectLayerPairFilterTable(n); for (const [a, b] of PAIRS) pf.EnableCollision(a, b);
@@ -27,12 +31,13 @@ export class Physics {
     const C = this.listener = new J.ContactListenerJS(), self = this; C.OnContactValidate = () => J.ValidateResult_AcceptAllContactsForThisBodyPair; C.OnContactPersisted = () => {}; C.OnContactRemoved = () => {};
     C.OnContactAdded = (a, b, m) => {
       if (self.events.length > 90) return; const A = J.wrapPointer(a, J.Body), B = J.wrapPointer(b, J.Body), oa = self.objs.get(A.GetID().GetIndexAndSequenceNumber()), ob = self.objs.get(B.GetID().GetIndexAndSequenceNumber()); if (!oa && !ob) return;
-      const M = J.wrapPointer(m, J.ContactManifold), n = M.mWorldSpaceNormal, nx = n.GetX(), ny = n.GetY(), nz = n.GetZ(), p = M.GetWorldSpaceContactPointOn1(0), x = p.GetX(), y = p.GetY(), z = p.GetZ(); self.r2.Set(x, y, z);
-      const va = A.GetPointVelocity(self.r2), ax = va.GetX(), ay = va.GetY(), az = va.GetZ(), vb = B.GetPointVelocity(self.r2), dx = ax - vb.GetX(), dy = ay - vb.GetY(), dz = az - vb.GetZ(), vn = Math.abs(dx * nx + dy * ny + dz * nz); if (vn < 0.35) return;
+      const M = J.wrapPointer(m, J.ContactManifold), n = M.mWorldSpaceNormal, nx = n.GetX(), ny = n.GetY(), nz = n.GetZ(), p = M.GetWorldSpaceContactPointOn1(0), x = p.GetX(), y = p.GetY(), z = p.GetZ(); 
+      pointVel(A, x, y, z, va); pointVel(B, x, y, z, vb); const dx = va[0] - vb[0], dy = va[1] - vb[1], dz = va[2] - vb[2], vn = Math.abs(dx * nx + dy * ny + dz * nz); if (vn < 0.35) return;
       self.events.push({ a: oa, b: ob, x, y, z, nx, ny, nz, v: vn, slide: Math.hypot(dx - nx * vn, dy - ny * vn, dz - nz * vn) });
     };
     this.sys.SetContactListener(C);
   }
+  get J() { return J; }
   // ---- shapes ----
   boxShape(hx, hy, hz) { hx = Math.max(hx, 0.004); hy = Math.max(hy, 0.004); hz = Math.max(hz, 0.004); this.v.Set(hx, hy, hz); return new J.BoxShape(this.v, Math.min(0.02, hx * 0.4, hy * 0.4, hz * 0.4)); }
   // compound of boxes [x0,y0,z0,x1,y1,z1] in the object's own space

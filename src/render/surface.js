@@ -204,6 +204,9 @@ export class Boxes {
     this.geo = g; this.mesh = new THREE.Mesh(g, this.material); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; return this.mesh;
   }
   set(i, it) { this.A.setXYZW(i, it[0], it[1], it[2], it[3]); this.B.setXYZW(i, it[4], it[5], it[6], it[7]); if (this.D && it[8]) this.D.setXYZW(i, ...it[8]); }
+  // run-time additions and moves (needs `max` at construction)
+  place(i, x, y, z, yaw, hx, hy, hz) { const it = this.items[i]; it[0] = x; it[1] = y; it[2] = z; it[3] = yaw; it[4] = hx; it[5] = hy; it[6] = hz; this.set(i, it); }
+  refresh() { const n = Math.min(this.items.length, this.A.count); for (let i = this.geo.instanceCount; i < n; i++) this.set(i, this.items[i]); this.geo.instanceCount = n; this.touch(); }
   hide(i) { this.B.setXYZW(i, 0, 0, 0, 0); this.B.needsUpdate = true; this.A.setY(i, -50); this.A.needsUpdate = true; }
   touch() { this.A.needsUpdate = this.B.needsUpdate = true; if (this.D) this.D.needsUpdate = true; }
 }

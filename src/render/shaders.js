@@ -83,7 +83,7 @@ void main() {
   vec3 gi = sampleGI(P, N, V, R), gl = gGloss;
   vec3 A = 2.0404 * kd - 0.3324, B = -4.7951 * kd + 0.6417, C = 2.7552 * kd + 0.6903, mb = max(vec3(ao), ((ao * A + B) * ao + C) * ao);
   float so = sat(pow(nv + ao, exp2(-16.0 * alpha - 1.0)) - 1.0 + ao); float dao = mix(1.0, ao, 0.35);
-  if (s.cls == 1.0) dif *= mix(vec3(1.0), vec3(1.10, 0.93, 0.88), s.sss);
+  if (s.cls == 1.0) { dif *= mix(vec3(1.0), vec3(1.10, 0.93, 0.88), s.sss); spec *= mix(0.32, 1.0, s.sss); } else if (s.metal < 0.1) spec *= 1.0 - s.sss;
   vec3 cOut = kd * (dif * dao + gi * mb) + spec * eb * dao + gl * eb * so * (1.0 - reflW(s.rough)) + s.alb * s.emis;
   if (uDebug > 0.5) { if (uDebug < 1.5) cOut = s.alb * 0.6; else if (uDebug < 2.5) cOut = N * 0.25 + 0.25; else if (uDebug < 3.5) cOut = vec3(ao) * 0.6; else if (uDebug < 4.5) cOut = gi; else if (uDebug < 5.5) cOut = dif; else if (uDebug < 6.5) cOut = vec3(s.rough) * 0.5; else if (uDebug < 7.5) cOut = spec * eb; }
   o = vec4(min(cOut, vec3(200.0)), 1.0);
@@ -139,7 +139,7 @@ vec3 tm(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b)) * uJit.w); } vec3 it
 vec4 cat(vec2 uv) { vec2 p = uv * uOut.xy, c = floor(p - 0.5) + 0.5, f = p - c, f2 = f * f, f3 = f2 * f, w0 = -0.5 * f3 + f2 - 0.5 * f, w1 = 1.5 * f3 - 2.5 * f2 + 1.0, w2 = -1.5 * f3 + 2.0 * f2 + 0.5 * f, w3 = 0.5 * f3 - 0.5 * f2, w12 = w1 + w2; vec2 t0 = (c - 1.0) * uOut.zw, t3 = (c + 2.0) * uOut.zw, t12 = (c + w2 / w12) * uOut.zw;
   vec4 s = textureLod(uHist, vec2(t12.x, t0.y), 0.0) * (w12.x * w0.y) + textureLod(uHist, vec2(t0.x, t12.y), 0.0) * (w0.x * w12.y) + textureLod(uHist, t12, 0.0) * (w12.x * w12.y) + textureLod(uHist, vec2(t3.x, t12.y), 0.0) * (w3.x * w12.y) + textureLod(uHist, vec2(t12.x, t3.y), 0.0) * (w12.x * w3.y); float w = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y; return max(s / w, 0.0); }
 void main() { vec2 pos = vUv * uRes.xy; ivec2 c = ivec2(floor(pos + uJit.xy)), m = ivec2(uRes.xy) - 1; vec3 s = vec3(0.0), a = vec3(0.0), b = vec3(0.0); float w = 0.0, bd = 2.0, mw = 0.0, rx = 0.0; ivec2 bp = c; vec3 mn = vec3(1e9), mx = vec3(-1e9);
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { ivec2 p = clamp(c + ivec2(x, y), ivec2(0), m); vec4 k4 = texelFetch(uCur, p, 0); vec3 k = toY(tm(k4.rgb)); vec2 d = vec2(p) + 0.5 - uJit.xy - pos; float g = exp(-2.4 * dot(d, d)); s += k * g; w += g; mw = max(mw, g); a += k; b += k * k; mn = min(mn, k); mx = max(mx, k); rx = max(rx, k4.a); float z = texelFetch(uDepth, p, 0).r; if (z < bd) { bd = z; bp = p; } }
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { ivec2 p = clamp(c + ivec2(x, y), ivec2(0), m); vec4 k4 = texelFetch(uCur, p, 0); vec3 k = toY(tm(k4.rgb)); vec2 d = vec2(p) + 0.5 - uJit.xy - pos; float g = exp(-2.4 * dot(d, d)); s += k * g; w += g; mw = max(mw, g); a += k; b += k * k; mn = min(mn, k); mx = max(mx, k); rx = max(rx, min(k4.a, 1.0)); float z = texelFetch(uDepth, p, 0).r; if (z < bd) { bd = z; bp = p; } }
   s /= w; a /= 9.0; vec3 sd = sqrt(max(b / 9.0 - a * a, 0.0)); vec2 v = texelFetch(uVel, bp, 0).rg, h = vUv - v; bool off = h.x < 0.0 || h.y < 0.0 || h.x > 1.0 || h.y > 1.0 || uJit.z > 0.5;
   if (off) { o = vec4(itm(fromY(s)), 1.0); return; }
   vec3 H = toY(tm(cat(h).rgb)); float sp = length(v * uOut.xy); float gm = mix(1.35, 0.85, sat(sp * 0.25)); vec3 lo = max(mn, a - sd * gm), hi = min(mx, a + sd * gm); vec3 ce = (lo + hi) * 0.5, ex = (hi - lo) * 0.5 + 1e-4, dl = H - ce, un = abs(dl / ex); float mu = max(un.x, max(un.y, un.z)); if (mu > 1.0) H = ce + dl / mu;

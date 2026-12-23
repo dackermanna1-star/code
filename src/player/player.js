@@ -21,6 +21,7 @@ export class Player {
   heal(n) { this.hp = Math.min(this.maxHp, this.hp + n); }
   punch(p, y, r) { this.vp.kick(p); this.vy2.kick(y); this.vr.kick(r); }
   shake(a) { this.shk = Math.min(1, this.shk + a); }
+  shove(x, y, z) { this.vx += x; this.vz += z; if (y > 0.8) { this.vy = Math.max(this.vy, y); this.ground = false; this.air = 0.05; this.coyote = 0; } }
 
   // inp: {mx, mz (-1..1), jump, crouchHold, crouchPress, sprint, lean (-1..1), ads (0..1)}
   step(dt, inp) {
@@ -79,7 +80,7 @@ export class Player {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), lx = ln * 0.4 + bx, eh = lerp(STAND, CROUCH, cr) - EYE - Math.abs(ln) * 0.07 + by + this.dip.x * 0.06 + br * 0.6; const sh = this.shk * this.shk * o.shake, n = t * 23;
     cam.position.set(x + c * lx + noise1(n, 1) * sh * 0.03, this.sy + eh + noise1(n, 2) * sh * 0.03, z - s * lx + noise1(n, 3) * sh * 0.02); const side = (this.vx * c - this.vz * s) / SPRINT; this.roll = damp(this.roll, -side * 0.022, 7, dt);
     const dead = this.alive ? 0 : smooth(0, 0.9, this.deadT = (this.deadT || 0) + dt); if (this.alive) this.deadT = 0; cam.position.y = lerp(cam.position.y, this.sy + 0.2, dead);
-    const pit = this.pitch + this.vp.x * 0.01 + this.dip.x * 0.012 + br * 0.35 + by * 0.12 + noise1(n, 4) * sh * 0.03 + (this.mantle ? -0.1 * Math.sin(clamp(this.mantle.t) * Math.PI) : 0), yw = this.yaw + this.vy2.x * 0.01 + noise1(n, 5) * sh * 0.03 + bx * 0.05; cam.rotation.set(clamp(pit, -1.54, 1.54), yw, this.roll - ln * 0.16 + this.tilt.x * 0.03 + this.vr.x * 0.01 + bx * 0.16 + noise1(n, 6) * sh * 0.04 + dead * 1.15, 'YXZ');
+    const pit = this.pitch + (this.rp || 0) + (this.swy || 0) + this.vp.x * 0.01 + this.dip.x * 0.012 + br * 0.35 + by * 0.12 + noise1(n, 4) * sh * 0.03 + (this.mantle ? -0.1 * Math.sin(clamp(this.mantle.t) * Math.PI) : 0), yw = this.yaw + (this.ry || 0) + (this.swx || 0) + this.vy2.x * 0.01 + noise1(n, 5) * sh * 0.03 + bx * 0.05; cam.rotation.set(clamp(pit, -1.54, 1.54), yw, this.roll - ln * 0.16 + this.tilt.x * 0.03 + this.vr.x * 0.01 + bx * 0.16 + noise1(n, 6) * sh * 0.04 + dead * 1.15, 'YXZ');
   }
 }
 export { wrapAngle };

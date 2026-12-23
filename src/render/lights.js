@@ -4,6 +4,7 @@ import { clamp, noise1, hash1, TAU } from '../core/math.js';
 
 export const LIST = 10, POLAR = 512, MAXD = 4;
 const half = THREE.DataUtils.toHalfFloat;
+const PTS = [[0.5, 0.5], [0.03, 0.03], [0.97, 0.03], [0.03, 0.97], [0.97, 0.97], [0.5, 0.03], [0.5, 0.97], [0.03, 0.5], [0.97, 0.5]];
 // black-body-ish tints for lamps, linear
 export const TINT = { neutral: [1, 0.95, 0.84], warm: [1, 0.78, 0.5], cool: [0.86, 0.95, 1], sodium: [1, 0.62, 0.26], red: [1, 0.12, 0.05], pool: [0.8, 0.95, 1], sick: [0.92, 1, 0.72] };
 
@@ -57,16 +58,18 @@ export class Lights {
     for (let k = -1; k <= 1; k++) { const q = (i * POLAR + ((c + k * s + POLAR) % POLAR)) * 3; if (F[q] <= inv) { r = Math.max(r, F[q + 1] > inv ? 1 : 2); if (r === 2) break; } if (!s) break; }
     return r; // 0 hidden, 1 seen through a doorway, 2 fully seen
   }
-  lists() {
-    const L = this.level, cs = L.cs, tmp = Array.from({ length: L.nx * L.nz }, () => []); const pts = [[0.5, 0.5], [0.03, 0.03], [0.97, 0.03], [0.03, 0.97], [0.97, 0.97], [0.5, 0.03], [0.5, 0.97], [0.03, 0.5], [0.97, 0.5]];
-    for (let i = 0; i < this.n; i++) {
-      const l = this.list[i]; if (l.state === 'dead') continue; const r = l.range, i0 = Math.max(0, Math.floor((l.x - r) / cs)), i1 = Math.min(L.nx - 1, Math.floor((l.x + r) / cs)), j0 = Math.max(0, Math.floor((l.z - r) / cs)), j1 = Math.min(L.nz - 1, Math.floor((l.z + r) / cs));
-      for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) {
-        const cx = clamp(l.x, a * cs, (a + 1) * cs), cz = clamp(l.z, b * cs, (b + 1) * cs), dn = Math.hypot(cx - l.x, cz - l.z); if (dn > r) continue;
-        let any = 0, all = 1; for (const p of pts) { const s = this.sees(i, (a + p[0]) * cs, (b + p[1]) * cs, true); if (s) any = 1; if (s < 2 || !this.sees(i, (a + p[0]) * cs, (b + p[1]) * cs, false)) all = 0; if (any && !all) break; }
-        if (!any) continue; const d2 = (Math.hypot((a + 0.5) * cs - l.x, (b + 0.5) * cs - l.z) ** 2 + 4) ; tmp[b * L.nx + a].push([l.power * l.level / (d2 * d2), i | (all ? 0 : 1024)]);
-      }
+  // cells a lamp reaches: [cell, weight, lamp index | 1024 when parts of the cell are hidden from it]
+  reach(i) {
+    const L = this.level, cs = L.cs, l = this.list[i], out = (l.cells = []), pts = PTS; if (l.state === 'dead') return; const r = l.range, i0 = Math.max(0, Math.floor((l.x - r) / cs)), i1 = Math.min(L.nx - 1, Math.floor((l.x + r) / cs)), j0 = Math.max(0, Math.floor((l.z - r) / cs)), j1 = Math.min(L.nz - 1, Math.floor((l.z + r) / cs));
+    for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) {
+      const cx = clamp(l.x, a * cs, (a + 1) * cs), cz = clamp(l.z, b * cs, (b + 1) * cs), dn = Math.hypot(cx - l.x, cz - l.z); if (dn > r) continue;
+      let any = 0, all = 1; for (const p of pts) { const s = this.sees(i, (a + p[0]) * cs, (b + p[1]) * cs, true); if (s) any = 1; if (s < 2 || !this.sees(i, (a + p[0]) * cs, (b + p[1]) * cs, false)) all = 0; if (any && !all) break; }
+      if (!any) continue; const d2 = Math.hypot((a + 0.5) * cs - l.x, (b + 0.5) * cs - l.z) ** 2 + 4; out.push(b * L.nx + a, l.power * l.level / (d2 * d2), i | (all ? 0 : 1024));
     }
+  }
+  lists(only = null) {
+    const L = this.level, tmp = Array.from({ length: L.nx * L.nz }, () => []); for (const i of only || this.list.keys()) this.reach(i);
+    for (const l of this.list) for (let k = 0; k < l.cells.length; k += 3) tmp[l.cells[k]].push([l.cells[k + 1], l.cells[k + 2]]);
     this.G.fill(65535); let mx = 0; tmp.forEach((q, c) => { mx = Math.max(mx, q.length); q.sort((a, b) => b[0] - a[0]); const x = c % L.nx, y = (c / L.nx) | 0; for (let k = 0; k < Math.min(LIST, q.length); k++) this.G[(y * L.nx + x) * LIST + k] = q[k][1]; });
     this.maxList = mx; this.texG.needsUpdate = true;
   }
@@ -77,8 +80,8 @@ export class Lights {
     this.texM.needsUpdate = true;
   }
   // a wall opened at (x, z): refresh the lamps that can see it
-  rebake(x, z, r = 1) { let n = 0; for (let i = 0; i < this.n; i++) { const l = this.list[i]; if (Math.hypot(l.x - x, l.z - z) < l.range + r) { this.bakePolar(i, l.x, l.y, l.z, l.range, 2); n++; } } if (n) { this.lists(); this.texP.needsUpdate = true; } return n; }
-  kill(i) { const l = this.list[i]; if (l.state === 'dead') return false; l.state = 'dead'; l.cur = 0; this.lists(); this.map(); return true; }
+  rebake(x, z, r = 1) { const n = []; for (let i = 0; i < this.n; i++) { const l = this.list[i]; if (Math.hypot(l.x - x, l.z - z) < l.range + r) { this.bakePolar(i, l.x, l.y, l.z, l.range, 2); n.push(i); } } if (n.length) { this.lists(n); this.texP.needsUpdate = true; } return n.length; }
+  kill(i) { const l = this.list[i]; if (l.state === 'dead') return false; l.state = 'dead'; l.cur = 0; this.lists([i]); this.map(); return true; }
   // brightness of one lamp now
   flicker(l, t) {
     if (l.state === 'dead') return 0; let v = l.level;
