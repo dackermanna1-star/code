@@ -70,7 +70,7 @@ export interface Prop {
   body: RAPIER.RigidBody | null; col: RAPIER.Collider | null;
   still: number; load: number; dirty: boolean; anchored: boolean; ppos: Vector3; pquat: Quaternion; id: number; dead?: boolean;
 }
-export interface Debris { body: RAPIER.RigidBody; kind: string; pos: Vector3; quat: Quaternion; scale: Vector3; life: number; color: number; mesh: unknown; id: number; mat: StaticMat; ppos: Vector3; pquat: Quaternion }
+export interface Debris { body: RAPIER.RigidBody; kind: string; pos: Vector3; quat: Quaternion; scale: Vector3; life: number; color: number; mesh: unknown; id: number; mat: StaticMat; ppos: Vector3; pquat: Quaternion; under?: boolean }
 
 const CELL = 24, key = (a: number, b: number) => a * 4096 + b;
 /**
@@ -172,6 +172,10 @@ export class PropSystem {
     this.debris.push(d);
     return d;
   }
+  /** Panels below a car stop colliding with it until it has rolled clear. */
+  yieldTo(cars: { pos: Vector3; up: Vector3; fwd: Vector3; left: Vector3; dormant: boolean; spec: { dims: { L: number; W: number } } }[]) {
+    for (const d of this.debris) { let under = d.life < 0.12; for (const c of cars) { const x = d.pos.x - c.pos.x, y = d.pos.y - c.pos.y, z = d.pos.z - c.pos.z; if (x * x + z * z > 14) continue; const q = c.spec.dims, r = Math.min(0.5, d.scale.length() * 0.3); if (x * c.up.x + y * c.up.y + z * c.up.z < 0.5 && Math.abs(x * c.left.x + y * c.left.y + z * c.left.z) < q.W / 2 + r && Math.abs(x * c.fwd.x + y * c.fwd.y + z * c.fwd.z) < q.L / 2 + r * 0.6) { under = true; break; } } if (under !== !!d.under) { d.under = under; d.body.collider(0).setCollisionGroups(under ? GR.crushed : GR.debris); } }
+  }
   forEachAwake(fn: (i: number, p: Prop) => void) { for (const i of this.live) { const p = this.props[i]; if (p.body && !p.body.isSleeping()) fn(i, p); } }
   step(dt: number, x: number, z: number) {
     this.t -= dt;
@@ -195,7 +199,7 @@ export class PropSystem {
     for (let k = this.debris.length - 1; k >= 0; k--) {
       const d = this.debris[k]; d.life += dt; d.ppos.copy(d.pos); d.pquat.copy(d.quat);
       if (!d.body.isSleeping()) { const t = d.body.translation(), q = d.body.rotation(); d.pos.set(t.x, t.y, t.z); d.quat.set(q.x, q.y, q.z, q.w); }
-      if (d.life > 60 || d.pos.y < -30) { this.pw.world.removeRigidBody(d.body); this.debris.splice(k, 1); }
+      if (d.life > 420 || d.pos.y < -30) { this.pw.world.removeRigidBody(d.body); this.debris.splice(k, 1); }
     }
   }
   /** Put everything back where it was. */

@@ -4,6 +4,7 @@ import { Ground, newHit } from '../world/Ground';
 import { PhysicsWorld, RAPIER, GR, DT } from '../sim/PhysicsWorld';
 import { PropSystem, PS } from '../sim/PropSystem';
 import { CrushSolver } from '../sim/CrushSolver';
+import { Wreckage } from '../sim/Wreckage';
 import { EventBus } from '../core/events';
 import { VehicleSim } from '../vehicle/VehicleSim';
 import type { VehicleSpec } from '../vehicle/specs';
@@ -15,12 +16,12 @@ export interface SimHooks { onTraffic(c: TrafficCar, added: boolean): void; onCo
 const AI_DT = 1 / 30;
 /** The whole game world with no rendering, so it runs the same in the browser and in tests. */
 export class Simulation {
-  plan = new CityPlan(); ground = new Ground(this.plan); bus = new EventBus(); pw: PhysicsWorld; props: PropSystem; solver: CrushSolver; nav: NavGraph; traffic: Traffic; police: Police;
+  plan = new CityPlan(); ground = new Ground(this.plan); bus = new EventBus(); pw: PhysicsWorld; props: PropSystem; solver: CrushSolver; wreck: Wreckage; nav: NavGraph; traffic: Traffic; police: Police;
   vehicles: VehicleSim[] = []; player: VehicleSim | null = null; time = 0; view = { x: 0, z: 1 }; hooks: SimHooks = { onTraffic: () => {}, onCop: () => {}, onPatrolAdopted: () => {} };
   /** patrol cars react to what they see (free roam) */
   law = true; private aiT = 0; private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }); private hit = newHit(); private reports = 0; private speeding = 0; private runtimeProps: number[] = []; private strayT = 0;
   constructor() {
-    this.pw = new PhysicsWorld(this.plan, this.ground); this.props = new PropSystem(this.pw, this.bus, this.plan.props); this.solver = new CrushSolver(this.pw, this.props, this.bus); this.nav = new NavGraph(this.plan);
+    this.pw = new PhysicsWorld(this.plan, this.ground); this.props = new PropSystem(this.pw, this.bus, this.plan.props); this.solver = new CrushSolver(this.pw, this.props, this.bus); this.wreck = new Wreckage(this.ground, this.bus, this.props); this.nav = new NavGraph(this.plan);
     const gy = (x: number, y: number, z: number) => this.groundY(x, y, z);
     this.traffic = new Traffic(this.nav, (sp, x, y, z, yaw, v) => this.make(sp, x, y, z, yaw, v), v => this.drop(v), gy, c => this.hooks.onTraffic(c, true), c => this.hooks.onTraffic(c, false));
     this.police = new Police(this.nav, {
@@ -50,7 +51,7 @@ export class Simulation {
   step() {
     this.time += DT; this.aiT += DT; const p = this.player; if (this.aiT >= AI_DT - 1e-6) { this.aiT -= AI_DT; this.think(AI_DT); }
     for (const v of this.vehicles) v.step(DT); if (this.police.strips.length) this.police.checkStrips(this.vehicles);
-    this.solver.step(this.vehicles, DT); this.pw.step(); this.props.step(DT, p?.pos.x ?? 0, p?.pos.z ?? 0);
+    this.solver.step(this.vehicles, DT); this.pw.step(); this.props.step(DT, p?.pos.x ?? 0, p?.pos.z ?? 0); if (p) { this.wreck.focus.copy(p.pos); this.wreck.fluids.rain = this.ground.puddles > 0.05 ? this.ground.wet : 0; this.wreck.update(DT, this.time, this.vehicles, p.pos.x, p.pos.z); }
   }
   /** Bring render-facing state up to date after the last step of a frame. */
   sync() { for (const v of this.vehicles) if (!v.dormant) v.readBody(); }
@@ -62,5 +63,5 @@ export class Simulation {
     this.strayT -= dt; if (this.strayT <= 0) { this.strayT = 0.5; for (const v of this.vehicles) if (!v.dormant && v !== p && !v.isPolice && (v.driverless || T.cars.some(c => c.sim === v && c.mode === 'wreck')) && v.vel.lengthSq() < 0.02 && v.lastHitT > 2.5 && v.contactT > 1) v.rest(); }
   }
   /** Back to an untouched city. */
-  resetWorld() { this.police.clear(); this.traffic.clear(); for (const i of this.runtimeProps) if (this.props.props[i].state !== PS.Gone) this.props.remove(i); this.props.resetAll(); for (const i of this.runtimeProps) this.props.remove(i); this.reports = 0; this.speeding = 0; }
+  resetWorld() { this.wreck.clear(); this.police.clear(); this.traffic.clear(); for (const i of this.runtimeProps) if (this.props.props[i].state !== PS.Gone) this.props.remove(i); this.props.resetAll(); for (const i of this.runtimeProps) this.props.remove(i); this.reports = 0; this.speeding = 0; }
 }

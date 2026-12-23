@@ -194,7 +194,7 @@ export function groundMaterial(): THREE.MeshStandardMaterial {
     vertPars: `attribute vec4 aRoad; attribute vec2 aUv; flat varying vec4 vRoad; varying vec2 vUvM; varying vec3 vWN;`,
     vertMain: `vRoad=aRoad; vUvM=aUv; vWN=normal;`,
     fragPars: `${LAYER}
-      flat varying vec4 vRoad; varying vec2 vUvM; varying vec3 vWN; vec3 gC; float gR,gPud,gM; vec3 gN;
+      flat varying vec4 vRoad; varying vec2 vUvM; varying vec3 vWN; vec3 gC; float gR,gPud,gM; vec3 gN; float gWet=0.; uniform sampler2D uSpA,uSpB; uniform vec4 uSpR;
       float ln(float x,float c,float w){ float a=fwidth(x)*.8; return smoothstep(w*.5+a,w*.5-a,abs(x-c)); }
       float box(vec2 p,vec2 c,vec2 h){ vec2 a=fwidth(p)*.8+1e-4; vec2 d=smoothstep(h+a,h-a,abs(p-c)); return d.x*d.y; }
       float puddle(vec2 p,float gut){ if(uPuddle<.02) return 0.; float n=textureLod(uNoise,p/46.,0.).r*.65+textureLod(uNoise,p/13.,0.).g*.35+gut*.4; return smoothstep(0.,.12,n-(1.-uPuddle*.52)); }`,
@@ -251,6 +251,34 @@ export function groundMaterial(): THREE.MeshStandardMaterial {
         gPud=paved?puddle(p,gut):puddle(p,0.)*.25; if(vRoad.x>2.5&&vRoad.x<3.5) gPud*=.55;
         float film=uWet*(paved?1.:.45); gC*=1.-.45*film*(1.-.0*gPud); gR=mix(gR,gR*.42+.02,film); gN.xy*=1.-.35*film;
         gC*=1.-.35*gPud; gR=mix(gR,.03,gPud); gN=mix(gN,vec3(0.,0.,1.),gPud*.97);
+        if(uSpR.w>.5){ // crash aftermath: oil, coolant, fuel, glass grit, dirt
+          vec2 su=(p-uSpR.xy)*uSpR.z, dx_=dFdx(su), dy_=dFdy(su), eg=min(su,1.-su); float rim=smoothstep(0.,.05,min(eg.x,eg.y));
+          if(rim>0.){
+            vec2 wob=(texture(uNoise,p*.83).rg-.5)*.05+(texture(uNoise,p*3.3).ba-.5)*.03; vec2 sw=su+wob*uSpR.z;
+            float hy=textureLod(uSpA,su,0.).a*128.-24.;
+            if(abs(hy-vWPos.y)<2.){
+              vec4 F=textureGrad(uSpA,sw,dx_,dy_)*rim; vec2 G=textureGrad(uSpB,su,dx_,dy_).rg*rim; float grain=n4*.6+texture(uNoise,p*6.1).r*.4;
+              // dry litter first, so liquid covers it
+              float dirt=clamp(G.y*(.35+1.5*grain),0.,.85); gC=mix(gC,vec3(.092,.074,.054)*(.7+.7*n4),dirt); gR=mix(gR,.95,dirt*.8);
+              float grit=clamp(G.x*1.1,0.,1.); if(grit>.01&&dist<40.){ vec2 gc=p*95.; float cs=h21(floor(gc)), near=smoothstep(40.,8.,dist); gC=mix(gC,vec3(.5,.56,.53),grit*.42*smoothstep(.35,.8,grain));
+                if(cs>1.-.42*grit){ // crumbs: a random facet in each cell, catching the light as you move
+                  vec2 rr=h22(floor(gc)+3.7), q=fract(gc)-.5-(rr-.5)*.45; float an=rr.x*6.3, sz=.12+.2*rr.y; q=mat2(cos(an),sin(an),-sin(an),cos(an))*q; float cr=near*smoothstep(sz+.1,sz-.02,max(abs(q.x)*(.8+rr.x*.7),abs(q.y)+q.x*.35));
+                  vec3 Vd=normalize(cameraPosition-vWPos); float tw=fract(cs*913.+dot(Vd,vec3(9.,5.,11.))*2.3); gC=mix(gC,vec3(.42,.52,.48)*(tw>.86?2.9:.35+.7*rr.y),cr); gR=mix(gR,.1,cr); gN.xy+=(rr-.5)*1.2*cr; } }
+              float o=F.r, c=F.g, t=F.b, tot=o+c+t;
+              if(tot>.015){
+                float soak=smoothstep(.03,.34,tot); gC*=1.-.38*soak; gR=mix(gR,gR*.72,soak); // wicked into the asphalt beyond the edge
+                float j=(grain-.5)*.13, m=smoothstep(.25,.33,tot+j), th=smoothstep(.28,1.15,tot);
+                float mo=smoothstep(.16,.42,o/(tot+1e-3)+(n3-.5)*.5+(n4-.5)*.25)*step(.02,o), mc=(1.-mo)*smoothstep(.1,.5,c/(tot-o+1e-3));
+                vec3 thin=gC*.55, cool=gC*mix(vec3(.56,.72,.4),vec3(.24,.47,.13),th)+vec3(.004,.021,.0018)*(.25+.75*th), oil=mix(gC*vec3(.3,.2,.11),vec3(.0055,.0042,.003),clamp(th*2.2+.35,0.,1.));
+                vec3 fl=mix(mix(thin,cool,mc),oil,mo); gC=mix(gC,fl,m);
+                float sheen=(smoothstep(.02,.2,o)*(1.-smoothstep(.3,.6,o)))*max(uWet,smoothstep(.1,.5,t+c*.6)); if(sheen>.01){ float ph=n3*2.2+n2*3.+o*7.; gC+=sheen*(.5+.5*cos(6.283*(ph+vec3(0.,.33,.67))))*.055; } // rainbow film where oil meets water
+                gR=mix(gR,mix(.17,.045,smoothstep(.0,.5,th)),m); gPud=max(gPud,m); gWet=m*(.45+.55*th)*(1.+.6*mo);
+                vec3 mn=vec3(0.,0.,1.); if(dist<26.){ float e=1.3*uSpR.z*.05; float ax=dot(textureLod(uSpA,sw+vec2(e,0.),0.).rgb,vec3(1.))-tot, az=dot(textureLod(uSpA,sw+vec2(0.,e),0.).rgb,vec3(1.))-tot; mn.xy=vec2(-ax,az)*.85*smoothstep(26.,12.,dist)*(1.-smoothstep(.6,1.1,tot)); } // raised lip of the pool
+                gN=mix(gN,mn+vec3(gN.xy*.12*(1.-th),0.),m);
+              }
+            }
+          }
+        }
         if(uRain>.01&&dist<34.){ // rain rings
           vec2 rp=p*2.6; float am=(gPud*.9+.08*film)*uRain*smoothstep(34.,12.,dist);
           for(int k=0;k<2;k++){ vec2 c=floor(rp), q=fract(rp)-.5; float h=h21(c+float(k)*17.), t=fract(uTime*(1.1+h*.5)+h*7.); vec2 o=(h22(c+3.)-.5)*.5; float r=length(q-o); gN.xy+=normalize(q-o+1e-4)*sin((r-t*.45)*48.)*smoothstep(.07,0.,abs(r-t*.45))*(1.-t)*am*.55; rp=rp*1.37+4.7; }
@@ -260,7 +288,8 @@ export function groundMaterial(): THREE.MeshStandardMaterial {
     normal: `{ vec3 N=normalize(vWN), T=normalize(vec3(N.y,-N.x,0.)); if(abs(N.y)<.5) T=normalize(cross(vec3(0.,1.,0.),N)); vec3 B=cross(T,N); normal=normalize((viewMatrix*vec4(normalize(T*gN.x+B*gN.y*-1.+N*max(gN.z,.3)),0.)).xyz); }`,
     spec: /* glsl */ `
       if(uSSR>.5&&gR<.42){ vec3 Vw=normalize(vWPos-cameraPosition); vec3 Nw=normalize((vec4(normal,0.)*viewMatrix).xyz); Nw=normalize(mix(vec3(0.,1.,0.),Nw,.55)); vec3 Rw=reflect(Vw,Nw); if(Rw.y<.02) Rw=normalize(vec3(Rw.x,.02,Rw.z));
-        vec4 sr=ssr(vWPos+vec3(0.,.03,0.),Rw,gR); float k=sr.a*smoothstep(.42,.2,gR); radiance=mix(radiance,sr.rgb,k); }`,
+        if(gWet>.02) ssrStep=.15; vec4 sr=ssr(vWPos+vec3(0.,gWet>.02?.012:.03,0.),Rw,gR); float k=sr.a*smoothstep(.42,.2,gR); radiance=mix(radiance,sr.rgb,k); }
+      radiance*=1.+1.3*gWet;`, // oils and glycol reflect more than water
   });
 }
 void U;

@@ -13,6 +13,8 @@ export const U = {
   uProbe: { value: null as THREE.CubeTexture | THREE.Texture | null }, uProbeK: { value: 0 },
   uRes: { value: new THREE.Vector2(1, 1) },
   uCine: { value: 0 },
+  /** Spilled fluids (oil, coolant, thin, height) and ground litter (glass grit, dirt), seen from above. uSpR = origin xz, 1/size, on. */
+  uSpA: { value: null as THREE.Texture | null }, uSpB: { value: null as THREE.Texture | null }, uSpR: { value: new THREE.Vector4() },
   /** Moving lights (headlights, light bars, flashes): 3 vec4 each - pos+range, colour+kind, dir+cone. */
   uDyn: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uDynN: { value: 0 },
 };
@@ -131,9 +133,10 @@ for(int k=0;k<uDynN&&k<DYN_N;k++){
 `;
 export const GLSL_SSR = /* glsl */ `
 /** Screen-space reflection against last frame's half-res colour (rgb) + linear depth (a). */
+float ssrStep=.55; // first stride in metres; small pools under a car need a finer one
 vec4 ssr(vec3 P, vec3 R, float rough){
   float j=ign(gl_FragCoord.xy+fract(uTime*7.)*61.);
-  float t=.35+j*.35, st=.55; vec3 prev=P;
+  float st=ssrStep, t=st*(.64+j*.64); vec3 prev=P;
   for(int i=0;i<SSR_N;i++){
     vec3 p=P+R*t; vec4 c=uPrevVP*vec4(p,1.); if(c.w<.1) break;
     vec2 uv=c.xy/c.w*.5+.5; if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.) break;

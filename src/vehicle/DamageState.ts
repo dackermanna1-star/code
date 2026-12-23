@@ -23,7 +23,9 @@ export class DamageState {
   glass = Object.fromEntries(PANES.map(p => [p, 0])) as Record<PaneId, number>;
   lamps = Object.fromEntries(LAMPS.map(p => [p, false])) as Record<LampId, boolean>;
   power = 1; misfire = 0; engineDead = false; engineWear = 0;
-  coolant = 1; leak = 0; temp = 82; trans = 0; maxGear: number; steerRate = 1; aero = 0; fuelLeak = 0; oil = 0;
+  coolant = 1; leak = 0; temp = 82; trans = 0; maxGear: number; steerRate = 1; aero = 0; fuelLeak = 0; oil = 0; washer = 0;
+  /** Fluid left in each reservoir, 0..1 (coolant has its own field because it drives the temperature). */
+  levels = { oil: 1, fuel: 1, washer: 1 };
   /** Paint/metal abrasion per side from scrapes. */
   scrape = { front: 0, rear: 0, left: 0, right: 0, roof: 0 };
   version = 0; private seen = 0; private flatRate = [0, 0, 0, 0];
@@ -54,7 +56,7 @@ export class DamageState {
       windshield: [0, y, d.WB * 0.22], rearGlass: [0, y, -d.WB * 0.42], glassFL: [d.W / 2 - 0.15, y, 0.2], glassFR: [-d.W / 2 + 0.15, y, 0.2], glassRL: [d.W / 2 - 0.15, y, -0.7], glassRR: [-d.W / 2 + 0.15, y, -0.7],
     };
     this.v.toWorld(...m[p], this.wp);
-    this.v.bus.emit('glassBreak', { vehicle: this.v, pos: this.wp.clone(), vel: this.v.vel.clone(), size: p === 'windshield' || p === 'rearGlass' ? 1 : 0.5 });
+    this.v.bus.emit('glassBreak', { vehicle: this.v, pos: this.wp.clone(), vel: this.v.vel.clone(), size: p === 'windshield' || p === 'rearGlass' ? 1 : 0.5, kind: p === 'windshield' ? 'laminated' : 'tempered' });
   }
   crack(p: PaneId, a: number) { if (this.glass[p] < 1 && a > this.glass[p] + 0.02) { this.glass[p] = Math.min(1, a); this.version++; } }
   private lamp(l: LampId) {
@@ -62,7 +64,7 @@ export class DamageState {
     this.lamps[l] = true; this.version++;
     const c = this.v.crush, d = this.v.spec.dims, f = l.startsWith('head'), s = l.endsWith('L') ? 1 : -1;
     this.v.toWorld(s * (d.W / 2 - 0.25), d.hood - 0.25, f ? c.zf - 0.1 : c.zr + 0.1, this.wp);
-    this.v.bus.emit('glassBreak', { vehicle: this.v, pos: this.wp.clone(), vel: this.v.vel.clone(), size: 0.18 });
+    this.v.bus.emit('glassBreak', { vehicle: this.v, pos: this.wp.clone(), vel: this.v.vel.clone(), size: 0.18, kind: f ? 'headlamp' : 'taillamp' });
   }
   puncture(i: number, rate = 1.6) { const w = this.wheels[i]; if (w.flat || w.off || this.flatRate[i]) return; this.flatRate[i] = rate; this.version++; this.v.bus.emit('tireBlow', { vehicle: this.v, wheel: i }); }
   /** Suspension bottomed out hard (kerb at speed, pothole, landing a jump). */
@@ -90,12 +92,13 @@ export class DamageState {
     this.crack('rearGlass', saturate(rA * 1.8 - 0.2) + roof * 2); if (rA > 0.3 || roof > 0.22) this.shatter('rearGlass');
     if (sL(-0.05, 0.6) > 0.12 || roof > 0.2) this.shatter('glassFL'); if (sR(-0.05, 0.6) > 0.12 || roof > 0.2) this.shatter('glassFR');
     if (sL(-0.7, 0.05) > 0.13 || roof > 0.24) this.shatter('glassRL'); if (sR(-0.7, 0.05) > 0.13 || roof > 0.24) this.shatter('glassRR');
+    if (ebs > 13 && Math.max(fA, rA) > 0.36) { const h = (this.v.id * 7 + Math.floor(ebs * 3)) % 4, P: PaneId[] = fA > rA ? ['glassFL', 'glassFR'] : ['glassRL', 'glassRR']; if (h !== 0) this.shatter(P[h & 1]); if (h > 1 || ebs > 18) this.shatter(P[1 - (h & 1)]); } // the shell flexes and side glass goes, wherever the hit was
     // cooling, engine, gearbox
     this.leak = Math.max(this.leak, saturate((fC - 0.13) * 2.6) * 0.09);
     this.engineWear = Math.max(this.engineWear, saturate((fC - 0.3) * 1.7)); this.trans = Math.max(this.trans, saturate((fC - 0.38) * 2.4), saturate((roof - 0.2) * 1.5));
     if (this.trans > 0.35) this.maxGear = Math.max(2, this.v.spec.gears.length - Math.floor(this.trans * 4));
     if (fC > 0.68 && ebs > 17) this.killEngine();
-    if (rA > 0.33) this.fuelLeak = Math.max(this.fuelLeak, saturate((rA - 0.33) * 3)); if (fC > 0.34) this.oil = Math.max(this.oil, saturate((fC - 0.34) * 3));
+    if (rA > 0.33) this.fuelLeak = Math.max(this.fuelLeak, saturate((rA - 0.33) * 3)); if (fC > 0.34) this.oil = Math.max(this.oil, saturate((fC - 0.34) * 3)); if (Math.max(fR, sR(0.5, 1)) > 0.16) this.washer = 1; if (roof > 0.2) { this.oil = Math.max(this.oil, 0.25); this.fuelLeak = Math.max(this.fuelLeak, 0.2); }
     // corners: bent arms, toed wheels, punctures, collapsed struts
     const corner = [Math.max(fL * 0.9, sL(0.45, 1.01) * 1.55), Math.max(fR * 0.9, sR(0.45, 1.01) * 1.55), Math.max(rL * 0.75, sL(-1.01, -0.45) * 1.55), Math.max(rR * 0.75, sR(-1.01, -0.45) * 1.55)];
     corner.forEach((q, i) => {
@@ -117,11 +120,17 @@ export class DamageState {
   }
   killEngine() { if (this.engineDead) return; this.engineDead = true; this.v.engineOn = false; this.version++; this.v.bus.emit('engineDead', { vehicle: this.v }); }
 
+  /** Whatever is split keeps emptying, engine running or not. Slows as the level drops, like any tank with a hole in it. */
+  drain(dt: number, load: number) {
+    const L = this.levels, q = (x: number) => Math.sqrt(Math.max(x, 0.02));
+    this.coolant = Math.max(0, this.coolant - this.leak * dt * (0.4 + load)); if (this.oil > 0) L.oil = Math.max(0, L.oil - (0.006 + 0.022 * this.oil) * q(L.oil) * dt); if (this.fuelLeak > 0) L.fuel = Math.max(0.3, L.fuel - (0.004 + 0.01 * this.fuelLeak) * dt); if (this.washer > 0) L.washer = Math.max(0, L.washer - 0.07 * q(L.washer) * dt);
+  }
   step(dt: number) {
     const v = this.v, load = v.throttleEff * (v.rpm / v.spec.engine.redline), air = Math.min(Math.abs(v.speed) / 25, 1);
     for (let i = 0; i < 4; i++) { const w = this.wheels[i]; if (this.flatRate[i] && w.flat < 1) { w.flat = Math.min(1, w.flat + this.flatRate[i] * dt); } w.grip = (1 - 0.5 * w.flat) * (1 - 0.25 * w.sus); }
+    this.drain(dt, load);
+    if (this.levels.oil < 0.15 && v.engineOn) this.engineWear = Math.min(1, this.engineWear + 0.0045 * dt * (0.3 + load)); // running dry
     if (v.engineOn || this.temp > 40) {
-      this.coolant = Math.max(0, this.coolant - this.leak * dt * (0.4 + load));
       const cool = (0.35 + air) * (0.12 + 0.88 * this.coolant), heat = v.engineOn ? 0.55 + load * 5.2 : 0;
       this.temp += (heat - cool * (this.temp - 25) * 0.052) * dt * 1.15; this.temp = Math.max(this.temp, this.coolant > 0.6 && v.engineOn ? Math.min(this.temp, 96) : this.temp);
       if (this.coolant > 0.6) this.temp = Math.min(this.temp, 98);
@@ -147,7 +156,7 @@ export class DamageState {
     this.wheels.forEach(w => Object.assign(w, { flat: 0, toe: 0, camber: 0, sus: 0, grip: 1, brake: 1, drag: 0, off: false }));
     for (const p of PARTS) this.parts[p] = 0; for (const p of PANES) this.glass[p] = 0; for (const l of LAMPS) this.lamps[l] = false;
     this.flatRate = [0, 0, 0, 0]; this.swing = {}; this.swingV = {}; this.power = 1; this.misfire = 0; this.engineDead = false; this.engineWear = 0; this.coolant = 1; this.leak = 0; this.temp = 82; this.trans = 0;
-    this.maxGear = this.v.spec.gears.length; this.steerRate = 1; this.aero = 0; this.fuelLeak = 0; this.oil = 0; this.scrape = { front: 0, rear: 0, left: 0, right: 0, roof: 0 };
+    this.maxGear = this.v.spec.gears.length; this.steerRate = 1; this.aero = 0; this.fuelLeak = 0; this.oil = 0; this.washer = 0; this.levels = { oil: 1, fuel: 1, washer: 1 }; this.scrape = { front: 0, rear: 0, left: 0, right: 0, roof: 0 };
     this.v.crush.reset(); this.seen = this.v.crush.version; this.v.engineOn = true; this.version++;
   }
 }

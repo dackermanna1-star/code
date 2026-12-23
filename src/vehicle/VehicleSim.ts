@@ -50,7 +50,7 @@ export class VehicleSim {
   gx = 0; gz = 0; gy = 0;
   engineW: number; rpm: number; gear = 1; shiftT = 0; shiftTo = 0; engineOn = true; boost = 0; throttleEff = 0; limiter = false; stallT = 0;
   steerAngle = 0; airTime = 0; beta = 0; grounded = 4; private sinceShift = 1; private lastV = new Vector3();
-  driverless = false; siren = false; isPlayer = false; isPolice = false; tag = '';
+  driverless = false; siren = false; isPlayer = false; isPolice = false; tag = ''; /** body colour, so debris matches */ paint = '#8a8d90';
   /** cheap flag for solver broad-phase */
   active = true;
   /** parked and asleep: costs nothing until something touches it */
@@ -252,7 +252,7 @@ export class VehicleSim {
         const q = w.load / w.staticLoad, tT = 1 - 0.07 * saturate((60 - w.temp) / 40) - 0.14 * saturate((w.temp - 115) / 60);
         // standing water: grip collapses with speed as the tyre planes
         const aqua = w.hit.puddle > 0 ? 1 - 0.55 * w.hit.puddle * saturate((V - 14) / 18) : 1;
-        mu[i] = (w.front ? s.mu : s.muRear) * this.pw.ground.gripAt(w.hit) * clamp(1 - 0.11 * (q - 1), 0.62, 1.1) * tT * wd.grip * aqua;
+        mu[i] = (w.front ? s.mu : s.muRear) * this.pw.ground.gripAt(w.hit) * (1 - this.pw.ground.slickAt(w.wx, w.wy, w.wz)) * clamp(1 - 0.11 * (q - 1), 0.62, 1.1) * tT * wd.grip * aqua;
       }
       if (w.driven) spinMax = Math.max(spinMax, w.sx / KP);
     }

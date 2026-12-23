@@ -15,6 +15,8 @@ export const GR = {
   prop: groups(G_PROP, G_GROUND | G_STATIC | G_HULL | G_PROP | G_HEAVY),
   heavy: groups(G_HEAVY, G_GROUND | G_STATIC | G_VEH | G_PROP | G_HEAVY),
   debris: groups(G_DEBRIS, G_GROUND | G_STATIC | G_HULL),
+  /** a panel trapped under a car is flattened, it does not jack the car up */
+  crushed: groups(G_DEBRIS, G_GROUND | G_STATIC),
   /** ray / overlap filters */
   rayCrush: groups(0xffff, G_STATIC | G_HEAVY),
   rayCrushGround: groups(0xffff, G_STATIC | G_HEAVY | G_GROUND),

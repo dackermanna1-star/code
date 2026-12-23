@@ -1,4 +1,4 @@
-import { CityPlan, Surf, SURF_INFO, CURB, SIDEWALK, RIVER_ROW, RIV0, RIV1, TUNNEL, WATER_Y, type Ribbon } from './CityPlan';
+import { CityPlan, XS, ZS, HWX, HWZ, Surf, SURF_INFO, CURB, SIDEWALK, RIVER_ROW, RIV0, RIV1, TUNNEL, WATER_Y, type Ribbon } from './CityPlan';
 import { clamp, sampleNoise, smoothstep } from '../core/math';
 
 export interface GroundHit {
@@ -24,6 +24,8 @@ export class Ground {
   /** Crash-sandbox override for road grip. */
   gripScale = 1;
   segs: Seg[] = [];
+  /** 0..1 grip lost to spilled fluid; the fluid system plugs in here. */
+  slickAt: (x: number, y: number, z: number) => number = () => 0;
   private cells = new Map<number, Seg[]>();
   constructor(public plan: CityPlan) {
     plan.ribbons.forEach((r, i) => this.addRibbon(r, i));
@@ -66,6 +68,12 @@ export class Ground {
     return true;
   }
 
+  /** Fall from the centre line to the gutter. Too slight to feel in the car, but it decides where spilled fluid goes. */
+  crown(x: number, z: number) {
+    const near = (L: readonly number[], v: number) => { let b = 1e9, i = 0; for (let k = 0; k < L.length; k++) { const d = Math.abs(v - L[k]); if (d < b) { b = d; i = k; } } return [b, i]; };
+    const [dx, i] = near(XS, x), [dz, j] = near(ZS, z), a = dx < HWX[i], b = dz < HWZ[j];
+    return 0.014 * (a && b ? Math.min(dx, dz) : a ? dx : b ? dz : 0);
+  }
   /** Height only, no decks: used by meshes and spawning. */
   heightAt(x: number, z: number) { return this.plan.baseHeight(x, z) + this.kerb(x, z); }
   private kerb(x: number, z: number) {
