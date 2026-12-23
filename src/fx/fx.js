@@ -29,9 +29,10 @@ export class FX {
     this.dc.add(HOLE[surf] ?? DC.STONE, x, y, z, nx, ny, nz, (surf === 'gypsum' || surf === 'plaster' ? 0.034 : hard ? 0.05 : 0.022) * big, { roll: rand(0, 6.28) });
     if (near) { this.puff(x, y, z, mx, my, mz, c, b.pellet ? 1 : 3, 0.30 * big, 1.6, surf === 'carpet' ? 0.28 : 0.5, surf === 'carpet' ? 0.6 : 1.3); if (!b.pellet) this.pt.add({ t: P.SMOKE, x, y, z, vx: mx * 5, vy: my * 5, vz: mz * 5, life: 0.35, s: 0.03, s1: 0.16 * big, c, a: 0.7, drag: 9, fade: 1.2 }); this.chips(x, y, z, mx, my, mz, c, b.pellet ? 2 : 7, 3.4); } else this.puff(x, y, z, mx, my, mz, c, 1, 0.35 * big, 1.2, 0.5, 1);
     if (hard) this.sparks(x, y, z, mx, my, mz, b.pellet ? 2 : 6, 5); if (chance(b.pellet ? 0.3 : 0.9) && near) this.chunks(CHUNK[surf], x, y, z, mx, my, mz, b.pellet ? 1 : randInt(1, 3), 2.0);
-    const seg = A.box && A.box.seg; if (seg && seg.breakable) { const r = W.walls_.hit(seg, x, y, z, b.pellet ? dmg * 1.5 : dmg); if (r) this.opened(seg, x, y, z, nx, nz, r, b.dx, b.dz); }
+    const seg = A.box && A.box.seg; if (seg && seg.breakable) { const r = W.walls_.hit(seg, x, y, z, b.pellet ? dmg * 1.8 : dmg, 95, b.pellet ? (b.gone < 5 ? 1.9 : 1.25) : dmg > 90 ? 1.5 : 1); if (r) this.opened(seg, x, y, z, nx, nz, r, b.dx, b.dz); }
     G.emit('impact', { surf, x, y, z, k: big, pellet: b.pellet, first: b.first });
   }
+  crack(x, y, z, nx, nz) { this.dc.add(DC.CRACK, x, y, z, nx, 0, nz, 0.26, { roll: rand(0, 6.28), alpha: 0.9 }); this.dc.add(DC.SHOE, x, y, z, nx, 0, nz, 0.13, { roll: rand(-0.2, 0.2), alpha: 0.55 }); this.chips(x, y, z, nx, 0.3, nz, this.dustCol('gypsum'), 10, 1.6); }
   // plaster gives way
   opened(seg, x, y, z, nx, nz, r, dx = 0, dz = 0) {
     const n = clamp(Math.round(r * 44), 2, 26), c = this.dustCol('gypsum'), D = 0.1; this.dc.erase(x, y, z, r * 1.05); this.dc.erase(x - nx * D * 2, y, z - nz * D * 2, r * 1.05); const g = this.g;
@@ -66,9 +67,9 @@ export class FX {
 
   // ---- guns ----
   muzzle(x, y, z, dx, dy, dz, o) { // o: {k, quiet, slot, near, vel, shotgun}
-    const { k = 1, quiet, slot = 0, vx = 0, vy = 0, vz = 0 } = o, T = this.pt; const at = (d, q) => [x + dx * d + gauss() * q, y + dy * d + gauss() * q, z + dz * d + gauss() * q];
+    const { k = 1, quiet, slot = 0, vx = 0, vy = 0, vz = 0 } = o, T = this.pt, fol = slot === 0 ? 1 : 0; const at = (d, q) => [x + dx * d + gauss() * q, y + dy * d + gauss() * q, z + dz * d + gauss() * q];
     if (!quiet) {
-      const dur = 0.052, s = k * rand(0.85, 1.2), big = chance(0.75) ? 1 : 0.55; let p = at(0.03 * s, 0); T.add({ t: P.FLASH, x: p[0], y: p[1], z: p[2], vx, vy, vz, life: dur, s: 0.105 * s * big, s1: 0.13 * s * big, c: FIRE, a: 1.5, fade: 0.6 }); p = at(0.075 * s, 0.004); T.add({ t: P.FLASH, x: p[0], y: p[1], z: p[2], vx, vy, vz, life: dur * 0.9, s: 0.062 * s, s1: 0.09 * s, c: FIRE, a: 1.7, fade: 0.6 }); p = at(0.13 * s * big, 0.008); T.add({ t: P.FLASH, x: p[0], y: p[1], z: p[2], vx, vy, vz, life: dur * 0.8, s: 0.04 * s, s1: 0.05 * s, c: FIRE, a: 1.2, fade: 0.6 }); T.add({ t: P.GLOW, x, y, z, vx, vy, vz, life: dur * 1.2, s: 0.42 * s, c: [1.5, 0.75, 0.28], a: 0.75, fade: 0.8 });
+      const dur = 0.052, s = k * rand(0.85, 1.2), big = chance(0.75) ? 1 : 0.55; let p = at(0.03 * s, 0); T.add({ t: P.FLASH, x: p[0], y: p[1], z: p[2], vx, vy, vz, life: dur, s: 0.105 * s * big, s1: 0.13 * s * big, c: FIRE, a: 1.5, fade: 0.6, fol }); p = at(0.075 * s, 0.004); T.add({ t: P.FLASH, x: p[0], y: p[1], z: p[2], vx, vy, vz, life: dur * 0.9, s: 0.062 * s, s1: 0.09 * s, c: FIRE, a: 1.7, fade: 0.6, fol }); p = at(0.13 * s * big, 0.008); T.add({ t: P.FLASH, x: p[0], y: p[1], z: p[2], vx, vy, vz, life: dur * 0.8, s: 0.04 * s, s1: 0.05 * s, c: FIRE, a: 1.2, fade: 0.6, fol }); T.add({ t: P.GLOW, x, y, z, vx, vy, vz, life: dur * 1.2, s: 0.42 * s, c: [1.5, 0.75, 0.28], a: 0.75, fade: 0.8, fol });
       for (let i = 0; i < 5 * k; i++) { const v = rand(4, 13); T.add({ t: P.SPARK, x: x + dx * 0.03, y: y + dy * 0.03, z: z + dz * 0.03, vx: dx * v + gauss() * 1.6, vy: dy * v + gauss() * 1.6, vz: dz * v + gauss() * 1.6, life: rand(0.05, 0.19), s: 0.0011, c: [14, 6.6, 2], len: 0.012, g: 4, drag: 3, fade: 1 }); }
       this.flash(slot, x + dx * 0.12, y + dy * 0.12 + 0.02, z + dz * 0.12, 5.2 * k * k, 10 + 3 * k, 0.045, HOT, true);
     } else { const p = at(0.02, 0); T.add({ t: P.GLOW, x: p[0], y: p[1], z: p[2], life: 0.02, s: 0.05, c: [1.2, 0.5, 0.15], a: 0.6 }); }
@@ -115,6 +116,6 @@ export class FX {
     // dust hanging in the light near the player
     const Pl = this.g.player; if (this.motes !== 0) { this.mt = (this.mt || 0) + dt * (this.motes ?? 13); while (this.mt > 1) { this.mt--; const a = rand(0, 6.28), d = rand(0.6, 5); this.pt.add({ t: P.MOTE, x: Pl.x + Math.cos(a) * d, y: rand(0.2, this.g.world.level.H - 0.15), z: Pl.z + Math.sin(a) * d, vx: gauss() * 0.03, vy: gauss() * 0.018, vz: gauss() * 0.03, life: rand(4, 8), s: rand(0.0016, 0.0036), c: [1.3, 1.25, 1.1], a: 0.65, fade: 0.35 }); } }
   }
-  frame(dt, a) { this.db.frame(a); this.pt.update(dt); this.pt.upload(); for (const p of this.g.world.props.awake) if (p.marks) this.dc.follow(p); this.dc.update(this.t); }
+  frame(dt, a) { this.db.frame(a); this.pt.update(dt); { const m = this.g.vm.mz, q = this.lm || (this.lm = { x: m.x, y: m.y, z: m.z }); this.pt.ride(m.x - q.x, m.y - q.y, m.z - q.z); q.x = m.x; q.y = m.y; q.z = m.z; } this.pt.upload(); for (const p of this.g.world.props.awake) if (p.marks) this.dc.follow(p); this.dc.update(this.t); }
 }
 export { DC, P, hash1, lerp };

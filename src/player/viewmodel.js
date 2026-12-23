@@ -24,7 +24,7 @@ const _qi = new THREE.Quaternion(), _m3 = new THREE.Matrix4(), _one = new THREE.
 const SCUFF = 'vec4 sk = texture(uMasks, uv * SCL); float sm = sk.g; rough = clamp(rough + (sm - 0.42) * 0.30, 0.06, 1.0); alb *= 1.0 - 0.16 * smoothstep(0.35, 0.8, sm);';
 const CLOTH = 'rough = clamp(0.62 + rough * 0.36, 0.55, 0.98); metal = 0.0; sss = 0.0; cls = 1.0;';
 
-const ROUGH = { 'smg-Material_457': [0.7, 0.30], 'smg-Material_459': [0.7, 0.30], 'remington-remington': [0.8, 0.16], 'saiga-Material_25': [0.8, 0.16], 'ak74-ak74m': [0.85, 0.12], 'pistol-Material': [0.85, 0.12], 'acr-Scope': [0.85, 0.14] };
+const ROUGH = { 'smg-Material_457': [0.7, 0.30], 'smg-Material_459': [0.7, 0.30], 'remington-remington': [0.62, 0.36], 'saiga-Material_25': [0.7, 0.28], 'ak74-ak74m': [0.7, 0.27], 'pistol-Material': [0.85, 0.12], 'acr-Scope': [0.85, 0.14] };
 const gunMat = (key, o = {}) => { const m = surface({ name: 'vm-' + key, skinned: !o.rigid, rough: ROUGH[key], defines: { VIEWMODEL: 1, METALMAP: 1, ...(o.rigid ? { MOVING: 1 } : {}) }, code: { fsurf: o.cloth ? CLOTH : SCUFF.replace('SCL', o.scl || '1.7') }, side: o.side }); m.ready = assets.sheet('rig/' + key, { aniso: 8 }).then((t) => { m.uniforms.uMap.value = t.a; m.uniforms.uNra.value = t.n; }); return m; };
 // parts without scanned textures: metal and polymer built from tiling scans in the part's own space
 const partMat = (tex, o) => { const m = surface({ name: 'vm-part-' + tex, tile: 1, tint: o.tint, rough: o.rough, metal: o.metal, bump: o.bump ?? 0.6, flat: o.flat ?? 0.25, avg: o.avg || [0.4, 0.4, 0.4], skinned: o.skinned, defines: { VIEWMODEL: 1, ...(o.skinned ? {} : { MOVING: 1 }) }, code: { fuv: `vec3 tp = vL * ${(o.scale || 6).toFixed(3)}, tn = abs(Ng); uv = tn.y > tn.x && tn.y > tn.z ? tp.xz : tn.x > tn.z ? tp.zy : tp.xy;`, fsurf: o.cloth ? CLOTH : SCUFF.replace('SCL', '0.8') } }); m.ready = assets.material(tex).then((t) => { m.uniforms.uMap.value = t.a; m.uniforms.uNra.value = t.n; }); return m; };
@@ -117,7 +117,8 @@ export class Viewmodel {
     for (const o of list) { const geo = bake(o); geo.applyMatrix4(F); const nm = o.material.name, key = names.m24[nm].key; const m = nm === 'Lens' ? partMat('steel', { tint: [0.02, 0.025, 0.04], rough: [0.1, 0.03], metal: 0, scale: 3, flat: 0.1, bump: 0 }) : gunMat(key, { rigid: true }); const e = new THREE.Mesh(geo, m); holder.add(e); }
     const hr = r.handR || [0, -0.05, r.len * 0.7]; holder.position.set(0.004, hr[1] + 0.072, hr[2] - 0.974); // wrist of the stock in the right hand, fore-end in the left
     r.add(holder); holder.visible = false; const sup = r.attach.supM24 = new THREE.Mesh(lathe([[0.006, 0.004], [0.021, 0.004], [0.0235, 0], [0.0235, -0.2], [0.021, -0.21], [0.008, -0.21], [0.007, -0.19]]), this.hard().black); sup.visible = false; const hg = new THREE.Group(); hg.add(sup); holder.add(hg); wireMoving(sup); r.rigid.push(sup);
-    r.m24 = { holder, sup, at: holder.position.toArray(), scope: { x: sx / sn, y: (sy0 + sy1) / 2, z: sz1 }, bolt: null };
+    const boltM = holder.children.find((m) => { if (!m.isMesh) return false; m.geometry.computeBoundingBox(); const q = m.geometry.boundingBox; return q.max.x > 0.045 && q.min.y < -0.03 && q.max.z - q.min.z < 0.26; }); if (boltM) boltM.matrixAutoUpdate = false;
+    r.m24 = { holder, sup, bolt: boltM, at: holder.position.toArray(), scope: { x: sx / sn, y: (sy0 + sy1) / 2, z: sz1 } };
   }
   // ---- choosing and dressing a weapon ----
   equip(w, instant) {
@@ -143,6 +144,17 @@ export class Viewmodel {
   }
   // working the bolt: the right hand leaves the grip, lifts and pulls, pushes home and returns
   boltAction(dur) { this.boltT = 0; this.boltD = dur; }
+  workBolt(dt, r) {
+    if (this.boltT == null) return; const m = r.m24, B = m && m.bolt; this.boltT += dt; const T = this.boltT / this.boltD; if (T >= 1 || !m || !this.w.def.mount || !B) { this.boltT = null; if (B) { B.matrix.identity(); B.matrixWorldNeedsUpdate = true; } return; }
+    const k = smooth(0, 0.15, T) * (1 - smooth(0.84, 1, T)), up = smooth(0.13, 0.27, T) * (1 - smooth(0.70, 0.83, T)), back = smooth(0.25, 0.40, T) * (1 - smooth(0.50, 0.68, T)); B.matrix.makeRotationZ(up * 1.15).setPosition(0, 0, back * 0.088); B.matrixWorldNeedsUpdate = true;
+    const A = this.armR || (this.armR = {}); if (A.r !== r) { A.r = r; r.group.traverse((o) => { if (/^UpArm_R/.test(o.name)) A.u = o; else if (/^Forearm_R/.test(o.name)) A.f = o; else if (/^IK_Hand_Cntrl_R/.test(o.name)) A.h = o; }); } if (!A.u || !A.f || !A.h) return;
+    r.group.updateMatrixWorld(true); const F = r.hold.matrixWorld, S = new THREE.Vector3().setFromMatrixPosition(A.u.matrixWorld), E = new THREE.Vector3().setFromMatrixPosition(A.f.matrixWorld), H = new THREE.Vector3().setFromMatrixPosition(A.h.matrixWorld), d = new THREE.Vector3(k * (-0.004 - up * 0.004), k * (0.052 + up * 0.036 + back * 0.004), k * (0.004 + back * 0.088)).applyMatrix4(new THREE.Matrix4().extractRotation(F)).multiplyScalar(new THREE.Vector3().setFromMatrixScale(F).x), G = H.clone().add(d);
+    // two-bone reach, elbow stays on its side
+    const a = S.distanceTo(E), b = E.distanceTo(H), v = G.clone().sub(S), l = clamp(v.length(), Math.abs(a - b) + 1e-4, a + b - 1e-4), n = v.normalize(), ca = clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1), pole = E.clone().sub(S); pole.addScaledVector(n, -pole.dot(n)).normalize(); const E1 = S.clone().addScaledVector(n, a * ca).addScaledVector(pole, a * Math.sqrt(1 - ca * ca));
+    const turn = (o, from, to) => { const dq = new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize()), w = new THREE.Quaternion(), pw = new THREE.Quaternion(); o.matrixWorld.decompose(_v, w, _s); o.parent.matrixWorld.decompose(_v, pw, _s); o.quaternion.copy(pw.invert().multiply(dq.multiply(w))); o.updateMatrix(); o.updateMatrixWorld(true); };
+    turn(A.u, E.clone().sub(S), E1.clone().sub(S)); const E2 = new THREE.Vector3().setFromMatrixPosition(A.f.matrixWorld), H2 = new THREE.Vector3(0, 0, 0); H2.copy(H).sub(E).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(E.clone().sub(S).normalize(), E1.clone().sub(S).normalize())); turn(A.f, H2, G.clone().sub(E2));
+    const L = G.clone().applyMatrix4(new THREE.Matrix4().copy(A.h.parent.matrixWorld).invert()); A.h.position.copy(L); A.h.rotateZ(0); A.h.updateMatrix(); A.h.updateMatrixWorld(true);
+  }
   bump(z, p, r = 0) { this.z.kick(z * 66); this.p.kick(p * 44); this.r.kick(r * 60); }
 
   // ---- every rendered frame, after the camera has been placed ----
@@ -167,7 +179,7 @@ export class Viewmodel {
     const h = r.hip, si = r.sight, e = a * a * (3 - 2 * a), cx = lerp(h[0], si.x, e), cy = lerp(h[1], si.y, e), cz = lerp(h[2], si.z, e); // eye position in the gun frame
     const pv = [lerp(0.05, 0, a), lerp(-0.13, -0.05, a), lerp(-0.02, 0.05, a)], gm = [-h[0] * (1 - a), -h[1] * (1 - a), -h[2] + r.len * 0.55]; void gm; _e.set(ex, ey, ez, 'YXZ'); _q.setFromEuler(_e); _q3.copy(r.carry).slerp(_qi, e); _m.makeTranslation(x + pv[0], y + pv[1], z + pv[2]).multiply(_m2.makeRotationFromQuaternion(_q)).multiply(_m2.makeTranslation(-pv[0], -pv[1], -pv[2])).multiply(_m2.makeRotationFromQuaternion(_q3)).multiply(_m2.makeTranslation(-cx, -cy, -cz));
     if (e > 0.001) { _m3.copy(r.hold.matrix); for (let p = r.hold.parent; p && p !== r.group; p = p.parent) { if (p.matrixAutoUpdate) p.updateMatrix(); _m3.premultiply(p.matrix); } _m3.premultiply(r.F0inv).invert().decompose(_v, _q3, _s); _v.multiplyScalar(e * 0.94); _q3.slerp(_qi, 1 - e * 0.94); _m.multiply(_m2.compose(_v, _q3, _one)); }
-    r.group.matrix.multiplyMatrices(cam.matrixWorld, _m).multiply(r.F0inv); r.group.matrixWorldNeedsUpdate = true; r.group.updateMatrixWorld(true); for (const st of r.skins.values()) st.update(cut);
+    r.group.matrix.multiplyMatrices(cam.matrixWorld, _m).multiply(r.F0inv); r.group.matrixWorldNeedsUpdate = true; this.workBolt(dt, r); r.group.updateMatrixWorld(true); for (const st of r.skins.values()) st.update(cut);
     // muzzle and port as they appear on screen, in world space
     const tw = Math.tan((cam.fov * Math.PI) / 360), tv = Math.tan((this.R.vm.fov * Math.PI) / 360), k = tw / tv, fr = r.hold.matrixWorld; this.R.vm.fov = lerp(r.def.fov, r.def.adsFov, e); this.toWorld(r.muz, fr, cam, k, this.mz); this.toWorld([r.muz[0], r.muz[1], r.muz[2] - 0.5], fr, cam, k, this.mzDir).sub(this.mz).normalize(); this.toWorld(r.portAt, fr, cam, k, this.pt); if (r.laserAt) this.toWorld(r.laserAt, fr, cam, k, this.lz || (this.lz = new THREE.Vector3()));
     this.right = _v.set(fr.elements[0], fr.elements[1], fr.elements[2]).normalize().clone(); this.up = _v.set(fr.elements[4], fr.elements[5], fr.elements[6]).normalize().clone();
