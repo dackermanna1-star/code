@@ -47,7 +47,9 @@ def car(kind, tex, cab=(True, True)):
                 g.quad((x0 if q > 0 else x0, .38, W - .0215), (x1 - x0, 0, 0), (0, -.02, 0), 'rail', st(.5), aux=ax, dens=4) if A_ else None
         # interior: ceiling cove, light diffuser, sloped ad band
         for prof, mat, c, e in (([(1.235, 1.90), (1.235, 1.93), (1.17, 1.985)], 'body', st(.8), 0), ([(1.17, 1.985), (.93, 2.12)], 'plastic', (.72, .70, .66), 0), ([(.93, 2.12), (.90, 2.10), (.72, 2.13), (.70, 2.165)], 'plastic', (1., .985, .93) if A_ else (.97, 1., .97), 9.), ([(.70, 2.165), (.42, 2.215), (0, 2.225)], 'body' if A_ else 'plastic', st(.85) if A_ else HEX('#aeb0ae'), 0)):
+            k = len(g.parts)
             g.extrude(prof, -HL + .12, HL - .12, mat, c, closed=False, dens=9 if e else 16, emi=e, smooth=not e)
+            for p in g.parts[k:]: q = p['P'][:, 0]; q[np.abs(q) > HL - .1201] = np.sign(q[np.abs(q) > HL - .1201]) * (HL - .095)    # tuck into the end walls; lightmap layout unchanged
         for x in np.arange(-6.6, 6.7, .55): g.box((x - .23, 2.196, .20), (x + .23, 2.215, .235), 'plastic', HEX('#1a1a1a'), skip='Y', dens=4)      # diffuser slots
         # benches
         spans = [(-4.22, -.83), (.83, 4.22)]; ends = [] 
@@ -152,7 +154,8 @@ def car(kind, tex, cab=(True, True)):
         for k in range(3): g.box((x - .02, -.12 - k * .055, -1.18), (x + .16 - k * .012, -.085 - k * .055, 1.18), 'rust', (.55, .5, .47), dens=8)
         g.box((x - .3, -.62, -.16), (x + .30, -.38, .16), 'rust', (.7, .65, .6), dens=8, bev=.03); g.box((x + .30, -.66, -.21), (x + .39, -.34, .21), 'rust', (.8, .75, .7), dens=8, bev=.02); [g.tube([(x + .05, -.3, sd * .3), (x + .25, -.52, sd * .34), (x + .38, -.5, sd * .25)], .02, 6, 'plastic', HEX('#141210'), dens=4) for sd in (-1, 1)]
         # inside bulkhead / cab partition
-        bx = HL - 1.45 if is_cab else HL - .1; g.quad((bx, 2.22, -W + .075), (0, 0, 2 * W - .15), (0, -2.2, 0), 'plastic', WALLC, dens=14) if is_cab else [g.quad((bx, d, a), (0, 0, b - a), (0, c - d, 0), 'plastic', WALLC, dens=14) for a, b, c, d in g.rects(-W + .075, W - .075, FLO, 2.2, [(-dz, dz, FLO, 1.9)])]
+        k = len(g.parts); bx = HL - 1.45 if is_cab else HL - .1; g.quad((bx, 2.22, -W + .075), (0, 0, 2 * W - .15), (0, -2.2, 0), 'plastic', WALLC, dens=14) if is_cab else [g.quad((bx, d, a), (0, 0, b - a), (0, c - d, 0), 'plastic', WALLC, dens=14) for a, b, c, d in g.rects(-W + .075, W - .075, FLO, 2.2, [(-dz, dz, FLO, 1.9)])]
+        for p in g.parts[k:]: q = p['P'][:, 1]; q[q > 2.199] = 2.23    # up past the crown of the ceiling
         if is_cab: g.box((bx - .02, FLO, -.36), (bx, 1.93, .36), 'body', body, skip='Xy', dens=14, bev=.004); g.quad((bx - .022, 1.62, -.17), (0, 0, .34), (0, -.55, 0), 'plastic', HEX('#0b0d0e'), dens=8); face('svc1' if A_ else 'rules', (bx - .004, 1.35, -.8), Z, .5, dens=10); face('nosmoke', (bx - .004, 1.45, .78), Z, .22, dens=8); g.box((bx - .05, .98, .22), (bx - .02, 1.02, .30), 'rail', dens=6)
         g.tf = I4
     end(1, cab[0]); end(-1, cab[1])

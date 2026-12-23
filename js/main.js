@@ -1,7 +1,7 @@
 // Times Square, 11 PM. Boot, frame loop, station life.
 import * as THREE from '../vendor/three.module.min.js';
 import { loadWorld, Nav, screenMat, HALF, MOD } from './world.js';
-import { Pipeline } from './render.js';
+import { Pipeline, Governor } from './render.js';
 import { Train, TRACKS } from './trains.js';
 import { Player } from './player.js';
 import { Props } from './props.js';
@@ -54,7 +54,7 @@ async function boot() {
   trains.forEach((t, i) => { [t.state, t.s, t.open] = all[i]; t.place(); }); by.u2.standing(); by.u2.place(); clocks(true);
 
   // ---- size and adaptive resolution
-  let cap = 1; const fit = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2), budget = num('mp', touch ? .9 : 2.1) * 1e6; cap = Math.min(1, Math.sqrt(budget / (w * h * d * d))); pipe.scale = num('scale', cap); renderer.setSize(Math.round(w * d), Math.round(h * d), false); cam.aspect = w / h; player.fov = w < h ? 78 : 66; pipe.resize(w, h, d); }; addEventListener('resize', fit); fit();
+  const gov = new Governor(); const fit = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2), budget = num('mp', touch ? .9 : 2.1) * 1e6, cap = Math.min(1, Math.sqrt(budget / (w * h * d * d))); pipe.scale = num('scale', cap); gov.reset(cap); renderer.setSize(Math.round(w * d), Math.round(h * d), false); cam.aspect = w / h; player.fov = w < h ? 78 : 66; pipe.resize(w, h, d); }; addEventListener('resize', fit); fit();
 
   // ---- input
   let refused = touch; const no = () => { if (refused || document.pointerLockElement) return; refused = true; cap_.textContent = 'Drag to look around. Esc to pause.'; hint = 6; };   // some embedded pages do not allow the pointer to be captured
@@ -72,7 +72,7 @@ async function boot() {
   // ---- flicker: a ballast on its way out
   let fl = 1, fw = 3, fb = 0; const flicker = (dt, t) => { fw -= dt; if (fw < 0) { fb = fb > 0 ? 0 : 1; fw = fb ? .4 + Math.random() * 1.8 : 1.5 + Math.random() * 7; } const tg = fb ? (Math.sin(t * 61) + Math.sin(t * 37.3) + Math.random() * 1.6 > .2 ? 1 : .06) : .96 + .04 * Math.sin(t * 90); fl += (tg - fl) * Math.min(1, dt * 40); U.uFl.value = fl; snd.flick(fb ? fl : 1); };
 
-  let last = performance.now(), T = 0, acc = 0, nf = 0, good = 0, frame = 0; const hideR = h => { props.lite(h); };
+  let last = performance.now(), T = 0, frame = 0; const hideR = h => { props.lite(h); };
   const step = (dt, draw = true) => {
     T += dt; U.uT.value = T; flicker(dt, T); for (const t of trains) t.update(dt, player.train === t ? player.lx : 0); if (started || Q.has('auto')) player.update(dt, T); else { player.update(0, T); player.cam.position.x += Math.sin(T * .11) * .05; }
     const pt = player.train, wp = player.p; if (pt && pt.T.zone === 'S') { for (const e of [1, -1]) W.tunnels('S', e, Math.max(0, Math.floor((wp.x * e - HALF) / MOD) - 2)); } else for (const e of [1, -1]) W.tunnels('S', e, 0); if (pt && pt.T.zone === 'F') { for (const e of [1, -1]) W.tunnels('F', e, Math.max(0, Math.floor((wp.z * e - HALF) / MOD) - 2)); } else for (const e of [1, -1]) W.tunnels('F', e, 0);
@@ -81,7 +81,7 @@ async function boot() {
     hot = find(); dot.classList.toggle('on', !!hot && live && !player.focus); if (hint > 0 && live) hint -= dt; cap_.classList.toggle('on', !!player.focus || hint > 0); if (!draw) return;
     const fy = pt ? null : [0, 4.42, 8.84, -4.6, -9.1].reduce((a, b) => Math.abs(b - player.y) < Math.abs(a - player.y) ? b : a), near = fy === null ? 1 : Math.abs(player.y - fy); U.uPl.value.y = fy === null ? 0 : clamp(1.35 - near * 1.1, 0, 1) * num('pk', 1); renderer.info.reset(); if (U.uPl.value.y > 0 && pipe.opt.reflect > 0) pipe.reflection(cam, fy, hideR); pipe.render(cam, dt, T, fade);
   };
-  const loop = now => { requestAnimationFrame(loop); let dt = Math.min(.05, (now - last) / 1000); const raw = now - last; last = now; fade = Math.min(1, fade + dt * .5); if (!live && started) dt *= .0; step(dt); frame++; acc += raw; nf++; if (nf >= 45) { const a = acc / nf; acc = nf = 0; if (document.hidden || Q.has('scale')) return; if (a > 20.5 && pipe.scale > .42) { pipe.scale = Math.max(.42, pipe.scale * clamp(17 / a, .72, .92)); pipe.resize(...pipe.css); good = 0; cap = Math.min(cap, pipe.scale * 1.12); } else if (a < 17.4 && pipe.scale < cap * .98) { if (++good > 9) { pipe.scale = Math.min(cap, pipe.scale * 1.08); pipe.resize(...pipe.css); good = 0; } } } };
+  const loop = now => { requestAnimationFrame(loop); let dt = Math.min(.05, (now - last) / 1000); const raw = now - last; last = now; fade = Math.min(1, fade + dt * .5); if (!live && started) dt *= .0; step(dt); frame++; if (!document.hidden && !Q.has('scale')) { const k = gov.tick(raw, pipe.scale); if (k !== pipe.scale) { pipe.scale = k; pipe.resize(...pipe.css); } } };
   // keep your place when a new version of the page is published while you are in it
   window.claude?.hot?.snapshot?.(() => ({ p: player.train ? null : player.p.toArray(), a: [player.yaw, player.pitch] })); window.claude?.hot?.ready?.(d => { if (Array.isArray(d?.p) && d.p.length === 3 && d.p.every(Number.isFinite)) { player.p.fromArray(d.p); player.y = d.p[1]; [player.yaw, player.pitch] = d.a; } });
   window.__ts = { THREE, W, U, pipe, trains, by, player, props, snd, nav, step, renderer, scene, cam, setLive, J, setVis, clocks, set fade(v) { fade = v; }, get hot() { return hot; } };

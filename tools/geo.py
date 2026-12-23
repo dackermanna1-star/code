@@ -13,6 +13,7 @@ HEX = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
 GREEN, BLACK, CREAM, RED, YEL, WHITE, SOOT, DKGR = HEX('#245c36'), HEX('#1b1b1a'), HEX('#b9ae8c'), HEX('#7c1f1a'), HEX('#c9981f'), HEX('#c9c7bc'), HEX('#2b2825'), HEX('#3c3f40')
 
 class Geo:
+    grow = 0.
     def __init__(s, signs=None, decals=None):
         s.signs, s.decals = signs or {}, decals or {}; s.parts = []; s.patches = []; s.tf = np.eye(4); s.chunk = 'x'; s.page = 'A'; s.dens = 18.; s.nolm = False; s.lights = []; s.last = -1
         s.rng = np.random.default_rng(1234); s.S = 2048
@@ -38,6 +39,7 @@ class Geo:
     def quad(s, o, r, d, mat, tint=(1, 1, 1), emi=0., aux=0, dens=None, uv=None, lm=None, world=True, layer=None, rot=False, nu=1, nv=1):
         o, r, d = map(lambda v: np.asarray(v, np.float64), (o, r, d)); lr, ld = np.linalg.norm(r), np.linalg.norm(d); tt, rr = np.mgrid[0:nv + 1, 0:nu + 1]
         P = o + r * (rr / nu)[..., None] + d * (tt / nv)[..., None]; N = nrm(np.cross(d, r)); off = None
+        if s.grow: P = P + nrm(r) * s.grow * (2 * rr / nu - 1)[..., None] + nrm(d) * s.grow * (2 * tt / nv - 1)[..., None]
         if uv is not None:
             u0, v0, u1, v1 = uv; uvg = (u0 + (u1 - u0) * rr / nu, v0 + (v1 - v0) * tt / nv)
         elif rot: uvg = ((ld * tt / nv) + (o @ nrm(d)), (lr * rr / nu) + (o @ nrm(r))); off = 1
@@ -55,7 +57,8 @@ class Geo:
                 if hz0 > c: nx.append((m0, m1, c, hz0))
                 if hz1 < d: nx.append((m0, m1, hz1, d))
             out = nx
-        return out
+        for r in out: s.grow = .0012; yield r; s.grow = 0.       # abutting panels overlap a hair, or their T-junctions sparkle
+
     def floor(s, x0, x1, z0, z1, y, mat, holes=(), up=True, **k):
         ids = []
         for a, b, c, d in s.rects(x0, x1, z0, z1, holes):

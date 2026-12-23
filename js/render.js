@@ -45,3 +45,22 @@ export class Pipeline {
     const f = this.mFin.uniforms; f.uTex.value = this.rt.texture; f.uBl.value = this.bu[0].texture; f.uAd.value = this.ad[0].texture; f.uPx.value.set(1 / this.W, 1 / this.H); f.uT.value = t % 100; f.uFade.value = fade; f.uDbg.value = U.uDbg.value; this.pass(this.mFin, null);
   }
 }
+
+// Adaptive resolution. Judges 45-frame windows with hitches trimmed, so one stall costs nothing. If dropping resolution
+// does not make frames faster (a browser capped at 30 fps to save power), it puts the sharpness back and leaves it alone.
+export class Governor {
+  constructor(min = .42) { this.min = min; this.reset(1); }
+  reset(cap) { Object.assign(this, { hard: cap, cap, f: [], bad: 0, good: 0, calm: 0, wait: 60, from: null, hold: 0 }); }
+  tick(ms, scale) {
+    if (this.f.push(ms) < 45) return scale; const f = this.f.sort((a, b) => a - b), k = f.filter(x => x < 3 * f[22]), a = k.reduce((x, y) => x + y) / k.length; this.f = [];
+    if (this.hold) { if (Math.abs(a - this.hold) < .12 * this.hold) return scale; this.hold = 0; this.from = null; }
+    if (a > 19) {
+      this.good = this.calm = 0; if (++this.bad < 2) return scale; this.from ??= { a, scale };
+      if (scale < .62 * this.from.scale + 1e-6 || scale <= this.min) { if (a > .93 * this.from.a && scale < .8 * this.from.scale) { const s = this.from.scale; this.hold = a; this.cap = Math.max(this.cap, s); this.bad = 0; return s; } if (scale <= this.min) return scale; }
+      const s = Math.max(this.min, scale * Math.min(.92, Math.max(.72, 17 / a))); this.cap = Math.min(this.cap, s * 1.12); this.wait = Math.min(960, this.wait * 1.5); return s;
+    }
+    this.bad = 0; this.from = null; if (a > 17.6) return scale;
+    if (scale < this.cap * .98) { if (++this.good > 9) { this.good = 0; return Math.min(this.cap, scale * 1.08); } } else if (this.cap < this.hard && ++this.calm > this.wait) { this.calm = 0; this.cap = Math.min(this.hard, this.cap * 1.08); }
+    return scale;
+  }
+}

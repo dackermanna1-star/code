@@ -28,6 +28,12 @@ def narrow(a, patches, pg):
         if q != pg or min(w, h) > 11 or max(w, h) < 6: continue
         s = slice(y, y + h), slice(x, x + w); ax = 1 if w > h else 0; a[s] = nd.gaussian_filter1d(nd.gaussian_filter1d(a[s], min(8 if min(w, h) <= 7 else 6, max(w, h) / 5), axis=ax, mode='nearest'), .7, axis=1 - ax, mode='nearest')
     return a
+def settle(a, patches, pg):
+    """small car panels get few samples and keep blotches after denoising: soften each one inside its own bounds"""
+    a = a.copy()
+    for _, w, h, x, y, q, rot in patches:
+        if q == pg and 8 <= min(w, h) <= 40: s = slice(y, y + h), slice(x, x + w); a[s] = nd.gaussian_filter(a[s], (min(3., min(w, h) / 5),) * 2 + (0,), mode='nearest')
+    return a
 def uncover(a, patches, pg):
     """texels sealed behind a sign or poster got no light at all; mirrored copies may have nothing hanging there, so continue the surrounding light across"""
     z = nd.binary_dilation(nd.uniform_filter((a.max(-1) > 0).astype('f4'), 5) < .05, iterations=3); a = a.copy()
@@ -66,4 +72,4 @@ for i, (n, s) in enumerate((('A', 'local'), ('Bm', 'express'), ('Bc', 'express')
     m = np.zeros((1024, 1024), bool); [m.__setitem__((slice(y, y + h), slice(x, x + w)), True) for _, w, h, x, y, pg, rot in cars[n].patches]; a, b = load(f'car_{n}_{s}_st'), load(f'car_{n}_{s}_in')
     if a is None: a = np.full((1024, 1024, 3), .08, 'f4')
     if b is None: b = np.full((1024, 1024, 3), .25, 'f4')
-    CP = cars[n].patches; a, b = clean(a, CP, CP[0][5]), clean(b, CP, CP[0][5]); t = a + b; save(f'car{i}', enc(fill(t, m)), 92, fill((a @ [.27, .67, .06]) / np.maximum(t @ [.27, .67, .06], 1e-5), m))
+    CP = cars[n].patches; a, b = (settle(clean(q, CP, CP[0][5]), CP, CP[0][5]) for q in (a, b)); t = a + b; save(f'car{i}', enc(fill(t, m)), 92, fill((a @ [.27, .67, .06]) / np.maximum(t @ [.27, .67, .06], 1e-5), m))
