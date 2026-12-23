@@ -17,8 +17,8 @@ const FRAG=/*glsl*/`
   float nz=texture2D(uNoise,vBP.xy*2.7+vBP.z*1.9).r,nf=texture2D(uNoise,vBP.zy*9.+vBP.x*7.).b;
   for(int i=0;i<8;i++){vec4 w=texelFetch(uBones,ivec2(60+i,R),0);if(w.w<=0.)break;float ty=floor(w.w);float rad=(w.w-ty);vec3 d=vBP-w.xyz;float l=length(d);
     float e=l+(nz-.5)*rad*.9+(nf-.5)*rad*.35;gGore=max(gGore,1.-smoothstep(rad*.62,rad*.8,e));float hl=1.-smoothstep(rad*.18,rad*.42,e);gHole=max(gHole,hl);gBN+=d/max(l,1e-3)*(1.-smoothstep(rad*.3,rad,e));
-    float st=smoothstep(rad*2.9,rad*.8,l+(nz-.5)*rad*2.);float dr=w.y-vBP.y;float hx=length(d.xz)+(texture2D(uNoise,vec2(vBP.x*6.+vBP.z*6.,vBP.y*.35)).b-.45)*rad*1.5;float run=step(0.,dr)*smoothstep(rad*.95,rad*.2,hx)*smoothstep(fl.y*.9+.06,0.,dr);gWetB=max(gWetB,max(st,run));}
-  float drench=smoothstep(1.02-fl.y*.55,1.2-fl.y*.55,nz*.75+nf*.35+.12);gWetB=max(gWetB,drench);
+    float st=smoothstep(rad*2.1,rad*.8,l+(nz-.5)*rad*2.4);float dr=w.y-vBP.y;float hx=length(d.xz)+(texture2D(uNoise,vec2(vBP.x*6.+vBP.z*6.,vBP.y*.35)).b-.45)*rad*1.5;float run=step(0.,dr)*smoothstep(rad*.8,rad*.2,hx)*smoothstep(fl.y*.9+.06,0.,dr);gWetB=max(gWetB,max(st,run));}
+  float drench=smoothstep(1.02-fl.y*.33,1.16-fl.y*.33,nz*.75+nf*.35+.12);gWetB=max(gWetB,drench);
   gGore=max(gGore,smoothstep(.02,.12,vSev+(nz-.5)*.05));
   vec3 bcol=vec3(.075,.0042,.003);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.35,.03,.02)+bcol*.75,gWetB*.93);
   vec3 meat=mix(vec3(.17,.011,.009),vec3(.32,.05,.035),smoothstep(.45,.8,nf));meat=mix(meat,vec3(.52,.42,.30),smoothstep(.80,.9,nf)*.7);meat=mix(meat,vec3(.02,.0015,.0015),gHole);
@@ -36,8 +36,8 @@ export class Crowd{
     const vMain=/*glsl*/`ivec2 rr=ivec2(int(aRow+.5),0);vRow=rr;vKind=aPK.w;vec3 bp=position.xyz/16000.+vec3(0.,1.,0.);vBP=bp;float sv;mat4 sm=skinM(rr.x,sv);vSev=sv;vec3 transformed=(sm*vec4(bp,1.)).xyz;`
     patch(mat,{crowd:true,uniforms:uni,key:'crowd',vertHead:SK+'flat varying ivec2 vRow;varying vec3 vBP;varying float vSev;flat varying float vKind;',
       vertMain:vMain,fragHead:'uniform float uEye;',fragMap:FRAG,
-      fragSurface:/*glsl*/`vec3 nrT=texture2D(normalMap,vNormalMapUv).xyz;roughnessFactor=nrT.z;{vec2 nn=nrT.xy*2.-1.;vec3 q0=dFdx(vWP),q1=dFdy(vWP);normal=normalize(tbn*vec3(nn*1.15,sqrt(max(0.,1.-dot(nn,nn)))));}
-        normal=normalize(normal+(viewMatrix*vec4(gBN*.55*gGore,0.)).xyz);roughnessFactor=mix(roughnessFactor,.2+.25*nf,max(gWetB*.85,gGore));roughnessFactor=mix(roughnessFactor,.85,burn);
+      fragSurface:/*glsl*/`vec3 nrT=texture2D(normalMap,vNormalMapUv).xyz;if(nrT.x+nrT.y<.3||nrT.z<.12)nrT=vec3(.5,.5,.8);roughnessFactor=max(.3,nrT.z);{vec2 nn=nrT.xy*2.-1.;vec3 q0=dFdx(vWP),q1=dFdy(vWP);normal=normalize(tbn*vec3(nn*1.15,sqrt(max(0.,1.-dot(nn,nn)))));}
+        normal=normalize(normal+(viewMatrix*vec4(gBN*.55*gGore,0.)).xyz);roughnessFactor=mix(roughnessFactor,.34+.3*nf,max(gWetB*.8,gGore));roughnessFactor=mix(roughnessFactor,.85,burn);
         if(kd==5&&uEye>0.)totalEmissiveRadiance+=vec3(1.,.78,.45)*uEye*(1.-fl.w);if(burn>.5&&fl.z<1.5)totalEmissiveRadiance+=vec3(1.5,.32,.04)*smoothstep(.72,.95,nf)*(1.5-fl.z)*.6;`,
       post:s=>{s.vertexShader=s.vertexShader.replace(/#include <beginnormal_vertex>/,`vec3 objectNormal;{float s0;mat4 m0=skinM(int(aRow+.5),s0);objectNormal=normalize((m0*vec4(normal.xyz,0.)).xyz+vec3(0.,1e-5,0.));}`).replace('#include <begin_vertex>','')
         s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','').replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness;')}})

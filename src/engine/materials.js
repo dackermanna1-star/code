@@ -58,7 +58,7 @@ const SURFACE=/*glsl*/`
     if(bl>.004){float fresh=1.-smoothstep(.0,.22,uNow-pt.g);float thick=smoothstep(.35,.95,pt.r);
       vec3 bc=mix(vec3(.075,.0034,.0022),vec3(.030,.0016,.0012),thick);bc=mix(vec3(.030,.0075,.0045),bc,.3+.7*fresh);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.03,.02)+bc,bl*(.75+.25*thick));
-      roughnessFactor=mix(roughnessFactor,mix(.52,.11,fresh*thick),bl*.92);
+      roughnessFactor=mix(roughnessFactor,mix(.55,.2,fresh*thick),bl*.92);gSpec=mix(gSpec,.4,bl);
       vec2 e=vec2(.03,0.);float gx=texture2D(uPaint,wuv(vWP.xz+e.xy)).r-texture2D(uPaint,wuv(vWP.xz-e.xy)).r,gz=texture2D(uPaint,wuv(vWP.xz+e.yx)).r-texture2D(uPaint,wuv(vWP.xz-e.yx)).r;
       vec3 bn=normalize(vec3(-gx*.9,1.,-gz*.9));normal=normalize(mix(normal,(viewMatrix*vec4(bn,0.)).xyz,bl*.85*thick));
     }}
@@ -130,7 +130,7 @@ radiance*=irrK;
 #include <lights_fragment_end>`)
     .replace('#include <opaque_fragment>',SSR+'\n'+(o.fragOut||'')+'\n#include <opaque_fragment>')
     if(o.layers)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{vec3 nn=texture(uNrm,vec3(gUv,gL)).xyz;vec2 nxy=(nn.xy*2.-1.)*gNs;normal=normalize(tframe(-vViewPosition,normal,gUv)*vec3(nxy,sqrt(max(.05,1.-dot(nxy,nxy)))));roughnessFactor=clamp(nn.z*gRk,.04,1.);}`)
+{vec3 nn=texture(uNrm,vec3(gUv*(gL<.5?.83:1.),max(gL,1.))).xyz;vec2 nxy=(nn.xy*2.-1.)*gNs;normal=normalize(tframe(-vViewPosition,normal,gUv)*vec3(nxy,sqrt(max(.05,1.-dot(nxy,nxy)))));roughnessFactor=clamp(nn.z*gRk,.04,1.);}`)
     if(o.post)o.post(s)
   }
   mat.customProgramCacheKey=()=>JSON.stringify(d)+(o.key||'')
@@ -148,7 +148,7 @@ export function worldMaterial(alb,nrm,o={}){
   vec4 mac=texture2D(uNoise,vWP.xz*.031);
   ${o.ground?/*glsl*/`
   if(gL<1.5){ // road: second scale + cracks + oil
-    vec3 t2=texture(uAlb,vec3(gUv*.37+.3,1.)).rgb;tx.rgb=mix(tx.rgb,t2,.45);tx.rgb*=.78+.5*mac.g;float seal=smoothstep(.012,.0,abs(texture2D(uNoise,vWP.xz*.045).r-.5)*.25);tx.rgb*=1.-.55*seal;gHard=1.;gNs=.5;
+    vec3 t2=texture(uAlb,vec3(gUv*.37+.3,1.)).rgb;tx.rgb=mix(tx.rgb,mix(t2,texture(uAlb,vec3(gUv*.83,1.)).rgb,.5),.85);tx.rgb*=.78+.5*mac.g;float seal=smoothstep(.012,.0,abs(texture2D(uNoise,vWP.xz*.045).r-.5)*.25);tx.rgb*=1.-.55*seal;gHard=1.;gNs=.5;
   }else if(gL<4.5){ // lawn: worn patches and leaf litter from the mask map
     vec4 mk=texture2D(uMask,wuv(vWP.xz));vec3 g2=texture(uAlb,vec3(gUv*.31,2.)).rgb;tx.rgb=mix(tx.rgb,g2,.4)*(.62+.8*mac.r);
     float n=texture2D(uNoise,vWP.xz*.6).r;float wear=smoothstep(.35,.75,mk.g*1.1+(n-.5)*.7+(mac.b-.5)*.5);tx.rgb=mix(tx.rgb,texture(uAlb,vec3(gUv*.8,4.)).rgb*.8,wear);

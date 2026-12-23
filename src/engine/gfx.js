@@ -99,7 +99,7 @@ export class Gfx{
           if(uSpotC.r>0.){vec3 ld=p-uSpotP;float r=length(ld);ld/=r;float c=dot(ld,uSpotD);if(c>uSpotCos&&r<30.){vec4 sp=uSpotM*vec4(p,1.);sp.xyz/=sp.w;float sd=unpackRGBAToDepth(texture2D(tSpot,sp.xy));float lit=step(sp.z-.0015,sd);float g=.6;float ph=.16*(1.-g*g)/pow(1.+g*g-2.*g*dot(D,-ld)*-1.,1.5);S+=uSpotC*lit*smoothstep(uSpotCos,mix(uSpotCos,1.,.55),c)/(1.+r*r*.55)*(.35+ph);}}
           if(uSunC.r+uSunC.b>0.){vec4 sp=uSunM*vec4(p,1.);float lit=1.;if(sp.x>0.&&sp.x<1.&&sp.y>0.&&sp.y<1.)lit=step(sp.z-.002,unpackRGBAToDepth(texture2D(tSun,sp.xy)));S+=uSunC*lit;}
           float a1=exp(-den*st);L+=S*T*(1.-a1);T*=a1;}
-        gl_FragColor=vec4(L,T);}`,{...U,...u({tD:null,uIVP:new THREE.Matrix4(),uSpotM:new THREE.Matrix4(),uSunM:new THREE.Matrix4(),tSpot:null,tSun:null,uSpotP:new THREE.Vector3(),uSpotD:new THREE.Vector3(),uSpotC:new THREE.Color(),uSunC:new THREE.Color(),uAmb:new THREE.Color(),uDen:.02,uF:0,uSpotCos:.9})})
+        L/=1.+1.6*max(L.r,max(L.g,L.b));gl_FragColor=vec4(L,T);}`,{...U,...u({tD:null,uIVP:new THREE.Matrix4(),uSpotM:new THREE.Matrix4(),uSunM:new THREE.Matrix4(),tSpot:null,tSun:null,uSpotP:new THREE.Vector3(),uSpotD:new THREE.Vector3(),uSpotC:new THREE.Color(),uSunC:new THREE.Color(),uAmb:new THREE.Color(),uDen:.02,uF:0,uSpotCos:.9})})
     this.pFBlur=new Pass(/*glsl*/`varying vec2 vUv;uniform sampler2D tA;uniform highp sampler2D tD;uniform vec2 uDir;void main(){float d0=texture2D(tD,vUv).r;vec4 s=vec4(0.);float w=0.;for(int i=-2;i<=2;i++){vec2 o=vUv+uDir*float(i);float k=exp(-float(i*i)*.22)*exp(-abs(texture2D(tD,o).r-d0)*260.);s+=texture2D(tA,o)*k;w+=k;}gl_FragColor=s/w;}`,u({tA:null,tD:null,uDir:new THREE.Vector2()}))
     this.pMix=new Pass(/*glsl*/`varying vec2 vUv;uniform sampler2D tC,tF,tAO;uniform highp sampler2D tD;uniform vec2 uFp;void main(){vec3 c=texture2D(tC,vUv).rgb;float d=texture2D(tD,vUv).r;float ao=texture2D(tAO,vUv).r;float l=dot(c,vec3(.33));c*=mix(ao,1.,smoothstep(.6,3.,l)*.7);
         vec4 f=vec4(0.);float w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 o=vUv+(vec2(x,y)-.5)*uFp;float k=.02+exp(-abs(texture2D(tD,o).r-d)*500.);f+=texture2D(tF,o)*k;w+=k;}f/=w;
@@ -115,7 +115,7 @@ export class Gfx{
         // contrast-adaptive sharpening, doubles as the upscaler's detail recovery
         vec3 n=S(u+vec2(0.,uPx.y)),s=S(u-vec2(0.,uPx.y)),e=S(u+vec2(uPx.x,0.)),w=S(u-vec2(uPx.x,0.));vec3 t0=c/(1.+c),tn=n/(1.+n),ts=s/(1.+s),te=e/(1.+e),tw=w/(1.+w);vec3 mn=min(t0,min(min(tn,ts),min(te,tw))),mx=max(t0,max(max(tn,ts),max(te,tw)));vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));vec3 k=-amp*.135;vec3 sh=clamp((t0+(tn+ts+te+tw)*k)/(1.+4.*k),0.,.985);c=sh/(1.-sh);
         float ca=(uCA+uHurt*.6)*r2*.012;if(ca>.00002){c.r=mix(c.r,S(u-cc*ca*2.).r,.85);c.b=mix(c.b,S(u+cc*ca*2.).b,.85);}
-        if(uDof>.001){vec3 q=vec3(0.);float ww=0.;for(int i=0;i<22;i++){float a=float(i)*2.39996,rr=sqrt((float(i)+.5)/22.);vec2 o=vec2(cos(a),sin(a))*rr*uDof*vec2(uRes.y/uRes.x,1.);vec3 z=S(u+o);float g=1.+dot(z,vec3(.6));q+=z*g;ww+=g;}c=q/ww;}
+        if(uDof>.001){vec3 q=vec3(0.);float ww=0.;float ro=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283;for(int i=0;i<22;i++){float a=float(i)*2.39996+ro,rr=sqrt((float(i)+.5)/22.);vec2 o=vec2(cos(a),sin(a))*rr*uDof*vec2(uRes.y/uRes.x,1.);vec3 z=S(u+o);float g=1.+dot(z,vec3(.6));q+=z*g;ww+=g;}c=q/ww;}
         c+=texture2D(tB,u).rgb*.055;c*=uExp;c+=uWhite*vec3(.9,.95,1.)*.7;
         float vg=smoothstep(1.05,.18,length(cc*vec2(1.05,1.)));c*=mix(.42,1.,vg);
         float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uSat*(1.-.75*uLow));c*=mix(vec3(1.),vec3(1.16,.78,.74),uLow*.7);
@@ -132,7 +132,7 @@ export class Gfx{
     this.main=new THREE.WebGLRenderTarget(W,H,{...HF,depthBuffer:true,samples:this.q.msaa??4});this.main.depthTexture=new THREE.DepthTexture(W,H,THREE.UnsignedIntType)
     this.mix=new THREE.WebGLRenderTarget(W,H,HF);const a=(k,o={})=>new THREE.WebGLRenderTarget(Math.max(4,W/k|0),Math.max(4,H/k|0),{...HF,...o});this.ao=a(2);this.ao2=a(2);const fk=this.q.fog||2;this.fog=a(fk);this.fog2=a(fk)
     this.bl=[];for(let i=1;i<=6;i++)this.bl.push(a(2**i));this.bu=null;if(this._bu)this._bu.forEach(t=>t.dispose());this._bu=[];for(let i=1;i<=5;i++)this._bu.push(a(2**i))
-    U.uPrevC.value=this.mix.texture;U.uPrevD.value=this.main.depthTexture;this.hist=false}
+    U.uPrevC.value=this.mix.texture;U.uPrevD.value=this.main.samples>0?this.main.depthTexture:white();this.hist=false}
   render(dt){const r=this.r,c=this.camera;this.t+=dt;this.frame++;r.info.reset();U.uTime.value=this.t
     c.updateMatrixWorld();U.uCam.value.setFromMatrixPosition(c.matrixWorld)
     this.paint.flush();this.lf.update(dt,U.uPlayer.value.x,U.uPlayer.value.z)
@@ -150,7 +150,7 @@ export class Gfx{
     u=this.pMix.u;u.tC.value=this.main.texture;u.tF.value=this.fog.texture;u.tAO.value=this.q.ao===false?white():this.ao.texture;u.tD.value=D;u.uFp.value.set(1/this.fog.width,1/this.fog.height);this.pMix.draw(r,this.mix)
     let src=this.mix;for(let i=0;i<6;i++){const t=this.bl[i];this.pDown.u.tA.value=src.texture;this.pDown.u.uPx.value.set(1/src.width,1/src.height);this.pDown.u.uT.value=i?0:.9/this.exposure;this.pDown.draw(r,t);src=t}
     let up=this.bl[5];for(let i=4;i>=0;i--){const t=this._bu[i];this.pUp.u.tA.value=up.texture;this.pUp.u.tB.value=this.bl[i].texture;this.pUp.u.uPx.value.set(1/up.width,1/up.height);this.pUp.u.uK.value=1.05;this.pUp.draw(r,t);up=t}
-    u=this.pOut.u;u.tC.value=this.mix.texture;u.tB.value=up.texture;u.tN.value=U.uNoise.value;u.uPx.value.set(1/this.W,1/this.H);u.uRes.value.set(this.cw,this.ch);u.uExp.value=this.exposure;u.uTime.value=this.q.still?0:this.t;u.uHurt.value=this.hurt;u.uLow.value=this.low||0;u.uFade.value=this.fade;u.uSat.value=this.sat;u.uCA.value=.35+this.ca;u.uWhite.value=this.flashW;u.uDof.value=this.dof;this.pOut.draw(r,null)
+    u=this.pOut.u;u.tC.value=this.mix.texture;u.tB.value=up.texture;u.tN.value=U.uNoise.value;u.uPx.value.set(1/this.W,1/this.H);u.uRes.value.set(this.cw,this.ch);u.uExp.value=this.exposure;u.uTime.value=this.q.still?0:this.t;u.uHurt.value=this.hurt;u.uLow.value=this.low||0;u.uFade.value=this.fade;u.uSat.value=this.sat;u.uCA.value=.35+this.ca;u.uWhite.value=this.flashW;u.uDof.value=this.dof*.013;this.pOut.draw(r,null)
     U.uPrevVP.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);this.hist=true}
 }
 let _w;function white(){if(!_w){_w=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);_w.needsUpdate=true}return _w}

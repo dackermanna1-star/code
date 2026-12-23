@@ -11,7 +11,7 @@ export const SKY={
  fog:E({si:1.3,fog:.062,sky:[.022,.030,.044],ei:.5,wet:.45,ex:1.45,sat:.9,wind:.4}),
  rain:E({si:1.15,fog:.028,sky:[.014,.020,.032],ei:.48,wet:1,rain:.7,wind:1.5,sat:.94}),
  storm:E({si:.9,fog:.034,sky:[.013,.019,.032],ei:.45,wet:1,rain:1,wind:2.6,storm:1,sat:.9}),
- clear:E({si:3,fog:.014,wet:.9,ei:.45,wind:.7}),
+ clear:E({si:2.2,fog:.014,wet:.9,ei:.45,wind:.7}),
  dawn:E({dir:[.70,.44,-.42],sun:[1,.66,.44],si:2.6,env:'dusk',ei:.6,fog:.034,sky:[.075,.058,.060],wet:.7,ex:1.1,sat:1.05,wind:.5})}
 const PLAN=[null,
  {sky:'dusk',t:'Wave 1',s:'Trick or treat hours are over.',mix:{walker:1}},
@@ -34,7 +34,7 @@ export class Waves{
   plan(n){if(PLAN[n])return PLAN[n];const k=['night','fog','storm','rain','clear','last'][n%6];return{sky:k,t:'Wave '+n,s:pick(['Nobody is coming.','You could still walk away. You could not.','There are more of them than there are houses.','The street belongs to them now.']),mix:{walker:.25,rusher:.32,runner:.2,bloater:.07,spitter:.06,screamer:.05,pumpkin:.05},boss:n%5===0?2+((n-10)/5|0):n%2?1:0,ev:['drop','blackout',null][n%3]}}
   nextInfo(){this.next=this.plan(this.n+1)}
   begin(){const G=this.G;this.n++;const p=this.cur=this.plan(this.n);this.fighting=true;this.state='fight';this.setSky(p.sky);const n=this.n;let total=Math.round((9+n*5.2+Math.max(0,n-6)*2.2)*(G.cfg.crowd||1));this.queue=[];const keys=Object.keys(p.mix),sum=keys.reduce((a,k)=>a+p.mix[k],0);for(let i=0;i<total;i++){let r=rnd(sum),t=keys[0];for(const k of keys){r-=p.mix[k];if(r<=0){t=k;break}}this.queue.push(t)}
-    for(let i=0;i<(p.boss||0);i++)this.queue.splice(Math.round(this.queue.length*(.35+.55*i/(p.boss))),0,'brute');this.total=this.left=this.queue.length;this.hpk=1+.10*(n-1)+Math.max(0,n-12)*.12;this.mods.dmg=1+.035*(n-1);this.mods.speed=1+Math.min(.18,.012*(n-1));this.cap=Math.min(G.cfg.maxZ||56,Math.round(13+n*4.2));this.sp=1.2;this.evT=rnd(9,18);this.evDone=false;this.last=0;this.stuck=0;for(const h of G.town.houses)for(const l of h.loot)if(l.done!==undefined&&n-l.done>=2)l.done=0
+    for(let i=0;i<(p.boss||0);i++)this.queue.splice(Math.round(this.queue.length*(.35+.55*i/(p.boss))),0,'brute');this.total=this.left=this.queue.length;this.hpk=1+.10*(n-1)+Math.max(0,n-12)*.12;this.mods.dmg=1+.035*(n-1);this.mods.speed=1+Math.min(.18,.012*(n-1));this.cap=Math.min(G.cfg.maxZ||56,Math.round(13+n*4.2));this.sp=1.2;this.evT=rnd(9,18);this.evDone=false;this.last=0;this.stuck=0;for(const h of G.town.houses)for(const l of h.loot)if(l.done&&n-l.done>=1)l.done=0
     G.hud?.wave(p.t,p.s,n);G.audio?.ui('wave_start',{vol:.8});G.audio?.setMusic('combat')}
   // ------------------------------------------------------------ per frame
   update(dt){const G=this.G,p=G.player;this.weather(dt);if(this.over_)return
@@ -69,5 +69,5 @@ export class Waves{
     this.amb=(this.amb||8)-dt;if(this.amb<0){this.amb=rnd(7,20);const a=rnd(PI*2),x=G.cam.x+Math.cos(a)*18,z=G.cam.z+Math.sin(a)*18;const L=this.n<3?['dog_bark_far','siren_far','gunfire_far','owl','crow','windchime','scream_far']:['scream_far','gunfire_far','owl','creak','dog_bark_far','explosion_far','scream_far','windchime'];G.audio?.play(pick(L),x,3,z,{vol:.8,far:true})}
     if(this.state==='rest'&&!this.over_){this.rad=(this.rad||4)-dt;if(this.rad<0){this.rad=60;G.hud?.radio(RADIO[(this.n)%RADIO.length]);G.audio?.ui('eas_tone',{vol:.35})}}
     this.apply(dt)}
-  apply(dt){const g=this.G.gfx,e=this.env,L=U.uLightning.value;g.sun.color.setRGB(e.sun[0],e.sun[1],e.sun[2]);g.sun.intensity=e.si+L*7;const n=Math.hypot(...e.dir);for(let i=0;i<3;i++)e.dir[i]/=n;g.scene.environment=this.G.envs[e.env];g.scene.environmentIntensity=e.ei*(this.envMul??1)*(this.G.blackout?.9:1)+L*1.2;g.fogDensity=e.fog;U.uSkyCol.value.setRGB(...e.sky);U.uWet.value=e.wet;U.uRain.value=e.rain;g.exposure=e.ex*(this.G.cfg.bright||1);g.sat=e.sat*(this.G.player?.dead?.35:1);const w=1+.5*Math.sin(g.t*.31)+.3*Math.sin(g.t*.83);U.uWind.value.set(.85,.4,e.wind*w)}
+  apply(dt){const g=this.G.gfx,e=this.env,L=U.uLightning.value;g.sun.color.setRGB(e.sun[0],e.sun[1],e.sun[2]);this.inn=(this.inn||0)+((this.G.insideHouse&&!this.G.freeCam?1:0)-(this.inn||0))*Math.min(1,dt*3);g.sun.intensity=e.si*(1-.6*this.inn)+L*7;const n=Math.hypot(...e.dir);for(let i=0;i<3;i++)e.dir[i]/=n;g.scene.environment=this.G.envs[e.env];g.scene.environmentIntensity=e.ei*(this.envMul??1)*(this.G.blackout?.9:1)+L*1.2;g.fogDensity=e.fog;U.uSkyCol.value.setRGB(...e.sky);U.uWet.value=e.wet;U.uRain.value=e.rain;g.exposure=e.ex*(this.G.cfg.bright||1);g.sat=e.sat*(this.G.player?.dead?.35:1);const w=1+.5*Math.sin(g.t*.31)+.3*Math.sin(g.t*.83);U.uWind.value.set(.85,.4,e.wind*w)}
 }
