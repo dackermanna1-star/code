@@ -35,7 +35,7 @@ export const THEMES = {
     audio: { rt: [0.62, 0.46, 0.22], soft: 0.72, wet: 0.48, hum: 0.35, beds: [['air', 0.4], ['eerie1', 0.16]], far: ['far_knock', 'far_knock', 'creak'] },
   },
   warehouse: {
-    id: 'warehouse', name: 'LEVEL 3', title: 'THE WAREHOUSE', cell: 1.2, nx: 52, nz: 48, height: 6.8, probeStep: 2, gen: 'warehouse', wip: true, inner: [0.24, 0.21, 0.17], core: [0.40, 0.38, 0.35],
+    id: 'warehouse', name: 'LEVEL 3', title: 'THE WAREHOUSE', cell: 1.2, nx: 52, nz: 48, height: 6.8, probeStep: 2, gen: 'warehouse', inner: [0.24, 0.21, 0.17], core: [0.40, 0.38, 0.35],
     wall: { tex: 'concrete_wall', tile: 2.6, tint: [0.98, 0.83, 0.61], rough: [0.4, 0.5], bump: 0.9, matte: 0.1, grime: [0.62, 0.42, 0.7, 0.16], dado: { tex: 'concrete_wall', tile: 2.6, tint: [0.32, 0.082, 0.050], rough: [0.5, 0.28], bump: 0.8, h: 1.28, flat: true, bare: true } },
     base: { tex: 'concrete_rough', tile: 1.2, tint: [0.9, 0.85, 0.8], rough: [0.3, 0.65], h: 0.09, d: 0.02 },
     floor: { tex: 'concrete_floor', tile: 3.2, tint: [1.95, 1.62, 1.34], rough: [0.75, 0.06], bump: 0.7, flat: 0.8, grime: [0.64, 0.5, 0, 0.20], wet: 1, step: 'hard', surf: 'concrete', code: { fsurf: '{ vec2 q = vP.xz / 4.8, e = abs(fract(q) - 0.5) * 4.8; float g = 1.0 - smoothstep(0.004, 0.011, 2.4 - max(e.x, e.y)); alb *= 1.0 - 0.72 * g; rough = mix(rough, 0.85, g); float tr = texture(uMasks, vec2(vP.x / 7.3, vP.z / 2.1)).r; alb *= 1.0 - 0.30 * smoothstep(0.45, 0.8, tr); rough = mix(rough, 0.55, 0.5 * tr); }' } },
