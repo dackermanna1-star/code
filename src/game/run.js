@@ -5,6 +5,7 @@ import { ROSTER, TYPES } from '../actors/types.js';
 import { Gun } from '../player/arsenal.js';
 import { Shop } from './economy.js';
 import { MISSIONS } from './missions.js';
+import { THEMES } from '../world/themes.js';
 
 export const ORDER = ['lobby', 'hotel', 'pool', 'warehouse', 'pipes', 'office'];
 export const DIFF = { easy: { name: 'EXPLORER', dmg: 0.7, cash: 1.15, agg: 0.8 }, normal: { name: 'WANDERER', dmg: 1, cash: 1, agg: 1 }, hard: { name: 'LOST', dmg: 1.35, cash: 0.95, agg: 1.2 }, nightmare: { name: 'HOLLOWED', dmg: 1.8, cash: 0.9, agg: 1.45 } };
@@ -34,7 +35,7 @@ export class Run {
   }
   applyPerks(k) { const G = this.g, P = G.player, W = G.weapons, n = (q) => G.perk(q); const a = P.maxHp; P.maxHp = 100 + 20 * n('trauma'); if (k === 'trauma') P.hp += P.maxHp - a; P.maxArmor = 100 + 25 * n('kevlar'); W.maxFrags = 4 + n('bandolier'); W.maxKits = 3 + n('medic'); P.speedK = 1 + 0.08 * n('marathon'); }
   async enter(depth) {
-    const G = this.g; this.depth = depth; const loop = Math.floor((depth - 1) / ORDER.length), fin = depth === ORDER.length + 1 && !this.won; this.theme = fin ? 'finale' : ORDER[(depth - 1 - (depth > ORDER.length ? 1 : 0)) % ORDER.length]; this.loop = loop; this.queue = []; this.pending = 0; this.mission = null; this.markers = []; this.streak = 0; this.set('load'); await G.enter(this.theme, (Math.random() * 1e9) | 0, { depth }); this.hurtW = 0; if (this.merc || this.hadMerc) { this.hadMerc = false; this.merc = null; this.hire(true); }
+    const G = this.g; this.depth = depth; const have = ORDER.filter((id) => THEMES[id]), loop = Math.floor((depth - 1) / ORDER.length), fin = depth === ORDER.length + 1 && !this.won && THEMES.finale; this.theme = fin ? 'finale' : have[(depth - 1 - (depth > ORDER.length && THEMES.finale ? 1 : 0)) % have.length]; this.loop = loop; this.queue = []; this.pending = 0; this.mission = null; this.markers = []; this.streak = 0; this.set('load'); await G.enter(this.theme, (Math.random() * 1e9) | 0, { depth }); this.hurtW = 0; if (this.merc || this.hadMerc) { this.hadMerc = false; this.merc = null; this.hire(true); }
     store.set('save', this.snapshot()); this.set('arrive'); this.rest = this.wave === 0 ? 11 : 9; const th = G.world.level.theme; this.banner(th.name, th.title, 'floor'); this.plan(); if (depth > (this.best.depth || 0)) { this.newDepth = depth > 1; this.best.depth = depth; store.set('best', this.best); }
   }
 

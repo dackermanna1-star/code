@@ -20,9 +20,9 @@ const fonts = async () => { await Promise.all([['Barlow Condensed', 500, 'barlow
 class App {
   constructor(G, R) {
     this.g = G; this.R = R; this.ui = new Screens(G, root, this); this.hud = new HUD(G, root); this.attract = new Attract(G); G.systems.push(this.attract); this.still = 0; this.inRun = false;
-    G.on('run', (s) => { if (s === 'load') { this.hud.show(false); if (!G.fresh) this.ui.loading(G.run.theme, G.run.depth); } else if (s === 'arrive') { this.inRun = true; this.ui.close(); this.hud.show(true); if (!G.input.locked && !test) this.pause(); } });
+    G.on('run', (s) => { if (s === 'load') { this.hud.show(false); if (!G.fresh) this.ui.loading(G.run.theme, G.run.depth); } else if (s === 'arrive') { this.inRun = true; this.ui.close(); this.hud.show(true); if (!test) setTimeout(() => { if (!G.input.locked && G.state === 'play' && !this.ui.open) this.pause(); }, 800); } }); // the browser hands over the mouse a moment later
     G.on('gameover', () => this.over(false)); G.on('won', () => this.over(true)); G.input.onLock = (on) => { if (!on && G.state === 'play' && !this.ui.open && !test) this.pause(); };
-    addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat && G.state === 'play' && !this.ui.open && G.player.alive) this.shop(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !this.ui.open) this.pause(); });
+    addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat && !e.defaultPrevented && G.state === 'play' && !this.ui.open && G.player.alive) this.shop(true); }); document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !this.ui.open) this.pause(); });
   }
   soft(on) { canvas.classList.toggle('soft', on); this.still = 3; }
   // the first key press also lets the browser play sound

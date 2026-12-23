@@ -1,11 +1,12 @@
 // Bundles src/ with esbuild. --dev writes dist/dev/game.js (assets are fetched); otherwise packs
-// everything into one HTML file that opens by double click.
+// everything into one HTML file that opens by double click. --private adds assets/private (recordings that
+// may be used in the game but not passed on as files) and writes to dist/private, which stays out of the repository.
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const dev = process.argv.includes('--dev');
+const dev = process.argv.includes('--dev'), priv = process.argv.includes('--private');
 const t0 = Date.now();
 const wasm64 = { // the Jolt binary travels inside the bundle
   name: 'wasm64', setup(b) {
@@ -27,14 +28,14 @@ if (dev) {
   fs.writeFileSync(path.join(root, 'dist/dev/index.html'), shell.replace('<!--GAME-->', '<script src="game.js"></script>'));
   console.log(`dev build ${(js.length / 1024 / 1024).toFixed(2)} MB in ${Date.now() - t0} ms`);
 } else {
-  const out = path.join(root, 'dist/the-backrooms-2.html');
+  const out = path.join(root, priv ? 'dist/private' : 'dist', 'the-backrooms-2.html'); fs.mkdirSync(path.dirname(out), { recursive: true });
   const fd = fs.openSync(out, 'w'); const [head, tail] = shell.split('<!--GAME-->');
   fs.writeSync(fd, head); fs.writeSync(fd, '<script>window.__BR2={};</script>\n');
   let raw = 0, n = 0;
   const walk = (dir, pre) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) { walk(p, pre + e.name + '/'); continue; }
+      if (e.isDirectory()) { if (e.name !== 'private' || priv) walk(p, pre + e.name + '/'); continue; }
       if (e.name.startsWith('.')) continue;
       const b = fs.readFileSync(p); raw += b.length; n++;
       fs.writeSync(fd, `<script>__BR2[${JSON.stringify(pre + e.name)}]="${b.toString('base64')}"</script>\n`);
