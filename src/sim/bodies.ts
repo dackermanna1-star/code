@@ -53,7 +53,10 @@ export class Body {
   hitOther = -1;
   hitForce = 0;
   age = 0;
-  still = 0;
+  /** Seconds it has been nearly at rest. */
+  calm = 0;
+  /** Carried by the player. */
+  held = false;
   /** Seconds during which contacts do not damage it (freshly separated parts still touch). */
   shield = 0;
   /** Elements that carry the joint; without them the rest comes loose. */
@@ -109,6 +112,9 @@ export class Bodies {
   }
   get freeSlots(): number {
     return this.slots.length;
+  }
+  get canThaw(): boolean {
+    return this.slots.length > 0;
   }
 
   private shape(i: number): RAPIER.ColliderDesc {
@@ -321,7 +327,7 @@ export class Bodies {
     }
     b.slot = slot;
     b.frozen = false;
-    b.still = 0;
+    b.calm = 0;
     b.rb.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     b.vx = b.vy = b.vz = 0;
     b.shield = 0.05;

@@ -1,12 +1,13 @@
 import { packElements } from '../shared/packets';
 import { Rng } from '../shared/rng';
-import type { Vec3 } from '../shared/vec';
+import { clamp, type Vec3 } from '../shared/vec';
 import type { WorldDef } from '../world/types';
 import { buildCastle } from '../world/castle';
 import { craterProfile, terrainHeight } from '../world/terrain';
-import { Bodies, GROUPS, RAPIER } from './bodies';
+import { overpressure } from './blast';
+import { Bodies, GROUPS, RAPIER, type Body } from './bodies';
 import { Cloths } from './cloth';
-import { Destruction, overpressure } from './destruction';
+import { Destruction } from './destruction';
 import { Fire } from './fire';
 import { Mechanisms } from './mechanisms';
 import { Player } from './player';
@@ -22,6 +23,8 @@ import {
 } from './protocol';
 
 export const STEP = 1 / 60;
+/** Milliseconds a step should stay within; the load solver takes what the rest leaves over. */
+const BUDGET = 11;
 const EXTENT = 48,
   RES = 97;
 
@@ -54,8 +57,11 @@ export class Simulation {
     fly: false,
     up: 0,
   };
-  private moved = new Set<number>();
+  /** Bodies to report with the next message. */
+  private readonly moved = new Set<Body>();
+  /** Milliseconds per step: average of the last tick, and the last step alone. */
   private ms = 0;
+  private cost = 0;
   private fireAt = 0;
   private fires: Float32Array | null = null;
   readonly height = (x: number, z: number): number => {
@@ -87,6 +93,7 @@ export class Simulation {
     this.cloths = new Cloths(w.cloths, this.bodies, this.d, this.rng, this.height);
     this.cloths.enabled = quality.cloth;
     this.player = new Player(this.bodies, w.spawn.pos, this.height);
+    this.player.onKick = (b) => this.d.rubble.wake(b);
     this.shots = new Projectiles(this.bodies, this.d, this.rng, this.height, () => undefined);
     this.d.onRemove = (i) => this.fire.reset(i);
     this.d.onExplosive = (i, delay) => {
@@ -148,7 +155,7 @@ export class Simulation {
         this.shots.detonate();
         break;
       case 'boom':
-        this.d.explode(m.pos, m.kg, null, 'keg', [0, 1, 0], 0);
+        this.d.blasts.explode(m.pos, m.kg, null, 'keg', [0, 1, 0], 0);
         break;
       case 'use':
         this.use(m.dir);
@@ -157,7 +164,7 @@ export class Simulation {
         this.player.invulnerable = m.on;
         break;
       case 'quality':
-        this.d.q = m.quality;
+        this.d.setQuality(m.quality);
         this.fire.max = m.quality.maxFires;
         this.cloths.enabled = m.quality.cloth;
         break;
@@ -167,7 +174,7 @@ export class Simulation {
     const p = this.player;
     if (p.held) {
       const b = p.held;
-      p.held = null;
+      p.drop();
       if (this.bodies.all.has(b)) {
         const s = 9 / (1 + b.mass / 25),
           v = p.vel;
@@ -182,10 +189,7 @@ export class Simulation {
     const h = p.look(dir);
     if (!h.body) return;
     if (h.kind === 1) this.mech.use(h.body, p.pos);
-    else if (h.kind === 2 && this.bodies.thaw(h.body)) {
-      p.held = h.body;
-      h.body.rb.wakeUp();
-    }
+    else if (h.kind === 2 && this.d.rubble.wake(h.body)) p.take(h.body);
   }
 
   /** Advance by real time and return what changed, or null when no step was due. */
@@ -207,8 +211,11 @@ export class Simulation {
   step(): void {
     const dt = STEP,
       { bodies: B, d, player: P, move } = this;
+    const start = performance.now(),
+      spent = (): number => performance.now() - start;
     this.time += dt;
     this.steps++;
+    d.load.begin(B.active.length, this.cost);
     for (const f of this.fuses) f.t -= dt;
     const due = this.fuses.filter((f) => f.t <= 0);
     this.fuses = this.fuses.filter((f) => f.t > 0);
@@ -217,7 +224,7 @@ export class Simulation {
         const p = B.worldPos(f.i),
           m = d.e.mat[f.i]!;
         d.remove(f.i);
-        d.explode(p, 11, null, 'keg', [0, 1, 0], m);
+        d.blasts.explode(p, 11, null, 'keg', [0, 1, 0], m);
       }
     P.step(dt, move);
     this.shots.step(dt);
@@ -226,16 +233,17 @@ export class Simulation {
     B.step();
     P.struck();
     d.impacts(dt);
-    d.step(dt, 3.2);
+    d.step(dt, clamp(BUDGET - spent(), 1, 4));
+    const slack = d.collapse.took;
     this.fire.extra = this.cloths.flames;
     this.fire.step(dt);
     this.cloths.step(dt);
     if (this.steps % 6 === 0) {
-      d.tidy(dt * 6, P.eye);
+      d.rubble.tidy(dt * 6, P.eye);
       if (d.lost.length) this.cloths.lost(d.lost, d.lostAt);
       if (this.fires) this.cloths.scorch(this.fires, FIRE);
     }
-    for (const b of B.active) this.moved.add(b.slot);
+    for (const b of B.active) this.moved.add(b);
     for (const src of [d, P, this.shots, this.mech, this.fire] as { events: SimEvent[] }[]) {
       for (const e of src.events) {
         this.events.push(e);
@@ -245,35 +253,31 @@ export class Simulation {
     }
     for (const h of d.hits) this.events.push({ k: 'hit', ...h });
     d.hits.length = 0;
+    this.cost = spent() - Math.max(0, slack - 1);
   }
   private dig(e: { pos: Vec3; r: number; depth: number }): void {
     this.craters.push({ x: e.pos[0], z: e.pos[2], r: e.r, d: e.depth });
     this.terrain();
+    this.d.rubble.dug(e.pos, e.r + 0.4);
   }
 
   /** Collect everything that happened since the last message. */
   message(): StepMsg {
-    const { bodies: B, d } = this,
+    const { bodies: B, d, moved } = this,
       bodies: number[] = [],
-      slots = new Map<number, (typeof B.active)[number]>();
-    for (const b of B.all) if (b.slot) slots.set(b.slot, b);
-    for (const s of this.moved) {
-      const b = slots.get(s);
-      if (!b) continue;
-      const { T, R } = B.pose(b);
-      bodies.push(s, T[0], T[1], T[2], R[0], R[1], R[2], R[3]);
-    }
-    this.moved.clear();
-    const ids: number[] = [];
+      ids: number[] = [];
     for (const i of B.changed) {
       if (d.e.body[i]! < 0) continue;
       ids.push(i);
       const b = B.bodyOf[i];
-      if (b && b.slot && !bodies.some((x, k) => k % 8 === 0 && x === b.slot)) {
-        const { T, R } = B.pose(b);
-        bodies.push(b.slot, T[0], T[1], T[2], R[0], R[1], R[2], R[3]);
-      }
+      if (b?.slot) moved.add(b);
     }
+    for (const b of moved) {
+      if (!b.slot || !B.all.has(b)) continue;
+      const { T, R } = B.pose(b);
+      bodies.push(b.slot, T[0], T[1], T[2], R[0], R[1], R[2], R[3]);
+    }
+    moved.clear();
     const look: number[] = [];
     for (const i of d.look) if (d.e.body[i] !== -1) look.push(i, d.soot[i]!, d.damage[i]!, d.burn[i]!, d.heat[i]!);
     if (this.time - this.fireAt > 0.095) {
@@ -299,7 +303,7 @@ export class Simulation {
       events: this.events,
       active: B.active.length,
       total: B.all.size,
-      solving: d.solving,
+      solving: d.collapse.solving,
       loose: d.e.n,
     };
     B.changed.clear();
@@ -317,5 +321,20 @@ export class Simulation {
   dispose(): void {
     this.bodies.world.free();
   }
+}
+
+/**
+ * Fight a short battle in a castle that is thrown away afterwards. The first explosion would
+ * otherwise stall while the browser compiles the code it needs.
+ */
+export function rehearse(seed: number, props: ArrayBuffer, structure: ArrayBuffer | null, quality: SimQuality): void {
+  const s = new Simulation(seed, props, structure, quality),
+    move: MoveInput = { x: 0, z: -1, yaw: 0, pitch: 0, jump: false, crouch: false, sprint: true, fly: false, up: 0 };
+  s.handle({ t: 'shot', kind: 'rocket', pos: [0, 2.2, -2], vel: [0, 2, -85], fuse: 0 });
+  s.handle({ t: 'shot', kind: 'sticky', pos: [0, 2.2, 2], vel: [0, 2, -15], fuse: 0 });
+  s.handle({ t: 'shot', kind: 'frag', pos: [0, 2.2, 2], vel: [3, 4, -6], fuse: 0.2 });
+  s.handle({ t: 'boom', pos: [-6.6, 2, -14], kg: 13 });
+  for (let i = 0; i < 16; i++) s.tick(STEP, 1, move);
+  s.dispose();
 }
 export { CHARGE };

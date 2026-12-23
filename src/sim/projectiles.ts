@@ -175,7 +175,14 @@ export class Projectiles {
 
   private burst(s: Shell, p: Vec3, n: Vec3, mat: number, jet: Vec3 | null): void {
     this.remove(s);
-    this.d.explode([p[0] + n[0] * 0.07, p[1] + n[1] * 0.07, p[2] + n[2] * 0.07], CHARGE[s.kind], jet, s.kind, n, mat);
+    this.d.blasts.explode(
+      [p[0] + n[0] * 0.07, p[1] + n[1] * 0.07, p[2] + n[2] * 0.07],
+      CHARGE[s.kind],
+      jet,
+      s.kind,
+      n,
+      mat,
+    );
   }
 
   detonate(): void {

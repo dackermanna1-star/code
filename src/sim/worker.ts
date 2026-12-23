@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { packetBuffers } from '../shared/packets';
 import type { SimIn, SimOut, StepMsg } from './protocol';
-import { Simulation } from './sim';
+import { rehearse, Simulation } from './sim';
 
 const post = (m: SimOut, tr: Transferable[] = []): void => (self as unknown as Worker).postMessage(m, tr);
 let sim: Simulation | null = null,
@@ -31,6 +31,7 @@ self.onmessage = async (ev: MessageEvent<SimIn>): Promise<void> => {
   if (m.t === 'init') {
     setup = m;
     await RAPIER.init();
+    rehearse(m.seed, m.props, m.structure, m.quality);
     start();
     for (const x of early.splice(0)) sim!.handle(x);
     return;

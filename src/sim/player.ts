@@ -34,6 +34,8 @@ export class Player {
   invulnerable = false;
   now = 0;
   held: Body | null = null;
+  /** Asked when the player walks into settled rubble; true when it can move again. */
+  onKick: (b: Body) => boolean = () => false;
   focus = 0;
   private focusTimer = 0;
   events: SimEvent[] = [];
@@ -211,6 +213,7 @@ export class Player {
     this.grounded = this.ctl.computedGrounded() && v[1] <= 0.5;
     const moved = Math.hypot(d.x, d.z),
       asked = Math.hypot(v[0], v[2]) * dt;
+    if (moved < asked * 0.9) this.kick();
     if (asked > 1e-4 && moved < asked * 0.98) {
       const f = Math.max(0.05, moved / asked),
         r = 0.35;
@@ -321,6 +324,27 @@ export class Player {
       point,
     };
   }
+  take(b: Body): void {
+    this.drop();
+    this.held = b;
+    b.held = true;
+    b.rb.wakeUp();
+  }
+  drop(): void {
+    if (this.held) this.held.held = false;
+    this.held = null;
+  }
+  /** Small settled debris in the way gives and rolls aside. */
+  private kick(): void {
+    for (let k = 0; k < this.ctl.numComputedCollisions(); k++) {
+      const c = this.ctl.computedCollision(k),
+        i = c?.collider ? this.b.elemOf.get(c.collider.handle) : undefined,
+        b = i === undefined ? null : this.b.bodyOf[i];
+      if (!b?.frozen || b.mass > 80 || !this.onKick(b)) continue;
+      const s = 1.2 / (1 + b.mass / 40);
+      b.rb.setLinvel({ x: this.vel[0] * s, y: 0.5, z: this.vel[2] * s }, true);
+    }
+  }
   carry(dt: number, dir: Vec3): void {
     this.focusTimer -= dt;
     if (this.focusTimer <= 0) {
@@ -329,19 +353,13 @@ export class Player {
     }
     const b = this.held;
     if (!b) return;
-    if (!this.b.all.has(b) || b.frozen || this.dead > 0) {
-      this.held = null;
-      return;
-    }
+    if (!this.b.all.has(b) || b.frozen || this.dead > 0) return this.drop();
     const e = this.eye,
       r = 0.75 + Math.min(0.9, Math.cbrt(b.mass / 300)),
       T = b.rb.translation(),
       t: Vec3 = [e[0] + dir[0] * r * 1.35, e[1] + dir[1] * r * 1.35 - 0.22, e[2] + dir[2] * r * 1.35],
       d: Vec3 = [t[0] - T.x, t[1] - T.y, t[2] - T.z];
-    if (Math.hypot(...d) > 2.6) {
-      this.held = null;
-      return;
-    }
+    if (Math.hypot(...d) > 2.6) return this.drop();
     const s = 11 / (1 + b.mass / 60);
     b.rb.setLinvel({ x: d[0] * s + this.vel[0], y: d[1] * s + 0.16, z: d[2] * s + this.vel[2] }, true);
     const w = b.rb.angvel();
@@ -351,7 +369,7 @@ export class Player {
   respawn(): void {
     this.health = 100;
     this.dead = 0;
-    this.held = null;
+    this.drop();
     this.restart();
   }
   write(): Float32Array {
