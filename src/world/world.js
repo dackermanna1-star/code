@@ -22,6 +22,7 @@ import { planExit } from './door.js';
 import { Doors } from './doors.js';
 import { signs } from './signs.js';
 import './gear.js';
+import './stock.js';
 
 const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice };
 // panelling on the lower part of a wall: stiles and rails with raised fields between them

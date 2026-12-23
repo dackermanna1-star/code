@@ -48,12 +48,12 @@ class Assets {
       await MeshoptDecoder.ready; return new Promise((ok, no) => loader.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no));
     });
   }
-  // plain image texture (sRGB colour unless linear is set)
-  tex(key, { linear = false, aniso = 4, wrap = true } = {}) {
+  // plain image texture. colours stay encoded: every shader decodes them itself, exactly once
+  tex(key, { aniso = 4, wrap = true } = {}) {
     return this._once('tex', key, async () => {
       const t = new THREE.Texture(await this.image(key));
       t.flipY = false; // the bitmap is already flipped
-      t.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+      t.colorSpace = THREE.NoColorSpace;
       t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
       t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso;
       t.generateMipmaps = true; t.needsUpdate = true;

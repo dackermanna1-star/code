@@ -12,11 +12,11 @@ import { clamp, rand, chance } from '../core/math.js';
 const TH = 0.021, MAXA = 1.66, SHUT = 0.004, OPENA = 1.5, BRASS = [0.78, 0.57, 0.26, 1], STEEL = [0.60, 0.61, 0.62, 1], DARK = [0.05, 0.05, 0.05, 0];
 // colour of the wood or paint, texture, hardware
 export const LEAVES = {
-  hotel: { tex: 'wood_oak', tile: 0.9, wood: [0.62, 0.42, 0.30, 0], rough: [0.75, 0.05], hard: BRASS, kind: 'panel', hp: 135, m: 26 },
+  hotel: { tex: 'wood_oak', tile: 0.9, wood: [0.42, 0.62, 0.95, 0], rough: [0.75, 0.05], hard: BRASS, kind: 'panel', hp: 135, m: 26 },
   white: { tex: 'plaster', tile: 1.4, wood: [0.80, 0.78, 0.72, 0], rough: [0.5, 0.2], hard: STEEL, kind: 'panel', hp: 110, m: 20 },
-  office: { tex: 'wood_oak', tile: 1.3, wood: [1.25, 1.0, 0.72, 0], rough: [0.6, 0.12], hard: STEEL, kind: 'flat', hp: 115, m: 24 },
+  office: { tex: 'wood_oak', tile: 1.3, wood: [1.2, 1.8, 2.5, 0], rough: [0.6, 0.12], hard: STEEL, kind: 'flat', hp: 115, m: 24 },
   ward: { tex: 'plaster', tile: 1.4, wood: [0.62, 0.70, 0.66, 0], rough: [0.5, 0.2], hard: STEEL, kind: 'swing', hp: 170, m: 30 },
-  steel: { tex: 'paint_metal', tile: 1.1, wood: [0.70, 0.60, 0.52, 0], rough: [0.8, 0.1], hard: STEEL, kind: 'steel', hp: 520, m: 52, metal: 1 },
+  steel: { tex: 'steel', tile: 1.1, wood: [0.185, 0.235, 0.225, 0], rough: [0.6, 0.3], hard: STEEL, kind: 'steel', hp: 520, m: 52, metal: 1 },
 };
 // box whose grain runs along the longer side
 function plank(g, x0, y0, z0, x1, y1, z1, c, up) { g.paint = c; const n = g.p.length / 3; g.box(x0, y0, z0, x1, y1, z1); for (let i = n; i < g.p.length / 3; i++) { const x = g.p[i * 3], y = g.p[i * 3 + 1], z = g.p[i * 3 + 2], off = x0 * 3.1 + y0 * 1.7; if (Math.abs(g.n[i * 3 + 2]) > 0.5) { g.t[i * 2] = up ? y + off : x + off; g.t[i * 2 + 1] = up ? x : y; } else { g.t[i * 2] = up ? y + off : x + z; g.t[i * 2 + 1] = z + off; } } }

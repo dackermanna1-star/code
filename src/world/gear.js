@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { Geo, bend } from './kit.js';
 import { ownProp, later } from './props.js';
-import { surface } from '../render/surface.js';
+import { surface, whiteTex, flatTex } from '../render/surface.js';
+import { assets } from '../core/assets.js';
 import { V } from '../render/pass.js';
 
 // what a surface is made of, in the alpha of its vertex colour
@@ -12,7 +13,7 @@ export const PAINT = 0, RUBBER = 0.2, STEEL = 0.4, GLOSS = 0.6, LIT = 0.8, WOODY
 const S = 1024, RECT = { white: [1000, 1000, 20, 20], vend: [0, 0, 300, 560], crt1: [300, 0, 256, 192], crt2: [556, 0, 256, 192], crt3: [812, 0, 212, 160], keys: [300, 192, 512, 172], pad: [812, 160, 120, 130], copy: [300, 364, 256, 96], rack: [556, 364, 256, 64], drink: [932, 160, 92, 130], jug: [812, 290, 212, 100], wb1: [0, 560, 400, 224], wb2: [400, 560, 400, 224], wb3: [0, 784, 400, 224], gauge: [800, 560, 128, 128], hv: [928, 560, 96, 96], stop: [800, 690, 200, 60], plate: [400, 784, 300, 90], load: [400, 874, 300, 140], sheet: [700, 784, 160, 216], tag: [860, 784, 150, 90] };
 
 export class Kit extends Geo {
-  constructor() { super([1, 1, 1, 0]); this.w = [(RECT.white[0] + 10) / S, 1 - (RECT.white[1] + 10) / S]; }
+  constructor(rect = RECT) { super([1, 1, 1, 0]); this.rect = rect; this.w = [(rect.white[0] + 10) / S, 1 - (rect.white[1] + 10) / S]; }
   col(c, k = PAINT) { this.paint = [c[0], c[1], c[2], k]; return this; }
   v(x, y, z, nx, ny, nz) { return super.v(x, y, z, nx, ny, nz, this.w[0], this.w[1]); }
   lathe(x, y, z, prof, seg, flat) { const k = this.paint[3]; super.lathe(x, y, z, prof.map((q) => [q[0], q[1], k]), seg, flat); return this; }
@@ -27,17 +28,17 @@ export class Kit extends Geo {
     for (const i of [0, 1]) for (const j of [0, 1]) for (const k of [0, 1]) this.poly([0, 1, 2].map((a) => P([i, j, k], a)), m); return this;
   }
   // printed or lit rectangle. A..D counter-clockwise from the lower left
-  print(name, A, B, C, D) { const r = RECT[name], n = this.p.length / 3; this.face(A, B, C, D); const u0 = r[0] / S, u1 = (r[0] + r[2]) / S, v0 = 1 - (r[1] + r[3]) / S, v1 = 1 - r[1] / S; [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].forEach((q, i) => { this.t[(n + i) * 2] = q[0]; this.t[(n + i) * 2 + 1] = q[1]; }); return this; }
+  print(name, A, B, C, D) { const r = this.rect[name], n = this.p.length / 3; this.face(A, B, C, D); const u0 = r[0] / S, u1 = (r[0] + r[2]) / S, v0 = 1 - (r[1] + r[3]) / S, v1 = 1 - r[1] / S; [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].forEach((q, i) => { this.t[(n + i) * 2] = q[0]; this.t[(n + i) * 2 + 1] = q[1]; }); return this; }
   front(name, x0, y0, x1, y1, z) { return this.print(name, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]); }
   // upholstery: a box with soft, evenly curved edges. warp(p) may bend the result
   pillow(x0, y0, z0, x1, y1, z1, r, warp = null, n = 4) {
-    const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], rr = h.map((q) => Math.min(q * 0.98, r)), at = (d) => { const m = Math.max(...d.map(Math.abs)), q = d.map((v) => v / m), k = [0, 1, 2].map((i) => Math.sign(q[i]) * Math.max(0, Math.abs(q[i]) * h[i] - (h[i] - rr[i]))), l = Math.hypot(k[0] / rr[0], k[1] / rr[1], k[2] / rr[2]) || 1; return [0, 1, 2].map((i) => { const e = q[i] * h[i], f = Math.sign(q[i]) * (h[i] - rr[i]); return c[i] + (Math.abs(e) > h[i] - rr[i] ? f + k[i] / Math.max(1, l) : e); }); };
+    const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], rr = h.map((q, i) => Math.min(q * 0.98, r.length ? r[i] : r)), at = (d) => { const m = Math.max(...d.map(Math.abs)), q = d.map((v) => v / m), k = [0, 1, 2].map((i) => Math.sign(q[i]) * Math.max(0, Math.abs(q[i]) * h[i] - (h[i] - rr[i]))), l = Math.hypot(k[0] / rr[0], k[1] / rr[1], k[2] / rr[2]) || 1; return [0, 1, 2].map((i) => { const e = q[i] * h[i], f = Math.sign(q[i]) * (h[i] - rr[i]); return c[i] + (Math.abs(e) > h[i] - rr[i] ? f + k[i] / Math.max(1, l) : e); }); };
     const grid = [-1, ...Array.from({ length: n - 1 }, (_, i) => Math.sin((((i + 1) / n) * 2 - 1) * 1.45) / Math.sin(1.45)), 1]; for (let a = 0; a < 3; a++) for (const s of [-1, 1]) { const I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const d = [0, 0, 0], D = [0, 0, 0], E = [0, 0, 0], u = (a + 1) % 3, v = (a + 2) % 3; d[a] = s; d[u] = grid[i] * s; d[v] = grid[j]; const f = (q) => (warp ? warp(at(q)) : at(q)); D.splice(0, 3, ...d); E.splice(0, 3, ...d); const e = 0.02; D[u] += e; E[v] += e; const d0 = [...d], e0 = [...d]; d0[u] -= e; e0[v] -= e; const P = f(d), A = f(D), A0 = f(d0), B = f(E), B0 = f(e0), t = A.map((q, k) => q - A0[k]), b = B.map((q, k) => q - B0[k]); let N = [t[1] * b[2] - t[2] * b[1], t[2] * b[0] - t[0] * b[2], t[0] * b[1] - t[1] * b[0]]; const l = Math.hypot(...N) || 1; N = N.map((q) => q / l); const o = P.map((q, k) => q - c[k]); if (N[a] * s < 0 && N[0] * o[0] + N[1] * o[1] + N[2] * o[2] < 0) N = N.map((q) => -q); I.push(this.v(P[0], P[1], P[2], N[0], N[1], N[2])); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * (n + 1) + i; this.tri(I[k], I[k + 1], I[k + n + 2]); this.tri(I[k], I[k + n + 2], I[k + n + 1]); } } return this;
   }
   // a glass front that bulges towards you
-  dome(name, x0, y0, x1, y1, z, b, n = 5) { const r = RECT[name], I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = (i / n) * 2 - 1, v = (j / n) * 2 - 1, nx = (u * b * 1.2) / (x1 - x0), ny = (v * b * 1.2) / (y1 - y0), l = Math.hypot(nx, ny, 0.5), k = this.v(x0 + ((x1 - x0) * (u + 1)) / 2, y0 + ((y1 - y0) * (v + 1)) / 2, z + b * (1 - (u * u + v * v) / 2), nx / l, ny / l, 0.5 / l); this.t[k * 2] = (r[0] + (r[2] * (u + 1)) / 2) / S; this.t[k * 2 + 1] = 1 - (r[1] + (r[3] * (1 - v)) / 2) / S; I.push(k); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = I[j * (n + 1) + i], c = I[j * (n + 1) + i + 1], d = I[(j + 1) * (n + 1) + i], e = I[(j + 1) * (n + 1) + i + 1]; this.tri(a, c, e); this.tri(a, e, d); } return this; }
+  dome(name, x0, y0, x1, y1, z, b, n = 5) { const r = this.rect[name], I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = (i / n) * 2 - 1, v = (j / n) * 2 - 1, nx = (u * b * 1.2) / (x1 - x0), ny = (v * b * 1.2) / (y1 - y0), l = Math.hypot(nx, ny, 0.5), k = this.v(x0 + ((x1 - x0) * (u + 1)) / 2, y0 + ((y1 - y0) * (v + 1)) / 2, z + b * (1 - (u * u + v * v) / 2), nx / l, ny / l, 0.5 / l); this.t[k * 2] = (r[0] + (r[2] * (u + 1)) / 2) / S; this.t[k * 2 + 1] = 1 - (r[1] + (r[3] * (1 - v)) / 2) / S; I.push(k); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = I[j * (n + 1) + i], c = I[j * (n + 1) + i + 1], d = I[(j + 1) * (n + 1) + i], e = I[(j + 1) * (n + 1) + i + 1]; this.tri(a, c, e); this.tri(a, e, d); } return this; }
   // a label bent round a bottle, from angle a0 to a1 (0 = front)
-  wrap(name, y0, y1, r, a0, a1, n = 12) { const q = RECT[name], I = []; for (let k = 0; k <= n; k++) { const u = k / n, a = a0 + (a1 - a0) * u; for (const v of [0, 1]) { const i = this.v(Math.sin(a) * r, y0 + (y1 - y0) * v, Math.cos(a) * r, Math.sin(a), 0, Math.cos(a)); this.t[i * 2] = (q[0] + q[2] * u) / S; this.t[i * 2 + 1] = 1 - (q[1] + q[3] * (1 - v)) / S; I.push(i); } } for (let k = 0; k < n; k++) { const a = I[k * 2], b = I[k * 2 + 2], c = I[k * 2 + 3], d = I[k * 2 + 1]; this.tri(a, b, c); this.tri(a, c, d); } return this; }
+  wrap(name, y0, y1, r, a0, a1, n = 12) { const q = this.rect[name], I = []; for (let k = 0; k <= n; k++) { const u = k / n, a = a0 + (a1 - a0) * u; for (const v of [0, 1]) { const i = this.v(Math.sin(a) * r, y0 + (y1 - y0) * v, Math.cos(a) * r, Math.sin(a), 0, Math.cos(a)); this.t[i * 2] = (q[0] + q[2] * u) / S; this.t[i * 2 + 1] = 1 - (q[1] + q[3] * (1 - v)) / S; I.push(i); } } for (let k = 0; k < n; k++) { const a = I[k * 2], b = I[k * 2 + 2], c = I[k * 2 + 3], d = I[k * 2 + 1]; this.tri(a, b, c); this.tri(a, c, d); } return this; }
   // a small lamp that blinks in a rhythm of its own (rate 0 = steady)
   led(x, y, z, w, h, c, rate = 1) { const p = this.paint, n = this.p.length / 3; this.paint = [...c, LIT]; this.face([x - w, y - h, z], [x + w, y - h, z], [x + w, y + h, z], [x - w, y + h, z]); const s = 2 + rate + ((x * 37.7 + y * 91.3) % 1 + 1) % 1 * 0.9; for (let i = 0; i < 4; i++) { this.t[(n + i) * 2] = s; this.t[(n + i) * 2 + 1] = rate ? 0 : 0.5; } this.paint = p; return this; }
   bar(x0, y0, z0, x1, y1, z1, r = 0.008, seg = 8) { this.tube([[x0, y0, z0], [x1, y1, z1]], r, seg, true); return this; }
@@ -77,19 +78,34 @@ export function gearSheet() {
   sheet = new THREE.CanvasTexture(cv); sheet.wrapS = sheet.wrapT = THREE.ClampToEdgeWrapping; sheet.anisotropy = 4; sheet.generateMipmaps = true; sheet.minFilter = THREE.LinearMipmapLinearFilter; return sheet;
 }
 // ---- one material ----
-const mats = [null, null];
-export function gearMat(moving) {
-  const i = moving ? 1 : 0; if (mats[i]) return mats[i];
-  const m = surface({ name: 'gear' + i, map: gearSheet(), defines: { VCOLOR: 1, ...(moving ? { INST_PREV: 1 } : {}) }, uniforms: { uSeed: V(0) }, code: { fsurf: `{ float k = vCol.a; vec4 m1 = texture(uMasks, vL.xy * 0.73 + vL.zz * 0.61 + 0.21), m2 = texture(uMasks, vL.zy * 1.9 + vL.xx * 0.4 + 0.63); vec3 pr = vUv.x > 1.5 ? vec3(1.0) : alb; alb = vCol.rgb * pr; float d = smoothstep(0.30, 0.85, m1.g * 0.7 + m2.g * 0.45);
-    float st = step(0.3, k) * step(k, 0.5), gl = step(0.5, k) * step(k, 0.65), wd = step(0.65, k) * step(k, 0.74), cl = step(0.26, k) * step(k, 0.34); st *= 1.0 - cl; metal = st; rough = k < 0.1 ? 0.40 : k < 0.3 ? 0.86 : st > 0.5 ? 0.27 : gl > 0.5 ? 0.06 : 0.36; if (wd > 0.5) { float q = vnoise(vec2(vL.x * 2.6 + vL.z * 46.0, vL.y * 46.0 + vL.z * 9.0)), q2 = vnoise(vec2(vL.x * 9.0, vL.z * 170.0)); alb *= 0.72 + 0.42 * q + 0.12 * q2; }
-    if (cl > 0.5) { vec2 wv = abs(fract((vL.xz + vL.yy) * vec2(260.0, 240.0)) - 0.5); float wf = 260.0 * (fwidth(vL.x) + fwidth(vL.y) + fwidth(vL.z)); alb *= mix(0.62 + 2.2 * wv.x * wv.y, 0.76, smoothstep(0.25, 0.9, wf)) + 0.3 * m2.b; rough = 0.93; sss = 0.35; } alb *= 1.0 - 0.42 * d * (1.0 - gl * 0.6); rough = mix(rough, 0.72, 0.5 * d); float sc = smoothstep(0.66, 0.74, m2.r) * (1.0 - gl); alb = mix(alb, alb * 1.35 + 0.03, 0.4 * sc);
-    if (k > 0.75) { float e = 3.4; if (vUv.x > 1.5) { float s = fract(vUv.x), on = vUv.y > 0.25 ? 1.0 : step(0.42, fract(uTime * (0.6 + 3.4 * s) + s * 17.0 + step(0.5, fract(uTime * 0.31 * (1.0 + s))) * 0.3)); alb = mix(vCol.rgb * 0.05, vCol.rgb, on); e = 0.3 + 2.2 * on; } else { float y = fract(vUv.y * 2.0 + uTime * 0.13); e *= (0.93 + 0.07 * sin(uTime * 61.0)) * (1.0 + 0.16 * exp(-pow((y - 0.5) * 14.0, 2.0))); alb = pr * vCol.rgb + 0.006; } emis = e; cls = 2.0; metal = 0.0; } }` } });
-  m.ready = Promise.resolve(); return (mats[i] = m);
+// stock (warehouse, plant rooms) adds scanned cardboard and timber: CARD and TIMBER faces carry their own edges in uv
+export const WRAP = 0.5, TIMBER = 0.65, HOLED = 0.1, PCARD = 0.94, CARD = 1;
+const mats = new Map();
+const LIB = `{ float k = vCol.a; vec4 m1 = texture(uMasks, vL.xy * 0.73 + vL.zz * 0.61 + 0.21), m2 = texture(uMasks, vL.zy * 1.9 + vL.xx * 0.4 + 0.63); vec3 pr = vUv.x > 1.5 ? vec3(1.0) : alb; alb = vCol.rgb * pr; float d = smoothstep(0.30, 0.85, m1.g * 0.7 + m2.g * 0.45);
+    float st = step(0.35, k) * step(k, 0.45), gl = step(0.56, k) * step(k, 0.63), wd = step(0.68, k) * step(k, 0.74), cl = step(0.26, k) * step(k, 0.34); metal = st; rough = k < 0.15 ? 0.40 : k < 0.3 ? 0.86 : st > 0.5 ? 0.27 : gl > 0.5 ? 0.06 : 0.36; if (wd > 0.5) { float q = vnoise(vec2(vL.x * 2.6 + vL.z * 46.0, vL.y * 46.0 + vL.z * 9.0)), q2 = vnoise(vec2(vL.x * 9.0, vL.z * 170.0)); alb *= 0.72 + 0.42 * q + 0.12 * q2; }
+    if (cl > 0.5) { vec2 wv = abs(fract((vL.xz + vL.yy) * vec2(260.0, 240.0)) - 0.5); float wf = 260.0 * (fwidth(vL.x) + fwidth(vL.y) + fwidth(vL.z)); alb *= mix(0.62 + 2.2 * wv.x * wv.y, 0.76, smoothstep(0.25, 0.9, wf)) + 0.3 * m2.b; rough = 0.93; sss = 0.35; }
+STOCKCODE
+    alb *= 1.0 - 0.42 * d * (1.0 - gl * 0.6); rough = mix(rough, 0.72, 0.5 * d); float sc = smoothstep(0.66, 0.74, m2.r) * (1.0 - gl) * step(k, 0.5); alb = mix(alb, alb * 1.35 + 0.03, 0.4 * sc);
+    if (k > 0.75 && k < 0.9) { float e = 3.4; if (vUv.x > 1.5) { float s = fract(vUv.x), on = vUv.y > 0.25 ? 1.0 : step(0.42, fract(uTime * (0.6 + 3.4 * s) + s * 17.0 + step(0.5, fract(uTime * 0.31 * (1.0 + s))) * 0.3)); alb = mix(vCol.rgb * 0.05, vCol.rgb, on); e = 0.3 + 2.2 * on; } else { float y = fract(vUv.y * 2.0 + uTime * 0.13); e *= (0.93 + 0.07 * sin(uTime * 61.0)) * (1.0 + 0.16 * exp(-pow((y - 0.5) * 14.0, 2.0))); alb = pr * vCol.rgb + 0.006; } emis = e; cls = 2.0; metal = 0.0; } }`;
+// q: metres on the face, chosen by its true normal; ed: distance to the edge of a carton or plank
+const STOCK = `    { vec3 dn = abs(cross(dFdx(vL), dFdy(vL))); vec2 q = dn.y > dn.x && dn.y > dn.z ? vL.xz : dn.x > dn.z ? vL.zy : vL.xy, gx = dFdx(q), gy = dFdy(q), fu = fwidth(vUv); float sd = floor(vI.w * 97.0) * 0.37;
+      if (k < 0.15 && k > 0.05) { vec2 h = vec2((vUv.x - 2.5) * 3.2, fract(vUv.y) - 0.5); float a = length(h * vec2(1.0, 1.1)); float w = max(fu.x * 3.2, fu.y); float ho = 1.0 - smoothstep(0.30 - w * 0.6, 0.30 + w * 0.6, a); ho = mix(ho, 0.16, smoothstep(0.35, 1.0, w)); alb *= 1.0 - 0.93 * ho; }
+      if (k > 0.9) { vec3 c = toLin(textureGrad(uCard, q / 0.62 + vCol.rg * 7.0, gx / 0.62, gy / 0.62).rgb) / vec3(0.49, 0.28, 0.07); vec4 cn = textureGrad(uCardN, q / 0.62 + vCol.rg * 7.0, gx / 0.62, gy / 0.62); alb = vCol.rgb * mix(vec3(mix(1.0, lum(c), 0.8)), c, 0.30) * (k > 0.97 ? vec3(1.0) : pr); nx = (cn.xy * 2.0 - 1.0) * 0.9; rough = 0.80 + 0.12 * cn.z; ao = mix(1.0, cn.w, 0.6); metal = 0.0;
+        if (k > 0.97) { vec2 fu2 = vUv.x > 1.5 ? vec2(vUv.x - 2.0, vUv.y) : vUv, ed = min(fu2, 1.0 - fu2); if (vUv.x > 1.5) { float tw = fu.x, tp = 1.0 - smoothstep(0.055 - tw * 0.5, 0.055 + tw, abs(fu2.x - 0.5)); alb = mix(alb, vCol.rgb * vec3(1.22, 1.12, 0.92) + 0.02, tp * 0.75); rough = mix(rough, 0.34, tp * 0.8); nx *= 1.0 - 0.7 * tp; } float e = min(ed.x, ed.y), w = max(fu.x, fu.y); alb *= mix(1.0, 0.80, (1.0 - smoothstep(0.0, 0.10, e)) * 0.7); float rim = 1.0 - smoothstep(0.004 + w * 0.5, 0.012 + w, e); alb = mix(alb, alb * 1.28 + 0.02, rim * 0.6 * step(0.35, m2.g)); }
+        float wt = smoothstep(0.55, 0.8, m1.b); alb *= mix(vec3(1.0), vec3(0.62, 0.55, 0.46), wt * 0.6); d *= 0.6; }
+      else if (k > 0.63 && k < 0.67) { vec3 c = toLin(textureGrad(uTimb, q.yx / 0.9 + vCol.rg * 9.0, gx.yx / 0.9, gy.yx / 0.9).rgb) / vec3(0.08, 0.05, 0.03); alb = vCol.rgb * mix(vec3(1.0), clamp(c, 0.0, 2.6), 0.62); rough = 0.86; vec2 ed = min(vUv, 1.0 - vUv); alb *= mix(0.74, 1.0, smoothstep(0.0, 0.12, min(ed.x, ed.y))); metal = 0.0; }
+      else if (k > 0.45 && k < 0.55) { float w1 = vnoise(vec2(q.x * 3.1 + q.y * 0.7, q.y * 23.0)), w2 = vnoise(vec2(q.x * 9.0 - q.y * 5.0, q.y * 61.0)), e = 0.02; float hx1 = vnoise(vec2((q.x + e) * 3.1 + q.y * 0.7, q.y * 23.0)), hy1 = vnoise(vec2(q.x * 3.1 + (q.y + e) * 0.7, (q.y + e) * 23.0)); float far = smoothstep(0.02, 0.10, length(gx) + length(gy)); nx = vec2((w1 - hx1) * 1.2, (w1 - hy1) * 0.9) * (1.0 - far); rough = mix(0.16 + 0.12 * w2, 0.34, far); alb = mix(alb, vec3(0.62, 0.62, 0.58), (0.05 + 0.13 * w1 * w2) * step(0.08, lum(vCol.rgb))); alb *= 0.90 + 0.16 * w1; metal = 0.0; d *= 0.5; } }`;
+export function makeGear(id, sheetOf, stock) {
+  return (moving) => {
+    const k = id + (moving ? 1 : 0); if (mats.has(k)) return mats.get(k); const u = stock ? { uCard: V(whiteTex()), uCardN: V(flatTex()), uTimb: V(whiteTex()) } : {};
+    const m = surface({ name: k, map: sheetOf(), defines: { VCOLOR: 1, ...(moving ? { INST_PREV: 1 } : {}) }, uniforms: u, code: { fdecl: stock ? 'uniform sampler2D uCard, uCardN, uTimb;' : '', fsurf: LIB.replace('STOCKCODE', () => (stock ? STOCK : '')) } });
+    m.ready = stock ? Promise.all([assets.material('cardboard').then((t) => { u.uCard.value = t.a; u.uCardN.value = t.n; }), assets.material('planks').then((t) => { u.uTimb.value = t.a; })]) : Promise.resolve(); mats.set(k, m); return m;
+  };
 }
-const G = {};
+export const gearMat = makeGear('gear', gearSheet, false);
 // registers a thing: how it is built, what it weighs, what it sounds like
-export function gear(name, data, make) {
-  G[name] = 1; later(() => { const g = new Kit(); make(g); const geo = g.build(), b = geo.boundingBox, r = (v) => Math.round(v * 1000) / 1000, min = [r(b.min.x), r(b.min.y), r(b.min.z)], max = [r(b.max.x), r(b.max.y), r(b.max.z)]; ownProp(name, { s: 'metal', min, max, boxes: data.boxes || [[...min, ...max]], parts: [{ key: name, col: data.col || [0.4, 0.39, 0.36] }], ...data }, geo, gearMat); });
+export function gear(name, data, make, mat = gearMat, K = Kit) {
+  later(() => { const g = new K(); make(g); const geo = g.build(), b = geo.boundingBox, r = (v) => Math.round(v * 1000) / 1000, min = [r(b.min.x), r(b.min.y), r(b.min.z)], max = [r(b.max.x), r(b.max.y), r(b.max.z)]; ownProp(name, { s: 'metal', min, max, boxes: data.boxes || [[...min, ...max]], parts: [{ key: name, col: data.col || [0.4, 0.39, 0.36] }], ...data }, geo, mat); });
 }
 
 // ---- office ----

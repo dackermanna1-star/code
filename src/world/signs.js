@@ -24,6 +24,6 @@ export function signs(W, list) {
     const g = G[st.metal ? 1 : 0], cs = Math.cos(q.yaw), sn = Math.sin(q.yaw), off = q.off ?? (st.cut ? 0.004 : 0.008), P = (u, v, d) => [q.x + cs * u + sn * d, q.y + v, q.z - sn * u + cs * d], a = q.w / 2, b = q.h / 2, n = g.p.length / 3; g.face(P(-a, -b, off), P(a, -b, off), P(a, b, off), P(-a, b, off)); const U = [r[0] / S, (r[0] + r[2]) / S], V = [1 - (r[1] + r[3]) / S, 1 - r[1] / S]; [[U[0], V[0]], [U[1], V[0]], [U[1], V[1]], [U[0], V[1]]].forEach((t, i) => { g.t[(n + i) * 2] = t[0]; g.t[(n + i) * 2 + 1] = t[1]; });
     if (!st.cut) for (const [A, B] of [[[-a, -b], [a, -b]], [[a, -b], [a, b]], [[a, b], [-a, b]], [[-a, b], [-a, -b]]]) { const m = g.p.length / 3; g.face(P(A[0], A[1], 0), P(B[0], B[1], 0), P(B[0], B[1], off), P(A[0], A[1], off)); for (let i = 0; i < 4; i++) { g.t[(m + i) * 2] = (r[0] + 3) / S; g.t[(m + i) * 2 + 1] = 1 - (r[1] + 3) / S; } }
   }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
   G.forEach((g, m) => { if (!g.i.length) return; W.mesh(new THREE.Mesh(g.build(), surface({ name: 'signs', map: t, metal: m ? 0.9 : 0, rough: m ? [0, 0.3] : [0, 0.55], defines: { ALPHATEST: 1 }, code: { fsurf: 'float sk = texture(uMasks, vP.xy * 1.9 + vP.z * 1.9).g; rough += 0.3 * sk; alb *= 1.0 - 0.3 * sk;' } }))); });
 }
