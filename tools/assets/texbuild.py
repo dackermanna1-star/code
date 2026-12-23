@@ -14,6 +14,9 @@ def prop(k,m,OUT='/home/user/code/assets/ptex/'):
     s=m['size']; bf=m['bf']
     if m['color']: c=im(m['color'],s,'RGBA' if m['cut'] else 'RGB')
     else: c=np.ones((s,s,3),np.float32)*np.array(bf[:3],np.float32)**(1/2.2)
+    if m.get('alpha'):
+        from scipy.ndimage import distance_transform_edt as edt
+        al=im(m['alpha'],s)[...,0]; _,(iy,ix)=edt(al<.5,return_indices=True); c=np.dstack([c[...,:3][iy,ix],al]); m['cut']=True
     if m['cut'] and c.shape[2]<4: m['cut']=False
     if m['cut'] and c.shape[2]==4 and c[...,3].min()>.98: m['cut']=False; c=c[...,:3]
     if m['arm']: a=im(m['arm'],s); ao,r,mt=a[...,0],a[...,1],a[...,2]
