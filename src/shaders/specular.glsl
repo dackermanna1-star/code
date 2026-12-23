@@ -14,9 +14,9 @@ void main() {
   // occlude sky-only reflections with the local irradiance level
   if (inGI > 0.0) { vec3 g = giMean(P + N * uGISize.w * 0.6); float k = sat(luma(g) / max(luma(uSH[0].rgb) * 0.282, 1e-4) * 1.35); if (rough >= 0.62 || fol) rad = mix(rad, rad * k * k + g * (1.0 - k), inGI); }
   if (uUseSSR > 0.0 && rough < 0.34) { vec4 s = textureLod(tSSR, vUv, 0.0); rad = mix(rad, s.rgb, s.a); }
-  vec2 e = envBRDF(rough, nv); vec3 sp = rad * (f0 * e.x + e.y) * so;
+  vec2 e = envBRDF(rough, fol ? max(nv, 0.4) : nv); vec3 sp = rad * (f0 * e.x + e.y) * so;
   if (id == 3) { vec3 bf = mix(vec3(0.03), A.rgb, M.g * 0.85); vec2 b = envBRDF(M.r, nv); vec3 r2 = envSky(R, M.r); if (inGI > 0.05) { vec3 pr = probeRefl(P, R, M.r, noise, w); r2 = mix(r2, pr, inGI); } sp = sp + r2 * (bf * b.x + b.y * 0.5) * so * (1.0 - (0.04 * e.x + e.y)); }
   if (id == 4) { float f = 0.045 + 0.955 * pow(1.0 - nv, 5.0); sp = rad * f; }
-  if (fol) sp *= 0.45 * A.a; o = vec4(sp, 0.0);
+  if (fol) sp *= 0.4 * A.a; o = vec4(sp, 0.0);
 }
 #endif
