@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Times Square, 11 PM</title>
+<meta name="claude:search" content="First-person walk through Times Square–42 St subway station at 11 PM: platforms, mezzanines, trains you can board, spatial sound">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="A first-person walk through Times Square–42 St station at eleven at night. No people. Just you and the trains.">
+<style>
+  :root { color-scheme: dark; --ink: #e9e8e2; --dim: #8d8c86; --line: #2b2b29; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #000; color: var(--ink); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  #menu { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 20px; background: #000; transition: opacity .9s, background 1.6s; user-select: none; -webkit-user-select: none; }
+  #menu.ready { background: rgba(0, 0, 0, .58); cursor: pointer; }
+  #menu.off { opacity: 0; pointer-events: none; }
+  .sign { width: min(620px, 100%); background: #0c0c0c; border-radius: 3px; padding: 0 30px 26px; box-shadow: 0 30px 90px #000; }
+  .sign::before { content: ""; display: block; height: 3px; margin: 11px -30px 24px; background: #f1f0ea; }
+  h1 { font-size: clamp(34px, 7.4vw, 58px); font-weight: 700; letter-spacing: -.022em; line-height: 1.02; }
+  .row { display: flex; align-items: center; gap: 7px; margin-top: 16px; min-height: 32px; flex-wrap: wrap; }
+  .b { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 19px; color: #fff; background: #d8232a; }
+  .b.p { background: #a2349c; margin-right: 6px; }
+  .row span.t { font-size: 17px; font-weight: 500; }
+  #load, #go { font-size: 16px; line-height: 1.45; margin-top: 26px; color: var(--ink); }
+  #load.off, #go { display: none; } #go.on { display: block; font-weight: 700; font-size: 19px; }
+  #barw { height: 2px; background: var(--line); margin-top: 14px; } #bar { height: 2px; background: #f1f0ea; transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s; } .ready #barw { visibility: hidden; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin-top: 20px; font-size: 14px; color: var(--dim); } dt { color: var(--ink); }
+  #dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; opacity: 0; transition: opacity .35s; z-index: 2; pointer-events: none; } #dot.on { opacity: .5; }
+  #cap { position: fixed; left: 50%; bottom: max(7vh, 40px); transform: translateX(-50%); max-width: min(560px, 86vw); text-align: center; font-size: 16px; line-height: 1.45; color: #f0efe9; text-shadow: 0 1px 10px #000, 0 0 2px #000; opacity: 0; transition: opacity .7s; z-index: 2; pointer-events: none; text-wrap: balance; } #cap.on { opacity: .92; }
+  .fine { display: block; } .coarse { display: none; } @media (pointer: coarse) and (not (any-pointer: fine)) { .fine { display: none; } .coarse { display: block; } }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="First-person view of the subway station"></canvas>
+<div id="dot"></div><p id="cap" aria-live="polite"></p>
+<main id="menu">
+  <div class="sign">
+    <h1>Times Square, 11&nbsp;PM</h1>
+    <div class="row"><i class="b" style="font-style:normal">1</i><i class="b" style="font-style:normal">2</i><i class="b p" style="font-style:normal">7</i><span class="t">42 Street Station</span></div>
+    <p id="load" role="status">Turning the lights on…</p>
+    <p id="go">Click to walk in</p>
+    <div id="barw"><div id="bar"></div></div>
+    <div class="fine"><dl><dt>WASD, mouse</dt><dd>walk and look, Shift to hurry</dd><dt>Right mouse or Z</dt><dd>look closer</dd><dt>Click or E</dt><dd>lean in when something catches your eye</dd><dt>C</dt><dd>crouch</dd><dt>Trains</dt><dd>step aboard while the doors are open. Headphones help.</dd></dl></div>
+    <div class="coarse"><dl><dt>Left thumb</dt><dd>walk</dd><dt>Right thumb</dt><dd>look, tap to lean in</dd><dt>Trains</dt><dd>step aboard while the doors are open</dd></dl></div>
+  </div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

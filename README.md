@@ -1,1 +1,58 @@
-# code
+# Times Square, 11 PM
+
+A first-person walk through Times Square-42 Street station late at night. There is nobody else there: just you, the 1, the 2 and the 7, and the building humming to itself. Everything is real, walkable geometry that runs in a browser.
+
+## Run it
+
+The page loads its data with `fetch`, so it needs a web server rather than a double-click on the file. From this folder:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000> in Chrome, Edge, Firefox or Safari. About 27 MB is loaded once. Headphones help a lot.
+
+| | |
+|---|---|
+| Look | mouse (drag, if the page is embedded somewhere that blocks pointer capture) |
+| Walk | WASD or arrows, Shift to hurry |
+| Look closer | right mouse button or Z |
+| Lean in | click or E, when the small dot appears |
+| Crouch | C |
+| Mute | M |
+| Pause | Esc |
+
+Step aboard any train while its doors are open. It runs out through the tunnel and brings you back.
+
+## What is there
+
+- **7 Av line**: uptown and downtown island platforms, four tracks. The 1 uses the outer tracks (R62A cars), the 2 the inner ones (R142 cars).
+- **Mezzanine** above it, with the fare line, exit gate, customer service booth, fare machines and the 42 Street stair up to a closed street gate.
+- **Lower mezzanine** and the 41 Street passage below it.
+- **Flushing line**: the 7 platform at the bottom, both tracks (R188 cars).
+
+Dimensions follow published figures where they exist (51 ft cars, three doors a side, 5 ft between the steel columns along the tracks, 15 ft between the green ones). The real complex has been rebuilt many times and is far larger. This is the core of it, simplified, not a survey.
+
+## Performance
+
+Lighting is baked, so the cost per frame is mostly one large fragment shader. Rendering resolution adapts to hold about 60 fps, with a 2.1 megapixel budget. Useful switches, added to the address:
+
+| | |
+|---|---|
+| `?mp=1.3` | lower pixel budget, for a warm laptop |
+| `?refl=0.3` | cheaper floor reflections (`0` turns them off) |
+| `?msaa=2` | lighter anti-aliasing |
+| `?low` | half-size textures |
+
+## How it is built
+
+`tools/` holds the whole asset pipeline. The game itself needs none of it.
+
+1. `textures.py`, `signs.js`, `decals.py`: scanned surfaces, sign and poster artwork, stains and graffiti.
+2. `station.py`, `unique.py`, `train.py`: every wall, column, stair, sign, bench, rail and car, as geometry in metres.
+3. `bake.py`: global illumination in Blender Cycles, path traced into lightmaps. Separate layers hold the fixed lights, the failing fluorescents and the light spilling from a train at each platform, so arrivals relight the station.
+4. `lmpost.py`, `export.py`, `dyn.py`, `audio.py`, `manifest.py`: denoise, pack and write `assets/`.
+
+`js/` is the runtime, on three.js: `world` (loading, collision), `shaders` and `render` (materials, reflection probes, planar floor reflections, haze, exposure), `trains`, `player`, `props`, `audio`.
+
+See [CREDITS.md](CREDITS.md) for sources.
