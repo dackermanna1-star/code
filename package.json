@@ -1,0 +1,19 @@
+{
+  "name": "night-shift-last-stop",
+  "version": "1.0.0",
+  "description": "Night Shift: Last Stop — a first-person gas station night shift, 1999. Three.js, no build step.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.2.0",
+    "@gltf-transform/extensions": "^4.2.0",
+    "@gltf-transform/functions": "^4.2.0",
+    "meshoptimizer": "^0.24.0",
+    "sharp": "^0.34.0",
+    "three": "0.180.0"
+  }
+}

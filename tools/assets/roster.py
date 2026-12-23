@@ -56,4 +56,9 @@ ROSTER = {
     'tess': dict(eye='green', gender=0, age=.47, muscle=.5, weight=.5, height=.52, proportions=.6, cup=.45, race=W, face={'head-square': .3, 'nose-scale-vert-decr': .2, 'mouth-scale-horiz-incr': .2, 'l-cheek-volume-incr': .2, 'r-cheek-volume-incr': .2},
         skin='toigo_light_skin_female_freckles', brows='eyebrow012', lashes='eyelashes01', hair=('toigo_blunt_bob_with_bangs', dict(color=C('7a2f1c'))),
         clothes=[('mindfront_knitted_sweater_02', dict(color=C('3b3c4c'))), ('elvs_jeans_bootcut', dict(color=C('50617e'), denim=1)), ('punkduck_female_half-boots', dict())]),
+    # photographs only (missing flyers)
+    'boone': dict(eye='brown', gender=1, age=.46, muscle=.55, weight=.55, height=.55, proportions=.5, race=W, face={'head-square': .4, 'chin-width-incr': .3, 'nose-scale-horiz-incr': .2},
+        skin='toigo_light_skin_male_freckles', brows='eyebrow009', hair=('short04', dict(color=C('3a2a1c'))), clothes=[('elvs_male_shirt_untucked_bd1', dict(plaid=P('4b2a2a', '201515', 'b9a55a'), scale=20)), ('punkduck_male_classic_jeans', dict(color=C('45536b'), denim=1))]),
+    'lucy': dict(eye='brown', gender=0, age=.6, muscle=.45, weight=.6, height=.5, proportions=.45, cup=.5, race=W, face={'head-round': .4, 'nose-scale-vert-incr': .3, 'l-cheek-volume-incr': .3, 'r-cheek-volume-incr': .3},
+        skin='young_caucasian_female', brows='eyebrow010', lashes='eyelashes01', hair=('toigo_blunt_bob_with_bangs', dict(color=C('2c1d14'))), clothes=[('mindfront_knitted_sweater_02', dict(color=C('7a3b4c'))), ('elvs_jeans_bootcut', dict(color=C('50617e'), denim=1))]),
 }

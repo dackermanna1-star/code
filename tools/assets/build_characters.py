@@ -158,6 +158,9 @@ def build(name, spec):
         to = [o for o in objs if kinds[o] in tops]; hem = min(v.co.z for o in to for v in o.data.vertices if abs(v.co.x) < .16)
         for o in objs:
             if kinds[o] in legs: o['cutz'] = hem + .03
+    if spec.get('raincoat') and legs:
+        for o in objs:
+            if kinds[o] in legs: o['cutz'] = spec['raincoat']['length'] * max((base.matrix_world @ v.co).z for v in base.data.vertices) + .05
     coat = raincoat.build(name, spec, rig, rest[base], None, base) if spec.get('raincoat') else None
     def cut(o, dead):
         bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
