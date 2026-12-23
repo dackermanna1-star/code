@@ -66,7 +66,7 @@ export function yardPaint(q) { const k = q.tex >= 1024 ? 8 : 5; return new Paint
 // ================================================================ meshes
 const ASPH = 0, CONC = 1, YRD = 2, PAV = 3;
 export class Ground {
-  constructor(maps, yard, mats, q) { this.maps = maps; this.yard = yard; this.mats = mats; this.q = q; this.chunks = []; this.parts = new Map(); this.pg = program('ground'); this.ps = program('ground', { SHADOW: 1 }); }
+  constructor(maps, yard, mats, q) { this.maps = maps; this.yard = yard; this.mats = mats; this.q = q; this.chunks = []; this.parts = new Map(); this.vis = []; this.pg = [0, 1, 2, 3].map((k) => program('ground', { SURF: k })); this.ps = program('ground', { SHADOW: 1 }); }
   part(x, z) { const k = Math.floor((x + 400) / 42) * 100 + Math.floor((z + 400) / 60); let b = this.parts.get(k); if (!b) { b = new MB(2048); this.parts.set(k, b); } return b; }
   // generic draped grid. f(i,j) -> [x, y, z, u, v]; attr(i,j) optional -> [ext...] ; faces up
   grid(nu, nv, f, o) {
@@ -129,9 +129,10 @@ export class Ground {
     const sk = (ax, az, bx, bz, n) => { const [NX, NZ] = [L.toW(n[0], n[1]), L.toW(0, 0)].reduce((p, c) => [p[0] - c[0], p[1] - c[1]]); this.grid(Math.max(nx, nz), 1, (i, j) => { const k = i / Math.max(nx, nz), x = lerp(ax, bx, k), z = lerp(az, bz, k), [X, Z] = L.toW(x + n[0] * 0.002 * j, z + n[1] * 0.002 * j); return [X, y(x, z) - j * (lift + (o.skirt ?? 0.08)), Z, z + x + 200, 40 + j * 0.1]; }, { ...base, nrm: () => [NX, 0.05, NZ], ext: (i, j) => 0.3 + j * 0.6 }); };
     sk(x0, z0, x0, z1, [-1, 0]); sk(x1, z0, x1, z1, [1, 0]); sk(x0, z0, x1, z0, [0, -1]); if (o.front !== false) sk(x0, z1, x1, z1, [0, 1]);
   }
-  upload() { for (const b of this.parts.values()) { const g = new Geometry(b.done()); this.chunks.push(g); } this.parts.clear(); const y = this.yard; this.tY = new Tex({ w: y.w, h: y.h, fmt: 'rgba8', mips: true, aniso: 4, data: y.d }).mip(); this.xf = [YARD.x0, YARD.z0, 1 / YARD.w, 1 / YARD.h]; }
+  upload() { for (const b of this.parts.values()) { const g = new Geometry(b.done(), false, (t) => Math.min(t, 3), 4); this.chunks.push(g); } this.parts.clear(); const y = this.yard; this.tY = new Tex({ w: y.w, h: y.h, fmt: 'rgba8', mips: true, aniso: 4, data: y.d }).mip(); this.xf = [YARD.x0, YARD.z0, 1 / YARD.w, 1 / YARD.h]; }
   draw(v) {
-    if (v.pass === 'glass') return; const sh = v.pass === 'shadow'; if (sh && v.cascade < 2) return; const p = (sh ? this.ps : this.pg).use(); if (sh) { p.set('uSVP', v.vp); state({ cull: null, offset: [3, 4] }); } else { const m = this.mats; p.tex('tA', m.stdA).tex('tB', m.stdB).tex('tBA', m.bigA).tex('tBB', m.bigB).tex('tMapA', this.maps.tA).tex('tMapB', this.maps.tB).tex('tYard', this.tY).set('uMapS', this.maps.xf).set('uYardS', this.xf).set('uMatP', m.std.params).set('uMatI', m.std.inv).set('uBigI', m.bigI).set('uBias', v.bias); state({ cull: null }); }
-    for (const g of this.chunks) { if (!boxVisible(v.fr, g.bb, v.skipNear)) continue; gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.it, 0); v.stats.draws++; v.stats.tris += g.n / 3; }
+    if (v.pass === 'glass') return; const sh = v.pass === 'shadow'; if (sh && v.cascade < 3) return; const V = this.vis; V.length = 0; for (const g of this.chunks) if (boxVisible(v.fr, g.bb, v.skipNear) && !(v.occ && v.occ.box(g.bb))) V.push(g); if (!V.length) return;
+    if (sh) { this.ps.use().set('uSVP', v.vp); state({ cull: null, offset: [3, 4] }); for (const g of V) { gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.it, 0); v.stats.draws++; v.stats.tris += g.n / 3; } return; }
+    const m = this.mats; state({ cull: null }); this.pg.forEach((p, k) => { let on = false; for (const g of V) { const [s, n] = g.cls.main[k]; if (!n) continue; if (!on) { on = true; p.use().tex('tA', m.stdA).tex('tB', m.stdB).tex('tBA', m.bigA).tex('tBB', m.bigB).tex('tMapA', this.maps.tA).tex('tMapB', this.maps.tB).tex('tYard', this.tY).once('uMapS', this.maps.xf).once('uYardS', this.xf).once('uMatP', m.std.params).once('uMatI', m.std.inv).once('uBigI', m.bigI).set('uBias', v.bias); } gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, n, g.it, s * g.is); v.stats.draws++; v.stats.tris += n / 3; } });
   }
 }

@@ -62,6 +62,7 @@ export class Program {
     }
     return this;
   }
+  once(n, v) { if ((this.last ||= {})[n] === v) return this; this.last[n] = v; return this.set(n, v); } // for tables that never change in place
   tex(n, t, sampler = null) { const u = this.unit[n]; if (!u) return this; if (!t) throw new Error(`${this.name}: null texture ${n}`); bindTex(u.u, t.target, t.id, sampler); return this; }
 }
 export const resetProgram = () => { current = null; };

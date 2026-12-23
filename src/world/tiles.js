@@ -21,7 +21,7 @@ export class TileLayer {
   }
   draw(v) {
     if (v.pass === 'glass' || v.probe || (v.pass === 'shadow')) return; const far = 46 * v.lod; let on = null;
-    for (const R of this.roofs) { const b = R.bb; if (!boxVisible(v.fr, b)) continue; const d = Math.hypot(Math.max(b[0] - v.cam[0], 0, v.cam[0] - b[3]), Math.max(b[2] - v.cam[2], 0, v.cam[2] - b[5])); if (d > far) continue; const fade = sat((far - d) / (far * 0.16)), p = fade < 1 ? this.pf : this.p; if (on !== p) { p.use(); this.set.bind(p, v); state({ cull: null }); on = p; } p.set('uFade', fade);
+    for (const R of this.roofs) { const b = R.bb; if (!boxVisible(v.fr, b) || (v.occ && v.occ.box(b))) continue; const d = Math.hypot(Math.max(b[0] - v.cam[0], 0, v.cam[0] - b[3]), Math.max(b[2] - v.cam[2], 0, v.cam[2] - b[5])); if (d > far) continue; const fade = sat((far - d) / (far * 0.16)), p = fade < 1 ? this.pf : this.p; if (on !== p) { p.use(); this.set.bind(p, v); state({ cull: null }); on = p; } p.set('uFade', fade);
       for (const [s, g] of R.sets) { if (!s) continue; const G = g[d > far * 0.42 ? 1 : 0]; gl.bindVertexArray(G.vao); gl.bindBuffer(gl.ARRAY_BUFFER, s.b); for (const [l, c, t, nm, st, of] of IATTR(0)) { gl.enableVertexAttribArray(l); gl.vertexAttribDivisor(l, 1); gl.vertexAttribPointer(l, c, t, nm, st, of); } gl.drawElementsInstanced(gl.TRIANGLES, G.n, G.it, 0, s.n); v.stats.draws++; v.stats.tris += (G.n / 3) * s.n; } }
   }
 }

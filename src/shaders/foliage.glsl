@@ -33,7 +33,13 @@ void main() { if (vMat.y == 1u) { vec2 du = dFdx(vUv), dv = dFdy(vUv); float l =
 in vec3 vP; in vec3 vN; in vec4 vCol; in vec4 vC; in vec4 vQ;
 void main() {
   { float fn = ignT(gl_FragCoord.xy); if (vF.x >= 0.0 ? fn >= vF.x : fn < -vF.x) discard; }
-  vec3 uvl = vec3(vUv, float(vMat.x)); vec4 a = texture(tA, uvl, uBias); bool leaf = vMat.y >= 1u, grass = vMat.y == 2u;
+  vec3 uvl = vec3(vUv, float(vMat.x)); vec4 a = texture(tA, uvl, uBias); 
+#ifdef GRASS
+  const bool leaf = true, grass = true;
+#else
+  const bool grass = false; bool leaf = vMat.y >= 1u;
+#endif
+ 
   float lod = 0.0; if (leaf && !grass) { // sharp cut-outs up close, stochastic coverage once leaves shrink below a pixel (resolved by the temporal filter)
     vec2 du = dFdx(vUv), dv = dFdy(vUv); lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)) * 262144.0 + 1e-6) + uBias); float ns = ignT(gl_FragCoord.xy + 17.0), w = max(fwidth(a.a), 0.03), c = (a.a - 0.42) / w + 0.5, k = smoothstep(0.8, 3.0, lod);
     if (mix(c - 0.15 - 0.7 * ns, a.a * 1.06 - 0.03 - 0.94 * ns, k) < 0.0) discard; }

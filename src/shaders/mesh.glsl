@@ -45,6 +45,7 @@ uniform sampler2DArray tA, tB; uniform vec4 uMatI[48]; uniform vec4 uMatP[48]; /
 uniform float uBias;
 in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vCol; in vec4 vExt; in vec4 vC; in vec4 vQ; flat in uvec4 vMat; flat in vec4 vICol; flat in vec4 vIPar;
 
+#ifdef WIN
 // Procedural interior seen through a window: blinds / curtains just behind the pane, then a parallax room.
 vec3 interior(vec2 p, vec3 d, vec2 size, float rnd, out float cover) {
   float kind = fract(rnd * 7.31), r2 = fract(rnd * 13.7), r3 = fract(rnd * 29.3); vec3 sky = uSH[0].rgb * 0.282, sunIn = uSunCol.rgb * 0.02;
@@ -65,6 +66,7 @@ vec3 interior(vec2 p, vec3 d, vec2 size, float rnd, out float cover) {
   if (h.y < -0.25 && h.z < -1.6 && abs(h.x - size.x * 0.5) < 1.1) c = mix(vec3(0.20, 0.18, 0.17), vec3(0.35, 0.30, 0.24), r2); // sofa mass
   float fall = exp(h.z * 0.55) * 0.30 + 0.02; return c * (sky * fall * day + lamp * (0.25 + 0.35 * exp(-abs(h.z + 2.0))));
 }
+#endif
 void main() {
 #ifdef FADE
   { float fd = vIPar.x * uFade, fn = ignT(gl_FragCoord.xy); if (fd >= 0.0 ? fn >= fd : fn < -fd) discard; }
@@ -73,6 +75,14 @@ void main() {
 #ifndef ARCH
   if (vIPar.z < 0.0) tint *= vICol.rgb * vICol.rgb * 2.0;
 #endif
+#ifdef WIN
+  { // vUv = metres from lower-left corner, vCol.rg = pane size / 8 m, vCol.b = random
+    vec3 dp1 = dFdx(R), dp2 = dFdy(R); vec3 up = vec3(0, 1, 0), T = normalize(cross(up, N)); vec3 V = normalize(R); vec3 d = vec3(dot(V, T), V.y, dot(V, N)); d = normalize(vec3(d.xy * 0.75, d.z)); float cv; vec2 size = vCol.rg * 8.0;
+    vec3 inn = interior(vUv, d, size, vCol.b, cv);
+    float dust = fbm2(vUv * 2.3 + vCol.b * 50.0), wob = 0.006; vec3 n = normalize(N + T * (vn(vUv * 1.7 + vCol.b * 9.0) - 0.5) * wob + up * (vn(vUv * 1.3 + 7.0 + vCol.b * 5.0) - 0.5) * wob);
+    writeG(vec3(0.010) + 0.012 * dust, 1.0, n, vel, 0.04 + 0.05 * dust, 0.0, 0.0, 4, inn * 0.86);
+  }
+#else
   if (ty == T_TEX) {
     int l = int(vMat.x); vec4 P = uMatP[l]; vec2 uv = vUv * P.x;
 #ifndef ARCH
@@ -98,11 +108,6 @@ void main() {
     vec3 alb = tint; float rough = float(vMat.z) / 255.0, metal = float(vMat.w) / 255.0; float k = vn(vUv * 7.0) * 0.5 + vn(vUv * 23.0) * 0.5;
     alb *= 0.93 + 0.14 * k; float hg = vExt.x * 8.0; alb = mix(alb, alb * vec3(0.55, 0.47, 0.38), (1.0 - smoothstep(0.0, 0.3, hg + k * 0.15)) * vExt.z * step(0.004, vExt.x) * 0.6); rough = sat(rough + (k - 0.5) * 0.12);
     writeG(alb, vCol.a, N, vel, max(0.05, rough), metal, 0.0, ty == T_FLAG ? 6 : 1, em);
-  } else if (ty == T_WINDOW) { // vUv = metres from lower-left corner, vCol.rg = pane size / 8 m, vCol.b = random
-    vec3 dp1 = dFdx(R), dp2 = dFdy(R); vec3 up = vec3(0, 1, 0), T = normalize(cross(up, N)); vec3 V = normalize(R); vec3 d = vec3(dot(V, T), V.y, dot(V, N)); d = normalize(vec3(d.xy * 0.75, d.z)); float cv; vec2 size = vCol.rg * 8.0;
-    vec3 inn = interior(vUv, d, size, vCol.b, cv);
-    float dust = fbm2(vUv * 2.3 + vCol.b * 50.0), wob = 0.006; vec3 n = normalize(N + T * (vn(vUv * 1.7 + vCol.b * 9.0) - 0.5) * wob + up * (vn(vUv * 1.3 + 7.0 + vCol.b * 5.0) - 0.5) * wob);
-    writeG(vec3(0.010) + 0.012 * dust, 1.0, n, vel, 0.04 + 0.05 * dust, 0.0, 0.0, 4, inn * 0.86);
   } else if (ty == T_PAINT || ty == T_PTEX) { // vExt.x height, instance: colour, iPar.y dust, iPar.z metallic flake amount
     float dust = vIPar.y, pm = 1.0, ro = 0.42; vec3 pc = vICol.rgb * vICol.rgb, c = pc * tint; if (ty == T_PTEX) { vec4 a = texture(tA, vec3(vUv, vMat.x), uBias), b = texture(tB, vec3(vUv, vMat.x), uBias); pm = sat((1.0 - a.a) * 2.2 - 0.05); c = a.rgb * mix(vec3(1.0), pc, pm); ro = mix(b.b, 0.42, pm); } vec2 q = vP.xz * 3.0 + seed * 40.0; float dn = fbm2(q) * 0.6 + fbm2(vec2(vP.x + vP.z, vP.y) * 5.0 + seed * 9.0) * 0.4;
     float up = sat(N.y) * 0.8 + 0.2, low = 1.0 - smoothstep(0.15, 0.75, vExt.x * 8.0); float d = sat(dust * (up * 0.65 + low * 1.1) * (0.45 + 0.9 * dn)); c = mix(c, vec3(0.30, 0.265, 0.215), d * 0.55);
@@ -112,6 +117,7 @@ void main() {
   } else { // T_LENS: textured headlight / tail light under clear plastic
     int l = int(vMat.x); vec4 a = texture(tA, vec3(vUv, float(l)), uBias); writeG(a.rgb * tint, 1.0, N, vel, 0.25, float(vMat.w) / 255.0, 0.02, 3, em);
   }
+#endif
 }
 #endif
 #endif
