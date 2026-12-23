@@ -3,6 +3,8 @@
 A first-person walk through a Russian school on Thursday, 23 December 2004, during the third lesson.
 It runs in the browser with Three.js (WebGL 2). Everything in the building was laid out by hand in code; there are no asset-store rooms.
 
+![Room 21, rendered in the browser](docs/room21.jpg)
+
 **Spaces:** entrance hall, cloakroom, two 42 m corridors, stairwell, primary class (№ 3), Russian (№ 21), chemistry (№ 22), geography (№ 23), computer room (№ 24), canteen, gym, boys' toilet.
 
 ## Run
