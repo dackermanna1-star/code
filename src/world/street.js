@@ -39,7 +39,7 @@ for (const L of lots) {
   // local frame: +z faces the street, +x to the right when looking at the house from the street
   const cs = Math.cos(L.ry), sn = Math.sin(L.ry); L.toW = (x, z) => [L.o[0] + cs * x + sn * z, L.o[1] - sn * x + cs * z]; L.toL = (X, Z) => { const a = X - L.o[0], b = Z - L.o[1]; return [cs * a - sn * b, sn * a + cs * b]; };
 }
-const mainLots = { 1: lots.filter((l) => l.block !== 'X' && l.side > 0).sort((a, b) => a.s0 - b.s0), '-1': lots.filter((l) => l.block !== 'X' && l.side < 0).sort((a, b) => a.s0 - b.s0) };
+export const mainLots = { 1: lots.filter((l) => l.block !== 'X' && l.side > 0).sort((a, b) => a.s0 - b.s0), '-1': lots.filter((l) => l.block !== 'X' && l.side < 0).sort((a, b) => a.s0 - b.s0) };
 { let a = 0; for (const l of mainLots[1]) l.no = (l.block === 'A' ? 2300 : 2392) + 4 + 4 * a++ + (l.i % 3 ? 0 : 2); a = 0; for (const l of mainLots[-1]) l.no = (l.block === 'A' ? 2301 : 2393) + 4 + 4 * a++ + (l.i % 3 ? 0 : 2); lots.filter((l) => l.block === 'X').forEach((l) => { l.no = (l.zs > 0 ? 6812 : 6784) + l.i * 6 * l.zs + (l.side > 0 ? 1 : 0); }); } // street numbers
 export const lotAt = (s, side) => mainLots[side].find((l) => s >= l.s0 && s < l.s1);
 
@@ -64,7 +64,7 @@ export const inDrive = (list, s, m = 0) => list.some((d) => s > d.s0 - m && s < 
 const roadY = (t) => { const a = Math.abs(t); return a <= HW - GUT ? -CROWN * (a / HW) * (a / HW) : lerp(-CROWN * ((HW - GUT) / HW) ** 2, -0.128, (a - HW + GUT) / GUT); };
 export const FLOW = -0.128, SWL = 0.025; // gutter flow line and sidewalk front edge, relative to the centreline
 const wob = (s, t) => Math.sin(s * 0.41 + t * 0.7) * 0.006 + Math.sin(s * 1.07 - t * 1.3 + 2) * 0.004 + Math.sin(s * 0.13 + 1) * 0.01;
-const padBlend = (s, side) => { const Ls = mainLots[side]; let i = Ls.findIndex((l) => s < l.s1); if (i < 0) i = Ls.length - 1; const l = Ls[i]; if (side < 0 && s > EMB[0] - 2.5) return null; let p = l.pad; const w = 1.1; if (i === 0 && s < l.s0) return lerp(p, elev(s) + 0.43, smooth(0, 11, l.s0 - s)); if (s > l.s1) return lerp(p, elev(s) + 0.43, smooth(0, 11, s - l.s1)); if (s < l.s0) return p; if (s - l.s0 < w && i > 0 && Ls[i - 1].s1 > l.s0 - 0.5) p = lerp((p + Ls[i - 1].pad) / 2, p, smooth(0, w, s - l.s0)); if (l.s1 - s < w && i < Ls.length - 1 && Ls[i + 1].s0 < l.s1 + 0.5) p = lerp((p + Ls[i + 1].pad) / 2, p, smooth(0, w, l.s1 - s)); return p; };
+const padBlend = (s, side) => { const Ls = mainLots[side]; let i = Ls.findIndex((l) => s < l.s1); if (i < 0) i = Ls.length - 1; const l = Ls[i]; if (side < 0 && s > EMB[0] - 2.5) return null; let p = l.pad; const w = 1.1; if (i === 0 && s < l.s0) return lerp(p, elev(s) + 0.43, smooth(0, 11, l.s0 - s)); if (s > l.s1) return lerp(p, elev(s) + 0.43, smooth(0, 11, s - l.s1)); if (s < l.s0 - 0.01) return p; if (s - l.s0 < w && i > 0 && Ls[i - 1].s1 > l.s0 - 0.5) p = lerp((p + Ls[i - 1].pad) / 2, p, smooth(0, w, s - l.s0)); if (l.s1 - s < w && i < Ls.length - 1 && Ls[i + 1].s0 < l.s1 + 0.5) p = lerp((p + Ls[i + 1].pad) / 2, p, smooth(0, w, l.s1 - s)); return p; };
 // planted bank on the inner side of the bend
 export function bankY(s, a) { const d = a - HW - KW, y0 = elev(s) + FLOW + KERB + 0.003 - 0.02; const h = (2.6 + 0.5 * Math.sin(s * 0.06) + 0.25 * Math.sin(s * 0.19 + 1)) * smooth(EMB[0] - 3, EMB[0] + 9, s) * (1 - smooth(206, 224, s)); return y0 + 0.02 + h * smooth(0.5, 8.4, d) + 0.05 * Math.sin(s * 0.9 + d * 1.1) * smooth(0.3, 2, d) + Math.max(0, d - 9) * 0.05 * (1 - smooth(206, 224, s)); }
 export function yardY(x, z) { // finished grade of lots

@@ -52,7 +52,7 @@ void main() {
   float lod = 0.0; if (leaf && !grass) { // sharp cut-outs up close, stochastic coverage once leaves shrink below a pixel (resolved by the temporal filter)
     vec2 du = dFdx(vUv), dv = dFdy(vUv); lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)) * 262144.0 + 1e-6) + lb); float ns = ignT(gl_FragCoord.xy + 17.0), w = max(fwidth(a.a), 0.03), c = (a.a - 0.42) / w + 0.5, k = smoothstep(0.8, 3.0, lod);
     if (mix(c - 0.15 - 0.7 * ns, a.a * 1.06 - 0.03 - 0.94 * ns, k) < 0.0) discard;
-    if (vMat.x >= 6u && ed < 0.46 && sat((vn(vUv * 13.0) - 0.5) * 1.5 + 0.5) + 0.12 * ignT(gl_FragCoord.yx + 9.0) - 0.06 > smoothstep(0.12, 0.46, ed)) discard; } // clusters seen edge-on would smear into streaks
+    bool crown = vMat.x < 9u || vMat.x == 10u || vMat.x == 12u || vMat.x == 13u || vMat.x > 19u; if (vMat.x >= 6u && vMat.x != 19u && ed < 0.46 && sat((vn(vUv * 13.0) - 0.5) * 1.5 + 0.5) + 0.12 * ignT(gl_FragCoord.yx + 9.0) - 0.06 > (crown ? smoothstep(0.12, 0.46, ed) : smoothstep(0.05, 0.28, ed))) discard; } // clusters seen edge-on would smear into streaks
   vec4 b = texture(tB, uvl, lb), P = uLeafP[int(vMat.x)]; vec3 N = normalize(vN), R = vP - uCam.xyz; vec2 vel = velocity(vC, vQ);
   if (grass) { // blade: colour follows the lawn beneath it, darker towards the root
     float hue = fbm2(vP.xz * 0.35 + 60.0); vec3 g = mix(vec3(0.056, 0.092, 0.021), vec3(0.108, 0.130, 0.037), hue) * vCol.rgb * 1.22; vec3 fN = normalize(cross(dFdx(R), dFdy(R))); fN *= sign(dot(fN, -R)); vec3 n = normalize(mix(fN, N, 0.8)); writeG(g, vCol.a, n, vel, 0.5, 0.0, 0.5, 5, vec3(0));
@@ -61,6 +61,8 @@ void main() {
     vec3 n = normalize(mix(fN, N * (dot(N, -R) < 0.0 && dot(N, fN) < -0.35 ? -1.0 : 1.0), 0.62)); n = normalize(n + (bump(fN, R, vUv, unpackN(b, P.x)) - fN) * 1.15);
     float h = h13(floor(vP * 1.7)) - 0.5; vec3 alb = a.rgb * (0.55 + 1.12 * dot(a.rgb, vec3(0.36, 0.5, 0.14))) * vCol.rgb; alb *= 1.0 + h * 0.22; alb = mix(alb, alb * vec3(1.18, 1.04, 0.62), sat(h * 1.4) * 0.6);
     writeG(alb, mix(0.22, 1.0, vCol.a), n, vel, min(0.85, P.y + 0.05 * lod), 0.0, P.z, 2, vec3(0));
+  } else if (vMat.x >= 6u) { // heart of a shrub: the leaves one layer further in, seen through the gaps
+    vec3 n = bump(N, R, vUv, unpackN(b, 1.6 * P.x)); vec3 alb = a.rgb * vCol.rgb * mix(0.30, 1.05, smoothstep(0.15, 0.6, a.a)) * (0.75 + 0.5 * vn(vP.xz * 9.0 + vP.y * 7.0)); writeG(alb, vCol.a * mix(0.55, 1.0, smoothstep(0.15, 0.6, a.a)), n, vel, 0.85, 0.0, P.z * 0.5, 2, vec3(0));
   } else { vec3 n = bump(N, R, vUv, unpackN(b, P.x)); vec3 alb = a.rgb * vCol.rgb * (0.85 + 0.3 * vn(vP.xz * 3.0 + vP.y)); writeG(alb, vCol.a, n, vel, mix(1.0, max(0.5, b.b), sat(vCol.a * 1.6 - 0.45)), 0.0, 0.0, 1, vec3(0)); }
 }
 #endif

@@ -6,11 +6,21 @@ uniform mat4 uSVP;
 #ifdef VERT
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(location = 2) in vec2 aUv; layout(location = 3) in uvec4 aMat; layout(location = 4) in vec4 aCol; layout(location = 5) in vec4 aExt;
 out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vCol; out vec4 vExt; out vec4 vC; out vec4 vQ; flat out uvec4 vMat;
+#ifndef SHADOW
+#if SURF == 2
+uniform sampler2D tYard; uniform vec4 uYardS;
+#endif
+#endif
 void main() { vP = aPos; vN = octDec(aNrm); vUv = aUv; vCol = aCol; vExt = aExt; vMat = aMat;
+#ifndef SHADOW
+#if SURF == 2
+  { vec4 y = textureLod(tYard, (aPos.xz - uYardS.xy) * uYardS.zw, 0.0); vP.y -= 0.03 * (1.0 - smoothstep(0.0, 0.3, max(y.a, y.r))); } // paving lies on top
+#endif
+#endif
 #ifdef SHADOW
   gl_Position = uSVP * vec4(aPos, 1.0);
 #else
-  gl_Position = uVP * vec4(aPos, 1.0); vC = uVPnj * vec4(aPos, 1.0); vQ = uPrevVP * vec4(aPos, 1.0);
+  gl_Position = uVP * vec4(vP, 1.0); vC = uVPnj * vec4(vP, 1.0); vQ = uPrevVP * vec4(vP, 1.0);
 #endif
 }
 #else
@@ -48,11 +58,17 @@ void main() {
   }
 #elif SURF == 1 // ---- concrete
   {
-    vec2 q = uv; if (st == 4) q.y += vP.y * 1.3; float L = float(vMat.x); Sf s = tri2(tBA, tBB, q + vExt.w * 17.0, L, L < 2.5 ? 1.0 / 1.7 : 1.0 / 2.2, 0.4); vec2 cell = vec2(0), f = vec2(9.0); float jw = 0.005, jd = 9.0;
+    vec2 q = uv; if (st == 4) q.y += vP.y * 1.3; bool brm = vMat.x > 2u; Sf s = tri2(tBA, tBB, q + vExt.w * 17.0, 2.0, brm ? 1.0 / 2.3 : 1.0 / 1.7, 0.4); vec2 cell = vec2(0), f = vec2(9.0); float jw = 0.005, jd = 9.0;
     if (st == 1 || st == 4) { float k = 3.05; cell.x = floor(uv.x / k); f.x = (fract(uv.x / k) - 0.5) * k; jd = k * 0.5 - abs(f.x); } else if (st == 2) { float k = 1.52; cell = vec2(floor(uv.x / k), 0); f.x = (fract(uv.x / k) - 0.5) * k; jd = k * 0.5 - abs(f.x); } else if (st == 3) { float k = 3.0; cell = floor(uv / k); vec2 e = (0.5 - abs(fract(uv / k) - 0.5)) * k; jd = min(e.x, e.y); jw = 0.006; }
-    float h = h12(cell + floor(vExt.w * 255.0) * 3.7 + vExt.x * 900.0), h2 = h12(cell * 1.7 + 9.1); alb = s.a * uBigI[int(vMat.x)].rgb; if (L > 2.5) { alb = mix(vec3(0.97), alb, 0.55); s.n = normalize(vec3(s.n.xy * 0.5, s.n.z)); } alb *= tint * 0.94; float lm = luma(alb); alb = mix(vec3(lm), alb, 0.8) * (0.86 + 0.24 * h) * mix(vec3(1), h2 > 0.5 ? vec3(1.03, 1.0, 0.95) : vec3(0.98, 1.0, 1.02), 0.7); n = s.n; rough = s.r;
+    float h = h12(cell + floor(vExt.w * 255.0) * 3.7 + vExt.x * 900.0), h2 = h12(cell * 1.7 + 9.1); alb = s.a * uBigI[2].rgb; float ck = 0.0;
+    if (brm) { // drives: broomed across the way you drive, pass by pass, with a hairline crack here and there
+      alb = mix(vec3(0.98), alb, 0.72); vec2 bq = st == 3 ? uv.yx : uv; float ps = floor(bq.x / 0.66 + 0.12 * sin(bq.y * 0.9)), pr = h12(vec2(ps, 3.0 + vExt.w * 90.0)); bq.y += pr * 3.0 + 0.006 * sin(bq.x * 2.3 + pr * 40.0) + bq.x * (pr - 0.5) * 0.05;
+      vec2 f1 = vec2(bq.x * 3.0, bq.y * 210.0), f2 = vec2(bq.x * 1.7 + 7.0, bq.y * 74.0); float a1 = vn(f1), b1 = vn(f1 + vec2(0, 0.6)), a2 = vn(f2), b2 = vn(f2 + vec2(0, 0.6)), k1 = sat(1.5 - aa * 210.0), k2 = sat(1.6 - aa * 74.0), k3 = sat(1.6 - aa * 24.0);
+      alb *= 1.0 + 0.20 * (a1 + b1 - 1.0) * k1 + 0.15 * (a2 + b2 - 1.0) * k2 + 0.13 * (vn(vec2(bq.x * 0.9, bq.y * 24.0)) - 0.5) * k3 + 0.07 * (pr - 0.5); float bn = (b1 - a1) * 0.42 * k1 + (b2 - a2) * 0.26 * k2; s.n = normalize(vec3(s.n.xy * 0.7 + (st == 3 ? vec2(bn, 0) : vec2(0, bn)), s.n.z));
+      if (st == 3) { vec2 cl = floor(uv / 3.0), lu = uv - cl * 3.0; float r1 = h12(cl + floor(vExt.w * 255.0) * 5.3); if (r1 > 0.64) { vec2 w = h12(cl + 3.3) > 0.5 ? lu.yx : lu; float dd = abs(w.y - (0.7 + 1.6 * h12(cl + 7.7) + (h12(cl + 1.9) - 0.5) * 0.5 * (w.x - 1.5) + (vn(vec2(w.x * 1.7, r1 * 90.0)) - 0.5) * 0.6 + (vn(vec2(w.x * 9.0, r1 * 50.0)) - 0.5) * 0.10 + (vn(vec2(w.x * 43.0, r1 * 70.0)) - 0.5) * 0.024)), wd = 0.0010 + 0.0024 * vn(vec2(w.x * 3.0, r1 * 20.0)); ck = (1.0 - smoothstep(wd, wd + max(0.003, aa * 1.1), dd)) * sat(0.007 / max(aa, 0.003)); alb *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.045, dd)) * k3; } }
+    } alb *= tint * 0.94; float lm = luma(alb); alb = mix(vec3(lm), alb, 0.8) * (0.86 + 0.24 * h) * mix(vec3(1), h2 > 0.5 ? vec3(1.03, 1.0, 0.95) : vec3(0.98, 1.0, 1.02), 0.7); n = s.n; rough = s.r;
     float blot = smoothstep(0.52, 0.85, fbm2(uv * 1.7 + 11.0)), age = vExt.z; alb *= 1.0 - 0.24 * blot * age; alb *= 0.90 + 0.20 * big; float jn = jd + (nz - 0.5) * 0.004, jm = (1.0 - smoothstep(jw, jw + max(0.004, aa), jn)) * sat(0.014 / max(aa, 0.004)); float je = 1.0 - smoothstep(0.0, 0.05, jd); alb *= 1.0 - je * 0.22 * age; alb = mix(alb, vec3(0.045, 0.038, 0.030), jm * 0.86); ao *= 1.0 - jm * 0.5; if (jd < 0.030 && fine > 0.0) { vec2 gd = st == 3 ? (0.5 - abs(fract(uv / 3.0) - 0.5)).x < (0.5 - abs(fract(uv / 3.0) - 0.5)).y ? vec2(sign(fract(uv.x / 3.0) - 0.5), 0) : vec2(0, sign(fract(uv.y / 3.0) - 0.5)) : vec2(sign(f.x), 0); n.xy += gd * (1.0 - jd / 0.030) * 0.55 * fine * vec2(1, -1); n = normalize(n); }
-    float ab = min(aa, 0.18), inR = smoothstep(1.0, 0.86, A.r), cw = 0.0022 + 0.002 * vn(uv * 2.0), cr = inR * (1.0 - smoothstep(cw, cw + max(0.003, ab * 1.1), cd)) * sat(0.008 / max(aa, 0.003)); alb = mix(alb, vec3(0.05, 0.043, 0.036), cr * 0.85); 
+    float ab = min(aa, 0.18), inR = smoothstep(1.0, 0.86, A.r), cw = 0.0022 + 0.002 * vn(uv * 2.0), cr = inR * (1.0 - smoothstep(cw, cw + max(0.003, ab * 1.1), cd)) * sat(0.008 / max(aa, 0.003)); cr = max(cr, ck); alb = mix(alb, vec3(0.05, 0.043, 0.036), cr * 0.85); 
     float gum = 0.0; { vec2 gq = uv * 1.6, gi = floor(gq), gf = fract(gq) - 0.5; float gh = h12(gi + 71.0); if (gh > 0.80 && st == 2) { vec2 o = (h22(gi) - 0.5) * 0.7; gum = 1.0 - smoothstep(0.018, 0.030, length((gf - o) / 1.6) + (nz - 0.5) * 0.008); } } alb = mix(alb, vec3(0.085, 0.08, 0.078), gum * 0.75);
     float eg = vExt.y; if (st == 1 || st == 4) { float fl = 1.0 - smoothstep(0.0, 0.30, HWd(uv.y)); float gr = fl * (0.5 + 0.8 * mid) * (st == 4 ? 0.7 : 1.0); alb = mix(alb, alb * vec3(0.40, 0.355, 0.30), sat(gr) * 0.85); float bnd = smoothstep(0.35, 0.8, vn(vec2(uv.x * 0.7, uv.y * 14.0))); alb *= 1.0 - 0.18 * bnd; if (st == 4) { float sc = smoothstep(0.66, 0.86, vn(vec2(uv.x * 1.3, vP.y * 9.0)) * 0.65 + vn(vec2(uv.x * 9.0, vP.y * 40.0)) * 0.35) * (1.0 - sat(N.y)); alb = mix(alb, vec3(0.05), sc * 0.55); alb *= 0.92 + 0.16 * vn(uv * vec2(1.7, 1.0)); } }
     vec3 dust = vec3(0.34, 0.29, 0.22); float di = sat(B.r * (0.5 + 1.0 * mid)); alb = mix(alb, dust * (0.7 + 0.6 * nz), di * 0.72);

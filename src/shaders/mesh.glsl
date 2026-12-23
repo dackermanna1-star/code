@@ -86,11 +86,15 @@ void main() {
   if (ty == T_TEX) {
     int l = int(vMat.x); vec4 P = uMatP[l]; vec2 uv = vUv * P.x;
 #ifndef ARCH
-    if (vExt.w > 0.002) uv += vec2(floor(seed * 6.0) / 6.0, floor(fract(seed * 37.0) * 16.0) / 16.0); // every car gets its own licence plate
+    bool leaf = vExt.w > 0.9; if (vExt.w > 0.002 && !leaf) uv += vec2(floor(seed * 6.0) / 6.0, floor(fract(seed * 37.0) * 16.0) / 16.0); // every car gets its own licence plate
 #endif
     vec4 a = texture(tA, vec3(uv, float(l)), uBias), b = texture(tB, vec3(uv, float(l)), uBias);
 #ifdef CUTOUT
-    if (a.a < 0.45) discard;
+    { float cv = 1.0;
+#ifndef ARCH
+      if (leaf) { vec2 du = dFdx(uv) * 512.0, dv = dFdy(uv) * 512.0; cv += 0.3 * max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)) + 1e-6)); } /* small leaves keep their area with distance */
+#endif
+      if (a.a * cv < 0.45) discard; }
 #endif
     vec3 alb = min(a.rgb * uMatI[l].rgb * tint, vec3(0.92)); vec3 n = bump(N, R, uv, unpackN(b, P.y)); float rough = sat(b.b * P.z), ao = vCol.a, metal = 0.0;
 #ifndef ARCH
@@ -102,6 +106,9 @@ void main() {
     float hg = vExt.x * 8.0; float base = (1.0 - smoothstep(0.0, 0.18 + 0.55 * fine, hg)) * step(0.004, vExt.x + vExt.z) * step(abs(N.y), 0.7); alb = mix(alb, alb * vec3(0.52, 0.45, 0.36), base * 0.62 * vExt.z);
     float st = vExt.y; if (st > 0.0 && abs(N.y) < 0.5) { float col = vn(vec2(m.x * 9.0, m.y * 0.35)) * 0.6 + vn(vec2(m.x * 27.0, m.y * 0.8)) * 0.4; float run = smoothstep(0.52, 0.92, col) * st * st; alb *= mix(vec3(1), vec3(0.60, 0.56, 0.50), run * 0.75 * vExt.z); }
     rough = sat(rough + base * 0.1);
+#endif
+#ifndef ARCH
+    if (leaf) { writeG(alb * 1.15, mix(0.4, 1.0, ao), n, vel, max(0.42, rough), 0.0, 0.5, 2, em); return; }
 #endif
     writeG(alb, ao, n, vel, max(0.05, rough), metal, 0.0, 1, em);
   } else if (ty == T_PLAIN || ty == T_FLAG) {

@@ -42,6 +42,13 @@ export class MB {
     if (bev > 0) return this.bbox(x0, y0, z0, x1, y1, z1, skip, bev); const h = (f) => !skip.includes(f);
     if (h('Z')) this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); if (h('z')) this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]); if (h('X')) this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); if (h('x')) this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]); if (h('Y')) this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]); if (h('y')) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); return this;
   }
+  // sawn board: grain runs along ax ('x' | 'y' | 'z'), every side is cut from the middle of one plank of the cedar texture, boards differ a little in tone
+  timber(x0, y0, z0, x1, y1, z1, ax = 'x', skip = '') {
+    const P = 1.6 / 13, e = { x: 0, y: 1, z: 2 }[ax], s = (this.tq = ((this.tq || 11) * 16807) % 2147483647), off = (s % 1597) * 0.0113, k = Math.sqrt(0.86 + 0.28 * ((s % 101) / 100)), c = this.c.slice(); for (let i = 0; i < 3; i++) this.c[i] = Math.min(255, c[i] * k); let q = s % 13;
+    const F = { Z: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], z: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], X: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], x: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], Y: [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], y: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]] };
+    for (const f in F) { if (skip.includes(f)) continue; let p = F[f]; if (f.toLowerCase() !== ax && Math.abs(p[1][e] - p[0][e]) < 1e-6) p = [p[1], p[2], p[3], p[0]]; const l = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]), w = Math.min(P - 0.014, Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1], p[2][2] - p[1][2])), v = (q++ % 13) * P + 0.007, end = f.toLowerCase() === ax ? 0.3 : 1; this.face(p, [[off, v], [off + l * end, v], [off + l * end, v + w], [off, v + w]]); }
+    for (let i = 0; i < 3; i++) this.c[i] = c[i]; return this;
+  }
   bbox(x0, y0, z0, x1, y1, z1, skip, b) { // chamfered box: catches highlights along its edges
     const h = (f) => !skip.includes(f), X0 = x0 + b, X1 = x1 - b, Y0 = y0 + b, Y1 = y1 - b, Z0 = z0 + b, Z1 = z1 - b;
     if (h('Z')) this.quad([X0, Y0, z1], [X1, Y0, z1], [X1, Y1, z1], [X0, Y1, z1]); if (h('z')) this.quad([X1, Y0, z0], [X0, Y0, z0], [X0, Y1, z0], [X1, Y1, z0]); if (h('X')) this.quad([x1, Y0, Z1], [x1, Y0, Z0], [x1, Y1, Z0], [x1, Y1, Z1]); if (h('x')) this.quad([x0, Y0, Z0], [x0, Y0, Z1], [x0, Y1, Z1], [x0, Y1, Z0]); if (h('Y')) this.quad([X0, y1, Z1], [X1, y1, Z1], [X1, y1, Z0], [X0, y1, Z0]); if (h('y')) this.quad([X0, y0, Z0], [X1, y0, Z0], [X1, y0, Z1], [X0, y0, Z1]);
