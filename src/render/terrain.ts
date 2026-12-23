@@ -3,7 +3,7 @@ import { clamp01, smoothstep } from '../shared/vec';
 import { craterProfile, COURT, fbm2, noise2, pathMask, terrainHeight } from '../world/terrain';
 import { layer } from '../shared/layers';
 import { HEAD } from './glsl';
-import { material, type UniformMap } from './gfx';
+import { dataTexture, material, type UniformMap } from './gfx';
 import { GBUF_OUT, SURFACE } from './surface.glsl';
 
 const N = 160, HALF = 48;
@@ -40,8 +40,8 @@ void main() {
   // A second, larger tiling breaks up repetition in the distance.
   float far = smoothstep(8.0, 45.0, dist);
   if (far > 0.0) { Tex g2 = tile(L_GRASS, p * 0.21, dx * 0.21, dy * 0.21, 1.7); gr.c = mix(gr.c, g2.c, far * 0.6); gr.n = mix(gr.n, g2.n, far * 0.6); }
-  gr.c *= mix(vec3(0.42, 0.62, 0.24), vec3(0.72, 0.78, 0.34), n1.r) * (0.75 + n0.g * 0.6);
-  mud.c *= vec3(0.95, 0.92, 0.95) * (0.65 + 0.6 * n0.r);
+  gr.c = mix(gr.c, vec3(luma(gr.c)), 0.35) * mix(vec3(0.5, 0.74, 0.3), vec3(0.86, 0.95, 0.46), n1.r) * (0.75 + n0.g * 0.6);
+  mud.c = mix(mud.c, vec3(luma(mud.c)), 0.4) * vec3(0.88, 0.9, 0.93) * (0.65 + 0.6 * n0.r);
   float w = smoothstep(0.35, 0.65, vM.y + (gr.h - mud.h) * 0.35 + (n1.g - 0.5) * 0.75);
   vec3 c = mix(mud.c, gr.c, w), n = mix(mud.n, gr.n, w); float r = mix(mud.rough, gr.rough, w), ao = mix(mud.ao, gr.ao, w), h = mix(mud.h, gr.h, w);
   if (vM.x > 0.01) {
@@ -68,10 +68,12 @@ export class Terrain {
   readonly main: THREE.Mesh; readonly shadow: THREE.Mesh;
   private readonly pos: Float32Array; private readonly nrm: Float32Array; private readonly mask: Float32Array;
   private readonly geo = new THREE.BufferGeometry();
+  /** Height and (path, grass, crater, open sky) of the fine grid for grass. */
+  readonly heightMap: THREE.DataTexture; readonly maskMap: THREE.DataTexture; private readonly hm = new Float32Array((N + 1) * (N + 1)); private readonly mm = new Uint8Array((N + 1) * (N + 1) * 4);
   /** Depth dug by explosions, metres. */
   readonly dig = new Float32Array((N + 1) * (N + 1));
 
-  constructor(uniforms: UniformMap, shadowVP: { value: THREE.Matrix4 }) {
+  constructor(uniforms: UniformMap, shadowVP: { value: THREE.Matrix4 }, private readonly open: (x: number, y: number, z: number) => number = () => 1) {
     const xs: number[] = [], cell = (2 * HALF) / N;
     for (let i = 0; i <= N; i++) xs.push(-HALF + i * cell);
     const rings: number[] = []; for (let r = HALF; r < 420;) { r *= 1.13; rings.push(r); }
@@ -91,6 +93,7 @@ export class Terrain {
     const n = verts.length;
     this.pos = new Float32Array(n * 3); this.nrm = new Float32Array(n * 3); this.mask = new Float32Array(n * 4);
     verts.forEach(([x, z], i) => { this.pos[i * 3] = x; this.pos[i * 3 + 2] = z; this.vertex(i, x, z, 0); });
+    this.heightMap = dataTexture(this.hm, N + 1, N + 1, 'r32f', 'linear'); this.maskMap = dataTexture(this.mm, N + 1, N + 1, 'rgba8', 'linear'); this.maps();
     this.geo.setAttribute('aPos', new THREE.BufferAttribute(this.pos, 3)); this.geo.setAttribute('aNrm', new THREE.BufferAttribute(this.nrm, 3)); this.geo.setAttribute('aMask', new THREE.BufferAttribute(this.mask, 4));
     this.geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
     this.main = new THREE.Mesh(this.geo, material('terrain', VS, FS, uniforms));
@@ -109,6 +112,10 @@ export class Terrain {
     const grass = inside ? clamp01(0.12 + edge * 0.72 + (noise2(x * 0.17 + 3, z * 0.17) - 0.5) * 0.9) : clamp01(0.86 + (noise2(x * 0.06, z * 0.06) - 0.5) * 0.7);
     this.mask[i * 4] = p; this.mask[i * 4 + 1] = grass * (1 - p); this.mask[i * 4 + 2] = Math.max(crater, this.mask[i * 4 + 2]!); this.mask[i * 4 + 3] = inside ? clamp01(noise2(x * 0.23 + 9, z * 0.23 + 4) * 1.15 - 0.12) * (1 - edge * 0.6) : 0;
   }
+  private maps(): void {
+    for (let i = 0; i < this.hm.length; i++) { const x = this.pos[i * 3]!, y = this.pos[i * 3 + 1]!, z = this.pos[i * 3 + 2]!; this.hm[i] = y; for (let c = 0; c < 3; c++) this.mm[i * 4 + c] = clamp01(this.mask[i * 4 + c]!) * 255; this.mm[i * 4 + 3] = this.open(x, y + 0.6, z) * 255; }
+    this.heightMap.needsUpdate = this.maskMap.needsUpdate = true;
+  }
   private digAt(x: number, z: number): number {
     const c = (2 * HALF) / N, u = (x + HALF) / c, v = (z + HALF) / c, i = Math.floor(u), j = Math.floor(v);
     if (i < 0 || j < 0 || i >= N || j >= N) return 0;
@@ -125,6 +132,6 @@ export class Terrain {
       if (d < 1.9) this.dig[j * (N + 1) + i]! += craterProfile(d, depth);
     }
     for (let j = Math.max(0, j0 - 1); j <= Math.min(N, j1 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(N, i1 + 1); i++) { const px = -HALF + i * c, pz = -HALF + j * c; this.vertex(j * (N + 1) + i, px, pz, clamp01(1.5 - Math.hypot(px - x, pz - z) / r)); }
-    for (const a of Object.values(this.geo.attributes)) (a as THREE.BufferAttribute).needsUpdate = true;
+    for (const a of Object.values(this.geo.attributes)) (a as THREE.BufferAttribute).needsUpdate = true; this.maps();
   }
 }

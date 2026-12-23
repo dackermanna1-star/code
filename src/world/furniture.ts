@@ -15,7 +15,7 @@ function frame(b: Builder, o: Vec3, rot: number) {
   };
 }
 
-const CANDLE: Pick<LightDef, 'kind' | 'color' | 'intensity' | 'radius' | 'flame'> = { kind: 'candle', color: [1, 0.55, 0.2], intensity: 1.6, radius: 4.5, flame: 0.16 };
+const CANDLE: Pick<LightDef, 'kind' | 'color' | 'intensity' | 'radius' | 'flame'> = { kind: 'candle', color: [1, 0.64, 0.33], intensity: 1.5, radius: 4.5, flame: 0.045 };
 
 export function table(b: Builder, o: Vec3, rot: number, L: number, W = 0.95, H = 0.78): void {
   b.body('furniture', () => {
@@ -202,7 +202,7 @@ export function chandelier(b: Builder, anchor: Vec3, length: number): void {
   g.hang = { anchor, length };
   const flames: Vec3[] = [];
   for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; flames.push([Math.cos(a) * 0.95, 0.24, Math.sin(a) * 0.95]); }
-  b.lights.push({ kind: 'chandelier', elem, offset: [0, 0.3, 0], color: [1, 0.56, 0.22], intensity: 16, radius: 11, flame: 0.16, flames });
+  b.lights.push({ kind: 'chandelier', elem, offset: [0, 0.3, 0], color: [1, 0.65, 0.35], intensity: 15, radius: 11, flame: 0.045, flames });
 }
 
 /** Stone fireplace with a tapering hood standing against a wall. `o` = floor point at the wall face. */
@@ -232,12 +232,12 @@ export function fireplace(b: Builder, o: Vec3, rot: number, w: number, top: numb
   b.body('furniture', () => {
     for (let i = 0; i < 4; i++) { const p = f.at((i - 1.5) * 0.16, 0.17 + (i & 1) * 0.12, 0.36); log = b.beam([p[0] - Math.cos(rot + i) * 0.34, p[1], p[2] + Math.sin(rot + i) * 0.34], [p[0] + Math.cos(rot + i) * 0.34, p[1], p[2] - Math.sin(rot + i) * 0.34], 0.13, 0.13, Mat.Log, { shape: 'cyl', flags: Flag.NoVoxel })[0]!; }
   });
-  b.lights.push({ kind: 'hearth', elem: log, offset: [0, 0.3, 0], color: [1, 0.42, 0.13], intensity, radius: 13, flame: 2.4 });
+  b.lights.push({ kind: 'hearth', elem: log, offset: [0, 0.3, 0], color: [1, 0.54, 0.23], intensity: intensity * 0.92, radius: 13, flame: 0.72 });
 }
 
 export function brazier(b: Builder, x: number, y: number, z: number): void {
   const i = b.gen('brazier', [x, y + 0.52, z], { loose: true });
-  b.lights.push({ kind: 'brazier', elem: i, offset: [0, 0.75, 0], color: [1, 0.45, 0.14], intensity: 22, radius: 11, flame: 1.7 });
+  b.lights.push({ kind: 'brazier', elem: i, offset: [0, 0.75, 0], color: [1, 0.55, 0.24], intensity: 20, radius: 11, flame: 0.42 });
 }
 
 export function plankDoor(b: Builder, hinge: Vec3, dir: [number, number], w: number, h: number, name: string, swing: [number, number], out: [number, number]): void {

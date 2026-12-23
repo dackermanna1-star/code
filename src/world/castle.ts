@@ -410,7 +410,7 @@ function courtyard(b: Builder): void {
   // Smithy.
   for (const [x, y, z, hx, hy, hz] of [[24.4, 0.4, 6.4, 0.75, 0.4, 0.9], [24.4, 0.93, 7.05, 0.75, 0.13, 0.22], [24.4, 0.93, 5.75, 0.75, 0.13, 0.22], [25.05, 0.93, 6.4, 0.12, 0.13, 0.42]] as const) b.box([x, y, z], [hx, hy, hz], Mat.Sandstone);
   const coal = b.box([24.3, 0.86, 6.4], [0.6, 0.06, 0.42], Mat.Log, { flags: Flag.NoVoxel });
-  b.lights.push({ kind: 'forge', elem: coal, offset: [0, 0.25, 0], color: [1, 0.36, 0.1], intensity: 18, radius: 9, flame: 1.1 });
+  b.lights.push({ kind: 'forge', elem: coal, offset: [0, 0.25, 0], color: [1, 0.46, 0.17], intensity: 16, radius: 9, flame: 0.36 });
   b.cyl([22.4, 0.3, 5.6], 0.27, 0.3, Mat.Log); b.gen('anvil', [22.4, 0.77, 5.6], { rot: 0.5, loose: true });
   b.prop('bucket', 23.2, 0, 7.3, 0); b.prop('warhammer', 22.4, 0.97, 5.6, 0.4, { centre: true, quat: qmul(yaw(0.7), axisAngle(1, 0, 0, PI / 2)) }); F.weaponRack(b, [21.6, 0, 7.6], PI);
   b.prop('barrel', 21.2, 0, 3.4, 0); b.prop('tub', 23.0, 0, 4.2, 0);

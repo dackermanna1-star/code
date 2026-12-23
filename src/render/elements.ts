@@ -7,7 +7,7 @@ import { Mat, MATERIALS } from '../shared/materials';
 import propTable from '../shared/props.json';
 import { ELEMENT_FS, ELEMENT_VS, PANE_FS, PANE_SHADOW_FS, SHADOW_FS } from './elements.glsl';
 import { genMesh } from './genmeshes';
-import { data3D, dataTexture, material, type UniformMap } from './gfx';
+import { data3D, dataTexture, material, type UniformMap, variant } from './gfx';
 import type { MeshData } from './meshkit';
 import type { MaterialTextures } from './textures';
 
@@ -141,10 +141,8 @@ export class ElementRenderer {
     if (type === 'prop' || type === 'piece' || type === 'cyl' || type === 'gen') {
       // Mesh vertices are stored at true size; scale by the instance half extents.
       const h = type === 'cyl' ? [1, 1, 1] : [this.store.half[i * 3]!, this.store.half[i * 3 + 1]!, this.store.half[i * 3 + 2]!];
-      const own = this.material(kind);
-      const main = own.main.clone(), shadow = own.shadow!.clone();
-      for (const c of [main, shadow]) { const u = own === undefined ? {} : (c === main ? own.main : own.shadow!).uniforms; c.uniforms = { ...u, uMeshHalf: { value: new THREE.Vector3(h[0], h[1], h[2]) } }; }
-      b.main.material = main; b.shadow!.material = shadow;
+      const own = this.material(kind), size = { uMeshHalf: { value: new THREE.Vector3(h[0], h[1], h[2]) } };
+      b.main.material = variant(own.main, size); b.shadow!.material = variant(own.shadow!, size);
     }
     this.buckets.set(key, b);
     return b;

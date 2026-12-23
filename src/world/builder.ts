@@ -623,7 +623,7 @@ export class Builder {
 
   torch(p: Vec3, out: V2, opt: { intensity?: number } = {}): number {
     const i = this.gen('torch', [p[0] + out[0] * 0.17, p[1], p[2] + out[1] * 0.17], { rot: Math.atan2(out[0], out[1]), flags: Flag.Fixture | Flag.Ghost });
-    this.lights.push({ kind: 'torch', elem: i, offset: [0, 0.42, 0.1], color: [1, 0.5, 0.18], intensity: 15 * (opt.intensity ?? 1), radius: 9, flame: 1 });
+    this.lights.push({ kind: 'torch', elem: i, offset: [0, 0.42, 0.1], color: [1, 0.58, 0.27], intensity: 14 * (opt.intensity ?? 1), radius: 9, flame: 0.3 });
     return i;
   }
 

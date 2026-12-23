@@ -76,6 +76,9 @@ export function material(name: string, vs: string, fs: string, uniforms: Uniform
   return m;
 }
 
+/** Same shader with some uniforms replaced; everything else stays shared by reference. */
+export const variant = (m: THREE.RawShaderMaterial, uniforms: UniformMap): THREE.RawShaderMaterial => material(m.name, m.vertexShader, m.fragmentShader, { ...m.uniforms, ...uniforms }, { defines: { ...m.defines }, side: m.side, colorWrite: m.colorWrite });
+
 export class FullscreenPass {
   readonly mat: THREE.RawShaderMaterial;
   private readonly mesh: THREE.Mesh;

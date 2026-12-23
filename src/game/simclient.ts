@@ -19,7 +19,9 @@ export class SimClient {
   private readonly prev = new Float32Array(MAX_SLOTS * 7); private readonly cur = new Float32Array(MAX_SLOTS * 7); private movers: number[] = []; private readonly mark = new Uint32Array(MAX_SLOTS); private stamp = 0;
   readonly playerA = new Float32Array(PLAYER); readonly playerB = new Float32Array(PLAYER); readonly player = new Float32Array(PLAYER);
   private tA = 0; private tB = 0; private shown = 0; private pending = 0; alpha = 1; last: StepMsg | null = null;
-  layout: ClothLayout = []; loadMs = 0; private onReady: (() => void) | null = null; private epoch = 0;
+  layout: ClothLayout = []; loadMs = 0;
+  /** Called with static elements that are about to leave the castle, while the store still has them. */
+  beforeLoss: ((ids: Int32Array) => void) | null = null; private onReady: (() => void) | null = null; private epoch = 0;
 
   constructor(readonly store: ElementStore, private readonly el: ElementRenderer) {
     this.w = new Worker(new URL('../sim/worker.ts', import.meta.url), { type: 'module' });
@@ -55,7 +57,7 @@ export class SimClient {
   }
 
   private apply(m: StepMsg): void {
-    const { prev, cur, el, store, mark } = this, t = ++this.stamp; this.last = m;
+    const { prev, cur, el, store, mark } = this, t = ++this.stamp; this.last = m; if (m.lost) this.beforeLoss?.(m.lost);
     if (m.gone) for (const i of m.gone) { store.body[i] = -1; el.remove(i); }
     const fresh = new Set<number>();
     if (m.born) { unpackElements(store, m.born); const { ids, u } = m.born; for (let k = 0; k < ids.length; k++) { const s = u[k * 8 + 6]!; if (s > 0 && s < 32768) fresh.add(s); el.soot[ids[k]!] = el.damage[ids[k]!] = el.burn[ids[k]!] = el.heat[ids[k]!] = 0; } }
