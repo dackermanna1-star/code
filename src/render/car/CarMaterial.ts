@@ -66,6 +66,7 @@ const ALBEDO = /* glsl */ `
   else if(mt==10){ c=vec3(.32,.32,.33); cM=.75; cR=.45; }
   else if(mt==11){ c=vec3(.028,.027,.026)*(.7+.6*n3(vL*14.)); cR=1.; }
   else if(mt==12){ c=vec3(.03,.03,.032); cR=.62+.2*n3(vL*30.); }
+  else if(mt==19){ float a=n3(vL*vec3(3.,60.,60.)+uSeed); if(vInfo.z>1.5){ vec2 w=vL.xy*90.; float k=step(.5,fract((floor(w.x)+floor(w.y))*.5)); c=vec3(.02)+.03*k; cR=.4; cC=1.; } else if(vInfo.z>.5){ float g=n3(vec3(vL.x*2.,vL.y*26.,vL.z*26.)); c=mix(vec3(.05,.02,.008),vec3(.24,.105,.035),smoothstep(.25,.7,g+.15*sin(vL.x*9.+g*8.))); cR=.35; cC=.9; } else { c=vec3(.42,.43,.45)*(.85+.3*a); cM=.9; cR=.36; } }
   else if(mt==13){ vec2 g=vL.xy*vec2(46.,46.); g.x+=step(.5,fract(g.y*.5))*.5; vec2 f=abs(fract(g)-.5); float h=smoothstep(.30,.36,max(f.x,f.y)); c=mix(vec3(.004),vec3(.05),h); cR=mix(1.,.35,h); }
   else if(mt==27){ float f=abs(fract(vL.y*(vInfo.z>2.5?9.:22.))-.5); float h=smoothstep(.2,.3,f); vec3 a=vInfo.z>2.5?vec3(.7):vec3(.45,.46,.48); c=mix(vInfo.z>2.5?vec3(.35):vec3(.005),a,h); cM=vInfo.z>2.5?.1:.9*h; cR=.25; }
   else if(mt==14){ vec4 L=texture2D(uLivery,vec2((mod(uPlateN,8.)+vUvC.x)*.125,.375+vUvC.y*.0625)); c=L.rgb; cR=.4; cE=L.rgb*uLt[2]*.25; }
@@ -74,7 +75,7 @@ const ALBEDO = /* glsl */ `
   else if(mt==20){ c=vec3(.42,.27,.2)*mix(.45,1.15,fract(uSeed*7.3)); cR=.55; }
   else if(mt==30){ c=mix(vec3(.02,.014,.01),vec3(.2,.13,.07),fract(uSeed*3.7)); cR=.8; }
   else if(mt==21){ c=vL.y>uCar.z-.14?vec3(.2,.195,.185):mix(vec3(.05,.055,.065),vec3(.12,.1,.085),fract(uSeed*5.1)); cR=.95; }
-  else if(mt==22){ c=vec3(.05); cR=.2; if(vInfo.z>8.5){ vec2 u=vUvC; float g=step(.94,fract(u.x*6.))+step(.93,fract(u.y*4.)); float rd=smoothstep(.03,.0,abs(u.y-.5-.2*sin(u.x*5.+uTime*.2))); cE=(vec3(.02,.05,.08)+vec3(.05,.12,.18)*g*.4+vec3(.1,.6,.9)*rd)*uLt[9]; } else { c=vec3(.8,.65,.1); cE=vec3(1.,.8,.25)*2.2*max(uNight,.25); } }
+  else if(mt==22){ c=vec3(.05); cR=.2; if(vInfo.z>9.5){ vec2 u=vUvC; float row=step(.55,u.y); vec2 q=vec2(u.x*22.,(u.y-.62)*14.); float dg=step(.3,fract(q.x))*step(abs(u.y-.76),.1)*step(.18,u.x)*step(u.x,.78)*step(.38,texture(uNoise,floor(q)/64.+.3).r); float tick=step(.8,fract(u.x*20.))*step(abs(u.y-.3),.07); float nd=smoothstep(.012,.0,abs(u.x-.62))*step(abs(u.y-.32),.16); c=vec3(.03); cE=(vec3(1.,.55,.16)*(dg*row+tick*.6)+vec3(1.,.12,.05)*nd+vec3(.05,.022,.005))*uLt[9]*.8; } else if(vInfo.z>8.5){ vec2 u=vUvC; float g=step(.94,fract(u.x*6.))+step(.93,fract(u.y*4.)); float rd=smoothstep(.03,.0,abs(u.y-.5-.2*sin(u.x*5.+uTime*.2))); cE=(vec3(.02,.05,.08)+vec3(.05,.12,.18)*g*.4+vec3(.1,.6,.9)*rd)*uLt[9]; } else { c=vec3(.8,.65,.1); cE=vec3(1.,.8,.25)*2.2*max(uNight,.25); } }
   else if(mt==23){ c=uCols[1]; cR=.4; cC=.5; }
   else if(mt==24){ c=uCols[0]*1.15; cM=.7; cR=.3; cC=.5; float d=uDirt*.5*(.5+n3(vL*9.)); c=mix(c,vec3(.08,.07,.06),d); cR=mix(cR,.8,d); }
   else if(mt==25){ c=vec3(.4,.39,.38); cM=.9; cR=.3+.15*sin(length(vL.yz)*420.); }
@@ -90,7 +91,7 @@ const ALBEDO = /* glsl */ `
 export function carMaterial(u: CarUniforms, kind: 'body' | 'wheel' | 'parked' = 'body') {
   const m = new THREE.MeshPhysicalMaterial({ roughness: 1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, side: kind === 'body' ? THREE.DoubleSide : THREE.FrontSide }); m.forceSinglePass = true;
   m.defines = { ...m.defines, ...(kind === 'wheel' ? { WHEEL: 1 } : {}), ...(kind === 'parked' ? { PARKED: 1 } : {}) };
-  return patch(m, {
+  const out = patch(m, {
     key: 'car-' + kind, uniforms: { ...u, uLivery: LIVERY },
     vertPars: `attribute vec4 aInfo; attribute vec2 aUv; ${kind === 'body' ? 'attribute float aDmg; uniform mat4 uPart[14];' : ''} flat varying vec4 vInfo; varying vec3 vL,vLN; varying vec2 vUvC; varying float vDmg;
       #ifdef PARKED
@@ -112,6 +113,16 @@ export function carMaterial(u: CarUniforms, kind: 'body' | 'wheel' | 'parked' = 
     preLight: 'material.clearcoat=cC; material.clearcoatRoughness=max(cCR,.02);',
     spec: `if(uProbeK>.01){ vec3 Vw=normalize(vWPos-cameraPosition); vec3 Nw=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 Rw=reflect(Vw,Nw); float lodb=5.; vec3 p0=textureLod(uProbe,Rw,cCR*lodb*2.).rgb; clearcoatRadiance=mix(clearcoatRadiance,p0,uProbeK*.95); if(cR<.65) radiance=mix(radiance,textureLod(uProbe,Rw,clamp(cR*lodb*1.6,0.,5.)).rgb,uProbeK*.85); }`,
   });
+  if (kind === 'body') { // cabins are thin shells: push their shadow lookup off the surface
+    const f = out.onBeforeCompile; out.onBeforeCompile = (s, r) => { f.call(out, s, r); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP
+      vec4 keepW=worldPosition; { float im=aInfo.x; if(abs(im-4.)<.5||abs(im-11.5)<1.||abs(im-19.)<.5||abs(im-21.)<.5||abs(im-13.)<.5) worldPosition.xyz+=normalize(mat3(modelMatrix)*objectNormal)*.09; }
+      #endif
+      #include <shadowmap_vertex>
+      #ifdef USE_SHADOWMAP
+      worldPosition=keepW;
+      #endif`); };
+  }
+  return out;
 }
 /** Shadow pass must honour open doors and missing panels. */
 export function carDepthMaterial(u: CarUniforms) {

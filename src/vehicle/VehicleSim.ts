@@ -29,6 +29,7 @@ const KP = 0.105, AP = 0.142, SLIDE = 0.78, SUB = 4;
 const tyre = (s: number) => { const g = (2 * s) / (1 + s * s); return s < 1 ? g : SLIDE + (1 - SLIDE) * g * g; };
 const _v = new Vector3(), _p = new Vector3();
 
+/** Per-step assist activity, read by the dashboard. */
 export interface Assists { abs: boolean; tcs: number; esc: number; steerAssist: number; manual: boolean }
 
 export class VehicleSim {
@@ -38,7 +39,7 @@ export class VehicleSim {
   crush: CrushBody;
   dmg: DamageState;
   ctrl: Controls = { throttle: 0, brake: 0, steer: 0, handbrake: 0, reverse: false, horn: false };
-  assists: Assists = { abs: true, tcs: 1, esc: 1, steerAssist: 1, manual: false };
+  absOn = false; tcsOn = false; assists: Assists = { abs: true, tcs: 1, esc: 1, steerAssist: 1, manual: false };
 
   pos = new Vector3(); quat = new Quaternion(); vel = new Vector3(); ang = new Vector3(); com = new Vector3();
   prevPos = new Vector3(); prevQuat = new Quaternion();
@@ -256,7 +257,7 @@ export class VehicleSim {
       if (w.driven) spinMax = Math.max(spinMax, w.sx / KP);
     }
     // traction control
-    if (A.tcs > 0 && spinMax > 1.15) thr *= 1 - saturate((spinMax - 1.15) * 0.65) * 0.92 * A.tcs;
+    this.absOn = false; this.tcsOn = A.tcs > 0 && spinMax > 1.15 && thr > 0.1; if (A.tcs > 0 && spinMax > 1.15) thr *= 1 - saturate((spinMax - 1.15) * 0.65) * 0.92 * A.tcs;
     thr *= escCut;
     // shifting
     this.autobox(dt, c.throttle);
@@ -317,7 +318,7 @@ export class VehicleSim {
         } else { w.sx *= 0.9; w.sy *= 0.9; w.slip = 0; w.slideV = 0; }
         // brakes
         let Tb = brakeT * (w.front ? s.brakeBias : 1 - s.brakeBias) * 2 * 0.5 * wdg.brake * 1.0;
-        if (A.abs && V > 2.5 && -w.sx / KP > 1.05) Tb *= clamp(1 - (-w.sx / KP - 1.05) * 1.6, 0.06, 1);
+        if (A.abs && V > 2.5 && -w.sx / KP > 1.05 && Tb > 0) this.absOn = true; if (A.abs && V > 2.5 && -w.sx / KP > 1.05) Tb *= clamp(1 - (-w.sx / KP - 1.05) * 1.6, 0.06, 1);
         Tb += escBrake[i] * s.mass * 9.81 * r * 0.5;
         if (!w.front) Tb += c.handbrake * s.mass * 9.81 * r * 0.55;
         Tb += Math.abs(w.load) * r * (SURF_INFO[w.hit.surf].roll + (wdg.flat ? 0.045 : 0) + wdg.drag * 0.08);

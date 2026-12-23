@@ -48,7 +48,7 @@ export class Post {
       float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))+fract(uTime*13.)*.7)); vec3 c;
       if(vl>.8){ c=vec3(0.); float w=0.; float z0=lin(d); for(int i=0;i<9;i++){ float t=(float(i)+j)/9.-.5; vec2 q=uv+v*t; float zs=lin(texture2D(tD,q).r); float k=zs<z0-1.5&&length(vel(q,texture2D(tD,q).r)*uRes)*uMB<vl*.35?.0:1.; c+=min(texture2D(tC,q).rgb,vec3(30.))*k; w+=k; } c=w>0.?c/w:texture2D(tC,uv).rgb; }
       else { c=texture2D(tC,uv).rgb; if(uSharp>0.){ vec2 px=1./uRes; vec3 b=(texture2D(tC,uv+vec2(px.x,0.)).rgb+texture2D(tC,uv-vec2(px.x,0.)).rgb+texture2D(tC,uv+vec2(0.,px.y)).rgb+texture2D(tC,uv-vec2(0.,px.y)).rgb)*.25; vec3 e=c/(1.+c)-b/(1.+b); vec3 t=clamp(c/(1.+c)+e*uSharp,0.,.985); c=t/(1.-t); } }
-      if(uCine>.01){ float k=.0035*uCine*dot(cc,cc)*4.; c.r=texture2D(tC,uv+cc*k).r; c.b=texture2D(tC,uv-cc*k).b; }
+      if(uCine>.01){ float k=(.0016*uCine)*dot(cc,cc)*4.; c.r=texture2D(tC,uv+cc*k).r; c.b=texture2D(tC,uv-cc*k).b; }
       float z=lin(d); if(uAOk>0.&&z<180.){ float a=texture2D(tA,uv).r; float fogT=exp(-uFogD*z*1.5); float l=dot(c,vec3(.3,.6,.1))*uExp; a=mix(1.,a,uAOk*fogT*(1.-.55*smoothstep(.6,3.,l))); c*=mix(vec3(a),vec3(1.),0.); }
       c+=texture2D(tB,uv).rgb*(.085+.06*uCine);
       c*=uExp*(1.+uFlash); c=agx(c);

@@ -59,15 +59,16 @@ export class CrushSolver {
       this.ray.origin = a; this.ray.dir = b;
       const hit = w.castRayAndGetNormal(this.ray, len, true, undefined, g, undefined, s.body);
       if (!hit) { k.e = 0; continue; }
-      const pen = len - hit.timeOfImpact; if (pen < 1e-4) continue;
-      n.set(hit.normal.x, hit.normal.y, hit.normal.z);
-      if (hit.timeOfImpact < 1e-4 || n.dot(b) > -0.05) n.copy(b).negate(); // started inside, or grazing: push straight back
+      let pen = len - hit.timeOfImpact; if (pen < 1e-4) continue;
+      n.set(hit.normal.x, hit.normal.y, hit.normal.z); const road = tipped && hit.collider.collisionGroups() === GR.ground;
+      if (road) { if (n.y < 0) n.negate(); pen *= Math.max(0, -n.dot(b)); if (pen < 1e-4) continue; } // a panel laid on the road slides, it does not hit a wall
+      else if (hit.timeOfImpact < 1e-4 || n.dot(b) > -0.05) n.copy(b).negate(); // started inside, or grazing: push straight back
       a.addScaledVector(b, hit.timeOfImpact); // contact point
       s.velAt(a.x, a.y, a.z, v);
       const parent = hit.collider.parent(), dyn = parent && parent.isDynamic() ? parent : null;
       if (dyn) { const lv = dyn.linvel(), av = dyn.angvel(), tr = dyn.translation(); const rx = a.x - tr.x, ry = a.y - tr.y, rz = a.z - tr.z; v.x -= lv.x + av.y * rz - av.z * ry; v.y -= lv.y + av.z * rx - av.x * rz; v.z -= lv.z + av.x * ry - av.y * rx; }
       const vn = -v.dot(n), ix = this.pw.colliderProp.get(hit.collider.handle) ?? -1, pr = ix >= 0 ? this.props.props[ix] : null;
-      const fy = c.yieldForce(k), kd = k.k * 0.024;
+      const fy = c.yieldForce(k) * (road ? (k.region === 'roof' ? 0.3 : 0.5) : 1), kd = k.k * 0.024;
       let F = k.k * pen + kd * vn;
       const cap = pr && pr.anchored && pr.def.brk > 0 ? pr.def.brk : 1e9; // the thing we hit may be the weaker part
       if (F > fy) {
@@ -76,7 +77,7 @@ export class CrushSolver {
       }
       if (F <= 0) continue;
       if (pr) { const h = this.propHits.get(ix) ?? { f: 0, vn: 0 }; h.f += F; h.vn = Math.max(h.vn, vn); this.propHits.set(ix, h); }
-      if (F > topF) { topF = F; nrm.copy(n); mat = (this.pw.colliderMat.get(hit.collider.handle) ?? 'concrete') as ImpactMaterial; prop = ix; if (tipped && hit.collider.collisionGroups() === GR.ground) mat = 'ground'; }
+      if (F > topF) { topF = F; nrm.copy(n); mat = (this.pw.colliderMat.get(hit.collider.handle) ?? 'concrete') as ImpactMaterial; prop = ix; if (road) mat = 'ground'; }
       // friction along the surface
       t.copy(v).addScaledVector(n, vn); const sl = t.length(), mu = tipped ? 0.45 : 0.34, ff = (mu * F * Math.min(1, sl / 0.6)) / (sl || 1);
       acc.add((n.x * F - t.x * ff) * dt, (n.y * F - t.y * ff) * dt, (n.z * F - t.z * ff) * dt, a, s.com, null, vn, sl);
@@ -84,7 +85,7 @@ export class CrushSolver {
       if (sl > 2) { const r = k.region; s.dmg.scrape[r] = Math.min(1, s.dmg.scrape[r] + sl * dt * 0.05); }
     }
     if (!acc.count) return;
-    const closing = acc.vn;
+    const closing = acc.vn; if (mat === 'ground' && s.up.y < 0.4 && acc.slide > 3 && Math.random() < dt * 3.5) { const down = s.left.y < -0.25 ? ['glassFL', 'glassRL'] : s.left.y > 0.25 ? ['glassFR', 'glassRR'] : ['windshield', 'rearGlass', 'glassFL', 'glassFR', 'glassRL', 'glassRR']; s.dmg.shatter(down[Math.floor(Math.random() * down.length)] as 'glassFL'); }
     // anchored things give way
     let shed = 0;
     for (const [ix, h] of this.propHits) {

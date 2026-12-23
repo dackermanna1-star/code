@@ -68,7 +68,7 @@ export interface Prop {
   x: number; y: number; z: number; yaw: number;
   pos: Vector3; quat: Quaternion;
   body: RAPIER.RigidBody | null; col: RAPIER.Collider | null;
-  still: number; load: number; dirty: boolean; anchored: boolean; ppos: Vector3; pquat: Quaternion; id: number;
+  still: number; load: number; dirty: boolean; anchored: boolean; ppos: Vector3; pquat: Quaternion; id: number; dead?: boolean;
 }
 export interface Debris { body: RAPIER.RigidBody; kind: string; pos: Vector3; quat: Quaternion; scale: Vector3; life: number; color: number; mesh: unknown; id: number; mat: StaticMat; ppos: Vector3; pquat: Quaternion }
 
@@ -199,6 +199,7 @@ export class PropSystem {
   resetAll() {
     for (const i of [...this.live]) this.despawn(i);
     this.props.forEach((p, i) => {
+      if (p.dead) return;
       const ox = p.pos.x, oz = p.pos.z;
       p.pos.set(p.x, p.y + p.def.hy, p.z); p.quat.setFromAxisAngle(new Vector3(0, 1, 0), p.yaw); if (p.state !== PS.Intact) p.dirty = true; p.state = PS.Intact; p.ppos.copy(p.pos); p.pquat.copy(p.quat); this.rehash(i, ox, oz);
     });
@@ -206,5 +207,6 @@ export class PropSystem {
     this.debris = []; this.t = 0; this.version++;
   }
   /** Remove props added at runtime (roadblocks, spike strips, sandbox targets). */
-  remove(i: number) { const p = this.props[i]; this.despawn(i); p.state = PS.Gone; p.dirty = true; this.version++; }
+  /** Take a runtime prop out for good; resetAll will not bring it back. */
+  remove(i: number) { const p = this.props[i]; this.despawn(i); p.dead = true; p.state = PS.Gone; p.dirty = true; this.version++; }
 }

@@ -13,6 +13,7 @@ import { QUALITY, U, patch } from '../render/shared';
 import { Rain } from '../render/fx/Particles';
 import { CarVisual } from '../render/car/CarVisual';
 import { PI } from '../render/car/CarGeo';
+import { Cluster } from '../render/car/Cluster';
 import { WheelPool, wheelGeometry } from '../render/car/Wheels';
 import { shapeFor } from '../render/car/shapes';
 import { buildLivery, carMaterial, newCarUniforms } from '../render/car/CarMaterial';
@@ -30,7 +31,7 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), HIT = newHit();
 const PART_MASS: Record<string, number> = { hood: 18, trunk: 15, bumperF: 7, bumperR: 7, doorL: 28, doorR: 28, fenderL: 4, fenderR: 4, mirrorL: 1.2, mirrorR: 1.2 };
 /** Everything on screen that is not interface. Owns the renderer and mirrors the simulation. */
 export class View {
-  r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(62, 1.6, 0.25, 1700); city!: CityView; sky!: Sky; weather!: Weather; post!: Post; probe!: Probe; pool!: WheelPool; fx!: Effects; rain!: Rain; peds!: Peds; parked!: Parked; cars = new Map<object, CarVisual>(); q: Quality = QUALITY_PRESETS.high; auto = new AutoRes(); playerKey: object | null = null; playback: Playback | null = null; shelter = 0; time = 0;
+  r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(62, 1.6, 0.25, 1700); city!: CityView; sky!: Sky; weather!: Weather; post!: Post; probe!: Probe; pool!: WheelPool; fx!: Effects; rain!: Rain; dash = new Cluster(); peds!: Peds; parked!: Parked; cars = new Map<object, CarVisual>(); q: Quality = QUALITY_PRESETS.high; auto = new AutoRes(); playerKey: object | null = null; playback: Playback | null = null; shelter = 0; time = 0;
   private spare = new Map<string, CarVisual[]>(); private ghosts = new Map<object, CarVisual>(); private debris = new Map<number, THREE.Object3D>(); private strips = new Map<number, THREE.Object3D>(); private stripMat!: THREE.Material; private sizeKey = ''; lost = false; private wetLens = 0;
   constructor(public sim: Simulation, parent: HTMLElement) {
     this.r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false }); const r = this.r; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.domElement.className = 'view'; parent.prepend(r.domElement);
@@ -75,9 +76,9 @@ export class View {
   /** alpha blends physics steps; dt is game time, rdt wall-clock time. */
   frame(alpha: number, dt: number, rdt: number, camVel: THREE.Vector3, s: Settings, look: { cine: number; damage: number; fade: number; sat: number; warm: number }) {
     const cam = this.cam, cp = cam.position, sim = this.sim, pb = this.playback; this.time += dt; const T = pb ? pb.t + sim.time - pb.end : sim.time; U.uTime.value = T % 3600; const pk = this.playerKey ? this.cars.get(this.playerKey) : null;
-    this.pool.begin(); const haze = clamp(this.weather.rain * 0.5 + this.weather.fog * 0.8, 0, 1), q = this.q; const src = pb ? this.ghosts : this.cars;
+    CarVisual.blur = damp(CarVisual.blur, clamp(dt / rdt, 0, 1), 12, rdt); this.pool.begin(); const haze = clamp(this.weather.rain * 0.5 + this.weather.fog * 0.8, 0, 1), q = this.q; const src = pb ? this.ghosts : this.cars;
     for (const [k, c] of src) { if (!pb && 'rail' in k) c.sim = (k as TrafficCar).state; const live = pb ? null : c.sim; const isP = k === (pb ? pb.player : this.playerKey), d = c.sim.pos.distanceTo(cp as never); if (pb && !(k as unknown as { visible: boolean }).visible) { c.show(false); continue; } c.show(d < q.view); if (d > q.view) continue; if (!isP) c.cockpit = false; c.update(pb ? 1 : alpha, cp, isP && d < 40, q.hiDist, q.midDist, T); if (d < 260) this.fx.lamps(c, cp, T, isP, haze + this.weather.wet * 0.15); if (live instanceof VehicleSim && !live.dormant && dt > 0) this.fx.vehicle(c, live, dt, cp, this.weather.wet); else if (pb && dt > 0) this.ghostFx(c, k as unknown as { slide: number; vent: number; speed: number }, dt); }
-    this.pool.end();
+    this.pool.end(); this.dash.update(pk ?? null, sim.player, !pb && !!pk?.cockpit, s.mph, rdt);
     // panels in flight
     const ds = pb ? pb.debris : sim.props.debris; const seen = new Set<number>(); for (const d of ds) { const m = this.debris.get(d.id); if (!m) continue; seen.add(d.id); m.visible = true; m.position.lerpVectors(d.ppos, d.pos, pb ? 1 : alpha); m.quaternion.slerpQuaternions(d.pquat, d.quat, pb ? 1 : alpha); } for (const [id, m] of this.debris) if (!seen.has(id)) { m.visible = false; if (!pb && this.keepDebris && !this.keepDebris(id)) { m.removeFromParent(); m.traverse(o => (o as THREE.Mesh).geometry?.dispose()); this.debris.delete(id); } }
     for (const st of sim.police.strips) if (!this.strips.has(st.id)) { const m = this.stripMesh(st.half); m.position.set(st.x, st.y, st.z); m.rotation.y = st.yaw; this.scene.add(m); this.strips.set(st.id, m); } for (const [id, m] of this.strips) if (!sim.police.strips.some(q => q.id === id)) { m.removeFromParent(); this.strips.delete(id); }
@@ -85,7 +86,7 @@ export class View {
     const up = sim.cast(cp.x, cp.y + 0.2, cp.z, 0, 1, 0, 30), under = up < 29.5 || this.deckAbove(cp); this.shelter = damp(this.shelter, under ? 1 : 0, 5, rdt); this.rain.shelter = this.shelter; this.rain.update(dt, this.weather.rain, camVel, this.weather.wx, this.weather.wz); if (!pb) this.weather.update(dt || rdt * 0.0001);
     this.fx.update(dt, cp, this.weather.wx, this.weather.wz); const f = pk?.pos ?? cp; this.sky.sun.shadow.needsUpdate = true; if (this.probe.enabled) { const g = pb?.player?.pos ?? f; this.probe.update(this.scene, g.x, g.y + 1.25, g.z); }
     const L = this.post.look; L.exposure = this.sky.exposure; L.cine = look.cine; L.damage = look.damage; L.fade = look.fade; L.sat = look.sat; L.warm = look.warm; this.wetLens = damp(this.wetLens, this.weather.rain * (1 - this.shelter) * (this.outside ? 1 : 0.25), 1.2, rdt); L.wetLens = this.wetLens; L.flash = this.sky.flash; U.uCine.value = look.cine;
-    Object.assign(this.post.s, postSettings(q, this.auto.k, s.motionBlur, s.grain)); this.resize(innerWidth, innerHeight); const box = this.outside && pk && !pb ? pk.group.matrix : null; if (box) { const d = pk!.sp.dims; this.post.boxHalf.set(d.W / 2 + 0.12, d.H + 0.05, d.L / 2 + 0.15); } this.r.info.reset(); this.post.render(this.scene, cam, Math.max(rdt, 1 / 240), box);
+    Object.assign(this.post.s, postSettings(q, this.auto.k, s.motionBlur, s.grain)); this.resize(innerWidth, innerHeight); const own = pb ? (pb.player ? this.ghosts.get(pb.player) : null) : pk, box = own ? own.group.matrix : null; if (own) { const d = own.sp.dims; this.post.boxHalf.set(d.W / 2 + 0.12, d.H + 0.05, d.L / 2 + 0.15); } this.r.info.reset(); this.post.render(this.scene, cam, Math.max(rdt, 1 / 240), box);
   }
   outside = true; keepDebris: ((id: number) => boolean) | null = null;
   private ghostFx(c: CarVisual, g: { slide: number; vent: number; speed: number }, dt: number) { this.fx.ghost(c, g.slide, g.vent, g.speed, dt); }

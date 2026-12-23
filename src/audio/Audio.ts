@@ -2,7 +2,7 @@ import type { Vector3, PerspectiveCamera } from 'three';
 import type { EventBus } from '../core/events';
 import type { VehicleSim } from '../vehicle/VehicleSim';
 import type { VehicleSpec } from '../vehicle/specs';
-import { engineLoop, hit, hornLoop, impulse, noiseLoop, sirenLoop, squealLoop, SR, type Hit } from './Synth';
+import { resample, engineLoop, hit, hornLoop, impulse, noiseLoop, sirenLoop, squealLoop, SR, type Hit } from './Synth';
 import { clamp, damp, lerp, saturate } from '../core/math';
 import { Surf } from '../world/CityPlan';
 
@@ -27,7 +27,7 @@ export class GameAudio {
   async start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') await this.ctx.resume().catch(() => {}); return; } const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext; if (!AC) return; const c = (this.ctx = new AC({ latencyHint: 'interactive' })); const v = this.vol;
     this.master = c.createGain(); this.master.gain.value = v.master; const cmp = c.createDynamicsCompressor(); cmp.threshold.value = -14; cmp.knee.value = 14; cmp.ratio.value = 5; cmp.attack.value = 0.004; cmp.release.value = 0.2; this.master.connect(cmp).connect(c.destination); this.world = c.createBiquadFilter(); this.world.type = 'lowpass'; this.world.frequency.value = 20000; this.world.Q.value = 0.4; this.world.connect(this.master); this.bEng = c.createGain(); this.bEng.gain.value = v.engine; this.bFx = c.createGain(); this.bFx.gain.value = v.effects; this.bEng.connect(this.world); this.bFx.connect(this.world); this.bRad = c.createGain(); this.bRad.gain.value = v.radio; this.bRad.connect(this.master);
-    const cv = c.createConvolver(), [a, b] = impulse(1.9, 1.6), ir = c.createBuffer(2, a.length, SR); ir.copyToChannel(a, 0); ir.copyToChannel(b, 1); cv.buffer = ir; this.rev = c.createGain(); this.rev.gain.value = 0.06; this.bEng.connect(this.rev); this.bFx.connect(this.rev); this.rev.connect(cv).connect(this.world);
+    const cv = c.createConvolver(), [a, b] = impulse(1.9, 1.6).map(q => resample(q, c.sampleRate)), ir = c.createBuffer(2, a.length, c.sampleRate); ir.copyToChannel(a, 0); ir.copyToChannel(b, 1); cv.buffer = ir; this.rev = c.createGain(); this.rev.gain.value = 0.06; this.bEng.connect(this.rev); this.bFx.connect(this.rev); this.rev.connect(cv).connect(this.world);
     const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 480; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3100; this.shaper = c.createWaveShaper(); const cu = new Float32Array(new ArrayBuffer(1024 * 4)); for (let i = 0; i < 1024; i++) cu[i] = Math.tanh((i / 512 - 1) * 2.6) * 0.8; this.shaper.curve = cu; hp.connect(this.shaper).connect(lp).connect(this.bRad); this.radioIn = hp;
     const ph = c.createBiquadFilter(); ph.type = 'bandpass'; ph.frequency.value = 1500; ph.Q.value = 0.7; const sh = c.createWaveShaper(); sh.curve = cu; this.paPan = this.panner(true, 14, 0.9); const pg = c.createGain(); pg.gain.value = 1.7; ph.connect(sh).connect(pg).connect(this.paPan).connect(this.bFx); this.paIn = ph;
     this.noise = this.buf(noiseLoop(1, [['hp', 300, 0.7]], 8)); const pause = () => new Promise(r => setTimeout(r, 0));

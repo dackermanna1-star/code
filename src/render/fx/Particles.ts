@@ -21,7 +21,7 @@ export class Particles {
           vD=-mv.z; vW=aP.xyz; gl_Position=projectionMatrix*mv; }`,
       fragmentShader: `varying vec2 vU; varying vec4 vC; varying vec2 vK; varying float vD; varying float vR; varying vec3 vW; uniform sampler2D uNoise; uniform vec3 uSunCol,uAmb,uSunDir,uFogCol; uniform float uNight,uFogD,uTime;
         void main(){ float r=length(vU), a=0.; vec3 c=vC.rgb; float k=vK.x;
-          if(k==0.||k==5.){ vec2 q=vU*.16+vec2(vR*.31,vR*.17); float n=texture2D(uNoise,q+uTime*.006).r*.62+texture2D(uNoise,q*2.7-uTime*.01).g*.38; a=smoothstep(1.,.15,r+(n-.5)*.9)*vC.a; float sh=.72+.28*clamp(-vU.y*-.5+.5,0.,1.); vec3 L=uAmb*1.05+uSunCol*.085*(sh+.25)+vec3(1.,.72,.45)*uNight*.16; c*=L*(.75+.5*n); a*=smoothstep(.25,1.4,vD); }
+          if(k==0.||k==5.){ vec2 q=vU*.16+vec2(vR*.31,vR*.17); float n=texture2D(uNoise,q+uTime*.006).r*.62+texture2D(uNoise,q*2.7-uTime*.01).g*.38; a=smoothstep(1.,.15,r+(n-.5)*.9)*vC.a; float sh=.72+.28*clamp(-vU.y*-.5+.5,0.,1.); vec3 L=uAmb*1.05+uSunCol*.085*(sh+.25)+vec3(1.,.72,.45)*uNight*.16; c*=L*(.75+.5*n); a*=smoothstep(.4,3.6,vD); }
           else if(k==1.){ a=smoothstep(1.,.1,abs(vU.x))*smoothstep(1.,.3,abs(vU.y))*vC.a; }
           else if(k==2.||k==6.){ a=step(abs(vU.x)+abs(vU.y)*.7,.8)*vC.a; vec3 L=uAmb*.9+uSunCol*.05+vec3(1.,.72,.45)*uNight*.12; float gl=k==2.?step(.93,fract(vR*1.7))*2.2:0.; c=c*L+gl*(uSunCol*.25+uAmb); }
           else if(k==3.){ a=smoothstep(1.,.2,abs(vU.x))*smoothstep(1.,.2,abs(vU.y))*vC.a; c*=uAmb*1.3+uSunCol*.07+vec3(1.,.72,.45)*uNight*.2; }

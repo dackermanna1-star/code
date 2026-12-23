@@ -53,3 +53,6 @@ export function hit(kind: Hit, seed: number): Buf {
 export function hornLoop(f: number): Buf { const n = Math.round(SR * 0.5), x = mk(n), a = Math.round((f * n) / SR), b = Math.round((f * 1.26 * n) / SR); for (let i = 0; i < n; i++) { const t = i / n; for (const [k, m] of [[a, 1], [b, 0.9]] as const) for (let h = 1; h < 9; h++) x[i] += (Math.sin(6.2832 * k * h * t + h) * m) / Math.pow(h, 0.72); } biquad(x, 'pk', 1300, 1, 6, true); biquad(x, 'lp', 4200, 0.7, 0, true); return rms(x, 0.24); }
 export function impulse(sec: number, damp: number): [Buf, Buf] { const g = new RNG(12), n = Math.floor(sec * SR), a = mk(n), b = mk(n); for (let i = 0; i < n; i++) { const e = Math.pow(1 - i / n, 2) * Math.exp((-i / SR) * damp); a[i] = (g.next() * 2 - 1) * e; b[i] = (g.next() * 2 - 1) * e; } biquad(a, 'lp', 2600, 0.7); biquad(b, 'lp', 2600, 0.7); return [a, b]; }
 export { biquad, norm };
+
+/** Convolvers insist on the context's own sample rate. */
+export function resample(b: Buf, rate: number): Buf { const k = SR / rate, n = Math.floor(b.length / k), o = new Float32Array(n) as Buf; for (let i = 0; i < n; i++) { const x = i * k, j = Math.floor(x), f = x - j; o[i] = b[j] * (1 - f) + (b[j + 1] ?? 0) * f; } return o; }
