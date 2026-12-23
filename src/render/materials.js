@@ -148,7 +148,7 @@ export function patch(m, o = {}) {
         #include <normal_fragment_maps>
       #endif
       #ifdef WETTABLE
-        if (gPud > .01 || gWet > .3) { vec2 r = ripples(vWP.xz) * (gPud * .5 + gWet * .08); normal = normalize(mix(normal, normalize((viewMatrix * vec4(r.x, 1., r.y, 0.)).xyz), gPud * .95)); }
+        if (gPud > .01 || gWet > .3) { vec2 r = ripples(vWP.xz) * (gPud * .42 + gWet * .06) * smoothstep(15., 3., distance(vWP, cameraPosition)); normal = normalize(mix(normal, normalize((viewMatrix * vec4(r.x, 1., r.y, 0.)).xyz), gPud * .95)); }
       #endif`);
     f = f.replace('#include <lights_fragment_maps>', `
       vec3 wN = nrm(normal), gi;
