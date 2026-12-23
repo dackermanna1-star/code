@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 const EYE = 1.63, R = .27, cl = (x, a, b) => x < a ? a : x > b ? b : x, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export class Player {
   constructor(nav, trains, hooks) { Object.assign(this, { nav, trains, hooks, p: new THREE.Vector3(-7.2, 0, 7.55), yaw: -Math.PI / 2 - .06, pitch: -.03, vx: 0, vz: 0, y: 0, eye: EYE, phase: 0, amp: 0, step: 0, roll: 0, fov: 66, zoom: 0, keys: {}, tr: null, lx: 0, lz: 0, sway: 0, focus: null, ft: 0, idle: 0, mx: 0, my: 0, touch: [0, 0], train: null, land: 0, sit: null }); this.cam = new THREE.PerspectiveCamera(66, 1.6, .045, 320); this.cam.layers.enable(1); this.cam.layers.enable(2); this.cam.rotation.order = 'YXZ'; }
-  look(dx, dy) { if (this.focus) { if (Math.abs(dx) + Math.abs(dy) > 60) this.release(); dx *= .15; dy *= .15; } const k = .0021 * (1 - .62 * this.zoom); this.mx += dx * k; this.my += dy * k; }
+  look(dx, dy) { if (this.focus) { if (this.ft < .35) return; if (Math.abs(dx) + Math.abs(dy) > 60) this.release(); dx *= .15; dy *= .15; } const k = .0021 * (1 - .62 * this.zoom); this.mx += dx * k; this.my += dy * k; }
   release() { this.focus = null; this.sit = null; }
   update(dt, t) {
     const K = this.keys, f = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0) - this.touch[1], s = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + this.touch[0]; const ln = Math.hypot(f, s), run = K.ShiftLeft || K.ShiftRight;
