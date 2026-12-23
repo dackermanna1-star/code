@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extreme tornado chaser</title>
+<meta name="claude:search" content="A first-person 3D storm chasing and driving simulator that runs in the browser. Pick a tornado from EF0 to EF5, a storm type, distance, time of day and region, then drive a fully modelled vehicle through open Kansas or Oklahoma countryside with live radar, rain, hail, lightning, destruction and spatial audio. Also described as a tornado game, storm chaser simulator or weather driving sim.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body class="loading">
+<canvas id="view" aria-label="Simulation view"></canvas>
+
+<section id="load" aria-live="polite">
+  <h1>Extreme Tornado Chaser</h1>
+  <div class="bar"><i id="loadbar"></i></div>
+  <p id="loadtext">Starting</p>
+</section>
+
+<main id="menu" hidden>
+  <form id="setup" autocomplete="off">
+    <h1>Extreme Tornado Chaser</h1>
+    <fieldset class="ef"><legend>Tornado intensity</legend><div id="efs"></div></fieldset>
+    <p id="efinfo"></p>
+    <div class="grid" id="opts"></div>
+    <div class="go"><button type="submit" id="go">Start chase</button><button type="button" class="alt" id="mset">Settings</button><button type="button" class="alt" id="mkeys">Controls</button></div>
+    <p class="note">Keyboard and mouse, or a gamepad. Headphones recommended.</p>
+  </form>
+</main>
+
+<div id="hud" hidden>
+  <div id="strip"><span id="hSpeed"></span><span id="hWind"></span><span id="hStorm"></span></div>
+  <div id="radio" role="status"><b>Weather radio</b><span id="radiotext"></span></div>
+  <div id="hint" role="status"></div>
+  <div id="keys"></div>
+</div>
+
+<section id="pause" class="sheet" hidden aria-label="Paused">
+  <h2>Paused</h2>
+  <dl id="log"></dl>
+  <div class="col"><button id="resume">Resume</button><button class="alt" id="again">Restart with this storm setup</button><button class="alt" id="pset">Settings</button><button class="alt" id="pkeys">Controls</button><button class="alt" id="tomenu">Choose another storm</button></div>
+</section>
+<section id="settings" class="sheet" hidden aria-label="Settings"><h2>Settings</h2><div id="setlist"></div><button id="setclose">Done</button></section>
+<section id="controls" class="sheet wide" hidden aria-label="Controls"><h2>Controls</h2><div id="keylist"></div><button id="keyclose">Done</button></section>
+<section id="fatal" class="sheet" hidden role="alert"><h2>The simulation stopped</h2><p id="fataltext"></p><button id="reload">Reload</button></section>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
