@@ -40,6 +40,7 @@ for (const L of lots) {
   const cs = Math.cos(L.ry), sn = Math.sin(L.ry); L.toW = (x, z) => [L.o[0] + cs * x + sn * z, L.o[1] - sn * x + cs * z]; L.toL = (X, Z) => { const a = X - L.o[0], b = Z - L.o[1]; return [cs * a - sn * b, sn * a + cs * b]; };
 }
 const mainLots = { 1: lots.filter((l) => l.block !== 'X' && l.side > 0).sort((a, b) => a.s0 - b.s0), '-1': lots.filter((l) => l.block !== 'X' && l.side < 0).sort((a, b) => a.s0 - b.s0) };
+{ let a = 0; for (const l of mainLots[1]) l.no = (l.block === 'A' ? 2300 : 2392) + 4 + 4 * a++ + (l.i % 3 ? 0 : 2); a = 0; for (const l of mainLots[-1]) l.no = (l.block === 'A' ? 2301 : 2393) + 4 + 4 * a++ + (l.i % 3 ? 0 : 2); lots.filter((l) => l.block === 'X').forEach((l) => { l.no = (l.zs > 0 ? 6812 : 6784) + l.i * 6 * l.zs + (l.side > 0 ? 1 : 0); }); } // street numbers
 export const lotAt = (s, side) => mainLots[side].find((l) => s >= l.s0 && s < l.s1);
 
 // ---------------------------------------------------------------- driveways: local x range on the lot, width; they cut the kerb

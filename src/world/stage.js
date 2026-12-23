@@ -6,7 +6,12 @@ import { loadFoliage, plantModel, TINT1, GrassLayer } from './foliage.js';
 import * as PL from './plants.js';
 import * as P from './street.js';
 import { trs } from '../core/math.js';
+import { loadProps } from './props.js';
+async function propStage(R, q) { // every movable prop on a flat stretch, fronts (+z) towards the camera side
+  const mats = await loadMaterials(q, () => 0), maps = paintMaps({ ...q, tex: 512 }), yard = yardPaint({ ...q, tex: 512 }), G = new Ground(maps, yard, mats, q); G.build(); G.upload(); const { m } = await loadProps(q, mats), IL = new InstLayer(), T = []; let x = -56, row = 0; for (const [k, o] of Object.entries(m)) { const w = Math.max(0.5, o.dim ? o.dim[0] : 1.0) + 0.5, z = -1.5 + row * 0; x += w / 2; o.add(trs(x, P.heightAt(x, z), z, 0), TINT1, [1, 0, 0, 0.3]); IL.add(o); T.push([k, +x.toFixed(1)]); x += w / 2; } console.log(JSON.stringify(T)); R.layers.push(G, IL); return { bounds: [-205, -4, -110, 195, 30, 80], gi: null, probes: [], probeMap: { w: 1, h: 1, data: new Uint8Array(4), xf: [0, 0, 1, 1] }, spawn: { pos: [-60, 1.7, 2], yaw: 1.5, pitch: 0 } };
+}
 export async function stage(R, q) {
+  if (q.stage === 'props') return propStage(R, q);
   const mats = await loadMaterials(q, () => 0), maps = paintMaps({ ...q, tex: 512 }), yard = yardPaint({ ...q, tex: 512 }), G = new Ground(maps, yard, mats, q); G.build(); G.upload(); const set = await loadFoliage(q), IL = new InstLayer(); const T = [];
   const put = (name, p, s, t, k = 1, o = {}) => { const m = plantModel(name, p, set, o); m.add(trs(s, P.heightAt(s, t), t, 0.4, k), TINT1, [1, o.sway ?? 0.35, 0, 0.3]); IL.add(m); T.push([name, s]); };
   let s = -120; for (const k of Object.keys(PL.SPECIES)) { put(k, PL.SPECIES[k](7), s, 0); s += 12; } put('queen', PL.queenPalm({ seed: 3, h: 9 }), s, 0); s += 10; put('fan', PL.fanPalm({ seed: 3, h: 12, skirt: 2 }), s, 0); s += 10;

@@ -7,9 +7,16 @@ uniform mat4 uSVP; uniform sampler2DArray tA, tB; uniform float uBias; uniform v
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(location = 2) in vec2 aUv; layout(location = 3) in uvec4 aMat; layout(location = 4) in vec4 aCol; layout(location = 5) in vec4 aExt;
 layout(location = 6) in vec4 iR0; layout(location = 7) in vec4 iR1; layout(location = 8) in vec4 iR2; layout(location = 9) in vec4 iCol; layout(location = 10) in vec4 iPar;
 out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vCol; out vec4 vC; out vec4 vQ; flat out uvec4 vMat; flat out vec2 vF;
+#ifdef GRASS
+uniform sampler2D tYard; uniform vec4 uYardS;
+#endif
 void main() {
   vec4 p = vec4(aPos, 1.0); vec3 w = vec3(dot(iR0, p), dot(iR1, p), dot(iR2, p)), root = vec3(iR0.w, iR1.w, iR2.w), n = octDec(aNrm); float sc = length(vec3(iR0.x, iR1.x, iR2.x));
   vec4 ww = vec4(aExt.x * aExt.x * iPar.y, aExt.y * 0.32 * sc, aExt.z * 0.035 * sc, aExt.w); vec3 c = w + windOffset(w, root, ww, uCam.w);
+#ifdef GRASS
+  if (iPar.y > 0.5) { // cells on the edge of a lawn: blades rooted outside it fold away
+    vec4 r = vec4(aUv.x, 0.0, aUv.y, 1.0); vec2 g = vec2(dot(iR0, r), dot(iR2, r)); float k = textureLod(tYard, (g - uYardS.xy) * uYardS.zw, 0.0).a; if (k < 0.5) c = vec3(g.x, dot(iR1, r) - 0.2, g.y); }
+#endif
   vUv = aUv; vMat = aMat; vF = vec2(iPar.x, iPar.w);
 #ifdef SHADOW
   gl_Position = uSVP * vec4(c, 1.0);

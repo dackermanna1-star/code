@@ -22,7 +22,7 @@ export class MB {
   pop() { this.m = this.stack.pop(); return this; }
   // ---- primitives
   v(x, y, z, nx, ny, nz, uu, vv) {
-    if (this.nv >= this.cap) this.alloc(this.cap * 2); const i = this.nv++, m = this.m, fo = i * 9; let X = x, Y = y, Z = z, a = nx, b = ny, c = nz;
+    if (this.swap) { const t = uu; uu = vv; vv = t; } if (this.nv >= this.cap) this.alloc(this.cap * 2); const i = this.nv++, m = this.m, fo = i * 9; let X = x, Y = y, Z = z, a = nx, b = ny, c = nz;
     if (m) { X = m[0] * x + m[4] * y + m[8] * z + m[12]; Y = m[1] * x + m[5] * y + m[9] * z + m[13]; Z = m[2] * x + m[6] * y + m[10] * z + m[14]; a = m[0] * nx + m[4] * ny + m[8] * nz; b = m[1] * nx + m[5] * ny + m[9] * nz; c = m[2] * nx + m[6] * ny + m[10] * nz; }
     this.f[fo] = X; this.f[fo + 1] = Y; this.f[fo + 2] = Z; this.f[fo + 4] = uu; this.f[fo + 5] = vv; const o = octI16(a, b, c); this.s[i * 18 + 6] = o[0]; this.s[i * 18 + 7] = o[1];
     const B = i * 36, u = this.u, bb = this.bb; u[B + 24] = this.layer; u[B + 25] = this.type; u[B + 26] = this.type === T_LAMP ? Math.min(255, this.rough * 16) : this.rough * 255; u[B + 27] = this.metal * 255; u[B + 28] = this.c[0]; u[B + 29] = this.c[1]; u[B + 30] = this.c[2]; u[B + 31] = this.c[3];

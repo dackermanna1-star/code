@@ -13,13 +13,23 @@ uniform mat4 uSVP; uniform float uFade;
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(location = 2) in vec2 aUv; layout(location = 3) in uvec4 aMat; layout(location = 4) in vec4 aCol; layout(location = 5) in vec4 aExt;
 layout(location = 6) in vec4 iR0; layout(location = 7) in vec4 iR1; layout(location = 8) in vec4 iR2; layout(location = 9) in vec4 iCol; layout(location = 10) in vec4 iPar;
 out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vCol; out vec4 vExt; out vec4 vC; out vec4 vQ; flat out uvec4 vMat; flat out vec4 vICol; flat out vec4 vIPar;
+#ifdef FLAG
+vec3 ripple(float k, vec2 uv, float t) { float a = 0.25 + 0.75 * uWind.z, b = uv.x * 13.0 + iPar.w * 9.0, g = 0.7 + 0.3 * sin(t * 0.6 + iPar.w * 20.0); return vec3(sin(t * 3.1 - b) * 0.10 + sin(t * 5.3 - b * 1.9 + uv.y * 11.0) * 0.035, sin(t * 2.3 - b * 0.7) * 0.03, sin(t * 2.7 - b * 1.2 + 1.0) * 0.06) * k * a * g; }
+#endif
 void main() {
   vec4 p = vec4(aPos, 1.0);
+#ifdef FLAG
+  vec4 pq = p; pq.xyz += ripple(aExt.x, aUv, uPrevCam.w); p.xyz += ripple(aExt.x, aUv, uCam.w);
+#endif
 #ifdef SHADOW
   vec3 w = vec3(dot(iR0, p), dot(iR1, p), dot(iR2, p)); vUv = aUv; vMat = aMat; vIPar = iPar; gl_Position = uSVP * vec4(w, 1.0);
 #else
   vec3 w = vec3(dot(iR0, p), dot(iR1, p), dot(iR2, p)), n = octDec(aNrm); vP = w; vN = normalize(vec3(dot(iR0.xyz, n), dot(iR1.xyz, n), dot(iR2.xyz, n)));
-  vUv = aUv; vCol = aCol; vExt = aExt; vMat = aMat; vICol = iCol; vIPar = iPar; gl_Position = uVP * vec4(w, 1.0); vC = uVPnj * vec4(w, 1.0); vQ = uPrevVP * vec4(w, 1.0);
+  vUv = aUv; vCol = aCol; vExt = aExt; vMat = aMat; vICol = iCol; vIPar = iPar; gl_Position = uVP * vec4(w, 1.0); vC = uVPnj * vec4(w, 1.0);
+#ifdef FLAG
+  w = vec3(dot(iR0, pq), dot(iR1, pq), dot(iR2, pq)); vN = normalize(vN + 0.35 * aExt.x * vec3(cos(uCam.w * 3.1 - aUv.x * 13.0 - iPar.w * 9.0), 0.0, sin(uCam.w * 2.7 - aUv.x * 15.6)));
+#endif
+  vQ = uPrevVP * vec4(w, 1.0);
 #endif
 }
 #else
