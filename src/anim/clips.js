@@ -1,7 +1,7 @@
 // Motion library: decoding, mirrored sampling, and motion-matching feature databases per movement style.
 import * as A from '../core/assets.js'; import { qnlerp, qrot, qmul, qirot } from './quat.js';
 export const NB = 22, B = { hips:0,spine:1,spine1:2,chest:3,neck:4,head:5,lclav:6,larm:7,lfore:8,lhand:9,rclav:10,rarm:11,rfore:12,rhand:13,lthigh:14,lcalf:15,lfoot:16,ltoe:17,rthigh:18,rcalf:19,rfoot:20,rtoe:21 };
-const MIR = [0,1,2,3,4,5,10,11,12,13,6,7,8,9,18,19,20,21,14,15,16,17]; export const LEG = .88; const S = 47; // shorts per frame
+const MIR = [0,1,2,3,4,5,10,11,12,13,6,7,8,9,18,19,20,21,14,15,16,17]; export const LEG = .88; const S = 94; // int16 values per frame
 export class ClipLib {
   async load() { const [j, b] = await Promise.all([A.json('anim/clips.json'), A.get('anim/clips.bin')]); this.d = new Int16Array(b); this.fps = j.fps; this.parents = j.parents; this.off = j.refOffsets; this.clips = j.clips.map(([name, group, start, n], i) => ({ i, name, group, start, n })); this.by = Object.fromEntries(this.clips.map(c => [c.name, c])); this.groups = {}; for (const c of this.clips) (this.groups[c.group] ||= []).push(c); this.ta = new Float32Array(4); this.tb = new Float32Array(4); }
   // Pose at fractional frame f of clip c. pos: hips xyz in leg units; rot: 22 local quats.
