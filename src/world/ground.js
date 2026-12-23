@@ -133,7 +133,7 @@ export class Ground {
   }
   upload() { for (const b of this.parts.values()) { const g = new Geometry(b.done(), false, (t) => Math.min(t, 3), 4); this.chunks.push(g); } this.parts.clear(); const y = this.yard; this.tY = new Tex({ w: y.w, h: y.h, fmt: 'rgba8', mips: true, aniso: 4, data: y.d }).mip(); this.xf = [YARD.x0, YARD.z0, 1 / YARD.w, 1 / YARD.h]; }
   draw(v) {
-    if (v.pass === 'glass') return; const sh = v.pass === 'shadow'; if (sh && v.cascade < 3) return; const V = this.vis; V.length = 0; for (const g of this.chunks) if (boxVisible(v.fr, g.bb, v.skipNear) && !(v.occ && v.occ.box(g.bb))) V.push(g); if (!V.length) return;
+    if (v.pass === 'glass') return; const sh = v.pass === 'shadow'; if (sh && v.cascade < 3 && !v.rain) return; const V = this.vis; V.length = 0; for (const g of this.chunks) if (boxVisible(v.fr, g.bb, v.skipNear) && !(v.occ && v.occ.box(g.bb))) V.push(g); if (!V.length) return;
     if (sh) { this.ps.use().set('uSVP', v.vp); state({ cull: null, offset: [3, 4] }); for (const g of V) { gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.it, 0); v.stats.draws++; v.stats.tris += g.n / 3; } return; }
     const m = this.mats; state({ cull: null }); this.pg.forEach((p, k) => { let on = false; for (const g of V) { const [s, n] = g.cls.main[k]; if (!n) continue; if (!on) { on = true; p.use().tex('tA', m.stdA).tex('tB', m.stdB).tex('tBA', m.bigA).tex('tBB', m.bigB).tex('tMapA', this.maps.tA).tex('tMapB', this.maps.tB).tex('tYard', this.tY).once('uMapS', this.maps.xf).once('uYardS', this.xf).once('uMatP', m.std.params).once('uMatI', m.std.inv).once('uBigI', m.bigI).set('uBias', v.bias); } gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, n, g.it, s * g.is); v.stats.draws++; v.stats.tris += n / 3; } });
   }

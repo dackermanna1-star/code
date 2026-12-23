@@ -21,11 +21,11 @@ float contact(vec3 P, vec3 N, float z, float noise) { // short screen-space marc
 vec3 multiAO(float v, vec3 a) { vec3 x = 2.0404 * a - 0.3324, y = -4.7951 * a + 0.6417, z = 2.7552 * a + 0.6903; return max(vec3(v), ((v * x + y) * v + z) * v); }
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); float d = texelFetch(tDepth, px, 0).r; if (d >= 1.0) discard;
-  vec4 A = texelFetch(tAlb, px, 0), Nv = texelFetch(tNrm, px, 0), M = texelFetch(tMat, px, 0); vec3 em = texelFetch(tEmi, px, 0).rgb; int id = int(M.a * 255.0 + 0.5);
+  vec4 A = texelFetch(tAlb, px, 0), Nv = texelFetch(tNrm, px, 0), M = texelFetch(tMat, px, 0); vec3 em = texelFetch(tEmi, px, 0).rgb; int id = int(M.a * 255.0 + 0.5); if (id > 6) em = vec3(0.0); /* the ground keeps its water data there */
   vec3 P = worldPos(vUv, d), N = octDec(Nv.xy), V = uCam.xyz - P; float dist = length(V); V /= dist; float z = linZ(d), noise = ignT(gl_FragCoord.xy), raw; vec3 L = uSun.xyz;
   bool fol = id == 2 || id == 5; float ao = aoUp(vUv, z, raw); float ndl = dot(N, L), th; vec3 alb = A.rgb * (1.0 - M.g);
   vec3 col = em; float sh = 0.0;
-  if (ndl > 0.0 || fol || id == 6) { sh = sunShadow(P, fol ? L : N, z, noise, 1.0, th); if (sh > 0.01 && z < 60.0 && uContact > 0.0) sh *= mix(1.0, contact(P, N, z, noise), uContact * (id == 5 ? 0.35 : fol ? 0.55 : 1.0)); }
+  if ((ndl > 0.0 || fol || id == 6) && luma(uSunCol.rgb) > 1e-4) { sh = sunShadow(P, fol ? L : N, z, noise, 1.0, th); if (sh > 0.01 && z < 60.0 && uContact > 0.0) sh *= mix(1.0, contact(P, N, z, noise), uContact * (id == 5 ? 0.35 : fol ? 0.55 : 1.0)); }
   vec3 sun = uSunCol.rgb * sh; float nl = sat(ndl), nv = max(abs(dot(N, V)), 1e-3); vec3 H = normalize(L + V); float nh = sat(dot(N, H)), vh = sat(dot(V, H));
   // ambient
   vec3 irr = giIrr(P, N, V); vec3 mao = multiAO(fol ? mix(min(ao, A.a), 1.0, 0.36) : min(ao, A.a), alb); /* the volume already darkens the inside of crowns */ vec3 amb = irr * alb * mao;
@@ -41,10 +41,12 @@ void main() {
       col += sun * PI * min(dGGX(nh, a) * vSmith(nv, nl, a), 4000.0) * fSch(f0, vh) * nl;
     }
   }
+  if (uWx.x > 0.0) amb += uWx.x * vec3(0.80, 0.88, 1.0) * sat(luma(irr) / max(luma(shIrr(N)), 1e-5)) * (0.35 + 0.65 * sat(N.y * 0.5 + 0.5)) * alb * mao; // lightning
   col += amb;
-  if (uNight.x > 0.001) for (int i = 0; i < uNL; i++) { // street lamps, porch lights
+  if (uNight.y > 0.001) for (int i = 0; i < uNL; i++) { // street lamps, porch lights
     vec3 l = uLP[i].xyz - P; float d2 = dot(l, l), r = uLP[i].w; if (d2 > r * r) continue; float dl = sqrt(d2); l /= dl; float at = sq(sat(1.0 - sq(d2 / (r * r)))) / (d2 + 0.6), cone = uLC[i].w > 0.0 ? smoothstep(uLC[i].w, uLC[i].w + 0.35, l.y) : 1.0; float k = at * cone; if (k < 1e-4) continue;
-    float n1 = fol ? 0.35 + 0.65 * sat(dot(N, l)) : sat(dot(N, l)); vec3 h = normalize(l + V); float a = max(sq(id == 3 ? 0.12 : M.r), 0.01); col += uLC[i].rgb * uNight.y * k * n1 * (alb * mix(1.0, ao, 0.6) + min(dGGX(sat(dot(N, h)), a) * vSmith(nv, max(n1, 0.02), a), 30.0) * 0.05);
+    float n1 = fol ? 0.35 + 0.65 * sat(dot(N, l)) : sat(dot(N, l)); vec3 h = normalize(l + V); float a = max(sq(id == 3 ? 0.12 : M.r), 0.01); float sp = min(dGGX(sat(dot(N, h)), a) * vSmith(nv, max(n1, 0.02), a), 30.0) * 0.05; if (uWet.x > 0.0) { a = sq(id == 3 ? max(M.b, 0.05) : M.r) + 0.010; sp = mix(sp, PI * min(dGGX(sat(dot(N, h)), a) * vSmith(nv, max(n1, 0.02), a), 900.0) * fSch(vec3(0.03), sat(dot(V, h))).x * (fol ? (id == 5 ? 0.05 : 0.25) : id == 8 ? 0.10 : 1.0), uWet.x); } /* a wet road mirrors every lamp */
+    col += uLC[i].rgb * uNight.y * k * n1 * (alb * mix(1.0, ao, 0.6) + sp);
   }
   o = vec4(fin(col), min(ao, A.a));
 }

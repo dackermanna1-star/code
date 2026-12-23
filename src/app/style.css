@@ -80,3 +80,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 body.clean #start,body.clean #panel,body.clean #toast,body.clean #gear{visibility:hidden}
 @media (max-width:640px),(max-height:520px){#start .blade{font-size:30px}.keys{font-size:13.5px}#panel{top:10px;bottom:10px;right:10px}.clock output{font-size:32px}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+#wx button,#wx0 button{flex:1 0 30%}
+#wx0{margin:0;max-width:min(560px,88vw)}
+#wx0 button{flex:0 0 auto;padding:10px 13px 7px;background:var(--sheet);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#wx0 button:hover{background:rgba(38,43,48,.88)}
+#wx0 button[aria-pressed=true]{background:var(--ink)}
+@media (max-height:460px){#start .keys{display:none}#start{gap:12px}}

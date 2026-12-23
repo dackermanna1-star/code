@@ -1,6 +1,7 @@
 <section id="start" class="off" aria-label="Start" hidden>
   <div class="blade" aria-hidden="true"><b>CAMPHOR AV</b><i>2300</i><u>LOS ANGELES</u></div>
   <div class="row"><button class="go" id="go">Start walking</button><button class="alt" id="opts">Settings</button></div>
+  <div class="chips" id="wx0" role="group" aria-label="Weather"></div>
   <ul class="keys" id="keys"></ul>
 </section>
 <aside id="panel" class="off" aria-label="Settings" hidden>
@@ -10,6 +11,7 @@
       <input type="range" id="time" class="sky" min="5" max="22" step="0.02" aria-label="Time of day">
       <div class="chips" id="times"></div>
     </div>
+    <div class="set"><label id="wl">Weather <span id="wxV"></span></label><div class="chips" id="wx" role="group" aria-labelledby="wl"></div></div>
     <div class="set"><label for="haze">Haze <span id="hazeV"></span></label><input type="range" id="haze" min="0" max="1" step="0.01"></div>
     <div class="set"><label id="ql">Picture quality</label><div class="chips" id="quals" role="group" aria-labelledby="ql"></div><p class="note" id="perf"></p></div>
     <div class="set"><label for="fov">Field of view <span id="fovV"></span></label><input type="range" id="fov" min="40" max="85" step="1"></div>

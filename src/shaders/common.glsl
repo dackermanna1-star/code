@@ -24,6 +24,10 @@ layout(std140) uniform Frame {
   vec4 uSH[9];     // sky irradiance SH (cosine convolved)
   vec4 uGround;    // average ground bounce rgb, w unused
   vec4 uShZ;       // cascade depth ranges (m)
+  mat4 uRainVP;    // looks down along the falling rain: what it sees gets wet
+  vec4 uWet;       // surface wetness, puddle level, rain falling now, wind-driven share
+  vec4 uWx;        // lightning radiance, bolt azimuth, bolt seed, bolt visibility
+  vec4 uOver;      // radiance of the overcast at the zenith, cloud cover
 };
 #define PI 3.14159265359
 #define SHTEX(t, p) textureGrad(t, p, vec2(0.0), vec2(0.0))

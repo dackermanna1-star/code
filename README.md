@@ -5,7 +5,8 @@ downloads, no plug-ins. Open `dist/la-suburb.html` in a current desktop browser 
 
 There is no body, no goal and no score. You walk along two blocks of Camphor Avenue, with W 68th Street crossing in between, and look at things:
 Spanish, craftsman, ranch, post-war and modern houses on the straight block, a 1980s stucco tract around the bend,
-jacarandas and palms, cracked asphalt, parked cars, bins, hoses, newspapers and leaves.
+jacarandas and palms, cracked asphalt, parked cars, bins, hoses, newspapers and leaves. The weather is yours to choose:
+clear, overcast, drizzle, rain, thunderstorm, or the hour after the rain.
 
 ## Controls
 
@@ -14,7 +15,8 @@ jacarandas and palms, cracked asphalt, parked cars, bins, hoses, newspapers and 
 | W A S D or arrow keys | walk |
 | Mouse | look around |
 | Shift | jog |
-| Esc | settings: time of day, haze, picture quality, field of view, sound |
+| R | next weather |
+| Esc | settings: time of day, weather, haze, picture quality, field of view, sound |
 | H | hide all text |
 | P | save a photo |
 | M | sound on or off |
@@ -27,7 +29,8 @@ A browser with WebGL 2 (Chrome, Edge, Firefox or Safari) and hardware accelerati
 is recommended for High and Ultra. On Auto the page picks a starting quality from the name of the graphics card and
 then keeps adjusting resolution and effects to stay close to 60 frames per second.
 
-Add `?q=low`, `medium`, `high` or `ultra` to the address to force a quality, and `?t=18.5` to start at a given hour.
+Add `?q=low`, `medium`, `high` or `ultra` to the address to force a quality, `?t=18.5` to start at a given hour, and
+`?weather=clear`, `overcast`, `drizzle`, `rain`, `storm` or `after` to choose the weather.
 
 ## How it works
 
@@ -38,6 +41,13 @@ Everything is drawn by a renderer written for this scene (`src/render`, `src/sha
   reflection probes along the street. This is ray tracing in shaders, not hardware ray tracing, which browsers do not offer.
 - **Picture**: deferred shading, contact shadows and ambient occlusion, temporal anti-aliasing, bloom, haze with light
   shafts, automatic white balance and exposure, and a photographic grade.
+- **Weather**: a low cloud deck replaces the sun with soft grey light. A depth map drawn along the falling rain decides what
+  gets wet, so porches and the ground under cars stay dry. Wet surfaces darken and turn glossy, water collects in the low
+  parts of the road, runs along the gutters and is ringed by drops, and beads sit on paint and glass. Rain takes its light
+  from the sky, street lamps and lightning. Clouds come before the rain, and puddles outlast it.
+- **Sound**: synthesized while you walk. Rain is built from single drops, separately for asphalt, leaves, roofs, car bodies and
+  gutters, and changes under a porch or a tree. Thunder arrives as late as its distance demands. If your system asks for
+  reduced motion, lightning is only a faint glow.
 - **Speed**: GPU instancing, three detail levels per object with dithered transitions, occlusion culling against the
   previous depth buffer, streaming of light volumes and probes over many frames, texture compression on the graphics
   card, and adaptive resolution.

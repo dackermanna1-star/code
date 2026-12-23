@@ -1,7 +1,7 @@
 #include "common"
 #include "fsq"
 #ifdef FRAG
-in vec2 vUv; out vec4 o; uniform sampler2D tCur, tHist, tNrm, tDepth; uniform vec4 uOut; uniform float uReset;
+in vec2 vUv; out vec4 o; uniform sampler2D tCur, tHist, tNrm, tDepth, tMat; uniform vec4 uOut; uniform float uReset;
 vec3 yc(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 cy(vec3 c) { float t = c.x - c.z; return vec3(t + c.y, c.x + c.z, t - c.y); }
 vec3 tm(vec3 c) { return c / (1.0 + luma(c)); } vec3 itm(vec3 c) { return c / max(1e-3, 1.0 - luma(c)); }
@@ -18,8 +18,8 @@ void main() {
   }
   vec3 cur = sum / ws; m1 /= 9.0; vec3 sd = sqrt(max(vec3(0), m2 / 9.0 - m1 * m1)); vec2 vel = texelFetch(tNrm, cp, 0).zw; if (cd >= 1.0) { vec4 pc = uPrevVP * vec4(worldPos(vUv + uJit.xy, 1.0), 1.0); vel = vUv - (pc.xy / pc.w * 0.5 + 0.5); }
   float wf = clamp(wm * 1.15, 0.25, 1.0); vec2 pu = vUv - vel; bool off = pu.x < 0.0 || pu.y < 0.0 || pu.x > 1.0 || pu.y > 1.0; if (off || uReset > 0.5) { o = vec4(itm(cy(cur)), wf); return; }
-  vec4 hs = hist(pu); vec3 h = yc(tm(fin(hs.rgb))); float mv = length(vel * uOut.xy); float g = mix(1.35, 0.9, sat(mv * 0.25)); vec3 lo = max(mn, m1 - sd * g), hi = min(mx, m1 + sd * g); vec3 ctr = 0.5 * (hi + lo), ex = 0.5 * (hi - lo) + 1e-5, v = h - ctr, u = abs(v / ex); float k = maxc(u); if (k > 1.0) h = ctr + v / k;
+  vec4 hs = hist(pu); vec3 h = yc(tm(fin(hs.rgb))); float mv = length(vel * uOut.xy); float g = mix(1.35, 0.9, sat(mv * 0.25)), rip = 0.0; if (uWet.z > 0.0) { vec4 wm = texelFetch(tMat, c, 0); rip = int(wm.a * 255.0 + 0.5) == 7 ? wm.b * smoothstep(60.0, 20.0, linZ(cd)) : 0.0; g = mix(g, 0.75, rip); } /* rings on puddles live for a few frames only */ vec3 lo = max(mn, m1 - sd * g), hi = min(mx, m1 + sd * g); vec3 ctr = 0.5 * (hi + lo), ex = 0.5 * (hi - lo) + 1e-5, v = h - ctr, u = abs(v / ex); float k = maxc(u); if (k > 1.0) h = ctr + v / k;
   float W = clamp(hs.a, 0.0, 40.0); if (!(W >= 0.0)) W = 0.0; W = W * (1.0 - 0.85 * smoothstep(1.5, 4.0, k) * sat(mv * 0.5 - 0.1)) + wf; // plain average first, so that ground uncovered by a turn of the head settles within a few frames
-  float a = max(mix(0.055, 0.13, sat(mv * 0.12)) * wf, wf / W); o = vec4(itm(cy(mix(h, cur, a))), W);
+  float a = max(mix(0.055 + 0.055 * uWet.z, 0.13, sat(mv * 0.12)) * wf, wf / W); a = max(a, rip * 0.30); o = vec4(itm(cy(mix(h, cur, a))), W);
 }
 #endif
