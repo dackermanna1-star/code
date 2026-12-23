@@ -42,12 +42,15 @@ export class FX{
     this.p=F(3);this.v=F(3);this.c=F(4);this.s=F(4)/*size,grow,rot,spin*/;this.l=F(4)/*life,max,drag,grav*/;this.t=F(4)/*tile,stretch,lit,fade*/;this.cb=new Array(N)
     const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);const A=this.A=['aP','aC','aS','aV'].map(k=>{const a=new THREE.InstancedBufferAttribute(F(4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a});this.g=g
     const m=new THREE.ShaderMaterial({uniforms:{...U,tA:{value:atlas()}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquation:THREE.AddEquation,
-      vertexShader:GLSL_WORLD+/*glsl*/`attribute vec4 aP,aC,aS,aV;varying vec2 vU;varying vec4 vC;varying float vLit;void main(){vec3 p=aP.xyz;float t=aP.w;vec4 mv=viewMatrix*vec4(p,1.);vec2 q=position.xy;float c=cos(aS.y),s=sin(aS.y);
+      vertexShader:GLSL_WORLD+/*glsl*/`attribute vec4 aP,aC,aS,aV;varying vec2 vU;varying vec4 vC,vN;varying float vLit;void main(){vec3 p=aP.xyz;float t=aP.w;vec4 mv=viewMatrix*vec4(p,1.);vec2 q=position.xy;float c=cos(aS.y),s=sin(aS.y);
         if(aS.z>0.){vec3 a=(viewMatrix*vec4(aV.xyz,0.)).xyz;vec2 d=a.xy;float l=length(d);d=l>1e-4?d/l:vec2(1.,0.);float len=aS.x+aS.z*l;mv.xyz+=normalize(a+vec3(1e-5))*(q.x*len*.5);mv.xy+=vec2(-d.y,d.x)*q.y*aS.x;}
         else mv.xy+=vec2(q.x*c-q.y*s,q.x*s+q.y*c)*aS.x;
-        gl_Position=projectionMatrix*mv;{vec3 to=normalize(-mv.xyz);vec4 nz=projectionMatrix*vec4(mv.xyz+to*(.25+min(aS.x*.95,3.5)),1.);gl_Position.z=nz.z/nz.w*gl_Position.w;}vU=(vec2(mod(t,4.),floor(t/4.))+vec2(q.x*.5+.5,.5-q.y*.5)*.96+.02)/4.;vC=aC;vLit=aS.w;
+        gl_Position=projectionMatrix*mv;{vec3 to=normalize(-mv.xyz);vec4 nz=projectionMatrix*vec4(mv.xyz+to*(.25+min(aS.x*.95,3.5)),1.);gl_Position.z=nz.z/nz.w*gl_Position.w;}vU=(vec2(mod(t,4.),floor(t/4.))+vec2(q.x*.5+.5,.5-q.y*.5)*.96+.02)/4.;vC=aC;vLit=aS.w;vN=vec4(q,aS.z>0.||aS.x<.2?0.:t>6.5&&t<8.5?1.:(t>.5&&t<2.5||t>13.5&&t<14.5)?2.:0.,fract(float(gl_InstanceID)*.6180+aS.y*.05));
         if(aS.w>0.){vec2 lu=wuv(p.xz);vec4 a=textureLod(uLF0,lu,0.),b=textureLod(uLF1,lu,0.);vec3 L=uSkyCol*2.2*(1.+uLightning*10.);if(b.w>1e-5){float hL=a.w/b.w;L+=a.rgb*(1.-smoothstep(hL+.1,hL+1.4,p.y))*.62;}vC.rgb*=L*aS.w;}}`,
-      fragmentShader:/*glsl*/`uniform sampler2D tA;varying vec2 vU;varying vec4 vC;varying float vLit;void main(){vec4 t=texture2D(tA,vU);float a=t.a*vC.a;if(a<.004)discard;gl_FragColor=vLit>0.?vec4(vC.rgb*(.55+.45*t.r)*a,a):vec4(vC.rgb*a,0.);}`})
+      fragmentShader:GLSL_WORLD+/*glsl*/`uniform sampler2D tA;varying vec2 vU;varying vec4 vC,vN;varying float vLit;void main(){if(vC.a<.004)discard;float n=0.,r2=dot(vN.xy,vN.xy);if(vN.z>.5)n=texture2D(uNoise,vN.xy*.15+vN.w*vec2(3.7,1.9)).r*.58+texture2D(uNoise,vN.yx*.41+vN.w*vec2(1.3,5.1)).r*.42;
+        // a ball of burning gas: noise eats into it as it cools, from white-orange through red to nothing
+        if(vN.z>.5&&vN.z<1.5){float k=min(1.,vC.a*1.7),h=(1.-r2)*1.25+(n-.5)*2.6-(1.-k)*1.35;h*=smoothstep(1.,.7,r2);float e=smoothstep(.02,.38,h)*min(1.,k*2.);if(e<.01)discard;float hot=smoothstep(.10,1.05,h)*k;gl_FragColor=vec4(vC.rgb*mix(vec3(.16,.07,.05),vec3(1.05),hot)*e*.62,e*.62);return;}
+        vec4 t=texture2D(tA,vU);float a=t.a*vC.a;if(vN.z>1.5)a*=smoothstep(.02,.50,n-.30+(1.-r2)*.42-max(0.,.16-vC.a)*1.6)*1.2;if(a<.004)discard;gl_FragColor=vLit>0.?vec4(vC.rgb*(.55+.45*t.r)*a,a):vec4(vC.rgb*a,0.);}`})
     this.mesh=new THREE.Mesh(g,m);this.mesh.frustumCulled=false;this.mesh.renderOrder=20;sc.add(this.mesh)
     this.fl=new Flames(sc)
     // ---- solid debris pools

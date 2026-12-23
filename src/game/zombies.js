@@ -126,7 +126,7 @@ export class Zombies{
   toBind(e,b,x,y,z){const J=e.sk.J,R=e.sk.R,a=e.ch.align[b],q=qmul([R[b*4],R[b*4+1],R[b*4+2],R[b*4+3]],a),v=qrot([-q[0],-q[1],-q[2],q[3]],x-J[b*3],y-J[b*3+1],z-J[b*3+2]),j=e.ch.joints[b];return[v[0]+j[0],v[1]+j[1],v[2]+j[2]]}
   wound(e,b,x,y,z,rad){const v=this.toBind(e,b,x,y,z);this.G.crowd.wound(e.row,e.wn%8,v[0],v[1],v[2],1,rad);e.wn++}
   // h: {dmg,bone,x,y,z,dx,dy,dz,limb,knock,gib,kind,src}
-  damage(e,h){const G=this.G,F=G.fx;if(e.dead&&!e.rag)return;const b=h.bone,T=e.T;let mul=b===5?(h.kind==='melee'?1.9:3.1):b===4?2:LIMB[b]?.6:1;
+  damage(e,h){const G=this.G,F=G.fx;if(e.dead&&!e.rag)return;if(e.half){if(h.kind!=='fire'){const k=cl(h.dmg/90,.12,1);F.blood(h.x,h.y,h.z,h.dx,h.dy*.4,h.dz,cl(h.dmg/50,.3,1.6));e.rag.hit(h.bone,h.dx*k*.5,h.dy*k*.5,h.dz*k*.5,h.x,h.y,h.z)}return 0}const b=h.bone,T=e.T;let mul=b===5?(h.kind==='melee'?1.9:3.1):b===4?2:LIMB[b]?.6:1;
     if(e.pump&&b===5){e.pumpHp-=h.dmg;F.chips(F.gibs,h.x,h.y,h.z,h.dx,.4,h.dz,2,.5);G.audio?.play('impact_wood',h.x,h.y,h.z);if(e.pumpHp<=0)G.burstPumpkin(e,h);return 0}
     if(b===5&&h.kind!=='fire')mul*=G.player.perk('headshot',1);const dmg=h.dmg*mul;const was=e.hp;e.hp-=dmg;if(h.kind!=='fire'){e.blood=Math.min(1,e.blood+.05+dmg*.0012);this.fl(e);this.wound(e,b,h.x,h.y,h.z,h.rad||(b===5?.045:.05)*(1+(h.dmg>60?.6:0)));F.blood(h.x,h.y,h.z,h.dx,h.dy*.4,h.dz,cl(h.dmg/38,.35,2.2))}
     const beh=1.1;if(h.kind!=='fire'&&h.dmg>14){const w=G.phys.ray(h.x,h.y,h.z,h.dx,h.dy,h.dz,2.2,q=>q.shot);if(w)F.decal(h.x+h.dx*w.t,h.y+h.dy*w.t,h.z+h.dz*w.t,w.nx,w.ny,w.nz,rnd(.35,.7),4+(rnd(3)|0),0,w.b.house,.9)}
