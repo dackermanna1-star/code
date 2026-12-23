@@ -27,6 +27,7 @@ export class World {
     }
     this.placeProps(); for (const c of W.cols) this.cols.push({ min: [c[0], c[1], c[2]], max: [c[3], c[4], c[5]], tag: c[6] });
     for (const d of W.doors) { const n = this.nodes[d.n]; if (!n) continue; const col = d.box && { min: d.box.slice(0, 3), max: d.box.slice(3), door: d.n }; if (col) this.cols.push(col); this.doors[d.n] = { ...d, node: n, t: 0, to: 0, speed: d.kind === 'auto' ? 1.5 : d.kind === 'hidden' ? .35 : 2.2, col, locked: false, home: n.position.clone() }; }
+    { const m = new THREE.Mesh(new THREE.BoxGeometry(.12, 3, .22), propMaterial(new THREE.MeshStandardMaterial({ color: 0x6a614c, roughness: .92 }))); m.position.set(-3.67, 1.5, -10.2); m.castShadow = false; this.scene.add(m); } // seals the corner behind the coolers
     this.panes = [[-2.83, 1.6, .085], [4.25, 1.6, .085], [6.25, 1.6, .085]]; this.doors.door_back.locked = false; this.doors.hiddenshelf.locked = true; this.doors.deskdrawer.locked = true; return this;
   }
   materialFor(n, group, key) {

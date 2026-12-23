@@ -29,7 +29,7 @@ button{background:none;border:0;cursor:pointer;text-align:start}
 #held{right:26px;bottom:24px;text-align:right;text-shadow:0 1px 4px #000;font-size:15px;line-height:1.35}
 #held b{display:block;font-size:16px}
 #held span{opacity:.72}
-#sub{left:50%;bottom:9.5vh;transform:translateX(-50%);width:min(860px,88vw);text-align:center;font-size:calc(21px*var(--subs,1));line-height:1.36;text-shadow:0 0 5px #000,0 1px 3px #000,0 0 16px #000;text-wrap:balance}
+#sub{left:50%;bottom:max(9.5vh,92px);transform:translateX(-50%);width:min(860px,88vw);text-align:center;font-size:calc(21px*var(--subs,1));line-height:1.36;text-shadow:0 0 5px #000,0 1px 3px #000,0 0 16px #000;text-wrap:balance}
 #sub p+p{margin-top:.25em}
 #sub b{color:var(--amber);font-weight:700;margin-inline-end:.45em}
 #sub .think{font-style:italic;color:#c9d2d8}
@@ -142,8 +142,8 @@ button{background:none;border:0;cursor:pointer;text-align:start}
 .settings{width:min(620px,95vw)}
 .settings label,.settings .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:center;padding:7px 0;font-size:16px;border-bottom:1px solid #bdb191;min-height:44px}
 .settings h3{font:400 19px Anton,sans-serif;color:#a3281b;margin-top:16px;letter-spacing:.02em}
-.settings input[type=range]{width:100%;accent-color:#a3281b;height:24px}
-.settings input[type=checkbox]{width:22px;height:22px;accent-color:#a3281b}
+.settings input[type=range]{width:100%;accent-color:#a3281b;color-scheme:light;height:24px}
+.settings input[type=checkbox]{width:22px;height:22px;accent-color:#a3281b;color-scheme:light}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
 .seg button{padding:8px 11px 5px;border:1.5px solid #8b7f62;font-size:15px;min-height:36px}
 .seg button.on{background:#a3281b;border-color:#a3281b;color:#fff7e6}
