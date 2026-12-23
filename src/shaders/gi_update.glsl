@@ -29,7 +29,7 @@ void main() {
       vec3 H = P + d * t * uVoxel; vec4 nn = texelFetch(tVoxN, c.xzy, 0); vec3 N = nn.xyz * 2.0 - 1.0; float ln = length(N); N = ln > 0.2 ? N / ln : -d; if (dot(N, d) > 0.35) N = -N; vec3 alb = v.rgb * v.rgb; float thin = v.a < 0.9 ? 1.0 : 0.0;
       vec3 u = giUV(H + N * uGISize.w * 0.9); vec3 irr = vec3(giC(textureLod(tG0, u, 0.0), N), giC(textureLod(tG1, u, 0.0), N), giC(textureLod(tG2, u, 0.0), N)); float ndl = dot(N, uSun.xyz);
       L = alb * (uSunCol.rgb * mix(sat(ndl), 0.45, thin) * vis(H + N * 0.35) + irr) + nn.a * vec3(1.0, 0.62, 0.3) * uNight.z * 0.6;
-    } else L = d.y > -0.02 ? skyNoSun(d) : mix(uGround.rgb, skyNoSun(vec3(d.x, 0.02, d.z)), sat(1.0 + d.y * 6.0) * 0.6);
+    } else { L = d.y > -0.02 ? skyNoSun(d) : mix(uGround.rgb, skyNoSun(vec3(d.x, 0.02, d.z)), sat(1.0 + d.y * 6.0) * 0.6); L = mix(vec3(luma(L)), L, 0.68); } // cameras balance skylight towards neutral
     r += vec4(L.r, L.r * d); g += vec4(L.g, L.g * d); bl += vec4(L.b, L.b * d);
   }
   float n = 1.0 / float(uRays); o0 = r * n; o1 = g * n; o2 = bl * n;

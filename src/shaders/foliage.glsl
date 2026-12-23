@@ -32,7 +32,7 @@ void main() {
     if (mix(c - 0.15 - 0.7 * ns, a.a * 1.06 - 0.03 - 0.94 * ns, k) < 0.0) discard; }
   vec4 b = texture(tB, uvl, uBias), P = uLeafP[int(vMat.x)]; vec3 N = normalize(vN), R = vP - uCam.xyz; vec2 vel = velocity(vC, vQ);
   if (grass) { // blade: colour follows the lawn beneath it, darker towards the root
-    float hue = fbm2(vP.xz * 0.35 + 60.0); vec3 g = mix(vec3(0.058, 0.092, 0.022), vec3(0.108, 0.126, 0.038), hue) * vCol.rgb; vec3 fN = normalize(cross(dFdx(R), dFdy(R))); fN *= sign(dot(fN, -R)); vec3 n = normalize(mix(fN, N, 0.72)); writeG(g, vCol.a, n, vel, 0.5, 0.0, 0.5, 5, vec3(0));
+    float hue = fbm2(vP.xz * 0.35 + 60.0); vec3 g = mix(vec3(0.056, 0.092, 0.021), vec3(0.108, 0.130, 0.037), hue) * vCol.rgb * 1.22; vec3 fN = normalize(cross(dFdx(R), dFdy(R))); fN *= sign(dot(fN, -R)); vec3 n = normalize(mix(fN, N, 0.8)); writeG(g, vCol.a, n, vel, 0.5, 0.0, 0.5, 5, vec3(0));
   } else if (leaf) {
     vec3 fN = normalize(cross(dFdx(R), dFdy(R))); fN *= sign(dot(fN, -R)); // face normal toward viewer
     vec3 n = normalize(mix(fN, N * (dot(N, -R) < 0.0 && dot(N, fN) < -0.35 ? -1.0 : 1.0), 0.62)); n = normalize(n + (bump(fN, R, vUv, unpackN(b, P.x)) - fN) * 0.8);

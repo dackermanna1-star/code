@@ -25,7 +25,7 @@ void main() {
   vec3 P = worldPos(vUv, d), N = octDec(Nv.xy), V = uCam.xyz - P; float dist = length(V); V /= dist; float z = linZ(d), noise = ignT(gl_FragCoord.xy), raw; vec3 L = uSun.xyz;
   bool fol = id == 2 || id == 5; float ao = aoUp(vUv, z, raw); float ndl = dot(N, L), th; vec3 alb = A.rgb * (1.0 - M.g);
   vec3 col = em; float sh = 0.0;
-  if (ndl > 0.0 || fol || id == 6) { sh = sunShadow(P, fol ? L : N, z, noise, 1.0, th); if (sh > 0.01 && z < 60.0 && uContact > 0.0) sh *= mix(1.0, contact(P, N, z, noise), uContact * (fol ? 0.55 : 1.0)); }
+  if (ndl > 0.0 || fol || id == 6) { sh = sunShadow(P, fol ? L : N, z, noise, 1.0, th); if (sh > 0.01 && z < 60.0 && uContact > 0.0) sh *= mix(1.0, contact(P, N, z, noise), uContact * (id == 5 ? 0.35 : fol ? 0.55 : 1.0)); }
   vec3 sun = uSunCol.rgb * sh; float nl = sat(ndl), nv = max(abs(dot(N, V)), 1e-3); vec3 H = normalize(L + V); float nh = sat(dot(N, H)), vh = sat(dot(V, H));
   // ambient
   vec3 irr = giIrr(P, N, V); vec3 mao = multiAO(min(ao, A.a), alb); vec3 amb = irr * alb * mao;
