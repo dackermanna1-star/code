@@ -19,7 +19,7 @@ vec2 rings(vec2 p, float t, float dens, float px) { // slope of the circular wav
 vec2 slope(vec2 p) { float e = 0.35, a = vn(p); return vec2(vn(p + vec2(e, 0.0)) - a, vn(p + vec2(0.0, e)) - a) / e; }
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); float d = texelFetch(tDepth, px, 0).r; vec4 A = texelFetch(tAlb, px, 0), Q = texelFetch(tNrm, px, 0), M = texelFetch(tMat, px, 0); oA = A; oN = Q; oM = M; if (d >= 1.0) return;
-  int id = int(M.a * 255.0 + 0.5); vec3 P = worldPos(vUv, d), N = octDec(Q.xy); float z = linZ(d), ps = z * 2.0 / (uProj[1][1] * uRes.y), noise = ignT(gl_FragCoord.xy); bool soil = id == 8, pave = id == 7, leaf = id == 2 || id == 5; vec3 W = pave || soil ? texelFetch(tEmi, px, 0).rgb : vec3(0.3, 0.5, 1.0);
+  int id = int(M.a * 255.0 + 0.5); vec3 P = worldPos(vUv, d), N = octDec(Q.xy); float z = linZ(d), ps = z * 2.0 / (uProj[1][1] * uRes.y), noise = ignT(gl_FragCoord.xy); if (id > 8) { oM.a = (id == 9 ? 3.0 : 1.0) / 255.0; return; } /* a moving car brings its own water */ bool soil = id == 8, pave = id == 7, leaf = id == 2 || id == 5; vec3 W = pave || soil ? texelFetch(tEmi, px, 0).rgb : vec3(0.3, 0.5, 1.0);
   // shelter
   vec3 B = P + N * (abs(N.y) > 0.6 ? 0.06 : 0.20); float ex = 0.0, a0 = noise * 6.2831853; for (int i = 0; i < 3; i++) { float a = a0 + float(i) * 2.0944; ex += rainAt(B + vec3(cos(a), 0.0, sin(a)) * (0.10 + 0.13 * float(i)) * (leaf ? 0.3 : 1.0)); } ex /= 3.0; if (ex <= 0.0) return;
   float wl = uWet.x, rain = uWet.z, up = N.y; vec2 q = abs(N.y) > 0.6 ? P.xz : vec2(P.x + P.z, P.y); float far = sat(ps * 30.0), fine = mix(vn(q * 47.0) * 0.6 + vn(q * 111.0) * 0.4, 0.5, far), slow = pave || soil ? sat(1.05 - W.x) : vn(q * 1.3) * 0.7 + 0.15;

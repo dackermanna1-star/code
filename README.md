@@ -6,7 +6,7 @@ downloads, no plug-ins. Open `dist/la-suburb.html` in a current desktop browser 
 There is no body, no goal and no score. You walk along two blocks of Camphor Avenue, with W 68th Street crossing in between, and look at things:
 Spanish, craftsman, ranch, post-war and modern houses on the straight block, a 1980s stucco tract around the bend,
 jacarandas and palms, cracked asphalt, parked cars, bins, hoses, newspapers and leaves. The weather is yours to choose:
-clear, overcast, drizzle, rain, thunderstorm, or the hour after the rain.
+clear, overcast, drizzle, rain, thunderstorm, or the hour after the rain. Now and then a car comes by.
 
 ## Controls
 
@@ -16,7 +16,7 @@ clear, overcast, drizzle, rain, thunderstorm, or the hour after the rain.
 | Mouse | look around |
 | Shift | jog |
 | R | next weather |
-| Esc | settings: time of day, weather, haze, picture quality, field of view, sound |
+| Esc | settings: time of day, weather, traffic, haze, picture quality, field of view, sound |
 | H | hide all text |
 | P | save a photo |
 | M | sound on or off |
@@ -48,6 +48,11 @@ Everything is drawn by a renderer written for this scene (`src/render`, `src/sha
 - **Sound**: synthesized while you walk. Rain is built from single drops, separately for asphalt, leaves, roofs, car bodies and
   gutters, and changes under a porch or a tree. Thunder arrives as late as its distance demands. If your system asks for
   reduced motion, lightning is only a faint glow.
+- **Traffic**: every moving car is simulated (`src/drive`): engine, torque converter, automatic gearbox, four sprung wheels
+  and tyres that slip. Its driver keeps a distance, slows for the bend, takes turns at the four-way stop, signals, pulls
+  over to drop somebody off, stops for you, waits, honks, and finally drives around you. Low beams have a cut-off and cast
+  shadows. In the wet, tyres throw up spray and wipers run. Engine notes are computed firing by firing, with Doppler shift
+  and echoes from the road and the houses.
 - **Speed**: GPU instancing, three detail levels per object with dithered transitions, occlusion culling against the
   previous depth buffer, streaming of light volumes and probes over many frames, texture compression on the graphics
   card, and adaptive resolution.
@@ -65,7 +70,8 @@ npm run build
 ```
 
 This bundles `src/` and `assets/` into `dist/la-suburb.html`. The converted assets are part of the repository. The scripts
-that made them from the original downloads are in `tools/assets`.
+that made them from the original downloads are in `tools/assets`; `tools/assets/rig.mjs` finds the wheels, lamps, windows and
+steering wheels of the car models and writes `src/drive/rig.json`.
 
 ## Credits
 

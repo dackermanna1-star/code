@@ -9,13 +9,35 @@
 #define T_FLAG 6
 #define T_PTEX 7
 uniform mat4 uSVP; uniform float uFade;
+#ifdef DRIVE
+// a car on the move: one matrix per part. 0 body, 1-4 wheels (own frame: axle along x), 5 steering wheel, 6-7 spare
+uniform vec4 uICol, uIPar; uniform vec4 uShut; // wheel samples within the shutter time, first one, stride
+#define iCol uICol
+#define iPar uIPar
+#endif
 #ifdef VERT
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(location = 2) in vec2 aUv; layout(location = 3) in uvec4 aMat; layout(location = 4) in vec4 aCol; layout(location = 5) in vec4 aExt;
+#ifdef DRIVE
+uniform mat4 uPM[8], uPM0[8], uWI[4]; uniform vec4 uSpin, uSmear; out vec3 vLp; flat out float vShut;
+#else
 layout(location = 6) in vec4 iR0; layout(location = 7) in vec4 iR1; layout(location = 8) in vec4 iR2; layout(location = 9) in vec4 iCol; layout(location = 10) in vec4 iPar;
+#endif
 out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vCol; out vec4 vExt; out vec4 vC; out vec4 vQ; flat out uvec4 vMat; flat out vec4 vICol; flat out vec4 vIPar;
 #ifdef FLAG
 vec3 ripple(float k, vec2 uv, float t) { float a = 0.25 + 0.75 * uWind.z, b = uv.x * 13.0 + iPar.w * 9.0, g = 0.7 + 0.3 * sin(t * 0.6 + iPar.w * 20.0); return vec3(sin(t * 3.1 - b) * 0.10 + sin(t * 5.3 - b * 1.9 + uv.y * 11.0) * 0.035, sin(t * 2.3 - b * 0.7) * 0.03, sin(t * 2.7 - b * 1.2 + 1.0) * 0.06) * k * a * g; }
 #endif
+#ifdef DRIVE
+void main() {
+  vec4 p = vec4(aPos, 1.0); vec3 n = octDec(aNrm); int k = int(aExt.y * 255.0 + 0.5); vShut = float(gl_InstanceID);
+  if (k > 0 && k < 5) { mat4 W = uWI[k - 1]; p = W * p; n = mat3(W) * n; float a = uSpin[k - 1] + uSmear[k - 1] * ((vShut + 0.5) / max(uShut.x, 1.0) - 0.5), c = cos(a), s = sin(a); p.yz = vec2(p.y * c - p.z * s, p.y * s + p.z * c); n.yz = vec2(n.y * c - n.z * s, n.y * s + n.z * c); }
+  vec3 w = (uPM[k] * p).xyz; vUv = aUv; vMat = aMat; vIPar = uIPar; vLp = aPos;
+#ifdef SHADOW
+  gl_Position = uSVP * vec4(w, 1.0);
+#else
+  vP = w; vN = normalize(mat3(uPM[k]) * n); vCol = aCol; vExt = aExt; vICol = uICol; gl_Position = uVP * vec4(w, 1.0); vC = uVPnj * vec4(w, 1.0); vQ = uPrevVP * vec4((uPM0[k] * p).xyz, 1.0);
+#endif
+}
+#else
 void main() {
   vec4 p = vec4(aPos, 1.0);
 #ifdef FLAG
@@ -32,6 +54,7 @@ void main() {
   vQ = uPrevVP * vec4(w, 1.0);
 #endif
 }
+#endif
 #else
 #ifdef SHADOW
 uniform sampler2DArray tA; in vec2 vUv; flat in uvec4 vMat; flat in vec4 vIPar;
@@ -44,6 +67,15 @@ void main() {
 uniform sampler2DArray tA, tB; uniform vec4 uMatI[48]; uniform vec4 uMatP[48]; // uv scale, normal strength, roughness gain, macro variation
 uniform float uBias;
 in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vCol; in vec4 vExt; in vec4 vC; in vec4 vQ; flat in uvec4 vMat; flat in vec4 vICol; flat in vec4 vIPar;
+#ifdef DRIVE
+#include "dropfn"
+in vec3 vLp; flat in float vShut; uniform vec4 uLampA, uLampB, uAxis; uniform float uDry; // low beam, side lamps, brake, tail | left, right, reverse, daytime lamps | forward direction, 1 = red indicators
+vec3 lampGlow(vec3 t) { // a lens is lit where its picture is red, amber or clear, according to the lamp behind it
+  float mx = maxc(t), mn = min(t.r, min(t.g, t.b)), sa = mx > 0.0 ? (mx - mn) / mx : 0.0; bool red = sa > 0.6 && t.r > t.g && t.g < t.r * 0.17, amb = sa > 0.6 && t.r > t.g && !red, clr = sa < 0.45; bool fr = vLp.z > 0.0, lf = vLp.x > 0.0; vec3 V = normalize(uCam.xyz - vP); float c = dot(uAxis.xyz, V) * (fr ? 1.0 : -1.0), body = smoothstep(0.004, 0.10, mx), sig = lf ? uLampB.x : uLampB.y; float soft = 0.18 + 0.82 * sat(c), k = 0.35 + 0.65 * smoothstep(0.0, 0.5, mx);
+  if (fr) { if (clr) { if (vLp.y < 0.5) return vec3(0.0); float on = pow(sat(c), 40.0); vec3 w = mix(vec3(1.0, 0.80, 0.56), vec3(0.92, 0.97, 1.0), uDry < 0.0 ? 0.0 : fract(vIPar.w * 5.3)); return w * k * (uLampA.x * (2.2 * soft + 70.0 * on) + uLampB.w * (1.6 * soft + 9.0 * pow(sat(c), 8.0))); } if (amb) return vec3(1.0, 0.36, 0.03) * k * soft * (0.7 * uLampA.y + 7.5 * sig); return vec3(0.0); }
+  if (red) { float b = uLampA.z; if (uAxis.w > 0.5) b = max(uLampA.z * (1.0 - step(0.001, sig + (lf ? uLampB.x : uLampB.y))), sig); return vec3(1.0, 0.022, 0.012) * k * soft * (0.75 * uLampA.w + 6.5 * b); } if (amb) return vec3(1.0, 0.33, 0.02) * k * soft * 7.0 * sig; if (clr) return vec3(1.0, 0.93, 0.82) * k * soft * 6.0 * uLampB.z; return vec3(0.0);
+}
+#endif
 
 #ifdef WIN
 // Procedural interior seen through a window: blinds / curtains just behind the pane, then a parallax room.
@@ -70,6 +102,9 @@ vec3 interior(vec2 p, vec3 d, vec2 size, float rnd, out float cover) {
 }
 #endif
 void main() {
+#ifdef DRIVE
+  { float fd = vIPar.x, fn = ignT(gl_FragCoord.xy); if (fd < 0.999 && (fd >= 0.0 ? fn >= fd : fn < -fd)) discard; if (uShut.x > 1.5 && vExt.y > 0.002 && vExt.y < 0.018 && int(fract(fn * 7.0 + 0.37) * uShut.x) != int(vShut)) discard; }
+#endif
 #ifdef FADE
   { float fd = vIPar.x * uFade, fn = ignT(gl_FragCoord.xy); if (fd >= 0.0 ? fn >= fd : fn < -fd) discard; }
 #endif
@@ -112,19 +147,41 @@ void main() {
 #ifndef ARCH
     if (leaf) { writeG(alb * 1.15, mix(0.4, 1.0, ao), n, vel, max(0.42, rough), 0.0, 0.5, 2, em); return; }
 #endif
+#ifdef DRIVE
+    if (vExt.w > 0.002 && vLp.z < 0.0) em = alb * vec3(1.0, 0.9, 0.72) * 0.30 * uLampA.w; if (uWet.x > 0.001) { float o = uDry > 0.5 ? 0.0 : uWet.x; alb *= 1.0 - 0.22 * o; rough = mix(rough, min(rough, 0.24), o * 0.8); writeG(alb, ao, n, vel, max(0.05, rough), metal, 0.0, 10, em); return; }
+#endif
     writeG(alb, ao, n, vel, max(0.05, rough), metal, 0.0, 1, em);
   } else if (ty == T_PLAIN || ty == T_FLAG) {
     vec3 alb = tint; float rough = float(vMat.z) / 255.0, metal = float(vMat.w) / 255.0; float k = vn(vUv * 7.0) * 0.5 + vn(vUv * 23.0) * 0.5;
     alb *= 0.93 + 0.14 * k; float hg = vExt.x * 8.0; alb = mix(alb, alb * vec3(0.55, 0.47, 0.38), (1.0 - smoothstep(0.0, 0.3, hg + k * 0.15)) * vExt.z * step(0.004, vExt.x) * 0.6); rough = sat(rough + (k - 0.5) * 0.12);
+#ifdef DRIVE
+    if (uWet.x > 0.001) { float o = uDry > 0.5 ? 0.0 : uWet.x; writeG(alb * (1.0 - 0.2 * o), vCol.a, N, vel, max(0.05, mix(rough, min(rough, 0.22), o * 0.8)), metal, 0.0, 10, em); return; }
+#endif
     writeG(alb, vCol.a, N, vel, max(0.05, rough), metal, 0.0, ty == T_FLAG ? 6 : 1, em);
   } else if (ty == T_PAINT || ty == T_PTEX) { // vExt.x height, instance: colour, iPar.y dust, iPar.z metallic flake amount
-    float dust = vIPar.y, pm = 1.0, ro = 0.42; vec3 pc = vICol.rgb * vICol.rgb, c = pc * tint; if (ty == T_PTEX) { vec4 a = texture(tA, vec3(vUv, vMat.x), uBias), b = texture(tB, vec3(vUv, vMat.x), uBias); pm = sat((1.0 - a.a) * 2.2 - 0.05); c = a.rgb * mix(vec3(1.0), pc, pm); ro = mix(b.b, 0.42, pm); } vec2 q = vP.xz * 3.0 + seed * 40.0; float dn = fbm2(q) * 0.6 + fbm2(vec2(vP.x + vP.z, vP.y) * 5.0 + seed * 9.0) * 0.4;
+    float dust = vIPar.y, pm = 1.0, ro = 0.42; vec3 pc = vICol.rgb * vICol.rgb, c = pc * tint; if (ty == T_PTEX) { vec4 a = texture(tA, vec3(vUv, vMat.x), uBias), b = texture(tB, vec3(vUv, vMat.x), uBias); pm = sat((1.0 - a.a) * 2.2 - 0.05); c = a.rgb * mix(vec3(1.0), pc, pm); ro = mix(b.b, 0.42, pm); } 
+#ifdef DRIVE
+    vec3 dp = vLp;
+#else
+    vec3 dp = vP;
+#endif
+    vec2 q = dp.xz * 3.0 + seed * 40.0; float dn = fbm2(q) * 0.6 + fbm2(vec2(dp.x + dp.z, dp.y) * 5.0 + seed * 9.0) * 0.4;
     float up = sat(N.y) * 0.8 + 0.2, low = 1.0 - smoothstep(0.15, 0.75, vExt.x * 8.0); float d = sat(dust * (up * 0.65 + low * 1.1) * (0.45 + 0.9 * dn)); c = mix(c, vec3(0.30, 0.265, 0.215), d * 0.55);
+#ifdef DRIVE
+    if (uWet.x > 0.001) { // the paint carries its own drops: they travel with the car
+      float wl = uWet.x, ps = length(R) * 2.0 / (uProj[1][1] * uRes.y), fz = sat(ps * 110.0); vec3 bN = normalize(cross(dFdx(vLp), dFdy(vLp))); bool fl = abs(bN.y) > 0.55; vec2 bp = fl ? vLp.xz : vec2(abs(bN.x) > 0.6 ? vLp.z : vLp.x, vLp.y); vec3 b = beads(bp, ps, wl); vec3 T = normalize(abs(N.y) > 0.9 ? vec3(1, 0, 0) : cross(vec3(0, 1, 0), N)), U = cross(N, T); d *= 1.0 - 0.7 * wl; c = mix(c, vec3(0.30, 0.265, 0.215), 0.0) * (1.0 - 0.14 * wl);
+      writeG(c, vCol.a, normalize(N + (T * b.x + U * b.y) * 0.6), vel, mix(ro, 0.35, wl * 0.6), vIPar.z * pm * (1.0 - d), mix(mix(mix(0.30, 0.03, pm) + d * 0.42, 0.035 + 0.10 * fz, wl), 0.02, b.z), 9, em); return; }
+#endif
     writeG(c, vCol.a, N, vel, mix(ro, 0.6, d), vIPar.z * pm * (1.0 - d), mix(0.30, 0.03, pm) + d * 0.42, 3, em);
   } else if (ty == T_LAMP) {
     writeG(tint * 0.7, 1.0, N, vel, 0.35, 0.0, 0.0, 1, tint * uNight.y * (float(vMat.z) / 16.0));
   } else { // T_LENS: textured headlight / tail light under clear plastic
-    int l = int(vMat.x); vec4 a = texture(tA, vec3(vUv, float(l)), uBias); writeG(a.rgb * tint, 1.0, N, vel, 0.25, float(vMat.w) / 255.0, 0.02, 3, em);
+    int l = int(vMat.x); vec4 a = texture(tA, vec3(vUv, float(l)), uBias);
+#ifdef DRIVE
+    em = lampGlow(a.rgb); writeG(a.rgb * tint, 1.0, N, vel, 0.25, float(vMat.w) / 255.0, 0.02, uWet.x > 0.001 ? 9 : 3, em);
+#else
+    writeG(a.rgb * tint, 1.0, N, vel, 0.25, float(vMat.w) / 255.0, 0.02, 3, em);
+#endif
   }
 #endif
 }

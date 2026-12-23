@@ -1,12 +1,14 @@
 #include "common"
 // Water in the air, drawn over the finished frame. MODE 0 falling drops, 1 splashes where they land, 2 water dripping from roof edges, 3 distant sheets of rain
 #include "rainfn"
+#include "beamfn"
 uniform highp sampler2D tRainD; uniform vec4 uFall; // direction and depth range (m) of the exposure map
 uniform vec4 uLP[40], uLC[40]; uniform int uNL; uniform vec4 uRn; uniform vec2 uOutS; // metres per pixel at 1 m, shutter time, density, seconds per frame
 vec3 lamps(vec3 P, vec3 d, int n) { // drops throw most light forward: they glitter between the eye and a lamp
   vec3 c = vec3(0.0); if (uNight.y > 0.001) for (int i = 0; i < n; i++) { vec3 l = uLP[i].xyz - P; float d2 = dot(l, l), r = uLP[i].w; if (d2 > r * r) continue; l /= sqrt(d2); float at = sq(sat(1.0 - sq(d2 / (r * r)))) / (d2 + 0.6), cone = uLC[i].w > 0.0 ? smoothstep(uLC[i].w, uLC[i].w + 0.35, l.y) : 1.0; c += uLC[i].rgb * uNight.y * at * cone * (0.30 + 2.2 * pow(sat(dot(d, l)), 5.0)); } return c;
 }
-vec3 waterL(vec3 P, vec3 d, int n) { return shIrr(vec3(0, 1, 0)) * 1.02 + uWx.x * vec3(0.8, 0.88, 1.0) * 0.8 + lamps(P, d, n) + uSunCol.rgb * (0.05 + 1.2 * pow(sat(dot(d, uSun.xyz)), 10.0)); }
+vec3 beamsOn(vec3 P, vec3 d) { vec3 c = vec3(0.0); for (int i = 0; i < min(uNH, 8); i++) { vec3 l, E = beamAt(i, P, l); c += E * (0.10 + 1.1 * pow(sat(dot(d, l)), 4.0)); } return c; }
+vec3 waterL(vec3 P, vec3 d, int n) { return beamsOn(P, d) + shIrr(vec3(0, 1, 0)) * 1.02 + uWx.x * vec3(0.8, 0.88, 1.0) * 0.8 + lamps(P, d, n) + uSunCol.rgb * (0.05 + 1.2 * pow(sat(dot(d, uSun.xyz)), 10.0)); }
 #ifdef VERT
 #if MODE == 3
 out vec2 vUv; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 1.0, 1.0); }

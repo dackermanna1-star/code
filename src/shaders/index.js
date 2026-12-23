@@ -1,4 +1,7 @@
 import atmo from './atmo.glsl';
+import beamfn from './beamfn.glsl';
+import puff from './puff.glsl';
+import caro from './caro.glsl';
 import atmo_lut from './atmo_lut.glsl';
 import brdf from './brdf.glsl';
 import cloud from './cloud.glsl';
@@ -36,4 +39,4 @@ import life from "./life.glsl";
 import bc from './bc.glsl';
 import hiz from './hiz.glsl';
 import wire from './wire.glsl';
-export default { atmo, atmo_lut, bc, brdf, cloud, common, debug, decal, envmap, fog, foliage, fsq, gbuf, gi_update, gifn, glass, ground, gtao, hiz, leafpack, life, lighting, mesh, post, probefn, shadowfn, sky, skyfn, specular, ssr, taa, windfn, wire, rain, rainfn, dropfn, street, wet };
+export default { atmo, atmo_lut, bc, brdf, cloud, common, debug, decal, envmap, fog, foliage, fsq, gbuf, gi_update, gifn, glass, ground, gtao, hiz, leafpack, life, lighting, mesh, post, probefn, shadowfn, sky, skyfn, specular, ssr, taa, windfn, wire, rain, rainfn, dropfn, street, wet, beamfn, puff, caro };

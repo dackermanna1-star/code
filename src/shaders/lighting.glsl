@@ -4,6 +4,8 @@
 #include "shadowfn"
 #include "gifn"
 #include "brdf"
+#include "beamfn"
+uniform sampler2DArrayShadow tHS; uniform mat4 uHV[3];
 in vec2 vUv; out vec4 o;
 uniform sampler2D tAlb, tNrm, tMat, tEmi, tDepth, tAO, tAOZ;
 uniform vec4 uLP[40], uLC[40]; uniform int uNL; // local lights: pos + radius, colour + cone
@@ -19,6 +21,7 @@ float contact(vec3 P, vec3 N, float z, float noise) { // short screen-space marc
   return 1.0 - occ;
 }
 vec3 multiAO(float v, vec3 a) { vec3 x = 2.0404 * a - 0.3324, y = -4.7951 * a + 0.6417, z = 2.7552 * a + 0.6903; return max(vec3(v), ((v * x + y) * v + z) * v); }
+float beamShadow(int k, vec3 P, vec3 N, float noise) { vec4 s = uHV[k] * vec4(P + N * 0.03, 1.0); if (s.w <= 0.0) return 1.0; vec3 q = s.xyz / s.w * 0.5 + 0.5; if (any(lessThan(q.xy, vec2(0.0))) || any(greaterThan(q.xy, vec2(1.0)))) return 1.0; vec2 ts = 1.3 / vec2(textureSize(tHS, 0).xy); float v = 0.0; for (int i = 0; i < 5; i++) v += SHTEX(tHS, vec4(q.xy + vogel(i, 5.0, noise * 6.2831853) * ts, float(k), q.z - 0.00004)); return v * 0.2; }
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); float d = texelFetch(tDepth, px, 0).r; if (d >= 1.0) discard;
   vec4 A = texelFetch(tAlb, px, 0), Nv = texelFetch(tNrm, px, 0), M = texelFetch(tMat, px, 0); vec3 em = texelFetch(tEmi, px, 0).rgb; int id = int(M.a * 255.0 + 0.5); if (id > 6) em = vec3(0.0); /* the ground keeps its water data there */
@@ -47,6 +50,10 @@ void main() {
     vec3 l = uLP[i].xyz - P; float d2 = dot(l, l), r = uLP[i].w; if (d2 > r * r) continue; float dl = sqrt(d2); l /= dl; float at = sq(sat(1.0 - sq(d2 / (r * r)))) / (d2 + 0.6), cone = uLC[i].w > 0.0 ? smoothstep(uLC[i].w, uLC[i].w + 0.35, l.y) : 1.0; float k = at * cone; if (k < 1e-4) continue;
     float n1 = fol ? 0.35 + 0.65 * sat(dot(N, l)) : sat(dot(N, l)); vec3 h = normalize(l + V); float a = max(sq(id == 3 ? 0.12 : M.r), 0.01); float sp = min(dGGX(sat(dot(N, h)), a) * vSmith(nv, max(n1, 0.02), a), 30.0) * 0.05; if (uWet.x > 0.0) { a = sq(id == 3 ? max(M.b, 0.05) : M.r) + 0.010; sp = mix(sp, PI * min(dGGX(sat(dot(N, h)), a) * vSmith(nv, max(n1, 0.02), a), 900.0) * fSch(vec3(0.03), sat(dot(V, h))).x * (fol ? (id == 5 ? 0.05 : 0.25) : id == 8 ? 0.10 : 1.0), uWet.x); } /* a wet road mirrors every lamp */
     col += uLC[i].rgb * uNight.y * k * n1 * (alb * mix(1.0, ao, 0.6) + sp);
+  }
+  for (int i = 0; i < uNH; i++) { // lamps of passing cars
+    vec3 l, E = beamAt(i, P, l); if (maxc(E) < 2e-4) continue; float dn = dot(N, l), n1 = fol ? 0.30 + 0.70 * abs(dn) : sat(dn); int k = int(uHC[i].w); if (k >= 0) { float s = beamShadow(k, P, N, noise); if (s <= 0.0) continue; E *= s; }
+    vec3 h = normalize(l + V); float g = sq(id == 3 ? max(M.b, 0.05) : M.r) + 0.012, sp = PI * min(dGGX(sat(dot(N, h)), g) * vSmith(nv, max(n1, 0.02), g), 700.0) * fSch(vec3(0.035), sat(dot(V, h))).x * (fol ? 0.15 : id == 8 ? 0.10 : 1.0) * smoothstep(-0.05, 0.02, dn); col += E * (n1 * alb * mix(1.0, ao, 0.6) + n1 * sp);
   }
   o = vec4(fin(col), min(ao, A.a));
 }
