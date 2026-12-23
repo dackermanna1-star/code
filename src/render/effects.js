@@ -25,7 +25,7 @@ class DecalLayer {
         void main(){ vec4 t=texture(tA,vUv); vec3 alb; float a,rough,age=uTime-vTm.x; vec3 n=vN; Surf s; s.metal=0.;
         #ifdef BLOOD
           float th=t.r; float edge=vTm.y>0.?mix(.92,.10,1.-exp(-age/vTm.y*2.6)):.12; a=smoothstep(edge,edge+.09,th); if(a<.01) discard; float dry=smoothstep(60.,420.,age); float body=smoothstep(edge,edge+.45,th);
-          alb=mix(vec3(.20,.010,.007),vec3(.055,.004,.003),body); alb=mix(alb,vec3(.050,.016,.009),dry*.75); rough=mix(mix(.34,.07,body),.55,dry); vec2 nn=(t.gb*2.-1.)*mix(.9,.35,step(.001,vTm.y)); vec3 b=cross(vN,vT); n=normalize(vN+vT*nn.x+b*nn.y); a*=mix(.80,.98,body)*vTm.z;
+          alb=mix(vec3(.21,.009,.006),vec3(.080,.0035,.0025),body); alb=mix(alb,vec3(.068,.017,.009),dry*.75); rough=mix(mix(.34,.07,body),.55,dry); vec2 nn=(t.gb*2.-1.)*mix(.9,.35,step(.001,vTm.y)); vec3 b=cross(vN,vT); n=normalize(vN+vT*nn.x+b*nn.y); a*=mix(.80,.98,body)*vTm.z;
         #else
           a=t.a*vTm.z; if(a<.01) discard; alb=t.rgb; rough=.82;
         #endif

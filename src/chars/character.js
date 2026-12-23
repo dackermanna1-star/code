@@ -33,6 +33,7 @@ export class Character {
   pose(dt, hooks = {}) {
     const R = this.rig, P = R.P, W = this.g.world; this.prevP.set(P.subarray(0, NB * 3)); this.velT = dt; R.hipDrop = 0; R.fkBody(this.anim.pos, this.anim.rot, this.x, this.y, this.z, this.yaw);
     hooks.upper?.(dt); this.applyFlinch(dt); hooks.arms?.(dt); if (this.ik > 0) this.plantFeet(dt, W); hooks.late?.(dt); R.extras(); hooks.fingers?.(dt); this.mesh.commit();
+    if (this.jump !== false) { this.jump = false; this.prevP.set(P.subarray(0, NB * 3)); } // no usable previous pose: joint speeds start at zero
   }
   plantFeet(dt, W) {
     const R = this.rig, P = R.P, d = this.def, rest = d.ankle; let lo = 0; const inv = 1 / Math.max(dt, 1e-3);

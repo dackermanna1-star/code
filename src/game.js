@@ -125,9 +125,17 @@ export class Game {
     const p = this.player, cam = this.cam.cam, fx = this.pl.fx; cam.updateMatrixWorld(); cam.updateProjectionMatrix(); this.frustum.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); this.view.cull(cam.position, this.frustum);
     fx.hurt = Math.max(0, fx.hurt - dt * .8); const low = p.hp > 0 ? clamp(1 - p.hp / 38, 0, 1) : .85; fx.low += (low - fx.low) * damp(.4, dt); const foc = this.mode === 'menu' || this.mode === 'paused' ? 1 : p.aimW * .35; fx.focus += ((this.title ? 0 : foc) - fx.focus) * damp(.08, dt); const to = this.fadeTo ?? 1; fx.fade += clamp(to - fx.fade, -dt * 2.2, dt * 1.1); if (to === 0 && fx.fade < .01 && this.fadeFn) { const f = this.fadeFn; this.fadeFn = null; this.fadeTo = 1; f(); }
     const L = U.uFlCol.value, k = this.title ? 0 : p.lampW; U.uFlOn.value = k > .02 ? 1 : 0; if (k > .02 && p.lampPos) { U.uFlPos.value.set(...p.lampPos); U.uFlDir.value.set(...p.lampDir).normalize(); const s = 8.2 * k; L.set(s, s * .94, s * .82); }
+    this.torchBounce(k);
     this.tickLight(); this.lights.update(dt, cam.position); this.dyn.commit(); this.charLib.live.dirty(); this.motes.u.uSnowOn.value = 1; this.r.info.reset();
     this.pl.render({ scene: this.scene, trans: this.trans, shadow: this.shadow, dynShadow: this.dynShadow, cam, time: this.time, dt, density: this.director.night ? .013 : .010, sunOn: U.uSunCol.value.x > .02, sunStatic: fn => { this.view.cull({ x: 0, y: 7, z: 0 }, everywhere, { rooms: ALL(this.view) }); fn(); this.view.cull(cam.position, this.frustum); }, hidePlayer: h => { for (const m of [p.mesh.sh, p.mesh.hsh]) if (m) m.visible = !h; for (const w of p.gearMeshes()) w.visible = !h; } });
     const v = this.view.rooms[this.view.camRoom], F = this.cam.f; if (!this.title) this.audio.update(dt, { x: cam.position.x, y: cam.position.y, z: cam.position.z, fx: F[0], fy: F[1], fz: F[2], verb: v.verb, tension: this.director.tension, danger: this.director.danger, power: !!this.flags.power, night: this.director.night, health: p.hp / 100 });
+  }
+  // The torch lights whatever it hits, and that surface lights the room around it. One soft light stands in for that bounce.
+  torchBounce(k) {
+    const p = this.player, b = this.bounce ||= this.lights.add({ x: 0, y: -50, z: 0, r: 9, c: [1, .93, .80], k: 0 }); if (!this.lights.list.has(b)) this.lights.list.add(b);
+    if (k < .02 || !p.lampPos) { b.k = 0; return; }
+    const [x, y, z] = p.lampPos, [dx, dy, dz] = p.lampDir, h = this.world.ray(x, y, z, dx, dy, dz, 16), d = h ? h.t : 16, back = Math.min(1.1, d * .55), e = Math.max(.2, d - back);
+    b.x = x + dx * e; b.y = Math.max(p.y + .5, y + dy * e); b.z = z + dz * e; b.k = k * (h ? 1.15 / (1 + d * d * .035) : .05); b.r = 6 + Math.min(6, d);
   }
   frameTick(now) {
     const raw = (now - (this.last || now)) / 1000; this.last = now; const dt = Math.min(raw, 1 / 20); if (this.mode === 'load') return; const live = this.mode !== 'paused' || this.title;

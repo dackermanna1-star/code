@@ -21,6 +21,9 @@ const PARTS = [
   { b: B.rcalf, end: B.rfoot, r: .052, m: 4.6, parent: 9, hinge: [1, 0, 0], lim: [-.03, 2.3] },
 ];
 
+// joint resistance right after losing control, in newton metres
+const TONE = { [B.chest]: 150, [B.head]: 14, [B.larm]: 12, [B.rarm]: 12, [B.lfore]: 7, [B.rfore]: 7, [B.lthigh]: 130, [B.rthigh]: 130, [B.lcalf]: 105, [B.rcalf]: 105 };
+
 export class Physics {
   async init() {
     const J = this.J = await initJolt();
@@ -69,7 +72,12 @@ export class Physics {
   step(dt) {
     this.acc = Math.min(this.acc + dt, .05); const h = 1 / 60;
     if (!this.ragdolls.size && !this.debris.size) { this.acc = 0; return; }
-    while (this.acc >= h) { this.jolt.Step(h, 1); this.acc -= h; }
+    while (this.acc >= h) { for (const r of this.ragdolls) this.slacken(r, h); this.jolt.Step(h, 1); this.acc -= h; }
+  }
+  // Muscles do not let go at once: joints resist for a moment after the hit, so a body topples before it goes limp.
+  slacken(r, h) {
+    if (!r.tone.length) return; r.age = (r.age || 0) + h; const k = Math.min(1, r.age / r.hold), w = (1 - k) * (1 - k * k);
+    for (const e of r.tone) e.c.SetMaxFrictionTorque(e.end + (e.stiff - e.end) * w); if (k >= 1) r.tone.length = 0;
   }
 
   // o: {hx,hy,hz, x,y,z, q:[w,x,y,z], v:[..], w:[..], mass, life, onHit}
@@ -92,7 +100,9 @@ export class Physics {
 
   // Builds a ragdoll in the pose of rig; vel(joint, out) supplies the joint velocity so motion carries over.
   createRagdoll(rig, vel, o = {}) {
-    const { J } = this, { P, G, d } = rig, t = [0, 0, 0], out = [0, 0, 0], k = d.scale, bodies = [], cons = [], gid = this.group++;
+    // a zero or invalid rotation would send the solver into an endless loop
+    for (let g = 0; g < NB * 4; g += 4) { const l = Math.hypot(rig.G[g], rig.G[g + 1], rig.G[g + 2], rig.G[g + 3]); if (!(l > .5 && l < 2)) { rig.G[g] = 1; rig.G[g + 1] = rig.G[g + 2] = rig.G[g + 3] = 0; } }
+    const { J } = this, { P, G, d } = rig, t = [0, 0, 0], out = [0, 0, 0], k = d.scale, bodies = [], cons = [], tone = [], legs = o.legs ?? 1, gid = this.group++;
     PARTS.forEach((p, i) => {
       const g = p.b * 4; let half, axis, at;
       if (p.end !== undefined) { const e = p.end * 3, x = d.off[e], y = d.off[e + 1], z = d.off[e + 2], len = Math.hypot(x, y, z); half = Math.max(.02, len / 2 - p.r * .55); axis = Math.abs(x) > Math.abs(y) ? 'x' : 'y'; at = [x / 2, y / 2, z / 2]; if (p.b === B.lcalf || p.b === B.rcalf) { half += .035; at[1] -= .03; } } else { half = p.half * k; axis = p.axis; at = p.at.map(v => v * k); }
@@ -129,11 +139,11 @@ export class Physics {
         c.mTwistAxis1 = this._v(0, ...n1); c.mTwistAxis2 = this._v(1, ...tw); c.mPlaneAxis1 = this._v(0, ...perp(n1)); c.mPlaneAxis2 = this._v(1, ...perp(tw));
         c.mNormalHalfConeAngle = p.swing[0]; c.mPlaneHalfConeAngle = p.swing[1]; c.mTwistMinAngle = -p.twist; c.mTwistMaxAngle = p.twist; c.mMaxFrictionTorque = p.b === B.chest ? 9 : 3;
       }
-      const k2 = c.Create(a.b, b.b); J.destroy(c); this.sys.AddConstraint(k2); cons.push(k2);
+      const end = p.hinge ? 2.2 : p.b === B.chest ? 9 : 3, stiff = TONE[p.b] || 0, k2 = J.castObject(c.Create(a.b, b.b), p.hinge ? J.HingeConstraint : J.SwingTwistConstraint); J.destroy(c); this.sys.AddConstraint(k2); cons.push(k2); if (stiff > end) tone.push({ c: k2, end, stiff: stiff * (p.b >= B.lthigh ? legs : 1) });
     });
-    const r = { bodies, cons, rig, t: 0, still: 0, hand: [...rig.L.subarray(0, NB * 4)] }; this.ragdolls.add(r); return r;
+    const r = { bodies, cons, tone, hold: o.hold ?? .55, rig, t: 0, still: 0, hand: [...rig.L.subarray(0, NB * 4)] }; this.ragdolls.add(r); return r;
   }
-  impulse(r, bone, x, y, z, px, py, pz) { let best = r.bodies[0]; for (const e of r.bodies) if (e.p.b === bone) best = e; this.bi.ActivateBody(best.b.GetID()); if (px === undefined) best.b.AddImpulse(this._v(0, x, y, z)); else best.b.AddImpulse(this._v(0, x, y, z), this._r(0, px, py, pz)); r.still = 0; }
+  impulse(r, bone, x, y, z, px, py, pz) { if (!Number.isFinite(x + y + z + (px ?? 0) + (py ?? 0) + (pz ?? 0))) return; let best = r.bodies[0]; for (const e of r.bodies) if (e.p.b === bone) best = e; this.bi.ActivateBody(best.b.GetID()); if (px === undefined) best.b.AddImpulse(this._v(0, x, y, z)); else { const c = best.b.GetPosition(); if (Math.hypot(px - c.GetX(), py - c.GetY(), pz - c.GetZ()) > .6) best.b.AddImpulse(this._v(0, x, y, z)); else best.b.AddImpulse(this._v(0, x, y, z), this._r(0, px, py, pz)); } r.still = 0; }
   // Writes the simulated pose back into the rig. Bones without a body follow their neighbours.
   poseRagdoll(r, dt) {
     const { rig } = r, { P, G, L, d } = rig, t = [0, 0, 0], T = new Float32Array(4), at = (i) => r.bodies[i]; let sp = 0;

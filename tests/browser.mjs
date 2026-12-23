@@ -10,7 +10,7 @@ function playwright() { for (const base of [process.cwd() + '/', execSync('npm r
 export async function open(o = {}) {
   const { chromium } = playwright(), port = 8100 + Math.floor(Math.random() * 800), root = new URL('..', import.meta.url).pathname;
   const srv = spawn('node', [root + 'tools/serve.mjs', ...(o.root ? [o.root] : [])], { env: { ...process.env, PORT: port } }); await new Promise(r => srv.stdout.once('data', r));
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...(o.args || [])] });
   const page = await b.newPage({ viewport: { width: o.w || 960, height: o.h || 540 } }), errors = []; page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 1600)); else if (o.log) console.log('·', m.text()); }); page.on('pageerror', e => errors.push('PAGE ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 5).join('\n')));
   const h = {
     page, errors, port,

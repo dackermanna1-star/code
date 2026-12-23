@@ -11,7 +11,7 @@ export class Inventory {
   weight() { let w = 0; for (const k in this.items) w += (ITEMS[k]?.w || 0) * this.items[k]; if (this.meleeState) w += 1.4; return w; }
   magSize() { return this.up.extmag ? 20 : 15; }
   // returns how many were actually taken
-  add(id, n = 1, quiet) { if (id === 'chits') { this.chits += n; if (!quiet) this.g.hud?.gain('Relief chits', n); return n; } const d = ITEMS[id], room = Math.max(0, d.max - this.count(id)), fit = d.w > 0 && d.k !== 'key' ? Math.floor((this.cap() - this.weight()) / d.w + 1e-6) : n; const k = Math.max(0, Math.min(n, room, fit)); if (k > 0) { this.items[id] = this.count(id) + k; if (!quiet) this.g.hud?.gain(d.n, k); } if (this.g.hud) this.g.hud.dirty = true; return k; }
+  add(id, n = 1, quiet) { if (id === 'chits') { this.chits += n; if (!quiet) this.g.hud?.gain('Relief chits', n); return n; } const d = ITEMS[id]; if (!d) return 0; const room = Math.max(0, d.max - this.count(id)), fit = d.w > 0 && d.k !== 'key' ? Math.floor((this.cap() - this.weight()) / d.w + 1e-6) : n; const k = Math.max(0, Math.min(n, room, fit)); if (k > 0) { this.items[id] = this.count(id) + k; if (!quiet) this.g.hud?.gain(d.n, k); } if (this.g.hud) this.g.hud.dirty = true; return k; }
   take(id, n = 1) { const k = Math.min(n, this.count(id)); this.items[id] = this.count(id) - k; if (!this.items[id]) delete this.items[id]; if (this.g.hud) this.g.hud.dirty = true; return k; }
   giveMelee(id, hp) { const old = this.meleeState; this.meleeState = { id, hp: hp ?? MELEE[id].dur }; this.g.player.setMelee(id); this.g.hud?.gain(MELEE[id].name, 1); return old; }
   breakMelee() { this.meleeState = null; this.g.player.setMelee(null); this.g.hud.dirty = true; }
