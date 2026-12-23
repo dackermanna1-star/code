@@ -4,7 +4,7 @@ import { Mat, MATERIALS } from '../shared/materials';
 import type { Rng } from '../shared/rng';
 import { clamp, qmul, qrotInv, qrotv, type Quat, type Vec3 } from '../shared/vec';
 import { VoxelGrid } from '../shared/voxels';
-import { terrainHeight } from '../world/terrain';
+import { ground, terrainHeight } from '../world/ground';
 import { Blasts } from './blast';
 import type { Bodies, Body, BodyKind } from './bodies';
 import type { BondGraph, ElementGrid } from './bonds';
@@ -89,7 +89,7 @@ export class Destruction {
       this.vox.stamp(e, i, 1);
       bodies.attach(i, null);
     }
-    this.vox.fillGround(terrainHeight, Mat.Earth);
+    this.vox.fillGround(terrainHeight, ground().mat);
     this.collapse = new Collapse(this, ids, rng);
     this.collapse.build(built);
     this.blasts = new Blasts(this, rng);

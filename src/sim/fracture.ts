@@ -1,25 +1,9 @@
 import { Flag, Pattern, Shape, subStones, type ElementInit, type ElementStore } from '../shared/elements';
 import { patternsOf } from '../shared/fraglib';
-import { MATERIALS } from '../shared/materials';
-import props from '../shared/props.json';
+import { Mat, MATERIALS } from '../shared/materials';
+import { props } from '../shared/props';
 import type { Rng } from '../shared/rng';
 import { axisAngle, qmul, qrotv, type Quat, type Vec3 } from '../shared/vec';
-
-interface PieceInfo {
-  c: Vec3;
-  half: Vec3;
-  vol: number;
-}
-const PROPS = props.props as unknown as { id: string; pieces: PieceInfo[] }[];
-/** Global piece index of a prop's first piece. */
-export const PIECE_BASE: number[] = [];
-{
-  let n = 0;
-  for (const p of PROPS) {
-    PIECE_BASE.push(n);
-    n += p.pieces.length;
-  }
-}
 
 const CHUNK = patternsOf('chunk'),
   RUBBLE = patternsOf('rubble');
@@ -36,31 +20,36 @@ export interface Broken {
  * `force` 1 = just broken, above ~3 = smashed.
  */
 export function fracture(e: ElementStore, i: number, at: Vec3, force: number, rng: Rng, minVolume: number): Broken {
+  let h: Vec3 = [e.half[i * 3]!, e.half[i * 3 + 1]!, e.half[i * 3 + 2]!];
   const def = MATERIALS[e.mat[i]!]!,
-    h: Vec3 = [e.half[i * 3]!, e.half[i * 3 + 1]!, e.half[i * 3 + 2]!],
     q: Quat = [e.quat[i * 4]!, e.quat[i * 4 + 1]!, e.quat[i * 4 + 2]!, e.quat[i * 4 + 3]!],
     p: Vec3 = [e.pos[i * 3]!, e.pos[i * 3 + 1]!, e.pos[i * 3 + 2]!];
   const S = e.shp,
     s = [S[i * 4]!, S[i * 4 + 1]!, S[i * 4 + 2]!, S[i * 4 + 3]!] as const,
     mat = e.mat[i]!,
     seed = e.seed[i]!,
+    tone = e.tone[i]!,
     keep = e.flags[i]! & ~(Flag.Anchor | Flag.Ghost | Flag.Fixture);
   const world = (l: Vec3): Vec3 => {
     const r = qrotv(q, l);
     return [p[0] + r[0], p[1] + r[1], p[2] + r[2]];
   };
   const out: Broken = { parts: [], dust: 0 };
+  let solid = false;
   switch (e.shape[i]) {
     case Shape.Prop: {
-      const k = e.sub[i]!;
-      PROPS[k]!.pieces.forEach((c, j) => {
+      const k = e.sub[i]!,
+        table = props(),
+        by = h[0] / table.list[k]!.half[0];
+      table.list[k]!.pieces.forEach((c, j) => {
         out.parts.push({
-          pos: world(c.c),
+          pos: world([c.c[0] * by, c.c[1] * by, c.c[2] * by]),
           quat: q,
-          half: c.half,
+          half: [c.half[0] * by, c.half[1] * by, c.half[2] * by],
           shape: Shape.Piece,
-          sub: PIECE_BASE[k]! + j,
+          sub: table.base[k]! + j,
           mat,
+          tone,
           seed: rng.int(65536),
           flags: Flag.NoVoxel,
         });
@@ -78,6 +67,7 @@ export function fracture(e: ElementStore, i: number, at: Vec3, force: number, rn
           (l) => [-l[1], l[0], l[2]],
           0,
           mat,
+          tone,
           keep,
           force,
           rng,
@@ -87,9 +77,16 @@ export function fracture(e: ElementStore, i: number, at: Vec3, force: number, rn
     case Shape.Frag:
     case Shape.Piece:
     case Shape.Shard:
-    case Shape.Gen:
       out.dust = 8 * h[0] * h[1] * h[2] * 0.1;
       return out;
+    case Shape.Gen:
+      // Small things shatter; bigger ones leave lumps that fill most of their outline.
+      if (Math.max(...h) < 0.1 || mat === Mat.Leaf || mat === Mat.Crystal) {
+        out.dust = 8 * h[0] * h[1] * h[2] * 0.1;
+        return out;
+      }
+      solid = true;
+      h = [h[0] * 0.8, h[1] * 0.8, h[2] * 0.8];
   }
   if (def.fracture === 'none') {
     out.dust = 0;
@@ -107,6 +104,7 @@ export function fracture(e: ElementStore, i: number, at: Vec3, force: number, rn
         (l) => l,
         e.shape[i] === Shape.Wood ? e.flags[i]! & (Flag.JagL | Flag.JagR) : 0,
         mat,
+        tone,
         keep,
         force,
         rng,
@@ -121,6 +119,7 @@ export function fracture(e: ElementStore, i: number, at: Vec3, force: number, rn
         (l) => [-l[1], l[0], l[2]],
         0,
         mat,
+        tone,
         keep,
         force,
         rng,
@@ -134,13 +133,14 @@ export function fracture(e: ElementStore, i: number, at: Vec3, force: number, rn
       (l) => [-l[2], l[1], l[0]],
       0,
       mat,
+      tone,
       keep,
       force,
       rng,
       minVolume,
     );
   }
-  if (def.fracture === 'shards') {
+  if (def.fracture === 'shards' && !solid) {
     out.dust = 8 * h[0] * h[1] * h[2];
     return out;
   }
@@ -162,6 +162,7 @@ export function fracture(e: ElementStore, i: number, at: Vec3, force: number, rn
         slantL: left ? s[2] * hy : 0,
         slantR: right ? s[3] * hy : 0,
         mat,
+        tone,
         seed: rng.int(65536),
         pattern: Pattern.Single,
         flags: keep | Flag.NoVoxel,
@@ -188,6 +189,7 @@ export function fracture(e: ElementStore, i: number, at: Vec3, force: number, rn
       shape: Shape.Frag,
       sub: c.id,
       mat,
+      tone,
       seed,
       flags: Flag.NoVoxel,
     });
@@ -204,6 +206,7 @@ function splitTimber(
   back: (l: Vec3) => Vec3,
   jag: number,
   mat: number,
+  tone: number,
   keep: number,
   force: number,
   rng: Rng,
@@ -251,6 +254,7 @@ function splitTimber(
         half,
         shape: Shape.Wood,
         mat,
+        tone,
         seed: rng.int(65536),
         flags: (keep & ~(Flag.JagL | Flag.JagR)) | ends | Flag.NoVoxel,
       });

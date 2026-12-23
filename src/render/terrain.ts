@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { clamp01, nearest, smoothstep, type Vec3 } from '../shared/vec';
 import { Dig, DIG_HALF as HALF, DIG_N as N, type DigBox } from '../world/dig';
-import { COURT, fbm2, noise2, pathMask, terrainHeight } from '../world/terrain';
+import { terrainHeight } from '../world/ground';
+import type { Land } from './land';
+import { COURT, fbm2, noise2, pathMask } from '../world/terrain';
 import { layer } from '../shared/layers';
 import { HEAD } from './glsl';
 import { dataTexture, material, type UniformMap } from './gfx';
@@ -63,9 +65,9 @@ void main() {
 }`;
 
 /** Ground mesh: a fine deformable grid under the castle and coarse rings out to the hills. */
-export class Terrain {
-  readonly main: THREE.Mesh;
-  readonly shadow: THREE.Mesh;
+export class Terrain implements Land {
+  readonly solids: THREE.Object3D[];
+  readonly shades: THREE.Object3D[];
   private readonly shadowGeo = new THREE.BufferGeometry();
   private readonly pos: Float32Array;
   private readonly nrm: Float32Array;
@@ -144,8 +146,8 @@ export class Terrain {
     this.geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
     this.shadowGeo.setAttribute('aPos', this.geo.attributes.aPos!);
     this.shadowGeo.setIndex(this.geo.index);
-    this.main = new THREE.Mesh(this.geo, material('terrain', VS, FS, uniforms));
-    this.shadow = new THREE.Mesh(
+    const main = new THREE.Mesh(this.geo, material('terrain', VS, FS, uniforms));
+    const shadow = new THREE.Mesh(
       this.shadowGeo,
       material(
         'terrain-shadow',
@@ -155,10 +157,12 @@ export class Terrain {
         { defines: { SHADOW: 1 }, colorWrite: false, side: THREE.DoubleSide },
       ),
     );
-    for (const m of [this.main, this.shadow]) {
+    for (const m of [main, shadow]) {
       m.frustumCulled = false;
       m.matrixAutoUpdate = false;
     }
+    this.solids = [main];
+    this.shades = [shadow];
   }
 
   /** Limit the shadow caster to rows of the fine grid between two z coordinates. */
@@ -211,6 +215,8 @@ export class Terrain {
     return terrainHeight(x, z) - this.dug.at(x, z);
   }
 
+  light(): void {}
+  update(): void {}
   /** Fill every crater. */
   reset(): void {
     this.dug.clear();

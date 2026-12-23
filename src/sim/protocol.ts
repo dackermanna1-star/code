@@ -1,5 +1,6 @@
 import type { ElementPacket } from '../shared/packets';
 import type { Vec3 } from '../shared/vec';
+import type { MapId } from '../world/maps';
 
 /** Messages between the game (main thread) and the simulation worker. */
 export interface SimQuality {
@@ -29,7 +30,7 @@ export const SHOTS: readonly Shot[] = ['rocket', 'shell', 'frag', 'sticky', 'pur
 export type Lasting = 'purple' | 'beam' | 'blue';
 
 export type SimIn =
-  | { t: 'init'; seed: number; props: ArrayBuffer; structure: ArrayBuffer | null; quality: SimQuality }
+  | { t: 'init'; map: MapId; props: ArrayBuffer; structure: ArrayBuffer | null; quality: SimQuality }
   | { t: 'tick'; dt: number; scale: number; move: MoveInput }
   /** `fuse`: seconds for a grenade, charge 0..1 of a Kamehameha, kind of a blade. */
   | { t: 'shot'; kind: Shot; pos: Vec3; vel: Vec3; fuse: number }

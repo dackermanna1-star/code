@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DETAIL, HERO } from '../shared/layers';
+import { layersOf, type LayerSet } from '../shared/layers';
 import type { Gfx } from './gfx';
 
 /**
@@ -285,29 +285,33 @@ class Transcoder {
   }
 }
 
-async function bitmap(url: string, size: number): Promise<ImageBitmap> {
+async function grab(url: string): Promise<Blob> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return r.blob();
+}
+async function bitmap(blob: Blob, size: number): Promise<ImageBitmap> {
   // Pixel-store flags do not apply to ImageBitmaps, so orientation is fixed while decoding (v up).
-  const blob = await r.blob(),
-    opt: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  const opt: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
   const b = await createImageBitmap(blob, { ...opt, imageOrientation: 'flipY' });
   return b.width === size
     ? b
     : createImageBitmap(b, { ...opt, resizeWidth: size, resizeHeight: size, resizeQuality: 'high' });
 }
 
-/** Loads every layer; `heroSize`/`detailSize` allow half-resolution textures on small GPUs. */
+/** Loads every layer of a map; `heroSize`/`detailSize` allow half-resolution textures on small GPUs. */
 export async function loadMaterials(
   g: Gfx,
   base: string,
+  set: LayerSet,
   opt: { heroSize: number; detailSize: number; aniso: number },
   progress: (f: number) => void,
 ): Promise<MaterialTextures> {
   const tc = new Transcoder(g, opt.aniso);
+  const { hero, detail } = layersOf(set);
   const groups = [
-    { list: HERO, size: opt.heroSize },
-    { list: DETAIL, size: opt.detailSize },
+    { list: hero, size: opt.heroSize },
+    { list: detail, size: opt.detailSize },
   ].map((s) => ({
     ...s,
     slots: [
@@ -317,19 +321,30 @@ export async function loadMaterials(
     ] as [Slot, Slot, Slot],
   }));
   const jobs = groups.flatMap((s) => s.list.map((l, i) => ({ ...s, id: l.id, i })));
+  // Layers of later maps come in one file, see tools/assets/pack.mjs.
+  const pack = set === 'castle' ? null : await grab(`${base}${set}/materials.bin`),
+    size = pack ? new Uint32Array(await pack.slice(0, 4).arrayBuffer())[0]! : 0,
+    index = pack ? (JSON.parse(await pack.slice(4, 4 + size).text()) as Record<string, number[]>) : {};
+  const images = (id: string): Promise<Blob>[] => {
+    const at = index[id];
+    return ['_c.webp', '_n.jpg', '_h.webp'].map((f, k) =>
+      at
+        ? Promise.resolve(pack!.slice(4 + size + at[k]!, 4 + size + at[k + 1]!, k === 1 ? 'image/jpeg' : 'image/webp'))
+        : grab(`${base}materials/${id}${f}`),
+    );
+  };
   let next = 0,
     done = 0;
   // A few downloads/decodes in flight; GPU work happens in order of arrival.
   await Promise.all(
     Array.from({ length: 6 }, async () => {
       while (next < jobs.length) {
-        const j = jobs[next++]!,
-          u = `${base}materials/${j.id}`;
-        const [c, n, h] = await Promise.all([
-          bitmap(`${u}_c.webp`, j.size),
-          bitmap(`${u}_n.jpg`, j.size),
-          bitmap(`${u}_h.webp`, j.size),
-        ]);
+        const j = jobs[next++]!;
+        const [c, n, h] = (await Promise.all(images(j.id).map(async (b) => bitmap(await b, j.size)))) as [
+          ImageBitmap,
+          ImageBitmap,
+          ImageBitmap,
+        ];
         tc.layer(j.slots, j.i, j.size, c, n, h);
         g.renderer.resetState();
         c.close();

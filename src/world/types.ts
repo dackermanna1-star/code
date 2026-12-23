@@ -25,7 +25,7 @@ export interface DoorDef {
 }
 
 export interface LightDef {
-  kind: 'torch' | 'candle' | 'hearth' | 'chandelier' | 'brazier' | 'forge';
+  kind: 'torch' | 'candle' | 'hearth' | 'chandelier' | 'brazier' | 'forge' | 'electric' | 'gas';
   /** Element that carries the flame; the light follows it. */
   elem: number;
   offset: Vec3;

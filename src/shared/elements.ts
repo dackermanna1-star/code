@@ -11,7 +11,7 @@ export const Shape = {
   Frag: 2,
   /** Broken timber: box whose ends may be splintered (see Flag.JagL / JagR). */
   Wood: 3,
-  /** Scanned prop. sub = index into props.json. */
+  /** Scanned prop. sub = index into the prop table of the map. */
   Prop: 4,
   /** Broken piece of a scanned prop. sub = global piece index. */
   Piece: 5,
@@ -43,7 +43,17 @@ export const Flag = {
 } as const;
 
 /** Face subdivision patterns: the smaller stones or books visible on one element. */
-export const Pattern = { Single: 0, Pair: 1, Quad: 2, Tall: 3, Books: 4 } as const;
+export const Pattern = {
+  Single: 0,
+  Pair: 1,
+  Quad: 2,
+  Tall: 3,
+  Books: 4,
+  /** Glows while it is part of the building. */
+  Lit: 5,
+  /** Glows wherever it goes until it is broken. */
+  Lamp: 6,
+} as const;
 
 export interface ElementInit {
   pos: Vec3;
@@ -62,6 +72,8 @@ export interface ElementInit {
   seed?: number;
   pattern?: number;
   flags?: number;
+  /** Colour from the palette in tones.ts, 0 = as the material is. */
+  tone?: number;
 }
 
 /**
@@ -80,6 +92,7 @@ export class ElementStore {
   readonly mat: Uint8Array;
   readonly seed: Uint16Array;
   readonly pattern: Uint8Array;
+  readonly tone: Uint8Array;
   readonly flags: Uint16Array;
   /** 0 = static castle, otherwise body slot. -1 = free slot. */
   readonly body: Int16Array;
@@ -96,6 +109,7 @@ export class ElementStore {
     this.mat = new Uint8Array(cap);
     this.seed = new Uint16Array(cap);
     this.pattern = new Uint8Array(cap);
+    this.tone = new Uint8Array(cap);
     this.flags = new Uint16Array(cap);
     this.body = new Int16Array(cap);
     this.group = new Int32Array(cap);
@@ -114,6 +128,7 @@ export class ElementStore {
     this.mat[i] = e.mat;
     this.seed[i] = e.seed ?? 0;
     this.pattern[i] = e.pattern ?? 0;
+    this.tone[i] = e.tone ?? 0;
     this.flags[i] = e.flags ?? 0;
     this.body[i] = 0;
     this.group[i] = 0;
@@ -137,6 +152,7 @@ export class ElementStore {
       'mat',
       'seed',
       'pattern',
+      'tone',
       'flags',
       'body',
       'group',

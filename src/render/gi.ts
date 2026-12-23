@@ -5,6 +5,7 @@ import { clonePacket, packetBuffers, type ElementPacket } from '../shared/packet
 import type { Vec3 } from '../shared/vec';
 import type { GiLamp } from '../gi/tracer';
 import type { GiIn, GiOut } from '../gi/worker';
+import type { MapId } from '../world/maps';
 import type { UniformMap } from './gfx';
 
 const volume = (): THREE.Data3DTexture => {
@@ -44,7 +45,7 @@ export class Gi {
 
   constructor(
     private readonly count: number,
-    seed: number,
+    map: MapId,
   ) {
     const [a, b, c, d] = this.vol;
     this.uniforms = {
@@ -67,7 +68,7 @@ export class Gi {
               if (e.data.t === 'ready') ok();
               else this.receive(id, e.data);
             };
-            this.send(w, { t: 'init', id, count, seed });
+            this.send(w, { t: 'init', id, count, map });
           }),
       ),
     ).then(() => {});
@@ -111,11 +112,11 @@ export class Gi {
     for (const w of this.workers) this.send(w, { t: 'light', atm, baked: baked ? baked.slice() : null, lamps });
     await done;
   }
-  reset(seed: number): void {
+  reset(): void {
     this.gone = [];
     this.born = [];
     this.at = [];
-    for (const w of this.workers) this.send(w, { t: 'reset', seed });
+    for (const w of this.workers) this.send(w, { t: 'reset' });
   }
 
   /** Report changed static geometry; messages are batched. */

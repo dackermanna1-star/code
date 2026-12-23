@@ -2,8 +2,8 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { elementCorners, Flag, Shape, type ElementStore } from '../shared/elements';
 import { FRAGS } from '../shared/fraglib';
 import { GEN } from '../shared/gen';
-import { MATERIALS } from '../shared/materials';
-import props from '../shared/props.json';
+import { Mat, MATERIALS } from '../shared/materials';
+import { props } from '../shared/props';
 import { qconj, qmul, qrotv, type Quat, type Vec3 } from '../shared/vec';
 import { MAX_SLOTS } from './slots';
 import { elementMass } from './structure';
@@ -68,12 +68,6 @@ export class Body {
     readonly kind: BodyKind,
   ) {}
 }
-
-interface HullInfo {
-  hull: [number, number];
-}
-const P = props.props as unknown as (HullInfo & { half: Vec3; collider: string; pieces: HullInfo[] })[];
-const PIECE_HULLS = P.flatMap((p) => p.pieces.map((q) => q.hull));
 
 /** Rapier world plus the mapping between elements, colliders and bodies. */
 export class Bodies {
@@ -146,17 +140,20 @@ export class Bodies {
         return C.convexHull(a) ?? C.ball(0.05);
       }
       case Shape.Prop: {
-        const p = P[sub]!;
+        const p = props().list[sub]!,
+          by = hx / p.half[0];
         return p.collider === 'cylinder'
-          ? C.cylinder(p.half[1], Math.min(p.half[0], p.half[2]))
+          ? C.cylinder(hy, Math.min(hx, hz) * (e.mat[i] === Mat.Leaf ? 0.35 : 1))
           : p.collider === 'box'
-            ? C.cuboid(...p.half)
-            : hull(p.hull, 0.98);
+            ? C.cuboid(hx, hy, hz)
+            : hull(p.hull, 0.98 * by);
       }
       case Shape.Piece:
-        return hull(PIECE_HULLS[sub]!, 0.95);
+        return hull(props().pieces[sub]!.hull, (0.95 * hx) / props().pieces[sub]!.half[0]);
       case Shape.Gen: {
         const g = GEN[sub]!;
+        // Leaves give way: only the middle of a plant is solid.
+        if (g.mat === Mat.Leaf) return C.cylinder(hy, hx * 0.22);
         return g.collider === 'cyl' ? C.cylinder(hy, hx) : g.collider === 'hull' ? C.ball(hx) : C.cuboid(hx, hy, hz);
       }
       default:

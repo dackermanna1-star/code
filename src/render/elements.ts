@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { Flag, Shape, type ElementStore } from '../shared/elements';
 import { GEN } from '../shared/gen';
+import type { LayerSet } from '../shared/layers';
 import { Mat } from '../shared/materials';
+import { props } from '../shared/props';
+import { CLEAR_FS } from './clear.glsl';
 import { ELEMENT_FS, ELEMENT_VS, PANE_FS, PANE_SHADOW_FS, SHADOW_FS } from './elements.glsl';
 import { genMesh } from './genmeshes';
 import { dataTexture, material, type UniformMap, variant } from './gfx';
@@ -155,6 +158,8 @@ export class ElementRenderer {
   readonly gScene = new THREE.Scene();
   readonly shadowScene = new THREE.Scene();
   readonly glassScene = new THREE.Scene();
+  /** Clear glass, drawn after everything opaque is lit. */
+  readonly clearScene = new THREE.Scene();
   readonly bodies: THREE.DataTexture;
   readonly bodyData = new Float32Array(64 * 4 * 4 * BODY_ROWS);
   readonly uniforms: UniformMap;
@@ -179,7 +184,7 @@ export class ElementRenderer {
     frag: THREE.BufferGeometry;
     cyl: THREE.BufferGeometry;
     props: PropGeometry;
-    gen: THREE.BufferGeometry[];
+    gen: (THREE.BufferGeometry | undefined)[];
   };
   private readonly frustum = new THREE.Frustum();
   private readonly planes = new Float64Array(24);
@@ -193,8 +198,9 @@ export class ElementRenderer {
   constructor(
     readonly store: ElementStore,
     textures: MaterialTextures,
-    props: ArrayBuffer,
+    propBin: ArrayBuffer,
     shared: UniformMap,
+    set: LayerSet,
   ) {
     const cap = store.cap,
       state = (): Uint8Array => new Uint8Array(cap);
@@ -213,7 +219,7 @@ export class ElementRenderer {
       uDetN: { value: textures.detail.normal },
       uDetM: { value: textures.detail.orm },
       uMatTab: { value: materialTable() },
-      uLayerTab: { value: layerTable() },
+      uLayerTab: { value: layerTable(set) },
       uBodies: { value: this.bodies },
       uFragTex: { value: fragTexture() },
       uStepsPerFrame: { value: 1 },
@@ -224,10 +230,10 @@ export class ElementRenderer {
       wood: splinterGeometry(),
       frag: new THREE.BufferGeometry(),
       cyl: meshGeometry(cylinderMesh()),
-      props: new PropGeometry(props),
-      gen: GEN.map((g) => meshGeometry(genMesh(g.id))),
+      props: new PropGeometry(propBin),
+      gen: [],
     };
-    for (const s of [this.gScene, this.shadowScene, this.glassScene]) s.matrixWorldAutoUpdate = false;
+    for (const s of [this.gScene, this.shadowScene, this.glassScene, this.clearScene]) s.matrixWorldAutoUpdate = false;
     for (let i = 0; i < store.n; i++) this.place(i);
     this.flush();
   }
@@ -262,18 +268,13 @@ export class ElementRenderer {
         for (let i = 0; i < s.n; i++) if (s.shape[i] === shape) return i;
         return 0;
       };
-    const kinds: [string, number][] = [
-      ['box', 0],
-      ['pane', 0],
-      ['wood', 0],
-      ['frag', 0],
-      ['cyl', 0],
-      ['piece:0', first(Shape.Prop)],
-      [`prop:${s.sub[first(Shape.Prop)]}`, first(Shape.Prop)],
-      [`gen:${s.sub[first(Shape.Gen)]}`, first(Shape.Gen)],
-    ];
-    for (const [key, i] of kinds) {
-      const b = this.bucket(key, i);
+    const kinds = ['box', 'pane', 'wood', 'frag', 'cyl', 'xbox', 'xcyl'];
+    const k = first(Shape.Prop),
+      g = first(Shape.Gen);
+    if (s.shape[k] === Shape.Prop) kinds.push('piece:0', `prop:${s.sub[k]}`);
+    if (s.shape[g] === Shape.Gen) kinds.push(`gen:${s.sub[g]}`);
+    for (const key of kinds) {
+      const b = this.bucket(key);
       for (const v of ['g', 'near', 'glass'] as const)
         for (const l of this.listsFor(b, v))
           if (!l.n) {
@@ -297,7 +298,7 @@ export class ElementRenderer {
     if (!key) return;
     let b = this.where[i];
     if (!b) {
-      b = this.bucket(key, i);
+      b = this.bucket(key);
       if (b.n >= b.cap) this.grow(b);
       b.ids[b.n] = i;
       this.where[i] = b;
@@ -328,6 +329,12 @@ export class ElementRenderer {
   private keyOf(i: number): string {
     const s = this.store,
       sh = s.shape[i]!;
+    if (s.mat[i] === Mat.Crystal) {
+      if (sh === Shape.Prop) return `xprop:${s.sub[i]}`;
+      if (sh === Shape.Gen) return `xgen:${s.sub[i]}`;
+      if (sh === Shape.Cyl) return 'xcyl';
+      if (sh === Shape.Box) return 'xbox';
+    }
     switch (sh) {
       case Shape.Box: {
         if (s.flags[i]! & Flag.Pane && s.mat[i] === Mat.Glass) return 'pane';
@@ -350,29 +357,70 @@ export class ElementRenderer {
     }
   }
 
+  /** Mesh of a generated object, made when the first one appears. */
+  private gen(k: number): THREE.BufferGeometry {
+    return (this.geos.gen[k] ??= meshGeometry(genMesh(GEN[k]!.id)));
+  }
+
   /** `kind`: GEOM of the vertex shader, and an extra define. */
+  /** Clear glass is lit where it is drawn: it needs what the lighting pass knows. */
+  lend(from: UniformMap): void {
+    const add = (m: THREE.Material | THREE.Material[]): void => {
+      const u = (m as THREE.ShaderMaterial).uniforms;
+      for (const k in from) u[k] ??= from[k]!;
+    };
+    add({ uniforms: this.uniforms } as unknown as THREE.Material);
+    for (const [k, m] of this.mats)
+      if (k.includes('CLEAR')) {
+        add(m.main);
+        add(m.flat);
+      }
+    for (const b of this.buckets.values())
+      if (b.key.startsWith('x')) {
+        add(b.mats.main);
+        add(b.mats.flat);
+      }
+  }
   private material(kind: string): MaterialSet {
     let m = this.mats.get(kind);
     if (m) return m;
-    const [geom, extra] = kind.split('+'),
+    const [geom, extra, more] = kind.split('+'),
       pane = extra === 'PANE',
-      defines = (o: Record<string, unknown>) => ({ GEOM: Number(geom), ...(extra ? { [extra]: 1 } : {}), ...o });
+      defines = (o: Record<string, unknown>) => ({
+        GEOM: Number(geom),
+        ...(extra ? { [extra]: 1 } : {}),
+        ...(more ? { [more]: 1 } : {}),
+        ...o,
+      });
     const uniforms = (o: UniformMap): UniformMap => ({
         ...this.uniforms,
         uMeshHalf: { value: new THREE.Vector3(1, 1, 1) },
         ...o,
       }),
-      fs = pane ? PANE_FS : ELEMENT_FS;
+      clear = extra === 'CLEAR',
+      fs = pane ? PANE_FS : clear ? CLEAR_FS : ELEMENT_FS,
+      over: Partial<THREE.ShaderMaterialParameters> = clear
+        ? {
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.CustomBlending,
+            blendSrc: THREE.OneFactor,
+            blendDst: THREE.OneMinusSrcAlphaFactor,
+            blendSrcAlpha: THREE.ZeroFactor,
+            blendDstAlpha: THREE.OneFactor,
+          }
+        : {};
     m = {
-      main: material(`g${kind}`, ELEMENT_VS, fs, uniforms({ uBevel: { value: 1 } }), { defines: defines({}) }),
-      flat: material(`g${kind}`, ELEMENT_VS, fs, uniforms({ uBevel: { value: 0 } }), { defines: defines({}) }),
-      shadow: pane
-        ? null
-        : material(`s${kind}`, ELEMENT_VS, SHADOW_FS, uniforms({ uBevel: { value: 0 }, uShadowVP: this.shadowVP }), {
-            defines: defines({ SHADOW: 1 }),
-            side: THREE.DoubleSide,
-            colorWrite: false,
-          }),
+      main: material(`g${kind}`, ELEMENT_VS, fs, uniforms({ uBevel: { value: 1 } }), { defines: defines({}), ...over }),
+      flat: material(`g${kind}`, ELEMENT_VS, fs, uniforms({ uBevel: { value: 0 } }), { defines: defines({}), ...over }),
+      shadow:
+        pane || clear
+          ? null
+          : material(`s${kind}`, ELEMENT_VS, SHADOW_FS, uniforms({ uBevel: { value: 0 }, uShadowVP: this.shadowVP }), {
+              defines: defines({ SHADOW: 1 }),
+              side: THREE.DoubleSide,
+              colorWrite: false,
+            }),
       glass: pane
         ? material(
             'glass-map',
@@ -399,7 +447,7 @@ export class ElementRenderer {
     return m;
   }
 
-  private bucket(key: string, i: number): Bucket {
+  private bucket(key: string): Bucket {
     let b = this.buckets.get(key);
     if (b) return b;
     const [type, arg] = key.split(':'),
@@ -420,23 +468,39 @@ export class ElementRenderer {
           return [plain(g.frag), '2', 1024];
         case 'cyl':
           return [plain(g.cyl), '1+CYL', 64];
+        case 'xbox':
+          return [plain(g.box), '0+CLEAR', 256];
+        case 'xcyl':
+          return [plain(g.cyl), '1+CLEAR+CYL', 64];
+        case 'xprop':
+          return [g.props.whole(k), '1+CLEAR', 8];
+        case 'xgen':
+          return [plain(this.gen(k)), '1+CLEAR', 8];
         case 'prop':
-          return [g.props.whole(k), '1', 8];
+          return [g.props.whole(k), props().list[k]!.cut ? '1+CUT' : '1', 8];
         case 'piece':
-          return [g.props.piece(k), '1', 8];
+          return [
+            g.props.piece(k),
+            props().list.some((p) => p.cut && p.pieces.includes(props().pieces[k]!)) ? '1+CUT' : '1',
+            8,
+          ];
         default:
-          return [plain(g.gen[k]!), '1+TINTED', 8];
+          return [plain(this.gen(k)), '1+TINTED', 8];
       }
     })();
     let mats = this.material(kind);
-    if (type === 'prop' || type === 'piece' || type === 'gen') {
+    if (type!.endsWith('prop') || type === 'piece' || type!.endsWith('gen')) {
       // Mesh vertices are stored at true size; the shader scales by the instance's half extents.
-      const h = this.store.half,
-        size = { uMeshHalf: { value: new THREE.Vector3(h[i * 3], h[i * 3 + 1], h[i * 3 + 2]) } };
+      const h = type!.endsWith('prop')
+          ? props().list[k]!.half
+          : type === 'piece'
+            ? props().pieces[k]!.half
+            : GEN[k]!.half,
+        size = { uMeshHalf: { value: new THREE.Vector3(...h) } };
       mats = {
         main: variant(mats.main, size),
         flat: variant(mats.flat, size),
-        shadow: variant(mats.shadow!, size),
+        shadow: mats.shadow && variant(mats.shadow, size),
         glass: null,
       };
     }
@@ -521,7 +585,8 @@ export class ElementRenderer {
     a[o + 9] = s.half[i * 3 + 1]!;
     a[o + 10] = s.half[i * 3 + 2]!;
     a[o + 11] = s.sub[i]!;
-    a[o + 16] = s.mat[i]! + s.pattern[i]! * 32 + (f & Flag.JagL ? 256 : 0) + (f & Flag.JagR ? 512 : 0);
+    a[o + 16] =
+      s.mat[i]! + s.pattern[i]! * 64 + (f & Flag.JagL ? 512 : 0) + (f & Flag.JagR ? 1024 : 0) + s.tone[i]! * 2048;
     a[o + 17] = s.seed[i]!;
     a[o + 18] = this.soot[i]! + this.damage[i]! * 256;
     a[o + 19] = this.burn[i]! + this.heat[i]! * 256;
@@ -549,7 +614,14 @@ export class ElementRenderer {
     let l = b.lists[v];
     if (l) return l;
     const { mats, levels } = b,
-      scene = v === 'g' ? this.gScene : v === 'glass' ? this.glassScene : this.shadowScene,
+      scene =
+        v === 'g'
+          ? b.key[0] === 'x'
+            ? this.clearScene
+            : this.gScene
+          : v === 'glass'
+            ? this.glassScene
+            : this.shadowScene,
       mat = v === 'g' ? mats.main : v === 'glass' ? mats.glass : mats.shadow;
     if (!mat) l = [];
     else if (b.bevel && v === 'g')
@@ -562,7 +634,13 @@ export class ElementRenderer {
         (x) =>
           new DrawList(
             x.geo,
-            b.key === 'frag' ? FRAG_VERTS : b.bevel || b.key === 'pane' ? (v === 'g' ? BOX_FULL : BOX_FACES) : Infinity,
+            b.key === 'frag'
+              ? FRAG_VERTS
+              : b.bevel || b.key === 'pane' || b.key === 'xbox'
+                ? v === 'g'
+                  ? BOX_FULL
+                  : BOX_FACES
+                : Infinity,
             mat,
             scene,
           ),

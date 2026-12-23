@@ -16,6 +16,10 @@ export interface TimeOfDay {
   fogTint: [number, number, number];
   /** Lamp strength relative to daylight exposure. */
   torch: number;
+  /** Colour of the country below the horizon relative to the sky above it. */
+  below?: [number, number, number];
+  /** Brightness of glowing lamps, screens and windows. */
+  glow?: number;
 }
 export const TIMES: readonly TimeOfDay[] = [
   {
@@ -133,7 +137,8 @@ export function atmosphere(t: TimeOfDay): Atmosphere {
     lit = t.sun[0] > 0;
   const horizon: [number, number, number] = [0, 0, 0];
   for (let i = 0; i < 32; i++)
-    for (let c = 0; c < 3; c++) horizon[c]! += (table[(15 * 32 + i) * 3 + c]! / 32) * t.skyGain * 0.55;
+    for (let c = 0; c < 3; c++)
+      horizon[c]! += (table[(15 * 32 + i) * 3 + c]! / 32) * t.skyGain * 0.55 * (t.below?.[c] ?? 1);
   return {
     gain: t.skyGain,
     // Rotate and bend the panorama so its sun sits where the castle wants it.

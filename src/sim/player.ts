@@ -1,5 +1,6 @@
-import { MATERIALS, Mat } from '../shared/materials';
+import { MATERIALS } from '../shared/materials';
 import { clamp, damp, type Vec3 } from '../shared/vec';
+import { ground as land } from '../world/ground';
 import { type Bodies, type Body, GROUPS, RAPIER } from './bodies';
 import { PLAYER, type MoveInput, type SimEvent } from './protocol';
 
@@ -45,7 +46,7 @@ export class Player {
     private readonly spawn: Vec3,
     private readonly ground: (x: number, z: number) => number,
   ) {
-    this.pos = [spawn[0], ground(spawn[0], spawn[2]) + 0.03, spawn[2]];
+    this.pos = [spawn[0], this.floor() + 0.03, spawn[2]];
     this.rb = b.world.createRigidBody(
       RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn[0], this.pos[1] + STAND / 2, spawn[2]),
     );
@@ -62,6 +63,12 @@ export class Player {
     c.setMinSlopeSlideAngle(1.0);
     c.setApplyImpulsesToDynamicBodies(true);
     c.setCharacterMass(90);
+  }
+  /** Height of the floor the player starts on: the ground, or an upper storey. */
+  private floor(): number {
+    const [x, y, z] = this.spawn,
+      g = this.ground(x, z);
+    return y - g > 2 ? y : g;
   }
   get eye(): Vec3 {
     return [this.pos[0], this.pos[1] + this.eyeHeight, this.pos[2]];
@@ -82,7 +89,7 @@ export class Player {
   /** Put the player at the start, on top of whatever lies there now. */
   private restart(): void {
     const [x, , z] = this.spawn,
-      top = this.ground(x, z) + 3,
+      top = this.floor() + 3,
       h = this.b.world.castRay(
         new RAPIER.Ray({ x, y: top, z }, { x: 0, y: -1, z: 0 }),
         4,
@@ -244,6 +251,8 @@ export class Player {
       if (this.airborne > 0.12) {
         this.events.push({ k: 'land', speed: this.fallSpeed, mat: this.under().mat });
         if (this.fallSpeed > 9.5) this.hurt((this.fallSpeed - 9.5) * 11, [p[0], p[1] - 1, p[2]]);
+        // Nobody climbs back up a tower: those who cannot die start again at the top.
+        if (p[1] < land().abyss && this.dead <= 0) this.restart();
       }
       this.airborne = 0;
       this.stride += moved;
@@ -282,7 +291,7 @@ export class Player {
       ),
       i = h ? this.b.elemOf.get(h.collider.handle) : undefined;
     return i === undefined
-      ? { mat: Mat.Earth, loose: false }
+      ? { mat: land().mat, loose: false }
       : { mat: this.b.e.mat[i]!, loose: this.b.e.body[i] !== 0 };
   }
 

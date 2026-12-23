@@ -2,7 +2,7 @@ import { Flag } from '../shared/elements';
 import { hollowRadius, hollowSpeed } from '../shared/hollow';
 import type { Rng } from '../shared/rng';
 import { clamp, nearest, type Vec3 } from '../shared/vec';
-import { terrainHeight } from '../world/terrain';
+import { terrainHeight } from '../world/ground';
 import type { Bodies, Body } from './bodies';
 import type { Destruction } from './destruction';
 import { Puff } from './protocol';

@@ -8,10 +8,21 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { PUBLIC, textureMap, files } from './polyhaven.mjs';
 import { fbm, worley, vnoise, clamp01, smooth } from './noise.mjs';
+import { DRAWN, MODERN, RELIEF } from './modern.mjs';
 
-const layers = JSON.parse(await readFile(new URL('../../src/shared/layers.json', import.meta.url), 'utf8'));
+const json = async (name) => JSON.parse(await readFile(new URL(`../../src/shared/${name}`, import.meta.url), 'utf8'));
+const castle = await json('layers.json'),
+  penthouse = await json('layers-penthouse.json');
+const layers = {
+  hero: [...castle.hero, ...penthouse.hero],
+  detail: [...castle.detail, ...penthouse.detail],
+};
 const OUT = join(PUBLIC, 'materials');
+/** Images of layers only the penthouse uses wait here for pack.mjs. */
+export const LOOSE = new URL('../../.cache/penthouse/', import.meta.url).pathname;
 await mkdir(OUT, { recursive: true });
+await mkdir(LOOSE, { recursive: true });
+const modern = new Set([...penthouse.hero, ...penthouse.detail].map((l) => l.id));
 
 const toLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
@@ -72,6 +83,16 @@ async function fromScan(def, size) {
     for (let i = 0; i < n; i++) {
       const l = clamp01((o.c[i * 3] * 0.3 + o.c[i * 3 + 1] * 0.55 + o.c[i * 3 + 2] * 0.15) * g);
       o.c[i * 3] = o.c[i * 3 + 1] = o.c[i * 3 + 2] = l;
+    }
+  }
+  if (def.tone) {
+    // Pull a scan towards another wood while its figure stays.
+    const m = [0, 0, 0];
+    for (let i = 0; i < n * 3; i++) m[i % 3] += o.c[i] / n;
+    for (let i = 0; i < n * 3; i++) {
+      const k = i % 3,
+        to = def.tone[k] * (o.c[i] / m[k]);
+      o.c[i] = clamp01(o.c[i] + (to - o.c[i]) * def.toneMix);
     }
   }
   return o;
@@ -152,9 +173,28 @@ const PROC = {
   },
 };
 
-function fromProc(def, size) {
-  const f = PROC[def.proc],
-    n = size * size;
+async function fromProc(def, size) {
+  const n = size * size;
+  let f = PROC[def.proc] ?? MODERN[def.proc];
+  if (DRAWN[def.proc]) {
+    const { svg, r } = DRAWN[def.proc],
+      d = await sharp(
+        Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">${svg}</svg>`,
+        ),
+        { density: (72 * size) / 512 },
+      )
+        .resize(size, size)
+        .flatten({ background: '#000' })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+    f = (u, v) => {
+      const i = (Math.floor(v * size) * size + Math.floor(u * size)) * 3,
+        l = fbm(u, v, 90, 2, 7);
+      return { c: [0, 1, 2].map((k) => toLin(d[i + k] / 255) * (0.96 + l * 0.08)), h: 0.5, r, ao: 1 };
+    };
+  }
   const o = {
     c: new Float32Array(n * 3),
     nx: new Float32Array(n),
@@ -172,8 +212,9 @@ function fromProc(def, size) {
       o.h[i] = clamp01(s.h);
       o.r[i] = clamp01(s.r);
       o.ao[i] = clamp01(s.ao);
+      if (s.m !== undefined) o.m[i] = s.m;
     }
-  const k = { metal: 1.2, endgrain: 2.2, paper: 3, wax: 1.0, char: 4.5 }[def.proc];
+  const k = { metal: 1.2, endgrain: 2.2, paper: 3, wax: 1.0, char: 4.5, ...RELIEF }[def.proc] ?? 0;
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const at = (a, b) => o.h[((b + size) % size) * size + ((a + size) % size)];
@@ -187,7 +228,7 @@ function fromProc(def, size) {
   return o;
 }
 
-export async function write(id, o, size) {
+export async function write(id, o, size, dir = modern.has(id) ? LOOSE : OUT) {
   const n = size * size,
     c = Buffer.alloc(n * 3),
     nr = Buffer.alloc(n * 3),
@@ -212,13 +253,13 @@ export async function write(id, o, size) {
   const raw = { raw: { width: size, height: size, channels: 3 } };
   const a = await sharp(c, raw)
     .webp({ quality: 84, effort: 6, smartSubsample: true })
-    .toFile(join(OUT, `${id}_c.webp`));
+    .toFile(join(dir, `${id}_c.webp`));
   const b = await sharp(nr, raw)
     .jpeg({ quality: 86, chromaSubsampling: '4:4:4', mozjpeg: true })
-    .toFile(join(OUT, `${id}_n.jpg`));
+    .toFile(join(dir, `${id}_n.jpg`));
   const d = await sharp(ha, raw)
     .webp({ quality: 74, effort: 6 })
-    .toFile(join(OUT, `${id}_h.webp`));
+    .toFile(join(dir, `${id}_h.webp`));
   console.log(
     id.padEnd(12),
     size,
@@ -244,7 +285,7 @@ async function main(only) {
   ]) {
     for (const def of layers[set]) {
       if (only.length && !only.includes(def.id)) continue;
-      const o = def.proc ? fromProc(def, size) : await fromScan(def, size);
+      const o = def.proc ? await fromProc(def, size) : await fromScan(def, size);
       stats[def.id] = await write(def.id, o, size);
     }
   }

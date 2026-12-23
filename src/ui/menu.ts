@@ -2,6 +2,7 @@ import { PRESETS, type PresetId, type Settings } from '../game/settings';
 import type { Tally } from '../game/engine';
 import { TIMES } from '../shared/atmosphere';
 import type { Shot } from '../sim/protocol';
+import { PLACE_LIST, type Place } from '../game/places';
 import { $, h } from './dom';
 
 export interface MenuActions {
@@ -25,7 +26,7 @@ const KEYS: [string, string][] = [
   ['E', 'Doors, pick up, throw'],
   ['F', 'Slow motion'],
   ['T', 'Next time of day'],
-  ['B', 'Rebuild the castle'],
+  ['B', 'Rebuild everything'],
   ['N', 'Fly'],
   ['P', 'Photo mode'],
   ['H, I, M', 'Hide display, statistics, mute'],
@@ -41,6 +42,7 @@ export class Menu {
   private readonly report = $('report');
   private readonly tabs: { button: HTMLButtonElement; panel: HTMLElement }[] = [];
   private hasReport = false;
+  place: Place = PLACE_LIST[0]!;
   private readonly playButton: HTMLButtonElement;
   private readonly rebuildButton: HTMLButtonElement;
   private readonly photoButton: HTMLButtonElement;
@@ -50,10 +52,24 @@ export class Menu {
     private readonly on: MenuActions,
     private readonly gpu: string,
   ) {
-    this.playButton = h('button', { type: 'button', className: 'main', onclick: () => on.play() }, 'Enter the castle');
-    this.rebuildButton = h('button', { type: 'button', onclick: () => on.rebuild() }, 'Rebuild the castle');
+    this.playButton = h('button', { type: 'button', className: 'main', onclick: () => on.play() }, 'Enter');
+    this.rebuildButton = h('button', { type: 'button', onclick: () => on.rebuild() }, 'Rebuild');
     this.photoButton = h('button', { type: 'button', onclick: () => on.photo() }, 'Photo mode');
     this.acts.append(
+      h(
+        'div',
+        { className: 'maps', role: 'group', ariaLabel: 'Map' },
+        ...PLACE_LIST.map((p) => {
+          const b = h(
+            'button',
+            { type: 'button', onclick: () => p.id !== this.s.map && this.set('map', p.id) },
+            h('b', {}, p.name),
+            h('span', {}, p.note),
+          );
+          this.sync.push(() => b.setAttribute('aria-pressed', String(p.id === this.s.map)));
+          return b;
+        }),
+      ),
       this.playButton,
       this.rebuildButton,
       this.photoButton,
@@ -149,7 +165,7 @@ export class Menu {
     const note = h('small', {});
     this.sync.push(() => {
       const p = PRESETS.find((x) => x.id === this.s.preset)!;
-      note.textContent = `${p.note}. Changing it reloads the castle.${this.gpu ? ` Graphics: ${this.gpu}.` : ''}`;
+      note.textContent = `${p.note}. Changing it reloads the map.${this.gpu ? ` Graphics: ${this.gpu}.` : ''}`;
     });
     this.settings.append(
       h('h2', {}, 'Settings'),
@@ -179,7 +195,10 @@ export class Menu {
   }
 
   open(started: boolean, tally: Tally | null, fired: Record<Shot, number> | null): void {
-    this.playButton.textContent = started ? 'Back to the castle' : 'Enter the castle';
+    const place = this.place;
+    this.playButton.textContent = started ? place.back : place.enter;
+    this.rebuildButton.textContent = place.rebuild;
+    $('tag').textContent = place.tag;
     this.rebuildButton.hidden = this.photoButton.hidden = !started;
     $('tag').hidden = started;
     const n = fired ? Object.values(fired).reduce((a, b) => a + b, 0) : 0,
@@ -192,7 +211,7 @@ export class Menu {
           'p',
           {},
           h('b', {}, `${num(tally.mass / 1000)} t`),
-          `of masonry and timber down, ${num(tally.stones)} of ${num(tally.total)} blocks`,
+          `${place.rubble}, ${num(tally.stones)} of ${num(tally.total)} ${place.parts}`,
         ),
         h(
           'p',

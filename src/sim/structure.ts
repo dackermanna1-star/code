@@ -1,17 +1,9 @@
 import { GEN } from '../shared/gen';
 import { Shape, type ElementStore } from '../shared/elements';
 import { FRAGS } from '../shared/fraglib';
-import props from '../shared/props.json';
+import { props } from '../shared/props';
 import { MATERIALS } from '../shared/materials';
 import { BondGraph, buildBonds, ElementGrid } from './bonds';
-
-interface PropInfo {
-  density: number;
-  volume: number;
-  pieces: { vol: number }[];
-}
-const PROPS = props.props as unknown as PropInfo[];
-const PIECES = PROPS.flatMap((p) => p.pieces.map((q) => ({ vol: q.vol, density: p.density })));
 
 /** Mass of an element in kg. */
 export function elementMass(e: ElementStore, i: number): number {
@@ -24,10 +16,16 @@ export function elementMass(e: ElementStore, i: number): number {
       return v * 0.785 * d;
     case Shape.Frag:
       return Math.max(0.05, v * FRAGS[s]!.vol * d);
-    case Shape.Prop:
-      return Math.max(0.15, PROPS[s]!.volume * PROPS[s]!.density);
-    case Shape.Piece:
-      return Math.max(0.05, PIECES[s]!.vol * PIECES[s]!.density * 1.6);
+    case Shape.Prop: {
+      const p = props().list[s]!;
+      return Math.max(0.15, p.volume * p.density * (h[i * 3]! / p.half[0]) ** 3);
+    }
+    case Shape.Piece: {
+      const t = props();
+      let p = t.base.length - 1;
+      while (t.base[p]! > s || !t.list[p]!.pieces.length) p--;
+      return Math.max(0.05, t.pieces[s]!.vol * t.list[p]!.density * 1.6);
+    }
     case Shape.Gen:
       return v * GEN[s]!.density * 0.6;
     default:

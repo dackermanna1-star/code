@@ -1,10 +1,10 @@
 import { ElementStore, Flag, Pattern, Shape, type ElementInit } from '../shared/elements';
 import { GEN, Gen } from '../shared/gen';
 import { Mat, PROP_MATERIAL, type MatId } from '../shared/materials';
-import propTable from '../shared/props.json';
+import { props } from '../shared/props';
 import { Rng } from '../shared/rng';
 import { axisAngle, basisQuat, qmul, qrotv, v3, yaw, type Quat, type Vec3 } from '../shared/vec';
-import type { ClothDef, DoorDef, GroupDef, GroupKind, HoleDef, LightDef, RoomDef, WindowDef } from './types';
+import type { ClothDef, DoorDef, GroupDef, GroupKind, HoleDef, LightDef, RoomDef, WindowDef, WorldDef } from './types';
 
 export type V2 = [number, number];
 
@@ -85,8 +85,6 @@ interface Seg {
 }
 
 const TAU = Math.PI * 2;
-export const PROPS = propTable.props;
-const PROP_INDEX = new Map(PROPS.map((p, i) => [p.id, i]));
 
 /** Emits castle parts as elements. Everything visible and breakable goes through here. */
 export class Builder {
@@ -110,6 +108,12 @@ export class Builder {
     const i = this.e.add({ ...init, seed: init.seed ?? this.rng.int(65536) });
     this.e.group[i] = this.group;
     return i;
+  }
+
+  /** The finished building, and where the player starts. */
+  world(pos: Vec3, yaw: number): WorldDef {
+    const { e: store, groups, lights, cloths, windows, rooms, doors, holes } = this;
+    return { store, groups, lights, cloths, windows, rooms, doors, holes, spawn: { pos, yaw } };
   }
 
   /** Everything emitted by `f` becomes one movable, initially resting body. */
@@ -170,7 +174,15 @@ export class Builder {
     c: Vec3,
     half: Vec3,
     mat: MatId,
-    opt: { yaw?: number; quat?: Quat; pattern?: number; flags?: number; seed?: number; sub?: number } = {},
+    opt: {
+      yaw?: number;
+      quat?: Quat;
+      pattern?: number;
+      flags?: number;
+      seed?: number;
+      sub?: number;
+      tone?: number;
+    } = {},
   ): number {
     return this.put({
       pos: c,
@@ -181,11 +193,18 @@ export class Builder {
       flags: opt.flags,
       seed: opt.seed,
       sub: opt.sub,
+      tone: opt.tone,
     });
   }
 
-  cyl(c: Vec3, r: number, hy: number, mat: MatId, opt: { quat?: Quat; flags?: number } = {}): number {
-    return this.put({ pos: c, quat: opt.quat, half: [r, hy, r], shape: Shape.Cyl, mat, flags: opt.flags });
+  cyl(
+    c: Vec3,
+    r: number,
+    hy: number,
+    mat: MatId,
+    opt: { quat?: Quat; flags?: number; pattern?: number; tone?: number } = {},
+  ): number {
+    return this.put({ ...opt, pos: c, half: [r, hy, r], shape: Shape.Cyl, mat });
   }
 
   /** Scanned prop standing on `y` (or centred when `centre`). */
@@ -195,12 +214,14 @@ export class Builder {
     y: number,
     z: number,
     rot = 0,
-    opt: { centre?: boolean; quat?: Quat; flags?: number; loose?: boolean } = {},
+    opt: { centre?: boolean; quat?: Quat; flags?: number; loose?: boolean; tone?: number; scale?: number } = {},
   ): number {
-    const k = PROP_INDEX.get(id);
+    const table = props(),
+      k = table.index.get(id);
     if (k === undefined) throw new Error(`unknown prop ${id}`);
-    const p = PROPS[k]!,
-      half = p.half as Vec3;
+    const p = table.list[k]!,
+      s = opt.scale ?? 1,
+      half: Vec3 = [p.half[0] * s, p.half[1] * s, p.half[2] * s];
     const init: ElementInit = {
       pos: [x, opt.centre ? y : y + half[1], z],
       quat: opt.quat ?? yaw(rot),
@@ -208,6 +229,7 @@ export class Builder {
       shape: Shape.Prop,
       sub: k,
       mat: PROP_MATERIAL[p.mat]!,
+      tone: opt.tone,
       flags: (opt.flags ?? 0) | Flag.NoVoxel,
     };
     if (opt.loose === false || this.group) return this.put(init);
@@ -219,16 +241,32 @@ export class Builder {
   }
 
   /** Code-generated prop. */
-  gen(id: string, pos: Vec3, opt: { rot?: number; quat?: Quat; flags?: number; loose?: boolean } = {}): number {
-    const k = Gen[id]!,
-      g = GEN[k]!;
+  gen(
+    id: string,
+    pos: Vec3,
+    opt: {
+      rot?: number;
+      quat?: Quat;
+      flags?: number;
+      loose?: boolean;
+      tone?: number;
+      pattern?: number;
+      scale?: number;
+    } = {},
+  ): number {
+    const k = Gen[id];
+    if (k === undefined) throw new Error(`unknown object ${id}`);
+    const g = GEN[k]!,
+      s = opt.scale ?? 1;
     const init: ElementInit = {
       pos,
       quat: opt.quat ?? yaw(opt.rot ?? 0),
-      half: g.half,
+      half: [g.half[0] * s, g.half[1] * s, g.half[2] * s],
       shape: Shape.Gen,
       sub: k,
       mat: g.mat,
+      tone: opt.tone,
+      pattern: opt.pattern,
       flags: (opt.flags ?? 0) | Flag.NoVoxel,
     };
     if (!opt.loose || this.group) return this.put(init);

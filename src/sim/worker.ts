@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-simd-compat';
 import { packetBuffers } from '../shared/packets';
+import { chooseMap } from '../world/maps';
 import type { SimIn, SimOut, StepMsg } from './protocol';
 import { rehearse, Simulation } from './sim';
 
@@ -19,7 +20,7 @@ function buffers(m: StepMsg): Transferable[] {
 function start(): void {
   const t0 = performance.now();
   sim?.dispose();
-  sim = new Simulation(setup!.seed, setup!.props, setup!.structure, setup!.quality);
+  sim = new Simulation(chooseMap(setup!.map), setup!.props, setup!.structure, setup!.quality);
   sim.player.invulnerable = god;
   post({ t: 'ready', ms: performance.now() - t0, cloth: sim.layout });
   const m = sim.message();
@@ -31,7 +32,7 @@ self.onmessage = async (ev: MessageEvent<SimIn>): Promise<void> => {
   if (m.t === 'init') {
     setup = m;
     await RAPIER.init();
-    rehearse(m.seed, m.props, m.structure, m.quality);
+    rehearse(chooseMap(m.map), m.props, m.structure, m.quality);
     start();
     for (const x of early.splice(0)) sim!.handle(x);
     return;

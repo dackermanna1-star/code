@@ -1,3 +1,4 @@
+import { MODERN } from './modern';
 import { MeshKit, type MeshData, type P2, type P3 } from './meshkit';
 
 const IRON: P3 = [0.7, 0.72, 0.78],
@@ -478,11 +479,26 @@ const MODELS: Record<string, (k: MeshKit) => void> = {
   },
 };
 
+/** Move a mesh so that its bounds lie around the origin. Returns their half extents. */
+export function centre(m: MeshData): P3 {
+  const lo: P3 = [1e9, 1e9, 1e9],
+    hi: P3 = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < m.pos.length; i++) {
+    lo[i % 3] = Math.min(lo[i % 3]!, m.pos[i]!);
+    hi[i % 3] = Math.max(hi[i % 3]!, m.pos[i]!);
+  }
+  for (let i = 0; i < m.pos.length; i++) m.pos[i]! -= (lo[i % 3]! + hi[i % 3]!) / 2;
+  return [0, 1, 2].map((c) => (hi[c]! - lo[c]!) / 2) as P3;
+}
+
 export function genMesh(id: string): MeshData {
   const k = new MeshKit(),
-    f = MODELS[id];
+    old = MODELS[id],
+    f = old ?? MODERN[id];
   if (!f) throw new Error(`no generated mesh for ${id}`);
   f(k);
-  return k.build();
+  const m = k.build();
+  if (!old) centre(m);
+  return m;
 }
 export type { MeshData };

@@ -5,19 +5,19 @@ uniform sampler2DArray uHeroC, uHeroN, uHeroM, uDetC, uDetN, uDetM;
 uniform sampler3D uNoise;
 /** World-space soot, 1 m cells. */
 uniform sampler3D uSoot;
-/** Row 0: layer codes side/top/end/inner. Row 1: tint, variation. Row 2: roughness, bevel, kind, wear. */
+/** Row 0: layer codes side/top/end/inner. Row 1: tint, variation. Row 2: roughness, bevel, kind, wear. Row 3: palette. Row 4: gain, glow, joint, underside. */
 uniform sampler2D uMatTab;
-/** Metres per tile for each layer code. */
+/** Metres per tile and array slot for each layer code. */
 uniform sampler2D uLayerTab;
 
 struct Tex { vec3 c; vec3 n; float ao, metal, h, rough; };
 Tex fetchLayer(float code, vec2 uv, vec2 dx, vec2 dy) {
-  Tex t; vec3 c; vec2 n; vec4 m;
+  Tex t; vec3 c; vec2 n; vec4 m; float slot = texelFetch(uLayerTab, ivec2(int(code + 0.5), 0), 0).g;
   if (code > 63.5) {
-    vec3 p = vec3(uv, code - 64.0);
+    vec3 p = vec3(uv, slot);
     c = textureGrad(uDetC, p, dx, dy).rgb; n = textureGrad(uDetN, p, dx, dy).rg; m = textureGrad(uDetM, p, dx, dy);
   } else {
-    vec3 p = vec3(uv, code);
+    vec3 p = vec3(uv, slot);
     c = textureGrad(uHeroC, p, dx, dy).rgb; n = textureGrad(uHeroN, p, dx, dy).rg; m = textureGrad(uHeroM, p, dx, dy);
   }
   n = n * 2.0 - 1.0;
@@ -68,6 +68,7 @@ layout(location = 3) out vec4 gMotion;  // screen motion relative to the static 
 #define CLASS_GLASS 2.0
 #define CLASS_HANDS 3.0
 #define CLASS_DYNAMIC 4.0
+#define CLASS_LAMP 5.0 // glows by itself: heat = brightness
 void writeG(vec3 albedo, float metal, vec3 n, float rough, float ao, float heat, float cls, vec2 motion) {
   gAlbedo = vec4(sqrt(saturate(albedo)), metal); gNormal = vec4(octEnc(n), 0.0, 1.0);
   gParams = vec4(clamp(rough, 0.03, 1.0), ao, heat, cls / 16.0); gMotion = vec4(motion, 0.0, 1.0);
@@ -80,7 +81,7 @@ in vec4 iPos;    // xyz, body slot (0 = static)
 in vec4 iQuat;
 in vec4 iHalf;   // half extents, sub id
 in vec4 iShape;  // taperL, taperR, slantL, slantR
-in vec4 iMat;    // mat + pattern*32 + jag*256, seed, soot + damage*256, burn + heat*256
+in vec4 iMat;    // mat + pattern*64 + jag*512 + tone*2048, seed, soot + damage*256, burn + heat*256
 uniform sampler2D uBodies;
 uniform float uStepsPerFrame;
 void bodyPose(float slot, float a, out vec3 p, out vec4 q) {

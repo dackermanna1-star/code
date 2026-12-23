@@ -1,6 +1,6 @@
 import { BEAM, beamRadius, beamTime, beamWidth } from '../shared/arts';
 import { clamp, damp, nearest, type Vec3 } from '../shared/vec';
-import { terrainHeight } from '../world/terrain';
+import { terrainHeight } from '../world/ground';
 import type { Bodies } from './bodies';
 import type { Destruction } from './destruction';
 import type { Hollow } from './hollow';

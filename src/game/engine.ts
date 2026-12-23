@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Air } from '../fx/air';
 import { loadBooks } from '../fx/books';
 import { Effects } from '../fx/effects';
-import { castleLamps } from '../gi/scene';
+import { startLamps } from '../gi/scene';
 import { ClothRenderer } from '../render/cloth';
 import { glassTexture } from '../render/designs';
 import { ElementRenderer } from '../render/elements';
@@ -16,6 +16,8 @@ import { Pipeline } from '../render/pipeline';
 import { Sky } from '../render/sky';
 import { SunShadows } from '../render/sun';
 import { Terrain } from '../render/terrain';
+import { Vista } from '../render/vista';
+import type { Land } from '../render/land';
 import { loadMaterials } from '../render/textures';
 import { TIMES, type TimeOfDay } from '../shared/atmosphere';
 import { Flag } from '../shared/elements';
@@ -24,17 +26,17 @@ import { clamp, damp, smoothstep, type Vec3 } from '../shared/vec';
 import type { MoveInput, SimEvent, StepMsg } from '../sim/protocol';
 import type { Controls, Motion } from '../weapons/arsenal';
 import { Armoury, type CueSink } from '../weapons/armoury';
-import { buildCastle } from '../world/castle';
+import { chooseMap, type MapDef, type MapId } from '../world/maps';
 import type { WorldDef } from '../world/types';
 import { CameraRig } from './camera';
 import { Lamps } from './lamps';
+import { PLACES } from './places';
 import type { Preset } from './settings';
 import { SimClient } from './simclient';
 import { Soot } from './soot';
 
-export const SEED = 1291;
 export type Progress = (share: number, what: string) => void;
-/** What the player has done to the castle. */
+/** What the player has done to the building. */
 export interface Tally {
   stones: number;
   total: number;
@@ -92,6 +94,7 @@ export class Engine {
   private constructor(
     readonly g: Gfx,
     readonly preset: Preset,
+    readonly map: MapDef,
     readonly world: WorldDef,
     readonly el: ElementRenderer,
     readonly sun: SunShadows,
@@ -104,7 +107,7 @@ export class Engine {
     readonly lamps: Lamps,
     readonly air: Air,
     readonly vision: Sight,
-    readonly terrain: Terrain,
+    readonly land: Land,
     readonly pipe: Pipeline,
     readonly cloth: ClothRenderer,
     readonly fx: Effects,
@@ -126,11 +129,15 @@ export class Engine {
     canvas: HTMLCanvasElement,
     base: string,
     preset: Preset,
-    time: TimeOfDay,
+    mapId: MapId,
+    timeId: string,
     sound: CueSink,
     progress: Progress,
   ): Promise<Engine> {
-    const g = createGfx(canvas);
+    const g = createGfx(canvas),
+      map = chooseMap(mapId),
+      say = PLACES[mapId].loading,
+      time = map.times.find((t) => t.id === timeId) ?? map.times[0]!;
     g.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     const file = async (name: string): Promise<ArrayBuffer> => {
         const r = await fetch(base + name);
@@ -138,21 +145,21 @@ export class Engine {
         return r.arrayBuffer();
       },
       breathe = (): Promise<void> => new Promise((ok) => setTimeout(ok));
-    progress(0.02, 'Quarrying stone');
-    const gi = new Gi(preset.giWorkers, SEED),
+    progress(0.02, say[0]);
+    const gi = new Gi(preset.giWorkers, map.id),
       { hero, detail, aniso } = preset.textures,
       books = loadBooks(g.renderer, base, hero >= 1024 ? 1024 : 512);
     const [mats, props, structure, hands] = await Promise.all([
-      loadMaterials(g, base, { heroSize: hero, detailSize: detail, aniso }, (f) =>
-        progress(0.02 + f * 0.36, 'Quarrying stone'),
+      loadMaterials(g, base, map.id, { heroSize: hero, detailSize: detail, aniso }, (f) =>
+        progress(0.02 + f * 0.36, say[0]),
       ),
-      file('props.bin'),
-      file('structure.bin'),
+      file(`${map.files}props.bin`),
+      file(`${map.files}structure.bin`),
       file('hands.bin'),
     ]);
-    progress(0.4, 'Raising walls');
+    progress(0.4, say[1]);
     await breathe();
-    const world = buildCastle(SEED),
+    const world = map.build(),
       soot = new Soot(),
       sky = new Sky(),
       shared: UniformMap = {
@@ -167,45 +174,49 @@ export class Engine {
         uFogTint: { value: new THREE.Vector3(...time.fogTint) },
       };
     await breathe();
-    const el = new ElementRenderer(world.store, mats, props, shared);
+    const el = new ElementRenderer(world.store, mats, props, shared, map.id);
     el.lodDist = preset.lod;
-    progress(0.5, 'Lighting the torches');
+    progress(0.5, say[2]);
     const sun = new SunShadows(g, preset.shadows),
       lights = new LightGrid();
     await Promise.all([sky.load(time, base), gi.ready]);
-    const start = castleLamps(world, time.torch),
+    const start = startLamps(world, time.torch),
       sim = new SimClient(world.store, el),
       lamps = new Lamps(world.lights, lights, gi, sim, start);
-    await gi.light(sky.atm, `${base}gi/${time.id}.bin`, start);
-    progress(0.6, 'Lighting the torches');
+    await gi.light(sky.atm, `${base}${map.files}gi/${time.id}.bin`, start);
+    progress(0.6, say[2]);
     await lamps.warm();
-    progress(0.68, 'Setting the keystones');
-    await sim.init(SEED, props.slice(0), structure, preset.sim);
-    progress(0.82, 'Weaving tapestries');
+    progress(0.68, say[3]);
+    await sim.init(map.id, props.slice(0), structure, preset.sim);
+    progress(0.82, say[4]);
     const air = new Air(world.store);
     await breathe();
-    const terrain = new Terrain(el.uniforms, el.shadowVP, (x, y, z) => air.outdoors(x, y, z));
     const others = new THREE.Scene(),
       sight = new Sight(air.vox, world.holes);
-    others.add(terrain.shadow);
     const pipe = new Pipeline(g, el, sun, sight, lights, shared, { ...preset.pipe, ...bounds(preset) });
-    pipe.gExtra.add(terrain.main);
+    let land: Land;
+    if (map.id === 'castle') {
+      const t = new Terrain(el.uniforms, el.shadowVP, (x, y, z) => air.outdoors(x, y, z)),
+        grass = new Grass({ ...el.uniforms, ...pipe.shared }, t.heightMap, t.maskMap, preset.grass, 0.2);
+      t.solids.push(grass.mesh);
+      land = t;
+    } else land = new Vista(el.uniforms, pipe.shared);
+    land.solids.forEach((m) => pipe.gExtra.add(m));
+    land.shades.forEach((m) => others.add(m));
     const cloth = new ClothRenderer(world.cloths, sim.layout, el.uniforms, el.shadowVP);
     cloth.step(sim.last!.cloth);
     cloth.snap();
     pipe.gExtra.add(cloth.main);
     others.add(cloth.shadow);
-    sun.others = { scene: others, strip: (a, b) => terrain.strip(a, b), stirred: () => cloth.stirred() };
-    pipe.gExtra.add(
-      new Grass({ ...el.uniforms, ...pipe.shared }, terrain.heightMap, terrain.maskMap, preset.grass, 0.2).mesh,
-    );
-    progress(0.88, 'Filling the powder kegs');
-    const fx = new Effects(g.renderer, pipe, await books, air, lamps, soot, terrain, sim, preset.fx),
+    sun.others = { scene: others, strip: (a, b) => land.strip(a, b), stirred: () => cloth.stirred() };
+    progress(0.88, say[5]);
+    const fx = new Effects(g.renderer, pipe, await books, air, lamps, soot, land, sim, preset.fx),
       rig = new CameraRig(16 / 9),
       arms = new Armoury(pipe, el.uniforms, hands, sim, fx, lamps, rig, sound),
       e = new Engine(
         g,
         preset,
+        map,
         world,
         el,
         sun,
@@ -218,7 +229,7 @@ export class Engine {
         lamps,
         air,
         sight,
-        terrain,
+        land,
         pipe,
         cloth,
         fx,
@@ -306,6 +317,7 @@ export class Engine {
     this.senses(sdt);
     lamps.update(sdt, dt);
     fx.update(sdt, dt);
+    this.land.update(sdt);
     gi.update(performance.now(), rig.cam.position);
     pipe.shutter = this.blur ? 0.5 : 0;
     pipe.render(rig.cam, dt);
@@ -336,6 +348,8 @@ export class Engine {
     this.time = t;
     (this.shared.uFog!.value as THREE.Vector4).x = t.fog;
     (this.shared.uFogTint!.value as THREE.Vector3).set(...t.fogTint);
+    this.pipe.shared.uLampGlow!.value = t.glow ?? 0;
+    this.land.light(t);
     this.sun.farDirty = true;
     this.pipe.reset();
   }
@@ -345,36 +359,37 @@ export class Engine {
     this.busy = p;
     return p;
   }
-  setTime(t: TimeOfDay): Promise<void> {
+  setTime(id: string): Promise<void> {
+    const t = this.map.times.find((x) => x.id === id) ?? this.map.times[0]!;
     return this.queue(async () => {
       await this.sky.load(t, this.base);
       const lamps = this.lamps.retune(t.torch);
       this.mood(t);
-      await this.gi.light(this.sky.atm, `${this.base}gi/${t.id}.bin`, lamps, !this.wounded);
+      await this.gi.light(this.sky.atm, `${this.base}${this.map.files}gi/${t.id}.bin`, lamps, !this.wounded);
       this.pipe.reset();
     });
   }
-  /** Put the castle back together. */
+  /** Put everything back together. */
   rebuild(): Promise<void> {
     return this.queue(async () => {
       this.wounded = false;
       this.daze = this.pain = this.glare = 0;
-      const fresh = buildCastle(SEED).store,
-        { world, el, air, terrain, lamps, fx, arms, gi, sim, cloth, sky, time, rig } = this;
+      const fresh = this.map.build().store,
+        { world, el, air, land, lamps, fx, arms, gi, sim, cloth, sky, time, rig } = this;
       world.store.copy(fresh);
       this.count();
       fx.clear();
       arms.reset();
-      const start = castleLamps(world, time.torch);
+      const start = startLamps(world, time.torch);
       lamps.reset(start);
       air.rebuild();
       this.vision.rebuild(air.vox);
-      terrain.reset();
+      land.reset();
       el.reset();
-      gi.reset(SEED);
+      gi.reset();
       await Promise.all([
         sim.reset(),
-        gi.light(sky.atm, `${this.base}gi/${time.id}.bin`, start).then(() => lamps.warm()),
+        gi.light(sky.atm, `${this.base}${this.map.files}gi/${time.id}.bin`, start).then(() => lamps.warm()),
       ]);
       cloth.snap();
       fx.clear();
@@ -390,23 +405,26 @@ export class Engine {
   warmUp(): void {
     const { rig, fx, el } = this,
       c = rig.cam,
-      p: [number, number, number] = [0, 3, 6],
+      { eye, at } = PLACES[this.map.id].warm,
+      l = Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]),
+      dir: Vec3 = [(at[0] - eye[0]) / l, (at[1] - eye[1]) / l, (at[2] - eye[2]) / l],
+      ahead = (d: number, up = 0): Vec3 => [eye[0] + dir[0] * d, eye[1] + dir[1] * d + up, eye[2] + dir[2] * d],
       undo = el.rehearse();
-    c.position.set(0, 2.2, 14);
-    c.lookAt(...p);
+    c.position.set(...eye);
+    c.lookAt(...at);
     c.updateMatrixWorld();
-    fx.event({ k: 'boom', pos: p, kg: 3, kind: 'shell', normal: [0, 1, 0], mat: 0, confined: 0, ground: true });
-    fx.launch('rocket', [0.4, 2, 12], [0.4, 2, 13], [0, 0, -1]);
-    fx.hollow.merge([0, 2.2, 13]);
-    fx.hollow.nova([0, 3, 4], 46);
+    fx.event({ k: 'boom', pos: [...at], kg: 3, kind: 'shell', normal: [0, 1, 0], mat: 0, confined: 0, ground: true });
+    fx.launch('rocket', ahead(2, -0.2), ahead(1, -0.2), dir);
+    fx.hollow.merge(ahead(1));
+    fx.hollow.nova(ahead(10), 46);
     fx.gates.on = true;
     for (let i = 0; i < 3; i++) {
-      fx.hollow.hold([{ tone: 0, p: [0, 2.2, 13], r: 0.1, power: 1 }], 0);
-      fx.hollow.fly([{ id: 1, p: [0, 3, 9 - i], r: 1, age: 1 }]);
-      const light = { id: 2, kind: 0, p: [0, 3, 7] as Vec3, d: [0, 0, -1] as Vec3, r: 1, age: 1, extra: 0 };
-      fx.kame.draw([light], [0, 2.4, 13]);
+      fx.hollow.hold([{ tone: 0, p: ahead(1), r: 0.1, power: 1 }], 0);
+      fx.hollow.fly([{ id: 1, p: ahead(5 + i, 0.5), r: 1, age: 1 }]);
+      const light = { id: 2, kind: 0, p: ahead(7, 0.5), d: dir, r: 1, age: 1, extra: 0 };
+      fx.kame.draw([light], ahead(1, 0.2));
       fx.limitless.draw([light], [light]);
-      fx.gates.update(0.1, { eye: [0, 2.2, 14], dir: [0, 0, -1] });
+      fx.gates.update(0.1, { eye: [...eye], dir });
       this.frame(1 / 60, 0.001, IDLE_FRAME);
     }
     undo();

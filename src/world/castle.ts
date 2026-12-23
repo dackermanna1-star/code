@@ -3,7 +3,7 @@ import { Mat } from '../shared/materials';
 import { axisAngle, qmul, yaw } from '../shared/vec';
 import { Builder, type Cut, type Opening, type Round, type V2 } from './builder';
 import * as F from './furniture';
-import { terrainHeight } from './terrain';
+import { castleGround } from './terrain';
 import type { WorldDef } from './types';
 
 const PI = Math.PI;
@@ -47,7 +47,7 @@ function seatOnGround(b: Builder): void {
           o.y1 = Math.max(o.y1, y);
           o.z0 = Math.min(o.z0, z);
           o.z1 = Math.max(o.z1, z);
-          o.deep = Math.max(o.deep, terrainHeight(x, z) - y);
+          o.deep = Math.max(o.deep, castleGround(x, z) - y);
         }
       }
       return o;
@@ -72,7 +72,7 @@ function anchorToGround(e: ElementStore): void {
     if (e.group[i] !== 0) continue;
     elementCorners(e, i, c);
     for (let k = 0; k < 8; k++)
-      if (c[k * 3 + 1]! < terrainHeight(c[k * 3]!, c[k * 3 + 2]!) + 0.05) {
+      if (c[k * 3 + 1]! < castleGround(c[k * 3]!, c[k * 3 + 2]!) + 0.05) {
         e.flags[i]! |= Flag.Anchor;
         break;
       }
@@ -90,17 +90,7 @@ export function buildCastle(seed = 1291): WorldDef {
   courtyard(b);
   seatOnGround(b);
   anchorToGround(b.e);
-  return {
-    store: b.e,
-    groups: b.groups,
-    lights: b.lights,
-    cloths: b.cloths,
-    windows: b.windows,
-    rooms: b.rooms,
-    doors: b.doors,
-    holes: b.holes,
-    spawn: { pos: [0.4, 0.95, 18.5], yaw: 0 },
-  };
+  return b.world([0.4, 0.95, 18.5], 0);
 }
 
 function curtain(b: Builder): void {
@@ -1061,7 +1051,7 @@ function courtyard(b: Builder): void {
     b.gen('sack', [x, 0.36, z], { rot: r, loose: true });
   // Woodpile by the kitchen door.
   const ly =
-    0.135 + Math.max(...[-12.9, -12, -11.3].flatMap((x) => [-17.9, -17.4, -16.85].map((z) => terrainHeight(x, z))));
+    0.135 + Math.max(...[-12.9, -12, -11.3].flatMap((x) => [-17.9, -17.4, -16.85].map((z) => castleGround(x, z))));
   for (let r = 0; r < 4; r++)
     for (let i = 0; i < 7 - r; i++)
       b.body('furniture', () => {

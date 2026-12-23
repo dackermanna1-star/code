@@ -2,9 +2,9 @@ import { packElements } from '../shared/packets';
 import { Rng } from '../shared/rng';
 import { clamp, type Vec3 } from '../shared/vec';
 import type { WorldDef } from '../world/types';
-import { buildCastle } from '../world/castle';
 import { Dig } from '../world/dig';
-import { terrainHeight } from '../world/terrain';
+import { ground, terrainHeight } from '../world/ground';
+import type { MapDef } from '../world/maps';
 import { overpressure } from './blast';
 import { Bodies, GROUPS, RAPIER, type Body } from './bodies';
 import { Cloths } from './cloth';
@@ -72,11 +72,11 @@ export class Simulation {
   private fires: Float32Array | null = null;
   readonly height = (x: number, z: number): number => terrainHeight(x, z) - this.dug.at(x, z);
 
-  constructor(seed: number, props: ArrayBuffer, structure: ArrayBuffer | null, quality: SimQuality) {
-    const w = (this.world = buildCastle(seed)),
+  constructor(map: MapDef, props: ArrayBuffer, structure: ArrayBuffer | null, quality: SimQuality) {
+    const w = (this.world = map.build()),
       h = new Uint32Array(props, 0, 4),
       hulls = new Float32Array(props, 16 + h[0]! + Math.ceil(h[1]! / 4) * 4, h[2]! / 4);
-    this.rng = new Rng(seed ^ 0x5bd1);
+    this.rng = new Rng(0x5ed8);
     this.bodies = new Bodies(w.store, hulls);
     this.d = new Destruction(w.store, this.bodies, this.rng, quality, structure ? new Float32Array(structure) : null);
     this.d.ground = this.height;
@@ -91,7 +91,16 @@ export class Simulation {
       .filter((l) => l.flame > 0)
       .map((l) => ({
         elem: l.elem,
-        power: { torch: 260, brazier: 420, hearth: 420, chandelier: 190, candle: 150, forge: 300 }[l.kind],
+        power: {
+          torch: 260,
+          brazier: 420,
+          hearth: 420,
+          chandelier: 190,
+          candle: 150,
+          forge: 300,
+          gas: 420,
+          electric: 0,
+        }[l.kind],
         home: this.bodies.worldPos(l.elem),
         moved: -1,
       }));
@@ -120,6 +129,14 @@ export class Simulation {
   }
 
   private terrain(): void {
+    const { plate } = ground();
+    if (plate) {
+      if (this.groundCol) return;
+      const pts = plate.outline.flatMap(([x, z]) => [x, plate.top, z, x, plate.top - 4, z]),
+        d = RAPIER.ColliderDesc.convexHull(Float32Array.from(pts))!.setFriction(0.8).setCollisionGroups(GROUPS.static);
+      this.groundCol = this.bodies.world.createCollider(d);
+      return;
+    }
     if (this.groundCol) this.bodies.world.removeCollider(this.groundCol, true);
     const h = this.virgin.slice();
     for (let c = 0; c < RES; c++)
@@ -254,8 +271,11 @@ export class Simulation {
     for (const b of B.active) this.moved.add(b);
     for (const src of [d, P, this.shots, this.mech, this.fire] as { events: SimEvent[] }[]) {
       for (const e of src.events) {
+        if (e.k === 'crater' || e.k === 'cut') {
+          if (!ground().soft) continue;
+          this.dig(e);
+        }
         this.events.push(e);
-        if (e.k === 'crater' || e.k === 'cut') this.dig(e);
       }
       src.events = [];
     }
@@ -344,22 +364,20 @@ export class Simulation {
 }
 
 /**
- * Fight a short battle in a castle that is thrown away afterwards. The first explosion would
+ * Fight a short battle in a building that is thrown away afterwards. The first explosion would
  * otherwise stall while the browser compiles the code it needs.
  */
-export function rehearse(seed: number, props: ArrayBuffer, structure: ArrayBuffer | null, quality: SimQuality): void {
-  const s = new Simulation(seed, props, structure, quality),
+export function rehearse(map: MapDef, props: ArrayBuffer, structure: ArrayBuffer | null, quality: SimQuality): void {
+  const s = new Simulation(map, props, structure, quality),
     move: MoveInput = { x: 0, z: -1, yaw: 0, pitch: 0, jump: false, crouch: false, sprint: true, fly: false, up: 0 };
-  s.handle({ t: 'shot', kind: 'rocket', pos: [0, 2.2, -2], vel: [0, 2, -85], fuse: 0 });
-  s.handle({ t: 'shot', kind: 'sticky', pos: [0, 2.2, 2], vel: [0, 2, -15], fuse: 0 });
-  s.handle({ t: 'shot', kind: 'frag', pos: [0, 2.2, 2], vel: [3, 4, -6], fuse: 0.2 });
-  s.handle({ t: 'boom', pos: [-6.6, 2, -14], kg: 13 });
-  s.handle({ t: 'shot', kind: 'purple', pos: [-12, 2.2, 4], vel: [-1, 0, 0], fuse: 0 });
-  s.handle({ t: 'shot', kind: 'beam', pos: [0, 0, 0], vel: [0, 0, -1], fuse: 0.5 });
-  s.handle({ t: 'shot', kind: 'blue', pos: [0, 2, -4], vel: [0, 0, -1], fuse: 0 });
-  s.handle({ t: 'shot', kind: 'sword', pos: [6, 2.2, 0], vel: [82, 0, 0], fuse: 0 });
   for (let i = 0; i < 16; i++) {
-    if (i === 8) s.handle({ t: 'shot', kind: 'red', pos: [0, 2.2, 8], vel: [62, 0, 0], fuse: 0 });
+    for (const a of map.rehearsal)
+      if (a.at === i)
+        s.handle(
+          'boom' in a
+            ? { t: 'boom', pos: a.pos, kg: a.boom }
+            : { t: 'shot', kind: a.shot, pos: a.pos, vel: a.vel, fuse: a.fuse ?? 0 },
+        );
     s.tick(STEP, 1, move);
   }
   s.dispose();

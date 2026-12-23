@@ -1,3 +1,4 @@
+import type { Ground } from '../world/ground';
 import {
   BNX,
   BNY,
@@ -15,7 +16,7 @@ import {
   voxelIndex,
 } from '../shared/grid';
 import { skyBend, type Atmosphere } from '../shared/atmosphere';
-import { Mat, MATERIALS } from '../shared/materials';
+import { MATERIALS, toneAlbedo, type MatId } from '../shared/materials';
 import type { ElementStore } from '../shared/elements';
 import type { Vec3 } from '../shared/vec';
 import { PANE, SOLID, VoxelGrid } from '../shared/voxels';
@@ -43,6 +44,8 @@ const PANE_TINT: readonly Vec3[] = [
   [0.2, 0.08, 0.1],
   [0.12, 0.09, 0.22],
   [0.12, 0.17, 0.2],
+  // Clear architectural glass.
+  [0.86, 0.9, 0.9],
 ];
 const lum = (r: number, g: number, b: number): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
@@ -58,6 +61,8 @@ export class GiScene {
   /** Per voxel: 0 unknown, 1 shadowed, 2 lit, 3 + d lit through glass design d. Valid for empty voxels. */
   private readonly sunVis = new Uint8Array(VNX * VNY * VNZ);
   private readonly paneDesign = new Map<number, number>();
+  /** Dye of the element that fills a voxel. */
+  private readonly tone = new Uint8Array(VNX * VNY * VNZ);
   atm: Atmosphere = {
     gain: 1,
     rot: 0,
@@ -75,18 +80,24 @@ export class GiScene {
 
   constructor(
     readonly store: ElementStore,
-    ground: (x: number, z: number) => number,
+    ground: Pick<Ground, 'height' | 'mat'>,
   ) {
     for (let i = 0; i < store.n; i++) if (store.body[i] === 0 && store.group[i] === 0) this.stamp(i, 1);
-    this.grid.fillGround(ground, Mat.Earth);
-    this.albedo = new Float32Array(MATERIALS.flatMap((m) => m.albedo.map((a) => Math.min(0.75, a))));
+    this.grid.fillGround(ground.height, ground.mat);
+    this.albedo = new Float32Array(64 * 64 * 3);
+    for (let t = 0; t < 64; t++)
+      MATERIALS.forEach((_, m) =>
+        toneAlbedo(m as MatId, t).forEach((a, c) => (this.albedo[(m + 64 * t) * 3 + c] = Math.min(0.75, a))),
+      );
     for (let i = 0; i < PROBE_COUNT; i++) this.classify(i);
   }
 
   stamp(i: number, sign: 1 | -1, touched?: (v: number) => void): void {
-    const design = this.store.sub[i]!;
+    const design = this.store.sub[i]!,
+      tone = this.store.tone[i]!;
     this.grid.stamp(this.store, i, sign, (v) => {
       if (this.grid.occ[v] === PANE) this.paneDesign.set(v, design);
+      else this.tone[v] = tone;
       touched?.(v);
     });
   }
@@ -303,7 +314,7 @@ export class GiScene {
         r = T[0]!;
         gr = T[1]!;
         b = T[2]!;
-        if (dy > 0) sky += pane >= 0 ? 0.35 : 1;
+        if (dy > 0) sky += pane < 0 ? 1 : this.paneDesign.get(pane) === 5 ? 0.9 : 0.35;
       } else if (t > 0.02) {
         const ax = g.hitAxis,
           sg = g.hitSign,
@@ -313,7 +324,8 @@ export class GiScene {
           hx = g.hitX,
           hy = g.hitY,
           hz = g.hitZ,
-          mat = g.mat[voxelIndex(hx, hy, hz)]! * 3;
+          hv = voxelIndex(hx, hy, hz),
+          mat = (g.mat[hv]! + 64 * this.tone[hv]!) * 3;
         const x = p[0] + dx * t,
           y = p[1] + dy * t,
           z = p[2] + dz * t;

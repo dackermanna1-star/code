@@ -3,8 +3,7 @@ import type { Atmosphere } from '../shared/atmosphere';
 import { unpackElements, type ElementPacket } from '../shared/packets';
 import { toHalf } from '../shared/half';
 import type { Vec3 } from '../shared/vec';
-import { buildCastle } from '../world/castle';
-import { terrainHeight } from '../world/terrain';
+import { chooseMap, type MapDef, type MapId } from '../world/maps';
 import { GiScene, IND, LAM, unpackProbes, type GiLamp } from './tracer';
 
 /**
@@ -12,9 +11,9 @@ import { GiScene, IND, LAM, unpackProbes, type GiLamp } from './tracer';
  * interleaved half, traces the most urgent probes first and sleeps once converged.
  */
 export type GiIn =
-  | { t: 'init'; id: number; count: number; seed: number }
+  | { t: 'init'; id: number; count: number; map: MapId }
   | { t: 'light'; atm: Atmosphere; baked: Uint8Array | null; lamps: GiLamp[] }
-  | { t: 'reset'; seed: number }
+  | { t: 'reset' }
   | { t: 'cam'; pos: Vec3 }
   | { t: 'damage'; gone: Int32Array; born: ElementPacket | null; at: Float32Array }
   | { t: 'lamps'; set: GiLamp[]; off: number[] }
@@ -30,6 +29,7 @@ const post = (m: GiOut, tr: Transferable[] = []): void => (self as unknown as Wo
 const MAX_COUNT = 14;
 
 let s: GiScene,
+  map: MapDef,
   id = 0,
   count = 1;
 const todo = new Uint8Array(PROBE_COUNT),
@@ -75,8 +75,8 @@ function want(i: number, passes: number, trust: number): void {
   }
 }
 
-function build(seed: number): void {
-  s = new GiScene(buildCastle(seed).store, terrainHeight);
+function build(): void {
+  s = new GiScene(map.build().store, map.ground);
 }
 
 function flush(force: boolean): void {
@@ -182,11 +182,12 @@ self.onmessage = (ev: MessageEvent<GiIn>): void => {
     case 'init':
       id = m.id;
       count = m.count;
-      build(m.seed);
+      map = chooseMap(m.map);
+      build();
       post({ t: 'ready' });
       break;
     case 'reset':
-      build(m.seed);
+      build();
       todo.fill(0);
       heat = [];
       lightReady = false;

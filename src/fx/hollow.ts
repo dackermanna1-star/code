@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Lamps } from '../game/lamps';
 import type { Pipeline } from '../render/pipeline';
-import type { Terrain } from '../render/terrain';
+import type { Land } from '../render/land';
 import { SQUEEZE } from '../render/glsl';
 import { U, type UniformMap } from '../render/gfx';
 import { HOLLOW } from '../shared/hollow';
@@ -38,7 +38,7 @@ export interface HollowKit {
   smoke: SmokeVolume;
   lamps: Lamps;
   air: Air;
-  terrain: Terrain;
+  terrain: Land;
   /** How many of `count` particles to emit right now. */
   n: (count: number) => number;
 }

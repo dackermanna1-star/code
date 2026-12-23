@@ -1,4 +1,5 @@
 import { lerp, clamp, type Vec3 } from '../shared/vec';
+import { ground } from '../world/ground';
 import type { Body } from './bodies';
 import type { Destruction } from './destruction';
 
@@ -70,11 +71,12 @@ export class Rubble {
     const { bodies: B, load } = this.d,
       busy = clamp(load.busy, 0, 1),
       rest = lerp(1.4, 0.3, busy),
+      { abyss } = ground(),
       ready: { b: Body; y: number }[] = [];
     for (const b of B.all) {
       if (b.frozen) continue;
       const T = b.rb.translation();
-      if (T.y < -14 || Math.abs(T.x) > 47 || Math.abs(T.z) > 47) {
+      if (T.y < abyss || Math.abs(T.x) > 47 || Math.abs(T.z) > 47) {
         for (const i of [...b.elems]) this.d.remove(i);
         continue;
       }

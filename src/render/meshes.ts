@@ -1,53 +1,39 @@
 import * as THREE from 'three';
 import { FRAGS } from '../shared/fraglib';
-import { DETAIL, DETAIL_BIT, HERO } from '../shared/layers';
-import { Mat, MATERIALS } from '../shared/materials';
-import propTable from '../shared/props.json';
+import { DETAIL_BIT, layer, LAYER_CODES, layersOf, type LayerSet } from '../shared/layers';
+import { MATERIALS } from '../shared/materials';
+import { props, type MeshRange } from '../shared/props';
+import { TONES } from '../shared/tones';
 import { dataTexture } from './gfx';
 import type { MeshData } from './meshkit';
 
 // ------------------------------------------------------------------ tables
 
-const KIND: Record<number, number> = {
-  [Mat.Oak]: 1,
-  [Mat.Plank]: 1,
-  [Mat.Furniture]: 1,
-  [Mat.Log]: 1,
-  [Mat.Powder]: 1,
-  [Mat.Slate]: 1,
-  [Mat.Iron]: 2,
-  [Mat.Brass]: 2,
-  [Mat.Leather]: 2,
-  [Mat.Cloth]: 2,
-  [Mat.Velvet]: 2,
-  [Mat.Straw]: 2,
-  [Mat.Ceramic]: 2,
-  [Mat.Books]: 2,
-  [Mat.Wax]: 2,
-  [Mat.Glass]: 3,
-  [Mat.Wicker]: 2,
-};
-const NO_WEAR = new Set<number>([Mat.Marble, Mat.Plaster, Mat.Statue, Mat.Slate, Mat.Furniture]);
-
+/** Width of the material table; the last row but one holds the palette. */
+const TABLE = 64;
 export function materialTable(): THREE.DataTexture {
-  const n = 32,
-    d = new Float32Array(n * 3 * 4);
+  const n = TABLE,
+    d = new Float32Array(n * 5 * 4);
   MATERIALS.forEach((m, i) => {
     d.set([m.side, m.top, m.end, m.inner], i * 4);
     d.set([...m.tint, m.vary], (n + i) * 4);
-    d.set([m.rough, m.bevel, KIND[i] ?? 0, NO_WEAR.has(i) ? 0 : 1], (2 * n + i) * 4);
+    d.set([m.rough, m.bevel, m.kind, m.wear], (2 * n + i) * 4);
+    d.set([m.gain, m.glow, m.joint, m.bottom], (4 * n + i) * 4);
   });
-  return dataTexture(d, n, 3, 'rgba32f');
+  TONES.forEach((t, i) => d.set([...t, 1], (3 * n + i) * 4));
+  return dataTexture(d, n, 5, 'rgba32f');
 }
-export function layerTable(): THREE.DataTexture {
-  const d = new Float32Array(128 * 4);
-  HERO.forEach((l, i) => {
-    d[i * 4] = l.scale;
-  });
-  DETAIL.forEach((l, i) => {
-    d[(DETAIL_BIT + i) * 4] = l.scale;
-  });
-  return dataTexture(d, 128, 1, 'rgba32f');
+/** Per layer code: metres per tile and the slot in the texture array this map loaded it into. */
+export function layerTable(set: LayerSet): THREE.DataTexture {
+  const d = new Float32Array(LAYER_CODES * 4),
+    { hero, detail } = layersOf(set);
+  for (const l of [...hero, ...detail]) {
+    const c = layer(l.id);
+    d[c * 4] = l.scale;
+    d[c * 4 + 1] = c >= DETAIL_BIT ? detail.indexOf(l) : hero.indexOf(l);
+    d[c * 4 + 2] = l.cut ? 1 : 0;
+  }
+  return dataTexture(d, LAYER_CODES, 1, 'rgba32f');
 }
 export const FRAG_VERTS = Math.max(...FRAGS.map((f) => f.tris.length / 7));
 export function fragTexture(): THREE.DataTexture {
@@ -170,6 +156,7 @@ export function meshGeometry(m: MeshData): THREE.BufferGeometry {
     nr[i * 4] = m.nrm[i * 3]! * 127;
     nr[i * 4 + 1] = m.nrm[i * 3 + 1]! * 127;
     nr[i * 4 + 2] = m.nrm[i * 3 + 2]! * 127;
+    nr[i * 4 + 3] = (m.node?.[i] ?? 0) * 50;
   }
   g.setAttribute('aPos', new THREE.BufferAttribute(m.pos, 3));
   g.setAttribute('aNrm', new THREE.BufferAttribute(nr, 4, true));
@@ -235,13 +222,6 @@ export function cylinderMesh(): MeshData {
   };
 }
 
-interface MeshRange {
-  v0: number;
-  vc: number;
-  i0: number;
-  ic: number;
-  lods: { i0: number; ic: number; err: number }[];
-}
 /** One mesh in several levels of detail; `err` is how far a level strays from the scan, metres. */
 export interface Levels {
   geo: THREE.BufferGeometry;
@@ -253,20 +233,18 @@ export class PropGeometry {
   private readonly idx: Uint16Array;
   private readonly uvs: Uint16Array;
   private readonly bytes: Int8Array;
-  private readonly pieces: MeshRange[];
   constructor(bin: ArrayBuffer) {
     const [vb, ib] = new Uint32Array(bin, 0, 2) as unknown as [number, number];
     this.verts = new THREE.InterleavedBuffer(new Int16Array(bin, 16, vb / 2), 8);
     this.bytes = new Int8Array(bin, 16, vb);
     this.uvs = new Uint16Array(bin, 16, vb / 2);
     this.idx = new Uint16Array(bin, 16 + vb, ib / 2);
-    this.pieces = propTable.props.flatMap((p) => p.pieces);
   }
   whole(k: number): Levels[] {
-    return this.levels(propTable.props[k]!.whole);
+    return this.levels(props().list[k]!.whole);
   }
   piece(k: number): Levels[] {
-    return this.levels(this.pieces[k]!);
+    return this.levels(props().pieces[k]!);
   }
   private levels(r: MeshRange): Levels[] {
     const full = this.make(r);

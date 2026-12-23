@@ -9,6 +9,7 @@ import { Engine, IDLE, IDLE_FRAME, output, STILL, type FrameInput } from './engi
 import { Governor, GpuTimer } from './governor';
 import { Input, type Action } from './input';
 import { DEFAULTS, loadSettings, preset, saveSettings, suggestPreset, type Settings } from './settings';
+import { PLACES, type Place } from './places';
 import { Tour } from './tour';
 
 type Mode = 'load' | 'title' | 'play' | 'pause' | 'photo';
@@ -104,8 +105,8 @@ export class Game {
     const load = $('load'),
       bar = $('bar').firstElementChild as HTMLElement,
       what = $('what'),
-      p = preset(this.settings.preset),
-      time = TIMES.find((t) => t.id === this.settings.time) ?? TIMES[0]!;
+      p = preset(this.settings.preset);
+    this.dress();
     load.classList.remove('done');
     this.menu.close();
     this.hud.show(false);
@@ -120,7 +121,8 @@ export class Game {
       this.canvas,
       this.base,
       p,
-      time,
+      this.settings.map,
+      this.settings.time,
       (name, at) => this.audio.cue(name, at),
       (f, t) => {
         bar.style.transform = `scaleX(${f})`;
@@ -143,12 +145,20 @@ export class Game {
     this.slow = this.fly = this.started = false;
     this.pace = 1;
     this.mode = 'title';
-    this.tour.restart();
+    this.tour.restart(this.place.tour);
     this.menu.adopt(this.settings);
     this.menu.open(false, null, null);
     load.classList.add('done');
     this.governor.forgive(60);
     this.start();
+  }
+  private get place(): Place {
+    return PLACES[this.settings.map];
+  }
+  /** Words and colours of the chosen map. */
+  private dress(): void {
+    document.documentElement.dataset.map = this.settings.map;
+    this.menu.place = this.place;
   }
   private apply(): void {
     const e = this.engine,
@@ -167,7 +177,7 @@ export class Game {
     this.apply();
     const e = this.engine;
     if (!e) return;
-    if (k === 'preset') void this.load();
+    if (k === 'preset' || k === 'map') void this.load();
     else if (k === 'time') void this.setTime(s.time);
     else if (k === 'volume') this.audio.preview();
   }
@@ -175,7 +185,7 @@ export class Game {
     const t = TIMES.find((x) => x.id === id);
     if (!t || !this.engine) return;
     await this.dim(async () => {
-      await this.engine!.setTime(t);
+      await this.engine!.setTime(id);
     });
     this.audio.time(t.id);
   }
@@ -260,7 +270,7 @@ export class Game {
     this.slow = false;
     this.audio.reset();
     this.governor.forgive();
-    this.hud.note('The castle stands again');
+    this.hud.note(this.place.rebuilt);
   }
   /** Do something behind a black screen. */
   private async dim(f: () => Promise<void>): Promise<void> {
@@ -366,7 +376,7 @@ export class Game {
       const p = r.cam.position,
         a = Math.atan2(x.from[0] - p.x, -(x.from[2] - p.z));
       this.hud.hit(x.amount, a + r.yaw);
-    } else if (x.k === 'dead') this.hud.note('Buried', 2.4);
+    } else if (x.k === 'dead') this.hud.note(this.place.dead, 2.4);
   }
 
   // ---------------------------------------------------------------- loop

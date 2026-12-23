@@ -31,8 +31,17 @@ ${LIGHTS}
 ${BLACKBODY}
 // 16 textures are all that Apple GPUs allow in one shader, and this one uses every slot.
 uniform sampler2D tAlbedo, tNormal, tParams, tDepth, tAO, tSSR;
-uniform vec4 uHalf; uniform vec2 uHalfScale; uniform float uSunDisc;
+uniform vec4 uHalf; uniform vec2 uHalfScale; uniform float uSunDisc, uLampGlow;
+/** Thickness of the air per metre at sea level, how fast it thins with height, and the height of the sea. */
+uniform vec3 uHaze;
+/** Swimming pool: half size x and z around uPoolAt; w = water level, below -900 = none. */
+uniform vec4 uPool; uniform vec2 uPoolAt;
 out vec4 o;
+float caustic(vec2 p) {
+  float t = uTime * 0.55, a = 0.0; mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int i = 0; i < 3; i++) { p = m * p * 1.31 + vec2(t * 0.31, -t * 0.23); vec2 q = p + 0.55 * sin(p.yx * 1.7 + t * vec2(1.1, 0.9)); a += abs(sin(q.x) + sin(q.y * 1.13)); }
+  return pow(saturate(1.0 - a * 0.27), 3.0);
+}
 int lsb(uint m) { uint b = m & (~m + 1u); return int(log2(float(b)) + 0.5); }
 
 void main() {
@@ -107,7 +116,14 @@ void main() {
       c += l.color * diff * (l.fill * ao * s * sq(1.0 - d2 / (l.radius * l.radius)) / (d2 + 9.0));
     }
   }
-  c += glow(heat);
+  if (cls == 5) c += albedo * heat * heat * uLampGlow; else c += glow(heat);
+  if (wp.y < uPool.w && all(lessThan(abs(wp.xz - uPoolAt), uPool.xz))) c += diff * E * caustic(wp.xz * 3.1 + wp.y * vec2(0.7, 0.4)) * 3.2;
+  if (uHaze.x > 0.0 && z > 60.0) {
+    // Air between the tower and the town below.
+    vec3 ray = wp - uCam; float L = length(ray), dy = ray.y, h0 = exp(-(uCam.y - uHaze.z) * uHaze.y), h1 = exp(-(wp.y - uHaze.z) * uHaze.y);
+    float t = exp(-uHaze.x * L * (abs(dy) > 0.5 ? (h0 - h1) / (dy * uHaze.y) : h0));
+    vec3 dir = ray / L; c = mix(skyColor(normalize(vec3(dir.x, 0.035, dir.z)), 4.0) * 0.92 + uSunColor * 0.012 * pow(saturate(dot(dir, uSunDir)), 8.0), c, t);
+  }
   o = vec4(min(c, vec3(500.0)), 1.0);
 }`
   .replace(/vec3 sq = at/, 'vec3 so = at')
@@ -152,6 +168,8 @@ export class Pipeline {
   readonly sparks = new THREE.Scene();
   /** Volumes of light at full resolution that find out for themselves what stands in front of them. */
   readonly beams = new THREE.Scene();
+  /** Water surfaces: they read the depth buffer, so they test it themselves. */
+  readonly water = new THREE.Scene();
   readonly look = new THREE.Vector4(1, 0.05, 0.75, 0.012);
   readonly lens = new THREE.Vector4(0.42, 0, 0, 0.0012);
   readonly flash = new THREE.Vector3();
@@ -248,6 +266,10 @@ export class Pipeline {
       uVol: this.uVol,
       uVolScale: { value: new THREE.Vector2(1, 1) },
       uSunDisc: { value: 1 },
+      uLampGlow: { value: 0 },
+      uHaze: { value: new THREE.Vector3(0, 0.001, 0) },
+      uPool: { value: new THREE.Vector4(1, 1, 1, -1e3) },
+      uPoolAt: { value: new THREE.Vector2() },
       uRadius: { value: 0.75 },
       uShock: { value: this.shock },
       uShockK: { value: this.shockK },
@@ -255,6 +277,7 @@ export class Pipeline {
       uReset: { value: 1 },
       uExposureHint: { value: 1 },
     });
+    el.lend(S);
     const add = (
       name: string,
       fs: string,
@@ -430,6 +453,14 @@ export class Pipeline {
     if (this.sparks.children.length) {
       r.setRenderTarget(this.litZ);
       r.render(this.sparks, NOCAM);
+    }
+    if (this.water.children.some((x) => x.visible)) {
+      r.setRenderTarget(this.lit);
+      r.render(this.water, NOCAM);
+    }
+    if (this.el.clearScene.children.some((x) => x.visible)) {
+      r.setRenderTarget(this.litZ);
+      r.render(this.el.clearScene, NOCAM);
     }
     if (this.beams.children.some((x) => x.visible)) {
       r.setRenderTarget(this.lit);

@@ -1,0 +1,233 @@
+{
+ "comment": "Layers of the penthouse. tone: mean linear colour the scan is pulled towards by toneMix.",
+ "hero": [
+  {
+   "id": "calacatta",
+   "proc": "calacatta",
+   "scale": 3.0
+  },
+  {
+   "id": "nero",
+   "proc": "nero",
+   "scale": 2.2
+  },
+  {
+   "id": "travertine",
+   "proc": "travertine",
+   "scale": 2.4
+  },
+  {
+   "id": "oakfloor",
+   "src": "laminate_floor_02",
+   "scale": 2.0
+  },
+  {
+   "id": "walnut",
+   "src": "natural_walnut_veneer",
+   "scale": 1.2,
+   "tone": [
+    0.3,
+    0.165,
+    0.092
+   ],
+   "toneMix": 0.72
+  },
+  {
+   "id": "oakveneer",
+   "src": "oak_veneer_01",
+   "scale": 1.4,
+   "tone": [
+    0.52,
+    0.385,
+    0.25
+   ],
+   "toneMix": 0.5
+  },
+  {
+   "id": "art0",
+   "proc": "art0",
+   "scale": 1
+  },
+  {
+   "id": "art1",
+   "proc": "art1",
+   "scale": 1
+  },
+  {
+   "id": "art2",
+   "proc": "art2",
+   "scale": 1
+  },
+  {
+   "id": "art3",
+   "proc": "art3",
+   "scale": 1
+  },
+  {
+   "id": "greens",
+   "proc": "greens",
+   "scale": 1.6
+  }
+ ],
+ "detail": [
+  {
+   "id": "stucco",
+   "src": "white_stucco",
+   "scale": 1.6
+  },
+  {
+   "id": "smooth",
+   "proc": "smooth",
+   "scale": 0.6
+  },
+  {
+   "id": "satin",
+   "proc": "satin",
+   "scale": 0.5
+  },
+  {
+   "id": "concrete",
+   "src": "brushed_concrete",
+   "scale": 2.2,
+   "mode": "gray",
+   "mean": 0.36
+  },
+  {
+   "id": "boucle",
+   "src": "curly_teddy_natural",
+   "scale": 0.22,
+   "mode": "gray",
+   "mean": 0.6
+  },
+  {
+   "id": "linen",
+   "src": "rough_linen",
+   "scale": 0.25,
+   "mode": "gray",
+   "mean": 0.5
+  },
+  {
+   "id": "hide",
+   "src": "leather_white",
+   "scale": 0.35,
+   "mode": "gray",
+   "mean": 0.5
+  },
+  {
+   "id": "teak",
+   "src": "teak_veneer",
+   "scale": 0.9
+  },
+  {
+   "id": "terry",
+   "src": "terry_cloth",
+   "scale": 0.2,
+   "mode": "gray",
+   "mean": 0.55
+  },
+  {
+   "id": "foam",
+   "proc": "foam",
+   "scale": 0.25
+  },
+  {
+   "id": "gypsum",
+   "proc": "gypsum",
+   "scale": 0.5
+  },
+  {
+   "id": "onyx",
+   "proc": "onyx",
+   "scale": 1.4
+  },
+  {
+   "id": "mosaic",
+   "proc": "mosaic",
+   "scale": 0.5
+  },
+  {
+   "id": "soil",
+   "src": "brown_mud_leaves_01",
+   "scale": 0.8
+  },
+  {
+   "id": "sand",
+   "src": "coast_sand_01",
+   "scale": 3.0
+  },
+  {
+   "id": "pic0",
+   "proc": "pic0",
+   "scale": 1
+  },
+  {
+   "id": "pic1",
+   "proc": "pic1",
+   "scale": 1
+  },
+  {
+   "id": "pic2",
+   "proc": "pic2",
+   "scale": 1
+  },
+  {
+   "id": "pic3",
+   "proc": "pic3",
+   "scale": 1
+  },
+  {
+   "id": "pic4",
+   "proc": "pic4",
+   "scale": 1
+  },
+  {
+   "id": "pic5",
+   "proc": "pic5",
+   "scale": 1
+  },
+  {
+   "id": "pic6",
+   "proc": "pic6",
+   "scale": 1
+  },
+  {
+   "id": "pic7",
+   "proc": "pic7",
+   "scale": 1
+  },
+  {
+   "id": "scr0",
+   "proc": "scr0",
+   "scale": 1
+  },
+  {
+   "id": "scr1",
+   "proc": "scr1",
+   "scale": 1
+  },
+  {
+   "id": "scr2",
+   "proc": "scr2",
+   "scale": 1
+  }
+ ],
+ "shared": [
+  "furniture",
+  "beam",
+  "freshstone",
+  "leather",
+  "cloth",
+  "velvet",
+  "metal",
+  "iron",
+  "paper",
+  "wax",
+  "char",
+  "burnt",
+  "endgrain",
+  "straw",
+  "rust",
+  "moss",
+  "plank"
+ ]
+}

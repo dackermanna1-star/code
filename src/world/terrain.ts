@@ -39,8 +39,8 @@ export function pathMask(x: number, z: number): number {
   return Math.max(main, x > -23 && x < 21 ? cross * 0.85 : 0);
 }
 
-/** Ground height in metres. Pure function shared by physics, GI and rendering. */
-export function terrainHeight(x: number, z: number): number {
+/** Ground height round the castle in metres. Pure function shared by physics, GI and rendering. */
+export function castleGround(x: number, z: number): number {
   const out = rect(x, z, -COURT.x, COURT.x, COURT.z0, COURT.z1);
   const n = fbm2(x * 0.11 + 40, z * 0.11 + 17) - 0.5;
   // Level ground under the walls, slightly raised for the keep.

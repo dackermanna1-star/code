@@ -1,4 +1,5 @@
 import { layer, layerAlbedo } from './layers';
+import { TONES } from './tones';
 
 /** Physical + visual description of everything the castle is made of. */
 export const Mat = {
@@ -27,6 +28,40 @@ export const Mat = {
   Statue: 22,
   Earth: 23,
   Powder: 24,
+  // The penthouse.
+  Concrete: 25,
+  Marblefloor: 26,
+  Oakfloor: 27,
+  Terrace: 28,
+  Gypsum: 29,
+  Calacatta: 30,
+  Nero: 31,
+  Travertine: 32,
+  Walnut: 33,
+  Oakwood: 34,
+  Teak: 35,
+  Champagne: 36,
+  Steel: 37,
+  Lacquer: 38,
+  Boucle: 39,
+  Linen: 40,
+  Hide: 41,
+  Terry: 42,
+  Crystal: 43,
+  Glow: 44,
+  Canvas: 45,
+  Screen: 46,
+  Leaf: 47,
+  Soil: 48,
+  Greens: 49,
+  Mosaic: 50,
+  China: 51,
+  Foam: 52,
+  Plastic: 53,
+  Food: 54,
+  Onyx: 55,
+  Rug: 56,
+  Paper: 57,
 } as const;
 export type MatId = (typeof Mat)[keyof typeof Mat];
 
@@ -67,10 +102,23 @@ export interface MaterialDef {
   /** Ignition temperature in C. */
   ignite: number;
   albedo: [number, number, number];
+  /** Shader branch: 0 stone, 1 timber, 2 other, 3 stained glass, 4 crisp modern surface, 5 picture. */
+  kind: number;
+  /** Half width of the dark line where two parts meet, metres. 0 = seamless. */
+  joint: number;
+  /** Layer of the underside, -1 = like the sides. */
+  bottom: number;
+  /** Brightness of lit parts, 0 = never glows. */
+  glow: number;
+  /** Factor that makes the texture white on average, so a palette colour shows true. */
+  gain: number;
+  /** Weathers and gathers moss. */
+  wear: number;
 }
 
-type Spec = Partial<Omit<MaterialDef, 'name' | 'side' | 'top' | 'end' | 'inner' | 'albedo'>> & {
+type Spec = Partial<Omit<MaterialDef, 'name' | 'side' | 'top' | 'end' | 'inner' | 'bottom' | 'gain'>> & {
   side: string;
+  bottom?: string;
   top?: string;
   end?: string;
   inner?: string;
@@ -137,6 +185,103 @@ const METAL = {
   ignite: 1e9,
 } satisfies Partial<Spec>;
 
+/** Reinforced concrete: a slab carries itself over many metres. */
+const CONCRETE = {
+  vary: 0.03,
+  rough: 1,
+  bevel: 0,
+  friction: 0.7,
+  restitution: 0.05,
+  density: 2400,
+  tensile: 9e6,
+  shear: 6e6,
+  compressive: 3.2e7,
+  stiffness: 2.5,
+  pJoint: 560,
+  pBreak: 1500,
+  pCrush: 6500,
+  vBreak: 9,
+  fracture: 'stone',
+  sound: 'stone',
+  burn: 0,
+  ignite: 1e9,
+  kind: 4,
+  wear: 0,
+} satisfies Partial<Spec>;
+const CLADDING = {
+  ...CONCRETE,
+  density: 2650,
+  tensile: 1.6e6,
+  shear: 1.6e6,
+  compressive: 2e7,
+  stiffness: 1.2,
+  pJoint: 130,
+  pBreak: 240,
+  pCrush: 5200,
+  vBreak: 4.6,
+  joint: 0.0007,
+} satisfies Partial<Spec>;
+const VENEER = {
+  ...WOOD,
+  kind: 4,
+  wear: 0,
+  vary: 0.07,
+  bevel: 0.0015,
+  pBreak: 210,
+  pJoint: 90,
+  burn: 20,
+} satisfies Partial<Spec>;
+const FIXTURE = { ...METAL, kind: 4, wear: 0, vary: 0.02, bevel: 0.0015, density: 2900 } satisfies Partial<Spec>;
+const FABRIC = {
+  kind: 4,
+  wear: 0,
+  vary: 0.03,
+  bevel: 0.022,
+  density: 90,
+  friction: 0.85,
+  restitution: 0.04,
+  fracture: 'none',
+  sound: 'soft',
+  burn: 14,
+  ignite: 230,
+  tensile: 3e5,
+  shear: 3e5,
+  pJoint: 60,
+  pBreak: 1e9,
+  pCrush: 1e9,
+  vBreak: 1e9,
+} satisfies Partial<Spec>;
+/** Upholstery: gives way late, then tears into lumps of foam. */
+const STUFFED = {
+  ...FABRIC,
+  inner: 'foam',
+  fracture: 'stone',
+  pBreak: 380,
+  pCrush: 2600,
+  vBreak: 34,
+} satisfies Partial<Spec>;
+
+const KIND: Record<string, number> = {
+  oak: 1,
+  plank: 1,
+  furniture: 1,
+  log: 1,
+  powder: 1,
+  slate: 1,
+  iron: 2,
+  brass: 2,
+  leather: 2,
+  cloth: 2,
+  velvet: 2,
+  straw: 2,
+  ceramic: 2,
+  books: 2,
+  wax: 2,
+  glass: 3,
+  wicker: 2,
+};
+const NO_WEAR = new Set(['marble', 'plaster', 'statue', 'slate', 'furniture']);
+
 const def = (name: string, s: Spec): MaterialDef => {
   const side = layer(s.side),
     a = layerAlbedo(s.side),
@@ -166,7 +311,13 @@ const def = (name: string, s: Spec): MaterialDef => {
     sound: s.sound ?? 'soft',
     burn: s.burn ?? 0,
     ignite: s.ignite ?? 1e9,
-    albedo: [a[0] * t[0], a[1] * t[1], a[2] * t[2]],
+    albedo: s.albedo ?? [a[0] * t[0], a[1] * t[1], a[2] * t[2]],
+    kind: s.kind ?? KIND[name] ?? 0,
+    joint: s.joint ?? 0,
+    bottom: s.bottom ? layer(s.bottom) : -1,
+    glow: s.glow ?? 0,
+    gain: 3 / (a[0] + a[1] + a[2]),
+    wear: s.wear ?? (NO_WEAR.has(name) ? 0 : 1),
   };
 };
 
@@ -361,7 +512,235 @@ export const MATERIALS: readonly MaterialDef[] = [
     pBreak: 90,
     vBreak: 9,
   }),
+  def('concrete', { ...CONCRETE, side: 'concrete', inner: 'concrete', tint: [1.02, 1, 0.97] }),
+  // Floor slabs: finish on top, white plaster below, concrete in between.
+  def('marblefloor', {
+    ...CONCRETE,
+    side: 'concrete',
+    top: 'calacatta',
+    bottom: 'stucco',
+    inner: 'concrete',
+    joint: 0.0009,
+    albedo: [0.7, 0.68, 0.65],
+  }),
+  def('oakfloor', {
+    ...CONCRETE,
+    side: 'concrete',
+    top: 'oakfloor',
+    bottom: 'stucco',
+    inner: 'concrete',
+    albedo: [0.5, 0.42, 0.34],
+  }),
+  def('terrace', {
+    ...CONCRETE,
+    side: 'stucco',
+    top: 'travertine',
+    bottom: 'stucco',
+    inner: 'concrete',
+    joint: 0.0016,
+    albedo: [0.66, 0.58, 0.48],
+  }),
+  def('gypsum', {
+    ...CONCRETE,
+    side: 'stucco',
+    inner: 'gypsum',
+    tint: [1.2, 1.2, 1.19],
+    density: 420,
+    tensile: 1.5e6,
+    shear: 1.5e6,
+    compressive: 9e6,
+    stiffness: 0.35,
+    pJoint: 62,
+    pBreak: 95,
+    pCrush: 3000,
+    vBreak: 3.6,
+    friction: 0.75,
+  }),
+  def('calacatta', { ...CLADDING, side: 'calacatta', inner: 'freshstone' }),
+  def('nero', { ...CLADDING, side: 'nero', inner: 'concrete' }),
+  def('travertine', { ...CLADDING, side: 'travertine', inner: 'travertine' }),
+  def('walnut', { ...VENEER, side: 'walnut', inner: 'walnut', tint: [0.86, 0.84, 0.82], rough: 0.62 }),
+  def('oakwood', { ...VENEER, side: 'oakveneer', inner: 'oakveneer', tint: [1.08, 1.12, 1.16], rough: 0.9 }),
+  def('teak', { ...VENEER, side: 'teak', inner: 'teak', tint: [0.86, 0.92, 1], rough: 1 }),
+  def('champagne', { ...FIXTURE, side: 'satin', tint: [0.72, 0.56, 0.38], rough: 0.62 }),
+  def('steel', { ...FIXTURE, side: 'satin', tint: [0.62, 0.63, 0.65], rough: 0.56, density: 4200 }),
+  def('lacquer', {
+    ...VENEER,
+    side: 'smooth',
+    inner: 'beam',
+    tint: [0.84, 0.82, 0.79],
+    rough: 0.42,
+    vary: 0.01,
+    pBreak: 170,
+  }),
+  def('boucle', { ...STUFFED, side: 'boucle', tint: [1.35, 1.29, 1.18], bevel: 0.035 }),
+  def('linen', { ...STUFFED, side: 'linen', tint: [1.45, 1.38, 1.25] }),
+  def('hide', { ...STUFFED, side: 'hide', tint: [0.62, 0.36, 0.2], density: 260, rough: 0.8 }),
+  def('terry', { ...STUFFED, inner: 'terry', side: 'terry', tint: [1.5, 1.48, 1.42], bevel: 0.015, density: 140 }),
+  def('crystal', {
+    side: 'smooth',
+    density: 2500,
+    friction: 0.35,
+    restitution: 0.05,
+    fracture: 'shards',
+    sound: 'glass',
+    vBreak: 2.1,
+    pBreak: 13,
+    pJoint: 13,
+    tensile: 6e6,
+    shear: 6e6,
+    compressive: 4e7,
+    stiffness: 0.12,
+    bevel: 0,
+    vary: 0,
+    kind: 4,
+    wear: 0,
+    rough: 0.1,
+  }),
+  def('glow', {
+    side: 'smooth',
+    density: 700,
+    friction: 0.5,
+    fracture: 'shards',
+    sound: 'glass',
+    vBreak: 2.6,
+    pBreak: 22,
+    pJoint: 22,
+    tensile: 2e6,
+    shear: 2e6,
+    compressive: 1e7,
+    stiffness: 0.1,
+    bevel: 0.002,
+    vary: 0,
+    kind: 4,
+    wear: 0,
+    rough: 0.6,
+    glow: 1,
+  }),
+  def('canvas', {
+    ...FABRIC,
+    side: 'linen',
+    bevel: 0,
+    vary: 0,
+    kind: 5,
+    density: 240,
+    burn: 16,
+    ignite: 220,
+    vBreak: 9,
+    pBreak: 60,
+    fracture: 'wood',
+    sound: 'wood',
+  }),
+  def('screen', {
+    side: 'smooth',
+    tint: [0.03, 0.03, 0.035],
+    kind: 5,
+    wear: 0,
+    glow: 0.55,
+    rough: 0.35,
+    bevel: 0,
+    vary: 0,
+    density: 700,
+    fracture: 'shards',
+    sound: 'glass',
+    vBreak: 3,
+    pBreak: 24,
+    pJoint: 24,
+    tensile: 2e6,
+    shear: 2e6,
+  }),
+  def('leaf', {
+    ...FABRIC,
+    fracture: 'shards',
+    pBreak: 130,
+    vBreak: 30,
+    side: 'greens',
+    density: 60,
+    burn: 9,
+    ignite: 260,
+    kind: 2,
+    bevel: 0.004,
+  }),
+  def('soil', {
+    side: 'soil',
+    density: 1300,
+    friction: 0.9,
+    restitution: 0,
+    sound: 'earth',
+    kind: 2,
+    wear: 0,
+    bevel: 0.01,
+  }),
+  def('greens', {
+    ...FABRIC,
+    side: 'greens',
+    inner: 'soil',
+    density: 120,
+    burn: 16,
+    ignite: 250,
+    bevel: 0.03,
+    fracture: 'stone',
+    pBreak: 90,
+    vBreak: 5,
+  }),
+  def('mosaic', { ...CONCRETE, side: 'mosaic', inner: 'concrete', pJoint: 420, pBreak: 1100 }),
+  def('china', {
+    side: 'smooth',
+    tint: [0.86, 0.85, 0.82],
+    rough: 0.28,
+    kind: 4,
+    wear: 0,
+    vary: 0.02,
+    bevel: 0.003,
+    density: 1500,
+    friction: 0.45,
+    fracture: 'shards',
+    sound: 'ceramic',
+    vBreak: 2.2,
+    pBreak: 22,
+    pJoint: 22,
+  }),
+  def('foam', { ...STUFFED, side: 'foam', density: 40, bevel: 0.03 }),
+  def('plastic', {
+    ...VENEER,
+    side: 'smooth',
+    inner: 'smooth',
+    tint: [0.1, 0.1, 0.11],
+    rough: 0.7,
+    vary: 0.02,
+    density: 500,
+    burn: 14,
+    ignite: 300,
+    fracture: 'stone',
+    pBreak: 150,
+    vBreak: 11,
+    pCrush: 1500,
+  }),
+  def('food', {
+    ...FABRIC,
+    fracture: 'stone',
+    pBreak: 120,
+    vBreak: 9,
+    side: 'smooth',
+    tint: [0.7, 0.4, 0.2],
+    density: 700,
+    burn: 0,
+    ignite: 1e9,
+    bevel: 0.01,
+  }),
+  def('onyx', { ...CLADDING, side: 'onyx', inner: 'onyx', glow: 0.5, pBreak: 150 }),
+  def('rug', { ...STUFFED, inner: 'linen', side: 'linen', kind: 5, bevel: 0, vary: 0, density: 160, burn: 18 }),
+  def('sheets', { ...FABRIC, side: 'paper', bevel: 0.002, tint: [1, 1, 1.1], density: 500, burn: 12, ignite: 230 }),
 ];
+if (MATERIALS.length !== Object.keys(Mat).length) throw new Error('material table out of step');
+
+/** Mean colour of an element's surface, for bounced light. */
+export function toneAlbedo(mat: number, tone: number): [number, number, number] {
+  const m = MATERIALS[mat]!;
+  if (!tone || m.kind === 5) return m.albedo;
+  const t = TONES[tone];
+  return t ? [t[0], t[1], t[2]] : m.albedo;
+}
 
 /** Names used by the scanned prop table. */
 export const PROP_MATERIAL: Record<string, MatId> = {
@@ -371,4 +750,16 @@ export const PROP_MATERIAL: Record<string, MatId> = {
   brass: Mat.Brass,
   iron: Mat.Iron,
   wicker: Mat.Wicker,
+  walnut: Mat.Walnut,
+  oakwood: Mat.Oakwood,
+  teak: Mat.Teak,
+  steel: Mat.Steel,
+  hide: Mat.Hide,
+  fabric: Mat.Linen,
+  china: Mat.China,
+  crystal: Mat.Crystal,
+  plastic: Mat.Plastic,
+  leaf: Mat.Leaf,
+  food: Mat.Food,
+  stone: Mat.Travertine,
 };

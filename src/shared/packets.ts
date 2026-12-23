@@ -29,7 +29,7 @@ export function packElements(s: ElementStore, ids: ArrayLike<number>): ElementPa
     u[q + 1] = s.sub[i]!;
     u[q + 2] = s.mat[i]!;
     u[q + 3] = s.seed[i]!;
-    u[q + 4] = s.pattern[i]!;
+    u[q + 4] = s.pattern[i]! | (s.tone[i]! << 8);
     u[q + 5] = s.flags[i]!;
     u[q + 6] = s.body[i]!;
     u[q + 7] = s.group[i]!;
@@ -54,7 +54,8 @@ export function unpackElements(s: ElementStore, p: ElementPacket): void {
     s.sub[i] = u[q + 1]!;
     s.mat[i] = u[q + 2]!;
     s.seed[i] = u[q + 3]!;
-    s.pattern[i] = u[q + 4]!;
+    s.pattern[i] = u[q + 4]! & 255;
+    s.tone[i] = u[q + 4]! >> 8;
     s.flags[i] = u[q + 5]!;
     s.body[i] = u[q + 6]!;
     s.group[i] = u[q + 7]!;

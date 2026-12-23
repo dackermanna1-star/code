@@ -1,4 +1,6 @@
 import { Mat, type MatId } from './materials';
+import { MODERN_GEN } from './gen-modern';
+import sizes from './gen-sizes.json';
 import type { Vec3 } from './vec';
 
 /** Props whose meshes are generated in code (render/genmeshes.ts). Sizes are shared with physics. */
@@ -23,6 +25,13 @@ export const GEN: readonly GenDef[] = [
   { id: 'candle', half: [0.035, 0.13, 0.035], mat: Mat.Wax, collider: 'box', density: 900 },
   { id: 'link', half: [0.04, 0.09, 0.02], mat: Mat.Iron, collider: 'box', density: 5000 },
   { id: 'cannonball', half: [0.07, 0.07, 0.07], mat: Mat.Iron, collider: 'hull', density: 7000 },
+  ...Object.entries(MODERN_GEN).map(([id, [mat, collider, density]]) => ({
+    id,
+    half: ((sizes as Record<string, number[]>)[id] ?? [0.1, 0.1, 0.1]) as Vec3,
+    mat,
+    collider,
+    density,
+  })),
 ];
 
 export const Gen = Object.fromEntries(GEN.map((g, i) => [g.id, i])) as Record<string, number>;

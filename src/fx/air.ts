@@ -3,7 +3,7 @@ import { dataTexture } from '../render/gfx';
 import { SNX, SNY, SNZ, VNX, VNY, VNZ, VOXEL, voxelIndex, WORLD_MIN } from '../shared/grid';
 import type { ElementStore } from '../shared/elements';
 import { SOLID, VoxelGrid } from '../shared/voxels';
-import { terrainHeight } from '../world/terrain';
+import { ground } from '../world/ground';
 
 export const TILES = 8,
   ATLAS_W = SNX * TILES,
@@ -32,7 +32,8 @@ export class Air {
     vox.occ.fill(0);
     vox.mat.fill(0);
     vox.brick.fill(0);
-    vox.fillGround(terrainHeight, 23);
+    const g = ground();
+    vox.fillGround(g.height, g.mat);
     for (let i = 0; i < e.n; i++) if (e.body[i] === 0) vox.stamp(e, i, 1);
     this.cells(0, 0, 0, SNX - 1, SNY - 1, SNZ - 1);
     this.texture.needsUpdate = true;

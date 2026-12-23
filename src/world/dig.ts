@@ -1,5 +1,6 @@
 import type { Vec3 } from '../shared/vec';
-import { craterProfile, terrainHeight } from './terrain';
+import { terrainHeight } from './ground';
+import { craterProfile } from './terrain';
 
 /** Cells per side, and half the side length in metres. */
 export const DIG_N = 160,

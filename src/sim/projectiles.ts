@@ -4,7 +4,7 @@ import { Mat } from '../shared/materials';
 import type { Rng } from '../shared/rng';
 import { HOLLOW, hollowRadius } from '../shared/hollow';
 import { aim, clamp, nearest, qconj, qmul, qnorm, qrotv, type Quat, type Vec3 } from '../shared/vec';
-import { terrainHeight } from '../world/terrain';
+import { ground, terrainHeight } from '../world/ground';
 import { Beam, type View } from './beam';
 import { GROUPS, RAPIER, type Bodies } from './bodies';
 import type { Destruction } from './destruction';
@@ -130,7 +130,7 @@ export class Projectiles {
       local: [0, 0, 0],
       lq: [0, 0, 0, 1],
       normal: [0, 1, 0],
-      mat: Mat.Earth,
+      mat: ground().mat,
       armed: false,
       dead: false,
       r: hollowRadius(0),
@@ -242,7 +242,7 @@ export class Projectiles {
         p: [p[0] + (d[0] / l) * h.timeOfImpact, p[1] + (d[1] / l) * h.timeOfImpact, p[2] + (d[2] / l) * h.timeOfImpact],
         n: [h.normal.x, h.normal.y, h.normal.z],
         elem: i ?? -1,
-        mat: i === undefined ? Mat.Earth : this.d.e.mat[i]!,
+        mat: i === undefined ? ground().mat : this.d.e.mat[i]!,
         t: h.timeOfImpact,
       };
     }
@@ -371,7 +371,7 @@ export class Projectiles {
         continue;
       }
       const g = this.ground(p[0], p[2]);
-      if (p[1] < g) this.strike(s, { p: [p[0], g, p[2]], n: [0, 1, 0], elem: -1, mat: Mat.Earth, t: 0 }, sp);
+      if (p[1] < g) this.strike(s, { p: [p[0], g, p[2]], n: [0, 1, 0], elem: -1, mat: ground().mat, t: 0 }, sp);
     }
     this.list = this.list.filter((s) => !s.dead);
   }
@@ -413,7 +413,7 @@ export class Projectiles {
         s,
         [p[0], Math.max(p[1], this.ground(p[0], p[2]) + 0.4), p[2]],
         [0, 0, 0],
-        p[1] < g + 1.5 ? Mat.Earth : Mat.Limestone,
+        p[1] < g + 1.5 ? ground().mat : Mat.Limestone,
         null,
         CHARGE.beam * full * near,
       );
@@ -427,7 +427,7 @@ export class Projectiles {
       kg,
       kind,
       normal: [0, 1, 0],
-      mat: Mat.Earth,
+      mat: ground().mat,
       confined: 0,
       ground: p[1] < g + 4,
     });
@@ -456,7 +456,7 @@ export class Projectiles {
       kg,
       kind,
       normal,
-      mat: low ? Mat.Earth : Mat.Limestone,
+      mat: low ? ground().mat : Mat.Limestone,
       confined: 0,
       ground: low,
     });
@@ -508,7 +508,13 @@ export class Projectiles {
       this.hollow.implode(s);
       if (s.age < s.fuse) return;
       const g = terrainHeight(p[0], p[2]);
-      this.burst(s, [p[0], Math.max(p[1], g + 0.2), p[2]], [0, 0, 0], p[1] < g + 1.5 ? Mat.Earth : Mat.Limestone, null);
+      this.burst(
+        s,
+        [p[0], Math.max(p[1], g + 0.2), p[2]],
+        [0, 0, 0],
+        p[1] < g + 1.5 ? ground().mat : Mat.Limestone,
+        null,
+      );
       return;
     }
     const on = this.hollow.advance(s, dt),
@@ -684,7 +690,7 @@ export class Projectiles {
     }
   }
   private contactMat(s: Shell): number {
-    let m: number = Mat.Earth;
+    let m: number = ground().mat;
     if (s.col)
       this.b.world.contactPairsWith(s.col, (c) => {
         const i = this.b.elemOf.get(c.handle);

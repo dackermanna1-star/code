@@ -18,6 +18,8 @@ export interface Lamp {
   giAt: Vec3;
   seed: number;
   flicker: number;
+  /** Where it was when the world was new. */
+  home: Vec3;
 }
 interface FireLight {
   light: PointLight;
@@ -78,7 +80,12 @@ export class Lamps {
           color: [...s.color],
           radius: s.radius,
           layer: -1,
-          size: def.kind === 'hearth' || def.kind === 'brazier' ? 0.28 : def.kind === 'chandelier' ? 0.5 : 0.09,
+          size:
+            def.kind === 'hearth' || def.kind === 'brazier' || def.kind === 'gas'
+              ? 0.28
+              : def.kind === 'chandelier'
+                ? 0.5
+                : 0.09,
         });
       this.lamps.push({
         def,
@@ -89,6 +96,7 @@ export class Lamps {
         giAt: [...s.pos],
         seed: (id * 7.31) % 19,
         flicker: 1,
+        home: [...s.pos],
       });
     });
     for (let i = 0; i < FIRE_SLOTS; i++) {
@@ -193,8 +201,11 @@ export class Lamps {
     if (m.lostAt) this.damaged(m.lostAt);
     if (m.fires) this.cluster(m.fires);
   }
+  /** An electric lamp has lost its power or broken. */
+  onOut: (d: LightDef) => void = () => undefined;
   douse(l: Lamp): void {
     if (!l.lit) return;
+    if (l.def.kind === 'electric') this.onOut(l.def);
     l.lit = false;
     l.light.on = false;
     this.tell.off.add(l.id);
@@ -366,8 +377,14 @@ export class Lamps {
       p[0] = e.p[0] + o[0] + qw * tx + qy * tz - qz * ty;
       p[1] = e.p[1] + o[1] + qw * ty + qz * tx - qx * tz;
       p[2] = e.p[2] + o[2] + qw * tz + qx * ty - qy * tx;
+      const steady = l.def.kind === 'electric';
+      // Cables reach a little further than a knock.
+      if (steady && Math.hypot(p[0] - l.home[0], p[1] - l.home[1], p[2] - l.home[2]) > 1.3) {
+        this.douse(l);
+        continue;
+      }
       const s = l.seed,
-        big = l.def.kind === 'candle' || l.def.kind === 'chandelier' ? 0.05 : 0.14;
+        big = steady ? 0 : l.def.kind === 'candle' || l.def.kind === 'chandelier' ? 0.05 : 0.14;
       l.flicker =
         1 + big * (Math.sin(t * 9.1 + s * 3) * 0.5 + Math.sin(t * 23.7 + s * 7) * 0.3 + Math.sin(t * 5.3 + s) * 0.55);
       l.light.power = l.flicker;

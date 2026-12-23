@@ -2,18 +2,29 @@
 //   public/assets/props.bin   16-byte quantised vertices + indices + hull points
 //   src/shared/props.json     per-prop metadata (pieces, hulls, bounds, layers)
 //   public/assets/materials/p_*  texture layers in the library format
-// Run: node tools/assets/bake-props.mjs
+// Run: node tools/assets/bake-props.mjs [penthouse] [--geometry]
+// The penthouse has its own table and file; its textures wait in .cache for pack.mjs.
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
-import { PUBLIC } from './polyhaven.mjs';
+import { PUBLIC, cached, files } from './polyhaven.mjs';
 import { fetchModel, readGltf } from './gltf.mjs';
-import { PROPS } from './props.config.mjs';
+import { PROPS as CASTLE } from './props.config.mjs';
+import { PROPS as PENTHOUSE } from './props-penthouse.config.mjs';
 import { VS, fracture, seeds, shells } from './fracture.mjs';
-import { rgb, write } from './bake-materials.mjs';
+import { LOOSE, rgb, write } from './bake-materials.mjs';
 
-const layers = JSON.parse(await readFile(new URL('../../src/shared/layers.json', import.meta.url), 'utf8'));
+const modern = process.argv.includes('penthouse'),
+  PROPS = modern ? PENTHOUSE : CASTLE;
+const json = async (n) => JSON.parse(await readFile(new URL(`../../src/shared/${n}`, import.meta.url), 'utf8'));
+const layers = await json('layers.json');
+if (modern) {
+  // Codes go on after the castle's materials and props: see src/shared/layers.ts.
+  const c = await json('props.json'),
+    p = await json('layers-penthouse.json');
+  for (const k of ['hero', 'detail']) layers[k] = [...layers[k], ...c[k].map((id) => ({ id, scale: 1 })), ...p[k]];
+}
 await MeshoptSimplifier.ready;
 export const DETAIL_BIT = 64; // layer code: hero = index, detail = 64 + index
 const baseCode = (id) => {
@@ -25,8 +36,10 @@ const baseCode = (id) => {
 
 const hero = [],
   detail = [],
+  cuts = [],
   texJobs = new Map();
 function layerFor(prop, mat, k) {
+  if (modern) k = mat.slot;
   const key = `${prop.src}#${k}`;
   if (texJobs.has(key)) return texJobs.get(key).code;
   const big = prop.tex >= 1024,
@@ -34,11 +47,20 @@ function layerFor(prop, mat, k) {
     id = `p_${prop.src}${k ? `_${k}` : ''}`.toLowerCase();
   list.push(id);
   const code = big ? layers.hero.length + hero.length - 1 : DETAIL_BIT + layers.detail.length + detail.length - 1;
-  texJobs.set(key, { code, id, mat, size: big ? 1024 : 512 });
+  const cut = prop.cut?.includes(mat.name);
+  if (cut) cuts.push(id);
+  texJobs.set(key, { code, id, mat, size: big ? 1024 : 512, src: cut && prop.src });
   return code;
 }
 
-async function bakeTexture({ id, mat, size }) {
+/** Leaf masks are not part of the glTF files. */
+async function mask(src, name, size) {
+  const f = await files(src),
+    a = f.Alpha ?? f.alpha ?? f[Object.keys(f).find((k) => k.endsWith('_alpha'))];
+  const m = a['1k'].jpg ?? a['1k'].png;
+  return rgb(await cached(m.url, `models/${src}_1k/textures/${m.url.split('/').pop()}`), size);
+}
+async function bakeTexture({ id, mat, size, src }) {
   const n = size * size,
     toLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const o = {
@@ -51,19 +73,27 @@ async function bakeTexture({ id, mat, size }) {
     m: new Float32Array(n),
   };
   const [d, a, m] = await Promise.all([mat.diff, mat.arm, mat.nor].map((p) => p && rgb(p, size)));
+  // Some models bring a grey roughness map instead of packed occlusion, roughness and metalness.
+  let grey = 0;
+  if (a) for (let i = 0; i < n; i += 97) grey += Math.abs(a.d[i * a.c + 1] - a.d[i * a.c + 2]) / (n / 97);
+  const plain = modern && grey < 3;
   for (let i = 0; i < n; i++) {
     if (d) for (let k = 0; k < 3; k++) o.c[i * 3 + k] = toLin(d.d[i * d.c + k] / 255);
     if (a) {
-      o.ao[i] = a.d[i * a.c] / 255;
+      o.ao[i] = plain ? 1 : a.d[i * a.c] / 255;
       o.r[i] = a.d[i * a.c + 1] / 255;
-      o.m[i] = a.d[i * a.c + 2] / 255;
+      o.m[i] = plain ? 0 : a.d[i * a.c + 2] / 255;
     }
     if (m) {
       o.nx[i] = m.d[i * m.c] / 127.5 - 1;
       o.ny[i] = m.d[i * m.c + 1] / 127.5 - 1;
     }
   }
-  return write(id, o, size);
+  if (src) {
+    const a = await mask(src, mat.name, size);
+    for (let i = 0; i < n; i++) o.h[i] = a.d[i * a.c] / 255;
+  }
+  return modern ? write(id, o, size, LOOSE) : write(id, o, size);
 }
 
 /** Merge selected primitives into one vertex/index list, recentred on its AABB. */
@@ -73,17 +103,18 @@ function gather(prop, g) {
   let mi = 0;
   const seen = new Map();
   for (const m of g.meshes) {
-    const mat = g.materials[m.material];
+    const mat = { ...g.materials[m.material], slot: m.material };
     if (prop.nodes && !prop.nodes.includes(m.node)) continue;
     if (prop.skip?.some((s) => m.node.includes(s) || mat.name.includes(s))) continue;
     if (!seen.has(m.material)) seen.set(m.material, layerFor(prop, mat, seen.size ? m.material : mi));
     const code = seen.get(m.material),
       base = V.length / VS;
+    const S = prop.scale ?? 1;
     for (let v = 0; v < m.P.length / 3; v++)
       V.push(
-        m.P[v * 3],
-        m.P[v * 3 + 1],
-        m.P[v * 3 + 2],
+        m.P[v * 3] * S,
+        m.P[v * 3 + 1] * S,
+        m.P[v * 3 + 2] * S,
         m.N[v * 3],
         m.N[v * 3 + 1],
         m.N[v * 3 + 2],
@@ -272,16 +303,20 @@ function normUV(V, I) {
   }
 }
 
-for (const prop of PROPS) {
+for (const raw of PROPS) {
+  const prop = { stretch: [1, 1, 1], ...raw };
   const g = await readGltf(await fetchModel(prop.src));
   const { V, I, half, center } = gather(prop, g);
   const idx = simplify(V, I, prop.tris);
   const tris = [];
   for (let i = 0; i < idx.length; i += 3)
     tris.push([0, 1, 2].map((k) => Array.from(V.subarray(idx[i + k] * VS, idx[i + k] * VS + VS))));
+  // Leaves are seen from both sides.
+  if (prop.both)
+    for (const t of [...tris]) tris.push([t[2], t[1], t[0]].map((v) => v.map((x, i) => (i > 2 && i < 6 ? -x : x))));
   const whole = index(tris);
   normUV(whole.V);
-  const [vol] = volume(tris);
+  const [vol] = prop.both ? [half[0] * half[1] * half[2] * 1.5] : volume(tris);
   const rec = {
     id: prop.id,
     half: half.map((x) => +x.toFixed(4)),
@@ -290,6 +325,7 @@ for (const prop of PROPS) {
     density: prop.density,
     collider: prop.collider,
     boxes: prop.boxes,
+    cut: prop.cut && true,
     volume: +vol.toPrecision(4),
     whole: { ...push(whole.V, whole.I), lods: lods(whole.V, whole.I, [0.3, 0.08]) },
     hull: [hulls.length / 3],
@@ -371,7 +407,7 @@ const vb = Buffer.from(verts),
   hb = Buffer.from(Float32Array.from(hulls).buffer);
 if (inds.some((i) => i > 65535)) throw new Error('index overflow');
 await writeFile(
-  join(PUBLIC, 'props.bin'),
+  join(PUBLIC, modern ? 'penthouse' : '', 'props.bin'),
   Buffer.concat([
     Buffer.from(Uint32Array.of(vb.length, ib.length, hb.length, 0).buffer),
     vb,
@@ -380,8 +416,8 @@ await writeFile(
   ]),
 );
 await writeFile(
-  new URL('../../src/shared/props.json', import.meta.url),
-  JSON.stringify({ hero, detail, props: meta }) + '\n',
+  new URL(`../../src/shared/props${modern ? '-penthouse' : ''}.json`, import.meta.url),
+  JSON.stringify({ hero, detail, ...(modern && { cut: cuts }), props: meta }) + '\n',
 );
 console.log(
   'props.bin',

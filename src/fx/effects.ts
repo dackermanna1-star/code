@@ -3,7 +3,7 @@ import type { Lamps } from '../game/lamps';
 import type { SimClient, SimListener } from '../game/simclient';
 import type { Soot } from '../game/soot';
 import type { Pipeline } from '../render/pipeline';
-import type { Terrain } from '../render/terrain';
+import type { Land } from '../render/land';
 import { U } from '../render/gfx';
 import { Mat, MATERIALS } from '../shared/materials';
 import { qrotv, type Vec3 } from '../shared/vec';
@@ -81,7 +81,7 @@ export class Effects implements SimListener {
     private readonly air: Air,
     private readonly lamps: Lamps,
     private readonly soot: Soot,
-    private readonly terrain: Terrain,
+    private readonly terrain: Land,
     private readonly sim: SimClient,
     private readonly q: FxQuality,
   ) {

@@ -1,4 +1,4 @@
-import props from '../shared/props.json';
+import { props } from '../shared/props';
 import { Flag, Pattern } from '../shared/elements';
 import { Mat, type MatId } from '../shared/materials';
 import { axisAngle, qmul, yaw, type Quat, type Vec3 } from '../shared/vec';
@@ -116,8 +116,8 @@ export function bookshelf(b: Builder, o: Vec3, rot: number, w: number, h: number
 
 /** Open shelf with pots and jars. */
 const PROP_RADIUS = (id: string): number => {
-  const h = props.props.find((p) => p.id === id)!.half;
-  return Math.hypot(h[0]!, h[2]!) * 0.9;
+  const h = props().list.find((p) => p.id === id)!.half;
+  return Math.hypot(h[0], h[2]) * 0.9;
 };
 
 export function pantry(b: Builder, o: Vec3, rot: number, w: number, h: number, shelves = 4): void {

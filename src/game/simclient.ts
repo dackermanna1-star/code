@@ -3,6 +3,7 @@ import { U } from '../render/gfx';
 import { unpackElements } from '../shared/packets';
 import type { ElementStore } from '../shared/elements';
 import { qmul, qrotv, type Quat, type Vec3 } from '../shared/vec';
+import type { MapId } from '../world/maps';
 import { MAX_SLOTS } from '../sim/slots';
 import {
   PLAYER,
@@ -46,7 +47,7 @@ export class SimClient {
   last: StepMsg | null = null;
   layout: ClothLayout = [];
   loadMs = 0;
-  /** Called with static elements that are about to leave the castle, while the store still has them. */
+  /** Called with static elements that are about to come loose, while the store still has them. */
   beforeLoss: ((ids: Int32Array) => void) | null = null;
   private onReady: (() => void) | null = null;
   private epoch = 0;
@@ -83,13 +84,13 @@ export class SimClient {
   send(m: SimIn, tr: Transferable[] = []): void {
     this.w.postMessage(m, tr);
   }
-  init(seed: number, props: ArrayBuffer, structure: ArrayBuffer | null, quality: SimQuality): Promise<void> {
+  init(map: MapId, props: ArrayBuffer, structure: ArrayBuffer | null, quality: SimQuality): Promise<void> {
     return new Promise((ok) => {
       this.onReady = ok;
-      this.send({ t: 'init', seed, props, structure, quality });
+      this.send({ t: 'init', map, props, structure, quality });
     });
   }
-  /** Rebuild the castle in the worker. The caller resets its own element store first. */
+  /** Rebuild everything in the worker. The caller resets its own element store first. */
   reset(): Promise<void> {
     return new Promise((ok) => {
       this.queue.length = 0;

@@ -7,7 +7,7 @@ const fail = (text: string): void => {
   $('load').classList.remove('done');
   $('fail').hidden = false;
   $('fail').textContent = text;
-  $('what').textContent = 'The gate stays shut';
+  $('what').textContent = 'The door stays shut';
   $('bar').hidden = true;
 };
 
@@ -25,5 +25,5 @@ async function main(): Promise<void> {
 }
 main().catch((e: unknown) => {
   console.error(e);
-  fail(`The castle could not be built: ${e instanceof Error ? e.message : String(e)}. Reload the page to try again.`);
+  fail(`The map could not be built: ${e instanceof Error ? e.message : String(e)}. Reload the page to try again.`);
 });

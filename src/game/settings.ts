@@ -1,6 +1,7 @@
 import type { FxQuality } from '../fx/effects';
 import type { PipelineOptions } from '../render/pipeline';
 import type { SimQuality } from '../sim/protocol';
+import { MAPS, type MapId } from '../world/maps';
 
 export type PresetId = 'performance' | 'balanced' | 'high' | 'ultra';
 
@@ -112,6 +113,7 @@ export function suggestPreset(renderer: string): PresetId {
 }
 
 export interface Settings {
+  map: MapId;
   preset: PresetId;
   time: string;
   fov: number;
@@ -126,6 +128,7 @@ export interface Settings {
   stats: boolean;
 }
 export const DEFAULTS: Settings = {
+  map: 'penthouse',
   preset: 'balanced',
   time: 'golden',
   fov: 62,
@@ -148,6 +151,7 @@ export function loadSettings(): Settings | null {
     const s = { ...DEFAULTS } as Record<keyof Settings, unknown>;
     for (const k of Object.keys(DEFAULTS) as (keyof Settings)[])
       if (typeof raw[k] === typeof DEFAULTS[k]) s[k] = raw[k];
+    if (!(String(s.map) in MAPS)) s.map = DEFAULTS.map;
     return s as unknown as Settings;
   } catch {
     return null;

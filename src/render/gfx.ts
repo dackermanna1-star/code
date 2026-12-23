@@ -131,7 +131,18 @@ export const variant = (m: THREE.RawShaderMaterial, uniforms: UniformMap): THREE
     m.vertexShader,
     m.fragmentShader,
     { ...m.uniforms, ...uniforms },
-    { defines: { ...m.defines }, side: m.side, colorWrite: m.colorWrite },
+    {
+      defines: { ...m.defines },
+      side: m.side,
+      colorWrite: m.colorWrite,
+      transparent: m.transparent,
+      depthWrite: m.depthWrite,
+      blending: m.blending,
+      blendSrc: m.blendSrc,
+      blendDst: m.blendDst,
+      blendSrcAlpha: m.blendSrcAlpha,
+      blendDstAlpha: m.blendDstAlpha,
+    },
   );
 
 export class FullscreenPass {
