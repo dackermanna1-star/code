@@ -2,7 +2,7 @@
 import { MB, norm3, cross, add3 } from './mb.js';
 import { Rng } from '../core/rand.js';
 import { clamp, lerp, smooth } from '../core/math.js';
-export const LEAF = { white: 0, barkpalm: 1, barkcamphor: 2, barkrough: 3, frond: 4, fan: 5, ficus: 6, ficusb: 7, elm: 8, box: 9, olive: 10, ivy: 11, jac: 12, jacb: 13, cypress: 14, blossom: 15, pink: 16, boug: 17, tuft: 18, litter: 19 };
+export const LEAF = { white: 0, barkpalm: 1, barkcamphor: 2, barkrough: 3, frond: 4, fan: 5, ficus: 6, ficusb: 7, elm: 8, box: 9, olive: 10, ivy: 11, jac: 12, jacb: 13, cypress: 14, blossom: 15, pink: 16, boug: 17, tuft: 18, litter: 19, jacf: 20 };
 const K = 2.5; // leaf textures average 0.4, so albedo * 2.5 is the tint
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mulv = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]);
 const rot = (v, ax, a) => { const c = Math.cos(a), s = Math.sin(a), d = dot(v, ax) * (1 - c), k = cross(ax, v); return [v[0] * c + k[0] * s + ax[0] * d, v[1] * c + k[1] * s + ax[1] * d, v[2] * c + k[2] * s + ax[2] * d]; };
@@ -38,7 +38,7 @@ const lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 export const SPECIES = {
   camphor: (s) => tree({ seed: s, h: 9, clear: 2.3, cy: 5.9, r: [4.4, 3.0, 4.2, 2.6], k: 150, cards: 27, clump: 0.92, size: 0.7, rep: [2, 2, 3], trunk: 0.27, layers: ['ficus', 'ficusb'], col: [0.066, 0.104, 0.024], new: [0.15, 0.17, 0.036], bark: 'barkcamphor' }),
   elm: (s) => tree({ seed: s, h: 8.5, clear: 2.1, cy: 5.7, r: [4.2, 2.7, 4.2, 2.6], k: 135, cards: 25, clump: 0.92, size: 0.68, rep: [2, 2, 3], trunk: 0.2, layers: ['elm'], droop: -0.35, col: [0.07, 0.112, 0.027], new: [0.13, 0.165, 0.034], bark: 'barkrough', barkCol: [2.0, 1.95, 1.9], dense: 0.34 }),
-  jacaranda: (s) => tree({ seed: s, h: 9, clear: 2.5, cy: 6.2, r: [4.7, 2.5, 4.6, 1.9], k: 130, cards: 15, clump: 0.95, size: 0.74, trunk: 0.23, layers: ['jacb', 'jac'], col: [0.075, 0.115, 0.03], flower: 0.72, flayer: 'blossom', fcol: [0.235, 0.155, 0.43], fsize: 0.92, bark: 'barkrough', barkCol: [2.3, 2.25, 2.2], dense: 0.3, up: 0.2, young: 0, vary: 0.14 }),
+  jacaranda: (s) => tree({ seed: s, h: 9, clear: 2.5, cy: 6.2, r: [4.7, 2.5, 4.6, 1.9], k: 130, cards: 15, clump: 0.95, size: 0.74, trunk: 0.23, layers: ['jacb', 'jac'], col: [0.075, 0.115, 0.03], flower: 0.72, flayer: 'jacf', fcol: [0.235, 0.155, 0.43], fsize: 0.92, bark: 'barkrough', barkCol: [2.3, 2.25, 2.2], dense: 0.3, up: 0.2, young: 0, vary: 0.14 }),
   ficus: (s) => tree({ seed: s, h: 6.5, clear: 1.9, cy: 4.4, r: [2.7, 2.2, 2.7, 2.0], pow: 2.8, k: 110, cards: 28, clump: 0.7, size: 0.45, rep: [1, 1, 2], trunk: 0.19, layers: ['ficus', 'ficusb'], col: [0.03, 0.062, 0.016], new: [0.075, 0.11, 0.03], bark: 'barkcamphor', shell: 0.5, dense: 0.6 }),
   olive: (s) => tree({ seed: s, h: 5.5, clear: 1.1, cy: 3.5, r: [2.6, 1.8, 2.6, 1.6], stems: 3, k: 90, cards: 17, clump: 0.7, size: 0.54, trunk: 0.13, layers: ['olive'], col: [0.105, 0.125, 0.075], bark: 'barkrough', barkCol: [2.2, 2.1, 2.0], dense: 0.32, young: 0.15 }),
   plum: (s) => tree({ seed: s, h: 5, clear: 1.5, cy: 3.5, r: [2.2, 1.8, 2.2, 1.5], k: 95, cards: 22, clump: 0.62, size: 0.44, trunk: 0.11, layers: ['elm'], col: [0.052, 0.012, 0.018], new: [0.13, 0.022, 0.028], bark: 'barkrough', dense: 0.4 }),
