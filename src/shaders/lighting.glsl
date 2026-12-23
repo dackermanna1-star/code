@@ -32,7 +32,7 @@ void main() {
   if (fol) { // thin leaves: light both sides, glow when back-lit
     float t = M.b; vec3 tc = pow(max(alb, vec3(1e-4)), vec3(0.72)) * vec3(1.12, 1.18, 0.62); float back = sat(-ndl), fwd = pow(sat(dot(V, -L)), 5.0); float occ = mix(1.0, A.a, 0.75);
     col += sun * occ * (alb * (nl * (1.0 - t * 0.4) + 0.06) + tc * t * (back * 0.85 + 0.10 + fwd * 0.85)); vec3 irb = giIrr(P, -N, V); amb = (irr * (1.0 - t * 0.45) * alb + irb * tc * t * 0.55) * mao * mix(1.0, A.a, 0.3);
-    float a = sq(max(M.r, 0.5)), f = pow(1.0 - vh, 5.0) * 0.14 + 0.014; col += sun * occ * PI * min(dGGX(nh, a) * vSmith(nv, max(nl, 0.05), a), 0.9) * f * nl;
+    float a = sq(max(M.r, 0.5)), f = pow(max(1.0 - vh, 0.0), 5.0) * 0.14 + 0.014; col += sun * occ * PI * min(dGGX(nh, a) * vSmith(nv, max(nl, 0.05), a), 0.9) * f * nl;
   } else {
     if (id == 6) col += sun * alb * (nl + 0.55 * sat(-ndl)); else col += sun * alb * nl;
     if (nl > 0.0 && sh > 0.0) {
@@ -46,6 +46,6 @@ void main() {
     vec3 l = uLP[i].xyz - P; float d2 = dot(l, l), r = uLP[i].w; if (d2 > r * r) continue; float dl = sqrt(d2); l /= dl; float at = sq(sat(1.0 - sq(d2 / (r * r)))) / (d2 + 0.6), cone = uLC[i].w > 0.0 ? smoothstep(uLC[i].w, uLC[i].w + 0.35, l.y) : 1.0; float k = at * cone; if (k < 1e-4) continue;
     float n1 = fol ? 0.35 + 0.65 * sat(dot(N, l)) : sat(dot(N, l)); vec3 h = normalize(l + V); float a = max(sq(id == 3 ? 0.12 : M.r), 0.01); col += uLC[i].rgb * uNight.y * k * n1 * (alb * mix(1.0, ao, 0.6) + min(dGGX(sat(dot(N, h)), a) * vSmith(nv, max(n1, 0.02), a), 30.0) * 0.05);
   }
-  o = vec4(max(col, vec3(0)), min(ao, A.a));
+  o = vec4(fin(col), min(ao, A.a));
 }
 #endif

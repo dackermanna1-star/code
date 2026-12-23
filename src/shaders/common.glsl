@@ -30,6 +30,7 @@ layout(std140) uniform Frame {
 #define sat(x) clamp(x, 0.0, 1.0)
 float sq(float x) { return x * x; }
 float maxc(vec3 v) { return max(v.x, max(v.y, v.z)); }
+vec3 fin(vec3 c) { return dot(c, vec3(1.0)) < 1e5 ? max(c, vec3(0.0)) : vec3(0.0); } // drops NaN and infinity before a temporal filter could spread them
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec2 octEnc(vec3 n) { // pole = +Y so ground/decal normals blend linearly
   n /= abs(n.x) + abs(n.y) + abs(n.z);

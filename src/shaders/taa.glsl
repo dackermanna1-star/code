@@ -8,17 +8,17 @@ vec3 tm(vec3 c) { return c / (1.0 + luma(c)); } vec3 itm(vec3 c) { return c / ma
 vec3 hist(vec2 uv) { // 5-tap Catmull-Rom
   vec2 p = uv * uOut.xy, c = floor(p - 0.5) + 0.5, f = p - c, w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f), w12 = w1 + w2, t0 = (c - 1.0) * uOut.zw, t3 = (c + 2.0) * uOut.zw, t12 = (c + w2 / w12) * uOut.zw;
   vec4 r = vec4(textureLod(tHist, vec2(t12.x, t0.y), 0.0).rgb, 1.0) * (w12.x * w0.y) + vec4(textureLod(tHist, vec2(t0.x, t12.y), 0.0).rgb, 1.0) * (w0.x * w12.y) + vec4(textureLod(tHist, t12, 0.0).rgb, 1.0) * (w12.x * w12.y) + vec4(textureLod(tHist, vec2(t3.x, t12.y), 0.0).rgb, 1.0) * (w3.x * w12.y) + vec4(textureLod(tHist, vec2(t12.x, t3.y), 0.0).rgb, 1.0) * (w12.x * w3.y);
-  return max(r.rgb / r.a, vec3(0));
+  return r.rgb / r.a;
 }
 void main() {
   vec2 sp = vUv * uRes.xy; ivec2 c = ivec2(floor(sp)), m = ivec2(uRes.xy) - 1; vec2 jo = uJit.xy * uRes.xy; // sample positions carry the jitter offset
   vec3 sum = vec3(0), m1 = vec3(0), m2 = vec3(0), mn = vec3(1e9), mx = vec3(-1e9); float ws = 0.0, wm = 0.0, cd = 2.0; ivec2 cp = c; float sharp = uOut.x > uRes.x * 1.02 ? 2.2 : 2.6;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    ivec2 q = clamp(c + ivec2(x, y), ivec2(0), m); vec3 s = yc(tm(max(texelFetch(tCur, q, 0).rgb, vec3(0)))); vec2 dl = vec2(q) + 0.5 - jo - sp; float w = exp(-dot(dl, dl) * sharp); sum += s * w; ws += w; wm = max(wm, w); m1 += s; m2 += s * s; mn = min(mn, s); mx = max(mx, s); float d = texelFetch(tDepth, q, 0).r; if (d < cd) { cd = d; cp = q; }
+    ivec2 q = clamp(c + ivec2(x, y), ivec2(0), m); vec3 s = yc(tm(fin(texelFetch(tCur, q, 0).rgb))); vec2 dl = vec2(q) + 0.5 - jo - sp; float w = exp(-dot(dl, dl) * sharp); sum += s * w; ws += w; wm = max(wm, w); m1 += s; m2 += s * s; mn = min(mn, s); mx = max(mx, s); float d = texelFetch(tDepth, q, 0).r; if (d < cd) { cd = d; cp = q; }
   }
   vec3 cur = sum / ws; m1 /= 9.0; vec3 sd = sqrt(max(vec3(0), m2 / 9.0 - m1 * m1)); vec2 vel = texelFetch(tNrm, cp, 0).zw; if (cd >= 1.0) { vec4 pc = uPrevVP * vec4(worldPos(vUv + uJit.xy, 1.0), 1.0); vel = vUv - (pc.xy / pc.w * 0.5 + 0.5); }
   vec2 pu = vUv - vel; bool off = pu.x < 0.0 || pu.y < 0.0 || pu.x > 1.0 || pu.y > 1.0; if (off || uReset > 0.5) { o = vec4(itm(cy(cur)), 1); return; }
-  vec3 h = yc(tm(hist(pu))); float mv = length(vel * uOut.xy); float g = mix(1.35, 0.9, sat(mv * 0.25)); vec3 lo = max(mn, m1 - sd * g), hi = min(mx, m1 + sd * g); vec3 ctr = 0.5 * (hi + lo), ex = 0.5 * (hi - lo) + 1e-5, v = h - ctr, u = abs(v / ex); float k = maxc(u); if (k > 1.0) h = ctr + v / k;
+  vec3 h = yc(tm(fin(hist(pu)))); float mv = length(vel * uOut.xy); float g = mix(1.35, 0.9, sat(mv * 0.25)); vec3 lo = max(mn, m1 - sd * g), hi = min(mx, m1 + sd * g); vec3 ctr = 0.5 * (hi + lo), ex = 0.5 * (hi - lo) + 1e-5, v = h - ctr, u = abs(v / ex); float k = maxc(u); if (k > 1.0) h = ctr + v / k;
   float a = mix(0.055, 0.13, sat(mv * 0.12)) * clamp(wm * 1.15, 0.25, 1.0); a = mix(a, a * 0.5, sat(1.0 - abs(cur.x - h.x) / max(max(cur.x, h.x), 0.05)) * 0.0); o = vec4(itm(cy(mix(h, cur, a))), 1);
 }
 #endif

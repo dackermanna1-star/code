@@ -16,10 +16,10 @@ float shadow1(vec3 P, float z) { int c = z < uSplit.x ? 0 : z < uSplit.y ? 1 : z
 void main() {
   vec3 N = normalize(vN), V = uCam.xyz - vP; float dist = length(V); V /= dist; float z = dot(vP - uCam.xyz, -vec3(uView[0][2], uView[1][2], uView[2][2])); if (dot(N, V) < 0.0) N = -N; float nv = max(dot(N, V), 1e-3); vec3 R = reflect(-V, N); float w;
   float inGI = giFade(vP); vec3 rad = envSky(R); if (inGI > 0.05) rad = mix(rad, probeRefl(vP, R, 0.02, ignT(gl_FragCoord.xy), w), inGI);
-  float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0); F = F + F * (1.0 - F) * 0.8; // both faces of the pane
+  float F = 0.04 + 0.96 * pow(max(1.0 - nv, 0.0), 5.0); F = F + F * (1.0 - F) * 0.8; // both faces of the pane
   float dust = vIP.y * (0.35 + 0.65 * fbm2(vP.xz * 4.0 + vIP.w * 30.0)) * (0.25 + 0.75 * sat(N.y)); float sh = shadow1(vP, z); vec3 amb = giIrr(vP, N, V);
   vec3 H = normalize(V + uSun.xyz); float a = 0.0016 + dust * 0.02, sp = min(dGGX(sat(dot(N, H)), a) * vSmith(nv, sat(dot(N, uSun.xyz)), a), 3000.0) * (0.04 + 0.96 * pow(1.0 - sat(dot(V, H)), 5.0)) * PI * sat(dot(N, uSun.xyz)) * sh;
   float T = vCol.a * (1.0 - F) * (1.0 - dust * 0.45); vec3 veil = vec3(0.32, 0.29, 0.24) * dust * 0.40 * (uSunCol.rgb * sat(dot(N, uSun.xyz)) * sh + amb) + vCol.rgb * vCol.rgb * 0.05 * amb;
-  o = vec4(rad * F + uSunCol.rgb * sp + veil, T);
+  o = vec4(fin(rad * F + uSunCol.rgb * sp + veil), T);
 }
 #endif

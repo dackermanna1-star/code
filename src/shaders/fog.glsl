@@ -20,7 +20,7 @@ void main() {
   vec2 ts = vec2(textureSize(tShaft, 0)); vec2 p = vUv * ts - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float z = linZ(d), s = 0.0, w = 0.0; for (int i = 0; i < 4; i++) { ivec2 q = clamp(b + ivec2(i & 1, i >> 1), ivec2(0), ivec2(ts) - 1); float ww = ((i & 1) == 1 ? f.x : 1.0 - f.x) * ((i >> 1) == 1 ? f.y : 1.0 - f.y) + 0.02; ww /= 0.05 + abs(texelFetch(tZ, q, 0).r - z) / z; s += texelFetch(tShaft, q, 0).r * ww; w += ww; } s /= w;
   float c = dot(v, uSun.xyz), nearOd = min(od, uFog.x * 110.0); vec3 sunS = uSunCol.rgb * PI * (hg(c, uFog.z) * 0.65 + hg(c, 0.2) * 0.35); vec3 hz = skyLut(normalize(vec3(v.x, max(v.y, 0.012) , v.z)), uSun.xyz) * uNight.w + cityGlow(vec3(v.x, max(v.y, 0.0), v.z)); vec3 ambS = uSH[0].rgb * 0.282;
   // near field: shadowed single scattering. far field: converges to horizon sky
-  vec3 nearIn = (sunS * s * uFog.w + ambS * nearOd) * exp(-nearOd * 0.5); float farT = exp(-max(0.0, od - nearOd)); vec3 inS = d >= 1.0 ? sunS * s * uFog.w * exp(-nearOd) * 0.55 : nearIn + hz * (1.0 - farT) * exp(-nearOd); float Tr = d >= 1.0 ? 1.0 : T; o = vec4(inS, Tr);
+  vec3 nearIn = (sunS * s * uFog.w + ambS * nearOd) * exp(-nearOd * 0.5); float farT = exp(-max(0.0, od - nearOd)); vec3 inS = d >= 1.0 ? sunS * s * uFog.w * exp(-nearOd) * 0.55 : nearIn + hz * (1.0 - farT) * exp(-nearOd); float Tr = d >= 1.0 ? 1.0 : T; o = vec4(fin(inS), Tr);
 }
 #endif
 #endif
