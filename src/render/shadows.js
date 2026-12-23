@@ -44,7 +44,7 @@ export class Shadows {
   add(o) { this.casters.add(o); if (!o.dynamic) this.invalidate(o.x, o.z, o.r); return o; }
   remove(o) { this.casters.delete(o); if (!o.dynamic) this.invalidate(o.x, o.z, o.r); }
   invalidate(x, z, r = 1) { const L = this.R.lights; if (!L) return; L.list.forEach((l, i) => { if (l.tileA >= 0 && Math.hypot(l.x - x, l.z - z) < l.range + r) this.stale.add(i); }); }
-  reset() { this.slots.fill(-1); this.dynSlots.fill(-1); this.stale.clear(); this.casters.clear(); for (const p of this.pool.values()) { this.scene.remove(p); p.dispose(); } this.pool.clear(); for (const m of [...this.still, ...this.walls]) this.scene.remove(m); this.still.length = this.walls.length = 0; this.counts = []; }
+  reset() { this.near = null; this.slots.fill(-1); this.dynSlots.fill(-1); this.stale.clear(); this.casters.clear(); for (const p of this.pool.values()) { this.scene.remove(p); p.dispose(); } this.pool.clear(); for (const m of [...this.still, ...this.walls]) this.scene.remove(m); this.still.length = this.walls.length = 0; this.counts = []; }
   // fixed casters that are not in the lamps' wall maps: low boxes, broken walls. count(lamp) says how many of them matter to it
   keep(mesh, count, torch = true) { mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; this.scene.add(mesh); this.still.push(mesh); if (torch) this.walls.push(mesh); (this.counts || (this.counts = [])).push(count); }
   begin() { for (const m of this.scene.children) m.visible = false; for (const p of this.pool.values()) p.count = 0; }
