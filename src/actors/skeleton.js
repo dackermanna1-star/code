@@ -51,8 +51,8 @@ function fixBind(b) { const P = new Pose(b); P.lq.set(b.lq); P.fk(); b.bq = P.wq
 
 // ---- clips ------------------------------------------------------------------------------------------------------
 const FPS = 30, sets = new Map();
-export function loadSet(name) {
-  let p = sets.get(name); if (p) return p; p = assets.glb(`anim/${name}.glb`).then((g) => {
+export function loadSet(name) { // bone numbers come from a body, so one has to be there first
+  let p = sets.get(name); if (p) return p; p = Promise.all([assets.glb(`anim/${name}.glb`), names ? 0 : bodies.size ? bodies.values().next().value : loadBody('male_adult_01')]).then(([g]) => {
     const out = {}, meta = ((g.asset && g.asset.extras) || {}).clips || {}; for (const a of g.animations) {
       const key = a.name.replace(/^.*\|/, ''), n = Math.max(2, Math.round(a.duration * FPS) + 1), tr = [], bones = []; let root = null; for (const t of a.tracks) { const m = /^(.*)\.(quaternion|position)$/.exec(t.name); if (!m) continue; const bn = short(m[1]); if (B[bn] === undefined) continue; if (m[2] === 'position') { if (bn === 'root') root = t.createInterpolant(new Float32Array(3)); } else { bones.push(B[bn]); tr.push(t.createInterpolant(new Float32Array(4))); } }
       const nb = bones.length, q = new Float32Array(n * nb * 4), r = root ? new Float32Array(n * 3) : null; for (let f = 0; f < n; f++) { const t = Math.min(a.duration, (f / (n - 1)) * a.duration); for (let j = 0; j < nb; j++) { const v = tr[j].evaluate(t), o = (f * nb + j) * 4; q[o] = v[0]; q[o + 1] = v[1]; q[o + 2] = v[2]; q[o + 3] = v[3]; qnorm(q, o); if (f > 0) { const p = o - nb * 4; if (q[o] * q[p] + q[o + 1] * q[p + 1] + q[o + 2] * q[p + 2] + q[o + 3] * q[p + 3] < 0) { q[o] *= -1; q[o + 1] *= -1; q[o + 2] *= -1; q[o + 3] *= -1; } } } if (r) { const v = root.evaluate(t); r[f * 3] = v[0]; r[f * 3 + 1] = v[1]; r[f * 3 + 2] = v[2]; } }

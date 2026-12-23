@@ -3,6 +3,7 @@
 // what is wrong with it.
 import { B, qrot, qinv } from './skeleton.js';
 import { PARTS } from '../physics/ragdoll.js';
+import { DC } from '../fx/decals.js';
 import { clamp, damp, rand, chance, pick, gauss, wrapAngle } from '../core/math.js';
 
 // hp a second for an ordinary hole, pain it adds, chance that it opened an artery
@@ -91,7 +92,7 @@ export class Vitals {
     m.end = end; this.cryT = rand(0.7, 1.3); this.dullE = 1; if (this.human && !head && a.gd && a.gd.rpm > 300 && !a.gd.pump && !a.gd.laser && ch.gun && chance(0.22)) this.spray = rand(0.2, 0.55); const L = M.throes || (M.throes = []); L.push(this); while (L.length > 5) { const o = L.shift(); if (o.agony && o.a.ch.motor) o.a.ch.motor.end = 0.8; } return true;
   }
   throe(dt) {
-    const a = this.a, ch = a.ch, m = ch.motor; if (!m) { this.agony = false; return; } m.pain = 1; m.step(dt); const ev = m.ev; m.ev = null; if (this.spray > 0) this.panic(dt); if (ev === 'fall') { a.gunT = Math.min(a.gunT || 1, rand(0.02, 0.3)); a.M.emit('knock', { a, x: m.cx, y: 0.5, z: m.cz }); if (chance(0.5)) this.cry(true); } if (ev === 'knees') a.gunT = Math.min(a.gunT || 1, rand(0.1, 0.7)); a.x = m.pp[0]; a.z = m.pp[2]; if (m.mode === 'floor') this.smear(m); if (ev === 'still') this.over(); }
+    const a = this.a, ch = a.ch, m = ch.motor; if (!m) { this.agony = false; return; } m.pain = 1; m.step(dt); const ev = m.ev; m.ev = null; if (this.spray > 0) this.panic(dt); if (ev === 'fall') { a.gunT = Math.min(a.gunT || 1, rand(0.02, 0.3)); a.M.emit('knock', { a, x: m.cx, y: 0.5, z: m.cz }); if (chance(0.5)) this.cry(true); } if (ev === 'knees' || ev === 'wall') a.gunT = Math.min(a.gunT || 1, rand(0.1, 0.7)); if (ev === 'wall') a.M.emit('knock', { a, x: m.cx, y: 1.2, z: m.cz }); if (m.mode === 'slump') this.wallSmear(m); a.x = m.pp[0]; a.z = m.pp[2]; if (m.mode === 'floor') this.smear(m); if (ev === 'still') this.over(); }
   over() { const ch = this.a.ch, L = this.a.M.throes; this.agony = false; this.phys = false; ch.faceT.pain = ch.faceT.fear = 0; ch.faceT.eye = pick([0.12, 0.3, 0.55, 1]); ch.blinkT = 1e9; ch.jawRest = rand(0.12, 0.4); if (L) { const i = L.indexOf(this); if (i >= 0) L.splice(i, 1); } }
   // shot again while it is still moving
   again(b, C, dmg) { const m = this.a.ch.motor, k = this.push(b, dmg, false); m.hit(C.part, b.dx, b.dy, b.dz, k, b.x, b.y, b.z); if (C.zone === 'head' || dmg > 130) { m.limp(); m.ev = null; this.over(); return; } m.life -= 0.22 * k; m.end = Math.max(0.8, m.end * (1 - 0.35 * Math.min(1, k))); if (chance(0.6)) this.cry(true); }
@@ -117,6 +118,8 @@ export class Vitals {
   }
   // what a body leaves behind when it drags itself along
   smear(m) { if (!this.w.length) return; const x = m.pp[0], z = m.pp[2], s = this.sm; if (!s) { this.sm = [x, z]; return; } const d = Math.hypot(x - s[0], z - s[1]); if (d < 0.2) return; if (d < 1 && this.rate > 0.1) this.a.g.fx.smear(s[0], s[1], x, z, clamp(0.09 + this.rate * 0.02, 0.09, 0.17)); this.sm = [x, z]; }
+  // and down a wall
+  wallSmear(m) { const N = m.seated; if (!N || !this.w.some((w) => w.part <= 2 && w.rate > 0.1)) return; const y = m.pp[4] + 0.05; if (this.wy === undefined) { this.wy = y + 0.1; } if (this.wy - y < 0.11) return; const x = m.pp[3], z = m.pp[5], t = (x - m.wx) * N.nx + (z - m.wz) * N.nz; this.a.g.fx.dc.add(DC.SMEAR, x - N.nx * t, (y + this.wy) / 2 + 0.03, z - N.nz * t, N.nx, 0, N.nz, 0.15 + 0.03 * Math.min(2, this.rate), { roll: 0, aspect: 1.7, alpha: rand(0.75, 0.95) }); this.wy = y; }
   // now: something just happened to them
   cry(now) {
     const a = this.a, ch = a.ch, M = a.M, t = a.g.time, E = this.agony ? ch.motor.life : 1; if (!this.human || (a.team !== 'enemy' && a.team !== 'ally')) return; if (!now && t < (M.cryT || 0)) { this.cryT = rand(0.2, 0.5); return; } const neck = this.w.some((w) => w.zone === 'neck' && w.rate > 0.3), lung = this.w.some((w) => w.zone === 'chest' && w.rate > 1.6); let k = neck ? 'gurgle' : E > 0.62 ? (this.pain > 0.75 && chance(0.62) ? 'scream' : 'pain') : E > 0.30 ? (lung && chance(0.35) ? 'gurgle' : 'moan') : chance(0.4) && lung ? 'gurgle' : 'gasp'; if (now && k === 'pain' && chance(0.5)) k = 'scream';
