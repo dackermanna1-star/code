@@ -2,7 +2,7 @@
 // towards the pose the person was in, then they let go; the same rig carries knock-downs and get-ups.
 import { LAYER } from './jolt.js';
 import { B, NB, ROOT, qrot, qmul, qinv, subtree } from '../actors/skeleton.js';
-import { clamp } from '../core/math.js';
+import { clamp, rand } from '../core/math.js';
 
 // name, bone, bone at the far end, radius, mass, parent part, [half-length override]
 const PARTS = [
@@ -65,6 +65,11 @@ export class Ragdoll {
   park() { this.h.forEach((h, i) => { this.ph.weight(h, 1); this.ph.layer(h, LAYER.RAGDOLL); this.ph.setVel(h, 0, 0, 0, 0, 0, 0); this.ph.place(h, i * 0.6, -60, 0, [0, 0, 0, 1], false); this.ph.sleep(h); }); this.muscle(0); this.parked = true; }
   impulse(part, ix, iy, iz, x, y, z) { const h = this.h[part]; if (!h) return; this.ph.wake(h); this.ph.impulse(h, ix, iy, iz, x, y, z); this.asleep = 0; }
   push(vx, vy, vz) { for (const h of this.h) { const v = this.ph.vel(h, {}); this.ph.wake(h); this.ph.setVel(h, v.x + vx, v.y + vy, v.z + vz); } this.asleep = 0; }
+  // a blast at a point: whatever is nearer gets thrown harder, so the body tumbles instead of sailing off upright
+  burst(x, y, z, v, lift) {
+    const c = this.ph.read(this.h[1], {}), D = Math.max(0.5, Math.hypot(c.x - x, c.y - y, c.z - z)), o = {}, a = rand(-1, 1) * 3; let hx = c.x - x, hz = c.z - z; const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl;
+    for (let i = 0; i < this.h.length; i++) { const h = this.h[i], p = this.ph.read(h, o), dx = p.x - x, dy = p.y - y + 0.12, dz = p.z - z, d = Math.max(0.35, Math.hypot(dx, dy, dz)), s = v * clamp((D / d) ** 1.5, 0.5, 2.1), l = lift * clamp((D / d) ** 0.7, 0.6, 1.5), w = v * 0.45; this.ph.wake(h); this.ph.nudge(h, (dx / d) * s + rand(-0.6, 0.6), (dy / d) * s * 0.5 + l, (dz / d) * s + rand(-0.6, 0.6), -hz * w + rand(-2, 2), a, hx * w + rand(-2, 2)); } this.asleep = 0;
+  }
   awake() { return this.ph.awake(this.h[0]) || this.ph.awake(this.h[1]) || this.ph.awake(this.h[9]); }
   // bodies -> world rotations and positions of every bone
   read(P) {

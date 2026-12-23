@@ -53,7 +53,7 @@ export class Actor {
   hurtBy() {}
   stagger(b, C, k) { this.stun = Math.max(this.stun, 0.34 * k); const v = 0.7 * k / (this.T.tough || 1); this.vx += b.dx * v; this.vz += b.dz * v; if (k > 1.75 && (this.T.tough || 1) < 1.5 && (b.pellet || b.blast || C.zone === 'thigh' || C.zone === 'shin')) this.knock(b.dx * 2.4 * k, 1.2, b.dz * 2.4 * k, C); }
   // off the feet, but not out of the fight
-  knock(vx, vy, vz, C, t = rand(0.9, 1.5)) { if (!this.alive) return; if (this.vit.phys || this.vit.walks) { this.vit.thrown(vx, vy, vz, C, t); return; } if (this.down > 0) return; const r = this.ch.ragdoll(0.55, 0.5); r.push(vx * 0.5, vy * 0.5, vz * 0.5); if (C) r.impulse(C.part, vx * 14, vy * 9, vz * 14, undefined); this.down = t; this.stun = 0; this.path = null; this.dvx = this.dvz = this.vx = this.vz = 0; this.kinOff(); this.onDown && this.onDown(); this.M.emit('knock', { a: this, x: this.x, y: 0.5, z: this.z }); }
+  knock(vx, vy, vz, C, t = rand(0.9, 1.5), o) { if (!this.alive) return; if (this.vit.phys || this.vit.walks) { this.vit.thrown(vx, vy, vz, C, t, o); return; } if (this.down > 0) return; const r = this.ch.ragdoll(0.55, 0.5); r.push(vx * 0.5, vy * 0.5, vz * 0.5); if (C) r.impulse(C.part, vx * 14, vy * 9, vz * 14, undefined); this.down = t; this.stun = 0; this.path = null; this.dvx = this.dvz = this.vx = this.vz = 0; this.kinOff(); this.onDown && this.onDown(); this.M.emit('knock', { a: this, x: this.x, y: 0.5, z: this.z }); }
   kinOff() { if (this.kin) { this.g.world.phys.remove(this.kin); this.kin = null; } }
   kinOn() { const ph = this.g.world.phys; if (!this.kin) this.kin = ph.body(ph.capsule(this.r, this.kh), { layer: LAYER.ENEMY, kinematic: true, x: this.x, y: this.y + 0.03, z: this.z, obj: { actor: this }, feel: 'flesh' }); }
   // while on the floor: waits, then gets up from wherever it rolled
@@ -64,7 +64,7 @@ export class Actor {
   // ---- the end ----
   die(b, C, dmg) {
     const G = this.g, ch = this.ch; this.alive = false; this.dead = G.time; this.hp0 = this.hp; this.hp = 0; this.kinOff(); const head = !b.bled && (C.zone === 'head' || C.zone === 'neck'), big = dmg > 90 || b.blast, last = this.vit.dying(b, C, dmg);
-    if (!last) { const m = ch.motor, r = ch.ragdoll(head ? 0.28 : rand(0.4, 0.95), head ? 0.22 : rand(0.3, 0.75)); if (m && m.on) { m.limp(); m.ev = null; } const f = clamp(dmg * 0.62, 10, 95) * (b.pellet ? 0.8 : 1) * (b.blast || b.bled ? 0 : 1), up = b.dy * f + f * 0.08; if (f > 0) r.impulse(C.part, b.dx * f, up, b.dz * f, b.x, b.y, b.z); if (b.blast) r.push(b.dx * b.push, b.dy * b.push + 2.4, b.dz * b.push); this.vit.over(); }
+    if (!last) { const m = ch.motor, r = ch.ragdoll(head ? 0.28 : rand(0.4, 0.95), head ? 0.22 : rand(0.3, 0.75)); if (m && m.on) { m.limp(); m.ev = null; } const f = clamp(dmg * 0.62, 10, 95) * (b.pellet ? 0.8 : 1) * (b.blast || b.bled ? 0 : 1), up = b.dy * f + f * 0.08; if (f > 0) r.impulse(C.part, b.dx * f, up, b.dz * f, b.x, b.y, b.z); if (b.blast) r.burst(b.ox, b.oy, b.oz, b.push, 2.1); this.vit.over(); }
     this.limbs(b, C, dmg, big); this.gunT = ch.gun ? (last ? rand(0.5, 1.6) : rand(0.10, 0.45)) : 0; this.poolT = last ? 0 : rand(1.4, 2.2); ch.jawRest = 0.25; ch.jawT = 0.25; this.M.onDeath(this, b, C, head); this.onDie && this.onDie(b, C);
   }
   // what comes off

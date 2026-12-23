@@ -56,7 +56,7 @@ export class Vitals {
     m.reel({ bal, leg: this.leg, t: 0.32 + 0.22 * Math.min(k, 1.6), fate: out ? 'fall' : gut && this.pain > 1 && chance(0.3) ? 'kneel' : '', fateT: out ? rand(0.12, 0.5) : rand(0.5, 1.1) }); m.hit(C.part, b.dx, b.dy, b.dz, Math.max(0.55, k), b.x, b.y, b.z); this.lie = rand(0.7, 1.4) + 0.6 * clamp(this.pain); if (this.human && a.gd && !a.gd.pump && !a.gd.laser && a.gd.rpm > 300 && chance(0.24)) this.spray = rand(0.18, 0.5);
   }
   // off the feet: a kick, a blast, a door
-  thrown(vx, vy, vz, C, t) { const a = this.a, ch = a.ch; if (!this.walks) return false; const m = this.phys ? ch.motor : this.take(); if (!m.on || m.mode === 'reel' || m.mode === 'kneel') { this.wire(m); m.thrown(); } ch.rag.push(vx * 0.5, vy * 0.5, vz * 0.5); if (C) ch.rag.impulse(C.part, vx * 14, vy * 9, vz * 14, undefined); this.lie = Math.max(t, 0.4) + 0.5 * clamp(this.pain) * (this.human ? 1 : 0); return true; }
+  thrown(vx, vy, vz, C, t, o) { const a = this.a, ch = a.ch; if (!this.walks) return false; const m = this.phys ? ch.motor : this.take(); if (!m.on || m.mode === 'reel' || m.mode === 'kneel') { this.wire(m); m.thrown(); } if (o) ch.rag.burst(o.x, o.y, o.z, Math.hypot(vx, vz) * 0.62, vy * 0.6); else ch.rag.push(vx * 0.5, vy * 0.5, vz * 0.5); if (C) ch.rag.impulse(C.part, vx * 14, vy * 9, vz * 14, undefined); this.lie = Math.max(t, 0.4) + 0.5 * clamp(this.pain) * (this.human ? 1 : 0); return true; }
 
   // ---- while the body is physical ----
   body(dt) {

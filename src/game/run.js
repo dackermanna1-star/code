@@ -11,7 +11,7 @@ export const ORDER = ['lobby', 'hotel', 'pool', 'warehouse', 'pipes', 'office'];
 // dmg: what they do to you, hit: what you do to them, agg: how hard they push, heal: [quiet seconds, hp a second, up to], vest: armour at the start
 export const DIFF = { easy: { name: 'EXPLORER', dmg: 0.48, hit: 1.45, cash: 1.15, agg: 0.75, heal: [3.5, 7, 1], vest: 75 }, normal: { name: 'WANDERER', dmg: 0.68, hit: 1.25, cash: 1, agg: 0.92, heal: [4.5, 5, 0.75], vest: 50 }, hard: { name: 'LOST', dmg: 1, hit: 1.1, cash: 0.95, agg: 1.15, heal: [6, 3, 0.6], vest: 25 }, nightmare: { name: 'HOLLOWED', dmg: 1.45, hit: 1, cash: 0.9, agg: 1.4, heal: [7, 2.5, 0.5], vest: 0 } };
 // the first walk through: damage, spread, reaction time, how many fire at once, how many are about
-const EASE = [[0.62, 1.45, 1.55, 1, 2], [0.8, 1.22, 1.28, 2, 3], [0.8, 1.12, 1.15, 2, 4], [0.9, 1.05, 1.08, 2, 6]];
+const EASE = [[0.62, 1.45, 1.55, 1, 2], [0.8, 1.22, 1.28, 2, 3], [0.74, 1.14, 1.18, 2, 4], [0.9, 1.05, 1.08, 2, 6]];
 const MODS = { blackout: ['BLACKOUT', 'The power is failing.'], ambush: ['AMBUSH', 'They are already close.'], armored: ['HEAVY ARMOR', 'Plates and helmets. Aim for the gaps.'], snipers: ['OVERWATCH', 'Long lanes are not safe.'], fog: ['THICK AIR', 'You will hear them first.'], hunters: ['HUNTERS', 'Elite operators are tracking you.'] };
 export const WAVES = 3;
 const fresh = () => ({ kills: 0, heads: 0, best: 0, taken: 0, earned: 0, long: 0, time: 0, hollow: 0, frag: 0 });
@@ -38,7 +38,7 @@ export class Run {
   }
   applyPerks(k) { const G = this.g, P = G.player, W = G.weapons, n = (q) => G.perk(q); const a = P.maxHp; P.maxHp = 100 + 20 * n('trauma'); if (k === 'trauma') P.hp += P.maxHp - a; P.maxArmor = 100 + 25 * n('kevlar'); W.maxFrags = 4 + n('bandolier'); W.maxKits = 3 + n('medic'); P.speedK = 1 + 0.08 * n('marathon'); }
   async enter(depth) {
-    const G = this.g; this.depth = depth; const have = ORDER.filter((id) => THEMES[id]), loop = Math.floor((depth - 1) / ORDER.length), fin = depth === ORDER.length + 1 && !this.won && THEMES.finale; this.theme = fin ? 'finale' : have[(depth - 1 - (depth > ORDER.length && THEMES.finale ? 1 : 0)) % have.length]; this.loop = loop; this.queue = []; this.pending = 0; this.mission = null; this.markers = []; this.streak = 0; this.set('load'); await G.enter(this.theme, (Math.random() * 1e9) | 0, { depth }); this.hurtW = 0; if (this.merc || this.hadMerc) { this.hadMerc = false; this.merc = null; this.hire(true); }
+    const G = this.g; this.depth = depth; const have = ORDER.filter((id) => THEMES[id] && !THEMES[id].wip), loop = Math.floor((depth - 1) / ORDER.length), fin = depth === ORDER.length + 1 && !this.won && THEMES.finale; this.theme = fin ? 'finale' : have[(depth - 1 - (depth > ORDER.length && THEMES.finale ? 1 : 0)) % have.length]; this.loop = loop; this.queue = []; this.pending = 0; this.mission = null; this.markers = []; this.streak = 0; this.set('load'); await G.enter(this.theme, (Math.random() * 1e9) | 0, { depth }); this.hurtW = 0; if (this.merc || this.hadMerc) { this.hadMerc = false; this.merc = null; this.hire(true); }
     store.set('save', this.snapshot()); this.set('arrive'); this.rest = this.wave === 0 ? 11 : 9; const th = G.world.level.theme; this.banner(th.name, th.title, 'floor'); this.plan(); if (depth > (this.best.depth || 0)) { this.newDepth = depth > 1; this.best.depth = depth; store.set('best', this.best); }
   }
 

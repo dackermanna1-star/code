@@ -13,7 +13,7 @@ export const THEMES = {
     ceil: { tex: 'ceil_tile', tile: 1.2, tint: [1.16, 1.20, 1.36], rough: [0.8, 0.2], flat: 0.55, grime: [0, 0.22, 0, 0.05], drop: 1 },
     lamp: { power: 9.5, tint: TINT.neutral }, fog: { p: [0.010, 0, 40, 0.35], c: [1, 0.96, 0.84, 0] }, expo: [0.55, 3.2], grade: [1.0, 0.995, 0.96, 1.05], step: 'carpet',
   },
-  hotel: {
+  hotel: {wip: true, 
     id: 'hotel', name: 'LEVEL 1', title: 'TERROR HOTEL', cell: 1.2, nx: 42, nz: 42, height: 4.2, probeStep: 2, gen: 'hotel', inner: [0.30, 0.24, 0.18], core: [0.72, 0.69, 0.63],
     wall: { tex: 'hotel_wall', tile: 0.9, tint: [0.92, 0.80, 0.74], rough: [0.75, 0.16], matte: 0.25, grime: [0.45, 0.28, 0.6, 0.10], dado: { tex: 'wood_dark', tile: 1.1, tint: [1.35, 1.02, 0.80], rough: [0.72, 0.06], bump: 0.7, h: 0.94, pw: 0.60 } },
     bands: [{ mat: 'oak', y: 0, h: 0.17, d: 0.02 }, { mat: 'oak', y: 0.925, h: 0.055, d: 0.026, bevel: 0.009 }, { mat: 'trimwhite', y: 2.69, h: 0.11, d: 0.045, bevel: 0.03 }, { mat: 'trimwhite', y: 4.04, h: 0.16, d: 0.07, bevel: 0.05, tall: true }],
