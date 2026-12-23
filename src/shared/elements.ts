@@ -46,7 +46,10 @@ export const Pattern = { Single: 0, Pair: 1, Quad: 2, Tall: 3, Books: 4 } as con
 
 export interface ElementInit {
   pos: Vec3; quat?: Quat; half: Vec3;
-  taper?: number; slantL?: number; slantR?: number;
+  /** Symmetric taper, or one per end: x extent grows with z (tower wedges, walls meeting round towers). */
+  taper?: number; taperL?: number; taperR?: number;
+  /** x offset of each end growing with y (voussoirs, gables, cut stones). */
+  slantL?: number; slantR?: number;
   shape?: ShapeId; sub?: number; mat: number; seed?: number; pattern?: number; flags?: number;
 }
 
@@ -57,7 +60,7 @@ export interface ElementInit {
 export class ElementStore {
   n = 0;
   readonly pos: Float32Array; readonly quat: Float32Array; readonly half: Float32Array;
-  /** taper, slantL, slantR */
+  /** taperL, taperR, slantL, slantR */
   readonly shp: Float32Array;
   readonly shape: Uint8Array; readonly sub: Uint16Array; readonly mat: Uint8Array;
   readonly seed: Uint16Array; readonly pattern: Uint8Array; readonly flags: Uint16Array;
@@ -68,14 +71,15 @@ export class ElementStore {
 
   constructor(readonly cap: number) {
     this.pos = new Float32Array(cap * 3); this.quat = new Float32Array(cap * 4); this.half = new Float32Array(cap * 3);
-    this.shp = new Float32Array(cap * 3); this.shape = new Uint8Array(cap); this.sub = new Uint16Array(cap);
+    this.shp = new Float32Array(cap * 4); this.shape = new Uint8Array(cap); this.sub = new Uint16Array(cap);
     this.mat = new Uint8Array(cap); this.seed = new Uint16Array(cap); this.pattern = new Uint8Array(cap);
     this.flags = new Uint16Array(cap); this.body = new Int16Array(cap); this.group = new Int32Array(cap);
   }
 
   set(i: number, e: ElementInit): void {
     this.pos.set(e.pos, i * 3); this.quat.set(e.quat ?? [0, 0, 0, 1], i * 4); this.half.set(e.half, i * 3);
-    this.shp[i * 3] = e.taper ?? 0; this.shp[i * 3 + 1] = e.slantL ?? 0; this.shp[i * 3 + 2] = e.slantR ?? 0;
+    this.shp[i * 4] = e.taperL ?? e.taper ?? 0; this.shp[i * 4 + 1] = e.taperR ?? e.taper ?? 0;
+    this.shp[i * 4 + 2] = e.slantL ?? 0; this.shp[i * 4 + 3] = e.slantR ?? 0;
     this.shape[i] = e.shape ?? Shape.Box; this.sub[i] = e.sub ?? 0; this.mat[i] = e.mat;
     this.seed[i] = e.seed ?? 0; this.pattern[i] = e.pattern ?? 0; this.flags[i] = e.flags ?? 0;
     this.body[i] = 0; this.group[i] = 0;
@@ -86,7 +90,7 @@ export class ElementStore {
     return this.n++;
   }
 
-  hasShear(i: number): boolean { const s = this.shp; return s[i * 3] !== 0 || s[i * 3 + 1] !== 0 || s[i * 3 + 2] !== 0; }
+  hasShear(i: number): boolean { const s = this.shp, o = i * 4; return s[o] !== 0 || s[o + 1] !== 0 || s[o + 2] !== 0 || s[o + 3] !== 0; }
 
   /** Volume in m^3 (exact for boxes, cylinder for Cyl; fragments and props use their mesh volume elsewhere). */
   boxVolume(i: number): number {
@@ -99,7 +103,8 @@ export class ElementStore {
 /** Local corner k (bit0: +x, bit1: +y, bit2: +z) of a tapered/slanted box. */
 export function boxCorner(out: NumArray, o: number, h: ArrayLike<number>, ho: number, s: ArrayLike<number>, so: number, k: number): void {
   const sx = k & 1 ? 1 : -1, sy = k & 2 ? 1 : -1, sz = k & 4 ? 1 : -1;
-  out[o] = sx * h[ho]! * (1 + s[so]! * sz) + (sx > 0 ? s[so + 2]! : s[so + 1]!) * sy;
+  const r = k & 1;
+  out[o] = sx * h[ho]! * (1 + s[so + r]! * sz) + s[so + 2 + r]! * sy;
   out[o + 1] = sy * h[ho + 1]!;
   out[o + 2] = sz * h[ho + 2]!;
 }
@@ -108,7 +113,7 @@ export function boxCorner(out: NumArray, o: number, h: ArrayLike<number>, ho: nu
 export function elementCorners(e: ElementStore, i: number, out: NumArray): void {
   const c = [0, 0, 0], q = e.quat, p = e.pos;
   for (let k = 0; k < 8; k++) {
-    boxCorner(c, 0, e.half, i * 3, e.shp, i * 3, k);
+    boxCorner(c, 0, e.half, i * 3, e.shp, i * 4, k);
     qrot(out, k * 3, q[i * 4]!, q[i * 4 + 1]!, q[i * 4 + 2]!, q[i * 4 + 3]!, c[0]!, c[1]!, c[2]!);
     out[k * 3]! += p[i * 3]!; out[k * 3 + 1]! += p[i * 3 + 1]!; out[k * 3 + 2]! += p[i * 3 + 2]!;
   }
