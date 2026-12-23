@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset=utf8><link rel=stylesheet href="/style.css"><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type=importmap>{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+<script type=module>
+import * as THREE from 'three';import {Gfx} from '/src/engine/gfx.js';import * as A from '/src/engine/assets.js';import {Crowd} from '/src/engine/crowd.js';import {U} from '/src/engine/shared.js';import {Town} from '/src/world/town.js'
+const Q=new URLSearchParams(location.search),q=(k,d)=>Q.get(k)??d
+try{
+const g=new Gfx(document.getElementById('c'),{dpr:1,msaa:4,still:true,sunEvery:1,shadow:2048});A.noiseTexture();g.paint.m.uniforms.uAtlas.value=A.bloodAtlas()
+const [L,env]=await Promise.all([A.json('tex/layers.json'),A.environments(g.r,[q('env','night')])]);const [alb,nrm]=await Promise.all([A.textureArray(L,'_a',1024,true),A.textureArray(L,'_n',512,false)])
+g.scene.environment=Object.values(env)[0];g.scene.environmentIntensity=+q('ei',.4)
+const t0=performance.now();const town=new Town(g);await town.build(alb,nrm);console.log('#build ms',performance.now()-t0|0)
+const [x,z]=q('p','0,0').split(',').map(Number),dist=+q('d',26),pitch=+q('pitch',55)*Math.PI/180;const cuts=Array(10).fill(0);if(Q.get('cut'))cuts[+Q.get('cut')]=1;U.uCut.value.set(cuts)
+U.uPlayer.value.set(x,town.groundY(x,z),z);const c=g.camera;c.fov=+q('fov',32);c.near=2;c.far=dist+120;c.position.set(x,Math.sin(pitch)*dist,z+Math.cos(pitch)*dist);c.lookAt(x,0,z);c.updateProjectionMatrix()
+const sd=new THREE.Vector3(-.36,.74,-.56).normalize();g.sun.color.set(0x9fbcff);g.sun.intensity=+q('sun',2.4);g.sun.target.position.set(x,0,z);g.sun.position.copy(g.sun.target.position).addScaledVector(sd,60);if(Q.get('ss')){const k=+Q.get('ss');Object.assign(g.sun.shadow.camera,{left:-k,right:k,top:k,bottom:-k});g.sun.shadow.camera.updateProjectionMatrix()}
+g.fogDensity=+q('fog',.02);U.uSkyCol.value.setRGB(.010,.016,.030);U.uWet.value=+q('wet',.5);U.uRain.value=+q('rain',0);g.exposure=+q('ex',1.4)
+const rx=+q('rx',Math.max(18,dist*.62));town.update(.1,x,z,rx,rx*.8,cuts);for(let i=0;i<3;i++)g.render(.016)
+window.town=town;window.g=g;window.info={calls:g.r.info.render.calls,tris:g.r.info.render.triangles,boxes:town.phys.boxes.length,windows:town.windows.length,doors:town.doors.length,lights:g.lf.lights.length};window.done=1
+}catch(e){console.error(e.stack||e);window.done=2}
+</script>

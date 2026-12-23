@@ -1,0 +1,163 @@
+// MeshStandardMaterial + the game's own lighting/surface layers:
+//  light field (all lamps, fires, muzzle flashes), sky occlusion indoors, cut-away walls, blood/scorch paint, wetness + puddles + SSR
+import * as THREE from 'three'
+import {U,GLSL_WORLD} from './shared.js'
+
+const FRAG_HEAD=GLSL_WORLD+/*glsl*/`
+varying vec3 vWP;
+#ifdef G_HOUSE
+uniform float uCut[10];varying float vHouse;
+#endif
+#ifdef G_LAYERS
+uniform mediump sampler2DArray uAlb,uNrm;varying vec3 vLay;varying vec2 vTUv;
+mat3 tframe(vec3 e,vec3 n,vec2 uv){vec3 q0=dFdx(e),q1=dFdy(e);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 q1p=cross(q1,n),q0p=cross(n,q0);vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y;float d=max(dot(T,T),dot(B,B));float s=d==0.?0.:inversesqrt(d);return mat3(T*s,B*s,n);}
+#endif
+#ifdef G_CROWD
+flat varying ivec2 vRow;varying vec3 vBP;varying float vSev;flat varying float vKind;uniform highp sampler2D uBones;
+#endif
+#ifdef G_SSR
+uniform sampler2D uPrevC;uniform highp sampler2D uPrevD;uniform mat4 uPrevVP;
+#endif
+float gWet=0.,gPud=0.,gSpec=1.;
+void occlusionCut(){
+#ifdef G_HOUSE
+  float c=uCut[int(vHouse+.5)];
+  if(c>.001){vec2 d=vWP.xz-uPlayer.xz;float back=max(0.,dot(d,uCamF));float h=mix(9.,min(2.72,uPlayer.y+1.02+back*.62),c);if(vWP.y>h)discard;}
+#endif
+#ifdef G_TALL
+  { // see-through hole around the player whenever something tall stands between them and the camera
+    vec3 P=uPlayer+vec3(0,1.,0),r=P-uCam;float L=length(r);r/=L;float t=dot(vWP-uCam,r);
+    if(t<L-1.2&&vWP.y>1.5){float dd=length(vWP-uCam-r*t);float a=smoothstep(1.5,3.4,dd);if(a<ign(gl_FragCoord.xy)*.98+.01)discard;}
+  }
+#endif
+}
+`
+const LF_LIGHT=/*glsl*/`
+{ vec3 wn=inverseTransformDirection(normal,viewMatrix);
+  vec2 lu=wuv(vWP.xz+wn.xz*.32);vec4 a=texture2D(uLF0,lu),b=texture2D(uLF1,lu);
+  if(b.w>1e-5){float iw=1./b.w;float hL=a.w*iw,d=b.z*iw;vec2 dh=b.xy*iw;float coh=clamp(length(dh),0.,1.);
+    vec3 L=normalize(vec3(dh.x*d,hL-vWP.y,dh.y*d)+vec3(0,.02,0));
+    float vis=1.-smoothstep(hL-.15,hL+.55,vWP.y);
+    vec3 E=a.rgb*vis;
+    vec3 Lv=normalize((viewMatrix*vec4(L,0.)).xyz);
+    directLight.direction=Lv;directLight.color=E*(.35+.65*coh)*2.2;directLight.visible=true;
+    RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+    float wrap=.5+.5*dot(wn,normalize(vec3(L.x,L.y+.6,L.z)));
+    reflectedLight.indirectDiffuse+=E*wrap*(.42+.4*(1.-coh))*material.diffuseColor*RECIPROCAL_PI*1.6;
+  }
+  vec4 oc=texture2D(uOcc,wuv(vWP.xz+wn.xz*.4));float inside=oc.g*(1.-smoothstep(2.75,2.95,vWP.y));
+  float k=mix(1.,uIndoor,inside);reflectedLight.indirectDiffuse*=1.;irrK=k;
+}`
+const SURFACE=/*glsl*/`
+{ vec3 wnS=inverseTransformDirection(normal,viewMatrix);float up=smoothstep(.55,.9,wnS.y);
+  #ifdef G_PAINT
+  float grd=up*(1.-smoothstep(.55,.75,vWP.y));
+  if(grd>0.){vec2 pu=wuv(vWP.xz);vec4 pt=texture2D(uPaint,pu);float n=texture2D(uNoise,vWP.xz*.9).r;
+    float sc=pt.b*grd;diffuseColor.rgb*=1.-.9*sc;roughnessFactor=mix(roughnessFactor,.95,sc*.7);
+    float bl=smoothstep(.10,.42,pt.r*(.72+.56*n))*grd;
+    if(bl>.004){float fresh=1.-smoothstep(.0,.22,uNow-pt.g);float thick=smoothstep(.35,.95,pt.r);
+      vec3 bc=mix(vec3(.075,.0034,.0022),vec3(.030,.0016,.0012),thick);bc=mix(vec3(.030,.0075,.0045),bc,.3+.7*fresh);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.03,.02)+bc,bl*(.75+.25*thick));
+      roughnessFactor=mix(roughnessFactor,mix(.52,.11,fresh*thick),bl*.92);
+      vec2 e=vec2(.03,0.);float gx=texture2D(uPaint,wuv(vWP.xz+e.xy)).r-texture2D(uPaint,wuv(vWP.xz-e.xy)).r,gz=texture2D(uPaint,wuv(vWP.xz+e.yx)).r-texture2D(uPaint,wuv(vWP.xz-e.yx)).r;
+      vec3 bn=normalize(vec3(-gx*.9,1.,-gz*.9));normal=normalize(mix(normal,(viewMatrix*vec4(bn,0.)).xyz,bl*.85*thick));
+    }}
+  #endif
+  #ifndef G_NOWET
+  float outd=1.-texture2D(uOcc,wuv(vWP.xz)).g*(1.-smoothstep(2.75,2.95,vWP.y));gWet=uWet*outd;
+  if(gWet>.01){float w=gWet*(.35+.65*up);diffuseColor.rgb*=1.-.42*w*step(metalnessFactor,.5);roughnessFactor*=1.-.52*w*gHard;
+    #ifdef G_SSR
+    float pn=texture2D(uNoise,vWP.xz*.052).g*.62+texture2D(uNoise,vWP.xz*.21).r*.38;vec4 mk=texture2D(uMask,wuv(vWP.xz));
+    gPud=smoothstep(.70-.13*gWet-.24*mk.a,.755-.12*gWet-.24*mk.a,pn)*up*smoothstep(.2,.6,gWet)*gHard;
+    if(gPud>0.){float t=uTime*1.6;vec2 rp=vec2(0.);
+      for(int i=0;i<2;i++){vec2 c=vWP.xz*(2.3+float(i)*1.7);vec2 id=floor(c),f=fract(c)-.5;float r0=fract(sin(dot(id+float(i)*17.,vec2(127.1,311.7)))*43758.5);float ph=fract(t*.55+r0);float rr=length(f);float ring=sin((rr-ph*.5)*52.)*smoothstep(.09,.0,abs(rr-ph*.5))*(1.-ph);rp+=normalize(f+1e-4)*ring*.16*uRain;}
+      diffuseColor.rgb*=1.-.38*gPud;{float cl=texture2D(uNoise,vWP.xz*.011+uTime*.0011).g;totalEmissiveRadiance+=uSkyCol*(.35+1.9*smoothstep(.35,.8,cl))*gPud*.55;}roughnessFactor=mix(roughnessFactor,.045,gPud);vec3 pn3=normalize(vec3(rp.x,1.,rp.y));normal=normalize(mix(normal,(viewMatrix*vec4(pn3,0.)).xyz,gPud*.97));}
+    #endif
+  }
+  #endif
+}`
+const SSR=/*glsl*/`
+#ifdef G_SSR
+if(gPud>.15&&uSSR>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix),V=normalize(vWP-uCam),R=reflect(V,wn);float st=.35;vec3 p=vWP+R*.15;vec4 hit=vec4(0.);float jit=ign(gl_FragCoord.xy);p+=R*st*jit;
+  for(int i=0;i<16;i++){p+=R*st;st*=1.22;vec4 c=uPrevVP*vec4(p,1.);vec2 s=c.xy/c.w*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)break;float z=c.z/c.w*.5+.5;float sd=texture2D(uPrevD,s).r;float dl=z-sd;if(dl>0.&&dl<.012){hit=vec4(min(texture2D(uPrevC,s).rgb,vec3(6.)),1.);vec2 ed=smoothstep(vec2(0.),vec2(.08),s)*smoothstep(vec2(0.),vec2(.08),1.-s);hit.a=ed.x*ed.y;break;}}
+  float fr=.03+.97*pow(1.-max(0.,dot(-V,wn)),5.);outgoingLight+=hit.rgb*hit.a*min(1.,fr*3.2+.05)*gPud;}
+#endif`
+
+// opts: {layers,house,tall,paint,ssr,crowd,wind,wear,nowet,fragSurface,vertHead,vertMain}
+export function patch(mat,o={}){
+  const d=mat.defines=mat.defines||{}
+  if(o.layers)d.G_LAYERS=1;if(o.house)d.G_HOUSE=1;if(o.tall)d.G_TALL=1;if(o.paint)d.G_PAINT=1;if(o.ssr)d.G_SSR=1;if(o.crowd)d.G_CROWD=1;if(o.nowet)d.G_NOWET=1;if(o.wind)d.G_WIND=1
+  mat.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,U,o.uniforms||{})
+    s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
+varying vec3 vWP;uniform float uTime;uniform vec3 uWind;uniform vec4 uBend[12];
+#ifdef G_HOUSE
+attribute float aHouse;varying float vHouse;
+#endif
+#ifdef G_LAYERS
+attribute float aLayer;varying vec3 vLay;varying vec2 vTUv;
+#endif
+${o.vertHead||''}`)
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+#ifdef G_HOUSE
+vHouse=aHouse;
+#endif
+#ifdef G_LAYERS
+vLay=vec3(aLayer,0.,0.);vTUv=uv;
+#endif
+${o.vertMain||''}`)
+    .replace('#include <project_vertex>',`#include <project_vertex>
+{vec4 w=vec4(transformed,1.);
+#ifdef USE_BATCHING
+w=batchingMatrix*w;
+#endif
+#ifdef USE_INSTANCING
+w=instanceMatrix*w;
+#endif
+vWP=(modelMatrix*w).xyz;}`)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRain;float gHard=1.;'+FRAG_HEAD+(o.fragHead||''))
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nocclusionCut();')
+    .replace('#include <map_fragment>',o.fragMap||'#include <map_fragment>')
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(o.fragSurface||'')+SURFACE)
+    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=gSpec;')
+    .replace('#include <lights_fragment_end>',`float irrK=1.;${LF_LIGHT}
+#if defined( RE_IndirectDiffuse )
+irradiance*=irrK;iblIrradiance*=irrK;
+#endif
+#if defined( RE_IndirectSpecular )
+radiance*=irrK;
+#endif
+#include <lights_fragment_end>`)
+    .replace('#include <opaque_fragment>',SSR+'\n'+(o.fragOut||'')+'\n#include <opaque_fragment>')
+    if(o.layers)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{vec3 nn=texture(uNrm,vec3(gUv,gL)).xyz;vec2 nxy=(nn.xy*2.-1.)*gNs;normal=normalize(tframe(-vViewPosition,normal,gUv)*vec3(nxy,sqrt(max(.05,1.-dot(nxy,nxy)))));roughnessFactor=clamp(nn.z*gRk,.04,1.);}`)
+    if(o.post)o.post(s)
+  }
+  mat.customProgramCacheKey=()=>JSON.stringify(d)+(o.key||'')
+  return mat
+}
+U.uRain={value:0}
+
+// the one material nearly all static world geometry uses: texture-array layers chosen per vertex, tinted per vertex
+export function worldMaterial(alb,nrm,o={}){
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:o.house?THREE.DoubleSide:THREE.FrontSide})
+  return patch(m,{layers:true,paint:true,ssr:!!o.ground,house:o.house,tall:o.tall,uniforms:{uAlb:{value:alb},uNrm:{value:nrm}},key:(o.house?'H':'')+(o.ground?'G':'')+(o.tall?'T':''),
+  fragHead:`float gL;vec2 gUv;float gNs=1.,gRk=1.;`,
+  fragMap:/*glsl*/`
+  gL=floor(vLay.x+.5);gUv=vTUv;vec4 tx=texture(uAlb,vec3(gUv,gL));
+  vec4 mac=texture2D(uNoise,vWP.xz*.031);
+  ${o.ground?/*glsl*/`
+  if(gL<1.5){ // road: second scale + cracks + oil
+    vec3 t2=texture(uAlb,vec3(gUv*.37+.3,1.)).rgb;tx.rgb=mix(tx.rgb,t2,.45);tx.rgb*=.78+.5*mac.g;float seal=smoothstep(.012,.0,abs(texture2D(uNoise,vWP.xz*.045).r-.5)*.25);tx.rgb*=1.-.55*seal;gHard=1.;gNs=.5;
+  }else if(gL<4.5){ // lawn: worn patches and leaf litter from the mask map
+    vec4 mk=texture2D(uMask,wuv(vWP.xz));vec3 g2=texture(uAlb,vec3(gUv*.31,2.)).rgb;tx.rgb=mix(tx.rgb,g2,.4)*(.62+.8*mac.r);
+    float n=texture2D(uNoise,vWP.xz*.6).r;float wear=smoothstep(.35,.75,mk.g*1.1+(n-.5)*.7+(mac.b-.5)*.5);tx.rgb=mix(tx.rgb,texture(uAlb,vec3(gUv*.8,4.)).rgb*.8,wear);
+    float lit=smoothstep(.25,.7,mk.r+(n-.5)*.6);tx.rgb=mix(tx.rgb,texture(uAlb,vec3(gUv*.7,3.)).rgb*1.15,lit);gHard=.12+.6*wear;gSpec=.16+.4*wear;gNs=.55;gRk=1.7-.6*wear;tx.rgb*=1.5;
+  }else{tx.rgb*=.74+.52*mac.g;gHard=.8;}
+  `:`tx.rgb*=.86+.28*mac.g;`}
+  ${o.house?`if(!gl_FrontFacing){tx.rgb=vec3(.012,.012,.014);gNs=0.;}`:''}
+  diffuseColor*=vec4(tx.rgb,1.);`,
+  fragOut:o.house?`if(!gl_FrontFacing)outgoingLight=vec3(.0035,.004,.005);`:''})
+}
+// props loaded from GLB files
+export function propMaterial(src,o={}){const m=src.isMeshStandardMaterial?src:new THREE.MeshStandardMaterial();m.envMapIntensity=1;return patch(m,{tall:o.tall!==false,paint:false,...o})}

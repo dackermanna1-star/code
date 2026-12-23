@@ -1,0 +1,142 @@
+{
+ "suppressor": {
+  "name": "suppressor",
+  "length": 0.175,
+  "size": [
+   0.0371,
+   0.0371,
+   0.175
+  ],
+  "nodes": [
+   "body"
+  ],
+  "tris": 1900,
+  "mount": "muzzle"
+ },
+ "reddot": {
+  "name": "reddot",
+  "length": 0.06,
+  "size": [
+   0.0413,
+   0.0447,
+   0.06
+  ],
+  "nodes": [
+   "body",
+   "glass"
+  ],
+  "aim": [
+   0,
+   0.0299,
+   0.0188
+  ],
+  "tris": 1949,
+  "mount": "rail"
+ },
+ "holo": {
+  "name": "holo",
+  "length": 0.093,
+  "size": [
+   0.0567,
+   0.0647,
+   0.093
+  ],
+  "nodes": [
+   "body",
+   "glass"
+  ],
+  "aim": [
+   0,
+   0.0455,
+   -0.0071
+  ],
+  "tris": 1975,
+  "mount": "rail"
+ },
+ "scope": {
+  "name": "scope",
+  "length": 0.25,
+  "size": [
+   0.0602,
+   0.0674,
+   0.25
+  ],
+  "nodes": [
+   "body"
+  ],
+  "aim": [
+   0,
+   0.035,
+   0
+  ],
+  "tris": 1950,
+  "mount": "rail"
+ },
+ "big_scope": {
+  "name": "big_scope",
+  "length": 0.35,
+  "size": [
+   0.0641,
+   0.0748,
+   0.35
+  ],
+  "nodes": [
+   "body"
+  ],
+  "aim": [
+   0,
+   0.0354,
+   0
+  ],
+  "tris": 1948,
+  "mount": "rail"
+ },
+ "laser": {
+  "name": "laser",
+  "length": 0.088,
+  "size": [
+   0.0733,
+   0.0455,
+   0.088
+  ],
+  "nodes": [
+   "body"
+  ],
+  "emitter": [
+   0,
+   0.0228,
+   0.044
+  ],
+  "tris": 1400,
+  "mount": "laser",
+  "note": "origin = mount face, body extends to +Y; for the left-side socket rotate -90deg about Z (+Y -> +X)"
+ },
+ "grip": {
+  "name": "grip",
+  "length": 0.0358,
+  "size": [
+   0.0329,
+   0.108,
+   0.0358
+  ],
+  "nodes": [
+   "body"
+  ],
+  "tris": 1400,
+  "mount": "under"
+ },
+ "ext_mag": {
+  "name": "ext_mag",
+  "length": 0.0856,
+  "size": [
+   0.0206,
+   0.2512,
+   0.0856
+  ],
+  "nodes": [
+   "body"
+  ],
+  "tris": 1949,
+  "mount": "mag"
+ }
+}

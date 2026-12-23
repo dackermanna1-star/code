@@ -1,0 +1,66 @@
+// Loading: characters (.chr), animation clips, texture arrays, GLB models, HDR environments
+import * as THREE from 'three'
+import {GLTFLoader} from '../../vendor/jsm/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from '../../vendor/jsm/libs/meshopt_decoder.module.js'
+import {HDRLoader} from '../../vendor/jsm/loaders/HDRLoader.js'
+import {U} from './shared.js'
+
+export const BASE=new URL('../../assets/',import.meta.url).href
+const gltf=new GLTFLoader();gltf.setMeshoptDecoder(MeshoptDecoder)
+const buf=u=>fetch(BASE+u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.arrayBuffer()})
+export const json=u=>fetch(BASE+u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()})
+const bitmap=async u=>{const r=await fetch(BASE+u);if(!r.ok)throw new Error(u+' '+r.status);return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
+export async function texture(u,{srgb=true,repeat=false,mips=true,aniso=4}={}){const b=await bitmap(u);const t=new THREE.Texture(b);t.flipY=false;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.generateMipmaps=mips;t.minFilter=mips?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.anisotropy=aniso;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.needsUpdate=true;return t}
+
+export async function textureArray(names,suffix,size,srgb,tick){
+  const data=new Uint8Array(size*size*4*names.length);const cv=new OffscreenCanvas(size,size),cx=cv.getContext('2d',{willReadFrequently:true})
+  const bms=await Promise.all(names.map(n=>bitmap(`tex/${n}${suffix}.webp`).then(b=>{tick&&tick();return b})))
+  bms.forEach((b,i)=>{cx.clearRect(0,0,size,size);cx.drawImage(b,0,0,size,size);data.set(cx.getImageData(0,0,size,size).data,size*size*4*i);b.close()})
+  const t=new THREE.DataArrayTexture(data,size,size,names.length);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=6;t.needsUpdate=true
+  t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t}
+
+const KIND=['skin','top','legs','shoes','hair','eyes','teeth','extra']
+export async function character(name){
+  const [b,map,nrm]=await Promise.all([buf(`chars/${name}.chr`),texture(`chars/${name}_c.webp`),texture(`chars/${name}_n.webp`,{srgb:false})])
+  const dv=new DataView(b),hl=dv.getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))),o=4+hl
+  const v=(i,T)=>new T(b,o+h.views[i][0],h.views[i][1]/T.BYTES_PER_ELEMENT)
+  const attrs={position:new THREE.BufferAttribute(v(0,Int16Array),4),normal:new THREE.BufferAttribute(v(1,Int8Array),4,true),uv:new THREE.BufferAttribute(v(2,Uint16Array),2,true),aSI:new THREE.BufferAttribute(v(3,Uint8Array),4),aSW:new THREE.BufferAttribute(v(4,Uint8Array),4,true)}
+  attrs.aPK=attrs.position // same buffer, read as vec4: w is the part id
+  const lods=[5,6].map(i=>new THREE.BufferAttribute(v(i,Uint16Array),1))
+  return{name,...h,attrs,lods,map,nrm,hip:h.joints[0][1]}
+}
+export async function clips(){const [m,b]=await Promise.all([json('anim/clips.json'),buf('anim/clips.bin')]);const d=new Int16Array(b);for(const k in m){m[k].name=k;m[k].data=d;m[k].dur=m[k].frames/m[k].fps;m[k].speed=Math.hypot(m[k].vx,m[k].vz)}return m}
+
+const cache=new Map()
+export function glb(path){if(!cache.has(path))cache.set(path,gltf.loadAsync(BASE+'models/'+path+'.glb').then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;const t=m.material;for(const k of['map','normalMap','roughnessMap','metalnessMap'])if(t[k])t[k].anisotropy=2}});return g.scene}));return cache.get(path)}
+
+export async function environments(renderer,names){const p=new THREE.PMREMGenerator(renderer);const out={};const L=new HDRLoader();await Promise.all(names.map(async n=>{const t=await L.loadAsync(BASE+`tex/${n}.hdr`);t.mapping=THREE.EquirectangularReflectionMapping;out[n]={eq:t}}));
+  for(const n of names){const rt=p.fromEquirectangular(out[n].eq);out[n]=rt.texture}p.dispose();return out}
+
+// tileable value noise: r medium, g large blobs, b fine, a streaks
+export function noiseTexture(){const N=256,d=new Uint8Array(N*N*4);let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647
+  const lat=n=>{const a=new Float32Array(n*n).map(rnd);return(x,y)=>{x*=n;y*=n;const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),w=g*g*(3-2*g),A=(p,q)=>a[((q%n+n)%n)*n+((p%n+n)%n)];return(A(i,j)*(1-u)+A(i+1,j)*u)*(1-w)+(A(i,j+1)*(1-u)+A(i+1,j+1)*u)*w}}
+  const f=(bs,am)=>{const l=bs.map(lat);return(x,y)=>{let v=0,t=0;l.forEach((q,i)=>{v+=q(x,y)*am[i];t+=am[i]});return v/t}}
+  const c=[f([8,17,37,75],[1,.6,.4,.25]),f([4,8,16,33,64],[1,.6,.35,.2,.12]),f([32,64,128],[1,.7,.5]),f([16,64],[1,.5])]
+  const raw=c.map(q=>{const a=new Float32Array(N*N);let lo=9,hi=-9;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=q(x/N,y/N);a[y*N+x]=v;lo=Math.min(lo,v);hi=Math.max(hi,v)}for(let i=0;i<a.length;i++)a[i]=(a[i]-lo)/(hi-lo);return a})
+  for(let i=0;i<N*N;i++)for(let k=0;k<4;k++)d[i*4+k]=raw[k][i]*255
+  const t=new THREE.DataTexture(d,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;U.uNoise.value=t;U.noiseData=raw;return t}
+
+// 4x4 atlas of blood shapes for the ground/wall paint, drawn once on a canvas
+// 0-3 droplets fans, 4-6 round spatters, 7 pool, 8 drip dots, 9 smear, 10 boot L, 11 boot R, 12 bare foot, 13 scorch, 14 hand, 15 soft disc
+export function bloodAtlas(){const T=256,cv=document.createElement('canvas');cv.width=cv.height=T*4;const c=cv.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,T*4,T*4);let s=1234;const R=(a=1,b)=>{s=(s*16807)%2147483647;const r=s/2147483647;return b===undefined?r*a:a+r*(b-a)}
+  const blob=(x,y,r,a=1,wob=.25)=>{c.beginPath();const n=14,ph=R(6.28),q=[...Array(n)].map(()=>1+R(-wob,wob));for(let i=0;i<=n*4;i++){const t=i/(n*4),k=t*n,j=Math.floor(k)%n,f=k-Math.floor(k),u=f*f*(3-2*f),rr=r*(q[j]*(1-u)+q[(j+1)%n]*u),an=t*6.283+ph;c.lineTo(x+Math.cos(an)*rr,y+Math.sin(an)*rr)}c.fillStyle=`rgba(255,255,255,${a})`;c.fill()}
+  const drop=(x,y,an,l,w,a)=>{c.save();c.translate(x,y);c.rotate(an);c.beginPath();c.moveTo(-l,0);c.quadraticCurveTo(0,-w*.5,l*.3,-w);c.arc(l*.3,0,w,-1.57,1.57);c.quadraticCurveTo(0,w*.5,-l,0);c.fillStyle=`rgba(255,255,255,${a})`;c.fill();c.restore()}
+  const cell=(i,f)=>{c.save();c.beginPath();c.rect(i%4*T,(i>>2)*T,T,T);c.clip();c.translate(i%4*T,(i>>2)*T);f();c.restore()}
+  for(let i=0;i<4;i++)cell(i,()=>{for(let k=0;k<150;k++){const t=Math.pow(R(),.7),an=R(-.55,.55)*(1-t*.35),d=14+t*220;const x=20+Math.cos(an)*d,y=128+Math.sin(an)*d*.9;if(x>248||y<8||y>248)continue;const w=(1-t)*5+R(.6,4.2);drop(x,y,an,w*(1.5+t*5),w,R(.5,1))}for(let k=0;k<6;k++)blob(R(20,80),128+R(-22,22),R(6,20),R(.7,1))})
+  for(let i=4;i<7;i++)cell(i,()=>{blob(128,128,R(26,46),1,.35);for(let k=0;k<130;k++){const an=R(6.283),d=30+Math.pow(R(),1.6)*88,w=R(.8,5.5)*(1-d/170)+.8;drop(128+Math.cos(an)*d,128+Math.sin(an)*d,an,w*R(1,5),w,R(.5,1))}})
+  cell(7,()=>{for(let r=112;r>8;r-=7){s=99;blob(128,128,r,.13,.16)}s=99;blob(128,128,96,.5,.16)})
+  cell(8,()=>{for(let k=0;k<11;k++)blob(R(50,206),R(50,206),R(5,17),R(.6,1),.12)})
+  cell(9,()=>{for(let k=0;k<26;k++){const y=R(70,186);c.strokeStyle=`rgba(255,255,255,${R(.08,.35)})`;c.lineWidth=R(3,16);c.beginPath();c.moveTo(R(8,50),y);c.bezierCurveTo(90,y+R(-10,10),160,y+R(-10,10),R(190,250),y+R(-8,8));c.stroke()}})
+  const boot=m=>()=>{c.translate(128,128);c.scale(m,1);for(let y=-92;y<96;y+=11){const t=(y+92)/188;const w=t<.55?34*Math.sin(Math.min(1,(t+.14)*2)*1.57):t<.66?17:26*Math.cos((t-.8)*3.2);c.fillStyle=`rgba(255,255,255,${R(.45,.95)})`;c.fillRect(-w+(t<.5?4:0),y,w*2,7)}}
+  cell(10,boot(1));cell(11,boot(-1))
+  cell(12,()=>{c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(128,92,34,40,0,0,7);c.ellipse(134,190,24,30,0,0,7);c.fill();c.beginPath();c.ellipse(144,140,17,46,.1,0,7);c.fill();for(let i=0;i<5;i++){c.beginPath();c.arc(96+i*17,42+Math.abs(i-1)*5,9-i*.9,0,7);c.fill()}})
+  cell(13,()=>{for(let r=124;r>10;r-=5)blob(128,128,r,.07,.22);for(let k=0;k<60;k++){const an=R(6.283);c.strokeStyle=`rgba(255,255,255,${R(.1,.4)})`;c.lineWidth=R(1,5);c.beginPath();c.moveTo(128+Math.cos(an)*40,128+Math.sin(an)*40);const d=R(70,122);c.lineTo(128+Math.cos(an)*d,128+Math.sin(an)*d);c.stroke()}})
+  cell(14,()=>{c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.ellipse(128,150,40,44,0,0,7);c.fill();for(let i=0;i<4;i++){c.save();c.translate(96+i*21,118);c.rotate((i-1.5)*.16);c.fillRect(-8,-72+Math.abs(i-1.3)*9,16,80);c.restore()}c.save();c.translate(84,160);c.rotate(-.9);c.fillRect(-9,-60,18,62);c.restore()})
+  cell(15,()=>{const g=c.createRadialGradient(128,128,4,128,128,124);g.addColorStop(0,'#fff');g.addColorStop(.5,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,T,T)})
+  const t=new THREE.CanvasTexture(cv);t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;return t}

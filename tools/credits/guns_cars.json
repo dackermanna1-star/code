@@ -1,0 +1,330 @@
+[
+ {
+  "asset": "assets/models/guns/pistol.glb",
+  "title": "Beretta M9",
+  "author": "emran.bayati",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/d1200d9aa28f466484f7d3fdd7724e76",
+  "changes": "spare magazine removed; re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/revolver.glb",
+  "title": "Revolver .357 Magnum",
+  "author": "Artem.Goyko",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/360c6276282e48109fcca66f31004d81",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/smg.glb",
+  "title": "MP5 submachinegun",
+  "author": "michaelkarel",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2a9ce66fe96643fc8f20927401e5054c",
+  "changes": "ground scene and spare parts removed; re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/machine_pistol.glb",
+  "title": "UZI",
+  "author": "creationwasteland",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/fde60adc8aff4c61b6a8bea1f9e0743f",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/shotgun.glb",
+  "title": "Remington 870 Shotgun",
+  "author": "Urpo",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/05a6a02909ee4fcfa5cde3d76cb067f0",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/dbl_barrel.glb",
+  "title": "Double-barreled shotgun",
+  "author": "shedmon",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/99734ee367dc4872b6183412c9d76a4c",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/auto_shotgun.glb",
+  "title": "Renelli M4 (J.Wck CH2) Brand-Friendly version",
+  "author": "haoliu95",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/7e472e24152246708cac8b6f1613c7a8",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/ar.glb",
+  "title": "M4A1 Carbine",
+  "author": "MrM0lten",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/9bb8f18ad94d4b468e447a2d43bd08b9",
+  "changes": "carry handle removed; re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/ak.glb",
+  "title": "AK-47  - Game Ready Assault Rifle Weapon",
+  "author": "billyjackman3d",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/dc58144409534abbb60970638d171f9f",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/dmr.glb",
+  "title": "FNH SCAR Heavy Mk17",
+  "author": "jeandiz",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/04b9582eaafe4747ba7d854acf269326",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/sniper.glb",
+  "title": "USMC M40A5 Sniper",
+  "author": "Urpo",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/f724d89f40db46b0afce2b57ac6d4823",
+  "changes": "scope removed; re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/lmg.glb",
+  "title": "LMG",
+  "author": "bumstrum",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/8c24d7374ea64bdab1c30f49c69d5ed8",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/minigun.glb",
+  "title": "Minigun animated",
+  "author": "bumstrum",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/e5dbbb2d2e594ebfac33d82d65a97380",
+  "changes": "arms removed; re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/grenade_launcher.glb",
+  "title": "Game Ready PBR Grenade Launcher GL-06",
+  "author": "Leo_Newman",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/c06031637904402c85179bfce8b73e28",
+  "changes": "foregrip and sights removed; re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/flamethrower.glb",
+  "title": "Flamethrower FINAL",
+  "author": "ZachWilkins1997",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/1ee1c43da8be454caf13c09bbab8ccb0",
+  "changes": "exploded-view copy removed; re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/chainsaw.glb",
+  "title": "Chainsaw",
+  "author": "rescue3d",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/8d1c55a879b046ba940414f5ee57f401",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/frag.glb",
+  "title": "Grenade M67",
+  "author": "Divan321",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/aed63c3b9ab34404877f99b6e14f4b68",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/molotov.glb",
+  "title": "Molotov",
+  "author": "warkarma",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/f7a1c5a89fa0455f8c01f6e215d5b955",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/attach/suppressor.glb",
+  "title": "High quality Suppressor",
+  "author": "LordCinn",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/bc186c0f44494475ab41da295af3697c",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/attach/reddot.glb",
+  "title": "ZA Mini - Red dot sight",
+  "author": "DelthorGames",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/5ad826e38b154c41a1528e4449c79f45",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/attach/holo.glb",
+  "title": "EOTech XPS2-1 holographic scope",
+  "author": "3DGunsmith",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/85bafd78f4ca4b8c85d8cc63637cd37d",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/attach/scope.glb",
+  "title": "Rifle Scope 1-4 x 24mm",
+  "author": "Ericwallbank",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/ff84f9803e28440b9e57d1ce4e005d60",
+  "changes": "exploded-view copy removed; re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/attach/big_scope.glb",
+  "title": "Night-Force Scope",
+  "author": "Ebethrone",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/8348839d996f4cf9a7443f92b92d10c8",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/attach/laser.glb",
+  "title": "Rifle Laser Sight",
+  "author": "trolosqlfod",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/55d74d7d4f6a4071af856d2ffc2c429a",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/attach/grip.glb",
+  "title": "Foregrip",
+  "author": "elitej1gaming",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/52781078a99c4e55934dab26a998875f",
+  "changes": "re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/attach/ext_mag.glb",
+  "title": "Magpul P-mag Style AR Magazine",
+  "author": "Socksthecat",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/ba2e473b9add4c3ebe6137c42005f8b5",
+  "changes": "lengthened; re-oriented, rescaled, split into parts, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/cars/police.glb",
+  "title": "2001 Crown Victoria Police Interceptor Game Prop",
+  "author": "haoliu95",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/9f30d360cee343efb5a441978ddb57bd",
+  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with added grime"
+ },
+ {
+  "asset": "assets/models/cars/ambulance.glb",
+  "title": "Old Ambulance van - Low Poly model",
+  "author": "DanielZhabotinsky",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/2856dd3c61f940909dced9a5c0379484",
+  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with added grime"
+ },
+ {
+  "asset": "assets/models/cars/sedan.glb",
+  "title": "80 American Sedan - Low poly model",
+  "author": "DanielZhabotinsky",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/892b2684fb37442299bfad9222cf331c",
+  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+ },
+ {
+  "asset": "assets/models/cars/coupe.glb",
+  "title": "American Muscle '71 - Low poly model",
+  "author": "DanielZhabotinsky",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/955edc733c6d44fabc0ad7c246a15896",
+  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+ },
+ {
+  "asset": "assets/models/cars/pickup.glb",
+  "title": "Low Poly Car - Chevrolet C10 Pickup 1963",
+  "author": "roh3d",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/679354c151984747bb74310ec5af8995",
+  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with added grime"
+ },
+ {
+  "asset": "assets/models/cars/suv.glb",
+  "title": "60s Classic American SUV - Low poly model",
+  "author": "DanielZhabotinsky",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/22015d1863d6455aa31cfd738b972c50",
+  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+ },
+ {
+  "asset": "assets/models/cars/wagon.glb",
+  "title": "'80s Generic USA Station wagon - Low poly model",
+  "author": "DanielZhabotinsky",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/aa0becb6e854422596cac6b21bf79787",
+  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+ },
+ {
+  "asset": "assets/models/cars/van.glb",
+  "title": "Old Chevy van - Low poly model",
+  "author": "DanielZhabotinsky",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f",
+  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+ },
+ {
+  "asset": "assets/models/cars/wreck.glb",
+  "title": "Free Burned Police Cars",
+  "author": "kryik1023",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/ad16f7085cb047b494997cf9efed5059",
+  "changes": "one of the two cars used; hidden parts removed, simplified, re-unwrapped, textures baked to one atlas"
+ },
+ {
+  "asset": "assets/models/guns/bat.glb",
+  "title": "Baseball Bat",
+  "author": "Enrique Martín",
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/baseball_bat",
+  "changes": "re-oriented, rescaled, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/crowbar.glb",
+  "title": "Crowbar 01",
+  "author": "Alexander Otterbeck",
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/crowbar_01",
+  "changes": "re-oriented, rescaled, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/machete.glb",
+  "title": "Machete",
+  "author": "Ulan Cabanilla",
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/machete",
+  "changes": "re-oriented, rescaled, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/hatchet.glb",
+  "title": "Hatchet",
+  "author": "James Ray Cock, Ulan Cabanilla",
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/hatchet",
+  "changes": "re-oriented, rescaled, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/sledge.glb",
+  "title": "Sledgehammer 01",
+  "author": "Dylan Guzman",
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/sledgehammer_01",
+  "changes": "re-oriented, rescaled, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/guns/katana.glb",
+  "title": "Antique Katana 01",
+  "author": "Tal Swicegood",
+  "license": "CC0 1.0",
+  "url": "https://polyhaven.com/a/antique_katana_01",
+  "changes": "re-oriented, rescaled, simplified, textures recompressed"
+ }
+]

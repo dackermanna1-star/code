@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>No Outlet</title>
+<meta name="claude:search" content="A top-down zombie survival shooter set on a suburban dead-end street on Halloween night. The player fights twelve escalating waves with guns, melee weapons, barricades and explosives, buys and customizes weapons at a garage workbench, and tries to last until sunrise. Realistic 3D graphics with fog, rain, fire and lots of blood, and menus styled like American road signs. A wave-survival action game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="vign"></div>
+  <div id="marks"></div>
+  <div id="wave"><div class="dia"><b id="wn">1</b></div><div><span id="wl"></span><small id="wr"></small></div></div>
+  <div id="cash"><b id="cv">$0</b><small id="combo"></small></div>
+  <div id="life"><div class="hp"><b id="hpn">100</b><i><u id="hpb"></u><u id="arb"></u></i></div><i class="st"><u id="stb"></u></i><div id="buffs"></div></div>
+  <div id="gun"><small id="gname"></small><div><b id="am">15</b><span id="ar">∞</span></div><div id="kit"></div></div>
+  <div id="center"><h2 id="ct"></h2><p id="cs"></p></div>
+  <div id="toasts" role="status"></div>
+  <div id="radio" role="status"></div>
+  <div id="prompt" hidden><kbd id="pk">E</kbd><span id="pt"></span><i><u id="pb"></u></i></div>
+  <div id="fps" hidden></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><em></em><s></s></div>
+</div>
+<main id="ui">
+  <section id="load">
+    <div class="sign yellow"><span>No<br>outlet</span></div>
+    <p id="lt">Loading the neighborhood</p><i class="bar"><u id="lb"></u></i>
+  </section>
+</main>
+<noscript>No Outlet needs JavaScript and WebGL 2.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
