@@ -51,5 +51,5 @@ Recorded clips come from [FSD50K](https://zenodo.org/records/4060432), using onl
 
 ## Software and type
 
-- [Three.js](https://threejs.org) r180, MIT (`vendor/THREE-LICENSE`), with the meshoptimizer decoder by Arseny Kapoulkine, MIT.
+- [Three.js](https://threejs.org) r180, MIT (`vendor/THREE-LICENSE.txt`), with the meshoptimizer decoder by Arseny Kapoulkine, MIT.
 - Overpass, Anton, Oswald, VT323, Share Tech Mono, Special Elite, Old Standard TT and Reenie Beanie from [Google Fonts](https://fonts.google.com). All are SIL Open Font License except Special Elite, which is Apache 2.0.

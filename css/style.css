@@ -26,9 +26,10 @@ button{background:none;border:0;cursor:pointer;text-align:start}
 #prompt.on{opacity:1}
 #prompt i{font-style:normal;font-weight:800;font-size:14px;line-height:25px;min-width:26px;height:26px;padding:0 7px;text-align:center;color:#16181c;background:linear-gradient(#f7f4e9,#cfcabb);border-radius:5px;box-shadow:0 2px 0 #7b776a,0 3px 6px #000a;text-shadow:none;position:relative;overflow:hidden}
 #prompt i::after{content:"";position:absolute;inset:0;background:var(--red);transform:scaleY(var(--p,0));transform-origin:bottom;opacity:.55}
-#held{right:26px;bottom:24px;text-align:right;text-shadow:0 1px 4px #000;font-size:15px;line-height:1.35}
+#held{right:26px;bottom:24px;text-align:right;background:#0b0c0db8;padding:8px 12px;border-radius:3px;text-shadow:0 1px 4px #000;font-size:15px;line-height:1.35}
+#held:empty{display:none}
 #held b{display:block;font-size:16px}
-#held span{opacity:.72}
+#held span{opacity:.85}
 #sub{left:50%;bottom:max(9.5vh,92px);transform:translateX(-50%);width:min(860px,88vw);text-align:center;font-size:calc(21px*var(--subs,1));line-height:1.36;text-shadow:0 0 5px #000,0 1px 3px #000,0 0 16px #000;text-wrap:balance}
 #sub p+p{margin-top:.25em}
 #sub b{color:var(--amber);font-weight:700;margin-inline-end:.45em}
@@ -73,7 +74,8 @@ button{background:none;border:0;cursor:pointer;text-align:start}
 .flyer .big{font-size:23px;font-weight:600;margin-top:14px}
 .photo{width:230px;aspect-ratio:1;margin:12px auto 0;background:#b7b1a2 center/cover;filter:grayscale(1) contrast(1.1);border:1px solid #6d675b}
 .photo[data-photo=emily]{background-image:url(../assets/ui/photo_emily.webp)}.photo[data-photo=boone]{background-image:url(../assets/ui/photo_boone.webp)}
-.photo.wide{width:100%;aspect-ratio:3/2;background-image:url(../assets/ui/photo_opening.webp);filter:sepia(.55) contrast(1.05);border:9px solid #f4efe0}
+.snap{background:#efe9da;padding:16px 16px 24px;width:540px;font-size:17px}.snap .hand{margin:10px 6px 4px}.snap p:last-child{margin-inline:6px}
+.photo.wide{margin:0;width:100%;aspect-ratio:3/2;background-image:url(../assets/ui/photo_opening.webp);filter:sepia(.45) contrast(1.04);border:0}
 .receipt{background:#f7f5ee;width:310px;padding:24px 22px 30px;clip-path:polygon(0 0,100% 0,100% 98.5%,95% 100%,90% 98.5%,85% 100%,80% 98.5%,75% 100%,70% 98.5%,65% 100%,60% 98.5%,55% 100%,50% 98.5%,45% 100%,40% 98.5%,35% 100%,30% 98.5%,25% 100%,20% 98.5%,15% 100%,10% 98.5%,5% 100%,0 98.5%)}
 .receipt pre{font:18px/1.18 VT323,monospace;color:#3a3560;white-space:pre}
 .news{background:#e3dac2 linear-gradient(110deg,#fff4,#a98f5a44);padding:26px 32px 30px;width:500px;font:17px/1.42 "Old Standard TT",Georgia,serif;transform:rotate(.8deg)}

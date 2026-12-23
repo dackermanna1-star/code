@@ -5,6 +5,12 @@ import { MeshoptDecoder } from '../../vendor/jsm/meshopt_decoder.module.js';
 export const BASE = new URL('../../assets/', import.meta.url).href;
 export const assets = { tex: {}, json: {}, bin: {}, glb: {}, characters: {}, vehicles: {} };
 const gltf = new GLTFLoader(); gltf.setMeshoptDecoder(MeshoptDecoder);
+// textures inside a .glb arrive as blob: URLs. Reading them through an <img> works under page policies that forbid fetch(blob:).
+class BlobImages extends THREE.Loader {
+  constructor(m) { super(m); this.isImageBitmapLoader = true; }
+  load(url, ok, _, fail) { const im = new Image(); im.onload = () => createImageBitmap(im, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => createImageBitmap(im)).then(ok, fail); im.onerror = () => fail?.(new Error('image ' + url)); im.src = url; }
+}
+gltf.register(p => { p.textureLoader = new BlobImages(p.options.manager); return { name: 'blob_images' }; });
 const mk = o => new THREE.ImageBitmapLoader().setOptions({ imageOrientation: o, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); const bmp = mk('from-image'), bmpF = mk('flipY');
 export let maxAniso = 4; export const setAniso = v => { maxAniso = v; };
 export async function texture(path, { srgb = false, wrap = true, aniso = maxAniso, mips = true, max = 0, flip = false } = {}) { // flip only for art used with three.js-made geometry; glTF UVs run top-down
