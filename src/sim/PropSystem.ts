@@ -115,7 +115,7 @@ export class PropSystem {
     if (p.body || p.col || p.state === PS.Gone) return;
     this.live.add(i);
     if (p.anchored && p.state === PS.Intact) {
-      const c = this.pw.world.createCollider(this.shape(d).setTranslation(p.pos.x, p.pos.y, p.pos.z).setRotation(p.quat).setCollisionGroups(GR.fixed).setFriction(0.4));
+      const c = this.pw.world.createCollider(this.shape(d).setTranslation(p.pos.x, p.pos.y, p.pos.z).setRotation(p.quat).setCollisionGroups(d.brk > 0 ? GR.post : GR.fixed).setFriction(0.4));
       p.col = c; this.pw.colliderProp.set(c.handle, i); this.pw.colliderMat.set(c.handle, d.mat);
     } else this.makeBody(i, true);
   }
@@ -180,6 +180,7 @@ export class PropSystem {
       this.near(x, z, 85, (i, p) => { if (!p.body && !p.col && p.state !== PS.Gone && Math.hypot(p.pos.x - x, p.pos.z - z) < 85) this.spawn(i); });
       for (const i of [...this.live]) { const p = this.props[i]; if (Math.hypot(p.pos.x - x, p.pos.z - z) > 105) { if (p.state === PS.Dynamic) p.state = PS.Settled; this.despawn(i); } }
     }
+    const knocked: number[] = [];
     for (const i of this.live) {
       const p = this.props[i]; p.load = 0;
       const b = p.body; if (!b) continue; if (b.isSleeping()) { if (p.ppos.x !== p.pos.x || p.ppos.y !== p.pos.y || p.ppos.z !== p.pos.z) { p.ppos.copy(p.pos); p.pquat.copy(p.quat); this.moved.add(p.type); } continue; }
@@ -187,8 +188,10 @@ export class PropSystem {
       const t = b.translation(), q = b.rotation(), ox = p.pos.x, oz = p.pos.z;
       p.pos.set(t.x, t.y, t.z); p.quat.set(q.x, q.y, q.z, q.w); p.dirty = true; if (p.state === PS.Intact) p.state = PS.Dynamic;
       this.rehash(i, ox, oz);
+      if (p.def.mass >= 160) { const v = b.linvel(), sp = Math.hypot(v.x, v.z); if (sp > 2.5) this.near(t.x, t.z, 3, (j, o) => { if (o.state === PS.Intact && o.anchored && o.def.brk > 0 && (p.def.mass * sp) / 0.02 > o.def.brk && Math.hypot(o.pos.x - t.x, o.pos.z - t.z) < Math.max(p.def.hx, p.def.hz) + o.def.hx + 0.15) knocked.push(j, v.x / sp, v.z / sp, sp); }); }
       if (t.y < -30) { p.state = PS.Gone; this.despawn(i); }
     }
+    for (let k = 0; k < knocked.length; k += 4) this.break(knocked[k], new Vector3(knocked[k + 1], 0, knocked[k + 2]), knocked[k + 3] * 0.8, this.props[knocked[k]].pos); // shoved dumpsters and barriers take posts down
     for (let k = this.debris.length - 1; k >= 0; k--) {
       const d = this.debris[k]; d.life += dt; d.ppos.copy(d.pos); d.pquat.copy(d.quat);
       if (!d.body.isSleeping()) { const t = d.body.translation(), q = d.body.rotation(); d.pos.set(t.x, t.y, t.z); d.quat.set(q.x, q.y, q.z, q.w); }
@@ -206,7 +209,6 @@ export class PropSystem {
     for (const d of this.debris) this.pw.world.removeRigidBody(d.body);
     this.debris = []; this.t = 0; this.version++;
   }
-  /** Remove props added at runtime (roadblocks, spike strips, sandbox targets). */
   /** Take a runtime prop out for good; resetAll will not bring it back. */
   remove(i: number) { const p = this.props[i]; this.despawn(i); p.dead = true; p.state = PS.Gone; p.dirty = true; this.version++; }
 }

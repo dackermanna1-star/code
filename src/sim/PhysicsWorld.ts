@@ -8,6 +8,8 @@ export const groups = (member: number, filter: number) => ((member << 16) | filt
 export const GR = {
   ground: groups(G_GROUND, 0xffff),
   fixed: groups(G_STATIC, 0xffff),
+  /** Posts and signs. Loose street furniture passes them, so a meter pinned against a pole is not a wall. */
+  post: groups(G_STATIC, 0xffff & ~G_PROP),
   veh: groups(G_VEH, G_GROUND | G_STATIC | G_VEH | G_HEAVY),
   hull: groups(G_HULL, G_PROP | G_DEBRIS),
   prop: groups(G_PROP, G_GROUND | G_STATIC | G_HULL | G_PROP | G_HEAVY),

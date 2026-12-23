@@ -59,7 +59,7 @@ export class PropRenderer {
   update(x: number, z: number, alpha: number) {
     const ps = this.ps, moved = Math.hypot(x - this.lx, z - this.lz) > 7, ver = ps.version !== this.ver;
     if (moved || ver) { this.lx = x; this.lz = z; if (ver) for (const b of this.batches) b.ids.length = 0; if (ver) ps.props.forEach((p, i) => this.map.get(p.type)?.ids.push(i)); this.ver = ps.version; for (const b of this.batches) this.fill(b, x, z, alpha); this.fillGlass(x, z); ps.moved.clear(); }
-    else if (ps.moved.size) { for (const t of ps.moved) { const b = this.map.get(t); if (b) this.fill(b, x, z, alpha); } ps.moved.clear(); }
+    else if (ps.moved.size) { if (ps.moved.has('storeGlass')) this.fillGlass(x, z); for (const t of ps.moved) { const b = this.map.get(t); if (b) this.fill(b, x, z, alpha); } ps.moved.clear(); }
     let n = 0; for (const d of this.debrisSrc ?? ps.debris) if (!d.mesh && n < 120) { V.lerpVectors(d.ppos, d.pos, alpha); Q.slerpQuaternions(d.pquat, d.quat, alpha); M.compose(V, Q, d.scale); M.toArray(this.debris.instanceMatrix.array, n * 16); n++; } this.debris.count = n; if (n) this.debris.instanceMatrix.needsUpdate = true;
   }
   private fill(b: Batch, x: number, z: number, alpha: number) {
