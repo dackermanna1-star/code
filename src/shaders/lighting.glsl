@@ -28,10 +28,10 @@ void main() {
   if (ndl > 0.0 || fol || id == 6) { sh = sunShadow(P, fol ? L : N, z, noise, 1.0, th); if (sh > 0.01 && z < 60.0 && uContact > 0.0) sh *= mix(1.0, contact(P, N, z, noise), uContact * (id == 5 ? 0.35 : fol ? 0.55 : 1.0)); }
   vec3 sun = uSunCol.rgb * sh; float nl = sat(ndl), nv = max(abs(dot(N, V)), 1e-3); vec3 H = normalize(L + V); float nh = sat(dot(N, H)), vh = sat(dot(V, H));
   // ambient
-  vec3 irr = giIrr(P, N, V); vec3 mao = multiAO(min(ao, A.a), alb); vec3 amb = irr * alb * mao;
+  vec3 irr = giIrr(P, N, V); vec3 mao = multiAO(fol ? mix(min(ao, A.a), 1.0, 0.36) : min(ao, A.a), alb); /* the volume already darkens the inside of crowns */ vec3 amb = irr * alb * mao;
   if (fol) { // thin leaves: light both sides, glow when back-lit
     float t = M.b; vec3 tc = pow(max(alb, vec3(1e-4)), vec3(0.72)) * vec3(1.12, 1.18, 0.62); float back = sat(-ndl), fwd = pow(sat(dot(V, -L)), 5.0); float occ = mix(1.0, A.a, 0.75);
-    col += sun * occ * (alb * (nl * (1.0 - t * 0.4) + 0.06) + tc * t * (back * 0.85 + 0.10 + fwd * 0.85)); vec3 irb = giIrr(P, -N, V); amb = (irr * (1.0 - t * 0.45) * alb + irb * tc * t * 0.55) * mao * mix(1.0, A.a, 0.3);
+    col += sun * occ * (alb * (nl * (1.0 - t * 0.4) + 0.06) + tc * t * (back * 0.85 + 0.10 + fwd * 0.85)); vec3 irb = giIrr(P, -N, V); amb = (irr * (1.0 - t * 0.45) * alb + irb * tc * t * 0.55) * mao;
     float a = sq(max(M.r, 0.5)), f = pow(max(1.0 - vh, 0.0), 5.0) * 0.14 + 0.014; col += sun * occ * PI * min(dGGX(nh, a) * vSmith(nv, max(nl, 0.05), a), 0.9) * f * nl;
   } else {
     if (id == 6) col += sun * alb * (nl + 0.55 * sat(-ndl)); else col += sun * alb * nl;

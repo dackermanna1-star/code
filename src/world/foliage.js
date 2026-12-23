@@ -8,7 +8,7 @@ import S from '../shaders/index.js';
 import * as PL from './plants.js';
 import { compress } from '../render/compress.js';
 const P = { // normal strength, roughness, translucency
-  white: [0, 0.55, 0.3], barkpalm: [1, 1, 0], barkcamphor: [1.2, 1, 0], barkrough: [1.2, 1, 0], frond: [0.9, 0.48, 0.42], fan: [0.9, 0.5, 0.4], ficus: [1.6, 0.45, 0.42], ficusb: [1.6, 0.45, 0.42], elm: [1.6, 0.55, 0.5], box: [0.9, 0.46, 0.38], olive: [0.8, 0.52, 0.3], ivy: [0.9, 0.42, 0.4], jac: [0.8, 0.55, 0.5], jacb: [0.8, 0.55, 0.5], cypress: [0.9, 0.62, 0.22], blossom: [0.7, 0.6, 0.55], pink: [0.8, 0.55, 0.45], boug: [0.7, 0.6, 0.6], tuft: [0.8, 0.55, 0.45], litter: [0.8, 0.68, 0.15], jacf: [0.8, 0.6, 0.55],
+  white: [0, 0.55, 0.3], barkpalm: [1, 1, 0], barkcamphor: [1.2, 1, 0], barkrough: [1.2, 1, 0], frond: [0.9, 0.48, 0.42], fan: [0.9, 0.5, 0.4], ficus: [1.15, 0.45, 0.42], ficusb: [1.15, 0.45, 0.42], elm: [1.15, 0.55, 0.5], box: [0.9, 0.46, 0.38], olive: [1.05, 0.52, 0.3], ivy: [0.9, 0.42, 0.4], jac: [0.8, 0.55, 0.5], jacb: [0.8, 0.55, 0.5], cypress: [0.9, 0.62, 0.22], blossom: [0.7, 0.6, 0.55], pink: [0.8, 0.55, 0.45], boug: [0.7, 0.6, 0.6], tuft: [0.8, 0.55, 0.45], litter: [0.8, 0.68, 0.15], jacf: [0.8, 0.6, 0.55], camph: [1.15, 0.45, 0.42], elmf: [1.15, 0.55, 0.5],
 };
 export async function loadFoliage(q, progress) {
   const names = Object.keys(PL.LEAF), n = names.length, sz = 512, tA = new Tex({ w: sz, h: sz, layers: n, fmt: 'srgb8', mips: true, wrap: 'repeat', aniso: Math.min(4, q.aniso) }), tB = new Tex({ w: sz, h: sz, layers: n, fmt: 'rgba8', mips: true, wrap: 'repeat', aniso: Math.min(4, q.aniso) }); const pr = new Program('leafpack', S.leafpack, {});
