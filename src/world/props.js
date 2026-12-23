@@ -13,7 +13,7 @@ import * as P from './street.js';
 const ONE = tint([1, 1, 1]), PI = Math.PI, BINS = { black: [0.028, 0.028, 0.030], blue: [0.026, 0.078, 0.215], green: [0.026, 0.080, 0.040] };
 
 export async function loadProps(q, mats) {
-  const pk = await loadPack('models/props.bin'), n = pk.layers, P4 = new Float32Array(192).fill(1), I = new Float32Array(192).fill(1), [a, b] = await loadArray([...Array(n)].map((_, i) => [`props/${i}_a.avif`, `props/${i}_n.avif`]), 512, { aniso: q.aniso, sizeB: 256 }), set = new MatSet(a, b, P4, 'uMatP', I), m = {}, sheets = loadSheets(q);
+  const pk = await loadPack('models/props.bin'), n = pk.layers, P4 = new Float32Array(192).fill(1), I = new Float32Array(192).fill(1), [a, b] = await loadArray([...Array(n)].map((_, i) => [`props/${i}_a.avif`, `props/${i}_n.avif`]), 512, { aniso: q.aniso, sizeB: 256, raw: q.raw }), set = new MatSet(a, b, P4, 'uMatP', I), m = {}, sheets = loadSheets(q);
   for (const [k, p] of Object.entries(pk.models)) { const s = Math.hypot(...p.dim) / 2, D = [Math.max(2.4, s * 5.5), Math.max(7, s * 17), Math.max(24, s * 95)]; m[k] = new Model(k, p.lods.map((l, i) => ({ g: new Geometry(unpackMesh(pk, p, l, { age: 0.4 })), dist: D[i] })), { set, defs: p.cut ? { CUTOUT: 1 } : {}, cull: p.cut ? null : 'BACK', shadowLod: 1, minCascadeSize: 0.17, probe: s > 0.6 }); m[k].dim = p.dim; }
   const G = (k, meshes, dist, o = {}) => { m[k] = new Model(k, meshes.map((x, i) => ({ mesh: x, dist: dist[i] })), { set: sheets.sign, shadowLod: meshes.length > 1 ? 1 : 0, minCascadeSize: 0.17, ...o }); };
   for (const [k, c] of Object.entries(BINS)) G('bin' + k, [GR.bin(c, 0, 0), GR.bin(c, 0, 1), GR.bin(c, 0, 2)], [7, 22, 170], { defs: { CUTOUT: 1 } });

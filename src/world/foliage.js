@@ -6,6 +6,7 @@ import { boxVisible, clamp } from '../core/math.js';
 import { hash2 } from '../core/rand.js';
 import S from '../shaders/index.js';
 import * as PL from './plants.js';
+import { compress } from '../render/compress.js';
 const P = { // normal strength, roughness, translucency
   white: [0, 0.55, 0.3], barkpalm: [1, 1, 0], barkcamphor: [1.2, 1, 0], barkrough: [1.2, 1, 0], frond: [0.9, 0.48, 0.42], fan: [0.9, 0.5, 0.4], ficus: [0.9, 0.42, 0.4], ficusb: [0.9, 0.42, 0.4], elm: [0.9, 0.55, 0.5], box: [0.9, 0.46, 0.38], olive: [0.8, 0.52, 0.3], ivy: [0.9, 0.42, 0.4], jac: [0.8, 0.55, 0.5], jacb: [0.8, 0.55, 0.5], cypress: [0.9, 0.62, 0.22], blossom: [0.7, 0.6, 0.55], pink: [0.8, 0.55, 0.45], boug: [0.7, 0.6, 0.6], tuft: [0.8, 0.55, 0.45], litter: [0.8, 0.68, 0.15],
 };
@@ -13,7 +14,7 @@ export async function loadFoliage(q, progress) {
   const names = Object.keys(PL.LEAF), n = names.length, sz = 512, tA = new Tex({ w: sz, h: sz, layers: n, fmt: 'srgb8', mips: true, wrap: 'repeat', aniso: Math.min(4, q.aniso) }), tB = new Tex({ w: sz, h: sz, layers: n, fmt: 'rgba8', mips: true, wrap: 'repeat', aniso: Math.min(4, q.aniso) }); const pr = new Program('leafpack', S.leafpack, {});
   const im = await Promise.all(names.map((k) => (k === 'white' ? null : Promise.all((k.startsWith('bark') ? ['tex/', 'tex/'] : ['leaf/', 'leaf/']).map((d, i) => image(`${d}${k}_${i ? 'n' : 'a'}.avif`, [sz, sz])))))); const flat = new Uint8Array(sz * sz * 4), fa = new Uint8Array(sz * sz * 4); for (let i = 0; i < sz * sz; i++) { flat.set([128, 128, 255, 255], i * 4); fa.set([170, 170, 170, 255], i * 4); }
   for (let i = 0; i < n; i++) { if (!im[i]) { gl.activeTexture(gl.TEXTURE0); tA.bind(); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, sz, sz, 1, gl.RGBA, gl.UNSIGNED_BYTE, fa); tB.bind(); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, sz, sz, 1, gl.RGBA, gl.UNSIGNED_BYTE, flat); continue; } const [A, N] = im[i], bark = names[i].startsWith('bark'); if (bark) { tA.image(A, i); tB.image(N, i); } else { const a = new Tex({ w: sz, h: sz, fmt: 'srgb8', filter: 'nearest' }), b = new Tex({ w: sz, h: sz, fmt: 'rgba8', filter: 'nearest' }); a.image(A); b.image(N); const t = new Target([{ tex: tA, layer: i }]); t.bind(); state({ depth: false, write: false, cull: null, blend: null }); pr.use().tex('tRGB', a).tex('tNA', b); fullscreen(); t.free(); tB.image(N, i); a.free(); b.free(); } A.close(); N.close(); progress?.(1 / n); }
-  tA.mip(); tB.mip(); const prm = new Float32Array(24 * 4); names.forEach((k, i) => prm.set([...P[k], 0], i * 4)); return new MatSet(tA, tB, prm, 'uLeafP');
+  tA.mip(); tB.mip(); const prm = new Float32Array(24 * 4); names.forEach((k, i) => prm.set([...P[k], 0], i * 4)); return new MatSet(q.raw ? tA : compress(tA, true), tB, prm, 'uLeafP');
 }
 export const TINT1 = tint([1, 1, 1]);
 export function plantModel(name, p, set, o = {}) { const g = p.lods.map((m) => new Geometry(m)), d = o.dist || [15, 46, 700]; const m = new Model(name, g.map((x, i) => ({ g: x, dist: d[i] })), { kind: 'foliage', set, defs: {}, cull: null, shadowLod: o.shadowLod ?? 1, shadowDist: o.shadowDist ?? 1e9, minCascadeSize: o.minCascadeSize ?? 0.35, shadow: o.shadow, probe: o.probe }); m.info = p; m.sway = o.sway ?? 0.35; return m; }

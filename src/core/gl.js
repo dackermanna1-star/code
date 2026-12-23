@@ -78,8 +78,9 @@ export const FMT = () => ({
   rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, 4], srgb8: [gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, 4], rgba16f: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, 8], rg16f: [gl.RG16F, gl.RG, gl.HALF_FLOAT, 4],
   r16f: [gl.R16F, gl.RED, gl.HALF_FLOAT, 2], r32f: [gl.R32F, gl.RED, gl.FLOAT, 4], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT, 16], r11f: [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT, 4], r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE, 1], rg8: [gl.RG8, gl.RG, gl.UNSIGNED_BYTE, 2],
   d32f: [gl.DEPTH_COMPONENT32F, gl.DEPTH_COMPONENT, gl.FLOAT, 4], d24: [gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, 4], d16: [gl.DEPTH_COMPONENT16, gl.DEPTH_COMPONENT, gl.UNSIGNED_SHORT, 2],
+  bc1s: [caps.s3srgb?.COMPRESSED_SRGB_S3TC_DXT1_EXT, 0, 0, 0.5], bc3s: [caps.s3srgb?.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT, 0, 0, 1], rgba32ui: [gl.RGBA32UI, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 16],
 });
-export let gpuBytes = 0;
+export let gpuBytes = 0; export const texLog = [];
 export class Tex {
   // opts: {w,h,d,layers,fmt,mips,filter:'linear'|'nearest',wrap:'clamp'|'repeat',aniso,data}
   constructor(o) {
@@ -93,7 +94,7 @@ export class Tex {
     const w = o.wrap === 'repeat' ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(T, gl.TEXTURE_WRAP_S, w); gl.texParameteri(T, gl.TEXTURE_WRAP_T, w); if (o.d) gl.texParameteri(T, gl.TEXTURE_WRAP_R, w);
     if (o.aniso && caps.aniso) gl.texParameterf(T, caps.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(o.aniso, caps.maxAniso));
     if (o.data) this.data(o.data);
-    this.bytes = o.w * o.h * (this.d || 1) * F[3] * (this.levels > 1 ? 1.33 : 1); gpuBytes += this.bytes;
+    this.bytes = o.w * o.h * (this.d || 1) * F[3] * (this.levels > 1 ? 1.33 : 1); gpuBytes += this.bytes; if (DEV) texLog.push([this.bytes / 1e6 | 0, `${o.w}x${o.h}x${this.d || 1} ${o.fmt}`]);
   }
   bind() { gl.activeTexture(gl.TEXTURE0); bindTex(0, this.target, this.id, null); return this; }
   data(a, lvl = 0) { this.bind(); const F = this.f; if (this.d) gl.texSubImage3D(this.target, lvl, 0, 0, 0, this.w >> lvl, this.h >> lvl, this.d, F[1], F[2], a); else gl.texSubImage2D(this.target, lvl, 0, 0, Math.max(1, this.w >> lvl), Math.max(1, this.h >> lvl), F[1], F[2], a); return this; }
