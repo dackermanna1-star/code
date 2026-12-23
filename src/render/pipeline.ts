@@ -112,6 +112,8 @@ export class Pipeline {
   readonly look = new THREE.Vector4(1, 0.05, 0.75, 0.012); readonly lens = new THREE.Vector4(0.42, 0, 0, 0.0012); readonly flash = new THREE.Vector3();
   /** Exposure metering: key, min, max, reset flag. */
   readonly meter = new THREE.Vector4(0.16, 0.3, 6, 1);
+  /** Telescope and reflex sight overlays, see weapons/reticle. */
+  readonly sight = { tReticle: { value: null as THREE.Texture | null }, uScope: { value: new THREE.Vector4(0, 0.46, 0, 0) }, uSightO: { value: new THREE.Vector3() }, uSightX: { value: new THREE.Vector3() }, uSightY: { value: new THREE.Vector3() }, uSightA: { value: new THREE.Vector4() } };
   readonly shock = [0, 1, 2, 3].map(() => new THREE.Vector4()); readonly shockK = [0, 0, 0, 0];
   shutter = 0.5; width = 1; height = 1; private cut = true;
   readonly frustum = new THREE.Frustum();
@@ -151,7 +153,7 @@ export class Pipeline {
     add('down', BLOOM_DOWN_FS, {}, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uKaris: { value: 0 } });
     add('up', BLOOM_UP_FS, {}, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uGain: { value: 0.6 } }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     add('exposure', EXPOSURE_FS, {}, { tSrc: { value: null }, tPrev: { value: null }, uMeter: { value: this.meter } });
-    add('final', FINAL_FS, {}, { tColor: { value: null }, tBloom: { value: null }, tExposure: { value: null }, uLook: { value: this.look }, uLens: { value: this.lens }, uFlash: { value: this.flash } });
+    add('final', FINAL_FS, {}, { tColor: { value: null }, tBloom: { value: null }, tExposure: { value: null }, uLook: { value: this.look }, uLens: { value: this.lens }, uFlash: { value: this.flash }, ...this.sight });
   }
 
   /** `scale`: internal resolution relative to the output. */

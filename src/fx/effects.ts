@@ -36,6 +36,8 @@ export class Effects implements SimListener {
     const u = pipe.shared; this.puffs = new Puffs(Math.min(4000, q.puffs * 2), u, books, air); this.sparks = new Sparks(q.sparks, u, air); this.gravel = new Gravel(q.gravel, u, air, (x, z) => terrain.height(x, z)); this.haze = new Haze(u); this.smoke = new SmokeVolume(r, u, air); this.smoke.enabled = q.smoke; this.smoke.iterations = q.smokeIterations;
     pipe.fx.add(this.puffs.mesh); pipe.sparks.add(this.sparks.mesh); pipe.gExtra.add(this.gravel.mesh); pipe.distort.add(this.haze.mesh);
   }
+  /** Shift between a projectile's simulated and drawn position. */
+  nudge: ((id: number) => Vec3 | null) | null = null;
   private n(count: number): number { const x = count * this.scale; return Math.floor(x) + (R() < x % 1 ? 1 : 0); }
 
   event(e: SimEvent): void {
@@ -73,6 +75,20 @@ export class Effects implements SimListener {
     for (let i = this.n(earth ? 90 : 60); i > 0; i--) { const d = ball(), k = near(3, 21) * Math.sqrt(s); this.gravel.emit(MATERIALS[mat]?.sound === 'wood' ? Bit.Splinter : Bit.Stone, ...p, (d[0] + n[0]) * k, (d[1] + n[1] + 0.35) * k, (d[2] + n[2]) * k, near(0.012, 0.05) * (R() < 0.1 ? 2 : 1), chip); }
     smoke.add(p, 1.5 * s, 1.5 * (1 + confined), stone ? 1.5 : 0.4, 2.1, 11 * s); for (let i = 0; i < 4; i++) { const d = ball(); smoke.add([p[0] + (d[0] + n[0]) * 1.4 * s, p[1] + (d[1] + n[1]) * 1.2 * s + 0.4, p[2] + (d[2] + n[2]) * 1.4 * s], 1.3 * s, 0.55, stone ? 0.8 : 0.2, 0.7, 2.5); }
     this.haze.burst(p, 3.6 * s, 1.5, 1.5); this.soot.add(p, 2.7 * s, 0.75, this.air.vox);
+  }
+
+  /** Launch blast: gas and flash at the muzzle, and the jet behind a recoilless launcher. */
+  launch(kind: 'rocket' | 'shell', front: Vec3, back: Vec3, d: Vec3): void {
+    const { puffs, sparks, smoke } = this, rocket = kind === 'rocket', cone = (p: Vec3, s: 1 | -1, count: number, lo: number, hi: number, size: number, alpha: number, wide: number, life: number): void => {
+      for (let i = this.n(count); i > 0; i--) { const b = ball(), k = near(lo, hi) * s; puffs.emit({ book: 'smoke', p: [p[0] + d[0] * s * 0.12, p[1] + d[1] * s * 0.12, p[2] + d[2] * s * 0.12], v: [(d[0] + b[0] * wide) * k, (d[1] + b[1] * wide) * k, (d[2] + b[2] * wide) * k], size: size * near(0.7, 1.35), tint: SMOKE, life: life * near(0.7, 1.4), alpha: alpha * near(0.6, 1), drag: 5, lift: 0.18, wind: 0.5, grow: 2.2, ease: 0.6, fadeIn: 0.03, fadeOut: 0.8 }); }
+    };
+    if (!rocket) { sparks.emit(Spark.Glow, ...front, 0, 0, 0, 0.42, 0.045, 0.85, 0, 0); cone(front, 1, 5, 3, 11, 0.42, 0.42, 0.28, 1.3); this.lamps.muzzle(front, 26, 0.09); smoke.add([front[0] + d[0], front[1] + d[1], front[2] + d[2]], 0.7, 0.04, 0.05, 0.05, 1); return; }
+    this.lamps.muzzle(back, 210, 0.2); this.lamps.muzzle(front, 60, 0.1); sparks.emit(Spark.Glow, ...front, 0, 0, 0, 0.55, 0.05, 0.8, 0, 0); sparks.emit(Spark.Glow, ...back, 0, 0, 0, 1.5, 0.08, 1.2, 0, 0);
+    puffs.emit({ book: 'blast', p: back, v: [-d[0] * 9, -d[1] * 9, -d[2] * 9], size: 1.5, tint: SOOT, life: 0.7, heat: 0.9, alpha: 0.8, drag: 5, lift: 0.6, ease: 0.8, grow: 0.8, fadeOut: 0.6 });
+    cone(front, 1, 6, 2, 9, 0.55, 0.36, 0.3, 1.6); cone(back, -1, 18, 5, 24, 1.05, 0.62, 0.36, 2.6); for (let i = this.n(46); i > 0; i--) { const b = ball(), k = near(8, 34); sparks.emit(Spark.Streak, ...back, (-d[0] + b[0] * 0.34) * k, (-d[1] + b[1] * 0.34) * k, (-d[2] + b[2] * 0.34) * k, 0.005, near(0.08, 0.5), near(0.5, 0.95), 1.4, 1); }
+    // The jet lifts dust off the ground behind the shooter.
+    const g = this.terrain.height(back[0], back[2]); if (back[1] - g < 2.6) for (let i = this.n(9); i > 0; i--) { const b = ball(), k = near(4, 12); puffs.emit({ book: 'dust', p: [back[0] - d[0] * near(0.5, 2.5) + b[0] * 0.5, g + 0.25, back[2] - d[2] * near(0.5, 2.5) + b[2] * 0.5], v: [(-d[0] + b[0] * 0.8) * k, near(0.3, 1.6), (-d[2] + b[2] * 0.8) * k], size: near(0.9, 1.9), tint: DUST[Mat.Earth]!, life: near(1.2, 2.8), alpha: near(0.25, 0.5), drag: 3, lift: 0.05, grow: 1.1, ease: 0.6, fadeIn: 0.05, fadeOut: 0.7 }); }
+    smoke.add([back[0] - d[0] * 1.2, back[1] - d[1] * 1.2, back[2] - d[2] * 1.2], 1.1, 0.18, 0.3, 0.4, 5); this.haze.burst(back, 1.6, 0.7, 0.9); this.haze.burst(front, 0.7, 0.4, 0.5); this.gravel.blow(back, 3.5, 4);
   }
 
   private collapse(p: Vec3, mass: number, count: number): void {
@@ -117,7 +133,7 @@ export class Effects implements SimListener {
   private projectiles(q: Float32Array): void {
     this.seen.clear();
     for (let o = 0; o < q.length; o += PROJ) {
-      const id = q[o]!, kind = q[o + 1]!, p: Vec3 = [q[o + 2]!, q[o + 3]!, q[o + 4]!], old = this.trails.get(id); this.seen.add(id); this.trails.set(id, p); if (!old || kind > 1) continue;
+      const id = q[o]!, kind = q[o + 1]!, j = this.nudge?.(id), p: Vec3 = [q[o + 2]! + (j?.[0] ?? 0), q[o + 3]! + (j?.[1] ?? 0), q[o + 4]! + (j?.[2] ?? 0)], old = this.trails.get(id); this.seen.add(id); this.trails.set(id, p); if (!old || kind > 1) continue;
       const dx = p[0] - old[0], dy = p[1] - old[1], dz = p[2] - old[2], l = Math.hypot(dx, dy, dz); if (l < 0.05) continue;
       const gap = kind === 0 ? 0.3 : 1.6, n = Math.min(12, Math.floor(l / gap) + (R() < (l / gap) % 1 ? 1 : 0));
       for (let i = 0; i < n; i++) { const t = (i + R()) / n, x: Vec3 = [old[0] + dx * t, old[1] + dy * t, old[2] + dz * t]; this.puffs.emit({ book: 'smoke', p: x, v: [spread(0.4) - (dx / l) * 1.5, spread(0.3), spread(0.4) - (dz / l) * 1.5], size: kind === 0 ? near(0.32, 0.6) : 0.22, tint: SMOKE, life: kind === 0 ? near(1.2, 3.4) : 0.8, alpha: kind === 0 ? near(0.3, 0.6) : 0.22, drag: 1.6, lift: 0.12, wind: 0.6, grow: 2.4, ease: 0.7, fadeOut: 0.8 }); if (kind === 0) for (let k = this.n(2); k > 0; k--) this.sparks.emit(Spark.Streak, ...x, spread(2) - (dx / l) * 14, spread(2) - (dy / l) * 14, spread(2) - (dz / l) * 14, 0.006, near(0.06, 0.3), 0.9); }

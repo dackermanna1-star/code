@@ -75,6 +75,12 @@ export class Lamps {
   /** Brief light at the muzzle. */
   muzzle(p: Vec3, power: number, life: number): void { const light = this.grid.add({ pos: [...p], color: [1, 0.66, 0.34], radius: 14, size: 0.2, power: 0, fill: 0.12 }); this.flashes.push({ light, t: 0, life, peak: power, layer: -1 }); }
 
+  /** Lights carried by rockets in flight. */
+  private readonly carried: PointLight[] = [];
+  follow(p: readonly Vec3[]): void {
+    for (let i = 0; i < 2; i++) { let l = this.carried[i]; const at = p[i]; if (!at) { if (l) l.power = 0; continue; } if (!l) l = this.carried[i] = this.grid.add({ pos: [...at], color: [1, 0.6, 0.3], radius: 11, size: 0.15, power: 0, fill: 0.1 }); l.pos = [...at]; l.power = 34 * (0.8 + 0.4 * Math.random()); }
+  }
+
   update(dt: number, real: number): void {
     this.time += real; const t = this.time; this.reaction = 0;
     for (const l of this.lamps) {

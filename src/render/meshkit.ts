@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { layer, layerScale } from '../shared/layers';
 
-export interface MeshData { pos: Float32Array; nrm: Float32Array; uv: Float32Array; layer: Float32Array; tint: Uint8Array; idx: Uint16Array | Uint32Array }
+export interface MeshData { pos: Float32Array; nrm: Float32Array; uv: Float32Array; layer: Float32Array; tint: Uint8Array; idx: Uint16Array | Uint32Array; /** Moving part each vertex belongs to. */ node?: Uint8Array }
+/** Layer codes for plain colours: painted steel, bare or blued steel, polymer and rubber. Tint then holds 2 sqrt(albedo). */
+export const PAINT = 200, STEEL = 201, SOFT = 202;
 export type P2 = [number, number];
 export type P3 = [number, number, number];
 
@@ -9,11 +11,17 @@ export type P3 = [number, number, number];
 export class MeshKit {
   private readonly p: number[] = []; private readonly n: number[] = []; private readonly t: number[] = []; private readonly l: number[] = []; private readonly c: number[] = []; private readonly i: number[] = [];
   private m = new THREE.Matrix4(); private nm = new THREE.Matrix3();
+  private readonly nd: number[] = []; private part = 0;
   private code = 0; private scale = 1; private col: [number, number, number, number] = [1, 1, 1, 1];
   private readonly v = new THREE.Vector3();
 
   /** Select texture layer, linear tint (0..2) and roughness multiplier (0..2). */
   mat(id: string, tint: P3 = [1, 1, 1], rough = 1): this { this.code = layer(id); this.scale = layerScale(this.code); this.col = [tint[0], tint[1], tint[2], rough]; return this; }
+
+  /** Plain colour with linear albedo. */
+  solid(kind: typeof PAINT | typeof STEEL | typeof SOFT, c: P3, rough: number): this { this.code = kind; this.scale = 1; this.col = [Math.sqrt(c[0]) * 2, Math.sqrt(c[1]) * 2, Math.sqrt(c[2]) * 2, rough]; return this; }
+  /** Following geometry moves with node `n`. */
+  node(n: number): this { this.part = n; return this; }
 
   /** Run `f` inside a child transform (translation, then XYZ euler rotation, then scale). */
   at(pos: P3, rot: P3, f: () => void, scale: number | P3 = 1): this {
@@ -28,7 +36,7 @@ export class MeshKit {
   private vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number): number {
     const q = this.v.set(x, y, z).applyMatrix4(this.m); this.p.push(q.x, q.y, q.z);
     q.set(nx, ny, nz).applyMatrix3(this.nm).normalize(); this.n.push(q.x, q.y, q.z);
-    this.t.push(u / this.scale, v / this.scale); this.l.push(this.code); this.c.push(...this.col);
+    this.t.push(u / this.scale, v / this.scale); this.l.push(this.code); this.nd.push(this.part); this.c.push(...this.col);
     return this.l.length - 1;
   }
   private tri(a: number, b: number, c: number): void {
@@ -147,7 +155,7 @@ export class MeshKit {
 
   build(): MeshData {
     const big = this.l.length > 65535;
-    return { pos: new Float32Array(this.p), nrm: new Float32Array(this.n), uv: new Float32Array(this.t), layer: new Float32Array(this.l), tint: new Uint8Array(this.c.map((x) => Math.min(255, Math.round(x * 127.5)))), idx: big ? new Uint32Array(this.i) : new Uint16Array(this.i) };
+    return { pos: new Float32Array(this.p), nrm: new Float32Array(this.n), uv: new Float32Array(this.t), layer: new Float32Array(this.l), tint: new Uint8Array(this.c.map((x) => Math.min(255, Math.round(x * 127.5)))), node: new Uint8Array(this.nd), idx: big ? new Uint32Array(this.i) : new Uint16Array(this.i) };
   }
 }
 function norm(x: number, y: number): P2 { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; }

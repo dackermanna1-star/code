@@ -257,6 +257,12 @@ uniform vec4 uLook;
 /** vignette, concussion 0..1, health loss 0..1, chromatic fringe */
 uniform vec4 uLens;
 uniform vec3 uFlash;
+/** Left half: telescope, right half: reflex sight. */
+uniform sampler2D tReticle;
+/** x: how far the telescope covers the picture, y: opening radius, z: illumination */
+uniform vec4 uScope;
+/** Reflex window: centre and axes over half size in weapon space; aim point tangent, strength, weapon zoom. */
+uniform vec3 uSightO, uSightX, uSightY; uniform vec4 uSightA;
 out vec4 o;
 /** AgX (B. Wrensch's fit), punchy look. */
 vec3 agx(vec3 c) {
@@ -281,6 +287,16 @@ void main() {
   c *= ex; c *= 1.0 - uLens.x * smoothstep(0.12, 0.62, r2); c += uFlash;
   float hurt = uLens.z * (0.35 + 0.9 * smoothstep(0.05, 0.5, r2)); c = mix(c, luma(c) * vec3(1.0, 0.12, 0.06), saturate(hurt) * 0.75); c = mix(c, vec3(luma(c)), uLens.y * 0.45);
   vec3 v = saturate(agx(c));
+  if (uSightA.z > 0.001) {
+    vec2 at = q * 2.0 * uTan; vec3 d3 = vec3(at / uSightA.w, -1.0), N = cross(uSightX, uSightY), h = d3 * (dot(uSightO, N) / dot(d3, N)) - uSightO; vec2 l = vec2(dot(h, uSightX), dot(h, uSightY)); vec2 e2 = fwidth(l) + 1e-4;
+    float w = smoothstep(1.0, 1.0 - e2.x * 1.5, abs(l.x)) * smoothstep(1.0, 1.0 - e2.y * 1.5, abs(l.y)) * smoothstep(1.2217, 1.2217 - (e2.x + e2.y), abs(l.x) + 0.4717 * l.y);
+    if (w > 0.0) { v *= mix(vec3(1.0), vec3(0.9, 0.95, 0.97), w); v += vec3(0.012, 0.016, 0.022) * w * saturate(l.y * 0.6 + 0.5); vec2 t = (at - uSightA.xy) / 0.32 + 0.5; if (all(lessThan(abs(t - 0.5), vec2(0.499)))) { float a = textureLod(tReticle, vec2(0.5 + t.x * 0.5, t.y), 0.0).r * w * uSightA.z; v = mix(v, vec3(1.0, 0.13, 0.05), a) + vec3(0.25, 0.02, 0.0) * a; } }
+  }
+  if (uScope.x > 0.001) {
+    vec2 s = vec2(q.x * uOut.x * uOut.w, q.y); float R = uScope.y * mix(1.7, 1.0, uScope.x), rr = length(s) / R, edge = smoothstep(1.0, 0.975, rr); vec2 t = s / uScope.y * 0.5 + 0.5;
+    v *= 1.0 - 0.5 * smoothstep(0.72, 1.0, rr) * uScope.x; float a = all(lessThan(abs(t - 0.5), vec2(0.499))) ? texture(tReticle, vec2(t.x * 0.5, t.y)).r * uScope.x * edge : 0.0;
+    v = mix(v, mix(vec3(0.012), vec3(0.85, 0.12, 0.03), uScope.z), a); v = mix(v, vec3(0.0015), (1.0 - edge) * smoothstep(0.0, 0.5, uScope.x));
+  }
   float n = hash21(gl_FragCoord.xy + mod(uFrame, 64.0) * 7.13) + hash21(gl_FragCoord.xy * 1.37 + mod(uFrame, 61.0) * 3.7) - 1.0;
   v += n * (uLook.w * (0.35 + 0.65 * (1.0 - luma(v))) + 0.6 / 255.0);
   o = vec4(v, 1.0);
