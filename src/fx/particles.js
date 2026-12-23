@@ -4,7 +4,7 @@ import { COMMON } from '../render/glsl.js';
 import { LV_SAMPLE } from '../render/shaders.js';
 import { Pass } from '../render/pass.js';
 
-export const P = { SMOKE: 0, SPARK: 1, GLOW: 2, FLASH: 3, DROP: 4, CHIP: 5, MOTE: 6, WATER: 7, FIRE: 8, RING: 9 };
+export const P = { SMOKE: 0, SPARK: 1, GLOW: 2, FLASH: 3, DROP: 4, CHIP: 5, MOTE: 6, WATER: 7, FIRE: 8, RING: 9, FLAME: 10 };
 const MAX = 1800;
 // tileable cloud noise, baked once: r and g billows, b wisps, a grain
 const NOISE = /* glsl */ `out vec4 o; in vec2 vUv; float ph(vec2 p, float n, float s) { p = mod(p, n); return hash12(p + s * 17.3); } float pv(vec2 p, float n, float s) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return mix(mix(ph(i, n, s), ph(i + vec2(1, 0), n, s), f.x), mix(ph(i + vec2(0, 1), n, s), ph(i + vec2(1, 1), n, s), f.x), f.y); }
@@ -13,10 +13,11 @@ void main() { vec2 q = vUv + (vec2(pf(vUv, 4.0, 11.0), pf(vUv, 4.0, 23.0)) - 0.5
 const VERT = /* glsl */ `precision highp float; in vec4 iA, iB, iC, iD; out vec2 vQ; out vec4 vB; flat out vec4 vC; out vec3 vP; out float vZ; flat out float vLit; uniform vec4 uProjF;
 void main() { vec3 c = iA.xyz; vec4 v = viewMatrix * vec4(c, 1.0); vec2 q = position.xy * 2.0; float s = iA.w, len = iC.w; vQ = q; vB = iB; vC = iC; vLit = iD.w;
   if (len > 0.0) { vec3 d = mat3(viewMatrix) * iD.xyz; vec3 a = v.xyz, b = v.xyz - d * len; float zn = -0.05; if (a.z > zn && b.z > zn) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } if (b.z > zn) b = mix(a, b, (zn - a.z) / (b.z - a.z)); if (a.z > zn) a = mix(b, a, (zn - b.z) / (a.z - b.z)); vec2 sa = a.xy / -a.z, sb = b.xy / -b.z, dir = sa - sb; float l = length(dir); dir = l > 1e-5 ? dir / l : vec2(1.0, 0.0); vec3 p = q.x > 0.0 ? a : b; float w = max(s, -p.z * uProjF.x * 0.75); p.xy += (vec2(-dir.y, dir.x) * q.y + dir * q.x) * w; v.xyz = p; vB.a *= s / w; }
+  else if (iC.x > 9.5) { vec3 up = mat3(viewMatrix) * vec3(0.0, 1.0, 0.0), rt = normalize(cross(up, vec3(0.0, 0.0, 1.0)) + vec3(1e-4, 0.0, 0.0)); v.xyz += rt * q.x * s + up * q.y * iD.x; }
   else { float a = iC.y, ca = cos(a), sa = sin(a); v.xy += mat2(ca, sa, -sa, ca) * q * s; if (iC.x < 0.5 || iC.x > 6.5) v.z += s * 0.25; }
   vZ = -v.z; vP = (inverse(viewMatrix) * v).xyz; gl_Position = projectionMatrix * v; }`;
 const FRAG = COMMON + LV_SAMPLE + /* glsl */ `out vec4 o; in vec2 vQ; in vec4 vB; flat in vec4 vC; in vec3 vP; in float vZ; flat in float vLit; uniform sampler2D uHz, uNoise; uniform vec4 uProjF;
-void main() { float r = length(vQ), t = vC.x, age = vC.z, sd = vC.y * 7.3 + vC.w; if (t != 1.0 && r > 1.0) discard; float zs = textureLod(uHz, gl_FragCoord.xy * uProjF.zw, 0.0).r, gap = zs - vZ; vec3 c = vB.rgb; float a = vB.a;
+void main() { float r = length(vQ), t = vC.x, age = vC.z, sd = vC.y * 7.3 + vC.w; if (t != 1.0 && t < 9.5 && r > 1.0) discard; float zs = textureLod(uHz, gl_FragCoord.xy * uProjF.zw, 0.0).r, gap = zs - vZ; vec3 c = vB.rgb; float a = vB.a;
   if (t < 0.5) { float a1 = vC.y, c1 = cos(a1), s1 = sin(a1); vec2 q = vQ * 0.21, off = vec2(fract(sd * 0.371), fract(sd * 0.713)); vec4 n = texture(uNoise, q + off + vec2(age * 0.05, age * 0.03)), m = texture(uNoise, q * 2.3 + off.yx - vec2(age * 0.04, -age * 0.06)); float h = n.r * 0.72 + m.r * 0.36, d = sat((1.0 - r * r) * 1.55 + (h - 0.62) * 2.3 - 0.42 - age * 0.55); d = d * d * (3.0 - 2.0 * d) * smoothstep(1.0, 0.8, r); a *= d * sat(gap / 0.22) * smoothstep(0.05, 0.45, vZ); if (a < 0.003) discard; vec3 L = lightVol(vP); float up = vQ.y * c1 + vQ.x * s1, sh = 0.58 + 0.75 * (h - 0.35) + 0.16 * up; o = vec4((c * L * sh * vLit + c * (1.0 - vLit)) * a, a); return; }
   if (t < 1.5) { float w = 1.0 - abs(vQ.y); float e = smoothstep(0.0, 0.5, w) * smoothstep(-1.0, 0.3, vQ.x) * (1.0 - smoothstep(0.85, 1.0, vQ.x)); if (gap < 0.0) discard; o = vec4(c * e * a, min(0.4, e * a)); return; }
   if (t < 2.5) { float g = exp(-r * r * 5.0) - 0.0067; o = vec4(c * g * a * sat(gap / 0.12), 0.0); return; }
@@ -25,6 +26,8 @@ void main() { float r = length(vQ), t = vC.x, age = vC.z, sd = vC.y * 7.3 + vC.w
   if (t < 6.5) { vec3 L = lightVol(vP); a *= (1.0 - r) * sat(gap / 0.05) * smoothstep(0.12, 0.6, vZ); o = vec4(c * L * a, a * 0.3); return; }
   if (t < 7.5) { float n = texture(uNoise, vQ * 0.3 + sd * 0.37 - age * vec2(0.0, 0.2)).r; float d = smoothstep(0.95, 0.35, r + (n - 0.5) * 1.3); a *= d * sat(gap / 0.1); vec3 L = lightVol(vP); o = vec4((c * L * 0.8 + L * pow(n, 6.0) * 1.6) * a, a * 0.6); return; }
   if (t < 8.5) { float n = texture(uNoise, vQ * vec2(0.24, 0.17) + sd * 0.37 + vec2(0.0, -age * 0.35)).r, n2 = texture(uNoise, vQ * 0.6 + sd * 0.71 - vec2(0.0, age * 0.8)).b; float d = smoothstep(0.95, 0.0, r + (n - 0.5) * 1.25 + (n2 - 0.5) * 0.3); d *= sat(gap / 0.2); vec3 h = mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.72, 0.30), smoothstep(0.35, 0.95, d * (1.0 - age * 0.55))); o = vec4(h * c * d * d * a, d * a * 0.35); return; }
+  if (t > 9.5) { float T = vLit, y = vQ.y * 0.5 + 0.5, n = texture(uNoise, vec2(vQ.x * 0.13 + sd, y * 0.16 - T * 0.21)).r, m = texture(uNoise, vec2(vQ.x * 0.21 - sd, y * 0.24 - T * 0.37)).g, w = texture(uNoise, vec2(vQ.x * 0.5 + sd * 1.7, y * 0.42 - T * 0.62)).b; float x = vQ.x + ((m - 0.5) * 1.3 + (w - 0.5) * 0.35) * y, k = texture(uNoise, vec2(x * 0.16 + sd * 2.3, T * 0.045)).r, h = (0.34 + 0.80 * k) * (1.0 - 0.75 * x * x);
+    float e = 1.0 - y / max(0.05, h), d = sat(e * 1.5 + (n - 0.62) * 1.9 * (0.25 + y)) * smoothstep(1.0, 0.62, abs(x)) * smoothstep(0.0, 0.07, y); d *= sat(gap / 0.05) * smoothstep(1.0, 0.86, max(abs(vQ.x), y)); float q = d * d * (3.0 - 2.0 * d); vec3 hot = mix(vec3(1.0, 0.13, 0.012), vec3(1.0, 0.47, 0.10), smoothstep(0.12, 0.6, d)); hot = mix(hot, vec3(1.0, 0.80, 0.42), smoothstep(0.62, 1.0, d + (w - 0.5) * 0.3)); hot += vec3(0.02, 0.06, 0.25) * smoothstep(0.16, 0.03, y); o = vec4(hot * c * q * a, q * a * 0.18); return; }
   { float w = abs(r - 0.86); float g = smoothstep(0.14, 0.0, w) * a * sat(gap / 0.1); o = vec4(c * g, g * 0.25); } }`;
 
 export class Particles {
@@ -40,7 +43,7 @@ export class Particles {
   kill(i) { const j = --this.n; if (i === j) return; const k = i * 3, q = j * 3; for (const a of [this.pos, this.vel, this.col]) { a[k] = a[q]; a[k + 1] = a[q + 1]; a[k + 2] = a[q + 2]; } for (const a of [this.life, this.age, this.s0, this.s1, this.rot, this.vr, this.type, this.al, this.drag, this.grav, this.str, this.lit, this.hit, this.fade, this.fol]) a[i] = a[j]; }
   // what sits on the player's muzzle moves with it (velocity is already in the muzzle's own motion)
   ride(x, y, z) { if (Math.abs(x) + Math.abs(y) + Math.abs(z) > 1.5) return; for (let i = 0; i < this.n; i++) if (this.fol[i]) { const k = i * 3; this.pos[k] += x; this.pos[k + 1] += y; this.pos[k + 2] += z; } }
-  clear() { this.n = 0; }
+  clear() { this.n = 0; this.flames = []; }
   update(dt) {
     const p = this.pos, v = this.vel, L = this.level, H = L ? L.H : 3, q = this._q || (this._q = {});
     for (let i = this.n - 1; i >= 0; i--) {
@@ -52,11 +55,14 @@ export class Particles {
     }
   }
   upload() {
-    const { A, B, C, D } = this, n = this.n; this.geo.instanceCount = n; this.mesh.visible = n > 0; if (!n) return; const a = A.array, b = B.array, c = C.array, d = D.array, p = this.pos, v = this.vel;
+    const { A, B, C, D } = this, n = Math.min(this.n, MAX - 24); let nf = 0; const a = A.array, b = B.array, c = C.array, d = D.array, p = this.pos, v = this.vel;
     // far to near keeps smoke in front of what it hides
     const cam = this.R.camera.matrixWorld.elements, or = this._or || (this._or = new Uint16Array(MAX)), key = this._key || (this._key = new Float32Array(MAX)); for (let i = 0; i < n; i++) { or[i] = i; const k = i * 3; key[i] = (p[k] - cam[12]) * cam[8] + (p[k + 1] - cam[13]) * cam[9] + (p[k + 2] - cam[14]) * cam[10]; } const s = or.subarray(0, n); s.sort((x, y) => key[x] - key[y]);
-    for (let j = 0; j < n; j++) { const i = s[j], k = i * 3, o = j * 4, t = this.age[i] / this.life[i], e = 1 - Math.pow(1 - t, 2.2); a[o] = p[k]; a[o + 1] = p[k + 1]; a[o + 2] = p[k + 2]; a[o + 3] = this.s0[i] + (this.s1[i] - this.s0[i]) * e; const ty = this.type[i]; let f = this.al[i]; const w = this.fade[i]; if (w) f *= w > 1 ? Math.pow(1 - t, w) : t > 1 - w ? (1 - t) / w : 1; if (ty === 0) f *= Math.min(1, this.age[i] * 14); b[o] = this.col[k]; b[o + 1] = this.col[k + 1]; b[o + 2] = this.col[k + 2]; b[o + 3] = f; c[o] = ty; c[o + 1] = this.rot[i]; c[o + 2] = t; c[o + 3] = this.str[i]; d[o] = v[k]; d[o + 1] = v[k + 1]; d[o + 2] = v[k + 2]; d[o + 3] = this.lit[i]; }
-    for (const x of [A, B, C, D]) { x.clearUpdateRanges(); x.addUpdateRange(0, n * 4); x.needsUpdate = true; } const R = this.R; this.uP.value.set((2 * Math.tan((R.camera.fov * Math.PI) / 360)) / R.ih, 0, 1 / R.iw, 1 / R.ih);
+    // standing fires come first: smoke and sparks belong in front of them
+    for (const q of this.flames || []) { if (nf >= 24 || q.k <= 0.01) continue; const ex = q.x - cam[12], ez = q.z - cam[14], dd = ex * ex + ez * ez; if (dd > 1600 || ex * -cam[8] + ez * -cam[10] < -1.5) continue; const o = nf++ * 4, hh = q.h * 0.5; a[o] = q.x; a[o + 1] = q.y + hh; a[o + 2] = q.z; a[o + 3] = q.w; b[o] = q.c[0]; b[o + 1] = q.c[1]; b[o + 2] = q.c[2]; b[o + 3] = q.k; c[o] = 10; c[o + 1] = q.seed; c[o + 2] = 0; c[o + 3] = 0; d[o] = hh; d[o + 1] = d[o + 2] = 0; d[o + 3] = q.t; }
+    this.geo.instanceCount = n + nf; this.mesh.visible = n + nf > 0; if (!(n + nf)) return;
+    for (let j = 0; j < n; j++) { const i = s[j], k = i * 3, o = (j + nf) * 4, t = this.age[i] / this.life[i], e = 1 - Math.pow(1 - t, 2.2); a[o] = p[k]; a[o + 1] = p[k + 1]; a[o + 2] = p[k + 2]; a[o + 3] = this.s0[i] + (this.s1[i] - this.s0[i]) * e; const ty = this.type[i]; let f = this.al[i]; const w = this.fade[i]; if (w) f *= w > 1 ? Math.pow(1 - t, w) : t > 1 - w ? (1 - t) / w : 1; if (ty === 0) f *= Math.min(1, this.age[i] * 14); b[o] = this.col[k]; b[o + 1] = this.col[k + 1]; b[o + 2] = this.col[k + 2]; b[o + 3] = f; c[o] = ty; c[o + 1] = this.rot[i]; c[o + 2] = t; c[o + 3] = this.str[i]; d[o] = v[k]; d[o + 1] = v[k + 1]; d[o + 2] = v[k + 2]; d[o + 3] = this.lit[i]; }
+    for (const x of [A, B, C, D]) { x.clearUpdateRanges(); x.addUpdateRange(0, (n + nf) * 4); x.needsUpdate = true; } const R = this.R; this.uP.value.set((2 * Math.tan((R.camera.fov * Math.PI) / 360)) / R.ih, 0, 1 / R.iw, 1 / R.ih);
   }
 }
 const WHITE = [1, 1, 1];
