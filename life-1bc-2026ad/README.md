@@ -42,7 +42,7 @@ The sets are imagined composites, not reconstructions of real places. The rocket
 
 The 3D layer is rendered at 1440x810 and enlarged; effects, light and lettering are drawn at 1920x1080.
 
-To rebuild: `./setup.sh`, then `cd src`, `./work.sh 1440 810` (start it twice to use two processes), `../env/bin/python audio.py` and `./finish.sh`. The render took about RENDER_HOURS hours on four CPU cores.
+To rebuild: `./setup.sh`, then `cd src`, `./work.sh 1440 810` (start it twice to use two processes), `../env/bin/python audio.py`, `./finish.sh parts 0 899` and `./finish.sh join 899 ../life-1bc-2026ad.mp4`. The render took about RENDER_HOURS hours on four CPU cores.
 
 ## Credits
 

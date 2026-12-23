@@ -2,7 +2,7 @@
 import sys,os,math,random,importlib,numpy as np,cv2; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy; import lib; from lib import lerp,clamp,prog,ss,io3,io5,out3,out5,in3,back,sundir
 import fx; from fx import *; from view import load; from PIL import Image,ImageDraw,ImageFont
-W,H=1920,1080; FPS=30; SC=[('a',0,6),('c',6,8.5),('d',8.5,10.5),('e',10.5,13.5),('f',13.5,16),('g',16,18.5),('h',18.5,20),('i',20,22),('j',22,24),('k',24,27),('l',27,28.5),('m',28.5,30.001)]
+cv2.setNumThreads(1); W,H=1920,1080; FPS=30; SC=[('a',0,6),('c',6,8.5),('d',8.5,10.5),('e',10.5,13.5),('f',13.5,16),('g',16,18.5),('h',18.5,20),('i',20,22),('j',22,24),('k',24,27),('l',27,28.5),('m',28.5,30.001)]
 M={}
 def mod(s):
     if s not in M: M[s]=importlib.import_module('s_'+s)
