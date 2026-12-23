@@ -36,7 +36,7 @@ void main() {
   float cd = A.r * 0.25 + (nz - 0.5) * 0.010 * fine; // distance to the nearest open crack
   if (ty == 0) { // ---- asphalt
     Sf s = tri2(tBA, tBB, uv, 0.0, 1.0 / 1.9, 0.31), o = tri2(tBA, tBB, uv.yx + 4.0, 1.0, 1.0 / 2.6, 0.23); float rav = smoothstep(0.42, 0.72, fbm2(uv * vec2(0.22, 0.6) + 40.0)) * 0.75; s.a = mix(s.a * uBigI[0].rgb, o.a * uBigI[1].rgb, rav); s.n = normalize(mix(s.n, o.n, rav)); s.r = mix(s.r, o.r, rav);
-    float lu = luma(s.a); alb = mix(vec3(lu), s.a, 0.55); alb *= vec3(0.178, 0.175, 0.169) * tint; float band = vn(vec2(uv.x * 0.045, uv.y * 1.7 + 9.0)) * 0.6 + vn(vec2(uv.x * 0.21, uv.y * 4.3)) * 0.4; alb *= 0.80 + 0.40 * band; alb *= 0.86 + 0.28 * big;
+    float lu = luma(s.a); lu *= mix(1.0, pow(max(lu, 0.08), 0.75), 0.9); alb = mix(vec3(lu), s.a * lu / max(luma(s.a), 0.05), 0.5); alb *= vec3(0.146, 0.145, 0.142) * tint; float band = vn(vec2(uv.x * 0.045, uv.y * 1.7 + 9.0)) * 0.6 + vn(vec2(uv.x * 0.21, uv.y * 4.3)) * 0.4; alb *= 0.74 + 0.52 * band; alb *= 0.80 + 0.40 * big;
     float tone = (A.b - 0.5020) * 2.0; alb *= tone < 0.0 ? 1.0 + tone * 0.85 : 1.0 + tone * 0.45; s.n.xy *= 1.0 - 0.4 * sat(-tone);
     alb *= 1.0 - 0.46 * B.b * (0.65 + 0.7 * vn(vec2(uv.x * 0.9, uv.y * 8.0))); rough = s.r - 0.10 * B.b;
     vec3 dust = vec3(0.36, 0.315, 0.245); float di = sat(B.r * (0.55 + 0.9 * mid)); alb = mix(alb, dust * (0.75 + 0.5 * nz), di * 0.75); s.n.xy *= 1.0 - di * 0.5;

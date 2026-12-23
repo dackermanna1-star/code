@@ -49,7 +49,7 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:var(--ink);border:0;box-shadow:0 1px 5px rgba(0,0,0,.5)}
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:0;box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chips button{flex:1 1 auto;border:0;border-radius:4px;padding:9px 9px 6px;background:rgba(242,240,234,.09);font-size:14px;line-height:1.1}
+.chips button{flex:1 1 0;min-width:0;border:0;border-radius:4px;padding:9px 2px 6px;background:rgba(242,240,234,.09);font-size:13.5px;line-height:1.1}
 .chips button:hover{background:rgba(242,240,234,.17)}
 .chips button[aria-pressed=true]{background:var(--ink);color:#16191c;font-weight:600}
 .set{display:grid;gap:4px}

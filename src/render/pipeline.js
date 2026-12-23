@@ -19,7 +19,7 @@ export class Renderer {
   constructor(canvas, q) {
     this.canvas = canvas; this.q = q; this.f = new Float32Array(F.n); this.ubo = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferData(gl.UNIFORM_BUFFER, this.f.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.ubo);
     this.layers = []; this.frameNo = 0; this.time = 0; this.reset = true; this.view = mat4(); this.proj = mat4(); this.projJ = mat4(); this.vpNJ = mat4(); this.vp = mat4(); this.pvp = mat4(); this.casc = [0, 1, 2, 3].map(() => ({ vp: mat4(), fr: new Float32Array(24), z: 100, texel: 0.01 }));
-    this.lights = []; this.stats = { draws: 0, tris: 0 }; this.env = { haze: 0.45, cover: 0.35, fog: 1.4e-4, wind: 0.5 }; this.grade = { exp: 0.42, con: 1.32, sat: 1.1, warm: 0.1, vig: 0.35, grain: 0.016, sharp: 0.55, bloom: 0.045 };
+    this.lights = []; this.stats = { draws: 0, tris: 0 }; this.env = { haze: 0.45, cover: 0.35, fog: 1.4e-4, wind: 0.5 }; this.grade = { exp: 0.375, con: 1.26, sat: 1.18, warm: 0.12, vig: 0.35, grain: 0.016, sharp: 0.55, bloom: 0.045 };
     this.compile(); this.fixed(); this.shadowRes = 0;
   }
   compile() {
@@ -69,8 +69,9 @@ export class Renderer {
     const p = this.pr.env1.use(); for (let i = 1; i < fbs.length; i++) { fbs[i].bind(); p.tex('tSrc', tex); gl.activeTexture(gl.TEXTURE0 + p.unit.tSrc.u); gl.texParameteri(tex.target, gl.TEXTURE_BASE_LEVEL, i - 1); gl.texParameteri(tex.target, gl.TEXTURE_MAX_LEVEL, i - 1); p.set('uLod', 0).set('uLayer', layer).set('uRough', 0.12 + i * 0.09); fullscreen(); }
     gl.activeTexture(gl.TEXTURE0 + p.unit.tSrc.u); gl.texParameteri(tex.target, gl.TEXTURE_BASE_LEVEL, 0); gl.texParameteri(tex.target, gl.TEXTURE_MAX_LEVEL, fbs.length - 1);
   }
-  readSH() { const t = this.t; this.fb.sh.bind(); this.pr.sh.use().tex('tEnv', t.env2); fullscreen(); const a = new Float32Array(36); gl.readPixels(0, 0, 9, 1, gl.RGBA, gl.FLOAT, a); const n = this.night; for (let i = 0; i < 9; i++) { a[i * 4] += i ? 0 : 0.010 * n; a[i * 4 + 1] += i ? 0 : 0.012 * n; a[i * 4 + 2] += i ? 0 : 0.019 * n; const l = a[i * 4] * 0.2126 + a[i * 4 + 1] * 0.7152 + a[i * 4 + 2] * 0.0722; for (let k = 0; k < 3; k++) a[i * 4 + k] = l + (a[i * 4 + k] - l) * 0.68; }
-    this.f.set(a, F.sh); const up = Math.max(0, this.lightDir[1]), irr = [0, 1, 2].map((k) => a[k] * 0.282 + a[4 + k] * 0.4886); this.f.set([0, 1, 2].map((k) => (this.sunCol[k] * up + irr[k]) * [0.21, 0.20, 0.17][k]), F.ground); this.uboAll(); }
+  readSH() { const t = this.t; this.fb.sh.bind(); this.pr.sh.use().tex('tEnv', t.env2); fullscreen(); const a = new Float32Array(36); gl.readPixels(0, 0, 9, 1, gl.RGBA, gl.FLOAT, a); const n = this.night; for (let i = 0; i < 9; i++) { const l = a[i * 4] * 0.2126 + a[i * 4 + 1] * 0.7152 + a[i * 4 + 2] * 0.0722; for (let k = 0; k < 3; k++) a[i * 4 + k] = l + (a[i * 4 + k] - l) * 0.68; }
+    this.f.set(a, F.sh); const up = Math.max(0, this.lightDir[1]), irr = [0, 1, 2].map((k) => a[k] * 0.282 + a[4 + k] * 0.4886); this.f.set([0, 1, 2].map((k) => (this.sunCol[k] * up + irr[k]) * [0.21, 0.20, 0.17][k]), F.ground); this.uboAll();
+    const T = [0, 1, 2].map((k) => this.sunCol[k] * up + irr[k]), s = lerp(0.92, 0.42, 1 - smooth(0.12, 0.6, this.skyL[1])) * (1 - 0.5 * n); this.wb = T.map((x) => Math.pow(T[1] / Math.max(x, 1e-6), s)); } // a camera's automatic white balance: neutral at midday, only partly corrected when the light itself is the subject
   uboAll() { gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, this.f); }
   uboSet(o, a) { this.f.set(a, o); this.uboAll(); }
   // ------------------------------------------------------------------ cascades
@@ -126,7 +127,10 @@ export class Renderer {
   bindProbes(p) { const t = this.t; if (t.probe) p.tex('tProbe', t.probe).tex('tProbeIdx', t.pidx).set('uProbePos', this.probePos).set('uProbeMap', this.probeMap); else p.tex('tProbe', t.env).tex('tProbeIdx', t.black).set('uProbeMap', [0, 0, 0, 0]); }
   bindGI(p) { const G = this.gB || this.dummyGI(); p.tex('tG0', G[0]).tex('tG1', G[1]).tex('tG2', G[2]); }
   dummyGI() { return (this._dg ||= [0, 1, 2].map(() => new Tex({ w: 1, h: 1, d: 1, fmt: 'rgba16f' }))); }
-  setLights(p) { const c = this.camPos || [0, 0, 0], L = this.lights; if (this.night < 0.01 || !L.length) { p.set('uNL', 0); return; } const s = L.map((l) => [l, (l.p[0] - c[0]) ** 2 + (l.p[2] - c[2]) ** 2 - l.r * 40]).sort((a, b) => a[1] - b[1]).slice(0, 24), P = new Float32Array(96), C = new Float32Array(96); s.forEach(([l], i) => { P.set([...l.p, l.r], i * 4); C.set([...l.c, l.cone || 0], i * 4); }); p.set('uNL', s.length).set('uLP', P).set('uLC', C); }
+  setLights(p) { // the lamps that matter most from here: distance relative to reach, faded near the cut-off so nothing pops
+    const c = this.camPos || [0, 0, 0], L = this.lights, N = 40; if (this.night < 0.01 || !L.length) { p.set('uNL', 0); return; } if (!this.lit || this.frameNo % 6 === 0 || this.reset) { const s = L.map((l) => [l, Math.hypot(l.p[0] - c[0], l.p[2] - c[2]) / l.r]).sort((a, b) => a[1] - b[1]), m = s[N]?.[1] ?? 1e9, P = new Float32Array(N * 4), C = new Float32Array(N * 4); s.slice(0, N).forEach(([l, d], i) => { const f = m > 1e8 ? 1 : 1 - smooth(m * 0.75, m, d); P.set([...l.p, l.r], i * 4); C.set([l.c[0] * f, l.c[1] * f, l.c[2] * f, l.cone || 0], i * 4); }); this.lit = [Math.min(N, s.length), P, C]; }
+    p.set('uNL', this.lit[0]).set('uLP', this.lit[1]).set('uLC', this.lit[2]);
+  }
   skyPass(fb) { const t = this.t; fb.bind(); state({ write: false, cull: null }); const T = sunTransmittance(this.skyL[1], this.env.haze), k = 520; this.pr.sky.use().tex('tSkyView', t.sky).tex('tCloud', t.cloud).set('uDisc', this.f[F.sunc + 3] ? T.map((x) => x * k) : [0.5, 0.55, 0.6]).set('uStars', smooth(0.75, 1, this.night) * 0.12); fullscreen(); }
   frame(cam, dt) {
     const t = this.t, f = this.fb, p = this.pr, q = this.q, F0 = this.f; this.time += dt; this.stats.draws = 0; this.stats.tris = 0; this.camPos = cam.pos; this.shadowMaps(q.shadowRes); if (!caps.cbf) throw new Error('float render targets unavailable');
@@ -153,7 +157,7 @@ export class Renderer {
     f.ex[H].bind(); p.expo.use().tex('tSrc', t.bloom[3] && !this.reset ? t.bloom[3] : src).tex('tPrev', t.ex[1 - H]).set('uTx', [0, 0, this.frameNo < 3 || this.expReset ? 1 : 0, 1 - Math.exp(-dt * 1.6)]); fullscreen(); this.expReset = false;
     let a = src; for (let i = 0; i < f.bloom.length; i++) { f.bloom[i].bind(); p.down.use().tex('tSrc', a).set('uTx', [1 / a.w, 1 / a.h, i ? 0 : 1, 0]); fullscreen(); a = t.bloom[i]; } state({ depth: false, write: false, cull: null, blend: ['ONE', 'ONE'] }); for (let i = f.bloom.length - 2; i >= 0; i--) { f.bloom[i].bind(); const b = t.bloom[i + 1]; p.up.use().tex('tSrc', b).set('uTx', [1 / b.w, 1 / b.h, 0.62, 0]); fullscreen(); } state({ blend: null });
     screen(this.W, this.H); if (this.debug) { p.debug.use().tex('tAlb', t.gA).tex('tNrm', t.gN).tex('tMat', t.gM).tex('tDepth', t.depth).tex('tAO', t.ao1).tex('tLit', t.lit).set('uMode', this.debug); fullscreen(); }
-    else { const g = this.grade; p.final.use().tex('tSrc', src).tex('tBloom', t.bloom[0]).tex('tExp', t.ex[H]).set('uTx', [1 / this.W, 1 / this.H, 0, 0]).set('uGr0', [g.exp, g.con, g.sat, g.warm]).set('uGr1', [g.vig, g.grain, g.sharp, g.bloom]); fullscreen(); }
+    else { const g = this.grade; p.final.use().tex('tSrc', src).tex('tBloom', t.bloom[0]).tex('tExp', t.ex[H]).set('uTx', [1 / this.W, 1 / this.H, 0, 0]).set('uWB', this.wb || [1, 1, 1]).set('uGr0', [g.exp, g.con, g.sat, g.warm]).set('uGr1', [g.vig, g.grain, g.sharp, g.bloom]); fullscreen(); }
     this.pvp.set(this.vpNJ); this.prevCam = [...cam.pos]; this.reset = false; this.frameNo++;
   }
 }
