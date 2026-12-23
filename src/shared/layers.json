@@ -1,0 +1,37 @@
+{
+  "comment": "Texture-array layers. `hero` layers are 1024px, `detail` layers 512px. scale = metres covered by one tile. mode gray = desaturated to a tintable map with the given mean.",
+  "hero": [
+    { "id": "limestone", "src": "rock_boulder_dry", "scale": 1.8 },
+    { "id": "sandstone", "src": "rock_08", "scale": 1.5 },
+    { "id": "wornstone", "src": "worn_rock_natural_01", "scale": 2.0 },
+    { "id": "freshstone", "src": "rough_concrete", "scale": 1.1 },
+    { "id": "slab", "src": "rock_surface", "scale": 2.0 },
+    { "id": "cobble", "src": "cobblestone_floor_04", "scale": 1.7 },
+    { "id": "mud", "src": "brown_mud_leaves_01", "scale": 1.5 },
+    { "id": "grass", "src": "forrest_ground_01", "scale": 2.2 },
+    { "id": "beam", "src": "rough_wood", "scale": 0.9 },
+    { "id": "plank", "src": "kitchen_wood", "scale": 0.9 },
+    { "id": "furniture", "src": "wood_table_worn", "scale": 0.9, "rotate": true },
+    { "id": "slate", "src": "grey_roof_tiles_02", "scale": 1.6 },
+    { "id": "marble", "src": "marble_01", "scale": 1.5 },
+    { "id": "plaster", "src": "white_plaster_02", "scale": 1.4 }
+  ],
+  "detail": [
+    { "id": "iron", "src": "metal_plate_02", "scale": 0.9, "metal": true },
+    { "id": "metal", "proc": "metal", "scale": 0.5 },
+    { "id": "leather", "src": "brown_leather", "scale": 0.4, "mode": "gray", "mean": 0.42 },
+    { "id": "cloth", "src": "hessian_230", "scale": 0.27, "mode": "gray", "mean": 0.5 },
+    { "id": "velvet", "src": "velour_velvet", "scale": 0.35, "mode": "gray", "mean": 0.45 },
+    { "id": "straw", "src": "reed_roof_04", "scale": 1.6 },
+    { "id": "clay", "src": "clay_floor_001", "scale": 1.0 },
+    { "id": "burnt", "src": "burned_ground_01", "scale": 1.0 },
+    { "id": "bark", "src": "pine_bark", "scale": 1.4 },
+    { "id": "moss", "src": "concrete_moss", "scale": 1.6 },
+    { "id": "endgrain", "proc": "endgrain", "scale": 0.4 },
+    { "id": "paper", "proc": "paper", "scale": 0.1 },
+    { "id": "rust", "src": "rusty_metal_04", "scale": 1.2, "metal": true },
+    { "id": "wax", "proc": "wax", "scale": 0.3 },
+    { "id": "rubble", "src": "concrete_debris", "scale": 1.6 },
+    { "id": "char", "proc": "char", "scale": 0.5 }
+  ]
+}
