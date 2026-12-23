@@ -57,12 +57,17 @@ export class InstLayer {
   draw(v) {
     const fr = v.fr, cx = v.cam[0], cy = v.cam[1], cz = v.cam[2], sh = v.pass === 'shadow', gp = v.pass === 'glass', occ = v.occ, B = this.batches; B.length = 0; let w = 0;
     for (const m of this.models) {
-      if (sh && !m.shadow) continue; if (gp && !m.glass) continue; if (v.probe && !m.probe) continue; const L = m.lods.length, lists = (m._l ||= [...Array(L * 2 + 1)].map(() => [])); for (const l of lists) l.length = 0; const S = m.sph, maxD = (m.lods[L - 1].dist || 1e9) * v.lod;
+      if (sh && !m.shadow) continue; if (gp && !m.glass) continue; if (v.probe && !m.probe) continue; const L = m.lods.length, lists = (m._l ||= [...Array(L * 2 + 1)].map(() => [])); for (const l of lists) l.length = 0; const S = m.sph, maxD = (m.lods[L - 1].dist || 1e9) * v.lod; const live = v.step !== undefined; if (live && (!m.cl || m.cl.length < m.n)) { m.cl = new Int8Array(m.n); m.pl = new Int8Array(m.n); m.ft = new Float32Array(m.n); m.fs = new Int32Array(m.n).fill(-9); }
       for (let i = 0; i < m.n; i++) {
         const x = S[i * 4], y = S[i * 4 + 1], z = S[i * 4 + 2], r = S[i * 4 + 3]; let out = false; for (let k = 0; k < 24; k += 4) { if (sh && k === 16) continue; if (fr[k] * x + fr[k + 1] * y + fr[k + 2] * z + fr[k + 3] < -r) { out = true; break; } } if (out) continue; if (occ && occ.sphere(x, y, z, r)) continue;
-        const d = Math.max(0, Math.hypot(x - cx, y - cy, z - cz) - r * 0.5); if (d > maxD) continue; if (sh) { if (d > m.shadowDist || r < m.minCascadeSize * v.cascade) continue; let l = Math.min(L - 1, m.shadowLod + (v.cascade > 1 ? 1 : 0)); while (l < L - 1 && d > m.lods[l].dist * v.lod * 1.2) l++; lists[l * 2].push(i, 1); continue; }
+        const d = Math.max(0, Math.hypot(x - cx, y - cy, z - cz) - r * 0.5);
+        if (live) { /* one level of detail at a time; a change dithers over in under half a second instead of depending on distance */
+          let t = 0, c = m.cl[i]; while (t < L && d >= (m.lods[t].dist || 1e9) * v.lod) t++; if (m.fs[i] !== v.frame - 1 || v.snap) { c = m.cl[i] = t; m.ft[i] = 0; } else if (t !== c && !(m.ft[i] > 0)) { const e = (m.lods[Math.min(t, c)].dist || 1e9) * v.lod; if (Math.abs(d - e) > Math.min(1.2, e * 0.03)) { m.pl[i] = c; c = m.cl[i] = t; m.ft[i] = 1; } } m.fs[i] = v.frame;
+          if (m.ft[i] > 0) { const f = (m.ft[i] = Math.max(0, m.ft[i] - v.step)), k = Math.max(0.004, 1 - f); if (f > 0) { if (c < L) lists[c * 2 + 1].push(i, k); if (m.pl[i] < L) lists[m.pl[i] * 2 + 1].push(i, -k); continue; } } if (c < L) lists[c * 2].push(i, 1); continue;
+        }
+        if (d > maxD) continue; if (sh) { if (d > m.shadowDist || r < m.minCascadeSize * v.cascade) continue; let l = Math.min(L - 1, m.shadowLod + (v.cascade > 1 ? 1 : 0)); while (l < L - 1 && d > m.lods[l].dist * v.lod * 1.2) l++; lists[l * 2].push(i, 1); continue; }
         if (gp) { if (d < (m.glass.dist || 1e9) * v.lod) lists[L * 2].push(i, 1); continue; }
-        for (let l = 0; l < L; l++) { const e = (m.lods[l].dist || 1e9) * v.lod, bw = Math.max(0.6, e * 0.1); if (d < e) { const f = (e - d) / bw; if (f < 1) { lists[l * 2 + 1].push(i, f); if (l + 1 < L) lists[l * 2 + 3].push(i, -f); } else lists[l * 2].push(i, 1); break; } }
+        for (let l = 0; l < L; l++) if (d < (m.lods[l].dist || 1e9) * v.lod) { lists[l * 2].push(i, 1); break; }
       }
       for (let k = 0; k < lists.length; k++) { const q = lists[k]; if (!q.length) continue; const n = q.length / 2, need = (w + n * 17) * 4; if (need > staging.byteLength) { const nb = new ArrayBuffer(Math.max(need, staging.byteLength * 2)); new Uint8Array(nb).set(new Uint8Array(staging)); staging = nb; sf = new Float32Array(nb); su = new Uint32Array(nb); } const o0 = w; for (let j = 0; j < n; j++) { const i = q[j * 2] * 17; for (let e = 0; e < 17; e++) su[w + e] = m.u[i + e]; sf[w + 13] = q[j * 2 + 1]; w += 17; } B.push([m, k, o0 * 4, n]); }
     }
