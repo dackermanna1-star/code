@@ -38,7 +38,7 @@ void main(){
   }
   if(uCover>.6) c=mix(c,mix(uCloudDark,uCloudLit,.35+.25*y),(uCover-.6)*1.4);
   c+=vec3(1.,.62,.34)*uNightS*.028*pow(1.-y,5.);
-  if(uEnvPass>.5) c=mix(c,uGround,smoothstep(.02,-.06,d.y)); else if(d.y<0.) c=mix(uHor,c,.5);
+  if(uEnvPass>.5){ c=mix(vec3(dot(c,vec3(.25,.65,.1))),c,.72); c=mix(c,uGround,smoothstep(.02,-.06,d.y)); } else if(d.y<0.) c=mix(uHor,c,.5);
   gl_FragColor=vec4(max(c,0.),1.);
 }`;
 

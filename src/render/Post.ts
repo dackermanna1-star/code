@@ -37,7 +37,7 @@ export class Post {
       const mat3 i=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859);
       const mat3 o=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);
       v=i*max(v,1e-9); v=clamp((log2(v)+12.47393)/16.5,0.,1.); vec3 x2=v*v,x4=x2*x2; v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
-      float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,0.),vec3(1.42))*1.12; l=dot(v,vec3(.2126,.7152,.0722)); v=l+(v-l)*(1.18*uSat); v=o*v; return clamp(v,0.,1.); }
+      float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,0.),vec3(1.55))*1.16; l=dot(v,vec3(.2126,.7152,.0722)); v=l+(v-l)*(1.18*uSat); v=o*v; return clamp(v,0.,1.); }
     vec2 vel(vec2 uv,float d){ vec4 w=uInv*vec4(vec3(uv,d)*2.-1.,1.); vec3 p=w.xyz/w.w; vec3 b=(uBoxI*vec4(p,1.)).xyz; if(all(lessThan(abs(b),uBoxH))) p=(uBoxP*vec4(b,1.)).xyz; vec4 q=uPVP*vec4(p,1.); if(q.w<.05) return vec2(0.); return uv-(q.xy/q.w*.5+.5); }
     void main(){
       vec2 uv=vUv; vec2 cc=uv-.5;
