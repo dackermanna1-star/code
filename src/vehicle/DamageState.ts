@@ -129,7 +129,7 @@ export class DamageState {
     const v = this.v, load = v.throttleEff * (v.rpm / v.spec.engine.redline), air = Math.min(Math.abs(v.speed) / 25, 1);
     for (let i = 0; i < 4; i++) { const w = this.wheels[i]; if (this.flatRate[i] && w.flat < 1) { w.flat = Math.min(1, w.flat + this.flatRate[i] * dt); } w.grip = (1 - 0.5 * w.flat) * (1 - 0.25 * w.sus); }
     this.drain(dt, load);
-    if (this.levels.oil < 0.15 && v.engineOn) this.engineWear = Math.min(1, this.engineWear + 0.0045 * dt * (0.3 + load)); // running dry
+    if (this.levels.oil < 0.1 && v.engineOn) this.engineWear = Math.min(1, this.engineWear + 0.003 * dt * (0.3 + load)); // running dry
     if (v.engineOn || this.temp > 40) {
       const cool = (0.35 + air) * (0.12 + 0.88 * this.coolant), heat = v.engineOn ? 0.55 + load * 5.2 : 0;
       this.temp += (heat - cool * (this.temp - 25) * 0.052) * dt * 1.15; this.temp = Math.max(this.temp, this.coolant > 0.6 && v.engineOn ? Math.min(this.temp, 96) : this.temp);

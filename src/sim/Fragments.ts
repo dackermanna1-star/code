@@ -13,6 +13,7 @@ export const FRAGS = [
   F('shard', 420, 0.05, 0.003, 0.034, 0.16, 0.5, 0.5, 'glass', 0.35), // annealed or laminated glass, mirror
   F('lens', 360, 0.034, 0.012, 0.026, 0.38, 0.4, 0.5, 'plastic', 0.6), // curved lamp cover
   F('panel', 280, 0.105, 0.016, 0.065, 0.3, 0.42, 1.0, 'plastic', 0.7), // painted bumper skin
+  F('chunk', 90, 0.17, 0.034, 0.088, 0.26, 0.45, 0.8, 'plastic', 0.4), // corner of a bumper, ribs on the back
   F('clip', 360, 0.034, 0.01, 0.022, 0.4, 0.42, 0.5, 'plastic', 0.7), // black brackets, ducts, clips
   F('slat', 150, 0.15, 0.008, 0.013, 0.3, 0.4, 0.7, 'plastic', 0.6), // grille bars, trim strips
   F('sheet', 170, 0.1, 0.022, 0.07, 0.2, 0.5, 0.5, 'metal', 0.35), // torn, folded steel
@@ -35,6 +36,8 @@ export const FRAG_OFF: number[] = []; let total = 0; for (const f of FRAGS) { FR
 export const FRAG_N = total;
 /** Replay log: rows of time, position and rotation while a piece is moving. */
 const LOG_ROWS = 40, LOG_W = 8, LOG_DT = 0.055, STEP = 1 / 60;
+/** A piece may only come to rest on a side about as thin as its thinnest. */
+const FLAT = FRAGS.map(f => Math.min(f.hx, f.hy, f.hz) * 1.35);
 const R = Math.random, r2 = (a: number) => (R() - 0.5) * 2 * a;
 export interface FragOpts { x: number; y: number; z: number; vx: number; vy: number; vz: number; size?: number; r?: number; g?: number; b?: number; spin?: number; /** keep the piece on this side of a wall */ wall?: Wall | null }
 export interface Wall { x: number; z: number; nx: number; nz: number }
@@ -68,8 +71,8 @@ export class Fragments {
 
   /** Called every physics step; runs at 60 Hz. */
   update(dt: number, vehicles: VehicleSim[], fx: number, fz: number) {
-    this.time += dt; this.acc += dt; this.pingT -= dt; this.crunchT -= dt; if (this.acc < STEP - 1e-6) return; this.acc -= STEP; this.tick++; if (!this.live) return;
-    const near = vehicles.filter(v => Math.hypot(v.pos.x - fx, v.pos.z - fz) < 90 && (Math.abs(v.speed) > 0.4 || v.lastHitT < 4)); if (this.tick % 2 === 0) for (const v of near) this.sweep(v);
+    this.time += dt; this.acc += dt; this.pingT -= dt; this.crunchT -= dt; if (this.acc < STEP - 1e-6) return; this.acc -= STEP; this.tick++; if (!this.live) return; if (this.tick % 30 === 0) this.litter();
+    const near = vehicles.filter(v => Math.hypot(v.pos.x - fx, v.pos.z - fz) < 90 && (Math.abs(v.speed) > 0.4 || v.lastHitT < 4)); if (this.tick % 2 === 0) for (const v of near) if (this.onLitter(v)) this.sweep(v);
     const M = this.moving; let n = 0; for (let k = 0; k < M.length; k++) { const i = M[k]; if (this.state[i] === FS.Moving && this.step(i, near)) M[n++] = i; } M.length = n;
   }
   private step(i: number, cars: VehicleSim[]) {
@@ -77,7 +80,7 @@ export class Fragments {
     const dr = Math.exp(-f.drag * dt); V[a] *= dr; V[a + 1] = V[a + 1] * dr - 9.81 * dt; V[a + 2] *= dr; P[a] += V[a] * dt; P[a + 1] += V[a + 1] * dt; P[a + 2] += V[a + 2] * dt;
     // tumble
     { const x = Q[b], y = Q[b + 1], z = Q[b + 2], w = Q[b + 3], h = dt * 0.5, wx = W[a] * h, wy = W[a + 1] * h, wz = W[a + 2] * h, nx = x + wx * w + wy * z - wz * y, ny = y + wy * w + wz * x - wx * z, nz = z + wz * w + wx * y - wy * x, nw = w - wx * x - wy * y - wz * z, l = 1 / Math.hypot(nx, ny, nz, nw); Q[b] = nx * l; Q[b + 1] = ny * l; Q[b + 2] = nz * l; Q[b + 3] = nw * l; }
-    const wall = this.walls[i]; if (wall) { const dx = P[a] - wall.x, dz = P[a + 2] - wall.z, d = dx * wall.nx + dz * wall.nz; if (d < 0.02 && dx * dx + dz * dz < 20) { P[a] += wall.nx * (0.02 - d); P[a + 2] += wall.nz * (0.02 - d); const vn = V[a] * wall.nx + V[a + 2] * wall.nz; if (vn < 0) { V[a] -= vn * wall.nx * 1.3; V[a + 2] -= vn * wall.nz * 1.3; } } }
+    const wall = this.walls[i]; if (wall) { const dx = P[a] - wall.x, dz = P[a + 2] - wall.z, d = dx * wall.nx + dz * wall.nz; if (d < 0.02 && dx * dx + dz * dz < 34) { P[a] += wall.nx * (0.02 - d); P[a + 2] += wall.nz * (0.02 - d); const vn = V[a] * wall.nx + V[a + 2] * wall.nz; if (vn < 0) { V[a] -= vn * wall.nx * 1.3; V[a + 2] -= vn * wall.nz * 1.3; } } }
     if (this.time - this.born[i] > 0.12) for (const c of cars) this.carHit(i, c);
     if ((this.tick + i) % 4 === 0) this.sense(i);
     const x = Q[b], y = Q[b + 1], z = Q[b + 2], w = Q[b + 3], ux = 2 * (x * y + w * z), uy = 1 - 2 * (x * x + z * z), uz = 2 * (y * z - w * x), he = (Math.abs(ux) * f.hx + Math.abs(uy) * f.hy + Math.abs(uz) * f.hz) * s, g = this.gh[i], gx = this.gn[i * 2], gz = this.gn[i * 2 + 1];
@@ -86,10 +89,11 @@ export class Fragments {
       if (vy < -0.55) { V[a + 1] = -vy * f.bounce * (0.75 + R() * 0.5); const loss = Math.min(1, (f.mu * (1 + f.bounce) * -vy) / (sp + 1e-3)); const k = 1 - loss * 0.8; V[a] = V[a] * k + r2(-vy * 0.1); V[a + 2] = V[a + 2] * k + r2(-vy * 0.1); const roll = 0.45 / Math.max(he, 0.012); W[a] = W[a] * 0.5 + clamp(V[a + 2] * roll, -34, 34) * 0.6 + r2(3); W[a + 1] = W[a + 1] * 0.6 + r2(5); W[a + 2] = W[a + 2] * 0.5 - clamp(V[a] * roll, -34, 34) * 0.6 + r2(3); if (f.sound && vy < -1.4 && this.pingT <= 0 && s * f.hx > 0.006) { this.pingT = 0.035 + R() * 0.06; this.bus.emit('ping', { pos: { x: P[a], y: P[a + 1], z: P[a + 2] }, kind: f.sound, speed: -vy }); } }
       else {
         V[a + 1] = 0; const dv = f.mu * 9.81 * dt, k = sp > dv ? 1 - dv / sp : 0; V[a] *= k; V[a + 2] *= k; // slide, then lie down on the flattest side
-        const m = [ux, uy, uz], H = [f.hx, f.hy, f.hz], lo = Math.min(...H) * 1.35; let bi = 1, bv = -1; for (let q = 0; q < 3; q++) if (H[q] <= lo && Math.abs(m[q]) > bv) { bv = Math.abs(m[q]); bi = q; }
-        const sg = m[bi] < 0 ? -1 : 1, ax = [bi === 0 ? 1 : 0, bi === 1 ? 1 : 0, bi === 2 ? 1 : 0].map(e => e * sg), wx = (1 - 2 * (y * y + z * z)) * ax[0] + 2 * (x * y - w * z) * ax[1] + 2 * (x * z + w * y) * ax[2], wy = 2 * (x * y + w * z) * ax[0] + (1 - 2 * (x * x + z * z)) * ax[1] + 2 * (y * z - w * x) * ax[2], wz = 2 * (x * z - w * y) * ax[0] + 2 * (y * z + w * x) * ax[1] + (1 - 2 * (x * x + y * y)) * ax[2], ny = Math.sqrt(Math.max(0, 1 - gx * gx - gz * gz)), cx = wy * gz - wz * ny, cy = wz * gx - wx * gz, cz = wx * ny - wy * gx, flat = Math.hypot(cx, cy, cz), kd = 0.8;
+        const lim = FLAT[this.typeOf[i]], ax = f.hx <= lim ? Math.abs(ux) : -1, ay = f.hy <= lim ? Math.abs(uy) : -1, az = f.hz <= lim ? Math.abs(uz) : -1; let wx: number, wy: number, wz: number, rest: number;
+        if (ay >= ax && ay >= az) { const g1 = uy < 0 ? -1 : 1; wx = 2 * (x * y - w * z) * g1; wy = (1 - 2 * (x * x + z * z)) * g1; wz = 2 * (y * z + w * x) * g1; rest = f.hy; } else if (ax >= az) { const g1 = ux < 0 ? -1 : 1; wx = (1 - 2 * (y * y + z * z)) * g1; wy = 2 * (x * y + w * z) * g1; wz = 2 * (x * z - w * y) * g1; rest = f.hx; } else { const g1 = uz < 0 ? -1 : 1; wx = 2 * (x * z + w * y) * g1; wy = 2 * (y * z - w * x) * g1; wz = (1 - 2 * (x * x + y * y)) * g1; rest = f.hz; }
+        const ny = Math.sqrt(Math.max(0, 1 - gx * gx - gz * gz)), cx = wy * gz - wz * ny, cy = wz * gx - wx * gz, cz = wx * ny - wy * gx, flat = Math.hypot(cx, cy, cz), kd = 0.8;
         W[a] = W[a] * kd + cx * 5.5; W[a + 1] = W[a + 1] * kd * 0.95 + cy * 5.5; W[a + 2] = W[a + 2] * kd + cz * 5.5; this.calm[i] += dt;
-        if ((sp < 0.12 && flat < 0.05) || (this.calm[i] > 1.4 && sp < 0.4)) { if (flat > 0.002) { const an = Math.asin(Math.min(1, flat)), h = an * 0.5, si = Math.sin(h) / flat, ex = cx * si, ey = cy * si, ez = cz * si, ew = Math.cos(h); Q[b] = ew * x + ex * w + ey * z - ez * y; Q[b + 1] = ew * y - ex * z + ey * w + ez * x; Q[b + 2] = ew * z + ex * y - ey * x + ez * w; Q[b + 3] = ew * w - ex * x - ey * y - ez * z; } this.sense(i); P[a + 1] = this.gh[i] + H[bi] * s; V[a] = V[a + 1] = V[a + 2] = 0; this.state[i] = FS.Resting; for (let k2 = 0; k2 < 3; k2++) this.pp[a + k2] = P[a + k2]; for (let k2 = 0; k2 < 4; k2++) this.pq[b + k2] = Q[b + k2]; this.record(i); this.onSettle(this.typeOf[i], P[a], this.gh[i], P[a + 2]); return false; }
+        if ((sp < 0.12 && flat < 0.05) || (this.calm[i] > 1.4 && sp < 0.4)) { if (flat > 0.002) { const an = Math.asin(Math.min(1, flat)), h = an * 0.5, si = Math.sin(h) / flat, ex = cx * si, ey = cy * si, ez = cz * si, ew = Math.cos(h); Q[b] = ew * x + ex * w + ey * z - ez * y; Q[b + 1] = ew * y - ex * z + ey * w + ez * x; Q[b + 2] = ew * z + ex * y - ey * x + ez * w; Q[b + 3] = ew * w - ex * x - ey * y - ez * z; } this.sense(i); P[a + 1] = this.gh[i] + rest * s; V[a] = V[a + 1] = V[a + 2] = 0; this.state[i] = FS.Resting; for (let k2 = 0; k2 < 3; k2++) this.pp[a + k2] = P[a + k2]; for (let k2 = 0; k2 < 4; k2++) this.pq[b + k2] = Q[b + k2]; this.record(i); this.onSettle(this.typeOf[i], P[a], this.gh[i], P[a + 2]); return false; }
       }
     } else if (P[a + 1] < g - 30 || this.time - this.born[i] > 14) { this.state[i] = FS.Free; this.live--; return false; }
     if (this.time - this.log[(i * LOG_ROWS + this.logN[i] - 1) * LOG_W] >= LOG_DT) this.record(i); return true;
@@ -113,6 +117,10 @@ export class Fragments {
     if (crunch && this.crunchT <= 0) { this.crunchT = 0.09; this.bus.emit('crunch', { pos: { x: cx, y: cy, z: cz }, amount: Math.min(1, crunch / 9), speed: S }); }
   }
   private wake(i: number) { this.state[i] = FS.Moving; this.moving.push(i); this.calm[i] = 0; this.walls[i] = null; this.logN[i] = 0; this.record(i); this.born[i] = Math.min(this.born[i], this.time - 0.2); this.kicked[i] = this.time; }
+  /** 8 m squares that contain anything, so traffic elsewhere is never tested against the debris. */
+  private hot = new Set<number>(); private cellOf(x: number, z: number) { return Math.floor(x / 8) * 4096 + Math.floor(z / 8); }
+  private litter() { this.hot.clear(); for (let i = 0; i < FRAG_N; i++) if (this.state[i] !== FS.Free) this.hot.add(this.cellOf(this.p[i * 3], this.p[i * 3 + 2])); }
+  private onLitter(c: VehicleSim) { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (this.hot.has(this.cellOf(c.pos.x + a * 8, c.pos.z + b * 8))) return true; return false; }
   private kicked = new Float64Array(FRAG_N);
   /** Pose at an earlier moment, for replays. Returns false if the piece did not exist yet. */
   poseAt(i: number, t: number, p: Float32Array, q: Float32Array) {

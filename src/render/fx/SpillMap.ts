@@ -18,7 +18,7 @@ void main(){
   float k=floor(vS), sd=fract(vS), f=0.; float r=length(vQ);
   if(k<.5){ float a=atan(vQ.y,vQ.x); f=blob(vQ,1.-.13*(1.+sin(a*3.+sd*40.))*.5-.09*(1.+sin(a*7.+sd*91.))*.5); }
   else if(k<1.5){ f=blob(vQ,.5); for(int i=0;i<9;i++){ float fi=float(i), a=(fi+h1(sd*77.+fi))*.698, d=.5+.42*h1(sd*31.+fi*3.), q=.09+.13*h1(sd*13.+fi*7.); f=max(f,blob(vQ-vec2(cos(a),sin(a))*d,q)); vec2 e=vec2(cos(a),sin(a)); float t=clamp(dot(vQ,e),0.,d); f=max(f,.75*blob(vQ-e*t,q*.55)*step(.2,h1(sd*5.+fi))); } }
-  else if(k<2.5){ float x=abs(vQ.x); f=.62*smoothstep(1.,.82,x)*smoothstep(1.,.55,abs(vQ.y))*(.62+.38*smoothstep(.1,.24,abs(fract(vQ.x*2.+.5)-.5))); }
+  else if(k<2.5){ float x=abs(vQ.x); f=.72*smoothstep(1.,.8,x)*(1.-abs(vQ.y))*(.62+.38*smoothstep(.1,.24,abs(fract(vQ.x*2.+.5)-.5))); }
   else f=blob(vQ,1.)*(.55+.9*h1(floor(vQ.x*5.)+floor(vQ.y*5.)*7.+sd*100.));
   if(f<=.002) discard; oA=vec4(vF.rgb*f,vF.a); oB=vec4(vG.xy*f,0.,0.); }`;
 

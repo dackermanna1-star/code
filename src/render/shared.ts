@@ -136,7 +136,7 @@ export const GLSL_SSR = /* glsl */ `
 float ssrStep=.55; // first stride in metres; small pools under a car need a finer one
 vec4 ssr(vec3 P, vec3 R, float rough){
   float j=ign(gl_FragCoord.xy+fract(uTime*7.)*61.);
-  float st=ssrStep, t=st*(.64+j*.64); vec3 prev=P;
+  float st=ssrStep, t=st*(.64+j*(st<.3?.25:.64)); vec3 prev=P;
   for(int i=0;i<SSR_N;i++){
     vec3 p=P+R*t; vec4 c=uPrevVP*vec4(p,1.); if(c.w<.1) break;
     vec2 uv=c.xy/c.w*.5+.5; if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.) break;

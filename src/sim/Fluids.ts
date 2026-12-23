@@ -17,7 +17,10 @@ const AREA = CELL * CELL, R = Math.random, r2 = (a: number) => (R() - 0.5) * 2 *
 /** Film depth (m) each fluid holds against the asphalt before it runs, and how much of the excess moves per tick. */
 const HOLD = [0.0021, 0.0012, 0.0010], RUN = [0.3, 0.6, 0.68];
 const NB: [number, number, number][] = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 0.7], [1, -1, 0.7], [-1, 1, 0.7], [-1, -1, 0.7]];
-const key = (a: number, b: number) => (a + 32768) * 65536 + (b + 32768);
+/** Kept below 2^30 so the maps use fast integer keys. */
+const key = (a: number, b: number) => (a + 10000) * 20000 + (b + 10000);
+/** The pool update is spread over this many slices. */
+const SLICES = 4;
 
 /** A falling drop, announced so the renderer can show it on its way down. */
 export interface Drop { kind: Fl; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; size: number }
@@ -38,7 +41,7 @@ export class Fluids {
   onDrop: (d: Drop) => void = () => {}; time = 0; /** 0..1 rain, washes thin fluids away */ rain = 0; amount = 1;
   springs: Spring[] = [];
   private map = new Map<number, number>(); private cx = new Int32Array(MAX_CELLS); private cz = new Int32Array(MAX_CELLS); private gy = new Float32Array(MAX_CELLS); private vol = new Float32Array(MAX_CELLS * 3); private shown = new Float32Array(MAX_CELLS * 3); private awake = new Uint8Array(MAX_CELLS); private used = new Uint8Array(MAX_CELLS); private free: number[] = [];
-  private gCache = new Map<number, number>(); private hit = newHit(); private tanks = new WeakMap<VehicleSim, Tank>(); private flowT = 0; private slowT = 0; private leakT = 0; private W = new Vector3();
+  private gCache = new Map<number, number>(); private hit = newHit(); private tanks = new WeakMap<VehicleSim, Tank>(); private share = new Float32Array(8); private slice = 0; private flowT = 0; private slowT = 0; private leakT = 0; private W = new Vector3();
   constructor(private ground: Ground, bus: EventBus) {
     ground.slickAt = (x, y, z) => this.slick(x, y, z);
     bus.on('propBreak', e => { if (e.type === 'hydrant') this.springs.push({ x: e.pos.x, y: e.pos.y - 0.2, z: e.pos.z, kind: Fl.Thin, rate: 0.75, left: 18, spread: 0.55 }); else if (e.type === 'gasPump') this.springs.push({ x: e.pos.x, y: e.pos.y - 0.5, z: e.pos.z, kind: Fl.Thin, rate: 0.35, left: 9, spread: 0.2 }); });
@@ -91,8 +94,8 @@ export class Fluids {
   }
   /** One relaxation pass: every wet cell pushes what it cannot hold towards lower neighbours. */
   private flow() {
-    const V = this.vol, d = new Float32Array(8), top = this.cellTop;
-    for (let i = 0; i < top; i++) {
+    const V = this.vol, d = this.share, top = this.cellTop; this.slice = (this.slice + 1) % SLICES;
+    for (let i = this.slice; i < top; i += SLICES) {
       if (!this.awake[i]) continue; const o = i * 3, D = V[o] + V[o + 1] + V[o + 2]; if (D <= 0) { this.awake[i] = 0; continue; }
       const f0 = V[o] / D, f1 = V[o + 1] / D, f2 = V[o + 2] / D, hold = HOLD[0] * f0 + HOLD[1] * f1 + HOLD[2] * f2, spare = D - hold; if (spare < 3e-5) { this.awake[i] = 0; this.show(i); continue; }
       const s = this.gy[i] + D, a = this.cx[i], b = this.cz[i]; let sum = 0, mx = 0;
@@ -130,9 +133,9 @@ export class Fluids {
     const T = this.tank(v), rot = Math.atan2(v.vel.x, v.vel.z), tw = v.spec.dims.tireW;
     v.wheels.forEach((w, n) => {
       const q = T.wheels[n], dx = w.wx - q.x, dz = w.wz - q.z, step = Math.hypot(dx, dz); if (!w.contact || v.dmg.wheels[n].off || step > 6) { q.x = w.wx; q.z = w.wz; q.on = false; return; } if (step < 0.05) return;
-      const s = Math.max(1, Math.ceil(step / 0.2)), i0 = this.map.size; for (let k = 1; k <= s; k++) {
-        const x = q.x + (dx * k) / s, z = q.z + (dz * k) / s; let inside = false; if (i0) for (const off of [-0.3, 0.3]) { const i = this.map.get(key(Math.floor((x + v.left.x * tw * off) / CELL), Math.floor((z + v.left.z * tw * off) / CELL))); if (i === undefined || Math.abs(this.gy[i] - w.wy) > 1) continue; const o = i * 3, D = this.vol[o] + this.vol[o + 1] + this.vol[o + 2]; if (D < 2e-4) continue; inside = true; for (let c = 0; c < 3; c++) { q.l[c] = Math.min(1, q.l[c] + (this.vol[o + c] / D) * 0.4); this.vol[o + c] *= 0.97; } this.show(i); }
-        const L = q.l[0] + q.l[1] + q.l[2]; if (L < 0.05) { q.l[0] = q.l[1] = q.l[2] = 0; continue; } q.d += step / s; if (!inside && q.d > 0.19) { q.d = 0; const h = this.ground.sample(x, w.wy + 0.4, z, this.hit).h, wear = 0.62 + R() * 0.55; this.mark(Mark.Tread, x, h, z, rot, tw * 0.52, 0.16, { oil: q.l[0] * wear, coolant: q.l[1] * wear, thin: q.l[2] * wear, grow: 0.02, life: q.l[2] > L * 0.6 ? 70 : 0 }); } const e = Math.exp(-(step / s) / 5.5); for (let c = 0; c < 3; c++) q.l[c] *= e;
+      const s = Math.max(1, Math.ceil(step / 0.07)), i0 = this.map.size; for (let k = 1; k <= s; k++) {
+        const x = q.x + (dx * k) / s, z = q.z + (dz * k) / s; let inside = false; if (i0) for (const off of [-0.3, 0.3]) { const i = this.map.get(key(Math.floor((x + v.left.x * tw * off) / CELL), Math.floor((z + v.left.z * tw * off) / CELL))); if (i === undefined || Math.abs(this.gy[i] - w.wy) > 1) continue; const o = i * 3, D = this.vol[o] + this.vol[o + 1] + this.vol[o + 2]; if (D < 2e-4) continue; inside = true; for (let c = 0; c < 3; c++) { q.l[c] = Math.min(1, q.l[c] + (this.vol[o + c] / D) * 0.2); this.vol[o + c] *= 0.985; } this.show(i); }
+        const L = q.l[0] + q.l[1] + q.l[2]; if (L < 0.05) { q.l[0] = q.l[1] = q.l[2] = 0; continue; } q.d += step / s; if (!inside && q.d > 0.19) { q.d = 0; const h = this.ground.sample(x, w.wy + 0.4, z, this.hit).h, wear = 0.85 + R() * 0.3; this.mark(Mark.Tread, x, h, z, rot, tw * 0.52, 0.215, { oil: q.l[0] * wear, coolant: q.l[1] * wear, thin: q.l[2] * wear, grow: 0.02, life: q.l[2] > L * 0.6 ? 70 : 0 }); } const e = Math.exp(-(step / s) / 5.5); for (let c = 0; c < 3; c++) q.l[c] *= e;
       } q.x = w.wx; q.z = w.wz;
     });
   }
@@ -143,7 +146,7 @@ export class Fluids {
       const h = this.leakT; this.leakT = 0; for (const v of vehicles) { if (Math.hypot(v.pos.x - fx, v.pos.z - fz) > 110) continue; const D = v.dmg; if (D.leak > 0 || D.oil > 0 || D.fuelLeak > 0 || D.washer > 0) this.leaks(v, h); if (!v.dormant && (this.map.size || this.tanks.has(v))) this.tracks(v); }
       for (let i = this.springs.length - 1; i >= 0; i--) { const s = this.springs[i], q = Math.min(s.left, s.rate * h); s.left -= q; if (s.left <= 0) { this.springs.splice(i, 1); continue; } const a = R() * 6.28, r = Math.sqrt(R()) * s.spread, x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; this.pour(s.kind, x, this.ground.sample(x, s.y + 0.5, z, this.hit).h, z, q); if (s.spread > 0.4 && R() < 0.35) { const b = R() * 6.28, d = 0.6 + R() * 2.6; this.drop(s.kind, s.x + Math.cos(b) * d, this.ground.sample(s.x + Math.cos(b) * d, s.y + 0.6, s.z + Math.sin(b) * d, this.hit).h, s.z + Math.sin(b) * d, 0, 0, 0, 0.03 + R() * 0.07, this.time); } }
     }
-    if (this.flowT >= 0.1) { this.flowT = 0; if (this.map.size) this.flow(); }
+    if (this.flowT >= 0.1 / SLICES) { this.flowT = 0; if (this.map.size) this.flow(); }
     if (this.slowT >= 1) { // evaporation, wash-off and housekeeping
       const h = this.slowT; this.slowT = 0; const e = Math.exp(-h / 210), wash = Math.exp(-h * this.rain * 0.012); for (let i = 0; i < this.cellTop; i++) { if (!this.used[i]) continue; const o = i * 3; this.vol[o + 2] *= this.rain > 0.2 ? wash : e; this.vol[o + 1] *= wash; if (Math.hypot(this.cx[i] * CELL - fx, this.cz[i] * CELL - fz) > 260 || this.vol[o] + this.vol[o + 1] + this.vol[o + 2] < 6e-5) this.release(i); else if (!this.awake[i]) this.show(i); }
     }

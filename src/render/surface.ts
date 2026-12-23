@@ -273,7 +273,7 @@ export function groundMaterial(): THREE.MeshStandardMaterial {
                 vec3 fl=mix(mix(thin,cool,mc),oil,mo); gC=mix(gC,fl,m);
                 float sheen=(smoothstep(.02,.2,o)*(1.-smoothstep(.3,.6,o)))*max(uWet,smoothstep(.1,.5,t+c*.6)); if(sheen>.01){ float ph=n3*2.2+n2*3.+o*7.; gC+=sheen*(.5+.5*cos(6.283*(ph+vec3(0.,.33,.67))))*.055; } // rainbow film where oil meets water
                 gR=mix(gR,mix(.17,.045,smoothstep(.0,.5,th)),m); gPud=max(gPud,m); gWet=m*(.45+.55*th)*(1.+.6*mo);
-                vec3 mn=vec3(0.,0.,1.); if(dist<26.){ float e=1.3*uSpR.z*.05; float ax=dot(textureLod(uSpA,sw+vec2(e,0.),0.).rgb,vec3(1.))-tot, az=dot(textureLod(uSpA,sw+vec2(0.,e),0.).rgb,vec3(1.))-tot; mn.xy=vec2(-ax,az)*.85*smoothstep(26.,12.,dist)*(1.-smoothstep(.6,1.1,tot)); } // raised lip of the pool
+                vec3 mn=vec3(0.,0.,1.); if(dist<26.){ float e=1.3*uSpR.z*.05; float ax=dot(textureLod(uSpA,sw+vec2(e,0.),0.).rgb,vec3(1.))-tot, az=dot(textureLod(uSpA,sw+vec2(0.,e),0.).rgb,vec3(1.))-tot; mn.xy=vec2(-ax,az)*.85*smoothstep(26.,12.,dist)*smoothstep(.22,.7,tot)*(1.-smoothstep(.75,1.15,tot)); } // raised lip of the pool
                 gN=mix(gN,mn+vec3(gN.xy*.12*(1.-th),0.),m);
               }
             }
