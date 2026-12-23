@@ -6,6 +6,15 @@ BAY = 4.572; SUB = BAY / 3; HALF = 17.5 * BAY; CH = 5 * BAY
 YM, YL, YF = 4.42, -4.60, -9.10                       # upper mezz, lower mezz, Flushing platform
 EDGE0, EDGE1, WALL = 3.38, 10.62, 13.75; TX, TL = 1.95, 12.05; CR = (4.95, 9.05); S0, S1 = 5.55, 8.45   # 7 Av half section
 FEDGE, FTR, FWALL, FC, FS = 4.10, 5.53, 7.25, 2.35, 2.0; FHALF = 80.01
+def trim(parts, l0, l1, lo, hi):
+    """the ceiling pipe and cable would run on through a stairwell: end them inside the last beam before it (vertices only, so the lightmap layout holds)"""
+    for q in parts:
+        P = q['P']; pipe = q['mat'] == 'paint'
+        if q['mat'] not in ('paint', 'plastic') or np.ptp(P[:, 0]) < 20 or np.abs(P[:, 2] - (6.4 if pipe else 5.9)).max() > .05: continue
+        if pipe:
+            a, b = P[:, 0] < (l0 + l1) / 2, P[:, 0] > (l0 + l1) / 2; fa, fb = (lo - l0) / (l1 - l0), (hi - l0) / (l1 - l0)
+            for key in ('P', 'uv', 'lm'): v = np.array(q[key], float); u, w = v[a].copy(), v[b].copy(); v[a] = u + (w - u) * fa; v[b] = u + (w - u) * fb; q[key] = v
+        else: T = q['idx'].reshape(-1, 3); x = P[T, 0]; q['idx'] = T[(x.max(1) < hi + .01) & (x.min(1) > lo - .01)].reshape(-1)
 def build(tex):
     g = Geo(json.load(open(f'{tex}/signs.json')), json.load(open(f'{tex}/decals.json'))); rng = np.random.default_rng(42); col = dict(floors=[], ramps=[], block=[]); poi = []
     G = lambda *c: tuple(c)
@@ -180,9 +189,11 @@ def build(tex):
             l = l0 + i * BAY + 1e-9
             for t in CR: hcol(l + BAY / 2, t, 0, 2.78, .40, .36, GREEN, basey=(i + c) % 3 == 0)
         pipes(l0, l1, [(3.24, 10.32, .062, 'paint', RED), (3.29, 10.52, .03, 'galv', (1, 1, 1)), (3.29, 10.60, .022, 'galv', (1, .95, .9)), (3.29, 10.67, .022, 'galv', (.8, .8, .8))]); pipes(l0, l1, [(3.30, 3.72, .024, 'galv', (1, 1, 1)), (3.30, 3.65, .024, 'galv', (.85, .85, .85)), (3.30, 3.57, .03, 'galv', (1, .92, .85))])
+        k0 = len(g.parts)
         g.tube([(l0, 3.36, 6.4), (l1, 3.36, 6.4)], .017, 6, 'paint', CREAM, dens=4) if c != 4 else None
         # loose cable sagging between bays
         for t in (5.9, 11.4): g.tube([(l0 + i * CH / 45, 3.0 + (0 if t < 9 else .18) - .10 * math.sin((i % 9) / 9 * math.pi), t + .01 * (i % 2)) for i in range(46)], .009, 5, 'plastic', HEX('#1a1816'), dens=3) if c not in (2, 4) else None
+        if c in (2, 3): trim(g.parts[k0:], l0, l1, *((-4.5 * BAY, l1) if c == 2 else (l0, 1.5 * BAY)))
     # platform end bulkheads
     for q, c in ((-1, 0), (1, 6)):
         g.chunk = f'S:{c}'; l = q * HALF

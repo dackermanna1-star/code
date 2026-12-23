@@ -88,17 +88,27 @@ export class Nav {
     this.F = []; this.R = []; this.B = [];
     for (const [x0, x1, z0, z1, y, zn, holes] of J.floors) for (const [sx, sz] of mir(zn)) { const X = fl(x0, x1, sx), Z = fl(z0, z1, sz); this.F.push({ x0: X[0] - .03, x1: X[1] + .03, z0: Z[0], z1: Z[1], y, h: holes.map(h => [...fl(h[0], h[1], sx), ...fl(h[2], h[3], sz)]) }); }
     for (const [x0, x1, z0, z1, y0, y1, zn] of J.ramps) for (const [sx, sz] of mir(zn[0])) { const X = fl(x0, x1, sx), Z = fl(z0, z1, sz), al = zn.length > 1; const f = al ? sz < 0 : sx < 0; this.R.push({ x0: X[0], x1: X[1], z0: Z[0], z1: Z[1], y0: f ? y1 : y0, y1: f ? y0 : y1, al }); }
+    // handrails and side walls that climb with each stair: both edges, and down the middle of the wide ones (the Flushing stair is two halves, so its edges already include the middle)
+    this.S = this.R.flatMap(r => { const [a, b, c, d] = r.al ? [r.z0, r.z1, r.x0, r.x1] : [r.x0, r.x1, r.z0, r.z1]; return [[c - .08, c + (r.al ? .06 : .02)], [d - (r.al ? .06 : .02), d + .08], ...(r.al ? [] : [[(c + d) / 2 - .03, (c + d) / 2 + .03]])].map(([m, n]) => ({ r, a, b, q: r.al ? [m, n, 0, 0, a - .4, b + .4] : [a - .4, b + .4, 0, 0, m, n] })); });
     for (const [x0, x1, y0, y1, z0, z1, zn] of J.block) for (const [sx, sz] of mir(zn)) this.B.push([...fl(x0, x1, sx), y0, y1, ...fl(z0, z1, sz)]);
   }
+  // stairs win over the ground, and the ground underneath a staircase is not somewhere you can stand
   height(x, z, y, up = .5, dn = .62) {
-    let b = null, bd = 9, s = 0; for (const f of this.F) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && !f.h.some(h => x > h[0] && x < h[1] && z > h[2] && z < h[3])) { const d = f.y - y; if (d < up && d > -dn && Math.abs(d) < bd) { bd = Math.abs(d); b = f.y; s = 0; } }
-    for (const r of this.R) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) { const t = r.al ? (z - r.z0) / (r.z1 - r.z0) : (x - r.x0) / (r.x1 - r.x0), h = r.y0 + (r.y1 - r.y0) * t, d = h - y; if (d < up && d > -dn && Math.abs(d) < bd + .02) { bd = Math.abs(d); b = h; s = r; } } this.ramp = s; return b;
+    let b = null, bd = 9, under = -99; this.ramp = 0;
+    for (const r of this.R) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) { const t = r.al ? (z - r.z0) / (r.z1 - r.z0) : (x - r.x0) / (r.x1 - r.x0), h = r.y0 + (r.y1 - r.y0) * t, d = h - y; if (d < up && d > -dn && Math.abs(d) < bd) { bd = Math.abs(d); b = h; this.ramp = r; } under = Math.max(under, Math.min(r.y0, r.y1)); }
+    if (b !== null) return b;
+    for (const f of this.F) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && Math.abs(f.y - under) > .2 && !f.h.some(h => x > h[0] && x < h[1] && z > h[2] && z < h[3])) { const d = f.y - y; if (d < up && d > -dn && Math.abs(d) < bd) { bd = Math.abs(d); b = f.y; } }
+    return b;
   }
   push(p, r) {
-    for (let it = 0; it < 2; it++) for (const b of this.B) {
-      if (p.y + 1.55 < b[2] || p.y + .35 > b[3]) continue; const cx = Math.max(b[0], Math.min(p.x, b[1])), cz = Math.max(b[4], Math.min(p.z, b[5])), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 >= r * r) continue;
-      if (d2 > 1e-9) { const d = Math.sqrt(d2), k = (r - d) / d; p.x += dx * k; p.z += dz * k; } else { const e = [p.x - b[0] + r, b[1] - p.x + r, p.z - b[4] + r, b[5] - p.z + r], i = e.indexOf(Math.min(...e)); if (i === 0) p.x = b[0] - r; else if (i === 1) p.x = b[1] + r; else if (i === 2) p.z = b[4] - r; else p.z = b[5] + r; }
+    for (let it = 0; it < 2; it++) {
+      for (const b of this.B) if (p.y + 1.55 >= b[2] && p.y + .35 <= b[3]) this.shove(p, r, b);
+      for (const s of this.S) { const t = Math.min(1, Math.max(0, ((s.r.al ? p.z : p.x) - s.a) / (s.b - s.a))); if (Math.abs(s.r.y0 + (s.r.y1 - s.r.y0) * t - p.y) < 1) this.shove(p, r, s.q); }
     }
+  }
+  shove(p, r, b) {
+    const cx = Math.max(b[0], Math.min(p.x, b[1])), cz = Math.max(b[4], Math.min(p.z, b[5])), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 >= r * r) return;
+    if (d2 > 1e-9) { const d = Math.sqrt(d2), k = (r - d) / d; p.x += dx * k; p.z += dz * k; } else { const e = [p.x - b[0] + r, b[1] - p.x + r, p.z - b[4] + r, b[5] - p.z + r], i = e.indexOf(Math.min(...e)); if (i === 0) p.x = b[0] - r; else if (i === 1) p.x = b[1] + r; else if (i === 2) p.z = b[4] - r; else p.z = b[5] + r; }
   }
 }
 

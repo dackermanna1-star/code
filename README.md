@@ -35,7 +35,7 @@ Dimensions follow published figures where they exist (51 ft cars, three doors a 
 
 ## Performance
 
-Lighting is baked, so the cost per frame is mostly one large fragment shader. Rendering resolution adapts to hold about 60 fps, with a 2.1 megapixel budget. Useful switches, added to the address:
+Lighting is baked, so the cost per frame is mostly one large fragment shader. Rendering resolution adapts to aim for 60 fps, within a 2.1 megapixel budget. The target is an Apple M1; it has not been measured on one yet, only on a software renderer. Useful switches, added to the address:
 
 | | |
 |---|---|
