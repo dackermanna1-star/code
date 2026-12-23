@@ -9,7 +9,7 @@ import { clamp, noise3, smoothstep } from '../../core/math';
  */
 export class Deformer {
   private wi: Int16Array; private ww: Float32Array; private n: number; private tmp: Float32Array; private cl: Float32Array; private nse: Float32Array;
-  constructor(private m: BodyMesh, private c: CrushBody, private d: Dims) {
+  constructor(private m: BodyMesh, c: CrushBody, private d: Dims) {
     const n = (this.n = m.pos.length / 3); this.wi = new Int16Array(n * 16).fill(-1); this.ww = new Float32Array(n * 16); this.tmp = new Float32Array(n); this.cl = new Float32Array(m.nCluster * 3); this.nse = new Float32Array(n * 3);
     const by = { front: [] as number[], rear: [] as number[], left: [] as number[], right: [] as number[], roof: [] as number[] }; c.nodes.forEach((q, i) => by[q.region].push(i));
     const N = c.nodes, tmp: [number, number][] = [];
@@ -26,8 +26,8 @@ export class Deformer {
   static point(c: CrushBody, x: number, y: number, z: number, out: { x: number; y: number; z: number }) {
     let f = 0; const lat = z > 0 ? 'front' : 'rear'; let s = 0; for (const n of c.nodes) if (n.region === lat) { const w = Math.max(0, 1 - Math.abs(n.x - x) / 0.35); f += w * n.c; s += w; } f = s ? f / s : 0; const q = z > 0 ? c.zf - z : z - c.zr, L = f * 1.75 + 0.3, k = Math.max(0, 1 - q / L); out.x = x; out.y = y; out.z = z - Math.sign(z) * f * k; return out;
   }
-  apply(pos: Float32Array, nrm: Float32Array, dmg: Float32Array) {
-    const { m, c, d, wi, ww, n, nse } = this, R = m.pos, N = c.nodes, get = (i: number, s: number) => { let a = 0; const o = i * 16 + s * 4; for (let k = 0; k < 4; k++) { const id = wi[o + k]; if (id < 0) break; a += N[id].c * ww[o + k]; } return a; };
+  apply(c: CrushBody, pos: Float32Array, nrm: Float32Array, dmg: Float32Array) {
+    const { m, d, wi, ww, n, nse } = this, R = m.pos, N = c.nodes, get = (i: number, s: number) => { let a = 0; const o = i * 16 + s * 4; for (let k = 0; k < 4; k++) { const id = wi[o + k]; if (id < 0) break; a += N[id].c * ww[o + k]; } return a; };
     let any = false; for (const q of N) if (q.c > 0.002) { any = true; break; }
     if (!any) { pos.set(m.pos); nrm.set(m.nrm); dmg.fill(0); return; }
     const zf = c.zf, zr = c.zr, fA = c.avg('front'), rA = c.avg('rear');

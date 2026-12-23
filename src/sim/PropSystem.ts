@@ -172,6 +172,7 @@ export class PropSystem {
     this.debris.push(d);
     return d;
   }
+  forEachAwake(fn: (i: number, p: Prop) => void) { for (const i of this.live) { const p = this.props[i]; if (p.body && !p.body.isSleeping()) fn(i, p); } }
   step(dt: number, x: number, z: number) {
     this.t -= dt;
     if (this.t <= 0) {

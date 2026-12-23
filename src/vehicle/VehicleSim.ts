@@ -108,6 +108,8 @@ export class VehicleSim {
     this.speed = this.vel.dot(this.fwd);
   }
   get yaw() { return yawOf(this.quat); }
+  /** Largest road-wheel angle the steering will ask for at this speed. */
+  maxSteer() { const s = this.spec, V = Math.abs(this.speed); return clamp(Math.atan((s.dims.WB * s.mu * 9.81 * 1.15) / Math.max(V * V, 1)) + 0.1, 0.05, (s.steerMax * Math.PI) / 180); }
   get kmh() { return Math.abs(this.speed) * 3.6; }
   velAt(x: number, y: number, z: number, out: Vector3) {
     const rx = x - this.com.x, ry = y - this.com.y, rz = z - this.com.z, a = this.ang;
@@ -167,7 +169,7 @@ export class VehicleSim {
 
     // --- controls
     let thr = this.engineOn ? c.throttle : 0;
-    const maxA = clamp(Math.atan((d.WB * s.mu * 9.81 * 1.15) / Math.max(V * V, 1)) + 0.1, 0.05, (s.steerMax * Math.PI) / 180);
+    const maxA = this.maxSteer();
     let target = c.steer * maxA;
     if (A.steerAssist > 0 && V > 7) target += clamp(this.beta, -0.6, 0.6) * 0.55 * A.steerAssist * (1 - Math.min(1, Math.abs(c.steer)) * 0.35); // counter-steer into slides
     target = clamp(target, -(s.steerMax * Math.PI) / 180, (s.steerMax * Math.PI) / 180);
