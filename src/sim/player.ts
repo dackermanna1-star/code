@@ -17,8 +17,8 @@ export class Player {
   events: SimEvent[] = [];
 
   constructor(private readonly b: Bodies, private readonly spawn: Vec3, private readonly ground: (x: number, z: number) => number) {
-    this.pos = [...spawn];
-    this.rb = b.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn[0], spawn[1] + STAND / 2, spawn[2]));
+    this.pos = [spawn[0], ground(spawn[0], spawn[2]) + 0.03, spawn[2]];
+    this.rb = b.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn[0], this.pos[1] + STAND / 2, spawn[2]));
     this.col = b.world.createCollider(RAPIER.ColliderDesc.capsule(STAND / 2 - RADIUS, RADIUS).setCollisionGroups(GROUPS.player).setFriction(0.2), this.rb);
     const c = this.ctl = b.world.createCharacterController(SKIN); c.enableAutostep(0.46, 0.16, true); c.enableSnapToGround(0.38); c.setMaxSlopeClimbAngle(0.92); c.setMinSlopeSlideAngle(1.0); c.setApplyImpulsesToDynamicBodies(true); c.setCharacterMass(90);
   }
@@ -27,6 +27,10 @@ export class Player {
 
   private resize(h: number): void { if (Math.abs(h - this.height) < 1e-3) return; this.height = h; this.col.setHalfHeight(h / 2 - RADIUS); }
   private place(): void { const y = this.pos[1] + this.height / 2; this.rb.setNextKinematicTranslation({ x: this.pos[0], y, z: this.pos[2] }); }
+  /** Put the player at the start, on top of whatever lies there now. */
+  private restart(): void {
+    const [x, , z] = this.spawn, top = this.ground(x, z) + 3, h = this.b.world.castRay(new RAPIER.Ray({ x, y: top, z }, { x: 0, y: -1, z: 0 }), 4, true, undefined, GROUPS.player, this.col); this.teleport([x, h ? top - h.timeOfImpact + 0.03 : top - 2.97, z]);
+  }
   private teleport(p: Vec3): void { this.pos = [...p]; this.vel = [0, 0, 0]; this.rb.setTranslation({ x: p[0], y: p[1] + this.height / 2, z: p[2] }, true); }
   private blocked(): boolean {
     let hit = false; const h = STAND / 2 - RADIUS;
@@ -50,7 +54,7 @@ export class Player {
 
   step(dt: number, m: MoveInput): void {
     this.now += dt;
-    if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) { this.health = 100; this.teleport(this.spawn); } }
+    if (this.dead > 0) { this.dead -= dt; if (this.dead <= 0) { this.health = 100; this.restart(); } }
     const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), l = Math.max(1, Math.hypot(m.x, m.z)), ix = this.dead > 0 ? 0 : m.x / l, iz = this.dead > 0 ? 0 : m.z / l, wx = ix * cy + iz * sy, wz = -ix * sy + iz * cy, p = this.pos, v = this.vel;
     if (this.now - this.hurtAt > 4) this.health = Math.min(100, this.health + dt * 14);
     if (m.fly) {
@@ -75,16 +79,16 @@ export class Player {
     this.stuck = (ix || iz) && moved < asked * 0.05 && Math.abs(d.y) < 1e-3 ? this.stuck + dt : 0; if (this.stuck > 0.9 && this.overlapping()) { p[1] += 0.12; }
     p[0] = clamp(p[0], -46, 46); p[2] = clamp(p[2], -46, 46);
     if (!this.grounded) { this.airborne += dt; this.fallSpeed = Math.max(0, -v[1]); } else {
-      if (this.airborne > 0.12) { this.events.push({ k: 'land', speed: this.fallSpeed, mat: this.under() }); if (this.fallSpeed > 9.5) this.hurt((this.fallSpeed - 9.5) * 11, [p[0], p[1] - 1, p[2]]); }
+      if (this.airborne > 0.12) { this.events.push({ k: 'land', speed: this.fallSpeed, mat: this.under().mat }); if (this.fallSpeed > 9.5) this.hurt((this.fallSpeed - 9.5) * 11, [p[0], p[1] - 1, p[2]]); }
       this.airborne = 0; this.stride += moved; const step = want ? 1.15 : m.sprint ? 2.0 : 1.5;
-      if (this.stride > step) { this.stride -= step; this.events.push({ k: 'step', pos: [...p], mat: this.under(), loud: want ? 0.35 : m.sprint ? 1 : 0.65 }); }
+      if (this.stride > step) { this.stride -= step; this.events.push({ k: 'step', pos: [...p], ...this.under(), loud: want ? 0.35 : m.sprint ? 1 : 0.65 }); }
     }
     this.place();
   }
   private overlapping(): boolean { let hit = false; this.b.world.intersectionsWithShape({ x: this.pos[0], y: this.pos[1] + this.height / 2 + 0.02, z: this.pos[2] }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(this.height / 2 - RADIUS, RADIUS * 0.85), () => { hit = true; return false; }, undefined, GROUPS.player, this.col); return hit; }
-  private under(): number {
+  private under(): { mat: number; loose: boolean } {
     const h = this.b.world.castRay(new RAPIER.Ray({ x: this.pos[0], y: this.pos[1] + 0.3, z: this.pos[2] }, { x: 0, y: -1, z: 0 }), 0.8, true, undefined, GROUPS.player, this.col), i = h ? this.b.elemOf.get(h.collider.handle) : undefined;
-    return i === undefined ? Mat.Earth : this.b.e.mat[i]!;
+    return i === undefined ? { mat: Mat.Earth, loose: false } : { mat: this.b.e.mat[i]!, loose: this.b.e.body[i] !== 0 };
   }
 
   /** Debris that lands on the player hurts and shoves. Call before velocities are refreshed. */
@@ -113,7 +117,7 @@ export class Player {
     if (Math.hypot(...d) > 2.6) { this.held = null; return; }
     const s = 11 / (1 + b.mass / 60); b.rb.setLinvel({ x: d[0] * s + this.vel[0], y: d[1] * s + 0.16, z: d[2] * s + this.vel[2] }, true); const w = b.rb.angvel(); b.rb.setAngvel({ x: w.x * 0.86, y: w.y * 0.86, z: w.z * 0.86 }, true); b.shield = 0.1;
   }
-  respawn(): void { this.health = 100; this.dead = 0; this.held = null; this.teleport(this.spawn); }
+  respawn(): void { this.health = 100; this.dead = 0; this.held = null; this.restart(); }
   write(): Float32Array {
     const f = new Float32Array(PLAYER), p = this.pos, v = this.vel; f.set([p[0], p[1], p[2], v[0], v[1], v[2], this.eyeHeight, this.grounded ? 1 : 0, this.health, this.focus, this.dead, this.crouch]); return f;
   }

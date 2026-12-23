@@ -52,8 +52,8 @@ export class Game {
   }
   pause(): void { if (this.mode !== 'play') return; this.mode = 'pause'; this.input.active = false; this.input.free = false; this.input.release(); this.input.unlock(); this.hud.show(false); this.audio.duck(true); this.menu.adopt(this.settings); this.menu.open(true, this.engine!.tally, this.engine!.arms.fired); }
   private photo(on: boolean): void {
-    const e = this.engine; if (!e || !this.started) return; if (on) { this.mode = 'photo'; this.photoFov = this.settings.fov; this.menu.close(); this.hud.show(true); $('hud').classList.add('photo'); this.input.active = true; this.input.flush(); this.hud.note('Photo mode: move freely, scroll to zoom, P to leave', 3.5); void this.grab(); this.start(); }
-    else { this.mode = 'play'; $('hud').classList.remove('photo'); this.hud.show(!this.hudOff); e.pipe.reset(); this.governor.forgive(); }
+    const e = this.engine; if (!e || !this.started) return; if (on) { this.mode = 'photo'; this.photoFov = this.settings.fov; this.menu.close(); this.hud.show(true); $('hud').classList.add('photo'); this.input.active = true; this.input.flush(); this.hud.note('Photo mode: move freely, scroll to zoom, P to leave', 3.5); this.audio.duck(true); void this.grab(); this.start(); }
+    else { this.mode = 'play'; this.audio.duck(false); $('hud').classList.remove('photo'); this.hud.show(!this.hudOff); e.pipe.reset(); this.governor.forgive(); }
   }
   async rebuild(): Promise<void> { const e = this.engine; if (!e || this.working) return; this.menu.busy(true); await this.dim(async () => { await e.rebuild(); }); this.menu.busy(false); this.slow = false; this.audio.reset(); this.governor.forgive(); this.hud.note('The castle stands again'); }
   /** Do something behind a black screen. */
@@ -105,7 +105,7 @@ export class Game {
   private stats(now: number, gap: number, cpu: number): void {
     if (!this.settings.stats || this.mode !== 'play') { this.hud.stats(null); return; } this.graph.push(gap); if (this.graph.length > 120) this.graph.shift(); if (now - this.statsAt < 250) return; this.statsAt = now;
     const e = this.engine!, g = this.governor, m = e.sim.last, sorted = [...this.graph].sort((a, b) => a - b), r = e.g.renderer.info.render, avg = sorted.reduce((a, b) => a + b, 0) / sorted.length;
-    this.hud.stats([`${(1000 / avg).toFixed(0)} fps   ${avg.toFixed(1)} ms, slowest 1% ${sorted[Math.floor(sorted.length * 0.99)]?.toFixed(1)} ms`, `main ${cpu.toFixed(1)} ms   gpu ${this.timer.ms === null ? 'not measured' : `${this.timer.ms.toFixed(1)} ms`}   physics ${m?.ms.toFixed(1)} ms`, `${e.pipe.width}x${e.pipe.height} to ${e.g.renderer.domElement.width}x${e.g.renderer.domElement.height}   effects ${(g.fx * 100).toFixed(0)}%`, `${r.calls} draws   ${(r.triangles / 1e6).toFixed(2)} M triangles`, `${m?.active} moving of ${m?.total} bodies   ${e.lights.visible} lights`].join('\n'));
+    this.hud.stats([`${(1000 / avg).toFixed(0)} fps   ${avg.toFixed(1)} ms, slowest 1% ${sorted[Math.floor(sorted.length * 0.99)]?.toFixed(1)} ms`, `main ${cpu.toFixed(1)} ms   gpu ${this.timer.ms === null ? 'not measured' : `${this.timer.ms.toFixed(1)} ms`}   physics ${m?.ms.toFixed(1)} ms`, `${e.pipe.width}x${e.pipe.height} to ${e.g.renderer.domElement.width}x${e.g.renderer.domElement.height}   effects ${(g.fx * 100).toFixed(0)}%`, `${r.calls} draws   ${(r.triangles / 1e6).toFixed(2)} M triangles`, `${m?.active} moving of ${m?.total} bodies   ${e.lights.visible} lights   ${this.audio.info.voices} voices`].join('\n'));
   }
 }
 /** Readable part of a WebGL renderer string. */

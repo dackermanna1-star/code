@@ -44,7 +44,8 @@ export type SimEvent =
   | { k: 'arm'; id: number }
   | { k: 'ignite'; pos: Vec3 }
   | { k: 'hurt'; amount: number; from: Vec3; blast: number }
-  | { k: 'step'; pos: Vec3; mat: number; loud: number }
+  /** `loose`: on something that is not part of the building any more. */
+  | { k: 'step'; pos: Vec3; mat: number; loud: number; loose: boolean }
   | { k: 'land'; speed: number; mat: number }
   | { k: 'dead' }
   | { k: 'snap'; pos: Vec3 }

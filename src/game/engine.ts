@@ -18,6 +18,7 @@ import { loadMaterials } from '../render/textures';
 import { TIMES, type TimeOfDay } from '../shared/atmosphere';
 import { Flag } from '../shared/elements';
 import { MATERIALS } from '../shared/materials';
+import { clamp, damp, smoothstep } from '../shared/vec';
 import type { MoveInput, SimEvent, StepMsg } from '../sim/protocol';
 import type { Controls, Motion } from '../weapons/arsenal';
 import { Armoury, type CueSink } from '../weapons/armoury';
@@ -51,6 +52,8 @@ export const IDLE_FRAME: FrameInput = { move: STILL, controls: IDLE, motion: RES
 export class Engine {
   readonly tally: Tally = { stones: 0, total: 1, mass: 0, burnt: 0, booms: 0 };
   time: TimeOfDay = TIMES[0]!; private busy: Promise<unknown> = Promise.resolve(); private wounded = false; private readonly counted: Uint8Array;
+  /** Stunned by a near blast, and pain of the last injury; both 0..1 and fading. */
+  private daze = 0; private pain = 0; private glare = 0;
 
   private constructor(
     readonly g: Gfx, readonly preset: Preset, readonly world: WorldDef, readonly el: ElementRenderer, readonly sun: SunShadows, readonly lights: LightGrid, readonly gi: Gi, readonly sky: Sky, readonly shared: UniformMap,
@@ -87,7 +90,10 @@ export class Engine {
   }
   private event(e: SimEvent): void {
     const c = this.rig.cam.position;
-    if (e.k === 'boom') { this.tally.booms++; this.rig.blast(e.kg, Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z)); }
+    if (e.k === 'boom') {
+      const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z), k = clamp((5.6 - d / Math.cbrt(e.kg)) / 4.6, 0, 1), walls = this.air.vox.thickness(c.x, c.y, c.z, ...e.pos);
+      this.tally.booms++; this.rig.blast(e.kg, d); this.daze = Math.max(this.daze, k / (1 + walls * 2.5)); if (walls < 0.4) this.glare = Math.max(this.glare, k);
+    } else if (e.k === 'hurt') this.pain = Math.min(1, this.pain + e.amount / 45);
     else if (e.k === 'collapse') { const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z); this.rig.tremor(Math.min(0.85, Math.cbrt(e.mass / 9000) * 0.75) / (1 + d * 0.045)); }
     else if (e.k === 'crater') this.sun.farDirty = true;
   }
@@ -103,7 +109,12 @@ export class Engine {
   frame(dt: number, pace: number, f: FrameInput): void {
     const sdt = dt * pace, { sim, rig, arms, lamps, fx, gi, pipe } = this; U.uTime.value += sdt; if (pace > 0) sim.update(dt, pace, f.move);
     if (!f.free) rig.update(dt, sdt, sim.player, arms.arsenal.view, f.move.sprint && f.motion.speed > 4); rig.cam.updateMatrixWorld();
-    arms.update(dt, sdt, f.controls, f.motion, sim.player.subarray(3, 6), f.hidden, this.dark); lamps.update(sdt, dt); fx.update(sdt, dt); gi.update(performance.now(), rig.cam.position); pipe.shutter = this.blur ? 0.5 : 0; pipe.render(rig.cam, dt); arms.drawn();
+    arms.update(dt, sdt, f.controls, f.motion, sim.player.subarray(3, 6), f.hidden, this.dark); this.senses(sdt); lamps.update(sdt, dt); fx.update(sdt, dt); gi.update(performance.now(), rig.cam.position); pipe.shutter = this.blur ? 0.5 : 0; pipe.render(rig.cam, dt); arms.drawn();
+  }
+  /** Eyes after a blast, and the view of someone who is badly hurt. */
+  private senses(dt: number): void {
+    const { lens, flash } = this.pipe, p = this.sim.player, dead = p[10]! > 0, loss = clamp(1 - p[8]! / 100, 0, 1); this.daze *= Math.exp(-dt / 1.1); this.pain *= Math.exp(-dt / 0.7); this.glare *= Math.exp(-dt / 0.055);
+    lens.y = 0.9 * smoothstep(0.02, 0.9, this.daze); lens.z += (clamp(0.65 * loss ** 1.5 + 0.5 * this.pain + (dead ? 0.6 : 0), 0, 1) - lens.z) * damp(9, dt); lens.x = 0.42 + 0.35 * lens.z; flash.set(1, 0.9, 0.72).multiplyScalar(this.glare * 1.6);
   }
   blur = true;
   /** 0 in daylight, 1 when sights need illumination. */
@@ -121,7 +132,7 @@ export class Engine {
   /** Put the castle back together. */
   rebuild(): Promise<void> {
     return this.queue(async () => {
-      this.wounded = false; const fresh = buildCastle(SEED).store, { world, el, air, terrain, lamps, fx, arms, gi, sim, cloth, sky, time, rig } = this;
+      this.wounded = false; this.daze = this.pain = this.glare = 0; const fresh = buildCastle(SEED).store, { world, el, air, terrain, lamps, fx, arms, gi, sim, cloth, sky, time, rig } = this;
       world.store.copy(fresh); this.count(); fx.clear(); arms.reset(); const start = castleLamps(world, time.torch); lamps.reset(start); air.rebuild(); terrain.reset(); el.reset(); gi.reset(SEED);
       await Promise.all([sim.reset(), gi.light(sky.atm, `${this.base}gi/${time.id}.bin`, start).then(() => lamps.warm())]); cloth.snap(); fx.clear(); this.sun.farDirty = true; rig.yaw = world.spawn.yaw; rig.pitch = 0; rig.reset(sim.player); this.pipe.reset();
     });
