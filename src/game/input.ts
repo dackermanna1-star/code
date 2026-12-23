@@ -8,7 +8,7 @@ export class Input {
   /** Edge events since the last frame. */
   readonly pressed = new Set<Action>(); firePressed = false; aimPressed = false; locked = false;
   /** Set when the browser refuses pointer lock. */
-  free = false; active = false; private cx = 0.5; private cy = 0.5; private pad = { fire: false, aim: false, keys: new Set<number>() };
+  free = false; active = false; private cx = 0.5; private cy = 0.5; private lockedAt = 0; private pad = { fire: false, aim: false, keys: new Set<number>() };
   onAction: ((a: Action) => void) | null = null; onLock: ((locked: boolean) => void) | null = null;
 
   constructor(private readonly el: HTMLElement) {
@@ -22,9 +22,10 @@ export class Input {
     el.addEventListener('mousedown', (e) => { if (!this.active) return; e.preventDefault(); const b = e.button === 0 && e.ctrlKey ? 2 : e.button; this.buttons.add(e.button === 0 && e.ctrlKey ? 20 : b); if (b === 0) this.firePressed = true; if (b === 2) this.aimPressed = true; });
     window.addEventListener('mouseup', (e) => { this.buttons.delete(e.button); if (e.button === 0) this.buttons.delete(20); });
     window.addEventListener('contextmenu', (e) => { if (this.active) e.preventDefault(); });
-    window.addEventListener('mousemove', (e) => { if (!this.active) return; this.cx = e.clientX / innerWidth; this.cy = e.clientY / innerHeight; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; this.dx += e.movementX; this.dy += e.movementY; });
+    window.addEventListener('mousemove', (e) => { if (!this.active) return; this.cx = e.clientX / innerWidth; this.cy = e.clientY / innerHeight; // Browsers report the jump to the lock position, and now and then a stray leap, as movement.
+      if (e.timeStamp - this.lockedAt < 90 || Math.abs(e.movementX) > 360 || Math.abs(e.movementY) > 360) return; this.dx += e.movementX; this.dy += e.movementY; });
     el.addEventListener('wheel', (e) => { if (!this.active) return; e.preventDefault(); const now = performance.now(); if (now - this.wheelAt > 260) this.wheel = 0; this.wheel += e.deltaY; if (Math.abs(this.wheel) > 28 && now - this.wheelAt > 200) { const a: Action = this.wheel > 0 ? 'next' : 'prev'; this.pressed.add(a); this.onAction?.(a); this.wheel = 0; this.wheelAt = now; } }, { passive: false });
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; if (this.locked) this.free = false; else this.release(); this.onLock?.(this.locked); });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; if (this.locked) { this.free = false; this.lockedAt = performance.now(); this.dx = this.dy = 0; } else this.release(); this.onLock?.(this.locked); });
   }
   release(): void { this.held.clear(); this.buttons.clear(); }
 

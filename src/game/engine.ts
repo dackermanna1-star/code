@@ -5,7 +5,9 @@ import { Effects } from '../fx/effects';
 import { castleLamps } from '../gi/scene';
 import { ClothRenderer } from '../render/cloth';
 import { glassTexture } from '../render/designs';
-import { ElementRenderer, noiseVolume } from '../render/elements';
+import { ElementRenderer } from '../render/elements';
+import { noiseVolume } from '../render/noise';
+import { Sight } from '../render/sight';
 import { createGfx, dataTexture, U, type Gfx, type UniformMap } from '../render/gfx';
 import { Gi } from '../render/gi';
 import { Grass } from '../render/grass';
@@ -57,10 +59,10 @@ export class Engine {
 
   private constructor(
     readonly g: Gfx, readonly preset: Preset, readonly world: WorldDef, readonly el: ElementRenderer, readonly sun: SunShadows, readonly lights: LightGrid, readonly gi: Gi, readonly sky: Sky, readonly shared: UniformMap,
-    readonly soot: Soot, readonly sim: SimClient, readonly lamps: Lamps, readonly air: Air, readonly terrain: Terrain, readonly pipe: Pipeline, readonly cloth: ClothRenderer, readonly fx: Effects, readonly rig: CameraRig, readonly arms: Armoury, private readonly base: string,
+    readonly soot: Soot, readonly sim: SimClient, readonly lamps: Lamps, readonly air: Air, readonly vision: Sight, readonly terrain: Terrain, readonly pipe: Pipeline, readonly cloth: ClothRenderer, readonly fx: Effects, readonly rig: CameraRig, readonly arms: Armoury, private readonly base: string,
   ) {
     this.counted = new Uint8Array(world.store.cap); this.count();
-    sim.beforeLoss = (ids) => { this.tallyUp(ids); air.lose(ids); };
+    sim.beforeLoss = (ids) => { this.tallyUp(ids); vision.open(world.store, ids); air.lose(ids); };
     sim.listeners.push(lamps, fx, arms, arms.shots, { step: (m) => this.step(m), event: (e) => this.event(e) });
   }
 
@@ -75,11 +77,11 @@ export class Engine {
     const sun = new SunShadows(g, preset.shadows), lights = new LightGrid(); await Promise.all([sky.load(time, base), gi.ready]);
     const start = castleLamps(world, time.torch), sim = new SimClient(world.store, el), lamps = new Lamps(world.lights, lights, gi, sim, start); await gi.light(sky.atm, `${base}gi/${time.id}.bin`, start); progress(0.6, 'Lighting the torches'); await lamps.warm();
     progress(0.68, 'Setting the keystones'); await sim.init(SEED, props.slice(0), structure, preset.sim); progress(0.82, 'Weaving tapestries');
-    const air = new Air(world.store); await breathe(); const terrain = new Terrain(el.uniforms, el.shadowVP, (x, y, z) => air.outdoors(x, y, z)); sun.extra.add(terrain.shadow);
-    const pipe = new Pipeline(g, el, sun, lights, shared, { ...preset.pipe, ...bounds(preset) }); pipe.gExtra.add(terrain.main);
-    const cloth = new ClothRenderer(world.cloths, sim.layout, el.uniforms, el.shadowVP); cloth.step(sim.last!.cloth); cloth.snap(); pipe.gExtra.add(cloth.main); sun.extra.add(cloth.shadow);
+    const air = new Air(world.store); await breathe(); const terrain = new Terrain(el.uniforms, el.shadowVP, (x, y, z) => air.outdoors(x, y, z)); const others = new THREE.Scene(), sight = new Sight(air.vox, world.holes); others.add(terrain.shadow);
+    const pipe = new Pipeline(g, el, sun, sight, lights, shared, { ...preset.pipe, ...bounds(preset) }); pipe.gExtra.add(terrain.main);
+    const cloth = new ClothRenderer(world.cloths, sim.layout, el.uniforms, el.shadowVP); cloth.step(sim.last!.cloth); cloth.snap(); pipe.gExtra.add(cloth.main); others.add(cloth.shadow); sun.others = { scene: others, strip: (a, b) => terrain.strip(a, b), stirred: () => cloth.stirred() };
     pipe.gExtra.add(new Grass({ ...el.uniforms, ...pipe.shared }, terrain.heightMap, terrain.maskMap, preset.grass, 0.2).mesh); progress(0.88, 'Filling the powder kegs');
-    const fx = new Effects(g.renderer, pipe, await books, air, lamps, soot, terrain, sim, preset.fx), rig = new CameraRig(16 / 9), arms = new Armoury(pipe, el.uniforms, hands, sim, fx, lamps, rig, sound), e = new Engine(g, preset, world, el, sun, lights, gi, sky, shared, soot, sim, lamps, air, terrain, pipe, cloth, fx, rig, arms, base);
+    const fx = new Effects(g.renderer, pipe, await books, air, lamps, soot, terrain, sim, preset.fx), rig = new CameraRig(16 / 9), arms = new Armoury(pipe, el.uniforms, hands, sim, fx, lamps, rig, sound), e = new Engine(g, preset, world, el, sun, lights, gi, sky, shared, soot, sim, lamps, air, sight, terrain, pipe, cloth, fx, rig, arms, base);
     e.mood(time); rig.yaw = world.spawn.yaw; rig.reset(sim.player); return e;
   }
 
@@ -133,7 +135,7 @@ export class Engine {
   rebuild(): Promise<void> {
     return this.queue(async () => {
       this.wounded = false; this.daze = this.pain = this.glare = 0; const fresh = buildCastle(SEED).store, { world, el, air, terrain, lamps, fx, arms, gi, sim, cloth, sky, time, rig } = this;
-      world.store.copy(fresh); this.count(); fx.clear(); arms.reset(); const start = castleLamps(world, time.torch); lamps.reset(start); air.rebuild(); terrain.reset(); el.reset(); gi.reset(SEED);
+      world.store.copy(fresh); this.count(); fx.clear(); arms.reset(); const start = castleLamps(world, time.torch); lamps.reset(start); air.rebuild(); this.vision.rebuild(air.vox); terrain.reset(); el.reset(); gi.reset(SEED);
       await Promise.all([sim.reset(), gi.light(sky.atm, `${this.base}gi/${time.id}.bin`, start).then(() => lamps.warm())]); cloth.snap(); fx.clear(); this.sun.farDirty = true; rig.yaw = world.spawn.yaw; rig.pitch = 0; rig.reset(sim.player); this.pipe.reset();
     });
   }

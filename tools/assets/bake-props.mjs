@@ -106,6 +106,30 @@ function push(V, I) {
   for (const x of I) inds.push(x);
   return m;
 }
+/**
+ * Coarser index lists over the same vertices, each with the distance in metres by which its
+ * surface may differ from the full mesh. The renderer picks one by that error on screen.
+ */
+function lods(V, I, shares) {
+  const n = V.length / VS, P = new Float32Array(n * 3), A = new Float32Array(n * 5), out = [];
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < 3; k++) P[i * 3 + k] = V[i * VS + k];
+    for (let k = 0; k < 5; k++) A[i * 5 + k] = V[i * VS + 3 + k];
+  }
+  const scale = MeshoptSimplifier.getScale(P, 3);
+  let last = I.length;
+  for (const share of shares) {
+    const want = Math.max(40, Math.round((I.length * share) / 3)) * 3;
+    const [idx] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(I), P, 3, A, 5, [0.05, 0.05, 0.05, 0.3, 0.3], null, want, 0.08, ['Permissive']);
+    if (idx.length > last * 0.72 || idx.length < 12) continue;
+    last = idx.length;
+    // Shape error alone decides when a mesh is good enough.
+    const err = MeshoptSimplifier.simplify(Uint32Array.from(I), P, 3, idx.length, 1, ['Permissive'])[1] * scale;
+    out.push({ i0: inds.length, ic: idx.length, err: +Math.max(err * 1.3, 0.0004).toPrecision(3) });
+    for (const x of idx) inds.push(x);
+  }
+  return out;
+}
 /** Shift each triangle's uvs into 0..8 consistently so quantisation never wraps inside a triangle. */
 function normUV(V, I) {
   let u0 = 1e9, v0 = 1e9; for (let i = 0; i < V.length; i += VS) { u0 = Math.min(u0, V[i + 6]); v0 = Math.min(v0, V[i + 7]); }
@@ -119,7 +143,7 @@ for (const prop of PROPS) {
   const tris = []; for (let i = 0; i < idx.length; i += 3) tris.push([0, 1, 2].map((k) => Array.from(V.subarray(idx[i + k] * VS, idx[i + k] * VS + VS))));
   const whole = index(tris); normUV(whole.V);
   const [vol] = volume(tris);
-  const rec = { id: prop.id, half: half.map((x) => +x.toFixed(4)), ground: +(center[1] - half[1]).toFixed(4), mat: prop.mat, density: prop.density, collider: prop.collider, boxes: prop.boxes, volume: +vol.toPrecision(4), whole: push(whole.V, whole.I), hull: [hulls.length / 3], pieces: [] };
+  const rec = { id: prop.id, half: half.map((x) => +x.toFixed(4)), ground: +(center[1] - half[1]).toFixed(4), mat: prop.mat, density: prop.density, collider: prop.collider, boxes: prop.boxes, volume: +vol.toPrecision(4), whole: { ...push(whole.V, whole.I), lods: lods(whole.V, whole.I, [0.3, 0.08]) }, hull: [hulls.length / 3], pieces: [] };
   const h = hull(whole.V); hulls.push(...h); rec.hull.push(h.length / 3);
   if (prop.cells) {
     const [code, scale] = baseCode(prop.inner);
@@ -136,11 +160,11 @@ for (const prop of PROPS) {
       for (let i = 0; i < p.V.length; i += VS) for (let k = 0; k < 3; k++) p.V[i + k] -= c[k];
       normUV(p.V);
       const ph = hull(p.V), h0 = hulls.length / 3; hulls.push(...ph);
-      rec.pieces.push({ ...push(p.V, p.I), c: c.map((x) => +x.toFixed(4)), half: hf.map((x) => +x.toFixed(4)), vol: +volume(t)[0].toPrecision(3), hull: [h0, ph.length / 3] });
+      rec.pieces.push({ ...push(p.V, p.I), lods: p.I.length > 450 ? lods(p.V, p.I, [0.25]) : [], c: c.map((x) => +x.toFixed(4)), half: hf.map((x) => +x.toFixed(4)), vol: +volume(t)[0].toPrecision(3), hull: [h0, ph.length / 3] });
     }
   }
   meta.push(rec);
-  console.log(prop.id.padEnd(14), 'tris', whole.I.length / 3, 'verts', whole.V.length / VS, 'pieces', rec.pieces.length, 'piece tris', rec.pieces.reduce((a, p) => a + p.ic / 3, 0), 'size', half.map((x) => (x * 2).toFixed(2)).join('x'), 'vol', rec.volume, 'ground', rec.ground);
+  console.log(prop.id.padEnd(14), 'tris', whole.I.length / 3, 'verts', whole.V.length / VS, 'lods', rec.whole.lods.map((l) => `${l.ic / 3}@${(l.err * 1000).toFixed(1)}mm`).join(' '), 'pieces', rec.pieces.length, 'piece tris', rec.pieces.reduce((a, p) => a + p.ic / 3, 0), 'size', half.map((x) => (x * 2).toFixed(2)).join('x'), 'vol', rec.volume, 'ground', rec.ground);
 }
 
 const vb = Buffer.from(verts), ib = Buffer.from(Uint16Array.from(inds).buffer), hb = Buffer.from(Float32Array.from(hulls).buffer);

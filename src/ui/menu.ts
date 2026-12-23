@@ -13,12 +13,15 @@ const num = (n: number): string => Math.round(n).toLocaleString('en-US');
 
 /** Title and pause screen. */
 export class Menu {
-  private readonly root = $('menu'); private readonly acts = $('acts'); private readonly settings = $('settings'); private readonly report = $('report'); private readonly playButton: HTMLButtonElement; private readonly rebuildButton: HTMLButtonElement; private readonly photoButton: HTMLButtonElement; private readonly sync: (() => void)[] = [];
+  private readonly root = $('menu'); private readonly acts = $('acts'); private readonly settings = $('settings'); private readonly report = $('report'); private readonly tabs: { button: HTMLButtonElement; panel: HTMLElement }[] = []; private hasReport = false; private readonly playButton: HTMLButtonElement; private readonly rebuildButton: HTMLButtonElement; private readonly photoButton: HTMLButtonElement; private readonly sync: (() => void)[] = [];
   constructor(private s: Settings, private readonly on: MenuActions, private readonly gpu: string) {
     this.playButton = h('button', { type: 'button', className: 'main', onclick: () => on.play() }, 'Enter the castle'); this.rebuildButton = h('button', { type: 'button', onclick: () => on.rebuild() }, 'Rebuild the castle'); this.photoButton = h('button', { type: 'button', onclick: () => on.photo() }, 'Photo mode');
-    this.acts.append(this.playButton, this.rebuildButton, this.photoButton, h('button', { type: 'button', onclick: () => on.fullscreen() }, 'Full screen')); this.build();
+    this.acts.append(this.playButton, this.rebuildButton, this.photoButton, this.tab('Settings', 'settings'), this.tab('Controls', 'keys'), h('button', { type: 'button', onclick: () => on.fullscreen() }, 'Full screen')); this.build();
     $('keys').append(h('h2', {}, 'Controls'), h('dl', {}, ...KEYS.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])));
   }
+  /** Button that opens and closes a panel beside the menu. */
+  private tab(name: string, id: string): HTMLButtonElement { const panel = $(id), button = h('button', { type: 'button', onclick: () => this.side(panel.hidden ? panel : null), aria: { expanded: 'false', controls: id } }, name); this.tabs.push({ button, panel }); return button; }
+  private side(open: HTMLElement | null): void { for (const t of this.tabs) { t.panel.hidden = t.panel !== open; t.button.setAttribute('aria-expanded', String(t.panel === open)); } this.root.classList.toggle('side', !!open); this.report.hidden = !!open || !this.hasReport; }
   private set<K extends keyof Settings>(k: K, v: Settings[K]): void { this.s = { ...this.s, [k]: v }; this.on.change(this.s, k); this.refresh(); }
   /** Take over settings that were changed elsewhere, for example by a key. */
   adopt(s: Settings): void { this.s = s; this.refresh(); }
@@ -36,8 +39,8 @@ export class Menu {
 
   open(started: boolean, tally: Tally | null, fired: Record<Shot, number> | null): void {
     this.playButton.textContent = started ? 'Back to the castle' : 'Enter the castle'; this.rebuildButton.hidden = this.photoButton.hidden = !started; $('tag').hidden = started;
-    const n = fired ? fired.rocket + fired.shell + fired.frag + fired.sticky : 0, show = started && !!tally && (tally.stones > 0 || n > 0); this.report.hidden = !show;
-    if (show && tally) this.report.replaceChildren(h('h2', {}, 'So far'), h('p', {}, h('b', {}, `${num(tally.mass / 1000)} t`), ` of masonry and timber down, ${num(tally.stones)} of ${num(tally.total)} blocks`), h('p', {}, h('b', {}, num(n)), ` ${n === 1 ? 'round' : 'rounds'} fired, ${num(tally.booms)} explosions`));
+    const n = fired ? fired.rocket + fired.shell + fired.frag + fired.sticky : 0, show = started && !!tally && (tally.stones > 0 || n > 0); this.hasReport = show; this.side(null);
+    if (show && tally) this.report.replaceChildren(h('p', {}, h('b', {}, `${num(tally.mass / 1000)} t`), `of masonry and timber down, ${num(tally.stones)} of ${num(tally.total)} blocks`), h('p', {}, h('b', {}, num(n)), `${n === 1 ? 'round' : 'rounds'} fired, ${num(tally.booms)} ${tally.booms === 1 ? 'explosion' : 'explosions'}`));
     this.root.hidden = false; this.busy(false); this.playButton.focus({ preventScroll: true });
   }
   close(): void { this.root.hidden = true; }

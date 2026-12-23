@@ -65,7 +65,7 @@ void main() {
 
 /** Ground mesh: a fine deformable grid under the castle and coarse rings out to the hills. */
 export class Terrain {
-  readonly main: THREE.Mesh; readonly shadow: THREE.Mesh;
+  readonly main: THREE.Mesh; readonly shadow: THREE.Mesh; private readonly shadowGeo = new THREE.BufferGeometry();
   private readonly pos: Float32Array; private readonly nrm: Float32Array; private readonly mask: Float32Array;
   private readonly geo = new THREE.BufferGeometry();
   /** Height and (path, grass, crater, open sky) of the fine grid for grass. */
@@ -95,10 +95,16 @@ export class Terrain {
     verts.forEach(([x, z], i) => { this.pos[i * 3] = x; this.pos[i * 3 + 2] = z; this.vertex(i, x, z, 0); });
     this.heightMap = dataTexture(this.hm, N + 1, N + 1, 'r32f', 'linear'); this.maskMap = dataTexture(this.mm, N + 1, N + 1, 'rgba8', 'linear'); this.maps();
     this.geo.setAttribute('aPos', new THREE.BufferAttribute(this.pos, 3)); this.geo.setAttribute('aNrm', new THREE.BufferAttribute(this.nrm, 3)); this.geo.setAttribute('aMask', new THREE.BufferAttribute(this.mask, 4));
-    this.geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+    this.geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); this.shadowGeo.setAttribute('aPos', this.geo.attributes.aPos!); this.shadowGeo.setIndex(this.geo.index);
     this.main = new THREE.Mesh(this.geo, material('terrain', VS, FS, uniforms));
-    this.shadow = new THREE.Mesh(this.geo, material('terrain-shadow', VS, 'precision mediump float; void main() {}', { uShadowVP: shadowVP }, { defines: { SHADOW: 1 }, colorWrite: false, side: THREE.DoubleSide }));
+    this.shadow = new THREE.Mesh(this.shadowGeo, material('terrain-shadow', VS, 'precision mediump float; void main() {}', { uShadowVP: shadowVP }, { defines: { SHADOW: 1 }, colorWrite: false, side: THREE.DoubleSide }));
     for (const m of [this.main, this.shadow]) { m.frustumCulled = false; m.matrixAutoUpdate = false; }
+  }
+
+  /** Limit the shadow caster to rows of the fine grid between two z coordinates. */
+  strip(z0: number, z1: number): void {
+    const cell = (2 * HALF) / N, a = Math.max(0, Math.min(N, Math.floor((z0 + HALF) / cell))), b = Math.max(a, Math.min(N, Math.ceil((z1 + HALF) / cell)));
+    this.shadowGeo.setDrawRange(a * N * 6, (b - a) * N * 6);
   }
 
   private vertex(i: number, x: number, z: number, crater: number): void {

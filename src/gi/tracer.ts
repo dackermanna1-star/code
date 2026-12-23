@@ -1,5 +1,5 @@
 import { BNX, BNY, BNZ, PNX, PNY, PNZ, PROBE, PROBE_COUNT, VNX, VNY, VNZ, VOXEL, WORLD_MIN, voxelIndex } from '../shared/grid';
-import type { Atmosphere } from '../shared/atmosphere';
+import { skyBend, type Atmosphere } from '../shared/atmosphere';
 import { Mat, MATERIALS } from '../shared/materials';
 import type { ElementStore } from '../shared/elements';
 import type { Vec3 } from '../shared/vec';
@@ -29,7 +29,7 @@ export class GiScene {
   /** Per voxel: 0 unknown, 1 shadowed, 2 lit, 3 + d lit through glass design d. Valid for empty voxels. */
   private readonly sunVis = new Uint8Array(VNX * VNY * VNZ);
   private readonly paneDesign = new Map<number, number>();
-  atm: Atmosphere = { gain: 1, warp: 1, rot: 0, table: new Float32Array(1536).fill(0.3), horizon: [0.2, 0.2, 0.2], sunDir: [0, 1, 0], sun: [0, 0, 0] };
+  atm: Atmosphere = { gain: 1, rot: 0, bend: { el: 0.5, lift: 0, az: 0 }, table: new Float32Array(1536).fill(0.3), horizon: [0.2, 0.2, 0.2], sunDir: [0, 1, 0], sun: [0, 0, 0] };
   readonly lamps = new Map<number, GiLamp>();
   private dirs = fibonacci(64); private rng = 0x1234567;
   private readonly o = new Float64Array(6);
@@ -73,8 +73,8 @@ export class GiScene {
 
   /** Sky radiance; mirrors skyColor() in the shaders. */
   sky(out: Float64Array, dx: number, dy: number, dz: number): void {
-    const a = this.atm, t = Math.pow(Math.acos(Math.min(1, Math.max(0, dy))) / (Math.PI / 2), a.warp);
-    let u = Math.atan2(dz, dx) / (2 * Math.PI) + a.rot; u = (u - Math.floor(u)) * 32 - 0.5;
+    const a = this.atm, az = Math.atan2(dz, dx), t = 1 - skyBend(a.bend, 1 - Math.acos(Math.min(1, Math.max(0, dy))) / (Math.PI / 2), az);
+    let u = az / (2 * Math.PI) + a.rot; u = (u - Math.floor(u)) * 32 - 0.5;
     const v = Math.max(0, Math.min(15, t * 16 - 0.5)), x0 = Math.floor(u), y0 = Math.min(14, Math.floor(v)), fx = u - x0, fy = v - y0, X0 = (x0 + 32) % 32, X1 = (x0 + 33) % 32, T = a.table;
     const k = dy < 0 ? Math.min(1, -dy * 12) : 0;
     for (let c = 0; c < 3; c++) {

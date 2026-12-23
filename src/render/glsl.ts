@@ -44,14 +44,18 @@ float fbm3(vec3 p) { return vnoise(p) * 0.5 + vnoise(p * 2.03 + 11.0) * 0.27 + v
 /** Sky dome lookup. The panorama stores the upper hemisphere with e = (v/(1+v))^(1/2.2). */
 export const SKY = /* glsl */ `
 uniform sampler2D uSkyTex;
-/** x: gain, y: elevation warp, z: rotation (turns), w: ground darkening */
+/** Panorama mapping, see skyBend(): sun elevation, lift, rotation (turns), sun azimuth. */
 uniform vec4 uSkyParam;
 uniform vec3 uSkyTint, uHorizon;
 vec3 skyDecode(vec3 e) { vec3 v = pow(e, vec3(2.2)); return v / max(1.0 - v, vec3(0.004)); }
+float skyBend(float e, float az) {
+  float w = 0.5 + 0.5 * cos(az - uSkyParam.w), s = uSkyParam.x, k;
+  if (e < s) { float x = e / s, x2 = x * x, x3 = x2 * x; k = (x3 - 2.0 * x2 + x) * 1.15 + 3.0 * x2 - 2.0 * x3 + (x3 - x2) * 0.45; } else { float u = (e - s) / (1.0 - s), u2 = u * u, u3 = u2 * u; k = 2.0 * u3 - 3.0 * u2 + 1.0 + (u3 - 2.0 * u2 + u) * 0.45 * (1.0 - s) / s; }
+  return clamp(e - uSkyParam.y * w * w * k, 0.0, 1.0);
+}
 vec3 skyColor(vec3 d, float lod) {
-  float t = acos(clamp(d.y, 0.0, 1.0)) / (0.5 * PI);
-  float u = atan(d.z, d.x) / (2.0 * PI) + uSkyParam.z;
-  vec3 c = skyDecode(textureLod(uSkyTex, vec2(u, 1.0 - pow(t, uSkyParam.y)), lod).rgb) * uSkyTint * uSkyParam.x;
+  float az = atan(d.z, d.x), e = 1.0 - acos(clamp(d.y, 0.0, 1.0)) / (0.5 * PI);
+  vec3 c = skyDecode(textureLod(uSkyTex, vec2(az / (2.0 * PI) + uSkyParam.z, skyBend(e, az)), lod).rgb) * uSkyTint;
   return d.y < 0.0 ? mix(c, uHorizon, saturate(-d.y * 12.0)) : c;
 }
 `;

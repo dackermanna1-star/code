@@ -61,7 +61,7 @@ export function buildCastle(seed = 1291): WorldDef {
   seatOnGround(b);
   anchorToGround(b.e);
   return {
-    store: b.e, groups: b.groups, lights: b.lights, cloths: b.cloths, windows: b.windows, rooms: b.rooms, doors: b.doors,
+    store: b.e, groups: b.groups, lights: b.lights, cloths: b.cloths, windows: b.windows, rooms: b.rooms, doors: b.doors, holes: b.holes,
     spawn: { pos: [0.4, 0.95, 18.5], yaw: 0 },
   };
 }

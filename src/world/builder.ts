@@ -4,7 +4,7 @@ import { Mat, PROP_MATERIAL, type MatId } from '../shared/materials';
 import propTable from '../shared/props.json';
 import { Rng } from '../shared/rng';
 import { axisAngle, basisQuat, qmul, qrotv, v3, yaw, type Quat, type Vec3 } from '../shared/vec';
-import type { ClothDef, DoorDef, GroupDef, GroupKind, LightDef, RoomDef, WindowDef } from './types';
+import type { ClothDef, DoorDef, GroupDef, GroupKind, HoleDef, LightDef, RoomDef, WindowDef } from './types';
 
 export type V2 = [number, number];
 
@@ -69,6 +69,7 @@ export class Builder {
   readonly windows: WindowDef[] = [];
   readonly rooms: RoomDef[] = [];
   readonly doors: DoorDef[] = [];
+  readonly holes: HoleDef[] = [];
   private group = 0;
 
   constructor(cap: number, seed: number) {
@@ -301,7 +302,10 @@ export class Builder {
         if (leaves === 1) below[1] = js;
       }
     }
-    for (const p of ops) this.dressOpening(p, s, at, q, trim);
+    for (const p of ops) {
+      this.holes.push({ pos: at(p.o.u, (p.bottom + p.top) / 2, 0), quat: q, half: [p.o.w / 2, (p.top - p.bottom) / 2, s.t / 2 + 0.3] });
+      this.dressOpening(p, s, at, q, trim);
+    }
   }
 
   /** Works out ring thickness so arch crowns land exactly on a course line. */
@@ -383,6 +387,7 @@ export class Builder {
   /** Round tower wall made of wedge stones. */
   ring(s: RingSpec): void {
     const nc = Math.round(s.h / (s.course ?? 0.5)), ch = s.h / nc, rm = s.r - s.t / 2, len = s.len ?? 1.05, mat = s.mat ?? Mat.Limestone;
+    for (const o of s.openings ?? []) this.holes.push({ pos: [s.c[0] + Math.cos(o.a) * rm, s.y + o.y + o.h / 2, s.c[1] + Math.sin(o.a) * rm], quat: basisQuat([Math.sin(o.a), 0, -Math.cos(o.a)], [0, 1, 0], [Math.cos(o.a), 0, Math.sin(o.a)]), half: [o.w / 2, o.h / 2, s.t / 2 + 0.3] });
     let below: number[] = [];
     for (let k = 0; k < nc; k++) {
       const y0 = k * ch, y1 = y0 + ch;

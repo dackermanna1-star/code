@@ -51,9 +51,12 @@ export interface RoomDef {
   kind: 'hall' | 'chapel' | 'chamber' | 'cellar' | 'tower' | 'passage' | 'court';
 }
 
+/** Gap in the masonry one can see through, as a box through the whole wall. */
+export interface HoleDef { pos: Vec3; quat: Quat; half: Vec3 }
+
 /** Everything a thread needs to know about the undamaged castle. */
 export interface WorldDef {
   store: ElementStore;
-  groups: GroupDef[]; lights: LightDef[]; cloths: ClothDef[]; windows: WindowDef[]; rooms: RoomDef[]; doors: DoorDef[];
+  groups: GroupDef[]; lights: LightDef[]; cloths: ClothDef[]; windows: WindowDef[]; rooms: RoomDef[]; doors: DoorDef[]; holes: HoleDef[];
   spawn: { pos: Vec3; yaw: number };
 }

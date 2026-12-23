@@ -5,6 +5,7 @@ import { BLACKBODY, GI, LIGHTS, SUN } from './lighting.glsl';
 import { AO_BLUR_FS, BLOOM_DOWN_FS, BLOOM_UP_FS, COMPOSITE_FS, EXPOSURE_FS, FINAL_FS, GTAO_FS, MOTION_BLUR_FS, SSR_FS, TAA_FS, VOLUME_FS } from './post.glsl';
 import type { ElementRenderer } from './elements';
 import type { LightGrid } from './lights';
+import type { Sight } from './sight';
 import type { SunShadows } from './sun';
 
 const LIGHTING_FS = /* glsl */ `
@@ -129,7 +130,7 @@ export class Pipeline {
   private readonly uHalf = { value: new THREE.Vector4() }; private readonly uHalfScale = { value: new THREE.Vector2() }; private readonly uVol = { value: new THREE.Vector4() };
   private flip = 0; private outW = 0; private outH = 0;
 
-  constructor(private readonly g: Gfx, private readonly el: ElementRenderer, private readonly sun: SunShadows, readonly lights: LightGrid, uniforms: UniformMap, readonly opt: PipelineOptions) {
+  constructor(private readonly g: Gfx, private readonly el: ElementRenderer, private readonly sun: SunShadows, private readonly vision: Sight, readonly lights: LightGrid, uniforms: UniformMap, readonly opt: PipelineOptions) {
     const W = opt.maxW + (opt.maxW & 1), H = opt.maxH + (opt.maxH & 1), hw = W / 2, hh = H / 2;
     this.gbuf = target(W, H, ['rgba8', 'rg16f', 'rgba8', 'rg16f'], { depth: true, filter: 'nearest' }); this.depth = this.gbuf.depthTexture!;
     this.lit = target(W, H, ['rgba16f']); this.litZ = target(W, H, ['rgba16f'], { depth: this.depth }); this.litZ.texture = this.lit.texture;
@@ -176,7 +177,9 @@ export class Pipeline {
     setView(this.bend, Math.ceil(w / 4), Math.ceil(h / 4)); setView(this.vol, vw, vh);
   }
   /** Forget history after a teleport or cut. */
-  reset(): void { this.cut = true; }
+  reset(): void { this.cut = true; this.vision.reset(); }
+  /** Leave out what the voxel castle hides. Off only for comparisons. */
+  cull = true;
 
   render(cam: THREE.PerspectiveCamera, dt: number): void {
     const { renderer: r } = this.g, P = this.p, frame = U.uFrame.value;
@@ -190,12 +193,14 @@ export class Pipeline {
     U.uInvViewProj.value.copy(U.uViewProj.value).invert(); U.uCam.value.copy(cam.position); cam.getWorldDirection(U.uCamFwd.value);
     const t = Math.tan((cam.fov * Math.PI) / 360); U.uTan.value.set(t * cam.aspect, t); U.uNear.value = cam.near; U.uFar.value = cam.far;
     r.info.reset();
-    this.el.flush();
+    this.el.begin();
     this.sun.render(this.el, cam.position, U.uCamFwd.value);
     this.frustum.setFromProjectionMatrix(U.uCleanViewProj.value);
     this.lights.update(this.width, this.height, this.frustum);
 
-    this.el.prepare('g', U.uViewProj.value, cam.position);
+    const x = cam.matrixWorld.elements, p = cam.position;
+    this.vision.update([p.x, p.y, p.z], [x[0]!, x[1]!, x[2]!], [x[4]!, x[5]!, x[6]!], [-x[8]!, -x[9]!, -x[10]!], t * cam.aspect, t);
+    this.el.prepare({ id: 'g', vp: U.uViewProj.value, eye: p, texel: 0, pixel: (2 * t) / this.outH, least: 0.6, sight: this.cull ? this.vision : null });
     r.setRenderTarget(this.gbuf); r.state.buffers.depth.setMask(true); r.clear(true, true, false);
     r.render(this.gExtra, NOCAM); r.render(this.el.gScene, NOCAM);
 

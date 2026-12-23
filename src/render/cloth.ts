@@ -58,7 +58,7 @@ void main() {
 /** All fabric in one draw call; node positions live in two textures (previous and current step). */
 export class ClothRenderer {
   readonly main: THREE.Mesh; readonly shadow: THREE.Mesh;
-  private readonly a: Float32Array; private readonly b: Float32Array; private readonly ta: THREE.DataTexture; private readonly tb: THREE.DataTexture; private readonly first: number[] = []; private moved: number[] = [];
+  private readonly a: Float32Array; private readonly b: Float32Array; private readonly ta: THREE.DataTexture; private readonly tb: THREE.DataTexture; private readonly first: number[] = []; private moved: number[] = []; private fresh = true;
 
   constructor(defs: readonly ClothDef[], private readonly layout: ClothLayout, uniforms: UniformMap, shadowVP: { value: THREE.Matrix4 }) {
     let nodes = 0; for (const l of layout) { this.first.push(nodes); nodes += l.nx * l.ny; }
@@ -79,8 +79,10 @@ export class ClothRenderer {
     if (!d && !this.moved.length) return; const { a, b, first, layout } = this;
     for (const k of this.moved) { const o = first[k]! * 4, n = layout[k]!.nx * layout[k]!.ny * 4; a.set(b.subarray(o, o + n), o); } this.moved = [];
     if (d) for (let o = 0; o < d.length;) { const k = d[o++]!, n = layout[k]!.nx * layout[k]!.ny * 4, t = first[k]! * 4; a.set(b.subarray(t, t + n), t); b.set(d.subarray(o, o + n), t); o += n; this.moved.push(k); }
-    this.ta.needsUpdate = this.tb.needsUpdate = true;
+    this.ta.needsUpdate = this.tb.needsUpdate = this.fresh = true;
   }
+  /** True when fabric moved since the last call. */
+  stirred(): boolean { const f = this.fresh; this.fresh = false; return f; }
   /** Show the current positions without blending from older ones. */
   snap(): void { this.a.set(this.b); this.ta.needsUpdate = true; }
 }
