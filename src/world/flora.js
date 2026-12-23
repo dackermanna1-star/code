@@ -9,7 +9,7 @@ import { litter as litterAt, YARD } from './ground.js';
 const S = (o) => (k) => PL.shrub({ ...o, seed: (o.seed || 1) + k * 7 }), T = (n) => (k) => PL.SPECIES[n](n.length * 13 + k * 31);
 const BOX = [0.042, 0.074, 0.021], FIC = [0.034, 0.062, 0.018];
 // name: [variants, builder(k), lod distances, sway, options]
-const KIND = {
+export const KIND = {
   camphor: [2, T('camphor'), [16, 48, 900], 0.3], elm: [2, T('elm'), [16, 48, 900], 0.35], jacaranda: [2, T('jacaranda'), [16, 48, 900], 0.35], ficus: [1, T('ficus'), [14, 42, 900], 0.2], olive: [1, T('olive'), [13, 40, 600], 0.25], plum: [2, T('plum'), [13, 40, 600], 0.3], magnolia: [1, T('magnolia'), [15, 45, 900], 0.25], juniper: [2, T('juniper'), [13, 38, 500], 0.12],
   queen: [4, (k) => PL.queenPalm({ seed: 5 + k * 9, h: [6.2, 7.8, 9.4, 11.2][k], dead: [2, 4, 5, 7][k], n: [19, 20, 21, 20][k], fat: [1.15, 1.05, 1, 1][k] }), [22, 60, 1200], 0.45], fan: [4, (k) => PL.fanPalm({ seed: 3 + k * 11, h: [12.5, 16, 19.5, 23][k], skirt: [2.4, 0.9, 1.8, 0.5][k], n: [34, 32, 34, 30][k] }), [26, 70, 1500], 0.9],
   cypress: [2, (k) => PL.shrub({ seed: 3 + k, shape: 'cone', dim: [[1.25, 6.6, 1.25], [1.05, 4.4, 1.05]][k], n: [470, 330][k], size: 0.6, layers: ['cypress'], col: [0.024, 0.048, 0.017] }), [13, 40, 700], 0.12],
