@@ -11,7 +11,7 @@ import {offer} from './game/perks.js'
 import {carList,bodies} from './game/stage.js'
 import {Gear} from './game/gear.js'
 import {Input} from './ui/input.js'
-import {Hud} from './ui/hud.js'
+import {Hud,nextNade} from './ui/hud.js'
 import {Menus} from './ui/menus.js'
 import {Audio3D} from './audio/audio.js'
 const Q={low:{dpr:1,msaa:0,ao:false,ssr:false,shadow:1024,spot:512,fog:3,scale:.8,min:.5,rows:1200,maxZ:40},medium:{dpr:1.1,msaa:2,ao:true,ssr:false,shadow:1536,spot:768,fog:3,scale:.85,min:.55,rows:1500,maxZ:50},high:{dpr:1.4,msaa:4,ao:true,ssr:true,shadow:2048,spot:1024,fog:2,scale:.8,min:.55,rows:1800,maxZ:58},ultra:{dpr:2,msaa:4,ao:true,ssr:true,shadow:3072,spot:1536,fog:2,scale:.85,min:.6,rows:2048,maxZ:70}}
@@ -49,7 +49,7 @@ class App{
   key(c){if(this.menus.key(c))return;if(this.state==='play'){if(c==='Escape'||c==='KeyP')this.pause()}}
   // ------------------------------------------------------------ frame
   loop(t){requestAnimationFrame(t=>this.loop(t));const raw=(t-this.last)/1000;this.last=t;this.tick(Math.min(.05,Math.max(.001,raw)),raw)}
-  tick(dt,raw=dt){const G=this.G,g=this.gfx;const c0=performance.now();if(this.state==='play'){const I=this.input.poll();G.mx=this.input.mx;G.my=this.input.my;G.inputPad=I.pad;const p=G.player;if(!p.dead){if(I.light){p.light=!p.light;this.audio.ui('ui_click',{vol:.5})}if(I.swapNade){const L=['frag','molotov','c4'],i=L.indexOf(p.nade);p.nade=[1,2,3].map(k=>L[(i+k)%3]).find(k=>p.nades[k]>0)||L[(i+1)%3];this.audio.ui('ui_click',{vol:.4})}if(I.detonate)G.destroy.detonate();if(I.deploy)G.gear.sentry();if(I.lure)G.gear.boombox();if(I.shop)this.shop()}if(this.state==='play'){G.update(dt,I);this.hud.update(dt,I)}}else if(this.state==='title'||this.state==='load'){G.attract(dt)}else if(this.state==='over'&&G.player.dead){G.update(dt*.6,{mx:0,mz:0,x:0,y:0})}
+  tick(dt,raw=dt){const G=this.G,g=this.gfx;const c0=performance.now();if(this.state==='play'){const I=this.input.poll();G.mx=this.input.mx;G.my=this.input.my;G.inputPad=I.pad;const p=G.player;if(!p.dead){if(I.light){p.light=!p.light;this.audio.ui('ui_click',{vol:.5})}if(I.swapNade){p.nade=nextNade(p);this.audio.ui('ui_click',{vol:.4})}if(I.detonate)G.destroy.detonate();if(I.deploy)G.gear.sentry();if(I.lure)G.gear.boombox();if(I.shop)this.shop()}if(this.state==='play'){G.update(dt,I);this.hud.update(dt,I)}}else if(this.state==='title'||this.state==='load'){G.attract(dt)}else if(this.state==='over'&&G.player.dead){G.update(dt*.6,{mx:0,mz:0,x:0,y:0})}
     const p=G.player,al=G.zombies.alive;this.audio.listen(G.freeCam?G.cam.x:p.x,G.freeCam?G.cam.z:p.z,!!G.insideHouse&&!G.freeCam,dt,{rain:G.waves.env.rain,wind:G.waves.env.wind,horde:this.state==='play'?Math.min(1,al/34):0,low:this.state==='play'?g.low:0,dead:p.dead&&this.inGame,menu:['pause','shop','perks'].includes(this.state)});const c1=performance.now();g.render(dt);this.menus.live();this.cpu=(this.cpu||0)*.95+(c1-c0)*.05;this.govern(raw)}
   // dynamic resolution: drop quickly when frames run long, climb back slowly
   govern(raw){if(raw>.25)return;const f=this.ft;f.push(raw);if(f.length>30)f.shift();const a=f.reduce((x,y)=>x+y,0)/f.length;this.avg=a;this.gt=(this.gt||0)+raw;if(this.gt>.5&&f.length===30){this.gt=0;const g=this.gfx;if(a>1/54){this.ok=0;if(g.scale>this.minS){this.ceil=Math.max(this.minS,g.scale-.05);g.setScale(g.scale-(a>1/42?.1:.05));f.length=0}}else if(a<1/57){this.ok++;if(this.ok>9&&g.scale<Math.min(1,this.ceil+.001)){this.ok=0;g.setScale(g.scale+.05);f.length=0}else if(this.ok>50){this.ceil=Math.min(1,this.ceil+.05);this.ok=0}}}

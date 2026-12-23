@@ -2,13 +2,15 @@ import * as THREE from 'three'
 import {GUNS} from '../game/weapons.js'
 const $=i=>document.getElementById(i),cl=(x,a,b)=>x<a?a:x>b?b:x,_v=new THREE.Vector3()
 const BN={rage:'Sugar rush',rapid:'Itchy finger',infinite:'Full bucket',cash:'Double cash',speed:'Quick feet'}
+// what H switches to: frags, charges, molotovs, skipping what has run out
+export const nextNade=p=>{const L=['frag','c4','molotov'],i=L.indexOf(p.nade);return[1,2,3].map(k=>L[(i+k)%3]).find(k=>p.nades[k]>0)||L[(i+1)%3]}
 export class Hud{
   constructor(G){this.G=G;this.pops=[];this.arr=[];this.dirs=[];const m=$('marks');for(let i=0;i<14;i++){const d=document.createElement('div');d.className='pop';d.hidden=true;m.append(d);this.pops.push({d,t:0})}for(let i=0;i<8;i++){const d=document.createElement('div');d.className='arr';d.hidden=true;m.append(d);this.arr.push(d)}for(let i=0;i<4;i++){const d=document.createElement('div');d.className='dir';d.hidden=true;m.append(d);this.dirs.push({d,t:0})}this.c={};this.cr=[...$('cross').querySelectorAll('i')];this.hm=$('cross').querySelector('s');this.hmT=0}
   show(v){$('hud').hidden=!v}
   set(id,v){if(this.c[id]!==v){this.c[id]=v;$(id).textContent=v}}
   bar(id,v){v=Math.round(cl(v,0,1)*200)/200;if(this.c[id]!==v){this.c[id]=v;$(id).style.transform=`scaleX(${v})`}}
   weapon(){const p=this.G.player,g=p?.cur,w=p?.w;if(!g||!w)return;this.set('gname',GUNS[g.id].name+(g.tune?' +'+g.tune:''))
-    this.set('am',w.melee?'':String(g.ammo));this.set('ar',w.melee?'':g.reserve===Infinity?'∞':String(g.reserve));$('am').className=!w.melee&&g.ammo<=w.mag*.25?'low':'';const k=[];k.push(`<span><kbd>G</kbd>${{frag:'Frag',molotov:'Molotov',c4:'Charge'}[p.nade]} ${p.nades[p.nade]}</span>`);{const n=this.G.destroy.charges.length;if(n)k.push(`<span><kbd>F</kbd>Detonate ${n}</span>`)}if(p.sentries)k.push(`<span><kbd>X</kbd>Sentry ${p.sentries}</span>`);if(p.lures)k.push(`<span><kbd>Z</kbd>Boombox ${p.lures}</span>`);const h=k.join('');if(this.c.kit!==h){this.c.kit=h;$('kit').innerHTML=h}}
+    this.set('am',w.melee?'':String(g.ammo));this.set('ar',w.melee?'':g.reserve===Infinity?'∞':String(g.reserve));$('am').className=!w.melee&&g.ammo<=w.mag*.25?'low':'';const k=[];{const N={frag:'Frag',molotov:'Molotov',c4:'Charge'},o=nextNade(p);if(p.nades[o]>0&&o!==p.nade)k.push(`<span class="nx"><kbd>H</kbd>${N[o]} ${p.nades[o]}</span>`);k.push(`<span><kbd>G</kbd>${N[p.nade]} ${p.nades[p.nade]}</span>`)}{const n=this.G.destroy.charges.length;if(n)k.push(`<span><kbd>F</kbd>Detonate ${n}</span>`)}if(p.sentries)k.push(`<span><kbd>X</kbd>Sentry ${p.sentries}</span>`);if(p.lures)k.push(`<span><kbd>Z</kbd>Boombox ${p.lures}</span>`);const h=k.join('');if(this.c.kit!==h){this.c.kit=h;$('kit').innerHTML=h}}
   cash(){this.cashT=this.G.player.cash}
   hurt(a){const d=this.dirs.reduce((x,y)=>x.t<y.t?x:y);if(a===null)return;d.t=1.1;d.d.hidden=false;d.d.style.transform=`rotate(${Math.PI-a}rad)`}
   toast(t,s,small){const b=$('toasts'),d=document.createElement('div');if(t){const x=document.createElement('b');x.textContent=t;d.append(x)}if(s){const x=document.createElement('span');x.textContent=s;d.append(x)}b.append(d);while(b.children.length>3)b.firstChild.remove();setTimeout(()=>d.classList.add('out'),t?3000:1300);setTimeout(()=>d.remove(),t?3500:1700)}
