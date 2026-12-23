@@ -30,8 +30,10 @@ export class Voxels {
   }
   touch(z0, z1) { const f = (v) => Math.min(this.nz - 1, Math.max(0, Math.floor((v - this.oz) / VS))), r = this.dirty || (this.dirty = [1e9, 1e9, -1, -1]); r[0] = Math.min(r[0], f(z0)); r[2] = Math.max(r[2], f(z1)); }
   // Two sweeps with the full 26-neighbourhood give the exact Chebyshev distance (all steps cost 1)
-  finish() {
-    const { nx, ny, nz, fill, data } = this, sx = nx, sz = nx * ny, d = new Uint8Array(fill.length); d.fill(255);
+  // floor(x, z) and ceil(x, z) give the colours of the two planes
+  finish(floor, ceil) {
+    const { nx, ny, nz, fill, data } = this; for (const [f, j] of [[floor, 0], [ceil, ny - 1]]) if (f) for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { const q = this.idx(i, j, k); if (fill[q]) continue; const c = f(i * VS, k * VS); for (let m = 0; m < 3; m++) data[q * 4 + m] = Math.sqrt(c[m]) * 255; }
+    const sx = nx, sz = nx * ny, d = new Uint8Array(fill.length); d.fill(255);
     for (let q = 0; q < d.length; q++) if (fill[q]) d[q] = 0;
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { let q = this.idx(0, j, k); for (let i = 0; i < nx; i++, q++) {
       if (d[q] === 0) continue; let m = d[q]; const a = i > 0, b = i < nx - 1;
@@ -50,6 +52,8 @@ export class Voxels {
     for (let q = 0; q < d.length; q++) data[q * 4 + 3] = d[q];
     this.tex.needsUpdate = true;
   }
+  // a door leaf: distances are built with every door shut, so they stay valid lower bounds when it opens
+  set(b, on) { const e = 1e-4, r = (v, o, d) => Math.ceil((v - o) / VS - 0.5 - (d ? -1 : 1) * e), i0 = Math.max(0, r(b[0], this.ox)), i1 = Math.min(this.nx - 1, Math.floor((b[3] - this.ox) / VS - 0.5 + e)), j0 = Math.max(0, r(b[1], this.oy)), j1 = Math.min(this.ny - 1, Math.floor((b[4] - this.oy) / VS - 0.5 + e)), k0 = Math.max(0, r(b[2], this.oz)), k1 = Math.min(this.nz - 1, Math.floor((b[5] - this.oz) / VS - 0.5 + e)); for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.data[this.idx(i, j, k) * 4 + 3] = on ? 0 : 1; const d = this.dirty || (this.dirty = [1e9, 1e9, -1, -1]); d[0] = Math.min(d[0], k0); d[2] = Math.max(d[2], k1); }
   // opens voxels at run time; distances stay valid lower bounds
   clear(x0, y0, z0, x1, y1, z1) {
     const f = (v, o) => Math.floor((v - o) / VS), i0 = Math.max(0, f(x0, this.ox)), i1 = Math.min(this.nx - 1, f(x1, this.ox)), j0 = Math.max(0, f(y0, this.oy)), j1 = Math.min(this.ny - 1, f(y1, this.oy)), k0 = Math.max(0, f(z0, this.oz)), k1 = Math.min(this.nz - 1, f(z1, this.oz));

@@ -8,7 +8,7 @@ import { Minimap } from './minimap.js';
 
 const LINES = { contact: ['Contact!', 'There! Right there!', 'I see them!'], heard: ['You hear that?', 'Something moved.'], lost: ['Lost them. Spread out.', 'Where did they go?'], reload: ['Reloading!', 'Changing mags!'], grenade: ['Grenade!', 'Frag out!'], mandown: ['Man down!', 'We lost one!'], move: ['Push up!', 'Moving in!'], flank: ['Going around!', 'Flanking!'], hurt: ["I'm hit!", 'I need help over here!'], kill: ['Got them.', 'Target down.'], ack: ['Right behind you.', 'On your six.'], thanks: ['Thanks. I owe you one.'] };
 const HINTS = {
-  move: ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>SHIFT</kbd> sprint &nbsp; <kbd>C</kbd> crouch, or slide while sprinting', 7], aim: ['<kbd>RIGHT MOUSE</kbd> aim &nbsp; <kbd>Q</kbd><kbd>E</kbd> lean round corners &nbsp; <kbd>R</kbd> reload', 6.5], kick: ['<kbd>F</kbd> use, or kick: chairs, people, and thin walls after two or three', 6.5],
+  move: ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>SHIFT</kbd> sprint &nbsp; <kbd>C</kbd> crouch, or slide while sprinting', 7], aim: ['<kbd>RIGHT MOUSE</kbd> or <kbd>Z</kbd> aim: tap <kbd>Z</kbd> to stay aimed, hold it to aim while it is down', 7.5], lean: ['<kbd>Q</kbd><kbd>E</kbd> lean round corners &nbsp; <kbd>R</kbd> reload', 6], kick: ['<kbd>F</kbd> use, or kick: chairs, people, and thin walls after two or three', 6.5],
   heal: ['<kbd>H</kbd> use a medkit', 5], light: ['<kbd>T</kbd> weapon light. Things in the dark do not like it', 6], shop: ['<kbd>B</kbd> quartermaster &nbsp; <kbd>N</kbd> call the next wave early', 7], frag: ['<kbd>G</kbd> throw a grenade', 5], walls: ['Rounds go through plaster and furniture. So do theirs', 6],
 };
 export class HUD {
@@ -38,7 +38,7 @@ export class HUD {
   }
   // ---- teaching, once each ----
   hint(k, d = 0) { if (this.seenH.has(k) || !HINTS[k]) return; this.seenH.add(k); this.hintQ.push({ k, d }); }
-  phase(s) { const n = this.g.run.stats.time; if (s === 'arrive' && this.g.run.depth === 1) { this.hint('move', 4); this.hint('aim', 0.6); this.hint('kick', 1); } if (s === 'rest') { this.hint('shop', 3.5); this.hint('walls', 2); } void n; }
+  phase(s) { const n = this.g.run.stats.time; if (s === 'arrive' && this.g.run.depth === 1) { this.hint('move', 4); this.hint('aim', 0.6); this.hint('lean', 0.6); this.hint('kick', 1); } if (s === 'rest') { this.hint('shop', 3.5); this.hint('walls', 2); } void n; }
   hints(dt) {
     const h = this.hintQ[0]; if (!h) return; if (h.d > 0) { h.d -= dt; return; } if (!h.on) { h.on = true; h.t = HINTS[h.k][1]; htm(this.hintE, HINTS[h.k][0]); this.hintE.animate([{ opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], { duration: h.t * 1000, fill: 'forwards' }); } h.t -= dt; if (h.t <= 0) this.hintQ.shift();
   }

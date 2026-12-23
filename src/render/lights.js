@@ -81,6 +81,9 @@ export class Lights {
   }
   // a wall opened at (x, z): refresh the lamps that can see it
   rebake(x, z, r = 1) { const n = []; for (let i = 0; i < this.n; i++) { const l = this.list[i]; if (Math.hypot(l.x - x, l.z - z) < l.range + r) { this.bakePolar(i, l.x, l.y, l.z, l.range, 2); n.push(i); } } if (n.length) { this.lists(n); this.texP.needsUpdate = true; } return n.length; }
+  // the same, a few lamps per frame, for doors
+  soon(x, z, r = 1) { const Q = this.queue || (this.queue = new Set()); for (let i = 0; i < this.n; i++) { const l = this.list[i]; if (l.state !== 'dead' && Math.hypot(l.x - x, l.z - z) < l.range + r) Q.add(i); } }
+  pump(n = 5) { const Q = this.queue; if (!Q || !Q.size) return; const D = this.done || (this.done = []); for (const i of Q) { if (n-- <= 0) return; Q.delete(i); const l = this.list[i]; this.bakePolar(i, l.x, l.y, l.z, l.range, 2); D.push(i); } if (!Q.size) { this.lists(D); this.texP.needsUpdate = true; D.length = 0; } }
   kill(i) { const l = this.list[i]; if (l.state === 'dead') return false; l.state = 'dead'; l.cur = 0; this.lists([i]); this.map(); return true; }
   // brightness of one lamp now
   flicker(l, t) {

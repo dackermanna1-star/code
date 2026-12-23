@@ -38,13 +38,15 @@ export class Shadows {
   constructor(R) {
     this.R = R; const g = this.g = R.gl; this.A = depthTarget(g, TILE * NA); this.B = depthTarget(g, TILE * NB); this.F = depthTarget(g, 1024, 24); R.shU.uShA.value = this.A.tex; R.shU.uShB.value = this.B.tex; R.shU.uShN.value.set(NA, NB, 1 / (TILE * NA), 1 / (TILE * NB)); R.flU.uFlSh.value = this.F.tex;
     this.scene = new THREE.Scene(); this.scene.matrixAutoUpdate = false; this.cam = new THREE.PerspectiveCamera(60, 1, 0.05, 14); this.cam.matrixAutoUpdate = false; this.flCam = new THREE.PerspectiveCamera(60, 1, 0.12, 40);
-    this.casters = new Set(); this.pool = new Map(); this.mat = depthMat(); this.mBox = depthMat({ BOX: 1 }); this.arch = null; this.slots = new Array(NA * NA).fill(-1); this.dynSlots = new Array(NB * NB).fill(-1); this.stale = new Set();
+    this.casters = new Set(); this.pool = new Map(); this.mat = depthMat(); this.mBox = depthMat({ BOX: 1 }); this.slots = new Array(NA * NA).fill(-1); this.dynSlots = new Array(NB * NB).fill(-1); this.stale = new Set(); this.still = []; this.walls = [];
   }
   // o: {geo, matrix, x, y, z, r, dynamic} or {mesh (skinned), x, y, z, r, dynamic:true}
   add(o) { this.casters.add(o); if (!o.dynamic) this.invalidate(o.x, o.z, o.r); return o; }
   remove(o) { this.casters.delete(o); if (!o.dynamic) this.invalidate(o.x, o.z, o.r); }
   invalidate(x, z, r = 1) { const L = this.R.lights; if (!L) return; L.list.forEach((l, i) => { if (l.tileA >= 0 && Math.hypot(l.x - x, l.z - z) < l.range + r) this.stale.add(i); }); }
-  reset() { this.slots.fill(-1); this.dynSlots.fill(-1); this.stale.clear(); this.casters.clear(); for (const p of this.pool.values()) { this.scene.remove(p); p.dispose(); } this.pool.clear(); this.arch = null; }
+  reset() { this.slots.fill(-1); this.dynSlots.fill(-1); this.stale.clear(); this.casters.clear(); for (const p of this.pool.values()) { this.scene.remove(p); p.dispose(); } this.pool.clear(); for (const m of [...this.still, ...this.walls]) this.scene.remove(m); this.still.length = this.walls.length = 0; this.counts = []; }
+  // fixed casters that are not in the lamps' wall maps: low boxes, broken walls. count(lamp) says how many of them matter to it
+  keep(mesh, count, torch = true) { mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; this.scene.add(mesh); this.still.push(mesh); if (torch) this.walls.push(mesh); (this.counts || (this.counts = [])).push(count); }
   begin() { for (const m of this.scene.children) m.visible = false; for (const p of this.pool.values()) p.count = 0; }
   draw(o) {
     if (o.mesh) { let m = o.shadow; if (!m) { m = o.shadow = new THREE.SkinnedMesh(o.mesh.geometry, this.mat); m.bindMode = o.mesh.bindMode; m.bind(o.mesh.skeleton, o.mesh.bindMatrix); m.frustumCulled = false; m.matrixAutoUpdate = false; this.scene.add(m); } m.visible = true; return; }
@@ -62,19 +64,19 @@ export class Shadows {
     if (!this.near || this.R.frame % 12 === 1) { this.near = L.list.map((l, i) => [Math.hypot(l.x - cx, l.z - cz), i]).filter((q) => q[0] < 17 && L.list[q[1]].cur > 0.004).sort((a, b) => a[0] - b[0]); }
     const stat = [], dyn = []; for (const o of this.casters) (o.dynamic ? dyn : stat).push(o);
     let made = 0; const want = new Set();
-    for (const [d, i] of this.near) { const l = L.list[i]; if (want.size >= NA * NA) break; if (d > 15) continue; if (l.nStat === undefined || this.stale.has(i)) l.nStat = stat.reduce((n, o) => n + (this.hits(l, o) ? 1 : 0), 0) + (this.archNear ? this.archNear(l) : 0); if (l.nStat) want.add(i); else if (l.tileA >= 0) { this.slots[l.tileA] = -1; l.tileA = -1; L.writeRow(i); } }
+    for (const [d, i] of this.near) { const l = L.list[i]; if (want.size >= NA * NA) break; if (d > 15) continue; if (l.nStat === undefined || this.stale.has(i)) l.nStat = stat.reduce((n, o) => n + (this.hits(l, o) ? 1 : 0), 0) + (this.counts || []).reduce((n, f) => n + f(l), 0); if (l.nStat) want.add(i); else if (l.tileA >= 0) { this.slots[l.tileA] = -1; l.tileA = -1; L.writeRow(i); } }
     for (const i of want) { const l = L.list[i]; const fresh = l.tileA < 0; if (!fresh && !this.stale.has(i)) continue; if (made >= (this.budget || 6)) break; if (fresh) { let k = this.slots.indexOf(-1); if (k < 0) { k = this.slots.findIndex((q) => !want.has(q)); if (k < 0) break; const o = L.list[this.slots[k]]; if (o) { const j = this.slots[k]; o.tileA = -1; L.writeRow(j); } } this.slots[k] = i; l.tileA = k; L.writeRow(i); }
-      this.stale.delete(i); made++; this.begin(); this.aim(l); for (const o of stat) if (this.hits(l, o)) this.draw(o); if (this.arch) this.arch.visible = true; this.tile(this.A, NA, l.tileA); this.g.render(this.scene, this.cam); this.drawn++; }
+      this.stale.delete(i); made++; this.begin(); this.aim(l); for (const o of stat) if (this.hits(l, o)) this.draw(o); for (const m of this.still) m.visible = true; this.tile(this.A, NA, l.tileA); this.g.render(this.scene, this.cam); this.drawn++; }
     // moving casters: nearest lamps first
     const used = new Array(NB * NB).fill(false); let nd = 0; const act = [];
     if (dyn.length) for (const [d, i] of this.near) { if (nd >= NB * NB || d > 13) break; const l = L.list[i]; const mine = dyn.filter((o) => this.hits(l, o)); if (mine.length) { act.push([i, mine]); nd++; } }
     const keep = new Set(act.map((a) => a[0])); this.dynSlots.forEach((q, k) => { if (q >= 0 && !keep.has(q)) { L.list[q].tileB = -1; L.writeRow(q); this.dynSlots[k] = -1; } else if (q >= 0) used[k] = true; });
-    for (const [i, mine] of act) { const l = L.list[i]; if (l.tileB < 0) { const k = this.dynSlots.indexOf(-1); if (k < 0) continue; this.dynSlots[k] = i; l.tileB = k; L.writeRow(i); } this.begin(); this.aim(l); for (const o of mine) this.draw(o); if (this.arch) this.arch.visible = false; this.tile(this.B, NB, l.tileB); this.g.render(this.scene, this.cam); this.drawn++; }
+    for (const [i, mine] of act) { const l = L.list[i]; if (l.tileB < 0) { const k = this.dynSlots.indexOf(-1); if (k < 0) continue; this.dynSlots[k] = i; l.tileB = k; L.writeRow(i); } this.begin(); this.aim(l); for (const o of mine) this.draw(o); for (const m of this.still) m.visible = false; this.tile(this.B, NB, l.tileB); this.g.render(this.scene, this.cam); this.drawn++; }
     // weapon light
     const U = this.R.flU; if (fl && fl.on > 0.01) {
       const c = this.flCam, a = fl.dir, up = Math.abs(a.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0); c.position.copy(fl.pos); c.up.copy(up); c.lookAt(fl.pos.x + a.x, fl.pos.y + a.y, fl.pos.z + a.z); c.fov = (Math.acos(fl.cos) * 360) / Math.PI; c.updateProjectionMatrix(); c.updateMatrixWorld(true);
       this.begin(); for (const o of this.casters) { const dx = o.x - fl.pos.x, dy = o.y - fl.pos.y, dz = o.z - fl.pos.z, t = dx * a.x + dy * a.y + dz * a.z; if (t > -o.r && t < 26 && dx * dx + dy * dy + dz * dz - t * t < (o.r + Math.max(0, t) * 0.62 + 0.2) ** 2) this.draw(o); }
-      for (const m of this.walls || []) m.visible = true; const f = this.F; f.rt.viewport.set(0, 0, f.size, f.size); f.rt.scissorTest = false; this.g.setRenderTarget(f.rt); this.g.clear(false, true, false); this.g.render(this.scene, c); for (const m of this.walls || []) m.visible = false;
+      for (const m of this.walls) m.visible = true; const f = this.F; f.rt.viewport.set(0, 0, f.size, f.size); f.rt.scissorTest = false; this.g.setRenderTarget(f.rt); this.g.clear(false, true, false); this.g.render(this.scene, c); for (const m of this.walls) m.visible = false;
       U.uFlVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); U.uFlP.value.set(fl.pos.x, fl.pos.y, fl.pos.z, fl.on * fl.power); U.uFlD.value.set(a.x, a.y, a.z, fl.cos); U.uFlC.value.set(...fl.color, 1 / f.size);
     } else U.uFlP.value.w = 0;
   }

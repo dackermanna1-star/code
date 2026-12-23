@@ -2,6 +2,7 @@
 //   BOX      instanced architecture: unit box corners + per-instance centre / half size (real bevels)
 //   ARCH     textures projected along the world axes (walls, floors, ceilings); otherwise mesh UVs
 //   LAMP     light diffuser that glows with its lamp's current colour
+//   BULB     bulbs and shades: vertex colour = lamp index, share of its light, cloth, fade towards the rim
 //   HOLES    destructible wall skin: a mask layer cuts holes
 //   VIEWMODEL first-person weapon: its own field of view, pulled towards the eye so that it never clips
 import * as THREE from 'three';
@@ -32,6 +33,9 @@ uniform mat4 uPrevModel;
 #endif
 #ifdef LAMP
 uniform sampler2D uLightC; flat out vec3 vEm;
+#endif
+#ifdef BULB
+uniform sampler2D uLightC; out vec3 vEb;
 #endif
 #ifdef VCOLOR
 in vec4 color; out vec4 vCol;
@@ -83,11 +87,17 @@ void main() {
 #ifdef LAMP
   vEm = texelFetch(uLightC, ivec2(0, int(vI.x + 0.5)), 0).rgb;
 #endif
+#ifdef BULB
+  vEb = texelFetch(uLightC, ivec2(0, int(color.x + 0.5)), 0).rgb * color.y;
+#endif
   vN = n; vP = w.xyz;
 #ifdef VIEWMODEL
   vec3 s = vec3(uVm.xy, 1.0) * uVm.z; vec4 v = vec4((viewMatrix * w).xyz * s, 1.0); gl_Position = projectionMatrix * v; vC = uProjNJ * v; vO = uProjNJ * vec4((uPrevView * wp).xyz * s, 1.0);
 #else
   gl_Position = projectionMatrix * viewMatrix * w; vC = uCurVP * w; vO = uPrevVP * wp;
+#endif
+#ifdef BULB
+  if (color.z < -0.5 && max(vEb.r, max(vEb.g, vEb.b)) < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // the glow of a lamp that is a thing of its own
 #endif
 }`;
 
@@ -105,6 +115,9 @@ in vec3 vB;
 #endif
 #ifdef VCOLOR
 in vec4 vCol;
+#endif
+#ifdef BULB
+in vec3 vEb;
 #endif
 #ifdef HOLES
 uniform highp sampler2DArray uHoles; uniform vec4 uHoleS;
@@ -157,6 +170,9 @@ void main() {
 #endif
   FSURF
   N = normalize(T * nx.x + B * nx.y + Ng * sqrt(max(0.05, 1.0 - dot(nx, nx))));
+#ifdef BULB
+  { float e = max(vEb.r, max(vEb.g, vEb.b)), ct = max(vCol.z, 0.0), cl = mix(1.0, 0.55 + 0.75 * lum(a.rgb), ct) * mix(1.0, vCol.w, ct); if (e > 0.004) { alb = vEb / e; emis = min(e * cl, 26.0); cls = 2.0; N = Ng; } else { alb = mix(vec3(0.55, 0.54, 0.50), vec3(0.60, 0.50, 0.36) * a.rgb, ct); rough = mix(0.18, 0.9, ct); metal = 0.0; } }
+#endif
 #ifdef LAMP
   { vec2 q = vL.xz / max(vec2(0.01), vI.yz); float edge = 1.0 - smoothstep(0.90, 1.0, max(abs(q.x), abs(q.y))); float tubes = 0.80 + 0.20 * cos((q.x) * PI * 3.0) * (1.0 - smoothstep(0.8, 1.0, abs(q.y))); vec2 pr = abs(fract(vL.xz * 62.0) - 0.5); float prism = 0.95 + 0.10 * (pr.x + pr.y);
     float e = max(vEm.r, max(vEm.g, vEm.b)); alb = e > 0.02 ? vEm / e : vec3(0.72, 0.71, 0.66) * a.rgb; alb = mix(alb * vec3(0.72, 0.60, 0.42), alb, 0.62 + 0.38 * edge) ; float dust = texture(uMasks, vP.xz * 0.9).g; alb *= 1.0 - 0.32 * dust; emis = e * tubes * prism; rough = 0.42; metal = 0.0; if (e <= 0.02) alb *= 0.75; cls = e > 0.02 ? 2.0 : 0.0; N = Ng; ao = 1.0; }

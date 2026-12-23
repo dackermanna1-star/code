@@ -59,7 +59,7 @@ export class Game {
   warmUp() { const R = this.R; this.placeCamera(0, 1); this.world.update(0.016); this.vm.frame(0.016); this.fx.frame(0.016, 0); for (let i = 0; i < 2; i++) R.render(1 / 60); R.cut = true; }
   controls() {
     const I = this.input, d = (...k) => I.down(...k), on = this.state === 'play' && I.locked && !this.frozen; const { p, w } = I.take(); if (!on) return NONE();
-    return { mx: (d('KeyD', 'ArrowRight') ? 1 : 0) - (d('KeyA', 'ArrowLeft') ? 1 : 0), mz: (d('KeyS', 'ArrowDown') ? 1 : 0) - (d('KeyW', 'ArrowUp') ? 1 : 0), jump: p.includes('Space'), crouchHold: d('KeyC', 'ControlLeft'), crouchPress: p.includes('KeyC') || p.includes('ControlLeft'), toggleCrouch: settings.toggleCrouch, sprint: d('ShiftLeft', 'ShiftRight'), lean: this.leaning(d, p), fire: I.b0, aim: I.b2, use: d('KeyF'), pressed: p, wheel: w, ads: 0 };
+    return { mx: (d('KeyD', 'ArrowRight') ? 1 : 0) - (d('KeyA', 'ArrowLeft') ? 1 : 0), mz: (d('KeyS', 'ArrowDown') ? 1 : 0) - (d('KeyW', 'ArrowUp') ? 1 : 0), jump: p.includes('Space'), crouchHold: d('KeyC', 'ControlLeft'), crouchPress: p.includes('KeyC') || p.includes('ControlLeft'), toggleCrouch: settings.toggleCrouch, sprint: d('ShiftLeft', 'ShiftRight'), lean: this.leaning(d, p), fire: I.b0, aim: I.b2, aimKey: d('KeyZ'), use: d('KeyF'), pressed: p, wheel: w, ads: 0 };
   }
   leaning(d, p) { if (!settings.toggleLean) return (d('KeyE') ? 1 : 0) - (d('KeyQ') ? 1 : 0); if (p.includes('KeyE')) this.leanT = this.leanT === 1 ? 0 : 1; if (p.includes('KeyQ')) this.leanT = this.leanT === -1 ? 0 : -1; if (this.player.sprinting) this.leanT = 0; return this.leanT || 0; }
   // mouse look goes straight to the view, once per rendered frame. Pulling down eats recoil first.

@@ -20,7 +20,7 @@ export class PropField {
   shape(type) {
     const d = PROPS[type]; return this.ph.shape('prop:' + type, () => {
       const [x0, y0, z0] = d.min, [x1, y1, z1] = d.max; if (d.ball) return this.ph.offsetShape(new (this.J().SphereShape)((x1 - x0) / 2), 0, (y0 + y1) / 2, 0); if (d.s === 'drum') return this.ph.offsetShape(new (this.J().CylinderShape)((y1 - y0) / 2, (x1 - x0) / 2, 0.02), 0, (y0 + y1) / 2, 0);
-      if (d.boxes.length === 1) { const g = propGeo(d.parts[0].key), P = g.attributes.position, n = P.count, st = Math.max(1, Math.floor(n / 400)), pts = []; for (let i = 0; i < n; i += st) pts.push(P.getX(i), P.getY(i), P.getZ(i)); const h = this.ph.hullShape(pts); if (h) return h; }
+      if (d.boxes.length === 1 && !d.flat) { const g = propGeo(d.parts[0].key), P = g.attributes.position, n = P.count, st = Math.max(1, Math.floor(n / 400)), pts = []; for (let i = 0; i < n; i += st) pts.push(P.getX(i), P.getY(i), P.getZ(i)); const h = this.ph.hullShape(pts); if (h) return h; }
       return this.ph.boxesShape(d.boxes);
     });
   }
@@ -30,7 +30,7 @@ export class PropField {
   spawn(type, x, y, z, yaw, o = {}) {
     const def = PROPS[type]; if (!def) { console.warn('unknown prop', type); return null; } const p = new Prop(type, def); _q.setFromAxisAngle(UP, yaw); if (o.quat) _q.set(...o.quat); if (o.tipped) _q.multiply(new THREE.Quaternion().setFromAxisAngle(_a.set(1, 0, 0), o.tipped > 0 ? Math.PI / 2 : -Math.PI / 2));
     p.x = p.px = x; p.y = p.py = y; p.z = p.pz = z; p.qx = p.pqx = _q.x; p.qy = p.pqy = _q.y; p.qz = p.pqz = _q.z; p.qw = p.pqw = _q.w; p.o = o; p.fixed = !!(def.fix || o.fix); p.idx = this.batch(type).add(this.matrix(p, _m)); if (p.idx < 0) return null;
-    p.body = this.ph.body(this.shape(type), { layer: p.fixed ? LAYER.STATIC : LAYER.MOVING, mass: def.m, feel: def.s, x, y, z, q: [p.qx, p.qy, p.qz, p.qw], obj: p, sleep: !o.wake }); if (o.wake) this.wakeup(p, false);
+    p.body = this.ph.body(this.shape(type), { layer: o.layer ?? (p.fixed ? LAYER.STATIC : LAYER.MOVING), mass: def.m, feel: def.s, x, y, z, q: [p.qx, p.qy, p.qz, p.qw], obj: p, sleep: !o.wake }); if (o.wake) this.wakeup(p, false);
     this.list.push(p); this.put(p); this.cast(p); return p;
   }
   matrix(p, m) { return m.compose(_p.set(p.x, p.y, p.z), _q.set(p.qx, p.qy, p.qz, p.qw), _s); }
@@ -79,7 +79,7 @@ export class PropField {
 
   // ---- damage and breaking ----
   hurt(p, dmg, by) { if (!p.alive || p.hp > 1e8) return false; p.hp -= dmg; if (p.hp <= 0) { p.by = by; return true; } return false; }
-  destroy(p) { if (!p.alive) return; p.alive = false; this.uncast(p); this.ph.remove(p.body); this.batches.get(p.type).remove(p.idx); this.unput(p); this.awake.delete(p); const i = this.list.indexOf(p); if (i >= 0) this.list.splice(i, 1); this.w.propLeft && !p.touched && this.w.propLeft(p); this.w.propRested && this.w.propRested(p); }
+  destroy(p) { if (!p.alive) return; p.alive = false; p.onGone && p.onGone(); this.uncast(p); this.ph.remove(p.body); this.batches.get(p.type).remove(p.idx); this.unput(p); this.awake.delete(p); const i = this.list.indexOf(p); if (i >= 0) this.list.splice(i, 1); this.w.propLeft && !p.touched && this.w.propLeft(p); this.w.propRested && this.w.propRested(p); }
   // shells cut from the prop's own triangles around random seeds; shared by all props of a type
   fracture(type) {
     if (this.frac.has(type)) return this.frac.get(type); const d = PROPS[type], R = rng(type.length * 7919 + type.charCodeAt(0)), sz = [0, 1, 2].map((i) => d.max[i] - d.min[i]), n = clamp(Math.round(4 + sz[0] * sz[1] * sz[2] * 14), 4, 9), seeds = Array.from({ length: n }, () => [0, 1, 2].map((i) => d.min[i] + R() * sz[i])); const out = [];

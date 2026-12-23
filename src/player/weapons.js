@@ -18,7 +18,7 @@ export class Weapons {
   constructor(game) {
     this.g = game; this.guns = []; this.cur = null; this.state = 'idle'; this.t = 0; this.adsV = 0; this.scoped = 0; this.cool = 0; this.shotN = 0; this.sinceShot = 9; this.bloom = 0; this.buffer = 0; this.lowered = false; this.wallNear = 0; this.queue = []; this.next = null; this.dry = 0; this.hold = 0; this.frags = 1; this.kits = 1; this.maxFrags = 4; this.maxKits = 3; this.throwT = 0; this.healT = 0; this.kickT = 0; this.wasFire = false; this.rpT = this.ryT = 0; this.light = false; this.swayT = 0; this.breath = 1; this.stats = { shots: 0, hits: 0 };
   }
-  reset() { this.guns = [new Gun('p9')]; this.cur = this.guns[0]; this.last = null; this.state = 'idle'; this.queue.length = 0; this.frags = 1; this.kits = 1; this.adsV = 0; this.stats = { shots: 0, hits: 0 }; this.rpT = this.ryT = 0; }
+  reset() { this.guns = [new Gun('p9')]; this.cur = this.guns[0]; this.last = null; this.state = 'idle'; this.queue.length = 0; this.frags = 1; this.kits = 1; this.adsV = 0; this.adsKey = this.keyDown = this.adsHold = false; this.stats = { shots: 0, hits: 0 }; this.rpT = this.ryT = 0; }
   get busy() { return this.state === 'reload' || this.state === 'heal' || this.state === 'throw'; }
   get mains() { return this.guns.filter((g) => g.def.slot === 'main'); }
   get side() { return this.guns.find((g) => g.def.slot === 'side'); }
@@ -64,13 +64,18 @@ export class Weapons {
     else if (d.bolt) { this.begin('cycle', d.bolt); if (g.ammo > 0) { this.at(0.22, () => { G.vm.boltAction(d.bolt - 0.22); this.emit('boltup', g); }); this.at(0.46, () => { this.emit('eject', g); }); this.at(d.bolt - 0.16, () => this.emit('boltdown', g)); } }
     else this.emit('eject', g);
   }
+  // Z aims without the right mouse button, for trackpads: a tap keeps the sights up until the next tap, a long press aims while it lasts
+  aimKey(inp, press, dt) {
+    const run = inp.sprint && inp.mz < 0 && !this.cur.def.scope; this.keyT = (this.keyT || 0) + dt; if (press('KeyZ')) { this.adsKey = !this.adsKey; this.keyT = 0; this.keyDown = this.adsKey; this.adsHold = false; }
+    if (this.keyDown && !inp.aimKey) { this.keyDown = false; if (this.keyT > 0.28) this.adsKey = false; } if (this.adsKey && (press('Mouse2') || (run && !this.keyDown))) this.adsKey = this.keyDown = this.adsHold = false;
+  }
   step(dt, inp) {
     const G = this.g, P = G.player, g = this.cur; if (!g) return; this.t += dt; this.cool -= dt; this.sinceShot += dt; const press = (k) => inp.pressed.includes(k), alive = P.alive;
     // cues
     for (let i = 0; i < this.queue.length; i++) { const q = this.queue[i]; if (this.t >= q.t) { this.queue.splice(i--, 1); q.fn(); if (!this.queue.length && i >= this.queue.length) break; } }
     switch (this.state) { case 'holster': if (this.t >= this.dur) this.draw(); break; case 'draw': case 'cycle': if (this.t >= this.dur) { this.state = 'idle'; } break; case 'reload': if (this.t >= this.dur) this.done(); break; case 'inspect': if (this.t >= this.dur) this.done(); break; }
     // aim
-    const block = this.state === 'reload' || this.state === 'holster' || this.state === 'draw' && this.t < this.dur * 0.6 || this.state === 'heal' || this.state === 'throw' || P.mantle || this.state === 'inspect'; if (settings.toggleAds) { if (press('Mouse2')) this.adsHold = !this.adsHold; if (P.sprinting && this.adsHold && !inp.aim) this.adsHold = false; } const want = alive && (settings.toggleAds ? this.adsHold : inp.aim) && !block && !(this.wallNear > 0.75);
+    const block = this.state === 'reload' || this.state === 'holster' || this.state === 'draw' && this.t < this.dur * 0.6 || this.state === 'heal' || this.state === 'throw' || P.mantle || this.state === 'inspect'; if (settings.toggleAds) { if (press('Mouse2')) this.adsHold = !this.adsHold; if (P.sprinting && this.adsHold && !inp.aim) this.adsHold = false; } this.aimKey(inp, press, dt); const want = alive && ((settings.toggleAds ? this.adsHold : inp.aim) || this.adsKey) && !block && !(this.wallNear > 0.75);
     if (want && this.state === 'inspect') this.done(); this.adsV = approach(this.adsV, want ? 1 : 0, dt / (want ? g.adsTime : g.adsTime * 0.85)); const e = smooth(0, 1, this.adsV); this.scoped = g.def.scope ? smooth(0.72, 1, this.adsV) : 0; const cyc = g.def.bolt && this.state === 'cycle' ? 1 - 0.0 : 1; G.zoom = lerp(1, g.def.zoom, g.def.scope ? this.scoped * cyc : e); G.adsK = this.adsV; inp.ads = this.adsV;
     // recoil returns to where the player was pointing
     if (this.sinceShot > 0.05 + Math.min(0.12, 30 / g.def.rpm)) { const r = Math.exp(-dt * lerp(4.6, 6.4, this.adsV)); this.rpT *= r; this.ryT *= r; } P.rp = damp(P.rp || 0, this.rpT, 46, dt); P.ry = damp(P.ry || 0, this.ryT, 46, dt); if (this.sinceShot > 0.28) this.shotN = 0; this.bloom = Math.max(0, this.bloom - dt * g.def.hip * (this.sinceShot > 0.12 ? 4.5 : 1.2));

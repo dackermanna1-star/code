@@ -66,7 +66,7 @@ export class GI {
     this.ids = new Uint16Array(this.per); this.listT = new THREE.DataTexture(this.ids, this.per, 1, THREE.RedIntegerFormat, THREE.UnsignedShortType); this.listT.internalFormat = 'R16UI'; this.listT.unpackAlignment = 1; this.listT.needsUpdate = true;
     this.uRot = V(new THREE.Matrix3()); this.uRays = V(rays); this.cursor = 0; this.boost = 0;
     this.uniforms = { uIrr: V(this.irr.texture), uVis: V(this.vis.texture), uPrO: this.uPrO, uPrS: this.uPrS, uPrN: this.uPrN };
-    const vu = this.voxU = { uVox: V(vox.tex), uVoxO: V(new THREE.Vector4(vox.ox, vox.oy, vox.oz, 0.2)), uVoxN: V(new THREE.Vector3(vox.nx, vox.ny, vox.nz)), uFloorCol: V(new THREE.Vector3(...level.theme.floorCol)), uCeilCol: V(new THREE.Vector3(...level.theme.ceilCol)) };
+    const vu = this.voxU = { uVox: V(vox.tex), uVoxO: V(new THREE.Vector4(vox.ox, vox.oy, vox.oz, 0.2)), uVoxN: V(new THREE.Vector3(vox.nx, vox.ny, vox.nz)) };
     const lu = this.lightU = { uLightT: V(lights.texT), uLightC: V(lights.texC), uPolar: V(lights.texP), uLightG: V(lights.texG), uLightGN: V(lights.gn), uDynP: V(lights.uP), uDynC: V(lights.uC), uLampMap: V(lights.texM) };
     this.pRays = new Pass('gi-rays', RAYS_FRAG, { ...this.uniforms, ...vu, ...lu, uList: V(this.listT), uRot: this.uRot, uRays: this.uRays });
     const quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); quad.setIndex([0, 1, 2, 0, 2, 3]); quad.instanceCount = this.per; this.quad = quad;

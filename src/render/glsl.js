@@ -52,8 +52,9 @@ Surf readSurf(ivec2 p) {
 // ---- voxel scene --------------------------------------------------------------------------------
 // a = Chebyshev distance (in voxels) to the nearest solid voxel: the cube of that radius is empty, so
 // the ray jumps to where it leaves the cube. Exact: no tunnelling through one-voxel walls.
+// Empty voxels of the lowest and highest layer carry the colour of the floor and the ceiling there.
 export const VOXEL = /* glsl */ `
-uniform sampler3D uVox; uniform vec4 uVoxO; uniform vec3 uVoxN; uniform vec3 uFloorCol, uCeilCol;
+uniform sampler3D uVox; uniform vec4 uVoxO; uniform vec3 uVoxN;
 struct Hit { float t; vec3 n; vec3 alb; };
 Hit traceVox(vec3 ro, vec3 rd, float tmax, int steps) {
   Hit h; h.t = -1.0; h.n = vec3(0.0); h.alb = vec3(0.0);
@@ -62,8 +63,8 @@ Hit traceVox(vec3 ro, vec3 rd, float tmax, int steps) {
   vec3 inv = 1.0 / max(abs(rd), vec3(1e-6)); vec3 pos = step(0.0, s);
   vec3 c = floor(p); float t = 0.0; vec3 n = vec3(0.0);
   for (int i = 0; i < steps; i++) {
-    if (c.y < 0.0) { h.t = t * uVoxO.w; h.n = vec3(0.0, 1.0, 0.0); h.alb = uFloorCol; return h; }
-    if (c.y >= uVoxN.y) { h.t = t * uVoxO.w; h.n = vec3(0.0, -1.0, 0.0); h.alb = uCeilCol; return h; }
+    if (c.y < 0.0) { h.t = t * uVoxO.w; h.n = vec3(0.0, 1.0, 0.0); vec3 k = texelFetch(uVox, ivec3(clamp(c.x, 0.0, uVoxN.x - 1.0), 0, clamp(c.z, 0.0, uVoxN.z - 1.0)), 0).rgb; h.alb = k * k; return h; }
+    if (c.y >= uVoxN.y) { h.t = t * uVoxO.w; h.n = vec3(0.0, -1.0, 0.0); vec3 k = texelFetch(uVox, ivec3(clamp(c.x, 0.0, uVoxN.x - 1.0), int(uVoxN.y) - 1, clamp(c.z, 0.0, uVoxN.z - 1.0)), 0).rgb; h.alb = k * k; return h; }
     if (c.x < 0.0 || c.z < 0.0 || c.x >= uVoxN.x || c.z >= uVoxN.z) { h.t = t * uVoxO.w; h.n = n; return h; }
     vec4 v = texelFetch(uVox, ivec3(c), 0);
     float r = floor(v.a * 255.0 + 0.5);

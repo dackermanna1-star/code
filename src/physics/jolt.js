@@ -4,8 +4,8 @@ import initJolt from 'jolt-physics/wasm';
 import wasm from 'wasm64:jolt-physics/dist/jolt-physics.wasm.wasm';
 
 export let J = null;
-export const LAYER = { STATIC: 0, MOVING: 1, DEBRIS: 2, RAGDOLL: 3, PLAYER: 4, ENEMY: 5, N: 6 };
-const PAIRS = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [2, 4], [3, 3]];
+export const LAYER = { STATIC: 0, MOVING: 1, DEBRIS: 2, RAGDOLL: 3, PLAYER: 4, ENEMY: 5, DOOR: 6, N: 7 };
+const PAIRS = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [2, 4], [3, 3], [6, 1], [6, 3], [6, 4], [6, 5]]; // a door leaf clears its frame by its hinge limits, not by contact
 // friction, restitution per surface family
 export const FEEL = { wood: [0.55, 0.12], metal: [0.42, 0.16], plastic: [0.4, 0.28], card: [0.6, 0.05], cloth: [0.85, 0.02], ceramic: [0.45, 0.12], glass: [0.35, 0.1], concrete: [0.7, 0.06], drum: [0.45, 0.2], flesh: [0.8, 0.03], rubber: [0.9, 0.55], shell: [0.35, 0.34] };
 
@@ -67,10 +67,13 @@ export class Physics {
   vel(h, o) { const v = this.bi.GetLinearVelocity(h.id); o.x = v.GetX(); o.y = v.GetY(); o.z = v.GetZ(); return o; }
   setVel(h, x, y, z, ax, ay, az) { this.v.Set(x, y, z); if (ax === undefined) { this.bi.SetLinearVelocity(h.id, this.v); return; } this.v2.Set(ax, ay, az); this.bi.SetLinearAndAngularVelocity(h.id, this.v, this.v2); }
   impulse(h, ix, iy, iz, px, py, pz) { if (h.dead || h.st) return; this.v.Set(ix, iy, iz); if (px === undefined) this.bi.AddImpulse(h.id, this.v); else { this.r.Set(px, py, pz); this.bi.AddImpulse(h.id, this.v, this.r); } }
+  // a vertical hinge between the building and h. dir0 is where the leaf points when shut, dir where it points now
+  hinge(h, x, y, z, dir0, dir, lo, hi, fr = 1.2) { if (!this.anchor) this.anchor = this.staticBox([-9, -9, -9, -8, -8, -8]); const S = new J.HingeConstraintSettings(); S.mSpace = J.EConstraintSpace_WorldSpace; S.mPoint1.Set(x, y, z); S.mPoint2.Set(x, y, z); S.mHingeAxis1.Set(0, 1, 0); S.mHingeAxis2.Set(0, 1, 0); S.mNormalAxis1.Set(dir0[0], 0, dir0[1]); S.mNormalAxis2.Set(dir[0], 0, dir[1]); S.mLimitsMin = lo; S.mLimitsMax = hi; S.mMaxFrictionTorque = fr; const c = J.castObject(S.Create(this.anchor.b, h.b), J.HingeConstraint); J.destroy(S); this.sys.AddConstraint(c); this.joints.add(c); return c; }
+  unhinge(c) { if (this.joints.delete(c)) this.sys.RemoveConstraint(c); }
   step(dt) { this.time += dt; this.jolt.Step(dt, 1); }
   drain() { const e = this.events; this.events = []; return e; }
   // everything except cached shapes goes; called between levels
-  clear() { for (const c of this.joints) this.sys.RemoveConstraint(c); this.joints.clear(); const ids = new J.BodyIDVector(); this.sys.GetBodies(ids); for (let i = 0; i < ids.size(); i++) { const id = ids.at(i); if (this.bi.IsAdded(id)) this.bi.RemoveBody(id); this.bi.DestroyBody(id); } J.destroy(ids); this.objs.clear(); this.events.length = 0; }
+  clear() { for (const c of this.joints) this.sys.RemoveConstraint(c); this.joints.clear(); const ids = new J.BodyIDVector(); this.sys.GetBodies(ids); for (let i = 0; i < ids.size(); i++) { const id = ids.at(i); if (this.bi.IsAdded(id)) this.bi.RemoveBody(id); this.bi.DestroyBody(id); } J.destroy(ids); this.objs.clear(); this.events.length = 0; this.anchor = null; }
 
   // ---- the player's capsule ----
   character(x, y, z, r, h) {

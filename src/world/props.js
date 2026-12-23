@@ -19,8 +19,11 @@ export function bake(o) {
 }
 export const propGeo = (key) => { const k = key.replace('~', '~'); if (!geos.has(k)) throw new Error('no prop geometry ' + key); return geos.get(k); };
 export const propKeys = () => [...geos.keys()];
+// a prop we shape ourselves: its definition, its geometry and what it is made of
+const own = new Map();
+export function ownProp(name, def, geo, mat) { if (PROPS[name]) return; PROPS[name] = def; geos.set(def.parts[0].key, geo); own.set(def.parts[0].key, mat); }
 export function propMat(key, moving) {
-  const k = key + (moving ? '|m' : ''); if (mats.has(k)) return mats.get(k); const m = surface({ name: 'prop-' + key, defines: { METALMAP: 1, ...(moving ? { INST_PREV: 1 } : {}) }, ...LOOK.default }); m.ready = assets.sheet('prop/' + key.replace('~', '-')).then((t) => { m.uniforms.uMap.value = t.a; m.uniforms.uNra.value = t.n; }); mats.set(k, m); return m;
+  const k = key + (moving ? '|m' : ''); if (mats.has(k)) return mats.get(k); if (own.has(key)) { const m = own.get(key)(moving); mats.set(k, m); return m; } const m = surface({ name: 'prop-' + key, defines: { METALMAP: 1, ...(moving ? { INST_PREV: 1 } : {}) }, ...LOOK.default }); m.ready = assets.sheet('prop/' + key.replace('~', '-')).then((t) => { m.uniforms.uMap.value = t.a; m.uniforms.uNra.value = t.n; }); mats.set(k, m); return m;
 }
 
 // one draw call per prop part; instances can be moved, hidden and recycled
