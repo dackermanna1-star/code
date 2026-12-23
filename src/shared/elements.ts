@@ -53,6 +53,8 @@ export const Pattern = {
   Lit: 5,
   /** Glows wherever it goes until it is broken. */
   Lamp: 6,
+  /** Silvered glass. */
+  Mirror: 7,
 } as const;
 
 export interface ElementInit {

@@ -731,7 +731,7 @@ export function closet(b: Builder): void {
   const m = new Frame(b, [-14.6, y, -2.6], 2.8);
   m.body('furniture', () => {
     m.box([0, 1.0, 0], [0.7, 1.96, 0.03], Mat.Walnut);
-    m.box([0, 1.0, 0.02], [0.64, 1.9, 0.008], Mat.Steel, { tone: Tone.chrome });
+    m.box([0, 1.0, 0.02], [0.64, 1.9, 0.008], Mat.Steel, { tone: Tone.chrome, pattern: Pattern.Mirror });
     m.box([0, 0.02, 0], [0.7, 0.04, 0.5], Mat.Walnut);
   });
   new Frame(b, [-11, y, -4.2], 0).set('ottoman', [0, 0, 0], 0.3);

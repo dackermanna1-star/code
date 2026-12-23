@@ -93,7 +93,7 @@ void main() {
     float lit = smoothstep(0.1, 0.45, night);
     if (lit > 0.0) {
       float k = x / 17.0, f = fract(k), col = mix(hash11(floor(k)), hash11(floor(k) + 1.0), f * f * (3.0 - 2.0 * f)), tint = hash11(floor(x / 70.0) + 3.0);
-      light = mix(vec3(1.0, 0.66, 0.36), tint > 0.9 ? vec3(1.0, 0.4, 0.62) : vec3(0.62, 0.8, 1.0), smoothstep(0.72, 0.8, tint)) * in_ * col * col * 0.3 * lit * night * uTown.y * pow(1.0 - saturate(-ray.y), 5.0);
+      light = mix(vec3(1.0, 0.68, 0.4), vec3(0.7, 0.82, 1.0), smoothstep(0.72, 0.8, tint)) * in_ * col * col * 0.2 * lit * night * night * uTown.y * pow(1.0 - saturate(-ray.y), 5.0);
     }
   }
   town(c, 0.0, n, rough, ao, sun, light, vec2(0.0));

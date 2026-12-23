@@ -130,7 +130,7 @@ export function picture(
   }
 }
 export function mirror(f: Frame, y: number, w: number, h: number, frame: MatId = Champagne): void {
-  f.box([0, y, 0.014], [w, h, 0.008], Steel, { tone: Tone.chrome, flags: HANG });
+  f.box([0, y, 0.014], [w, h, 0.008], Steel, { tone: Tone.chrome, flags: HANG, pattern: Pattern.Mirror });
   for (const s of [1, -1]) {
     f.box([s * (w / 2 + 0.008), y, 0.014], [0.016, h + 0.032, 0.03], frame, { flags: FIX });
     f.box([0, y + s * (h / 2 + 0.008), 0.014], [w, 0.016, 0.03], frame, { flags: FIX });

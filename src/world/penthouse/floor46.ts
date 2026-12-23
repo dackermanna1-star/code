@@ -212,7 +212,11 @@ export function gym(b: Builder): void {
       });
   const m = new Frame(b, [-15.4, y, -2.36], PI);
   for (let i = 0; i < 6; i++)
-    m.box([(i - 2.5) * 1.25, 1.35, 0.012], [1.246, 2.3, 0.012], Mat.Steel, { tone: Tone.chrome, flags: HANG });
+    m.box([(i - 2.5) * 1.25, 1.35, 0.012], [1.246, 2.3, 0.012], Mat.Steel, {
+      tone: Tone.chrome,
+      flags: HANG,
+      pattern: Pattern.Mirror,
+    });
   // Dumbbell rack.
   const r = m.sub([-1.4, 0, 0.55]);
   r.body('furniture', () => {

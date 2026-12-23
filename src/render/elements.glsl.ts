@@ -279,6 +279,7 @@ void main() {
         tilt += (rc.yz - 0.5) * 0.004;
       }
       if (metal < 0.5 && m2.y > 0.01) ao *= 0.8 + 0.2 * smoothstep(0.0, m2.y * 1.6, edge);
+      if (pat > 6.5 && ax == 2) { c = vec3(0.84, 0.87, 0.87); metal = 1.0; rough = 0.035; ao = 1.0; t.n.xy = vec2(0.0); }
     }
   } else {
     c *= 1.0 + (rc.x - 0.5) * 2.0 * m1.w + (nz1.r - 0.5) * 0.25;
