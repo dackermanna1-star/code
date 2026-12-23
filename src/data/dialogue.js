@@ -1,0 +1,300 @@
+// Every spoken line in the game. tools/audio/build_voices.mjs reads this file, so an edit here must be followed by a voice rebuild.
+// A line is a string; its id is "<speaker>/<scene>.<beat>.<index>".
+
+export const CAST = {
+  frank: { name: 'Frank Miller' }, emily: { name: 'Emily' }, dale: { name: 'Dale' }, boy: { name: 'Boy' }, hale: { name: 'Old Man' }, kyle: { name: 'Kyle' },
+  denise: { name: 'Denise' }, marisol: { name: 'Marisol' }, lang: { name: 'Man in Suit' }, kessler: { name: 'Deputy Kessler' }, pike: { name: 'Customer' },
+  whitcomb: { name: 'Mr. Whitcomb' }, tess: { name: 'Tess' }, earl: { name: 'Earl' }, ruth: { name: 'Ruth Pruitt' }, dj: { name: 'Radio' }, news: { name: 'Radio' }, road: { name: '' },
+};
+
+// scene: { beat: [lines] }
+export const LINES = {
+  frank: {
+    intro: {
+      a: ["You're Daniel. Good. You're early. That's more than the last one managed."],
+      b: ["Register's simple. Scan it, take the money, count the change twice. We still pump for folks who ask. Key's on the hook."],
+      c: ["Keep the coffee hot. Lock the back door. If someone asks for directions to Blackwood Road, tell them it's closed."],
+      d: ["That's not me being cute. You say it just like that. It's closed. Then you go on to the next customer."],
+      e: ["There's a list on the clipboard. Punch in when I'm gone. I'll see you at six."],
+      why: ["Because it is."],
+      last: ["He left. People leave."],
+    },
+    call1: {
+      a: ["It's Frank. You settling in all right?", "Anybody come in you didn't care for?"],
+      ok: ["Good. That's how it ought to be. Slow and boring."],
+      odd: ["You get all kinds off that highway. Ring them up. They want to be rung up. Everybody does."],
+      b: ["That old wall phone by the washroom. It's been dead since ninety-one. If you hear it, you don't hear it."],
+      c: ["Back door locked? Good man. Six o'clock."],
+    },
+    call2: {
+      a: ["Daniel. Did anybody ask you for directions tonight?"],
+      yes: ["And what did you tell them?"],
+      no: ["You'd tell me. Wouldn't you?"],
+      b: ["Listen to me. What did I say about the back door?", "Then why am I looking at it on the telephone company's dime, telling you it's open?"],
+      c: ["Go shut it. Don't look out. Just shut it."],
+    },
+    call3: {
+      a: ["You went in the back. Didn't you."],
+      b: ["My father built that counter in nineteen fifty-seven. Two weeks later the first one walked in. Soaking wet, no car, wanting a birch beer."],
+      c: ["As long as there's somebody to wait on them, they pay up and they go. You leave that counter empty, they keep on walking. Into town. Into people's houses."],
+      d: ["One man, one night, one counter. That's the whole arrangement. Now get back behind it."],
+    },
+    dawn: {
+      a: ["Well. Look at that. You're still here."],
+      b: ["Coffee's hot. Floor's clean. Go on and punch out, son. You did fine."],
+      c: ["What's that you've got there?"],
+      d: ["Raymond Pike. Lucy Harmon. The Carter girl. You want me to say I'm sorry? I say it every night. I say it to their faces."],
+      e: ["I picked people nobody would come looking for. I'm not proud. I picked you, didn't I?"],
+      f: ["Somebody has to stand there, Daniel. If it isn't you, it's me. And I'm so tired."],
+      g: ["Then go. Take the highway south. If you see somebody in the road, don't you dare slow down."],
+      h: ["And Daniel. Leave the sign on."],
+    },
+    next: {
+      a: ["You're early. That's more than the last one managed.", "Keep the coffee hot. Lock the back door.", "And if someone asks for directions to Blackwood Road, tell them it's closed."],
+    },
+  },
+  kyle: {
+    v1: {
+      greet: ["Whoa. New guy. What happened to the other guy?"],
+      order: ["Just these, man. Dinner of champions."],
+      chat: ["You ever notice this is the only light on for, like, nine miles? It's kinda beautiful. Kinda sad."],
+      r_quit: ["Quit, huh. They all quit. Frank goes through night guys like paper towels."],
+      r_idk: ["Yeah, that's what he said about the one before him, too."],
+      bye: ["Later, night guy. Stay weird."],
+      wait: ["No rush. I got literally nowhere to be."],
+    },
+    v2: {
+      greet: ["Me again. Okay, don't laugh. Is there somebody out by your dumpster?"],
+      order: ["Like a really tall dude. Just standing there. I figured he worked here."],
+      r_no: ["Cool. Cool cool cool. I'm gonna go home and lock everything."],
+      r_check: ["Dude. Do not go check. That is how you die in the movie."],
+      bye: ["Seriously, though. Don't check."],
+      wait: ["Can we hurry? I kinda don't want to be here."],
+    },
+  },
+  denise: {
+    v1: {
+      greet: ["Evening, honey. Tell me that coffee is fresh or tell me a pretty lie."],
+      order: ["Twelve hours on my feet over at County, and six more to go. Ring me up."],
+      chat: ["You're new. You eat dinner? Working nights, you have to remember to eat. Nobody's going to remember it for you."],
+      r_fine: ["Mm-hm. That's what they all say, right up until I'm holding the clipboard."],
+      r_job: ["I hear that. Well. It's honest work, and it's indoors."],
+      bye: ["You take care of yourself. I don't want to see you at my other job."],
+      wait: ["Take your time, baby. My feet are only on fire."],
+    },
+    v2: {
+      greet: ["Back again. I had a strange one tonight, honey. I need something with sugar in it."],
+      order: ["They brought in a boy about your age. Found him walking the center line in his socks. Couldn't say his name."],
+      r_who: ["He kept asking was the station still open. Over and over. Is it open. Is it still open."],
+      r_ok: ["No. But I will be. I always am."],
+      bye: ["You keep that door locked when it's quiet. You hear me?"],
+      wait: ["Any time now, baby."],
+    },
+  },
+  marisol: {
+    v1: {
+      greet: ["Hi. Sorry, my kids are asleep in the car, so I have to be fast."],
+      order: ["This, and ten dollars of regular on two. Could you pump it for me? I don't want to leave them out there long."],
+      chat: ["We're going to my sister's in Altoona. I should have stopped before dark. There's just nothing on this road, is there?"],
+      r_far: ["Two more hours. Okay. Okay. That's fine. We can do two hours."],
+      r_careful: ["I will. Thank you. You're kind."],
+      bye: ["Pump two. The blue wagon. Thank you so much."],
+      done: ["Thank you. Really. You have a good night, okay?"],
+      short: ["Oh. It says less than ten. It's all right. It's all right, we'll make it."],
+      over: ["Oh, that's more than I paid for. Are you sure? God bless you."],
+      wait: ["I'm sorry, I really have to get back out to them."],
+    },
+  },
+  lang: {
+    v1: {
+      greet: ["Do you people have a road atlas, or do you just stand there?"],
+      order: ["This. On the card. And quickly, please, I was supposed to be in Harrisburg two hours ago."],
+      chat: ["I have driven past this place three times. Three. The highway does not turn. How is that possible?"],
+      r_lost: ["I do not get lost. I have a compass on my dashboard."],
+      r_tired: ["Don't tell me I'm tired. Just run the card."],
+      bye: ["If I see your sign one more time tonight, I'm going to scream."],
+      wait: ["Is this difficult for you? Is it the buttons?"],
+    },
+    v2: {
+      greet: ["No. No, no, no. I was driving away from here."],
+      order: ["I've been driving south for two hours. What time do you have? What time is it in here?"],
+      r_time: ["That's not possible. It was that when I left."],
+      r_sit: ["I can't sit down. If I sit down I'll have stopped."],
+      bye: ["There's a man in the road. Every time. The same man. He's getting closer to the car."],
+      wait: ["Please. Please hurry."],
+    },
+  },
+  dale: {
+    v1: {
+      greet: ["Evenin'. Big coffee, and a pack of Regent Reds from behind you there."],
+      order: ["You're the new fella. Dale. I haul timber through here three nights a week, twenty-two years now."],
+      chat: ["You want some free advice, son? Stay out of them woods behind the building."],
+      r_why: ["Because there's a road back there that don't go anyplace. And there's folks on it."],
+      r_animals: ["Ain't no bears. Bears would be a comfort."],
+      warn: ["And drivin' home. If you see somebody standing in the road tonight, don't stop."],
+      bye: ["I mean that. Whoever it looks like. Don't stop."],
+      wait: ["Son, I seen glaciers move quicker."],
+    },
+  },
+  emily: {
+    v1: {
+      greet: ["Hey. You're not who I expected."],
+      order: ["Just the gum. I like that you guys still have this kind."],
+      chat: ["My car's up the road a ways. It'll keep. Everything kind of keeps, out here."],
+      r_help: ["That's sweet. No. I already called somebody. They're on their way."],
+      r_cold: ["Is it? I guess it must be. You can sort of see your breath."],
+      bye: ["Is he still making people lock the back door? Tell him it doesn't matter."],
+      wait: ["It's okay. I'm not in a hurry."],
+    },
+    v2: {
+      greet: ["Hi. Me again. This is going to sound stupid."],
+      ask: ["How do I get to Blackwood Road?"],
+      r_closed: ["Closed. Yeah. That's what he told me, too. And then he drew me a map."],
+      r_why: ["Because I think I left something there. I think it might have been me."],
+      r_dunno: ["That's okay. Nobody ever does. It's not your fault."],
+      order: ["I'll just get the gum. I always just get the gum."],
+      bye: ["Can I tell you something? You should look at your cameras while I'm standing here."],
+      wait: ["I've got all night. I've got all of them."],
+    },
+    v2_known: {
+      greet: ["You've been reading the bulletin board. You've got that look."],
+      bye: ["It's a terrible picture, isn't it? That was my sister's wedding. I hated that hair."],
+    },
+    v3: {
+      a: ["Three years I've been asking people the way home. You're the first one who looked sad about it."],
+      b: ["Frank isn't the worst thing here. He's just the one with the keys."],
+      r_what: ["The road is. It was a road before there were people to walk on it. It just learned what we like. Lights. Coffee. Somebody saying good evening."],
+      r_help: ["You can't. But you can write it down. Write all of us down. It hates that."],
+      c: ["There's a room behind the storage shelves. He keeps us in a book."],
+      d: ["When the last one comes in, you'll know him. Don't take anything he offers you."],
+    },
+  },
+  pike: {
+    v1: { greet: ["Evening."], order: ["Just the peaches."], pay: ["Keep the change. It's a cold one."], bye: ["See you tomorrow night."], wait: ["Just the peaches."] },
+    v2: { greet: ["Evening."], order: ["Just the peaches."], r_again: ["Just the peaches."], r_wet: ["It's a cold one."], pay: ["Keep the change. It's a cold one."], bye: ["See you tomorrow night."], wait: ["Just the peaches."] },
+    v3: {
+      greet: ["Evening."], order: ["Just the peaches."],
+      r_here: ["Is it still Tuesday?"],
+      r_who: ["I work here. I'm only waiting on my relief. He said somebody would come and relieve me."],
+      tag: ["That's. That's my name. Would you look at that. Raymond. That's right.", "You're my relief. Well. All right, then. She's all yours, buddy. Goodnight."],
+      pay: ["Keep the change. It's a cold one."], bye: ["See you tomorrow night."], wait: ["Just the peaches."],
+    },
+  },
+  kessler: {
+    v1: {
+      greet: ["Evening. Ron Kessler, sheriff's department. You'd be Frank's new night man."],
+      order: ["Coffee. And I need to put a flyer on your board, if it's all the same to you."],
+      chat: ["Tyler Boone. Twenty-two. Gassed up near here Saturday and never made it home. Gray four-door. You see it, you call me."],
+      r_common: ["More than I'd like. Folks drive tired. Deer. Black ice. That's what I put on the form, anyway."],
+      r_look: ["Appreciate it. Don't be a hero. Just pick up the phone."],
+      bye: ["You need anything, dial the station. Don't wait on it. I'm forty minutes out on a good night."],
+      wait: ["Take your time. County's paying me by the hour."],
+    },
+  },
+  whitcomb: {
+    v1: {
+      greet: ["Good evening, young man. I wonder if you could help me. My wife has sent me in for a birch beer."],
+      order: ["Frostee's Birch Beer. In the brown glass bottle. She won't have the cans."],
+      r_none: ["Oh, now, don't tease. I bought one here just last night. Right there, bottom of the cooler."],
+      r_wife: ["Eleanor. She's in the car. She's not been feeling well. Forty-one years next Sunday."],
+      take: ["Well. I'll take her this one, then. She'll know the difference, mind you."],
+      bye: ["If you should find one, you hold it for me. I'll be back. I'm always back."],
+      wait: ["Eleanor will be wondering where I've got to."],
+    },
+    v2: {
+      greet: ["Good evening, young man. My wife has sent me in for a birch beer."],
+      none: ["No? That's all right. I'll try again. I expect she'll wait."],
+      gift: ["Oh. Oh, there it is. Brown glass. Look at that.", "She waited such a long time. Thank you, son. I believe I can go and find her now."],
+      wait: ["She's in the car, you know."],
+    },
+  },
+  tess: {
+    v1: {
+      greet: ["Hey! You're open! Oh my god, you're actually open."],
+      order: ["I do the graveyard slot at the college station. This is basically my entire food pyramid."],
+      chat: ["Okay, no offense, but is that guy with you? In the raincoat? By the coolers? He hasn't moved since I came in."],
+      r_what: ["The really tall... huh. Okay. He was right there."],
+      r_noone: ["Yeah there. No, there. He was. Okay. I'm just going to pay."],
+      bye: ["You couldn't pay me to work here. No offense. Oh my god. Bye."],
+      wait: ["Sorry, can we. Can we do this faster?"],
+    },
+  },
+  earl: {
+    v1: {
+      greet: ["Mornin'. Or whatever the hell it is."],
+      order: ["Batteries. And jerky, if you got it. Been sittin' in a tree stand since four."],
+      chat: ["Dog won't go past your dumpster. Best nose in the county, and he sat down and cried like a pup."],
+      r_what: ["Didn't smell a thing. That's what bothers me. No deer, no birds. Nothin' back there wants to be back there."],
+      r_dog: ["He's in the truck. He'll be all right. He's lookin' at your roof, though. Won't stop lookin' at it."],
+      bye: ["I was you, I'd leave them lights on."],
+      wait: ["Boy, it's batteries. It ain't surgery."],
+    },
+  },
+  boy: {
+    phone: { a: ["Mom?", "Is it still your turn to talk?", "The man in the store said to wait by the phone."] },
+    v1: {
+      a: ["Can you tell my mom I'm still here?"],
+      r_who: ["Sammy. Samuel Pruitt. I'm ten. I'm supposed to say my whole name if I get lost."],
+      r_mom: ["Five five five, oh one four two. I know it by heart. But it only rings and rings."],
+      r_cold: ["No. I don't think so. Not anymore."],
+      b: ["My dad went in to pay. He's been in there a really long time."],
+    },
+    v2_told: { a: ["She heard me? She really heard me?", "What did she sound like? Did she sound old?"], b: ["Okay. I'm going to go wait where she can see me."] },
+    v3: { a: ["It's this way. It's not far.", "You have to walk in the middle. That's the rule."], b: ["Don't look at them. They only want to know if you're open."], c: ["See? I told you it was still here."] },
+  },
+  ruth: {
+    old: { a: ["Sammy? Baby, is that you? You stay right there by the phone. Don't you move. Mommy's coming."] },
+    call: {
+      a: ["Hello? Who is this? It's two in the morning."],
+      r_sammy: ["Who is this. Who told you to say that to me."],
+      r_wrong: ["Wait. Wait. That line. That sound behind you. You're at Miller's."],
+      b: ["He called me from that payphone. October nineteenth, nineteen seventy-four. He said Daddy went in to pay. I told him to stay right there."],
+      c: ["I told him to wait. Do you understand? He was always such a good boy. He'd still be waiting."],
+      r_still: ["Red raincoat. I never told the papers about the raincoat.", "If you can see him. If you can. Tell him Mommy says he can stop waiting now. Tell him he was so good."],
+      r_sorry: ["I leave the porch light on. Every night. My daughter thinks I'm crazy. You tell him it's on."],
+    },
+  },
+  hale: {
+    v1: {
+      greet: ["Danny! Look at you. God, look at you. How's the knee?"],
+      order: ["Same as always. Black coffee. You always make it too strong. I got used to it."],
+      r_know: ["Not yet, you don't."],
+      r_knee: ["Fell off your dad's garage in eighty-three. Told your mother it was the bike. I never told anybody. Neither did you."],
+      bye: ["Don't worry about the light in the cooler. It comes back on. See you tonight, Danny."],
+      wait: ["Take your time. We've got plenty."],
+    },
+    v2: {
+      a: ["Evening, Danny. Quiet, isn't it? It's always quiet right before."],
+      b: ["I don't need anything. I've had everything in this store. I've had it eleven thousand times."],
+      c: ["You read the book in the back. So you know how it works. Somebody stands there. If nobody stands there, it comes in and looks for them."],
+      r_who: ["You know who I am. You've known since the knee."],
+      r_leave: ["I did leave. I punched out, and I drove south, and the sign came up on the left. Red and white. Every time I ever left, the sign came up on the left."],
+      d: ["Here's my offer. I'm tired, and the room in back is warm. Take the counter. Take it like you mean it. Or tell me what Frank told you to tell me."],
+      e: ["How do I get to Blackwood Road?"],
+      closed: ["Good boy. Say it again tomorrow."],
+      accept: ["There you go. It isn't so bad. You get to know the regulars."],
+      silent: ["Take your time. That's all there is."],
+      kid: ["The boy's outside. He'll want to show you. I went with him, once. I don't recommend it. I don't remember coming back."],
+    },
+  },
+  dj: {
+    r1: { a: ["You're up late with Wes Tully on WKBR, the voice of the ridge. That was the Alder Creek Boys. It's fifty-one degrees and cloudy, and it's going to stay that way for a while yet."] },
+    r2: { a: ["WKBR. If you're out on Route Nine tonight, take it easy. We've got a storm walking up from the south, and she's in no hurry. Neither are we."] },
+    r3: { a: ["Got a request from a young lady named Emily. She doesn't say from where. She says, play it for whoever's still up. Well, Emily, that's just you and me."] },
+    r4: { a: ["You're on the air, caller. Go ahead. Caller? I can hear you breathing, friend. You've got to turn your radio down."] },
+    bad1: { a: ["Is it open. Is it open. Is it still open."] },
+    bad2: { a: ["Going out tonight to Raymond. To Lucy. To Thomas. To Carol. To Emily. To Samuel. To Tyler. And to Daniel, who's just joining us."] },
+    dawn: { a: ["And that's the sun, folks. Wes Tully signing off. If you made it through the night, well. Somebody had to."] },
+  },
+  news: {
+    n1: { a: ["Harlan County authorities are asking for help tonight in locating Tyler Boone, age twenty-two, last seen Saturday evening on Route Nine. He was driving a gray four-door sedan."] },
+    n2: { a: ["The National Weather Service has issued a severe thunderstorm warning for Harlan and Blackwood counties. Correction. For Harlan County. There is no Blackwood County."] },
+  },
+  road: {
+    w: { a: ["Daniel.", "Are you open?", "Behind you.", "You left the light on.", "Come and wait on us.", "It's your turn."] },
+  },
+};
+
+export function eachLine(cb) {
+  for (const who in LINES) for (const scene in LINES[who]) for (const beat in LINES[who][scene]) LINES[who][scene][beat].forEach((text, i) => cb(`${who}/${scene}.${beat}.${i}`, who, text));
+}
