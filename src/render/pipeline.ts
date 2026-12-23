@@ -29,7 +29,7 @@ ${GI}
 ${SUN}
 ${LIGHTS}
 ${BLACKBODY}
-uniform sampler3D uProbeTA, uProbeTB;
+// 16 textures are all that Apple GPUs allow in one shader, and this one uses every slot.
 uniform sampler2D tAlbedo, tNormal, tParams, tDepth, tAO, tSSR;
 uniform vec4 uHalf; uniform vec2 uHalfScale; uniform float uSunDisc;
 out vec4 o;
@@ -58,7 +58,7 @@ void main() {
 
   if (cls == 2) {
     // Stained glass: whatever light arrives on the far side, filtered by the pane.
-    vec3 r = -v; Probe far = probeAt(uProbeTA, uProbeTB, wp + r * 1.9);
+    vec3 r = -v; Probe far = probeAt(uProbeA, uProbeB, wp + r * 1.9);
     vec3 back = shIrradiance(far.L0, far.V, r) * 1.2 + skyColor(vec3(r.x, abs(r.y) * 0.6 + 0.12, r.z), 5.0) * far.sky * far.sky;
     back += uSunColor * pow(saturate(dot(r, uSunDir)), 6.0) * 1.6 * far.sky;
     c += albedo * back * 1.6; diff *= 0.05; f0 = vec3(0.045);

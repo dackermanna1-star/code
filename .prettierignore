@@ -6,3 +6,4 @@ package-lock.json
 src/shared/*.json
 *.html
 *.md
+release
