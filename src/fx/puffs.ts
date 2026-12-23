@@ -202,6 +202,23 @@ export class Puffs {
     q.fadeOut = s.fadeOut ?? 0.45;
     this.live.push(q);
   }
+  /** A pressure wave drives smoke and dust that already hang in the air away from `p` and thins them out. */
+  blow(p: Vec3, radius: number, speed: number): void {
+    for (const q of this.live) {
+      const dx = q.x - p[0],
+        dy = q.y - p[1],
+        dz = q.z - p[2],
+        l = Math.hypot(dx, dy, dz) + 0.1,
+        near = 1 - l / radius;
+      if (near <= 0) continue;
+      const k = (speed * near) / l;
+      q.vx += dx * k;
+      q.vy += dy * k;
+      q.vz += dz * k;
+      q.alpha *= 1 - 0.7 * near;
+      q.grow += near;
+    }
+  }
   /** One flame for this frame; `id` keeps its phase stable. */
   flame(id: number, x: number, y: number, z: number, size: number, alpha: number, heat: number, lean: number): void {
     this.flames.push(id, x, y, z, size, alpha, heat, lean);

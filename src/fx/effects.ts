@@ -44,7 +44,8 @@ const CHIP: Vec3[] = MATERIALS.map(
 DUST[Mat.Earth] = [0.2, 0.15, 0.105];
 CHIP[Mat.Earth] = [0.16, 0.115, 0.08];
 const SOOT: Vec3 = [0.075, 0.07, 0.066],
-  SMOKE: Vec3 = [0.4, 0.39, 0.38];
+  SMOKE: Vec3 = [0.4, 0.39, 0.38],
+  TRAIL: Vec3 = [0.23, 0.22, 0.21];
 
 /** Turns what the simulation reports into fire, smoke, dust and light. */
 export class Effects implements SimListener {
@@ -143,6 +144,7 @@ export class Effects implements SimListener {
       dust = DUST[mat] ?? DUST[0]!,
       stone = MATERIALS[mat]?.sound === 'stone' || earth;
     this.lamps.flash(p, kg);
+    puffs.blow(p, 7 * s, 16 * s);
     this.shocks.push({ p, t: 0, s });
     if (this.shocks.length > 4) this.shocks.shift();
     sparks.emit(Spark.Glow, ...p, 0, 0, 0, 2.6 * s, 0.09, 1.7, 0, 0);
@@ -618,9 +620,9 @@ export class Effects implements SimListener {
           p: x,
           v: [spread(0.4) - (dx / l) * 1.5, spread(0.3), spread(0.4) - (dz / l) * 1.5],
           size: kind === 0 ? near(0.32, 0.6) : 0.22,
-          tint: SMOKE,
-          life: kind === 0 ? near(1.2, 3.4) : 0.8,
-          alpha: kind === 0 ? near(0.3, 0.6) : 0.22,
+          tint: TRAIL,
+          life: kind === 0 ? near(0.7, 1.9) : 0.7,
+          alpha: kind === 0 ? near(0.14, 0.3) : 0.16,
           drag: 1.6,
           lift: 0.12,
           wind: 0.6,
