@@ -40,6 +40,9 @@ export class Player {
   focus = 0;
   private focusTimer = 0;
   events: SimEvent[] = [];
+  /** Metres of water above the feet. */
+  wet = 0;
+  private dry = true;
 
   constructor(
     private readonly b: Bodies,
@@ -188,7 +191,14 @@ export class Player {
     this.crouch += (want - this.crouch) * damp(13, dt);
     if (Math.abs(want - this.crouch) < 0.01) this.crouch = want;
     this.resize(want ? CROUCH : STAND);
-    const speed = want ? SPEED.crouch : m.sprint && iz < 0.1 ? SPEED.sprint : SPEED.walk,
+    if (this.wet > 0.15 && this.dry) {
+      const drop = Math.max(0.6, -v[1]);
+      this.events.push({ k: 'splash', pos: [p[0], p[1] + this.wet, p[2]], power: Math.min(8, drop * 1.3) });
+      v[1] *= 0.4;
+    }
+    this.dry = this.wet < 0.1;
+    const heavy = 1 - 0.5 * clamp(this.wet / 1.1, 0, 1),
+      speed = heavy * (want ? SPEED.crouch : m.sprint && iz < 0.1 ? SPEED.sprint : SPEED.walk),
       k = this.grounded ? damp(ix || iz ? 11 : 13, dt) : damp(1.6, dt);
     v[0] += (wx * speed - v[0]) * k;
     v[2] += (wz * speed - v[2]) * k;
@@ -202,7 +212,10 @@ export class Player {
     } else if (this.grounded) {
       v[1] = -1.2;
       this.ctl.enableSnapToGround(0.38);
-    } else v[1] -= GRAVITY * dt;
+    } else {
+      v[1] -= GRAVITY * (this.wet > 0.6 ? 0.45 : 1) * dt;
+      if (this.wet > 0.3) v[1] *= Math.exp(-dt * 1.6);
+    }
     this.ctl.computeColliderMovement(
       this.col,
       { x: v[0] * dt, y: v[1] * dt, z: v[2] * dt },
@@ -259,7 +272,9 @@ export class Player {
       const step = want ? 1.15 : m.sprint ? 2.0 : 1.5;
       if (this.stride > step) {
         this.stride -= step;
-        this.events.push({ k: 'step', pos: [...p], ...this.under(), loud: want ? 0.35 : m.sprint ? 1 : 0.65 });
+        if (this.wet > 0.08)
+          this.events.push({ k: 'splash', pos: [p[0], p[1] + this.wet, p[2]], power: want ? 0.5 : 1 });
+        else this.events.push({ k: 'step', pos: [...p], ...this.under(), loud: want ? 0.35 : m.sprint ? 1 : 0.65 });
       }
     }
     this.place();

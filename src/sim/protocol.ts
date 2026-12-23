@@ -82,6 +82,9 @@ export type SimEvent =
   | { k: 'land'; speed: number; mat: number }
   | { k: 'dead' }
   | { k: 'snap'; pos: Vec3 }
+  /** Something fell into the water, or water pours out of a hole (m3/s). */
+  | { k: 'splash'; pos: Vec3; power: number }
+  | { k: 'spill'; pos: Vec3; flow: number }
   | { k: 'reset' };
 
 /** Player: position (feet), velocity, eye height, grounded, health, focus (interaction id). */
@@ -114,6 +117,8 @@ export interface StepMsg {
   puffs: Float32Array | null;
   fires: Float32Array | null;
   cloth: Float32Array | null;
+  /** New water levels. */
+  water: number[] | null;
   events: SimEvent[];
   active: number;
   total: number;

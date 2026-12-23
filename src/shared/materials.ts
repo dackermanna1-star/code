@@ -521,7 +521,7 @@ export const MATERIALS: readonly MaterialDef[] = [
     bottom: 'stucco',
     inner: 'concrete',
     joint: 0.0009,
-    albedo: [0.7, 0.68, 0.65],
+    albedo: [0.78, 0.77, 0.76],
   }),
   def('oakfloor', {
     ...CONCRETE,
@@ -728,7 +728,7 @@ export const MATERIALS: readonly MaterialDef[] = [
     ignite: 1e9,
     bevel: 0.01,
   }),
-  def('onyx', { ...CLADDING, side: 'onyx', inner: 'onyx', glow: 0.5, pBreak: 150 }),
+  def('onyx', { ...CLADDING, side: 'onyx', inner: 'onyx', glow: 0.36, pBreak: 150 }),
   def('rug', { ...STUFFED, inner: 'linen', side: 'linen', kind: 5, bevel: 0, vary: 0, density: 160, burn: 18 }),
   def('sheets', { ...FABRIC, side: 'paper', bevel: 0.002, tint: [1, 1, 1.1], density: 500, burn: 12, ignite: 230 }),
 ];

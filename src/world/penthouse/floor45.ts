@@ -2,6 +2,7 @@ import { Flag, Pattern } from '../../shared/elements';
 import { Mat } from '../../shared/materials';
 import { Picture, Tone } from '../../shared/tones';
 import type { Vec3 } from '../../shared/vec';
+import { Drape } from '../types';
 import type { Builder } from '../builder';
 import * as F from './furniture';
 import { COOL, door, FIX, Frame, HANG, light, ring, SOFT, spot, WARM, wall } from './kit';
@@ -91,12 +92,12 @@ export function liftDoors(b: Builder, y: number): void {
 
 /** Living wall of moss and ferns on the lift shaft, with an oak frame and lamps above. */
 function moss(b: Builder, f: Frame): void {
-  for (let i = 0; i < 9; i++)
-    for (let j = 0; j < 11; j++) {
-      const x = -2.4 + i * 0.6,
-        y = 0.42 + j * 0.58;
-      if (y > 6.3) continue;
-      f.gen('mosspad', [x, y, 0.09], 0, {
+  for (let i = 0; i < 10; i++)
+    for (let j = 0; j < 12; j++) {
+      const x = -2.43 + i * 0.54,
+        y = 0.3 + j * 0.535;
+      f.gen('mosspad', [x, y, 0.09 + ((i + j) % 2) * 0.02], 0, {
+        scale: 1.32,
         flags: Flag.Fixture,
         quat: [0, 0, Math.sin(((i * 5 + j * 3) % 4) * (PI / 4)), Math.cos(((i * 5 + j * 3) % 4) * (PI / 4))],
       });
@@ -227,7 +228,11 @@ export function living(b: Builder): void {
   for (const x of [-8, -4.4, 4.4, 8]) for (const z of [4, 9.6]) spot(b, x, TOP, z, 0.075);
   cove(b, [-9.6, 11.4], [9.6, 11.4], TOP);
   // Curtains gathered beside the glass.
-  for (const x of [-9.3, 9.3]) b.cloth([x, TOP - 0.02, 11.25], [0, -1], 0.9, 6.6, 4, 'tapestry');
+  for (const s of [1, -1]) {
+    b.cloth([s * 9.12, TOP - 0.02, 11.2], [0, -1], 1.1, 6.62, Drape.blue, 'curtain');
+    b.cloth([s * 7.9, TOP - 0.02, 11.4], [0, -1], 1.35, 6.62, Drape.sheer, 'curtain');
+  }
+  for (const x of [-1.05, 1.05]) b.cloth([x, TOP - 0.02, 11.4], [0, -1], 1.2, 6.62, Drape.sheer, 'curtain');
 }
 const rotZ = (yawed: number, a: number): [number, number, number, number] => {
   const c = Math.cos(yawed / 2),
@@ -553,8 +558,17 @@ export function bedroom(b: Builder): void {
     [-20.4, 7.2, 0.93, -0.36],
     [-21.1, 3.75, 1, 0],
     [-21.1, -1.6, 1, 0],
-  ] as const)
-    b.cloth([x, Y46 - SLAB - 0.03, z], [ox, oz], 0.95, 3.1, 4, 'tapestry');
+  ] as const) {
+    b.cloth([x, Y46 - SLAB - 0.03, z], [ox, oz], 1.05, 3.12, Drape.blue, 'curtain');
+    b.cloth(
+      [x + oz * 1.1 - ox * 0.14, Y46 - SLAB - 0.03, z - ox * 1.1 - oz * 0.14],
+      [ox, oz],
+      1.1,
+      3.12,
+      Drape.sheer,
+      'curtain',
+    );
+  }
 }
 
 export function bath(b: Builder): void {

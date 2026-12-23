@@ -2,6 +2,7 @@ import { Flag, Pattern } from '../../shared/elements';
 import { Mat } from '../../shared/materials';
 import { Picture, Tone } from '../../shared/tones';
 import { axisAngle, type Vec3 } from '../../shared/vec';
+import { Drape } from '../types';
 import type { Builder } from '../builder';
 import { liftDoors } from './floor45';
 import * as F from './furniture';
@@ -361,7 +362,7 @@ export function cinema(b: Builder): void {
     });
   }
   for (const z of [-4.6, -10.8]) light(b, spot(b, -1.2, TOP, z), { power: 3, radius: 5, offset: [0, -0.4, 0] });
-  for (const x of [-8.8, -6.0, -3.2, -0.7]) b.cloth([x, TOP - 0.03, -11.25], [0, 1], 1.5, 3.1, 5, 'tapestry');
+  for (const x of [-8.8, -6.0, -3.2, -0.7]) b.cloth([x, TOP - 0.03, -11.25], [0, 1], 1.5, 3.12, Drape.wine, 'curtain');
 }
 
 /** Strokes of glowing tube. */

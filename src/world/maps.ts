@@ -21,6 +21,8 @@ export interface MapDef {
   /** Folder below `assets/` with its baked light and load distribution. */
   files: string;
   times: readonly TimeOfDay[];
+  /** How far the eye reaches, metres. */
+  far: number;
   rehearsal: readonly Act[];
 }
 
@@ -34,6 +36,7 @@ export const MAPS: Record<MapId, MapDef> = {
     ground: CASTLE_GROUND,
     files: '',
     times: TIMES,
+    far: 900,
     rehearsal: [
       { at: 0, shot: 'rocket', pos: [0, 2.2, -2], vel: [0, 2, -85] },
       { at: 0, shot: 'sticky', pos: [0, 2.2, 2], vel: [0, 2, -15] },
@@ -52,12 +55,32 @@ export const MAPS: Record<MapId, MapDef> = {
     ground: PENTHOUSE_GROUND,
     files: 'penthouse/',
     times: adjust({
-      golden: { el: 13, sun: [10, 6.7, 4.1], fog: 0.0008, exposure: 0.95, glow: 3.2, below: [0.42, 0.55, 0.66] },
-      noon: { el: 58, sun: [14, 13.2, 11.8], fog: 0.0006, glow: 4, below: [0.36, 0.62, 0.74] },
-      overcast: { fog: 0.003, glow: 3.4, below: [0.5, 0.58, 0.62] },
-      dusk: { fog: 0.0015, torch: 1.1, glow: 2.2, below: [0.4, 0.46, 0.6] },
-      night: { fog: 0.0012, torch: 0.9, glow: 1.1, below: [0.5, 0.55, 0.7] },
+      golden: {
+        sky: 'bay',
+        key: 0.33,
+        el: 13,
+        sun: [10, 7.3, 4.9],
+        torch: 0.85,
+        fog: 0.0008,
+        exposure: 0.95,
+        glow: 3.2,
+        below: [0.42, 0.55, 0.66],
+      },
+      noon: {
+        torch: 0.45,
+        key: 0.36,
+        az: -38,
+        el: 52,
+        sun: [14, 13.2, 11.8],
+        fog: 0.0006,
+        glow: 4,
+        below: [0.36, 0.62, 0.74],
+      },
+      overcast: { torch: 0.8, key: 0.3, fog: 0.003, glow: 3.4, below: [0.5, 0.58, 0.62] },
+      dusk: { key: 0.2, sky: 'pink', fog: 0.0015, torch: 1.1, glow: 2.2, below: [0.4, 0.46, 0.6] },
+      night: { key: 0.12, fog: 0.0012, torch: 0.9, glow: 1.1, below: [0.5, 0.55, 0.7] },
     }),
+    far: 20000,
     rehearsal: [
       { at: 0, shot: 'rocket', pos: [0, 6.2, 8], vel: [-85, 2, 0] },
       { at: 0, shot: 'sticky', pos: [0, 6.2, 8], vel: [-15, 2, 0] },

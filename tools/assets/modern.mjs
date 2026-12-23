@@ -28,9 +28,9 @@ export const MODERN = {
       halo = veins(u, v, 2, 0.55, 0.075, 101) * 0.3,
       k = clamp01(big * 0.85 + side * 0.65 + hair + halo);
     const warm = smooth(0.42, 0.62, fbm(u, v, 4, 4, 91)),
-      line = mix(hex('8f8d8b'), hex('b0956c'), warm * 0.75);
-    const base = mix(hex('f1eeea'), hex('e2dfdb'), cloud);
-    return { c: mix(base, line, k * 0.86), h: 0.5, r: 0.13 + k * 0.05 + (cloud - 0.5) * 0.04, ao: 1 };
+      line = mix(hex('8b8c90'), hex('b9ab98'), warm * 0.55);
+    const base = mix(hex('f8f7f6'), hex('ebeae9'), cloud);
+    return { c: mix(base, line, k * 0.74), h: 0.5, r: 0.11 + k * 0.05 + (cloud - 0.5) * 0.04, ao: 1 };
   },
   nero(u, v) {
     const cloud = fbm(u, v, 5, 5, 171),
@@ -61,9 +61,9 @@ export const MODERN = {
     const w = fbm(u, v, 3, 5, 241),
       b = 0.5 + 0.5 * Math.sin((fbm(u, v, 2, 5, 245) * 2.4 + w) * 21),
       line = veins(u, v, 4, 0.6, 0.01, 251);
-    let c = mix(hex('f3dcb4'), hex('d79a55'), b * 0.75);
+    let c = mix(hex('f6ead4'), hex('dcb488'), b * 0.6);
     c = mix(c, hex('fff3df'), smooth(0.6, 0.8, w) * 0.7);
-    return { c: mix(c, hex('8a4f24'), line * 0.7), h: 0.5, r: 0.12, ao: 1 };
+    return { c: mix(c, hex('9a6a45'), line * 0.6), h: 0.5, r: 0.12, ao: 1 };
   },
   mosaic(u, v) {
     const n = 20,

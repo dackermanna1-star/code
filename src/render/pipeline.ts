@@ -73,6 +73,12 @@ void main() {
     c += albedo * back * 1.6; diff *= 0.05; f0 = vec3(0.045);
   }
 
+  if (cls == 6) {
+    // The town below: open sky, its own coarse shadows, no lamps.
+    vec3 a = vec3(0.9, 0.62, 0.0), E = (skyColor(normalize(vec3(n.x, 0.35 + max(n.y, 0.0), n.z) + a), 7.0) + skyColor(normalize(vec3(n.x, 0.35 + max(n.y, 0.0), n.z) - a.xzz + a.zyz), 7.0) + skyColor(normalize(vec3(n.x, 0.35 + max(n.y, 0.0), n.z) + a.zyx), 7.0) + skyColor(normalize(vec3(n.x, 0.35 + max(n.y, 0.0), n.z) - a.zzx + a.zyz), 7.0)) * 0.25;
+    E = mix(E, uHorizon * 1.2, 0.5 - 0.5 * n.y) * (1.15 + 0.1 * n.y); vec3 r = reflect(-v, n), kA = envBrdf(f0, rough, nv); r.y = max(r.y, 0.015);
+    c = shade(diff, f0, rough, n, v, uSunDir, 0.4) * uSunColor * heat + diff * E * g2.g * (1.0 - kA) + skyColor(normalize(r), rough * 7.0) * kA * g2.g; heat = 0.0;
+  } else {
   // Sun
   float nl = dot(n, uSunDir);
   if (nl > 0.0) c += sunLight(wp, n, noise, SUN_TAPS) * shade(diff, f0, rough, n, v, uSunDir, 1.0);
@@ -118,6 +124,7 @@ void main() {
   }
   if (cls == 5) c += albedo * heat * heat * uLampGlow; else c += glow(heat);
   if (wp.y < uPool.w && all(lessThan(abs(wp.xz - uPoolAt), uPool.xz))) c += diff * E * caustic(wp.xz * 3.1 + wp.y * vec2(0.7, 0.4)) * 3.2;
+  }
   if (uHaze.x > 0.0 && z > 60.0) {
     // Air between the tower and the town below.
     vec3 ray = wp - uCam; float L = length(ray), dy = ray.y, h0 = exp(-(uCam.y - uHaze.z) * uHaze.y), h1 = exp(-(wp.y - uHaze.z) * uHaze.y);

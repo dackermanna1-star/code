@@ -55,9 +55,11 @@ class Cloth {
           u = def.kind === 'flag' ? i * this.dx : i * this.dx - def.w / 2,
           v = j * this.dy,
           wave =
-            def.kind === 'banner' || def.kind === 'tapestry'
-              ? Math.sin(i * 1.7 + def.pos[0]) * 0.012 * Math.min(1, j / 4)
-              : 0;
+            def.kind === 'curtain'
+              ? Math.sin(i * 2.1 + def.pos[0] * 3) * 0.02
+              : def.kind === 'banner' || def.kind === 'tapestry'
+                ? Math.sin(i * 1.7 + def.pos[0]) * 0.012 * Math.min(1, j / 4)
+                : 0;
         if (lying) {
           const c = v - def.h / 2;
           this.p[k] = def.pos[0] + this.side[0] * u - this.out[0] * c;
@@ -378,7 +380,7 @@ export class Cloths {
           }
         }
     // Wall behind, floor below.
-    const wall = c.held && (c.def.kind === 'banner' || c.def.kind === 'tapestry'),
+    const wall = c.held && (c.def.kind === 'banner' || c.def.kind === 'tapestry' || c.def.kind === 'curtain'),
       ox = c.out[0],
       oz = c.out[2],
       base = c.top[0] * ox + c.top[2] * oz + 0.02,

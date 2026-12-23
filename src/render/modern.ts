@@ -249,6 +249,11 @@ export const MODERN: Record<string, (k: K) => void> = {
     dyed(k).mat('boucle', CLOTH);
     sweep(k, oval(2.0, 2.28, 0.3, 0.82, 0.12, 6), -Math.PI / 10, Math.PI / 10, 10);
   },
+  headboard(k) {
+    // A quarter of a padded curve behind the bed.
+    dyed(k).mat('boucle', CLOTH);
+    sweep(k, oval(2.3, 2.46, 0, 1.18, 0.075, 6), -Math.PI / 20, Math.PI / 20, 8);
+  },
   sofaend(k) {
     dyed(k).mat('boucle', CLOTH);
     k.at([1.78, 0, 0], O, () => {

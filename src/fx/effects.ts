@@ -49,6 +49,7 @@ const CHIP: Vec3[] = MATERIALS.map(
 );
 DUST[Mat.Earth] = [0.2, 0.15, 0.105];
 CHIP[Mat.Earth] = [0.16, 0.115, 0.08];
+const SPRAY: Vec3 = [0.72, 0.8, 0.83];
 const SOOT: Vec3 = [0.075, 0.07, 0.066],
   SMOKE: Vec3 = [0.4, 0.39, 0.38],
   TRAIL: Vec3 = [0.23, 0.22, 0.21];
@@ -190,10 +191,83 @@ export class Effects implements SimListener {
             );
           }
         break;
+      case 'splash':
+        this.splash(e.pos, e.power);
+        break;
+      case 'spill':
+        this.pour(e.pos, e.flow);
+        break;
       case 'reset':
         this.clear();
         break;
     }
+  }
+
+  /** Crown of drops and spray. */
+  private splash(p: Vec3, power: number): void {
+    const s = Math.sqrt(power);
+    for (let i = this.n(5 + power * 5); i > 0; i--) {
+      const a = near(0, 6.28),
+        k = near(0.3, 1.1) * s;
+      this.gravel.emit(
+        Bit.Shard,
+        p[0] + Math.cos(a) * 0.15 * s,
+        p[1] + 0.03,
+        p[2] + Math.sin(a) * 0.15 * s,
+        Math.cos(a) * k,
+        near(0.9, 2.3) * s,
+        Math.sin(a) * k,
+        near(0.006, 0.016) * (0.8 + s * 0.16),
+        [0.5, 0.62, 0.66],
+      );
+    }
+    if (power < 1.5) return;
+    for (let i = this.n(3 + power * 0.7); i > 0; i--) {
+      const d = ball();
+      this.puffs.emit({
+        book: 'dust',
+        p: [p[0] + d[0] * 0.2 * s, p[1] + 0.1 * s, p[2] + d[2] * 0.2 * s],
+        v: [d[0] * 0.7 * s, near(0.8, 2.2) * s, d[2] * 0.7 * s],
+        size: near(0.35, 0.7) * s,
+        tint: SPRAY,
+        life: near(0.5, 1.1),
+        alpha: 0.5,
+        drag: 1.6,
+        lift: -5,
+        stretch: 0.1,
+      });
+    }
+  }
+  /** Water that runs out below a broken basin. */
+  private pour(p: Vec3, flow: number): void {
+    const s = Math.min(1.4, 0.35 + Math.sqrt(flow) * 0.5);
+    for (let i = this.n(3); i > 0; i--) {
+      const d = ball();
+      this.puffs.emit({
+        book: 'dust',
+        p: [p[0] + d[0] * 0.35 * s, p[1] - 0.25, p[2] + d[2] * 0.35 * s],
+        v: [d[0] * 0.35, -2.2 - R(), d[2] * 0.35],
+        size: near(0.4, 0.75) * s,
+        tint: SPRAY,
+        life: near(0.5, 0.9),
+        alpha: 0.6,
+        drag: 0.25,
+        lift: -7,
+        stretch: 0.22,
+      });
+    }
+    for (let i = this.n(5); i > 0; i--)
+      this.gravel.emit(
+        Bit.Shard,
+        p[0] + near(-0.4, 0.4) * s,
+        p[1] - 0.2,
+        p[2] + near(-0.4, 0.4) * s,
+        near(-0.5, 0.5),
+        -1.5,
+        near(-0.5, 0.5),
+        near(0.008, 0.02),
+        [0.5, 0.62, 0.66],
+      );
   }
 
   /** Pressure front that bends the light it passes. */

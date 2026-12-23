@@ -114,7 +114,7 @@ export interface Bulb {
   radius?: number;
   offset?: Vec3;
 }
-export const WARM: Vec3 = [1, 0.74, 0.46],
+export const WARM: Vec3 = [1, 0.8, 0.57],
   SOFT: Vec3 = [1, 0.84, 0.66],
   COOL: Vec3 = [0.8, 0.92, 1];
 /** Attach a light to an element. */

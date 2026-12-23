@@ -13,6 +13,7 @@ export const MODERN_GEN: Record<string, Row> = {
   pouf: [Mat.Boucle, 'cyl', 90],
   sofaarc: [Mat.Boucle, 'box', 80],
   sofaback: [Mat.Boucle, 'box', 60],
+  headboard: [Mat.Boucle, 'box', 90],
   sofaend: [Mat.Boucle, 'box', 80],
   eggchair: [Mat.Boucle, 'box', 60],
   stool: [Mat.Hide, 'box', 110],

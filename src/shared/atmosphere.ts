@@ -20,6 +20,8 @@ export interface TimeOfDay {
   below?: [number, number, number];
   /** Brightness of glowing lamps, screens and windows. */
   glow?: number;
+  /** How bright the eye makes the average of the picture. */
+  key?: number;
 }
 export const TIMES: readonly TimeOfDay[] = [
   {

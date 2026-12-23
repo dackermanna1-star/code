@@ -12,6 +12,7 @@ import { Destruction } from './destruction';
 import { Fire } from './fire';
 import { Mechanisms } from './mechanisms';
 import { Player } from './player';
+import { Water } from './water';
 import { CHARGE, Projectiles } from './projectiles';
 import {
   FIRE,
@@ -38,6 +39,7 @@ export class Simulation {
   readonly d: Destruction;
   readonly fire: Fire;
   readonly cloths: Cloths;
+  readonly water: Water;
   readonly mech: Mechanisms;
   readonly player: Player;
   readonly shots: Projectiles;
@@ -109,6 +111,7 @@ export class Simulation {
     this.player = new Player(this.bodies, w.spawn.pos, this.height);
     this.player.onKick = (b) => this.d.rubble.wake(b);
     this.shots = new Projectiles(this.bodies, this.d, this.rng, this.height, () => undefined, this.fire);
+    this.water = new Water(w.pools, this.bodies);
     this.d.onRemove = (i) => this.fire.reset(i);
     this.d.onExplosive = (i, delay) => {
       const f = this.fuses.find((x) => x.i === i);
@@ -152,6 +155,7 @@ export class Simulation {
     // Neither the Hollow Purple nor Red is hot: hardly anything catches fire.
     this.fire.blast(p, kind === 'purple' || kind === 'red' ? 0.6 : kind === 'beam' ? kg * 0.3 : kg);
     this.cloths.blast(p, kg);
+    this.water.blast(p, kg);
     this.shots.blast(p, kg);
     const e = this.player.eye,
       d: Vec3 = [e[0] - p[0], e[1] - 0.5 - p[1], e[2] - p[2]],
@@ -248,6 +252,7 @@ export class Simulation {
         d.remove(f.i);
         d.blasts.explode(p, 11, null, 'keg', [0, 1, 0], m);
       }
+    P.wet = this.water.depth(P.pos);
     P.step(dt, move);
     const cp = Math.cos(move.pitch),
       dir: Vec3 = [-Math.sin(move.yaw) * cp, Math.sin(move.pitch), -Math.cos(move.yaw) * cp];
@@ -256,6 +261,7 @@ export class Simulation {
     this.pierce(dt);
     P.carry(dt, [...dir]);
     B.step();
+    this.water.step(dt);
     P.struck();
     d.impacts(dt);
     d.step(dt, clamp(BUDGET - spent(), 1, 4));
@@ -269,7 +275,7 @@ export class Simulation {
       if (this.fires) this.cloths.scorch(this.fires, FIRE);
     }
     for (const b of B.active) this.moved.add(b);
-    for (const src of [d, P, this.shots, this.mech, this.fire] as { events: SimEvent[] }[]) {
+    for (const src of [d, P, this.shots, this.mech, this.fire, this.water] as { events: SimEvent[] }[]) {
       for (const e of src.events) {
         if (e.k === 'crater' || e.k === 'cut') {
           if (!ground().soft) continue;
@@ -340,6 +346,7 @@ export class Simulation {
       puffs: d.puffs.length ? Float32Array.from(d.puffs) : null,
       fires: this.fireAt === this.time ? (this.fires?.slice() ?? null) : null,
       cloth: this.cloths.write(),
+      water: this.water.levels(),
       events: this.events,
       active: B.active.length,
       total: B.all.size,

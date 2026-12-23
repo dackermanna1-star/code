@@ -69,6 +69,7 @@ layout(location = 3) out vec4 gMotion;  // screen motion relative to the static 
 #define CLASS_HANDS 3.0
 #define CLASS_DYNAMIC 4.0
 #define CLASS_LAMP 5.0 // glows by itself: heat = brightness
+#define CLASS_FAR 6.0 // town far below: heat = share of sunlight, no probes or lamps
 void writeG(vec3 albedo, float metal, vec3 n, float rough, float ao, float heat, float cls, vec2 motion) {
   gAlbedo = vec4(sqrt(saturate(albedo)), metal); gNormal = vec4(octEnc(n), 0.0, 1.0);
   gParams = vec4(clamp(rough, 0.03, 1.0), ao, heat, cls / 16.0); gMotion = vec4(motion, 0.0, 1.0);

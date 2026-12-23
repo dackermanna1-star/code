@@ -41,6 +41,7 @@ void main() {
   ivec2 fp = min(ivec2(gl_FragCoord.xy) * 2 + ivec2(int(uFrame) & 1, (int(uFrame) >> 1) & 1), ivec2(uRes.xy) - 1); vec2 uv = (vec2(fp) + 0.5) * uRes.zw;
   float d = texelFetch(tDepth, fp, 0).r, z = linearZ(d);
   if (d >= 1.0) { o = vec2(1.0, 1e4); return; }
+  if (z > 110.0) { o = vec2(1.0, z); return; }
   vec3 P = posAt(uv, z), V = normalize(-P), N = normalize((uView * vec4(octDec(texelFetch(tNormal, fp, 0).xy), 0.0)).xyz);
   float R = min(uRadius, z * 0.9), px = R / (z * uTan.y) * 0.5; px = min(px, 0.22);
   float n0 = ign(gl_FragCoord.xy), n1 = fract(n0 * 7.31 + hash21(gl_FragCoord.xy + uFrame * 3.7)), ao = 0.0;
@@ -79,7 +80,7 @@ out vec4 o;
 void main() {
   ivec2 fp = min(ivec2(gl_FragCoord.xy) * 2 + ivec2((int(uFrame) >> 1) & 1, int(uFrame) & 1), ivec2(uRes.xy) - 1); vec2 uv = (vec2(fp) + 0.5) * uRes.zw;
   vec4 g = texelFetch(tParams, fp, 0); float d = texelFetch(tDepth, fp, 0).r; o = vec4(0.0);
-  if (d >= 1.0 || g.r > 0.55 || int(g.a * 16.0 + 0.5) == 3) return;
+  int cl = int(g.a * 16.0 + 0.5); if (d >= 1.0 || g.r > 0.55 || cl == 3 || cl == 6) return;
   vec3 P = worldAt(uv, d), V = normalize(P - uCam), N = octDec(texelFetch(tNormal, fp, 0).xy);
   // Spread rays over the specular lobe.
   vec2 xi = vec2(ign(gl_FragCoord.xy), hash21(gl_FragCoord.xy + uFrame * 1.7)); float a = g.r * g.r, ct = sqrt((1.0 - xi.x) / (1.0 + (a * a - 1.0) * xi.x)), st = sqrt(1.0 - ct * ct), ph = xi.y * 6.2832;

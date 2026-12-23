@@ -38,6 +38,9 @@ export interface LightDef {
   flames?: Vec3[];
 }
 
+/** Plain modern fabrics; smaller numbers are the woven designs of the castle. */
+export const Drape = { sheer: 8, blue: 9, sand: 10, wine: 11 } as const;
+
 export interface ClothDef {
   pos: Vec3;
   /** Horizontal direction the cloth faces. */
@@ -45,7 +48,7 @@ export interface ClothDef {
   w: number;
   h: number;
   design: number;
-  kind: 'banner' | 'tapestry' | 'flag' | 'rug' | 'awning';
+  kind: 'banner' | 'tapestry' | 'curtain' | 'flag' | 'rug' | 'awning';
   /** Rod or pole element that holds it. */
   elem?: number;
 }
@@ -77,6 +80,17 @@ export interface HoleDef {
 }
 
 /** Everything a thread needs to know about the undamaged castle. */
+/** Water in a basin: its extent, and where it falls over into the next one. */
+export interface PoolDef {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  floor: number;
+  level: number;
+  fall?: { x0: number; x1: number; z: number; lip: number };
+}
+
 export interface WorldDef {
   store: ElementStore;
   groups: GroupDef[];
@@ -86,5 +100,7 @@ export interface WorldDef {
   rooms: RoomDef[];
   doors: DoorDef[];
   holes: HoleDef[];
+  /** The first one is the deepest; things swim in it. */
+  pools: PoolDef[];
   spawn: { pos: Vec3; yaw: number };
 }

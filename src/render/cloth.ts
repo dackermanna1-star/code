@@ -13,9 +13,9 @@ const VS = /* glsl */ `
 ${HEAD}
 uniform sampler2D uClothA, uClothB;
 in vec4 aNode; // column, row, first node, columns
-in vec4 aInfo; // rows, design, uv scale
+in vec4 aInfo; // rows, design, uv scale, width
 in vec2 aUv;
-out vec3 vW, vN, vT; out vec2 vUv; out vec2 vFire; flat out vec2 vDesign; out vec4 vCur, vOld;
+out vec3 vW, vN, vT; out vec2 vUv; out vec2 vFire; flat out vec3 vDesign; out vec4 vCur, vOld;
 #ifdef SHADOW
 uniform mat4 uShadowVP;
 #endif
@@ -24,7 +24,7 @@ void main() {
   vec4 a = node(uClothA, aNode.x, aNode.y), b = node(uClothB, aNode.x, aNode.y); vec3 p = mix(a.xyz, b.xyz, uAlpha);
   float i0 = max(aNode.x - 1.0, 0.0), i1 = min(aNode.x + 1.0, aNode.w - 1.0), j0 = max(aNode.y - 1.0, 0.0), j1 = min(aNode.y + 1.0, aInfo.x - 1.0);
   vT = node(uClothB, i1, aNode.y).xyz - node(uClothB, i0, aNode.y).xyz; vN = cross(vT, node(uClothB, aNode.x, j1).xyz - node(uClothB, aNode.x, j0).xyz);
-  vW = p; vUv = aUv; vFire = vec2(b.w, b.w > 0.02 && b.w < 1.0 ? 1.0 : 0.0); vDesign = aInfo.yz; vCur = uPrevViewProj * vec4(p, 1.0); vOld = uPrevViewProj * vec4(p - (b.xyz - a.xyz), 1.0);
+  vW = p; vUv = aUv; vFire = vec2(b.w, b.w > 0.02 && b.w < 1.0 ? 1.0 : 0.0); vDesign = aInfo.yzw; vCur = uPrevViewProj * vec4(p, 1.0); vOld = uPrevViewProj * vec4(p - (b.xyz - a.xyz), 1.0);
   #ifdef SHADOW
   gl_Position = uShadowVP * vec4(p, 1.0);
   #else
@@ -35,12 +35,23 @@ const FS = /* glsl */ `
 ${HEAD}
 ${SURFACE}
 uniform sampler2DArray uClothTex;
-in vec3 vW, vN, vT; in vec2 vUv; in vec2 vFire; flat in vec2 vDesign; in vec4 vCur, vOld;
+in vec3 vW, vN, vT; in vec2 vUv; in vec2 vFire; flat in vec3 vDesign; in vec4 vCur, vOld;
 #ifndef SHADOW
 ${GBUF_OUT}
 #endif
 void main() {
-  vec4 d = texture(uClothTex, vec3(vUv, vDesign.x)); if (d.a < 0.5) discard;
+  bool plain = vDesign.x > 7.5; vec4 d = texture(uClothTex, vec3(vUv, plain ? 0.0 : vDesign.x)); if (d.a < 0.5 && !plain) discard;
+  float pleat = 0.0, x = vUv.x * vDesign.z;
+  if (plain) {
+    // Curtains: soft folds, finer towards the rail; sheers let most of the light through.
+    x += (textureLod(uNoise, vec3(x * 0.8, vUv.y * 0.35, vDesign.x * 0.3), 0.0).r - 0.5) * 0.09; pleat = x * 6.2832 / 0.115;
+    d = vec4(vDesign.x < 8.5 ? vec3(0.9, 0.89, 0.87) : vDesign.x < 9.5 ? vec3(0.1, 0.2, 0.36) : vDesign.x < 10.5 ? vec3(0.6, 0.52, 0.42) : vec3(0.2, 0.03, 0.05), 1.0);
+    #ifdef SHADOW
+    if (vDesign.x < 8.5 && (int(gl_FragCoord.x) + int(gl_FragCoord.y) * 2) % 5 > 1) discard;
+    #else
+    if (vDesign.x < 8.5 && ign(gl_FragCoord.xy + 31.0) > 0.42 + 0.34 * sq(sin(pleat * 0.5)) + 0.4 * step(vUv.y, 0.02)) discard;
+    #endif
+  }
   // Frayed, irregular edges around holes.
   float n = textureLod(uNoise, vec3(vUv * vDesign.y * 0.55, vDesign.x * 0.13), 0.0).g, n2 = textureLod(uNoise, vec3(vUv * vDesign.y * 2.3, 0.4), 0.0).b, burn = vFire.x + (n - 0.5) * 0.9 * step(0.001, vFire.x) + (n2 - 0.5) * 0.35 * step(0.001, vFire.x);
   if (burn > 0.98) discard;
@@ -48,10 +59,11 @@ void main() {
   vec2 uv = vUv * vDesign.y; Tex t = fetchLayer(FABRIC, uv * 1.6, dFdx(uv) * 1.6, dFdy(uv) * 1.6);
   vec3 N = normalize(vN), T = normalize(vT - N * dot(N, vT)), B = cross(N, T); if (!gl_FrontFacing) { N = -N; }
   vec3 nn = normalize(T * t.n.x * 0.7 + B * t.n.y * 0.7 + N * max(t.n.z, 0.3));
-  float age = textureLod(uNoise, vec3(uv * 0.09, vDesign.x), 0.0).r; vec3 c = d.rgb * (0.62 + 0.5 * t.h) * (0.72 + 0.5 * age); c = mix(c, vec3(luma(c)) * vec3(1.05, 1.0, 0.9), 0.16);
+  float age = textureLod(uNoise, vec3(uv * 0.09, vDesign.x), 0.0).r, fold = 1.0; vec3 c = d.rgb * (0.62 + 0.5 * t.h) * (0.72 + 0.5 * age); c = mix(c, vec3(luma(c)) * vec3(1.05, 1.0, 0.9), 0.16);
+  if (plain) { c = d.rgb * (0.8 + 0.3 * t.h); nn = normalize(nn + T * cos(pleat) * (gl_FrontFacing ? 0.75 : -0.75)); fold = 0.6 + 0.4 * (0.5 + 0.5 * sin(pleat) * (gl_FrontFacing ? 1.0 : -1.0)); }
   float rough = 0.88, metal = 0.0, heat = 0.0, ch = smoothstep(0.05, 0.6, burn) * step(0.001, vFire.x); c = mix(c, vec3(0.016), ch); applyFire(c, rough, metal, heat, sootAt(vW, vec3(0.0)), 0.0, 0.0, vW, t.h);
   heat = max(heat, vFire.y * smoothstep(0.62, 0.95, burn) * (0.6 + 0.4 * n2));
-  writeG(c, 0.0, nn, rough, mix(0.75, 1.0, t.ao), heat, CLASS_THIN, vCur.w > 0.02 && vOld.w > 0.02 ? (vOld.xy / vOld.w - vCur.xy / vCur.w) * 0.5 : vec2(0.0));
+  writeG(c, 0.0, nn, rough, mix(0.75, 1.0, t.ao) * fold, heat, CLASS_THIN, vCur.w > 0.02 && vOld.w > 0.02 ? (vOld.xy / vOld.w - vCur.xy / vCur.w) * 0.5 : vec2(0.0));
   #endif
 }`;
 
@@ -93,7 +105,7 @@ export class ClothRenderer {
       for (let j = 0; j < ny; j++)
         for (let i = 0; i < nx; i++) {
           node.push(i, j, base, nx);
-          info.push(ny, d.design, Math.max(d.w, d.h), 0);
+          info.push(ny, d.design, Math.max(d.w, d.h), d.w);
           const u = i / (nx - 1);
           uv.push(d.kind === 'flag' ? u : 1 - u, 1 - j / (ny - 1));
         }

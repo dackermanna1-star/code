@@ -30,8 +30,8 @@ export class CameraRig {
   shake = 1;
   zoom = 1;
   private wide = 0;
-  constructor(aspect: number) {
-    this.cam = new THREE.PerspectiveCamera(62, aspect, 0.05, 900);
+  constructor(aspect: number, far = 900) {
+    this.cam = new THREE.PerspectiveCamera(62, aspect, 0.05, far);
     this.cam.rotation.order = 'YXZ';
   }
 

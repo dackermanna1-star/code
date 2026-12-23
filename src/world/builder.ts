@@ -4,7 +4,18 @@ import { Mat, PROP_MATERIAL, type MatId } from '../shared/materials';
 import { props } from '../shared/props';
 import { Rng } from '../shared/rng';
 import { axisAngle, basisQuat, qmul, qrotv, v3, yaw, type Quat, type Vec3 } from '../shared/vec';
-import type { ClothDef, DoorDef, GroupDef, GroupKind, HoleDef, LightDef, RoomDef, WindowDef, WorldDef } from './types';
+import type {
+  ClothDef,
+  DoorDef,
+  GroupDef,
+  GroupKind,
+  HoleDef,
+  PoolDef,
+  LightDef,
+  RoomDef,
+  WindowDef,
+  WorldDef,
+} from './types';
 
 export type V2 = [number, number];
 
@@ -97,6 +108,7 @@ export class Builder {
   readonly rooms: RoomDef[] = [];
   readonly doors: DoorDef[] = [];
   readonly holes: HoleDef[] = [];
+  readonly pools: PoolDef[] = [];
   private group = 0;
 
   constructor(cap: number, seed: number) {
@@ -112,8 +124,8 @@ export class Builder {
 
   /** The finished building, and where the player starts. */
   world(pos: Vec3, yaw: number): WorldDef {
-    const { e: store, groups, lights, cloths, windows, rooms, doors, holes } = this;
-    return { store, groups, lights, cloths, windows, rooms, doors, holes, spawn: { pos, yaw } };
+    const { e: store, groups, lights, cloths, windows, rooms, doors, holes, pools } = this;
+    return { store, groups, lights, cloths, windows, rooms, doors, holes, pools, spawn: { pos, yaw } };
   }
 
   /** Everything emitted by `f` becomes one movable, initially resting body. */
@@ -1345,13 +1357,15 @@ export class Builder {
     this.cloths.push({ pos, out, w, h, design, kind });
     // The rod it hangs from is a real element so losing the wall drops the cloth.
     const s: V2 = [-out[1], out[0]];
-    if (kind === 'banner' || kind === 'tapestry') {
+    if (kind === 'banner' || kind === 'tapestry' || kind === 'curtain') {
+      const slim = kind === 'curtain',
+        t = slim ? 0.022 : 0.045;
       const rod = this.beam(
         [pos[0] - s[0] * (w / 2 + 0.12), pos[1] + 0.03, pos[2] - s[1] * (w / 2 + 0.12)],
         [pos[0] + s[0] * (w / 2 + 0.12), pos[1] + 0.03, pos[2] + s[1] * (w / 2 + 0.12)],
-        0.045,
-        0.045,
-        Mat.Oak,
+        t,
+        t,
+        slim ? Mat.Champagne : Mat.Oak,
         { flags: Flag.NoVoxel | Flag.Fixture | Flag.Ghost },
       );
       this.cloths[this.cloths.length - 1]!.elem = rod[0]!;

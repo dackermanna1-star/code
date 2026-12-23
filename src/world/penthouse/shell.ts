@@ -343,6 +343,18 @@ export function basin(b: Builder): void {
       for (let i = 0; i < 2; i++)
         b.cyl([x, Y44 + 0.465 + i * 0.93, z], 0.24, 0.465, Mat.Concrete, { flags: i ? 0 : Flag.Anchor });
 
+  b.pools.push(
+    { x0: x0 + t, x1: x1 - t, z0: z0 + t, z1: z1 - t, floor, level: POOL.level },
+    {
+      x0: SPA.x0 + 0.22,
+      x1: SPA.x1 - 0.22,
+      z0: SPA.z0 + 0.1,
+      z1: SPA.z1 - 0.22,
+      floor: Y45,
+      level: SPA.top - 0.055,
+      fall: { x0: SPA.x0 + 0.24, x1: SPA.x1 - 0.24, z: SPA.z0 - 0.02, lip: SPA.top - 0.07 },
+    },
+  );
   // Hot tub: marble box with a slot through which it overflows.
   const { x0: a0, x1: a1, z0: c0, z1: c1, top } = SPA,
     hh = top - Y45,

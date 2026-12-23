@@ -1,7 +1,7 @@
 // Turns HDR sky captures into: a tonemapped 4096x1024 upper-hemisphere JPEG, the
 // analytic sun (direction + irradiance, removed from the dome) and a 32x16
 // radiance table that the GI workers sample when a ray escapes the castle.
-// Run: node tools/assets/bake-skies.mjs
+// Run: node tools/assets/bake-skies.mjs [id ...]
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -13,6 +13,9 @@ const SKIES = [
   { id: 'overcast', src: 'kloofendal_overcast_puresky', gain: 1.0 },
   { id: 'dusk', src: 'industrial_sunset_02_puresky', gain: 1.0 },
   { id: 'night', src: 'qwantani_moonrise_puresky', gain: 1.0 },
+  // Miami
+  { id: 'bay', src: 'kloppenheim_06_puresky', gain: 1.0 },
+  { id: 'pink', src: 'belfast_sunset_puresky', gain: 1.0 },
 ];
 
 /** Radiance RGBE (new-style RLE) decoder. */
@@ -179,5 +182,10 @@ async function bake(def) {
     table,
   };
 }
-const res = await Promise.all(SKIES.map(bake));
-await writeFile(new URL('../../src/shared/skies.json', import.meta.url), JSON.stringify(res) + '\n');
+const only = process.argv.slice(2),
+  file = new URL('../../src/shared/skies.json', import.meta.url),
+  old = only.length ? JSON.parse(await readFile(file, 'utf8')) : [];
+const res = await Promise.all(
+  SKIES.map((d) => (!only.length || only.includes(d.id) ? bake(d) : old.find((o) => o.id === d.id))),
+);
+await writeFile(file, JSON.stringify(res) + '\n');

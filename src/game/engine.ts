@@ -4,6 +4,7 @@ import { loadBooks } from '../fx/books';
 import { Effects } from '../fx/effects';
 import { startLamps } from '../gi/scene';
 import { ClothRenderer } from '../render/cloth';
+import { WaterRenderer } from '../render/water';
 import { glassTexture } from '../render/designs';
 import { ElementRenderer } from '../render/elements';
 import { noiseVolume } from '../render/noise';
@@ -110,6 +111,7 @@ export class Engine {
     readonly land: Land,
     readonly pipe: Pipeline,
     readonly cloth: ClothRenderer,
+    readonly water: WaterRenderer,
     readonly fx: Effects,
     readonly rig: CameraRig,
     readonly arms: Armoury,
@@ -200,18 +202,20 @@ export class Engine {
         grass = new Grass({ ...el.uniforms, ...pipe.shared }, t.heightMap, t.maskMap, preset.grass, 0.2);
       t.solids.push(grass.mesh);
       land = t;
-    } else land = new Vista(el.uniforms, pipe.shared);
+    } else land = new Vista(g.renderer, el.uniforms, pipe.shared);
     land.solids.forEach((m) => pipe.gExtra.add(m));
     land.shades.forEach((m) => others.add(m));
     const cloth = new ClothRenderer(world.cloths, sim.layout, el.uniforms, el.shadowVP);
     cloth.step(sim.last!.cloth);
     cloth.snap();
+    const water = new WaterRenderer(world.pools, el.uniforms, pipe.shared);
+    water.group.forEach((m) => pipe.water.add(m));
     pipe.gExtra.add(cloth.main);
     others.add(cloth.shadow);
     sun.others = { scene: others, strip: (a, b) => land.strip(a, b), stirred: () => cloth.stirred() };
     progress(0.88, say[5]);
     const fx = new Effects(g.renderer, pipe, await books, air, lamps, soot, land, sim, preset.fx),
-      rig = new CameraRig(16 / 9),
+      rig = new CameraRig(16 / 9, map.far),
       arms = new Armoury(pipe, el.uniforms, hands, sim, fx, lamps, rig, sound),
       e = new Engine(
         g,
@@ -232,6 +236,7 @@ export class Engine {
         land,
         pipe,
         cloth,
+        water,
         fx,
         rig,
         arms,
@@ -246,6 +251,7 @@ export class Engine {
   // ---------------------------------------------------------------- events
   private step(m: StepMsg): void {
     this.cloth.step(m.cloth);
+    if (m.water) this.water.set(m.water);
     const { lost, lostAt } = m;
     if (lost && lostAt) {
       this.wounded = true;
@@ -256,7 +262,8 @@ export class Engine {
   }
   private event(e: SimEvent): void {
     const c = this.rig.cam.position;
-    if (e.k === 'boom') {
+    if (e.k === 'splash') this.water.splash(e.pos[0], e.pos[2], e.power);
+    else if (e.k === 'boom') {
       const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z),
         k = clamp((5.6 - d / Math.cbrt(e.kg)) / 4.6, 0, 1),
         walls = this.air.vox.thickness(c.x, c.y, c.z, ...e.pos);
@@ -318,6 +325,7 @@ export class Engine {
     lamps.update(sdt, dt);
     fx.update(sdt, dt);
     this.land.update(sdt);
+    this.water.update(sdt);
     gi.update(performance.now(), rig.cam.position);
     pipe.shutter = this.blur ? 0.5 : 0;
     pipe.render(rig.cam, dt);
@@ -349,6 +357,7 @@ export class Engine {
     (this.shared.uFog!.value as THREE.Vector4).x = t.fog;
     (this.shared.uFogTint!.value as THREE.Vector3).set(...t.fogTint);
     this.pipe.shared.uLampGlow!.value = t.glow ?? 0;
+    this.pipe.meter.x = t.key ?? 0.16;
     this.land.light(t);
     this.sun.farDirty = true;
     this.pipe.reset();
@@ -385,6 +394,7 @@ export class Engine {
       air.rebuild();
       this.vision.rebuild(air.vox);
       land.reset();
+      this.water.reset();
       el.reset();
       gi.reset();
       await Promise.all([

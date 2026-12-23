@@ -239,13 +239,12 @@ export function bed(f: Frame, tone: number, throwTone: number, pil: number[], ro
     f.box([0, 0.05, 0], [1.7, 0.1, 1.9], Walnut, { tone: Tone.espresso });
     f.box([0, 0.2, 0], [2.1, 0.2, 2.2], Boucle, { tone });
     // Wide curved headboard out of upright cushions.
-    const n = 9;
-    for (let i = 0; i < n; i++) {
-      const a = (i / (n - 1) - 0.5) * (round ? 1.25 : 0),
-        x = round ? Math.sin(a) * 2.35 : (i / (n - 1) - 0.5) * 2.6,
-        z = round ? -1.14 + (1 - Math.cos(a)) * 1.5 : -1.17;
-      f.box([x, 0.6, z], [0.34, 1.2 - Math.abs(i - 4) * 0.055, 0.15], Boucle, { tone, quat: yaw(-a) });
-    }
+    if (round)
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI / 2 + ((i - 1.5) * Math.PI) / 10;
+        f.gen('headboard', [Math.cos(a) * 2.366, 0.6, 1.13 - Math.sin(a) * 2.366], a, { tone });
+      }
+    else for (let i = 0; i < 7; i++) f.box([(i - 3) * 0.375, 0.62, -1.17], [0.37, 1.2, 0.13], Boucle, { tone });
     f.gen('mattress', [0, 0.42, 0.02], 0, { tone: Tone.white });
   });
   f.gen('duvet', [0, 0.622, 0.32], 0, { tone: Tone.ivory, ...LOOSE });
