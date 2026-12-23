@@ -2,7 +2,19 @@ import * as THREE from 'three';
 import { BRDF, HEAD, SCREEN, SKY } from './glsl';
 import { FullscreenPass, setView, target, U, type Gfx, type UniformMap } from './gfx';
 import { BLACKBODY, GI, LIGHTS, SUN } from './lighting.glsl';
-import { AO_BLUR_FS, BLOOM_DOWN_FS, BLOOM_UP_FS, COMPOSITE_FS, EXPOSURE_FS, FINAL_FS, GTAO_FS, MOTION_BLUR_FS, SSR_FS, TAA_FS, VOLUME_FS } from './post.glsl';
+import {
+  AO_BLUR_FS,
+  BLOOM_DOWN_FS,
+  BLOOM_UP_FS,
+  COMPOSITE_FS,
+  EXPOSURE_FS,
+  FINAL_FS,
+  GTAO_FS,
+  MOTION_BLUR_FS,
+  SSR_FS,
+  TAA_FS,
+  VOLUME_FS,
+} from './post.glsl';
 import type { ElementRenderer } from './elements';
 import type { LightGrid } from './lights';
 import type { Sight } from './sight';
@@ -95,139 +107,402 @@ void main() {
   }
   c += glow(heat);
   o = vec4(min(c, vec3(500.0)), 1.0);
-}`.replace(/vec3 sq = wp/, 'vec3 so = wp').replace('lightShadow(sq, length(sq)', 'lightShadow(so, length(so)');
+}`
+  .replace(/vec3 sq = wp/, 'vec3 so = wp')
+  .replace('lightShadow(sq, length(sq)', 'lightShadow(so, length(so)');
 
 export interface PipelineOptions {
   /** Largest internal resolution that will be used. */
-  maxW: number; maxH: number;
-  ao: 0 | 1 | 2; ssr: boolean; volumeSteps: number; volumeDiv: number; motionBlur: boolean; sunTaps: number;
+  maxW: number;
+  maxH: number;
+  ao: 0 | 1 | 2;
+  ssr: boolean;
+  volumeSteps: number;
+  volumeDiv: number;
+  motionBlur: boolean;
+  sunTaps: number;
 }
-const HALTON = Array.from({ length: 32 }, (_, i) => { const h = (b: number): number => { let f = 1, r = 0, k = i + 1; while (k > 0) { f /= b; r += f * (k % b); k = Math.floor(k / b); } return r - 0.5; }; return [h(2), h(3)] as const; });
+const HALTON = Array.from({ length: 32 }, (_, i) => {
+  const h = (b: number): number => {
+    let f = 1,
+      r = 0,
+      k = i + 1;
+    while (k > 0) {
+      f /= b;
+      r += f * (k % b);
+      k = Math.floor(k / b);
+    }
+    return r - 0.5;
+  };
+  return [h(2), h(3)] as const;
+});
 const NOCAM = new THREE.Camera();
 
 /** Deferred HDR renderer: owns all screen-sized targets and runs the frame. */
 export class Pipeline {
-  readonly gbuf: THREE.WebGLRenderTarget; readonly depth: THREE.DepthTexture;
+  readonly gbuf: THREE.WebGLRenderTarget;
+  readonly depth: THREE.DepthTexture;
   readonly shared: UniformMap;
   readonly gExtra = new THREE.Scene();
   /** Soft particles (half resolution, premultiplied), refraction (half resolution), and sparks (full resolution). */
-  readonly fx = new THREE.Scene(); readonly distort = new THREE.Scene(); readonly sparks = new THREE.Scene();
-  readonly look = new THREE.Vector4(1, 0.05, 0.75, 0.012); readonly lens = new THREE.Vector4(0.42, 0, 0, 0.0012); readonly flash = new THREE.Vector3();
+  readonly fx = new THREE.Scene();
+  readonly distort = new THREE.Scene();
+  readonly sparks = new THREE.Scene();
+  readonly look = new THREE.Vector4(1, 0.05, 0.75, 0.012);
+  readonly lens = new THREE.Vector4(0.42, 0, 0, 0.0012);
+  readonly flash = new THREE.Vector3();
   /** Exposure metering: key, min, max, reset flag. */
   readonly meter = new THREE.Vector4(0.16, 0.3, 6, 1);
   /** Telescope and reflex sight overlays, see weapons/reticle. */
-  readonly sight = { tReticle: { value: null as THREE.Texture | null }, uScope: { value: new THREE.Vector4(0, 0.46, 0, 0) }, uSightO: { value: new THREE.Vector3() }, uSightX: { value: new THREE.Vector3() }, uSightY: { value: new THREE.Vector3() }, uSightA: { value: new THREE.Vector4() } };
-  readonly shock = [0, 1, 2, 3].map(() => new THREE.Vector4()); readonly shockK = [0, 0, 0, 0];
-  shutter = 0.5; width = 1; height = 1; private cut = true;
+  readonly sight = {
+    tReticle: { value: null as THREE.Texture | null },
+    uScope: { value: new THREE.Vector4(0, 0.46, 0, 0) },
+    uSightO: { value: new THREE.Vector3() },
+    uSightX: { value: new THREE.Vector3() },
+    uSightY: { value: new THREE.Vector3() },
+    uSightA: { value: new THREE.Vector4() },
+  };
+  readonly shock = [0, 1, 2, 3].map(() => new THREE.Vector4());
+  readonly shockK = [0, 0, 0, 0];
+  shutter = 0.5;
+  width = 1;
+  height = 1;
+  private cut = true;
   readonly frustum = new THREE.Frustum();
 
-  private readonly lit: THREE.WebGLRenderTarget; private readonly litZ: THREE.WebGLRenderTarget; private readonly color: THREE.WebGLRenderTarget;
-  private readonly aoRaw: THREE.WebGLRenderTarget | null; private readonly ao: THREE.WebGLRenderTarget | null; private readonly ssr: THREE.WebGLRenderTarget | null;
-  private readonly vol: THREE.WebGLRenderTarget; private readonly half: THREE.WebGLRenderTarget; private readonly bend: THREE.WebGLRenderTarget;
-  private hist: THREE.WebGLRenderTarget[] = []; private blur: THREE.WebGLRenderTarget | null = null; private mips: THREE.WebGLRenderTarget[] = [];
-  private readonly expo = [target(1, 1, ['r32f'], { filter: 'nearest' }), target(1, 1, ['r32f'], { filter: 'nearest' })];
+  private readonly lit: THREE.WebGLRenderTarget;
+  private readonly litZ: THREE.WebGLRenderTarget;
+  private readonly color: THREE.WebGLRenderTarget;
+  private readonly aoRaw: THREE.WebGLRenderTarget | null;
+  private readonly ao: THREE.WebGLRenderTarget | null;
+  private readonly ssr: THREE.WebGLRenderTarget | null;
+  private readonly vol: THREE.WebGLRenderTarget;
+  private readonly half: THREE.WebGLRenderTarget;
+  private readonly bend: THREE.WebGLRenderTarget;
+  private hist: THREE.WebGLRenderTarget[] = [];
+  private blur: THREE.WebGLRenderTarget | null = null;
+  private mips: THREE.WebGLRenderTarget[] = [];
+  private readonly expo = [
+    target(1, 1, ['r32f'], { filter: 'nearest' }),
+    target(1, 1, ['r32f'], { filter: 'nearest' }),
+  ];
   private readonly p: Record<string, FullscreenPass> = {};
-  private readonly uHalf = { value: new THREE.Vector4() }; private readonly uHalfScale = { value: new THREE.Vector2() }; private readonly uVol = { value: new THREE.Vector4() };
-  private flip = 0; private outW = 0; private outH = 0;
+  private readonly uHalf = { value: new THREE.Vector4() };
+  private readonly uHalfScale = { value: new THREE.Vector2() };
+  private readonly uVol = { value: new THREE.Vector4() };
+  private flip = 0;
+  private outW = 0;
+  private outH = 0;
 
-  constructor(private readonly g: Gfx, private readonly el: ElementRenderer, private readonly sun: SunShadows, private readonly vision: Sight, readonly lights: LightGrid, uniforms: UniformMap, readonly opt: PipelineOptions) {
-    const W = opt.maxW + (opt.maxW & 1), H = opt.maxH + (opt.maxH & 1), hw = W / 2, hh = H / 2;
-    this.gbuf = target(W, H, ['rgba8', 'rg16f', 'rgba8', 'rg16f'], { depth: true, filter: 'nearest' }); this.depth = this.gbuf.depthTexture!;
-    this.lit = target(W, H, ['rgba16f']); this.litZ = target(W, H, ['rgba16f'], { depth: this.depth }); this.litZ.texture = this.lit.texture;
+  constructor(
+    private readonly g: Gfx,
+    private readonly el: ElementRenderer,
+    private readonly sun: SunShadows,
+    private readonly vision: Sight,
+    readonly lights: LightGrid,
+    uniforms: UniformMap,
+    readonly opt: PipelineOptions,
+  ) {
+    const W = opt.maxW + (opt.maxW & 1),
+      H = opt.maxH + (opt.maxH & 1),
+      hw = W / 2,
+      hh = H / 2;
+    this.gbuf = target(W, H, ['rgba8', 'rg16f', 'rgba8', 'rg16f'], { depth: true, filter: 'nearest' });
+    this.depth = this.gbuf.depthTexture!;
+    this.lit = target(W, H, ['rgba16f']);
+    this.litZ = target(W, H, ['rgba16f'], { depth: this.depth });
+    this.litZ.texture = this.lit.texture;
     this.color = target(W, H, ['rgba16f'], { filter: 'nearest' });
-    this.aoRaw = opt.ao ? target(hw, hh, ['rg16f'], { filter: 'nearest' }) : null; this.ao = opt.ao ? target(hw, hh, ['rg16f'], { filter: 'nearest' }) : null;
-    this.ssr = opt.ssr ? target(hw, hh, ['rgba16f']) : null; this.half = target(hw, hh, ['rgba16f']); this.bend = target(hw >> 1, hh >> 1, ['rg16f']);
+    this.aoRaw = opt.ao ? target(hw, hh, ['rg16f'], { filter: 'nearest' }) : null;
+    this.ao = opt.ao ? target(hw, hh, ['rg16f'], { filter: 'nearest' }) : null;
+    this.ssr = opt.ssr ? target(hw, hh, ['rgba16f']) : null;
+    this.half = target(hw, hh, ['rgba16f']);
+    this.bend = target(hw >> 1, hh >> 1, ['rg16f']);
     this.vol = target(Math.ceil(W / opt.volumeDiv), Math.ceil(H / opt.volumeDiv), ['rgba16f']);
     const [a, n, prm, mot] = this.gbuf.textures as THREE.Texture[];
-    const S: UniformMap = this.shared = {
-      ...uniforms, ...sun.uniforms, ...lights.uniforms, tAlbedo: { value: a }, tNormal: { value: n }, tParams: { value: prm }, tMotion: { value: mot }, tDepth: { value: this.depth },
-      tAO: { value: this.ao?.texture ?? null }, tAORaw: { value: this.aoRaw?.texture ?? null }, tSSR: { value: this.ssr?.texture ?? null }, tLit: { value: this.lit.texture }, tVolume: { value: this.vol.texture }, tParticles: { value: this.half.texture }, tDistort: { value: this.bend.texture },
-      tHistory: { value: null }, uHalf: this.uHalf, uHalfScale: this.uHalfScale, uVol: this.uVol, uVolScale: { value: new THREE.Vector2(1, 1) }, uSunDisc: { value: 1 }, uRadius: { value: 0.75 },
-      uShock: { value: this.shock }, uShockK: { value: this.shockK }, uReset: { value: 1 }, uExposureHint: { value: 1 },
+    const S: UniformMap = (this.shared = {
+      ...uniforms,
+      ...sun.uniforms,
+      ...lights.uniforms,
+      tAlbedo: { value: a },
+      tNormal: { value: n },
+      tParams: { value: prm },
+      tMotion: { value: mot },
+      tDepth: { value: this.depth },
+      tAO: { value: this.ao?.texture ?? null },
+      tAORaw: { value: this.aoRaw?.texture ?? null },
+      tSSR: { value: this.ssr?.texture ?? null },
+      tLit: { value: this.lit.texture },
+      tVolume: { value: this.vol.texture },
+      tParticles: { value: this.half.texture },
+      tDistort: { value: this.bend.texture },
+      tHistory: { value: null },
+      uHalf: this.uHalf,
+      uHalfScale: this.uHalfScale,
+      uVol: this.uVol,
+      uVolScale: { value: new THREE.Vector2(1, 1) },
+      uSunDisc: { value: 1 },
+      uRadius: { value: 0.75 },
+      uShock: { value: this.shock },
+      uShockK: { value: this.shockK },
+      uReset: { value: 1 },
+      uExposureHint: { value: 1 },
+    });
+    const add = (
+      name: string,
+      fs: string,
+      defines: Record<string, unknown> = {},
+      extra: UniformMap = {},
+      o: Partial<THREE.ShaderMaterialParameters> = {},
+    ): void => {
+      this.p[name] = new FullscreenPass(name, fs, { ...S, ...extra }, { defines, ...o });
     };
-    const add = (name: string, fs: string, defines: Record<string, unknown> = {}, extra: UniformMap = {}, o: Partial<THREE.ShaderMaterialParameters> = {}): void => { this.p[name] = new FullscreenPass(name, fs, { ...S, ...extra }, { defines, ...o }); };
-    add('lighting', LIGHTING_FS, { ...(opt.ao ? { AO: 1 } : {}), ...(opt.ssr ? { SSR: 1 } : {}), SUN_TAPS: opt.sunTaps });
-    if (opt.ao) { add('gtao', GTAO_FS, { SLICES: opt.ao, STEPS: opt.ao === 2 ? 5 : 4 }); add('aoblur', AO_BLUR_FS); }
+    add('lighting', LIGHTING_FS, {
+      ...(opt.ao ? { AO: 1 } : {}),
+      ...(opt.ssr ? { SSR: 1 } : {}),
+      SUN_TAPS: opt.sunTaps,
+    });
+    if (opt.ao) {
+      add('gtao', GTAO_FS, { SLICES: opt.ao, STEPS: opt.ao === 2 ? 5 : 4 });
+      add('aoblur', AO_BLUR_FS);
+    }
     if (opt.ssr) add('ssr', SSR_FS);
     add('volume', VOLUME_FS, { VSTEPS: opt.volumeSteps });
     add('composite', COMPOSITE_FS);
     add('taa', TAA_FS, {}, { tColor: { value: this.color.texture } });
-    if (opt.motionBlur) add('mblur', MOTION_BLUR_FS, {}, { tColor: { value: null }, tVel: { value: null }, uShutter: { value: 0.5 } });
-    add('down', BLOOM_DOWN_FS, {}, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uKaris: { value: 0 } });
-    add('up', BLOOM_UP_FS, {}, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uGain: { value: 0.6 } }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    if (opt.motionBlur)
+      add('mblur', MOTION_BLUR_FS, {}, { tColor: { value: null }, tVel: { value: null }, uShutter: { value: 0.5 } });
+    add(
+      'down',
+      BLOOM_DOWN_FS,
+      {},
+      { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uKaris: { value: 0 } },
+    );
+    add(
+      'up',
+      BLOOM_UP_FS,
+      {},
+      { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uGain: { value: 0.6 } },
+      {
+        transparent: true,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+      },
+    );
     add('exposure', EXPOSURE_FS, {}, { tSrc: { value: null }, tPrev: { value: null }, uMeter: { value: this.meter } });
-    add('final', FINAL_FS, {}, { tColor: { value: null }, tBloom: { value: null }, tExposure: { value: null }, uLook: { value: this.look }, uLens: { value: this.lens }, uFlash: { value: this.flash }, ...this.sight });
+    add(
+      'final',
+      FINAL_FS,
+      {},
+      {
+        tColor: { value: null },
+        tBloom: { value: null },
+        tExposure: { value: null },
+        uLook: { value: this.look },
+        uLens: { value: this.lens },
+        uFlash: { value: this.flash },
+        ...this.sight,
+      },
+    );
   }
 
   /** `scale`: internal resolution relative to the output. */
   setSize(outW: number, outH: number, scale: number): void {
-    const { maxW, maxH } = this.opt, w = Math.max(64, Math.min(maxW, Math.round((outW * scale) / 2) * 2)), h = Math.max(64, Math.min(maxH, Math.round((outH * scale) / 2) * 2)), W = this.gbuf.width, H = this.gbuf.height;
+    const { maxW, maxH } = this.opt,
+      w = Math.max(64, Math.min(maxW, Math.round((outW * scale) / 2) * 2)),
+      h = Math.max(64, Math.min(maxH, Math.round((outH * scale) / 2) * 2)),
+      W = this.gbuf.width,
+      H = this.gbuf.height;
     if (outW !== this.outW || outH !== this.outH) {
-      this.outW = outW; this.outH = outH; this.cut = true; for (const t of [...this.hist, ...this.mips, ...(this.blur ? [this.blur] : [])]) t.dispose();
-      this.hist = [0, 1].map(() => target(outW, outH, ['rgba16f', 'rg16f'])); this.blur = this.opt.motionBlur ? target(outW, outH, ['rgba16f']) : null;
-      this.mips = []; for (let k = 1; k <= 6; k++) { const mw = Math.max(2, outW >> k), mh = Math.max(2, outH >> k); this.mips.push(target(mw, mh, ['rg11b10f'])); }
+      this.outW = outW;
+      this.outH = outH;
+      this.cut = true;
+      for (const t of [...this.hist, ...this.mips, ...(this.blur ? [this.blur] : [])]) t.dispose();
+      this.hist = [0, 1].map(() => target(outW, outH, ['rgba16f', 'rg16f']));
+      this.blur = this.opt.motionBlur ? target(outW, outH, ['rgba16f']) : null;
+      this.mips = [];
+      for (let k = 1; k <= 6; k++) {
+        const mw = Math.max(2, outW >> k),
+          mh = Math.max(2, outH >> k);
+        this.mips.push(target(mw, mh, ['rg11b10f']));
+      }
       this.g.renderer.setSize(outW, outH, false);
     }
-    this.width = w; this.height = h;
-    U.uRes.value.set(w, h, 1 / w, 1 / h); U.uOut.value.set(outW, outH, 1 / outW, 1 / outH); U.uUvScale.value.set(w / W, h / H);
-    this.uHalf.value.set(w / 2, h / 2, 2 / w, 2 / h); this.uHalfScale.value.set(w / W, h / H);
-    const vw = Math.ceil(w / this.opt.volumeDiv), vh = Math.ceil(h / this.opt.volumeDiv); this.uVol.value.set(vw, vh, 1 / vw, 1 / vh);
+    this.width = w;
+    this.height = h;
+    U.uRes.value.set(w, h, 1 / w, 1 / h);
+    U.uOut.value.set(outW, outH, 1 / outW, 1 / outH);
+    U.uUvScale.value.set(w / W, h / H);
+    this.uHalf.value.set(w / 2, h / 2, 2 / w, 2 / h);
+    this.uHalfScale.value.set(w / W, h / H);
+    const vw = Math.ceil(w / this.opt.volumeDiv),
+      vh = Math.ceil(h / this.opt.volumeDiv);
+    this.uVol.value.set(vw, vh, 1 / vw, 1 / vh);
     for (const t of [this.gbuf, this.lit, this.litZ, this.color]) setView(t, w, h);
     for (const t of [this.aoRaw, this.ao, this.ssr, this.half]) if (t) setView(t, w / 2, h / 2);
-    setView(this.bend, Math.ceil(w / 4), Math.ceil(h / 4)); setView(this.vol, vw, vh);
+    setView(this.bend, Math.ceil(w / 4), Math.ceil(h / 4));
+    setView(this.vol, vw, vh);
   }
   /** Forget history after a teleport or cut. */
-  reset(): void { this.cut = true; this.vision.reset(); }
+  reset(): void {
+    this.cut = true;
+    this.vision.reset();
+  }
   /** Leave out what the voxel castle hides. Off only for comparisons. */
   cull = true;
 
   render(cam: THREE.PerspectiveCamera, dt: number): void {
-    const { renderer: r } = this.g, P = this.p, frame = U.uFrame.value;
-    cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const { renderer: r } = this.g,
+      P = this.p,
+      frame = U.uFrame.value;
+    cam.updateMatrixWorld();
+    cam.updateProjectionMatrix();
     U.uDt.value = dt;
-    U.uPrevViewProj.value.copy(U.uCleanViewProj.value); U.uView.value.copy(cam.matrixWorldInverse); U.uProj.value.copy(cam.projectionMatrix);
+    U.uPrevViewProj.value.copy(U.uCleanViewProj.value);
+    U.uView.value.copy(cam.matrixWorldInverse);
+    U.uProj.value.copy(cam.projectionMatrix);
     U.uCleanViewProj.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     if (this.cut) U.uPrevViewProj.value.copy(U.uCleanViewProj.value);
-    const j = HALTON[frame % (this.width < this.outW * 0.7 ? 32 : 16)]!; U.uJitter.value.set((j[0] * 2) / this.width, (j[1] * 2) / this.height);
-    const e = U.uViewProj.value.copy(U.uCleanViewProj.value).elements; for (let c = 0; c < 4; c++) { e[c * 4]! += U.uJitter.value.x * e[c * 4 + 3]!; e[c * 4 + 1]! += U.uJitter.value.y * e[c * 4 + 3]!; }
-    U.uInvViewProj.value.copy(U.uViewProj.value).invert(); U.uCam.value.copy(cam.position); cam.getWorldDirection(U.uCamFwd.value);
-    const t = Math.tan((cam.fov * Math.PI) / 360); U.uTan.value.set(t * cam.aspect, t); U.uNear.value = cam.near; U.uFar.value = cam.far;
+    const j = HALTON[frame % (this.width < this.outW * 0.7 ? 32 : 16)]!;
+    U.uJitter.value.set((j[0] * 2) / this.width, (j[1] * 2) / this.height);
+    const e = U.uViewProj.value.copy(U.uCleanViewProj.value).elements;
+    for (let c = 0; c < 4; c++) {
+      e[c * 4]! += U.uJitter.value.x * e[c * 4 + 3]!;
+      e[c * 4 + 1]! += U.uJitter.value.y * e[c * 4 + 3]!;
+    }
+    U.uInvViewProj.value.copy(U.uViewProj.value).invert();
+    U.uCam.value.copy(cam.position);
+    cam.getWorldDirection(U.uCamFwd.value);
+    const t = Math.tan((cam.fov * Math.PI) / 360);
+    U.uTan.value.set(t * cam.aspect, t);
+    U.uNear.value = cam.near;
+    U.uFar.value = cam.far;
     r.info.reset();
     this.el.begin();
     this.sun.render(this.el, cam.position, U.uCamFwd.value);
     this.frustum.setFromProjectionMatrix(U.uCleanViewProj.value);
     this.lights.update(this.width, this.height, this.frustum);
 
-    const x = cam.matrixWorld.elements, p = cam.position;
-    this.vision.update([p.x, p.y, p.z], [x[0]!, x[1]!, x[2]!], [x[4]!, x[5]!, x[6]!], [-x[8]!, -x[9]!, -x[10]!], t * cam.aspect, t);
-    this.el.prepare({ id: 'g', vp: U.uViewProj.value, eye: p, texel: 0, pixel: (2 * t) / this.outH, least: 0.6, sight: this.cull ? this.vision : null });
-    r.setRenderTarget(this.gbuf); r.state.buffers.depth.setMask(true); r.clear(true, true, false);
-    r.render(this.gExtra, NOCAM); r.render(this.el.gScene, NOCAM);
+    const x = cam.matrixWorld.elements,
+      p = cam.position;
+    this.vision.update(
+      [p.x, p.y, p.z],
+      [x[0]!, x[1]!, x[2]!],
+      [x[4]!, x[5]!, x[6]!],
+      [-x[8]!, -x[9]!, -x[10]!],
+      t * cam.aspect,
+      t,
+    );
+    this.el.prepare({
+      id: 'g',
+      vp: U.uViewProj.value,
+      eye: p,
+      texel: 0,
+      pixel: (2 * t) / this.outH,
+      least: 0.6,
+      sight: this.cull ? this.vision : null,
+    });
+    r.setRenderTarget(this.gbuf);
+    r.state.buffers.depth.setMask(true);
+    r.clear(true, true, false);
+    r.render(this.gExtra, NOCAM);
+    r.render(this.el.gScene, NOCAM);
 
-    const prev = this.hist[this.flip]!, next = this.hist[1 - this.flip]!;
+    const prev = this.hist[this.flip]!,
+      next = this.hist[1 - this.flip]!;
     this.shared.tHistory!.value = prev.textures[0];
-    if (this.ao) { P.gtao!.render(r, this.aoRaw); P.aoblur!.render(r, this.ao); }
-    if (this.ssr) { P.ssr!.render(r, this.ssr); }
+    if (this.ao) {
+      P.gtao!.render(r, this.aoRaw);
+      P.aoblur!.render(r, this.ao);
+    }
+    if (this.ssr) {
+      P.ssr!.render(r, this.ssr);
+    }
     P.lighting!.render(r, this.lit);
-    if (this.sparks.children.length) { r.setRenderTarget(this.litZ); r.render(this.sparks, NOCAM); }
+    if (this.sparks.children.length) {
+      r.setRenderTarget(this.litZ);
+      r.render(this.sparks, NOCAM);
+    }
     P.volume!.render(r, this.vol);
-    r.setClearColor(0, 0); r.setRenderTarget(this.half); r.clear(true, false, false); if (this.fx.children.length) r.render(this.fx, NOCAM);
-    r.setRenderTarget(this.bend); r.clear(true, false, false); if (this.distort.children.length) r.render(this.distort, NOCAM); r.setClearColor(0, 1);
+    r.setClearColor(0, 0);
+    r.setRenderTarget(this.half);
+    r.clear(true, false, false);
+    if (this.fx.children.length) r.render(this.fx, NOCAM);
+    r.setRenderTarget(this.bend);
+    r.clear(true, false, false);
+    if (this.distort.children.length) r.render(this.distort, NOCAM);
+    r.setClearColor(0, 1);
     P.composite!.render(r, this.color);
 
     this.shared.uReset!.value = this.cut ? 1 : 0;
-    P.taa!.render(r, next); let out = next.textures[0]!;
-    if (this.blur && this.shutter > 0) { const m = P.mblur!; m.u('tColor').value = out; m.u('tVel').value = next.textures[1]; m.u('uShutter').value = this.shutter; m.render(r, this.blur); out = this.blur.texture; }
+    P.taa!.render(r, next);
+    let out = next.textures[0]!;
+    if (this.blur && this.shutter > 0) {
+      const m = P.mblur!;
+      m.u('tColor').value = out;
+      m.u('tVel').value = next.textures[1];
+      m.u('uShutter').value = this.shutter;
+      m.render(r, this.blur);
+      out = this.blur.texture;
+    }
 
-    const D = P.down!, Up = P.up!; let src = out, sw = this.outW, sh = this.outH;
-    this.mips.forEach((m, k) => { D.u('tSrc').value = src; D.u('uTexel').value.set(1 / sw, 1 / sh); D.u('uKaris').value = k === 0 ? 1 : 0; D.render(r, m); src = m.texture; sw = m.width; sh = m.height; });
-    const cur = this.expo[frame & 1]!, old = this.expo[1 - (frame & 1)]!, X = P.exposure!;
-    this.meter.w = this.cut ? 1 : 0; X.u('tSrc').value = this.mips[4]!.texture; X.u('tPrev').value = old.texture; X.render(r, cur);
-    for (let k = this.mips.length - 1; k > 0; k--) { const m = this.mips[k]!; Up.u('tSrc').value = m.texture; Up.u('uTexel').value.set(1 / m.width, 1 / m.height); Up.render(r, this.mips[k - 1]!, 0, true); }
+    const D = P.down!,
+      Up = P.up!;
+    let src = out,
+      sw = this.outW,
+      sh = this.outH;
+    this.mips.forEach((m, k) => {
+      D.u('tSrc').value = src;
+      D.u('uTexel').value.set(1 / sw, 1 / sh);
+      D.u('uKaris').value = k === 0 ? 1 : 0;
+      D.render(r, m);
+      src = m.texture;
+      sw = m.width;
+      sh = m.height;
+    });
+    const cur = this.expo[frame & 1]!,
+      old = this.expo[1 - (frame & 1)]!,
+      X = P.exposure!;
+    this.meter.w = this.cut ? 1 : 0;
+    X.u('tSrc').value = this.mips[4]!.texture;
+    X.u('tPrev').value = old.texture;
+    X.render(r, cur);
+    for (let k = this.mips.length - 1; k > 0; k--) {
+      const m = this.mips[k]!;
+      Up.u('tSrc').value = m.texture;
+      Up.u('uTexel').value.set(1 / m.width, 1 / m.height);
+      Up.render(r, this.mips[k - 1]!, 0, true);
+    }
 
-    const F = P.final!; F.u('tColor').value = out; F.u('tBloom').value = this.mips[0]!.texture; F.u('tExposure').value = cur.texture; F.render(r, null);
-    this.flip = 1 - this.flip; this.cut = false; U.uFrame.value++;
+    const F = P.final!;
+    F.u('tColor').value = out;
+    F.u('tBloom').value = this.mips[0]!.texture;
+    F.u('tExposure').value = cur.texture;
+    F.render(r, null);
+    this.flip = 1 - this.flip;
+    this.cut = false;
+    U.uFrame.value++;
   }
 
-  dispose(): void { for (const t of [this.gbuf, this.lit, this.litZ, this.color, this.aoRaw, this.ao, this.ssr, this.vol, this.half, this.bend, ...this.hist, ...this.mips, ...this.expo, this.blur]) t?.dispose(); for (const k of Object.values(this.p)) k.mat.dispose(); }
+  dispose(): void {
+    for (const t of [
+      this.gbuf,
+      this.lit,
+      this.litZ,
+      this.color,
+      this.aoRaw,
+      this.ao,
+      this.ssr,
+      this.vol,
+      this.half,
+      this.bend,
+      ...this.hist,
+      ...this.mips,
+      ...this.expo,
+      this.blur,
+    ])
+      t?.dispose();
+    for (const k of Object.values(this.p)) k.mat.dispose();
+  }
 }

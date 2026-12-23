@@ -9,8 +9,15 @@ import type { Gfx } from './gfx';
  * writes plain RGBA8 arrays.
  */
 
-export interface MaterialSet { albedo: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture }
-export interface MaterialTextures { hero: MaterialSet; detail: MaterialSet }
+export interface MaterialSet {
+  albedo: THREE.Texture;
+  normal: THREE.Texture;
+  orm: THREE.Texture;
+}
+export interface MaterialTextures {
+  hero: MaterialSet;
+  detail: MaterialSet;
+}
 
 const VS = `#version 300 es
 void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -98,8 +105,14 @@ void main() {
 type GL = WebGL2RenderingContext;
 function program(gl: GL, vs: string, fs: string): WebGLProgram {
   const p = gl.createProgram();
-  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const sh = gl.createShader(t)!; gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(p, sh);
+  for (const [t, s] of [
+    [gl.VERTEX_SHADER, vs],
+    [gl.FRAGMENT_SHADER, fs],
+  ] as const) {
+    const sh = gl.createShader(t)!;
+    gl.shaderSource(sh, s);
+    gl.compileShader(sh);
+    gl.attachShader(p, sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(`transcoder shader: ${gl.getShaderInfoLog(sh)}`);
   }
   gl.linkProgram(p);
@@ -108,75 +121,125 @@ function program(gl: GL, vs: string, fs: string): WebGLProgram {
 }
 
 /** Array texture plus the way it is encoded. */
-interface Slot { tex: WebGLTexture; kind: 0 | 1 | 2; format: number; block: 8 | 16; bc: boolean }
+interface Slot {
+  tex: WebGLTexture;
+  kind: 0 | 1 | 2;
+  format: number;
+  block: 8 | 16;
+  bc: boolean;
+}
 
 class Transcoder {
-  private readonly fbo: WebGLFramebuffer; private readonly pbo: WebGLBuffer; private readonly vao: WebGLVertexArrayObject;
+  private readonly fbo: WebGLFramebuffer;
+  private readonly pbo: WebGLBuffer;
+  private readonly vao: WebGLVertexArrayObject;
   private readonly progs = new Map<string, WebGLProgram>();
   private readonly scratch = new Map<string, WebGLTexture>();
   private readonly bc: boolean;
-  constructor(private readonly g: Gfx, private readonly aniso: number) {
+  constructor(
+    private readonly g: Gfx,
+    private readonly aniso: number,
+  ) {
     const { gl } = g;
     this.bc = g.caps.s3tc && g.caps.rgtc;
-    this.fbo = gl.createFramebuffer(); this.pbo = gl.createBuffer(); this.vao = gl.createVertexArray();
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 1024 * 1024, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.fbo = gl.createFramebuffer();
+    this.pbo = gl.createBuffer();
+    this.vao = gl.createVertexArray();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, 1024 * 1024, gl.STREAM_COPY);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   }
   private prog(key: string, fs: string, kind: number): WebGLProgram {
     let p = this.progs.get(key + kind);
-    if (!p) this.progs.set(key + kind, p = program(this.g.gl, VS, fs.replace('#version 300 es', `#version 300 es\n#define KIND ${kind}`)));
+    if (!p)
+      this.progs.set(
+        key + kind,
+        (p = program(this.g.gl, VS, fs.replace('#version 300 es', `#version 300 es\n#define KIND ${kind}`))),
+      );
     return p;
   }
   createArray(size: number, layers: number, kind: 0 | 1 | 2): Slot {
-    const { gl } = this.g, levels = Math.log2(size) + 1;
+    const { gl } = this.g,
+      levels = Math.log2(size) + 1;
     const raw = kind === 0 ? gl.SRGB8_ALPHA8 : kind === 1 ? gl.RG8 : gl.RGBA8;
     // BC1 sRGB, BC5 (RGTC2), BC3
-    const format = this.bc ? [0x8c4c, 0x8dbd, 0x83f3][kind]! : raw, tex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    const format = this.bc ? [0x8c4c, 0x8dbd, 0x83f3][kind]! : raw,
+      tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, format, size, size, layers);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
     const e = gl.getExtension('EXT_texture_filter_anisotropic');
     if (e) gl.texParameterf(gl.TEXTURE_2D_ARRAY, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(this.aniso, this.g.caps.aniso));
     return { tex, kind, format, block: kind === 0 ? 8 : 16, bc: this.bc };
   }
   /** Mip-mapped scratch texture. */
   private scratchTex(key: string, size: number, fmt: number): WebGLTexture {
-    const { gl } = this.g, k = `${key}:${size}`;
+    const { gl } = this.g,
+      k = `${key}:${size}`;
     let t = this.scratch.get(k);
     if (!t) {
-      t = gl.createTexture(); this.scratch.set(k, t);
-      gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, fmt === gl.RGBA16UI || fmt === gl.RGBA32UI ? 1 : Math.log2(size) + 1, fmt, size, size);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      if (fmt === gl.RGBA16UI || fmt === gl.RGBA32UI) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      t = gl.createTexture();
+      this.scratch.set(k, t);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(
+        gl.TEXTURE_2D,
+        fmt === gl.RGBA16UI || fmt === gl.RGBA32UI ? 1 : Math.log2(size) + 1,
+        fmt,
+        size,
+        size,
+      );
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      if (fmt === gl.RGBA16UI || fmt === gl.RGBA32UI)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     } else gl.bindTexture(gl.TEXTURE_2D, t);
     return t;
   }
   private draw(p: WebGLProgram, a: WebGLTexture, b: WebGLTexture | null, level: number, w: number, h: number): void {
     const { gl } = this.g;
-    gl.useProgram(p); gl.viewport(0, 0, w, h);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.uniform1i(gl.getUniformLocation(p, 'uA'), 0);
-    if (b) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b); gl.uniform1i(gl.getUniformLocation(p, 'uB'), 1); }
+    gl.useProgram(p);
+    gl.viewport(0, 0, w, h);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, a);
+    gl.uniform1i(gl.getUniformLocation(p, 'uA'), 0);
+    if (b) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, b);
+      gl.uniform1i(gl.getUniformLocation(p, 'uB'), 1);
+    }
     gl.uniform1i(gl.getUniformLocation(p, 'uLevel'), level);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   private encode(slot: Slot, layer: number, size: number, a: WebGLTexture, b: WebGLTexture | null): void {
-    const { gl } = this.g, levels = Math.log2(size) + 1;
+    const { gl } = this.g,
+      levels = Math.log2(size) + 1;
     if (!slot.bc) {
       const p = this.prog('raw', FS_RAW, slot.kind);
-      for (let l = 0; l < levels; l++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, slot.tex, l, layer); this.draw(p, a, b, l, size >> l, size >> l); }
+      for (let l = 0; l < levels; l++) {
+        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, slot.tex, l, layer);
+        this.draw(p, a, b, l, size >> l, size >> l);
+      }
       return;
     }
-    const p = this.prog('bc', FS_BC, slot.kind), small = slot.block === 8, fmt = small ? gl.RGBA16UI : gl.RGBA32UI;
+    const p = this.prog('bc', FS_BC, slot.kind),
+      small = slot.block === 8,
+      fmt = small ? gl.RGBA16UI : gl.RGBA32UI;
     const out = this.scratchTex(small ? 'bc8' : 'bc16', size / 4, fmt);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out, 0);
     for (let l = 0; l < levels; l++) {
-      const s = Math.max(1, size >> l), n = Math.max(1, s >> 2);
+      const s = Math.max(1, size >> l),
+        n = Math.max(1, s >> 2);
       this.draw(p, a, b, l, n, n);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
       gl.readPixels(0, 0, n, n, gl.RGBA_INTEGER, small ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, 0);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, this.pbo);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, slot.tex);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, slot.tex);
       gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, layer, s, s, 1, slot.format, n * n * slot.block, 0);
       gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
     }
@@ -184,24 +247,41 @@ class Transcoder {
   /** Transcode one PBR layer into the three arrays. */
   layer(slots: [Slot, Slot, Slot], index: number, size: number, c: ImageBitmap, n: ImageBitmap, h: ImageBitmap): void {
     const { gl } = this.g;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.bindVertexArray(this.vao);
-    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.bindVertexArray(this.vao);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.colorMask(true, true, true, true);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.activeTexture(gl.TEXTURE0);
-    const put = (key: string, fmt: number, img: ImageBitmap): WebGLTexture => { const t = this.scratchTex(key, size, fmt); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); return t; };
-    const tc = put('c', gl.SRGB8_ALPHA8, c), tn = put('n', gl.RGBA8, n), th = put('h', gl.RGBA8, h);
+    const put = (key: string, fmt: number, img: ImageBitmap): WebGLTexture => {
+      const t = this.scratchTex(key, size, fmt);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      return t;
+    };
+    const tc = put('c', gl.SRGB8_ALPHA8, c),
+      tn = put('n', gl.RGBA8, n),
+      th = put('h', gl.RGBA8, h);
     const prep = this.scratchTex('p', size, gl.RGBA8);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, prep, 0);
     this.draw(this.prog('prep', FS_PREP, 0), tn, null, 0, size, size);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, prep); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, prep);
+    gl.generateMipmap(gl.TEXTURE_2D);
     this.encode(slots[0], index, size, tc, null);
     this.encode(slots[1], index, size, prep, null);
     this.encode(slots[2], index, size, prep, th);
   }
   dispose(): void {
     const { gl } = this.g;
-    this.scratch.forEach((t) => gl.deleteTexture(t)); this.progs.forEach((p) => gl.deleteProgram(p));
-    gl.deleteFramebuffer(this.fbo); gl.deleteBuffer(this.pbo); gl.deleteVertexArray(this.vao);
+    this.scratch.forEach((t) => gl.deleteTexture(t));
+    this.progs.forEach((p) => gl.deleteProgram(p));
+    gl.deleteFramebuffer(this.fbo);
+    gl.deleteBuffer(this.pbo);
+    gl.deleteVertexArray(this.vao);
   }
 }
 
@@ -209,30 +289,62 @@ async function bitmap(url: string, size: number): Promise<ImageBitmap> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   // Pixel-store flags do not apply to ImageBitmaps, so orientation is fixed while decoding (v up).
-  const blob = await r.blob(), opt: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  const blob = await r.blob(),
+    opt: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
   const b = await createImageBitmap(blob, { ...opt, imageOrientation: 'flipY' });
-  return b.width === size ? b : createImageBitmap(b, { ...opt, resizeWidth: size, resizeHeight: size, resizeQuality: 'high' });
+  return b.width === size
+    ? b
+    : createImageBitmap(b, { ...opt, resizeWidth: size, resizeHeight: size, resizeQuality: 'high' });
 }
 
 /** Loads every layer; `heroSize`/`detailSize` allow half-resolution textures on small GPUs. */
-export async function loadMaterials(g: Gfx, base: string, opt: { heroSize: number; detailSize: number; aniso: number }, progress: (f: number) => void): Promise<MaterialTextures> {
+export async function loadMaterials(
+  g: Gfx,
+  base: string,
+  opt: { heroSize: number; detailSize: number; aniso: number },
+  progress: (f: number) => void,
+): Promise<MaterialTextures> {
   const tc = new Transcoder(g, opt.aniso);
-  const groups = [{ list: HERO, size: opt.heroSize }, { list: DETAIL, size: opt.detailSize }].map((s) => ({ ...s, slots: [tc.createArray(s.size, s.list.length, 0), tc.createArray(s.size, s.list.length, 1), tc.createArray(s.size, s.list.length, 2)] as [Slot, Slot, Slot] }));
-  const jobs = groups.flatMap((s) => s.list.map((l, i) => ({ ...s, id: l.id, i })));
-  let next = 0, done = 0;
-  // A few downloads/decodes in flight; GPU work happens in order of arrival.
-  await Promise.all(Array.from({ length: 6 }, async () => {
-    while (next < jobs.length) {
-      const j = jobs[next++]!, u = `${base}materials/${j.id}`;
-      const [c, n, h] = await Promise.all([bitmap(`${u}_c.webp`, j.size), bitmap(`${u}_n.jpg`, j.size), bitmap(`${u}_h.webp`, j.size)]);
-      tc.layer(j.slots, j.i, j.size, c, n, h);
-      g.renderer.resetState();
-      c.close(); n.close(); h.close();
-      progress(++done / jobs.length);
-    }
+  const groups = [
+    { list: HERO, size: opt.heroSize },
+    { list: DETAIL, size: opt.detailSize },
+  ].map((s) => ({
+    ...s,
+    slots: [
+      tc.createArray(s.size, s.list.length, 0),
+      tc.createArray(s.size, s.list.length, 1),
+      tc.createArray(s.size, s.list.length, 2),
+    ] as [Slot, Slot, Slot],
   }));
+  const jobs = groups.flatMap((s) => s.list.map((l, i) => ({ ...s, id: l.id, i })));
+  let next = 0,
+    done = 0;
+  // A few downloads/decodes in flight; GPU work happens in order of arrival.
+  await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      while (next < jobs.length) {
+        const j = jobs[next++]!,
+          u = `${base}materials/${j.id}`;
+        const [c, n, h] = await Promise.all([
+          bitmap(`${u}_c.webp`, j.size),
+          bitmap(`${u}_n.jpg`, j.size),
+          bitmap(`${u}_h.webp`, j.size),
+        ]);
+        tc.layer(j.slots, j.i, j.size, c, n, h);
+        g.renderer.resetState();
+        c.close();
+        n.close();
+        h.close();
+        progress(++done / jobs.length);
+      }
+    }),
+  );
   tc.dispose();
   g.renderer.resetState();
-  const [a, d] = groups.map((s): MaterialSet => ({ albedo: new THREE.ExternalTexture(s.slots[0].tex), normal: new THREE.ExternalTexture(s.slots[1].tex), orm: new THREE.ExternalTexture(s.slots[2].tex) }));
+  const [a, d] = groups.map((s): MaterialSet => ({
+    albedo: new THREE.ExternalTexture(s.slots[0].tex),
+    normal: new THREE.ExternalTexture(s.slots[1].tex),
+    orm: new THREE.ExternalTexture(s.slots[2].tex),
+  }));
   return { hero: a!, detail: d! };
 }

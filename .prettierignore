@@ -1,0 +1,8 @@
+dist
+node_modules
+.cache
+public
+package-lock.json
+src/shared/*.json
+*.html
+*.md

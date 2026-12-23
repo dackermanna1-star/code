@@ -57,32 +57,110 @@ void main() {
 
 /** All fabric in one draw call; node positions live in two textures (previous and current step). */
 export class ClothRenderer {
-  readonly main: THREE.Mesh; readonly shadow: THREE.Mesh;
-  private readonly a: Float32Array; private readonly b: Float32Array; private readonly ta: THREE.DataTexture; private readonly tb: THREE.DataTexture; private readonly first: number[] = []; private moved: number[] = []; private fresh = true;
+  readonly main: THREE.Mesh;
+  readonly shadow: THREE.Mesh;
+  private readonly a: Float32Array;
+  private readonly b: Float32Array;
+  private readonly ta: THREE.DataTexture;
+  private readonly tb: THREE.DataTexture;
+  private readonly first: number[] = [];
+  private moved: number[] = [];
+  private fresh = true;
 
-  constructor(defs: readonly ClothDef[], private readonly layout: ClothLayout, uniforms: UniformMap, shadowVP: { value: THREE.Matrix4 }) {
-    let nodes = 0; for (const l of layout) { this.first.push(nodes); nodes += l.nx * l.ny; }
-    const h = Math.max(1, Math.ceil(nodes / W)); this.a = new Float32Array(W * h * 4); this.b = new Float32Array(W * h * 4); this.ta = dataTexture(this.a, W, h, 'rgba32f'); this.tb = dataTexture(this.b, W, h, 'rgba32f');
-    const node: number[] = [], info: number[] = [], uv: number[] = [], idx: number[] = [];
+  constructor(
+    defs: readonly ClothDef[],
+    private readonly layout: ClothLayout,
+    uniforms: UniformMap,
+    shadowVP: { value: THREE.Matrix4 },
+  ) {
+    let nodes = 0;
+    for (const l of layout) {
+      this.first.push(nodes);
+      nodes += l.nx * l.ny;
+    }
+    const h = Math.max(1, Math.ceil(nodes / W));
+    this.a = new Float32Array(W * h * 4);
+    this.b = new Float32Array(W * h * 4);
+    this.ta = dataTexture(this.a, W, h, 'rgba32f');
+    this.tb = dataTexture(this.b, W, h, 'rgba32f');
+    const node: number[] = [],
+      info: number[] = [],
+      uv: number[] = [],
+      idx: number[] = [];
     layout.forEach(({ nx, ny }, k) => {
-      const base = this.first[k]!, d = defs[k]!;
-      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { node.push(i, j, base, nx); info.push(ny, d.design, Math.max(d.w, d.h), 0); const u = i / (nx - 1); uv.push(d.kind === 'flag' ? u : 1 - u, 1 - j / (ny - 1)); }
-      for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const q = base + j * nx + i; idx.push(q, q + 1, q + nx, q + 1, q + nx + 1, q + nx); }
+      const base = this.first[k]!,
+        d = defs[k]!;
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+          node.push(i, j, base, nx);
+          info.push(ny, d.design, Math.max(d.w, d.h), 0);
+          const u = i / (nx - 1);
+          uv.push(d.kind === 'flag' ? u : 1 - u, 1 - j / (ny - 1));
+        }
+      for (let j = 0; j < ny - 1; j++)
+        for (let i = 0; i < nx - 1; i++) {
+          const q = base + j * nx + i;
+          idx.push(q, q + 1, q + nx, q + 1, q + nx + 1, q + nx);
+        }
     });
-    const g = new THREE.BufferGeometry(); g.setAttribute('aNode', new THREE.BufferAttribute(new Float32Array(node), 4)); g.setAttribute('aInfo', new THREE.BufferAttribute(new Float32Array(info), 4)); g.setAttribute('aUv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx);
-    const u: UniformMap = { ...uniforms, uClothA: { value: this.ta }, uClothB: { value: this.tb }, uClothTex: { value: clothTexture() }, uShadowVP: shadowVP }, FABRIC = `${MATERIALS[Mat.Cloth]!.side}.0`;
-    this.main = new THREE.Mesh(g, material('cloth', VS, FS, u, { side: THREE.DoubleSide, defines: { FABRIC } })); this.shadow = new THREE.Mesh(g, material('cloth-shadow', VS, FS, u, { side: THREE.DoubleSide, colorWrite: false, defines: { FABRIC, SHADOW: 1 } }));
-    for (const m of [this.main, this.shadow]) { m.frustumCulled = false; m.matrixAutoUpdate = false; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('aNode', new THREE.BufferAttribute(new Float32Array(node), 4));
+    g.setAttribute('aInfo', new THREE.BufferAttribute(new Float32Array(info), 4));
+    g.setAttribute('aUv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+    g.setIndex(idx);
+    const u: UniformMap = {
+        ...uniforms,
+        uClothA: { value: this.ta },
+        uClothB: { value: this.tb },
+        uClothTex: { value: clothTexture() },
+        uShadowVP: shadowVP,
+      },
+      FABRIC = `${MATERIALS[Mat.Cloth]!.side}.0`;
+    this.main = new THREE.Mesh(g, material('cloth', VS, FS, u, { side: THREE.DoubleSide, defines: { FABRIC } }));
+    this.shadow = new THREE.Mesh(
+      g,
+      material('cloth-shadow', VS, FS, u, {
+        side: THREE.DoubleSide,
+        colorWrite: false,
+        defines: { FABRIC, SHADOW: 1 },
+      }),
+    );
+    for (const m of [this.main, this.shadow]) {
+      m.frustumCulled = false;
+      m.matrixAutoUpdate = false;
+    }
   }
   /** Take over positions from a simulation step: index, then x y z burn per node. */
   step(d: Float32Array | null): void {
-    if (!d && !this.moved.length) return; const { a, b, first, layout } = this;
-    for (const k of this.moved) { const o = first[k]! * 4, n = layout[k]!.nx * layout[k]!.ny * 4; a.set(b.subarray(o, o + n), o); } this.moved = [];
-    if (d) for (let o = 0; o < d.length;) { const k = d[o++]!, n = layout[k]!.nx * layout[k]!.ny * 4, t = first[k]! * 4; a.set(b.subarray(t, t + n), t); b.set(d.subarray(o, o + n), t); o += n; this.moved.push(k); }
+    if (!d && !this.moved.length) return;
+    const { a, b, first, layout } = this;
+    for (const k of this.moved) {
+      const o = first[k]! * 4,
+        n = layout[k]!.nx * layout[k]!.ny * 4;
+      a.set(b.subarray(o, o + n), o);
+    }
+    this.moved = [];
+    if (d)
+      for (let o = 0; o < d.length;) {
+        const k = d[o++]!,
+          n = layout[k]!.nx * layout[k]!.ny * 4,
+          t = first[k]! * 4;
+        a.set(b.subarray(t, t + n), t);
+        b.set(d.subarray(o, o + n), t);
+        o += n;
+        this.moved.push(k);
+      }
     this.ta.needsUpdate = this.tb.needsUpdate = this.fresh = true;
   }
   /** True when fabric moved since the last call. */
-  stirred(): boolean { const f = this.fresh; this.fresh = false; return f; }
+  stirred(): boolean {
+    const f = this.fresh;
+    this.fresh = false;
+    return f;
+  }
   /** Show the current positions without blending from older ones. */
-  snap(): void { this.a.set(this.b); this.ta.needsUpdate = true; }
+  snap(): void {
+    this.a.set(this.b);
+    this.ta.needsUpdate = true;
+  }
 }

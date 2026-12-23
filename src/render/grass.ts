@@ -35,9 +35,35 @@ void main() { vec3 c = vC; float rough = 0.75, metal = 0.0, heat = 0.0; applyFir
 export class Grass {
   readonly mesh: THREE.Mesh;
   constructor(uniforms: UniformMap, height: THREE.Texture, mask: THREE.Texture, row: number, cell: number) {
-    const v: number[] = [], idx: number[] = [], blades = 4, seg = 3;
-    for (let b = 0; b < blades; b++) for (let s = 0; s <= seg; s++) { const t = s / seg, o = v.length / 3; if (s < seg) { v.push(-1, t, b, 1, t, b); if (s < seg - 1) idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); else idx.push(o, o + 1, o + 2); } else v.push(0, 1, b); }
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('aBlade', new THREE.BufferAttribute(new Float32Array(v), 3)); g.setIndex(idx); g.instanceCount = row * row;
-    this.mesh = new THREE.Mesh(g, material('grass', VS, FS, { ...uniforms, uGroundH: { value: height }, uGroundM: { value: mask }, uCell: { value: cell } }, { side: THREE.DoubleSide, defines: { ROW: row } })); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
+    const v: number[] = [],
+      idx: number[] = [],
+      blades = 4,
+      seg = 3;
+    for (let b = 0; b < blades; b++)
+      for (let s = 0; s <= seg; s++) {
+        const t = s / seg,
+          o = v.length / 3;
+        if (s < seg) {
+          v.push(-1, t, b, 1, t, b);
+          if (s < seg - 1) idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+          else idx.push(o, o + 1, o + 2);
+        } else v.push(0, 1, b);
+      }
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('aBlade', new THREE.BufferAttribute(new Float32Array(v), 3));
+    g.setIndex(idx);
+    g.instanceCount = row * row;
+    this.mesh = new THREE.Mesh(
+      g,
+      material(
+        'grass',
+        VS,
+        FS,
+        { ...uniforms, uGroundH: { value: height }, uGroundM: { value: mask }, uCell: { value: cell } },
+        { side: THREE.DoubleSide, defines: { ROW: row } },
+      ),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
   }
 }

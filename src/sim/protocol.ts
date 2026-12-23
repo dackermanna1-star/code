@@ -4,12 +4,24 @@ import type { Vec3 } from '../shared/vec';
 /** Messages between the game (main thread) and the simulation worker. */
 export interface SimQuality {
   /** Bodies allowed to move at the same time and in total. */
-  maxActive: number; maxBodies: number;
+  maxActive: number;
+  maxBodies: number;
   /** Smallest fragment (m^3) that becomes a rigid body; the rest is particles. */
   minFragment: number;
-  cloth: boolean; maxFires: number;
+  cloth: boolean;
+  maxFires: number;
 }
-export interface MoveInput { x: number; z: number; yaw: number; pitch: number; jump: boolean; crouch: boolean; sprint: boolean; fly: boolean; up: number }
+export interface MoveInput {
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  jump: boolean;
+  crouch: boolean;
+  sprint: boolean;
+  fly: boolean;
+  up: number;
+}
 
 export type Shot = 'rocket' | 'shell' | 'frag' | 'sticky';
 export const SHOTS: readonly Shot[] = ['rocket', 'shell', 'frag', 'sticky'];
@@ -30,7 +42,16 @@ export const PUFF = 11;
 export const Puff = { Break: 0, Impact: 1, Crush: 2, Glass: 3, Splinter: 4, Slide: 5 } as const;
 
 export type SimEvent =
-  | { k: 'boom'; pos: Vec3; kg: number; kind: Shot | 'keg'; normal: Vec3; mat: number; confined: number; ground: boolean }
+  | {
+      k: 'boom';
+      pos: Vec3;
+      kg: number;
+      kind: Shot | 'keg';
+      normal: Vec3;
+      mat: number;
+      confined: number;
+      ground: boolean;
+    }
   | { k: 'hit'; pos: Vec3; speed: number; mass: number; a: number; b: number }
   | { k: 'break'; pos: Vec3; mat: number; volume: number; speed: number }
   | { k: 'glass'; pos: Vec3; area: number }
@@ -59,18 +80,29 @@ export const PROJ = 11;
 export const FIRE = 6;
 
 export interface StepMsg {
-  t: 'step'; step: number; time: number; ms: number;
+  t: 'step';
+  step: number;
+  time: number;
+  ms: number;
   /** slot, position, quaternion for every body that moved. */
   bodies: Float32Array;
-  player: Float32Array; proj: Float32Array;
-  born: ElementPacket | null; gone: Int32Array | null;
+  player: Float32Array;
+  proj: Float32Array;
+  born: ElementPacket | null;
+  gone: Int32Array | null;
   /** Structural elements that left the static castle, for light and sound. */
-  lost: Int32Array | null; lostAt: Float32Array | null;
+  lost: Int32Array | null;
+  lostAt: Float32Array | null;
   /** id, soot, damage, burn, heat for elements whose surface changed. */
   look: Int32Array | null;
-  puffs: Float32Array | null; fires: Float32Array | null; cloth: Float32Array | null;
+  puffs: Float32Array | null;
+  fires: Float32Array | null;
+  cloth: Float32Array | null;
   events: SimEvent[];
-  active: number; total: number; solving: number; loose: number;
+  active: number;
+  total: number;
+  solving: number;
+  loose: number;
 }
 export type SimOut = { t: 'ready'; ms: number; cloth: ClothLayout } | { t: 'idle' } | StepMsg;
 /** Grid sizes of every cloth, in the order of WorldDef.cloths. */

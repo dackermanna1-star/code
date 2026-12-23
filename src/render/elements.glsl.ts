@@ -1,7 +1,6 @@
 import { HEAD } from './glsl';
 import { GBUF_OUT, INSTANCE, SURFACE } from './surface.glsl';
 
-
 /**
  * Vertex stage for every element. GEOM selects how local vertices are produced:
  * 0 box (corner signs, face axis), 1 mesh, 2 fracture library, 3 splintered timber.

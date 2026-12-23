@@ -82,36 +82,134 @@ void main() {
  * an incompressible flow on a 96 x 32 x 96 m grid solved on the GPU.
  */
 export class SmokeVolume {
-  private readonly vel = [0, 1].map(() => target(ATLAS_W, ATLAS_H, ['rgba16f'])); private readonly den = [0, 1].map(() => target(ATLAS_W, ATLAS_H, ['rgba16f'])); private readonly pre = [0, 1].map(() => target(ATLAS_W, ATLAS_H, ['rg16f'], { filter: 'nearest' }));
-  private readonly pass: Record<'velocity' | 'divergence' | 'pressure' | 'project' | 'density', FullscreenPass>; private v = 0; private d = 0; private p = 0; private debt = 0;
-  private readonly s0 = Array.from({ length: MAX }, () => new THREE.Vector4()); private readonly s1 = Array.from({ length: MAX }, () => new THREE.Vector4()); private readonly count = { value: 0 }; private readonly queue: number[][] = [];
+  private readonly vel = [0, 1].map(() => target(ATLAS_W, ATLAS_H, ['rgba16f']));
+  private readonly den = [0, 1].map(() => target(ATLAS_W, ATLAS_H, ['rgba16f']));
+  private readonly pre = [0, 1].map(() => target(ATLAS_W, ATLAS_H, ['rg16f'], { filter: 'nearest' }));
+  private readonly pass: Record<'velocity' | 'divergence' | 'pressure' | 'project' | 'density', FullscreenPass>;
+  private v = 0;
+  private d = 0;
+  private p = 0;
+  private debt = 0;
+  private readonly s0 = Array.from({ length: MAX }, () => new THREE.Vector4());
+  private readonly s1 = Array.from({ length: MAX }, () => new THREE.Vector4());
+  private readonly count = { value: 0 };
+  private readonly queue: number[][] = [];
   /** Rough amount of smoke left; the solver sleeps when it is gone. */
-  private mass = 0; iterations = 10; enabled = true;
+  private mass = 0;
+  iterations = 10;
+  enabled = true;
 
-  constructor(private readonly r: THREE.WebGLRenderer, private readonly shared: UniformMap, air: Air) {
-    const u = { uAir: { value: air.texture }, uVel: { value: null }, uDen: { value: null }, uPre: { value: null }, uH: { value: 1 / 30 }, uS0: { value: this.s0 }, uS1: { value: this.s1 }, uCount: this.count, uNoise: shared.uNoise! };
-    const mk = (n: string, fs: string): FullscreenPass => new FullscreenPass(`smoke-${n}`, fs, { ...u, uVel: { value: null }, uDen: { value: null }, uPre: { value: null } });
-    this.pass = { velocity: mk('velocity', VELOCITY_FS), divergence: mk('divergence', DIVERGENCE_FS), pressure: mk('pressure', PRESSURE_FS), project: mk('project', PROJECT_FS), density: mk('density', DENSITY_FS) }; this.clear();
+  constructor(
+    private readonly r: THREE.WebGLRenderer,
+    private readonly shared: UniformMap,
+    air: Air,
+  ) {
+    const u = {
+      uAir: { value: air.texture },
+      uVel: { value: null },
+      uDen: { value: null },
+      uPre: { value: null },
+      uH: { value: 1 / 30 },
+      uS0: { value: this.s0 },
+      uS1: { value: this.s1 },
+      uCount: this.count,
+      uNoise: shared.uNoise!,
+    };
+    const mk = (n: string, fs: string): FullscreenPass =>
+      new FullscreenPass(`smoke-${n}`, fs, {
+        ...u,
+        uVel: { value: null },
+        uDen: { value: null },
+        uPre: { value: null },
+      });
+    this.pass = {
+      velocity: mk('velocity', VELOCITY_FS),
+      divergence: mk('divergence', DIVERGENCE_FS),
+      pressure: mk('pressure', PRESSURE_FS),
+      project: mk('project', PROJECT_FS),
+      density: mk('density', DENSITY_FS),
+    };
+    this.clear();
   }
   /** Add smoke. `push`: outward speed in m/s given to the air. */
   add(p: Vec3, r: number, soot: number, dust: number, heat: number, push = 0): void {
-    if (this.queue.length > 90 && push === 0) return; this.queue.push([p[0] - WORLD_MIN[0], p[1] - WORLD_MIN[1], p[2] - WORLD_MIN[2], Math.max(0.75, r), soot, dust, heat, push]); this.mass = Math.min(4000, this.mass + (soot + dust + heat) * r * r * r * 5.6);
+    if (this.queue.length > 90 && push === 0) return;
+    this.queue.push([
+      p[0] - WORLD_MIN[0],
+      p[1] - WORLD_MIN[1],
+      p[2] - WORLD_MIN[2],
+      Math.max(0.75, r),
+      soot,
+      dust,
+      heat,
+      push,
+    ]);
+    this.mass = Math.min(4000, this.mass + (soot + dust + heat) * r * r * r * 5.6);
   }
-  get active(): boolean { return this.enabled && (this.mass > 1.5 || this.queue.length > 0); }
+  get active(): boolean {
+    return this.enabled && (this.mass > 1.5 || this.queue.length > 0);
+  }
 
   update(dt: number): void {
-    const on = this.shared.uSmokeOn as { value: number }; if (!this.active) { on.value = 0; this.queue.length = 0; return; }
-    this.debt = Math.min(2 / 30, this.debt + dt); if (this.debt < 1 / 30) return; this.debt -= 1 / 30; this.step(1 / 30); on.value = 1; (this.shared.uSmoke as { value: unknown }).value = this.den[this.d]!.texture; this.mass *= Math.exp(-0.05 / 30); this.mass -= 0.25 / 30;
+    const on = this.shared.uSmokeOn as { value: number };
+    if (!this.active) {
+      on.value = 0;
+      this.queue.length = 0;
+      return;
+    }
+    this.debt = Math.min(2 / 30, this.debt + dt);
+    if (this.debt < 1 / 30) return;
+    this.debt -= 1 / 30;
+    this.step(1 / 30);
+    on.value = 1;
+    (this.shared.uSmoke as { value: unknown }).value = this.den[this.d]!.texture;
+    this.mass *= Math.exp(-0.05 / 30);
+    this.mass -= 0.25 / 30;
   }
-  private run(p: FullscreenPass, to: THREE.WebGLRenderTarget): void { p.u('uVel').value = this.vel[this.v]!.texture; p.u('uDen').value = this.den[this.d]!.texture; p.u('uPre').value = this.pre[this.p]!.texture; p.render(this.r, to); }
+  private run(p: FullscreenPass, to: THREE.WebGLRenderTarget): void {
+    p.u('uVel').value = this.vel[this.v]!.texture;
+    p.u('uDen').value = this.den[this.d]!.texture;
+    p.u('uPre').value = this.pre[this.p]!.texture;
+    p.render(this.r, to);
+  }
   private step(h: number): void {
-    const P = this.pass, n = Math.min(MAX, this.queue.length); this.count.value = n; for (let i = 0; i < n; i++) { const q = this.queue[i]!; this.s0[i]!.set(q[0]!, q[1]!, q[2]!, q[3]!); this.s1[i]!.set(q[4]!, q[5]!, q[6]!, q[7]!); } this.queue.splice(0, n);
+    const P = this.pass,
+      n = Math.min(MAX, this.queue.length);
+    this.count.value = n;
+    for (let i = 0; i < n; i++) {
+      const q = this.queue[i]!;
+      this.s0[i]!.set(q[0]!, q[1]!, q[2]!, q[3]!);
+      this.s1[i]!.set(q[4]!, q[5]!, q[6]!, q[7]!);
+    }
+    this.queue.splice(0, n);
     for (const x of Object.values(P)) x.u('uH').value = h;
-    this.run(P.velocity, this.vel[1 - this.v]!); this.v = 1 - this.v; this.run(P.divergence, this.pre[1 - this.p]!); this.p = 1 - this.p;
-    for (let i = 0; i < this.iterations; i++) { this.run(P.pressure, this.pre[1 - this.p]!); this.p = 1 - this.p; }
-    this.run(P.project, this.vel[1 - this.v]!); this.v = 1 - this.v; this.run(P.density, this.den[1 - this.d]!); this.d = 1 - this.d;
+    this.run(P.velocity, this.vel[1 - this.v]!);
+    this.v = 1 - this.v;
+    this.run(P.divergence, this.pre[1 - this.p]!);
+    this.p = 1 - this.p;
+    for (let i = 0; i < this.iterations; i++) {
+      this.run(P.pressure, this.pre[1 - this.p]!);
+      this.p = 1 - this.p;
+    }
+    this.run(P.project, this.vel[1 - this.v]!);
+    this.v = 1 - this.v;
+    this.run(P.density, this.den[1 - this.d]!);
+    this.d = 1 - this.d;
   }
-  clear(): void { this.r.setClearColor(0, 0); for (const t of [...this.vel, ...this.den, ...this.pre]) { this.r.setRenderTarget(t); this.r.clear(true, false, false); } this.r.setClearColor(0, 1); this.r.setRenderTarget(null); this.queue.length = 0; this.mass = 0; }
-  dispose(): void { for (const t of [...this.vel, ...this.den, ...this.pre]) t.dispose(); for (const p of Object.values(this.pass)) p.mat.dispose(); }
+  clear(): void {
+    this.r.setClearColor(0, 0);
+    for (const t of [...this.vel, ...this.den, ...this.pre]) {
+      this.r.setRenderTarget(t);
+      this.r.clear(true, false, false);
+    }
+    this.r.setClearColor(0, 1);
+    this.r.setRenderTarget(null);
+    this.queue.length = 0;
+    this.mass = 0;
+  }
+  dispose(): void {
+    for (const t of [...this.vel, ...this.den, ...this.pre]) t.dispose();
+    for (const p of Object.values(this.pass)) p.mat.dispose();
+  }
 }
 void U;

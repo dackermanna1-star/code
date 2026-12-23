@@ -11,11 +11,14 @@ export async function load(code) {
   mkdirSync(CACHE, { recursive: true });
   const dir = mkdtempSync(join(CACHE, 'bastion-'));
   try {
-    const entry = join(dir, 'entry.ts'), out = join(dir, 'out.mjs');
+    const entry = join(dir, 'entry.ts'),
+      out = join(dir, 'out.mjs');
     writeFileSync(entry, code);
     const b = await rolldown({ input: entry, platform: 'node', logLevel: 'silent', cwd: process.cwd() });
     const { output } = await b.generate({ format: 'esm', codeSplitting: false });
     writeFileSync(out, output[0].code);
     return await import(pathToFileURL(out).href);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }

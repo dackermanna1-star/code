@@ -9,7 +9,11 @@ export const CACHE = join(ROOT, '.cache/polyhaven');
 export const PUBLIC = join(ROOT, 'public/assets');
 const HEADERS = { 'User-Agent': 'castle-sim-asset-fetch/1.0' };
 
-const exists = (p) => stat(p).then((s) => s.size > 0, () => false);
+const exists = (p) =>
+  stat(p).then(
+    (s) => s.size > 0,
+    () => false,
+  );
 
 async function get(url, tries = 4) {
   for (let i = 0; ; i++) {
@@ -50,7 +54,15 @@ export async function files(id) {
   return JSON.parse(await readFile(p, 'utf8'));
 }
 
-const MAPS = { diff: ['Diffuse', 'diff', 'Color', 'col1', 'coll1'], nor: ['nor_gl'], arm: ['arm'], rough: ['Rough'], ao: ['AO'], disp: ['Displacement'], metal: ['Metal'] };
+const MAPS = {
+  diff: ['Diffuse', 'diff', 'Color', 'col1', 'coll1'],
+  nor: ['nor_gl'],
+  arm: ['arm'],
+  rough: ['Rough'],
+  ao: ['AO'],
+  disp: ['Displacement'],
+  metal: ['Metal'],
+};
 
 /** Fetch one texture map of a texture asset, returns local path or null. */
 export async function textureMap(id, map, res = '1k', fmt = 'jpg') {

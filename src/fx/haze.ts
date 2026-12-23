@@ -24,17 +24,68 @@ void main() {
 
 /** Refraction above fires and inside fresh explosions. */
 export class Haze {
-  readonly mesh: THREE.Mesh; private readonly d: Float32Array; private readonly buf: THREE.InstancedInterleavedBuffer; private readonly geo: THREE.InstancedBufferGeometry; private n = 0;
+  readonly mesh: THREE.Mesh;
+  private readonly d: Float32Array;
+  private readonly buf: THREE.InstancedInterleavedBuffer;
+  private readonly geo: THREE.InstancedBufferGeometry;
+  private n = 0;
   private readonly live: { p: Vec3; r: number; k: number; t: number; life: number; seed: number }[] = [];
-  constructor(uniforms: UniformMap, private readonly cap = 64) {
-    [this.geo, this.buf] = dataAttribute(cap, ['i0', 'i1']); this.d = this.buf.array as Float32Array;
-    this.mesh = new THREE.Mesh(this.geo, material('haze', VS, FS, uniforms, { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.visible = false;
+  constructor(
+    uniforms: UniformMap,
+    private readonly cap = 64,
+  ) {
+    [this.geo, this.buf] = dataAttribute(cap, ['i0', 'i1']);
+    this.d = this.buf.array as Float32Array;
+    this.mesh = new THREE.Mesh(
+      this.geo,
+      material('haze', VS, FS, uniforms, {
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneFactor,
+      }),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
+    this.mesh.visible = false;
   }
-  burst(p: Vec3, r: number, k: number, life: number): void { this.live.push({ p: [...p], r, k, t: 0, life, seed: Math.random() * 10 }); }
-  once(x: number, y: number, z: number, r: number, k: number, seed: number, tall = 1): void { if (this.n >= this.cap) return; const o = this.n++ * 8, d = this.d; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = r; d[o + 4] = k; d[o + 5] = seed; d[o + 6] = tall; }
+  burst(p: Vec3, r: number, k: number, life: number): void {
+    this.live.push({ p: [...p], r, k, t: 0, life, seed: Math.random() * 10 });
+  }
+  once(x: number, y: number, z: number, r: number, k: number, seed: number, tall = 1): void {
+    if (this.n >= this.cap) return;
+    const o = this.n++ * 8,
+      d = this.d;
+    d[o] = x;
+    d[o + 1] = y;
+    d[o + 2] = z;
+    d[o + 3] = r;
+    d[o + 4] = k;
+    d[o + 5] = seed;
+    d[o + 6] = tall;
+  }
   update(dt: number): void {
-    for (let i = this.live.length - 1; i >= 0; i--) { const h = this.live[i]!; h.t += dt; const u = h.t / h.life; if (u >= 1) { this.live.splice(i, 1); continue; } this.once(h.p[0], h.p[1] + h.t * 1.4, h.p[2], h.r * (0.6 + 0.9 * u), h.k * (1 - u) ** 1.5, h.seed); }
-    this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; this.buf.clearUpdateRanges(); this.buf.addUpdateRange(0, this.n * 8); this.buf.needsUpdate = true; this.n = 0;
+    for (let i = this.live.length - 1; i >= 0; i--) {
+      const h = this.live[i]!;
+      h.t += dt;
+      const u = h.t / h.life;
+      if (u >= 1) {
+        this.live.splice(i, 1);
+        continue;
+      }
+      this.once(h.p[0], h.p[1] + h.t * 1.4, h.p[2], h.r * (0.6 + 0.9 * u), h.k * (1 - u) ** 1.5, h.seed);
+    }
+    this.geo.instanceCount = this.n;
+    this.mesh.visible = this.n > 0;
+    this.buf.clearUpdateRanges();
+    this.buf.addUpdateRange(0, this.n * 8);
+    this.buf.needsUpdate = true;
+    this.n = 0;
   }
-  clear(): void { this.live.length = 0; this.n = 0; }
+  clear(): void {
+    this.live.length = 0;
+    this.n = 0;
+  }
 }

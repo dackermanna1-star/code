@@ -104,32 +104,112 @@ const identity = (n: number): THREE.Matrix4[] => Array.from({ length: n }, () =>
 
 /** One held object made of rigid parts. */
 export class HeldModel {
-  readonly mesh: THREE.Mesh; readonly nodes = identity(NODES); private readonly old = identity(NODES); private fresh = true;
+  readonly mesh: THREE.Mesh;
+  readonly nodes = identity(NODES);
+  private readonly old = identity(NODES);
+  private fresh = true;
   constructor(m: MeshData, uniforms: UniformMap, place: UniformMap) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('aPos', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('aNrm', new THREE.BufferAttribute(m.nrm, 3)); g.setAttribute('aUv', new THREE.BufferAttribute(m.uv, 2)); g.setAttribute('aLayer', new THREE.BufferAttribute(m.layer, 1)); g.setAttribute('aTint', new THREE.BufferAttribute(m.tint, 4, true)); g.setAttribute('aNode', new THREE.BufferAttribute(new Float32Array(m.node!), 1)); g.setIndex(new THREE.BufferAttribute(m.idx, 1));
-    this.mesh = new THREE.Mesh(g, material('held', GUN_VS, GUN_FS, { ...uniforms, ...place, uNode: { value: this.nodes }, uNodeOld: { value: this.old }, uDirt: { value: 1 } }, { side: THREE.DoubleSide })); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.visible = false;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('aPos', new THREE.BufferAttribute(m.pos, 3));
+    g.setAttribute('aNrm', new THREE.BufferAttribute(m.nrm, 3));
+    g.setAttribute('aUv', new THREE.BufferAttribute(m.uv, 2));
+    g.setAttribute('aLayer', new THREE.BufferAttribute(m.layer, 1));
+    g.setAttribute('aTint', new THREE.BufferAttribute(m.tint, 4, true));
+    g.setAttribute('aNode', new THREE.BufferAttribute(new Float32Array(m.node!), 1));
+    g.setIndex(new THREE.BufferAttribute(m.idx, 1));
+    this.mesh = new THREE.Mesh(
+      g,
+      material(
+        'held',
+        GUN_VS,
+        GUN_FS,
+        { ...uniforms, ...place, uNode: { value: this.nodes }, uNodeOld: { value: this.old }, uDirt: { value: 1 } },
+        { side: THREE.DoubleSide },
+      ),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
+    this.mesh.visible = false;
   }
-  show(on: boolean): void { if (on && !this.mesh.visible) this.fresh = true; this.mesh.visible = on; }
+  show(on: boolean): void {
+    if (on && !this.mesh.visible) this.fresh = true;
+    this.mesh.visible = on;
+  }
   /** Call after the nodes were set for this frame. */
-  settle(): void { if (this.fresh) { this.fresh = false; this.keep(); } }
-  keep(): void { this.nodes.forEach((m, i) => this.old[i]!.copy(m)); }
+  settle(): void {
+    if (this.fresh) {
+      this.fresh = false;
+      this.keep();
+    }
+  }
+  keep(): void {
+    this.nodes.forEach((m, i) => this.old[i]!.copy(m));
+  }
 }
 
 /** Everything drawn attached to the camera: two gloved arms and the current weapon. */
 export class ViewModel {
-  readonly group = new THREE.Group(); readonly right = new HandRig(); readonly left = new HandRig(); private readonly old = [identity(BONES), identity(BONES)]; private readonly hands: THREE.Mesh[]; readonly models: HeldModel[] = [];
-  private readonly place = { uCamW: { value: new THREE.Matrix4() }, uCamWOld: { value: new THREE.Matrix4() }, uZoom: { value: 1 } }; private fresh = true;
+  readonly group = new THREE.Group();
+  readonly right = new HandRig();
+  readonly left = new HandRig();
+  private readonly old = [identity(BONES), identity(BONES)];
+  private readonly hands: THREE.Mesh[];
+  readonly models: HeldModel[] = [];
+  private readonly place = {
+    uCamW: { value: new THREE.Matrix4() },
+    uCamWOld: { value: new THREE.Matrix4() },
+    uZoom: { value: 1 },
+  };
+  private fresh = true;
 
-  constructor(bin: ArrayBuffer, private readonly uniforms: UniformMap) {
-    const g = handGeometry(bin), code = (id: string): string => `${layer(id)}.0`;
-    this.hands = [this.right, this.left].map((rig, i) => { const m = new THREE.Mesh(g, material('hand', HAND_VS, HAND_FS, { ...uniforms, ...this.place, uBone: { value: rig.bones }, uBoneOld: { value: this.old[i] } }, { side: i ? THREE.BackSide : THREE.FrontSide, defines: { LEATHER: code('leather'), FABRIC: code('cloth') } })); m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); return m; });
+  constructor(
+    bin: ArrayBuffer,
+    private readonly uniforms: UniformMap,
+  ) {
+    const g = handGeometry(bin),
+      code = (id: string): string => `${layer(id)}.0`;
+    this.hands = [this.right, this.left].map((rig, i) => {
+      const m = new THREE.Mesh(
+        g,
+        material(
+          'hand',
+          HAND_VS,
+          HAND_FS,
+          { ...uniforms, ...this.place, uBone: { value: rig.bones }, uBoneOld: { value: this.old[i] } },
+          { side: i ? THREE.BackSide : THREE.FrontSide, defines: { LEATHER: code('leather'), FABRIC: code('cloth') } },
+        ),
+      );
+      m.frustumCulled = false;
+      m.matrixAutoUpdate = false;
+      this.group.add(m);
+      return m;
+    });
   }
-  add(m: MeshData): HeldModel { const h = new HeldModel(m, this.uniforms, this.place); this.models.push(h); this.group.add(h.mesh); return h; }
-  showHands(right: boolean, left: boolean): void { this.hands[0]!.visible = right; this.hands[1]!.visible = left; }
+  add(m: MeshData): HeldModel {
+    const h = new HeldModel(m, this.uniforms, this.place);
+    this.models.push(h);
+    this.group.add(h.mesh);
+    return h;
+  }
+  showHands(right: boolean, left: boolean): void {
+    this.hands[0]!.visible = right;
+    this.hands[1]!.visible = left;
+  }
   /** Upload camera and matrices. `fov`: vertical field of view the weapon is posed for, degrees. */
   update(cam: THREE.PerspectiveCamera, fov: number): void {
-    cam.updateMatrixWorld(); this.place.uCamW.value.copy(cam.matrixWorld); this.place.uZoom.value = Math.tan((cam.fov * Math.PI) / 360) / Math.tan((fov * Math.PI) / 360); if (this.fresh) { this.fresh = false; this.keep(cam); } for (const m of this.models) if (m.mesh.visible) m.settle();
+    cam.updateMatrixWorld();
+    this.place.uCamW.value.copy(cam.matrixWorld);
+    this.place.uZoom.value = Math.tan((cam.fov * Math.PI) / 360) / Math.tan((fov * Math.PI) / 360);
+    if (this.fresh) {
+      this.fresh = false;
+      this.keep(cam);
+    }
+    for (const m of this.models) if (m.mesh.visible) m.settle();
   }
   /** Remember this frame for motion vectors. Call after rendering. */
-  keep(cam: THREE.PerspectiveCamera): void { this.place.uCamWOld.value.copy(cam.matrixWorld); [this.right, this.left].forEach((r, i) => r.bones.forEach((b, k) => this.old[i]![k]!.copy(b))); for (const m of this.models) if (m.mesh.visible) m.keep(); }
+  keep(cam: THREE.PerspectiveCamera): void {
+    this.place.uCamWOld.value.copy(cam.matrixWorld);
+    [this.right, this.left].forEach((r, i) => r.bones.forEach((b, k) => this.old[i]![k]!.copy(b)));
+    for (const m of this.models) if (m.mesh.visible) m.keep();
+  }
 }

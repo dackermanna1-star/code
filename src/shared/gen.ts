@@ -2,7 +2,13 @@ import { Mat, type MatId } from './materials';
 import type { Vec3 } from './vec';
 
 /** Props whose meshes are generated in code (render/genmeshes.ts). Sizes are shared with physics. */
-export interface GenDef { id: string; half: Vec3; mat: MatId; collider: 'box' | 'cyl' | 'hull'; density: number }
+export interface GenDef {
+  id: string;
+  half: Vec3;
+  mat: MatId;
+  collider: 'box' | 'cyl' | 'hull';
+  density: number;
+}
 
 export const GEN: readonly GenDef[] = [
   { id: 'torch', half: [0.07, 0.36, 0.17], mat: Mat.Iron, collider: 'box', density: 900 },

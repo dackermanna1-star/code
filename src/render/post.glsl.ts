@@ -3,7 +3,8 @@ import { HEAD, SCREEN } from './glsl';
 import { GI, SUN } from './lighting.glsl';
 
 const v3 = (a: readonly number[]): string => `vec3(${a.map((x) => x.toFixed(4)).join(', ')})`;
-export const SMOKE_TILES_X = 8, SMOKE_TILES_Y = SNY / SMOKE_TILES_X;
+export const SMOKE_TILES_X = 8,
+  SMOKE_TILES_Y = SNY / SMOKE_TILES_X;
 
 /** Read the simulated smoke volume, stored as horizontal slices in a 2D atlas. */
 export const SMOKE = /* glsl */ `

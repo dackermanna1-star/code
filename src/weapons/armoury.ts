@@ -22,45 +22,142 @@ export type CueSink = (name: string, at?: Vec3) => void;
 
 /** Joins weapon handling with the view model, the simulation, effects and sound. */
 export class Armoury implements ArsenalHost, SimListener {
-  readonly arsenal = new Arsenal(this); readonly shots: Shots; readonly vm: ViewModel; private readonly reticle: Reticle; private readonly models: Record<WeaponId, HeldModel>; private readonly remote: HeldModel; private readonly v = new THREE.Vector3(); private readonly player: Vec3 = [0, 0, 0];
+  readonly arsenal = new Arsenal(this);
+  readonly shots: Shots;
+  readonly vm: ViewModel;
+  private readonly reticle: Reticle;
+  private readonly models: Record<WeaponId, HeldModel>;
+  private readonly remote: HeldModel;
+  private readonly v = new THREE.Vector3();
+  private readonly player: Vec3 = [0, 0, 0];
   /** Rounds fired since the castle was built. */
   readonly fired: Record<Shot, number> = { rocket: 0, shell: 0, frag: 0, sticky: 0 };
-  constructor(private readonly pipe: Pipeline, uniforms: UniformMap, hands: ArrayBuffer, private readonly sim: SimClient, private readonly fx: Effects, private readonly lamps: Lamps, private readonly rig: CameraRig, private readonly sound: CueSink) {
-    const vm = (this.vm = new ViewModel(hands, uniforms)); this.models = { rpg: vm.add(rpg()), mgl: vm.add(launcher()), frag: vm.add(grenade()), sticky: vm.add(charge()) }; this.remote = vm.add(remote());
-    this.shots = new Shots(uniforms); pipe.gExtra.add(vm.group, this.shots.group); this.reticle = new Reticle(pipe); fx.nudge = (id) => this.shots.nudge(id);
+  constructor(
+    private readonly pipe: Pipeline,
+    uniforms: UniformMap,
+    hands: ArrayBuffer,
+    private readonly sim: SimClient,
+    private readonly fx: Effects,
+    private readonly lamps: Lamps,
+    private readonly rig: CameraRig,
+    private readonly sound: CueSink,
+  ) {
+    const vm = (this.vm = new ViewModel(hands, uniforms));
+    this.models = { rpg: vm.add(rpg()), mgl: vm.add(launcher()), frag: vm.add(grenade()), sticky: vm.add(charge()) };
+    this.remote = vm.add(remote());
+    this.shots = new Shots(uniforms);
+    pipe.gExtra.add(vm.group, this.shots.group);
+    this.reticle = new Reticle(pipe);
+    fx.nudge = (id) => this.shots.nudge(id);
   }
 
-  get eye(): Vec3 { const p = this.rig.cam.position; return [p.x, p.y, p.z]; }
+  get eye(): Vec3 {
+    const p = this.rig.cam.position;
+    return [p.x, p.y, p.z];
+  }
   /** World position of a point in the weapon's view space. */
-  private world(p: THREE.Vector3): Vec3 { const c = this.rig.cam, z = Math.tan((c.fov * Math.PI) / 360) / Math.tan((HELD_FOV * Math.PI) / 360); this.v.set(p.x * z, p.y * z, p.z).applyMatrix4(c.matrixWorld); return [this.v.x, this.v.y, this.v.z]; }
+  private world(p: THREE.Vector3): Vec3 {
+    const c = this.rig.cam,
+      z = Math.tan((c.fov * Math.PI) / 360) / Math.tan((HELD_FOV * Math.PI) / 360);
+    this.v.set(p.x * z, p.y * z, p.z).applyMatrix4(c.matrixWorld);
+    return [this.v.x, this.v.y, this.v.z];
+  }
   shoot(kind: Shot, from: THREE.Vector3, forward: number, up: number, fuse: number): void {
     // Projectiles leave along the line of sight and are only drawn coming from the muzzle, so they hit what the sight covers.
-    const c = this.rig.cam, d = this.rig.dir, r = 0.3, p: Vec3 = [c.position.x + d[0] * r, c.position.y + d[1] * r, c.position.z + d[2] * r], thrown = kind === 'frag' || kind === 'sticky', k = thrown ? 0.85 : 0, v: Vec3 = [d[0] * forward + this.player[0] * k, d[1] * forward + up + this.player[1] * k * 0.5, d[2] * forward + this.player[2] * k];
-    this.shots.launched(SHOTS.indexOf(kind), this.world(from)); this.sim.send({ t: 'shot', kind, pos: p, vel: v, fuse }); this.fired[kind]++;
+    const c = this.rig.cam,
+      d = this.rig.dir,
+      r = 0.3,
+      p: Vec3 = [c.position.x + d[0] * r, c.position.y + d[1] * r, c.position.z + d[2] * r],
+      thrown = kind === 'frag' || kind === 'sticky',
+      k = thrown ? 0.85 : 0,
+      v: Vec3 = [
+        d[0] * forward + this.player[0] * k,
+        d[1] * forward + up + this.player[1] * k * 0.5,
+        d[2] * forward + this.player[2] * k,
+      ];
+    this.shots.launched(SHOTS.indexOf(kind), this.world(from));
+    this.sim.send({ t: 'shot', kind, pos: p, vel: v, fuse });
+    this.fired[kind]++;
   }
-  blast(kind: 'rocket' | 'shell', front: THREE.Vector3, back: THREE.Vector3): void { this.fx.launch(kind, this.world(front), this.world(back), this.rig.dir); this.rig.kick(kind === 'rocket' ? 0.42 : 0.2); }
-  detonate(): void { this.sim.send({ t: 'detonate' }); }
-  cue(name: string): void { this.sound(name); }
+  blast(kind: 'rocket' | 'shell', front: THREE.Vector3, back: THREE.Vector3): void {
+    this.fx.launch(kind, this.world(front), this.world(back), this.rig.dir);
+    this.rig.kick(kind === 'rocket' ? 0.42 : 0.2);
+  }
+  detonate(): void {
+    this.sim.send({ t: 'detonate' });
+  }
+  cue(name: string): void {
+    this.sound(name);
+  }
 
   step(): void {}
   event(e: SimEvent): void {
-    const a = this.arsenal, c = this.rig.cam.position;
-    if (e.k === 'step') a.footstep(); else if (e.k === 'land') { a.land(e.speed); this.rig.land(e.speed); }
-    else if (e.k === 'boom') { const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z), k = Math.cbrt(e.kg) / (1 + d * 0.5); if (k > 0.1) a.shake(Math.min(1, k)); }
-    else if (e.k === 'dead') a.lowered = true;
+    const a = this.arsenal,
+      c = this.rig.cam.position;
+    if (e.k === 'step') a.footstep();
+    else if (e.k === 'land') {
+      a.land(e.speed);
+      this.rig.land(e.speed);
+    } else if (e.k === 'boom') {
+      const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z),
+        k = Math.cbrt(e.kg) / (1 + d * 0.5);
+      if (k > 0.1) a.shake(Math.min(1, k));
+    } else if (e.k === 'dead') a.lowered = true;
   }
 
   /** Move everything for this frame; the camera must already stand where the picture is taken from. */
-  update(dt: number, sim: number, controls: Controls, motion: Motion, vel: ArrayLike<number>, hidden: boolean, dark: number): void {
-    const a = this.arsenal, vm = this.vm, cam = this.rig.cam; for (let i = 0; i < 3; i++) this.player[i] = vel[i]!;
-    a.update(sim, controls, motion); this.rig.zoom = lerp(1, ZOOM[a.id], smoothstep(0, 1, a.aim) * (a.id === 'rpg' ? smoothstep(0.55, 0.95, a.aim) : 1));
-    this.shots.update(sim, this.sim.alpha, this.fx.sparks); this.lamps.follow(this.shots.tails);
-    const out = hidden || a.scope > 0.55; for (const [id, m] of Object.entries(this.models)) { const on = !out && id === a.id; m.show(on); if (on) m.nodes.forEach((n, i) => n.copy(a.nodes[i]!)); }
-    const sticky = !out && a.id === 'sticky' && a.left.on; this.remote.show(sticky); if (sticky) { this.remote.nodes[0]!.copy(a.remote[0]!); this.remote.nodes[1]!.copy(a.remote[1]!); }
-    if (!out) { vm.right.root.copy(a.right.m); vm.right.solve(a.right.pose, a.right.elbow); mirrored(vm.left.root.copy(a.left.m)); vm.left.solve(a.left.pose, a.left.elbow); } vm.showHands(!out && a.right.on, !out && a.left.on);
-    vm.update(cam, HELD_FOV); this.reticle.update(a, cam, hidden ? 0 : dark); if (hidden) { this.pipe.sight.uScope.value.x = 0; this.pipe.sight.uSightA.value.z = 0; } void dt;
+  update(
+    dt: number,
+    sim: number,
+    controls: Controls,
+    motion: Motion,
+    vel: ArrayLike<number>,
+    hidden: boolean,
+    dark: number,
+  ): void {
+    const a = this.arsenal,
+      vm = this.vm,
+      cam = this.rig.cam;
+    for (let i = 0; i < 3; i++) this.player[i] = vel[i]!;
+    a.update(sim, controls, motion);
+    this.rig.zoom = lerp(1, ZOOM[a.id], smoothstep(0, 1, a.aim) * (a.id === 'rpg' ? smoothstep(0.55, 0.95, a.aim) : 1));
+    this.shots.update(sim, this.sim.alpha, this.fx.sparks);
+    this.lamps.follow(this.shots.tails);
+    const out = hidden || a.scope > 0.55;
+    for (const [id, m] of Object.entries(this.models)) {
+      const on = !out && id === a.id;
+      m.show(on);
+      if (on) m.nodes.forEach((n, i) => n.copy(a.nodes[i]!));
+    }
+    const sticky = !out && a.id === 'sticky' && a.left.on;
+    this.remote.show(sticky);
+    if (sticky) {
+      this.remote.nodes[0]!.copy(a.remote[0]!);
+      this.remote.nodes[1]!.copy(a.remote[1]!);
+    }
+    if (!out) {
+      vm.right.root.copy(a.right.m);
+      vm.right.solve(a.right.pose, a.right.elbow);
+      mirrored(vm.left.root.copy(a.left.m));
+      vm.left.solve(a.left.pose, a.left.elbow);
+    }
+    vm.showHands(!out && a.right.on, !out && a.left.on);
+    vm.update(cam, HELD_FOV);
+    this.reticle.update(a, cam, hidden ? 0 : dark);
+    if (hidden) {
+      this.pipe.sight.uScope.value.x = 0;
+      this.pipe.sight.uSightA.value.z = 0;
+    }
+    void dt;
   }
   /** Call after the frame was drawn. */
-  drawn(): void { this.vm.keep(this.rig.cam); }
-  reset(): void { this.arsenal.refill(); this.arsenal.lowered = false; this.shots.clear(); for (const k of SHOTS) this.fired[k] = 0; }
+  drawn(): void {
+    this.vm.keep(this.rig.cam);
+  }
+  reset(): void {
+    this.arsenal.refill();
+    this.arsenal.lowered = false;
+    this.shots.clear();
+    for (const k of SHOTS) this.fired[k] = 0;
+  }
 }

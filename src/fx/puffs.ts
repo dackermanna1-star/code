@@ -7,7 +7,10 @@ import { BOOKS, BOOK_WINDOW, type Book } from '../shared/books';
 import type { Vec3 } from '../shared/vec';
 import type { Air } from './air';
 
-const WINDOWS = BOOKS.map((b) => { const w = BOOK_WINDOW[b]; return w ? `vec2(${w[0].toFixed(3)}, ${w[1].toFixed(1)})` : 'vec2(0.0)'; }).join(', ');
+const WINDOWS = BOOKS.map((b) => {
+  const w = BOOK_WINDOW[b];
+  return w ? `vec2(${w[0].toFixed(3)}, ${w[1].toFixed(1)})` : 'vec2(0.0)';
+}).join(', ');
 const FLAME = BOOKS.indexOf('flame');
 
 const VS = /* glsl */ `
@@ -66,70 +69,260 @@ void main() {
   vec4 b = mix(texture(uBooks, vec3(vUv.xy, vA.w + 1.0)), texture(uBooks, vec3(vUv.zw, vA.w + 1.0)), vA.x);
   vec3 l = cR * a.r + cL * a.g + cT * a.b + cB * b.r + cF * b.g + cK * b.b; l /= 1.0 + luma(l) * 0.14; float A = al * vA.y * fade, h = b.a * b.a * vA.z;
   o = vec4(l * TINT * A + (h > 0.0 ? fire(min(h, 1.25)) * fade * min(vA.y * 1.2, 1.0) : vec3(0.0)), A);
-}`.replace('flat in vec4 vB;', 'flat in vec4 vB; flat in vec3 vTint;').replace('TINT', 'vTint');
+}`
+  .replace('flat in vec4 vB;', 'flat in vec4 vB; flat in vec3 vTint;')
+  .replace('TINT', 'vTint');
 
 /** What to emit. Lengths in metres, times in seconds. */
 export interface PuffSpec {
-  book: Book; p: Vec3; v?: Vec3; size: number; tint: Vec3; life: number;
+  book: Book;
+  p: Vec3;
+  v?: Vec3;
+  size: number;
+  tint: Vec3;
+  life: number;
   /** Extra size at the end of life relative to the start. */
-  grow?: number; alpha?: number; heat?: number; drag?: number; lift?: number; wind?: number;
+  grow?: number;
+  alpha?: number;
+  heat?: number;
+  drag?: number;
+  lift?: number;
+  wind?: number;
   /** First and last flipbook frame, and the exponent of playback over life. */
-  from?: number; to?: number; ease?: number; stretch?: number; fadeIn?: number; fadeOut?: number; delay?: number;
+  from?: number;
+  to?: number;
+  ease?: number;
+  stretch?: number;
+  fadeIn?: number;
+  fadeOut?: number;
+  delay?: number;
 }
 class P {
-  x = 0; y = 0; z = 0; vx = 0; vy = 0; vz = 0; age = 0; life = 1; size = 1; grow = 0; rot = 0; spin = 0; book = 0; mirror = 1; from = 0; to = 63; ease = 1; alpha = 1; heat = 0; r = 1; g = 1; b = 1; drag = 1; lift = 0; wind = 0; stretch = 0; fadeIn = 0; fadeOut = 0.4;
+  x = 0;
+  y = 0;
+  z = 0;
+  vx = 0;
+  vy = 0;
+  vz = 0;
+  age = 0;
+  life = 1;
+  size = 1;
+  grow = 0;
+  rot = 0;
+  spin = 0;
+  book = 0;
+  mirror = 1;
+  from = 0;
+  to = 63;
+  ease = 1;
+  alpha = 1;
+  heat = 0;
+  r = 1;
+  g = 1;
+  b = 1;
+  drag = 1;
+  lift = 0;
+  wind = 0;
+  stretch = 0;
+  fadeIn = 0;
+  fadeOut = 0.4;
 }
 const STRIDE = 16;
 
 /** Camera-facing smoke, dust and flame sprites lit from six directions. Drawn sorted at half resolution. */
 export class Puffs {
-  readonly mesh: THREE.Mesh; private readonly live: P[] = []; private readonly pool: P[] = [];
-  private readonly buf: THREE.InstancedInterleavedBuffer; private readonly data: Float32Array; private readonly geo: THREE.InstancedBufferGeometry;
-  private readonly keys: Uint32Array; private readonly flames: number[] = []; count = 0;
+  readonly mesh: THREE.Mesh;
+  private readonly live: P[] = [];
+  private readonly pool: P[] = [];
+  private readonly buf: THREE.InstancedInterleavedBuffer;
+  private readonly data: Float32Array;
+  private readonly geo: THREE.InstancedBufferGeometry;
+  private readonly keys: Uint32Array;
+  private readonly flames: number[] = [];
+  count = 0;
 
-  constructor(readonly cap: number, uniforms: UniformMap, books: THREE.Texture, private readonly air: Air) {
-    [this.geo, this.buf] = dataAttribute(cap, ['i0', 'i1', 'i2', 'i3']); this.data = this.buf.array as Float32Array; this.keys = new Uint32Array(cap);
-    const vs = VS.replace('flat out vec4 vB;', 'flat out vec4 vB; flat out vec3 vTint;').replace('void main() {', 'void main() {\n  vTint = i2.rgb;');
-    this.mesh = new THREE.Mesh(this.geo, material('puffs', vs, FS, { ...uniforms, uBooks: { value: books } }, { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
-    this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
+  constructor(
+    readonly cap: number,
+    uniforms: UniformMap,
+    books: THREE.Texture,
+    private readonly air: Air,
+  ) {
+    [this.geo, this.buf] = dataAttribute(cap, ['i0', 'i1', 'i2', 'i3']);
+    this.data = this.buf.array as Float32Array;
+    this.keys = new Uint32Array(cap);
+    const vs = VS.replace('flat out vec4 vB;', 'flat out vec4 vB; flat out vec3 vTint;').replace(
+      'void main() {',
+      'void main() {\n  vTint = i2.rgb;',
+    );
+    this.mesh = new THREE.Mesh(
+      this.geo,
+      material(
+        'puffs',
+        vs,
+        FS,
+        { ...uniforms, uBooks: { value: books } },
+        {
+          transparent: true,
+          depthTest: false,
+          depthWrite: false,
+          blending: THREE.CustomBlending,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.OneMinusSrcAlphaFactor,
+        },
+      ),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
   }
   emit(s: PuffSpec): void {
     if (this.live.length >= this.cap - 40) return;
-    const q = this.pool.pop() ?? new P(), v = s.v ?? [0, 0, 0]; [q.x, q.y, q.z] = s.p; [q.vx, q.vy, q.vz] = v; [q.r, q.g, q.b] = s.tint; q.age = -(s.delay ?? 0); q.life = s.life; q.size = s.size; q.grow = s.grow ?? 0.3; q.rot = Math.random() * 6.283; q.spin = (Math.random() - 0.5) * 0.35; q.book = BOOKS.indexOf(s.book);
-    q.mirror = Math.random() < 0.5 ? -1 : 1; q.from = s.from ?? 0; q.to = s.to ?? 63; q.ease = s.ease ?? 0.8; q.alpha = s.alpha ?? 1; q.heat = s.heat ?? 0; q.drag = s.drag ?? 1.5; q.lift = s.lift ?? 0; q.wind = s.wind ?? 1; q.stretch = s.stretch ?? 0; q.fadeIn = s.fadeIn ?? 0; q.fadeOut = s.fadeOut ?? 0.45; this.live.push(q);
+    const q = this.pool.pop() ?? new P(),
+      v = s.v ?? [0, 0, 0];
+    [q.x, q.y, q.z] = s.p;
+    [q.vx, q.vy, q.vz] = v;
+    [q.r, q.g, q.b] = s.tint;
+    q.age = -(s.delay ?? 0);
+    q.life = s.life;
+    q.size = s.size;
+    q.grow = s.grow ?? 0.3;
+    q.rot = Math.random() * 6.283;
+    q.spin = (Math.random() - 0.5) * 0.35;
+    q.book = BOOKS.indexOf(s.book);
+    q.mirror = Math.random() < 0.5 ? -1 : 1;
+    q.from = s.from ?? 0;
+    q.to = s.to ?? 63;
+    q.ease = s.ease ?? 0.8;
+    q.alpha = s.alpha ?? 1;
+    q.heat = s.heat ?? 0;
+    q.drag = s.drag ?? 1.5;
+    q.lift = s.lift ?? 0;
+    q.wind = s.wind ?? 1;
+    q.stretch = s.stretch ?? 0;
+    q.fadeIn = s.fadeIn ?? 0;
+    q.fadeOut = s.fadeOut ?? 0.45;
+    this.live.push(q);
   }
   /** One flame for this frame; `id` keeps its phase stable. */
-  flame(id: number, x: number, y: number, z: number, size: number, alpha: number, heat: number, lean: number): void { this.flames.push(id, x, y, z, size, alpha, heat, lean); }
+  flame(id: number, x: number, y: number, z: number, size: number, alpha: number, heat: number, lean: number): void {
+    this.flames.push(id, x, y, z, size, alpha, heat, lean);
+  }
 
   update(dt: number, time: number, budget: number): void {
-    const { live, air } = this, wind = U.uWind.value;
+    const { live, air } = this,
+      wind = U.uWind.value;
     for (let i = live.length - 1; i >= 0; i--) {
-      const q = live[i]!; q.age += dt; if (q.age >= q.life) { this.pool.push(q); live[i] = live[live.length - 1]!; live.pop(); continue; } if (q.age < 0) continue;
-      const k = Math.exp(-q.drag * dt), out = air.outdoors(q.x, q.y, q.z) * q.wind; q.vx = out * wind.x + (q.vx - out * wind.x) * k; q.vz = out * wind.z + (q.vz - out * wind.z) * k; q.vy = q.vy * k + q.lift * dt; q.rot += q.spin * dt;
-      const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt, nz = q.z + q.vz * dt;
-      if (air.solid(nx, ny, nz) && !air.solid(q.x, q.y, q.z)) { if (air.solid(nx, q.y, q.z)) q.vx *= -0.2; if (air.solid(q.x, ny, q.z)) q.vy *= -0.1; if (air.solid(q.x, q.y, nz)) q.vz *= -0.2; } else { q.x = nx; q.y = ny; q.z = nz; }
+      const q = live[i]!;
+      q.age += dt;
+      if (q.age >= q.life) {
+        this.pool.push(q);
+        live[i] = live[live.length - 1]!;
+        live.pop();
+        continue;
+      }
+      if (q.age < 0) continue;
+      const k = Math.exp(-q.drag * dt),
+        out = air.outdoors(q.x, q.y, q.z) * q.wind;
+      q.vx = out * wind.x + (q.vx - out * wind.x) * k;
+      q.vz = out * wind.z + (q.vz - out * wind.z) * k;
+      q.vy = q.vy * k + q.lift * dt;
+      q.rot += q.spin * dt;
+      const nx = q.x + q.vx * dt,
+        ny = q.y + q.vy * dt,
+        nz = q.z + q.vz * dt;
+      if (air.solid(nx, ny, nz) && !air.solid(q.x, q.y, q.z)) {
+        if (air.solid(nx, q.y, q.z)) q.vx *= -0.2;
+        if (air.solid(q.x, ny, q.z)) q.vy *= -0.1;
+        if (air.solid(q.x, q.y, nz)) q.vz *= -0.2;
+      } else {
+        q.x = nx;
+        q.y = ny;
+        q.z = nz;
+      }
     }
     this.write(time, Math.min(budget, this.cap));
   }
 
   private write(time: number, budget: number): void {
-    const { live, flames, keys, data } = this, cam = U.uCam.value, f = U.uCamFwd.value, nl = live.length, nf = flames.length / 8; let n = 0;
-    const key = (x: number, y: number, z: number, size: number, i: number): void => { const d = (x - cam.x) * f.x + (y - cam.y) * f.y + (z - cam.z) * f.z; if (d > -size && n < keys.length) keys[n++] = ((65535 - Math.min(65535, Math.max(0, d * 180))) << 16) | i; };
-    for (let i = 0; i < nl; i++) { const q = live[i]!; if (q.age >= 0) key(q.x, q.y, q.z, q.size, i); }
-    for (let i = 0; i < nf; i++) key(flames[i * 8 + 1]!, flames[i * 8 + 2]!, flames[i * 8 + 3]!, flames[i * 8 + 4]!, nl + i);
-    keys.subarray(0, n).sort(); const skip = Math.max(0, n - budget); let m = 0;
-    for (let k = skip; k < n; k++) {
-      const i = keys[k]! & 0xffff, o = m * STRIDE;
-      if (i >= nl) {
-        const a = (i - nl) * 8, id = flames[a]!, lean = flames[a + 7]!; data[o] = flames[a + 1]!; data[o + 1] = flames[a + 2]!; data[o + 2] = flames[a + 3]!; data[o + 3] = flames[a + 4]!; data[o + 4] = 0; data[o + 5] = (time * (22 + (id % 7)) + id * 5.37) % 31.999; data[o + 6] = (FLAME + 1) * (id & 1 ? -1 : 1); data[o + 7] = flames[a + 5]!;
-        data[o + 8] = 0.05; data[o + 9] = 0.045; data[o + 10] = 0.04; data[o + 11] = flames[a + 6]!; data[o + 12] = U.uWind.value.x * lean; data[o + 13] = 0; data[o + 14] = U.uWind.value.z * lean; data[o + 15] = 0; m++; continue;
-      }
-      const q = live[i]!, t = q.age / q.life, late = q.fadeOut > 0 ? Math.max(0, (t - 1 + q.fadeOut) / q.fadeOut) : 0, al = q.alpha * (q.fadeIn > 0 ? Math.min(1, t / q.fadeIn) : 1) * (1 - late * late), sp = Math.hypot(q.vx, q.vy, q.vz), st = q.stretch > 0 && sp > 0.5 ? (Math.min(1.6, sp * q.stretch)) / sp : 0;
-      data[o] = q.x; data[o + 1] = q.y; data[o + 2] = q.z; data[o + 3] = q.size * (1 + q.grow * (1 - (1 - t) * (1 - t))); data[o + 4] = q.rot; data[o + 5] = Math.min(63, q.from + (q.to - q.from) * Math.pow(t, q.ease)); data[o + 6] = (q.book + 1) * q.mirror; data[o + 7] = al;
-      data[o + 8] = q.r; data[o + 9] = q.g; data[o + 10] = q.b; data[o + 11] = q.heat; data[o + 12] = q.vx * st; data[o + 13] = q.vy * st; data[o + 14] = q.vz * st; data[o + 15] = late * 0.45; m++;
+    const { live, flames, keys, data } = this,
+      cam = U.uCam.value,
+      f = U.uCamFwd.value,
+      nl = live.length,
+      nf = flames.length / 8;
+    let n = 0;
+    const key = (x: number, y: number, z: number, size: number, i: number): void => {
+      const d = (x - cam.x) * f.x + (y - cam.y) * f.y + (z - cam.z) * f.z;
+      if (d > -size && n < keys.length) keys[n++] = ((65535 - Math.min(65535, Math.max(0, d * 180))) << 16) | i;
+    };
+    for (let i = 0; i < nl; i++) {
+      const q = live[i]!;
+      if (q.age >= 0) key(q.x, q.y, q.z, q.size, i);
     }
-    flames.length = 0; this.count = m; this.geo.instanceCount = m; this.mesh.visible = m > 0;
-    this.buf.clearUpdateRanges(); this.buf.addUpdateRange(0, m * STRIDE); this.buf.needsUpdate = true;
+    for (let i = 0; i < nf; i++)
+      key(flames[i * 8 + 1]!, flames[i * 8 + 2]!, flames[i * 8 + 3]!, flames[i * 8 + 4]!, nl + i);
+    keys.subarray(0, n).sort();
+    const skip = Math.max(0, n - budget);
+    let m = 0;
+    for (let k = skip; k < n; k++) {
+      const i = keys[k]! & 0xffff,
+        o = m * STRIDE;
+      if (i >= nl) {
+        const a = (i - nl) * 8,
+          id = flames[a]!,
+          lean = flames[a + 7]!;
+        data[o] = flames[a + 1]!;
+        data[o + 1] = flames[a + 2]!;
+        data[o + 2] = flames[a + 3]!;
+        data[o + 3] = flames[a + 4]!;
+        data[o + 4] = 0;
+        data[o + 5] = (time * (22 + (id % 7)) + id * 5.37) % 31.999;
+        data[o + 6] = (FLAME + 1) * (id & 1 ? -1 : 1);
+        data[o + 7] = flames[a + 5]!;
+        data[o + 8] = 0.05;
+        data[o + 9] = 0.045;
+        data[o + 10] = 0.04;
+        data[o + 11] = flames[a + 6]!;
+        data[o + 12] = U.uWind.value.x * lean;
+        data[o + 13] = 0;
+        data[o + 14] = U.uWind.value.z * lean;
+        data[o + 15] = 0;
+        m++;
+        continue;
+      }
+      const q = live[i]!,
+        t = q.age / q.life,
+        late = q.fadeOut > 0 ? Math.max(0, (t - 1 + q.fadeOut) / q.fadeOut) : 0,
+        al = q.alpha * (q.fadeIn > 0 ? Math.min(1, t / q.fadeIn) : 1) * (1 - late * late),
+        sp = Math.hypot(q.vx, q.vy, q.vz),
+        st = q.stretch > 0 && sp > 0.5 ? Math.min(1.6, sp * q.stretch) / sp : 0;
+      data[o] = q.x;
+      data[o + 1] = q.y;
+      data[o + 2] = q.z;
+      data[o + 3] = q.size * (1 + q.grow * (1 - (1 - t) * (1 - t)));
+      data[o + 4] = q.rot;
+      data[o + 5] = Math.min(63, q.from + (q.to - q.from) * Math.pow(t, q.ease));
+      data[o + 6] = (q.book + 1) * q.mirror;
+      data[o + 7] = al;
+      data[o + 8] = q.r;
+      data[o + 9] = q.g;
+      data[o + 10] = q.b;
+      data[o + 11] = q.heat;
+      data[o + 12] = q.vx * st;
+      data[o + 13] = q.vy * st;
+      data[o + 14] = q.vz * st;
+      data[o + 15] = late * 0.45;
+      m++;
+    }
+    flames.length = 0;
+    this.count = m;
+    this.geo.instanceCount = m;
+    this.mesh.visible = m > 0;
+    this.buf.clearUpdateRanges();
+    this.buf.addUpdateRange(0, m * STRIDE);
+    this.buf.needsUpdate = true;
   }
-  clear(): void { this.pool.push(...this.live); this.live.length = 0; this.flames.length = 0; }
+  clear(): void {
+    this.pool.push(...this.live);
+    this.live.length = 0;
+    this.flames.length = 0;
+  }
 }

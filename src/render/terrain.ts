@@ -6,7 +6,8 @@ import { HEAD } from './glsl';
 import { dataTexture, material, type UniformMap } from './gfx';
 import { GBUF_OUT, SURFACE } from './surface.glsl';
 
-const N = 160, HALF = 48;
+const N = 160,
+  HALF = 48;
 
 const VS = /* glsl */ `
 ${HEAD}
@@ -65,85 +66,197 @@ void main() {
 
 /** Ground mesh: a fine deformable grid under the castle and coarse rings out to the hills. */
 export class Terrain {
-  readonly main: THREE.Mesh; readonly shadow: THREE.Mesh; private readonly shadowGeo = new THREE.BufferGeometry();
-  private readonly pos: Float32Array; private readonly nrm: Float32Array; private readonly mask: Float32Array;
+  readonly main: THREE.Mesh;
+  readonly shadow: THREE.Mesh;
+  private readonly shadowGeo = new THREE.BufferGeometry();
+  private readonly pos: Float32Array;
+  private readonly nrm: Float32Array;
+  private readonly mask: Float32Array;
   private readonly geo = new THREE.BufferGeometry();
   /** Height and (path, grass, crater, open sky) of the fine grid for grass. */
-  readonly heightMap: THREE.DataTexture; readonly maskMap: THREE.DataTexture; private readonly hm = new Float32Array((N + 1) * (N + 1)); private readonly mm = new Uint8Array((N + 1) * (N + 1) * 4);
+  readonly heightMap: THREE.DataTexture;
+  readonly maskMap: THREE.DataTexture;
+  private readonly hm = new Float32Array((N + 1) * (N + 1));
+  private readonly mm = new Uint8Array((N + 1) * (N + 1) * 4);
   /** Depth dug by explosions, metres. */
   readonly dig = new Float32Array((N + 1) * (N + 1));
 
-  constructor(uniforms: UniformMap, shadowVP: { value: THREE.Matrix4 }, private readonly open: (x: number, y: number, z: number) => number = () => 1) {
-    const xs: number[] = [], cell = (2 * HALF) / N;
+  constructor(
+    uniforms: UniformMap,
+    shadowVP: { value: THREE.Matrix4 },
+    private readonly open: (x: number, y: number, z: number) => number = () => 1,
+  ) {
+    const xs: number[] = [],
+      cell = (2 * HALF) / N;
     for (let i = 0; i <= N; i++) xs.push(-HALF + i * cell);
-    const rings: number[] = []; for (let r = HALF; r < 420;) { r *= 1.13; rings.push(r); }
-    const verts: [number, number][] = [], idx: number[] = [];
+    const rings: number[] = [];
+    for (let r = HALF; r < 420;) {
+      r *= 1.13;
+      rings.push(r);
+    }
+    const verts: [number, number][] = [],
+      idx: number[] = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) verts.push([xs[i]!, xs[j]!]);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        const a = j * (N + 1) + i;
+        idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2);
+      }
     // Skirt of square rings; the first one reuses every 4th border vertex.
-    const side = N / 4, loop = side * 4;
-    const border = (k: number): number => { const s = Math.floor(k / side), t = (k % side) * 4; return s === 0 ? t : s === 1 ? t * (N + 1) + N : s === 2 ? N * (N + 1) + N - t : (N - t) * (N + 1); };
+    const side = N / 4,
+      loop = side * 4;
+    const border = (k: number): number => {
+      const s = Math.floor(k / side),
+        t = (k % side) * 4;
+      return s === 0 ? t : s === 1 ? t * (N + 1) + N : s === 2 ? N * (N + 1) + N - t : (N - t) * (N + 1);
+    };
     let prev = Array.from({ length: loop }, (_, k) => border(k));
     for (const r of rings) {
       const cur: number[] = [];
-      for (let k = 0; k < loop; k++) { const [x, z] = verts[border(k)]!, q = r / HALF, a = Math.hypot(x, z), m = Math.min(1, (r - HALF) / 200), f = q * (1 + (HALF / a - 1) * m); cur.push(verts.length); verts.push([x * f, z * f]); }
-      for (let k = 0; k < loop; k++) { const l = (k + 1) % loop; idx.push(prev[k]!, prev[l]!, cur[k]!, prev[l]!, cur[l]!, cur[k]!); }
+      for (let k = 0; k < loop; k++) {
+        const [x, z] = verts[border(k)]!,
+          q = r / HALF,
+          a = Math.hypot(x, z),
+          m = Math.min(1, (r - HALF) / 200),
+          f = q * (1 + (HALF / a - 1) * m);
+        cur.push(verts.length);
+        verts.push([x * f, z * f]);
+      }
+      for (let k = 0; k < loop; k++) {
+        const l = (k + 1) % loop;
+        idx.push(prev[k]!, prev[l]!, cur[k]!, prev[l]!, cur[l]!, cur[k]!);
+      }
       prev = cur;
     }
     const n = verts.length;
-    this.pos = new Float32Array(n * 3); this.nrm = new Float32Array(n * 3); this.mask = new Float32Array(n * 4);
-    verts.forEach(([x, z], i) => { this.pos[i * 3] = x; this.pos[i * 3 + 2] = z; this.vertex(i, x, z, 0); });
-    this.heightMap = dataTexture(this.hm, N + 1, N + 1, 'r32f', 'linear'); this.maskMap = dataTexture(this.mm, N + 1, N + 1, 'rgba8', 'linear'); this.maps();
-    this.geo.setAttribute('aPos', new THREE.BufferAttribute(this.pos, 3)); this.geo.setAttribute('aNrm', new THREE.BufferAttribute(this.nrm, 3)); this.geo.setAttribute('aMask', new THREE.BufferAttribute(this.mask, 4));
-    this.geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); this.shadowGeo.setAttribute('aPos', this.geo.attributes.aPos!); this.shadowGeo.setIndex(this.geo.index);
+    this.pos = new Float32Array(n * 3);
+    this.nrm = new Float32Array(n * 3);
+    this.mask = new Float32Array(n * 4);
+    verts.forEach(([x, z], i) => {
+      this.pos[i * 3] = x;
+      this.pos[i * 3 + 2] = z;
+      this.vertex(i, x, z, 0);
+    });
+    this.heightMap = dataTexture(this.hm, N + 1, N + 1, 'r32f', 'linear');
+    this.maskMap = dataTexture(this.mm, N + 1, N + 1, 'rgba8', 'linear');
+    this.maps();
+    this.geo.setAttribute('aPos', new THREE.BufferAttribute(this.pos, 3));
+    this.geo.setAttribute('aNrm', new THREE.BufferAttribute(this.nrm, 3));
+    this.geo.setAttribute('aMask', new THREE.BufferAttribute(this.mask, 4));
+    this.geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+    this.shadowGeo.setAttribute('aPos', this.geo.attributes.aPos!);
+    this.shadowGeo.setIndex(this.geo.index);
     this.main = new THREE.Mesh(this.geo, material('terrain', VS, FS, uniforms));
-    this.shadow = new THREE.Mesh(this.shadowGeo, material('terrain-shadow', VS, 'precision mediump float; void main() {}', { uShadowVP: shadowVP }, { defines: { SHADOW: 1 }, colorWrite: false, side: THREE.DoubleSide }));
-    for (const m of [this.main, this.shadow]) { m.frustumCulled = false; m.matrixAutoUpdate = false; }
+    this.shadow = new THREE.Mesh(
+      this.shadowGeo,
+      material(
+        'terrain-shadow',
+        VS,
+        'precision mediump float; void main() {}',
+        { uShadowVP: shadowVP },
+        { defines: { SHADOW: 1 }, colorWrite: false, side: THREE.DoubleSide },
+      ),
+    );
+    for (const m of [this.main, this.shadow]) {
+      m.frustumCulled = false;
+      m.matrixAutoUpdate = false;
+    }
   }
 
   /** Limit the shadow caster to rows of the fine grid between two z coordinates. */
   strip(z0: number, z1: number): void {
-    const cell = (2 * HALF) / N, a = Math.max(0, Math.min(N, Math.floor((z0 + HALF) / cell))), b = Math.max(a, Math.min(N, Math.ceil((z1 + HALF) / cell)));
+    const cell = (2 * HALF) / N,
+      a = Math.max(0, Math.min(N, Math.floor((z0 + HALF) / cell))),
+      b = Math.max(a, Math.min(N, Math.ceil((z1 + HALF) / cell)));
     this.shadowGeo.setDrawRange(a * N * 6, (b - a) * N * 6);
   }
 
   private vertex(i: number, x: number, z: number, crater: number): void {
-    const e = 0.35, y = terrainHeight(x, z) - this.digAt(x, z);
+    const e = 0.35,
+      y = terrainHeight(x, z) - this.digAt(x, z);
     this.pos[i * 3 + 1] = y;
-    const hx = terrainHeight(x + e, z) - this.digAt(x + e, z) - terrainHeight(x - e, z) + this.digAt(x - e, z), hz = terrainHeight(x, z + e) - this.digAt(x, z + e) - terrainHeight(x, z - e) + this.digAt(x, z - e);
-    const l = Math.hypot(hx, 2 * e, hz); this.nrm[i * 3] = -hx / l; this.nrm[i * 3 + 1] = (2 * e) / l; this.nrm[i * 3 + 2] = -hz / l;
-    const out = Math.max(Math.abs(x) - COURT.x, COURT.z0 - z, z - COURT.z1), inside = out < 0, p = inside ? pathMask(x, z) : z > 20 ? 1 - smoothstep(1.8, 4.2, Math.abs(x) + (fbm2(x * 0.4, z * 0.4) - 0.5) * 2) : 0;
+    const hx = terrainHeight(x + e, z) - this.digAt(x + e, z) - terrainHeight(x - e, z) + this.digAt(x - e, z),
+      hz = terrainHeight(x, z + e) - this.digAt(x, z + e) - terrainHeight(x, z - e) + this.digAt(x, z - e);
+    const l = Math.hypot(hx, 2 * e, hz);
+    this.nrm[i * 3] = -hx / l;
+    this.nrm[i * 3 + 1] = (2 * e) / l;
+    this.nrm[i * 3 + 2] = -hz / l;
+    const out = Math.max(Math.abs(x) - COURT.x, COURT.z0 - z, z - COURT.z1),
+      inside = out < 0,
+      p = inside
+        ? pathMask(x, z)
+        : z > 20
+          ? 1 - smoothstep(1.8, 4.2, Math.abs(x) + (fbm2(x * 0.4, z * 0.4) - 0.5) * 2)
+          : 0;
     // Grass survives along the walls and in corners, the middle is trodden to mud.
     const edge = inside ? smoothstep(9, 1.5, Math.min(COURT.x - Math.abs(x), z - COURT.z0, COURT.z1 - z)) : 1;
-    const grass = inside ? clamp01(0.12 + edge * 0.72 + (noise2(x * 0.17 + 3, z * 0.17) - 0.5) * 0.9) : clamp01(0.86 + (noise2(x * 0.06, z * 0.06) - 0.5) * 0.7);
-    this.mask[i * 4] = p; this.mask[i * 4 + 1] = grass * (1 - p); this.mask[i * 4 + 2] = Math.max(crater, this.mask[i * 4 + 2]!); this.mask[i * 4 + 3] = inside ? clamp01(noise2(x * 0.23 + 9, z * 0.23 + 4) * 1.15 - 0.12) * (1 - edge * 0.6) : 0;
+    const grass = inside
+      ? clamp01(0.12 + edge * 0.72 + (noise2(x * 0.17 + 3, z * 0.17) - 0.5) * 0.9)
+      : clamp01(0.86 + (noise2(x * 0.06, z * 0.06) - 0.5) * 0.7);
+    this.mask[i * 4] = p;
+    this.mask[i * 4 + 1] = grass * (1 - p);
+    this.mask[i * 4 + 2] = Math.max(crater, this.mask[i * 4 + 2]!);
+    this.mask[i * 4 + 3] = inside ? clamp01(noise2(x * 0.23 + 9, z * 0.23 + 4) * 1.15 - 0.12) * (1 - edge * 0.6) : 0;
   }
   private maps(): void {
-    for (let i = 0; i < this.hm.length; i++) { const x = this.pos[i * 3]!, y = this.pos[i * 3 + 1]!, z = this.pos[i * 3 + 2]!; this.hm[i] = y; for (let c = 0; c < 3; c++) this.mm[i * 4 + c] = clamp01(this.mask[i * 4 + c]!) * 255; this.mm[i * 4 + 3] = this.open(x, y + 0.6, z) * 255; }
+    for (let i = 0; i < this.hm.length; i++) {
+      const x = this.pos[i * 3]!,
+        y = this.pos[i * 3 + 1]!,
+        z = this.pos[i * 3 + 2]!;
+      this.hm[i] = y;
+      for (let c = 0; c < 3; c++) this.mm[i * 4 + c] = clamp01(this.mask[i * 4 + c]!) * 255;
+      this.mm[i * 4 + 3] = this.open(x, y + 0.6, z) * 255;
+    }
     this.heightMap.needsUpdate = this.maskMap.needsUpdate = true;
   }
   private digAt(x: number, z: number): number {
-    const c = (2 * HALF) / N, u = (x + HALF) / c, v = (z + HALF) / c, i = Math.floor(u), j = Math.floor(v);
+    const c = (2 * HALF) / N,
+      u = (x + HALF) / c,
+      v = (z + HALF) / c,
+      i = Math.floor(u),
+      j = Math.floor(v);
     if (i < 0 || j < 0 || i >= N || j >= N) return 0;
-    const f = u - i, g = v - j, a = j * (N + 1) + i, d = this.dig;
+    const f = u - i,
+      g = v - j,
+      a = j * (N + 1) + i,
+      d = this.dig;
     return (d[a]! * (1 - f) + d[a + 1]! * f) * (1 - g) + (d[a + N + 1]! * (1 - f) + d[a + N + 2]! * f) * g;
   }
-  height(x: number, z: number): number { return terrainHeight(x, z) - this.digAt(x, z); }
+  height(x: number, z: number): number {
+    return terrainHeight(x, z) - this.digAt(x, z);
+  }
 
   /** Fill every crater. */
   reset(): void {
-    this.dig.fill(0); for (let i = 0; i < (N + 1) * (N + 1); i++) { this.mask[i * 4 + 2] = 0; this.vertex(i, this.pos[i * 3]!, this.pos[i * 3 + 2]!, 0); }
-    for (const a of Object.values(this.geo.attributes)) (a as THREE.BufferAttribute).needsUpdate = true; this.maps();
+    this.dig.fill(0);
+    for (let i = 0; i < (N + 1) * (N + 1); i++) {
+      this.mask[i * 4 + 2] = 0;
+      this.vertex(i, this.pos[i * 3]!, this.pos[i * 3 + 2]!, 0);
+    }
+    for (const a of Object.values(this.geo.attributes)) (a as THREE.BufferAttribute).needsUpdate = true;
+    this.maps();
   }
 
   /** Dig a crater with a raised rim. */
   crater(x: number, z: number, r: number, depth: number): void {
-    const c = (2 * HALF) / N, R = r * 1.9, i0 = Math.max(0, Math.floor((x - R + HALF) / c)), i1 = Math.min(N, Math.ceil((x + R + HALF) / c)), j0 = Math.max(0, Math.floor((z - R + HALF) / c)), j1 = Math.min(N, Math.ceil((z + R + HALF) / c));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const d = Math.hypot(-HALF + i * c - x, -HALF + j * c - z) / r;
-      if (d < 1.9) this.dig[j * (N + 1) + i]! += craterProfile(d, depth);
-    }
-    for (let j = Math.max(0, j0 - 1); j <= Math.min(N, j1 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(N, i1 + 1); i++) { const px = -HALF + i * c, pz = -HALF + j * c; this.vertex(j * (N + 1) + i, px, pz, clamp01(1.5 - Math.hypot(px - x, pz - z) / r)); }
-    for (const a of Object.values(this.geo.attributes)) (a as THREE.BufferAttribute).needsUpdate = true; this.maps();
+    const c = (2 * HALF) / N,
+      R = r * 1.9,
+      i0 = Math.max(0, Math.floor((x - R + HALF) / c)),
+      i1 = Math.min(N, Math.ceil((x + R + HALF) / c)),
+      j0 = Math.max(0, Math.floor((z - R + HALF) / c)),
+      j1 = Math.min(N, Math.ceil((z + R + HALF) / c));
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const d = Math.hypot(-HALF + i * c - x, -HALF + j * c - z) / r;
+        if (d < 1.9) this.dig[j * (N + 1) + i]! += craterProfile(d, depth);
+      }
+    for (let j = Math.max(0, j0 - 1); j <= Math.min(N, j1 + 1); j++)
+      for (let i = Math.max(0, i0 - 1); i <= Math.min(N, i1 + 1); i++) {
+        const px = -HALF + i * c,
+          pz = -HALF + j * c;
+        this.vertex(j * (N + 1) + i, px, pz, clamp01(1.5 - Math.hypot(px - x, pz - z) / r));
+      }
+    for (const a of Object.values(this.geo.attributes)) (a as THREE.BufferAttribute).needsUpdate = true;
+    this.maps();
   }
 }
