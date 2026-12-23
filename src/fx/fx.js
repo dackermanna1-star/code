@@ -28,7 +28,7 @@ export class FX {
     if (A.box && A.box.glass) { this.glass(b, A, dmg); return; }
     if (A.box && A.box.lamp !== undefined) { A.box.dead = true; this.lamp(A.box.lamp, x, z); return; }
     if (A.kind === 'ceil') { const li = W.lampAt(x, z); if (li >= 0) { this.lamp(li, x, z); return; } if (surf === 'tile') this.tileHit(x, z, dmg); }
-    if (surf === 'carpet' && W.waterAt && W.waterAt(x, z) > 0) { this.splash(x, W.waterAt(x, z), z, big); return; }
+    if (b.under) { this.chips(x, y, z, nx, ny, nz, this.dustCol(surf), 3, 0.8); this.dc.add(HOLE[surf] ?? DC.STONE, x, y, z, nx, ny, nz, 0.05 * big, { roll: rand(0, 6.28) }); return; }
     const c = this.dustCol(surf), rx = b.dx - 2 * (b.dx * nx + b.dy * ny + b.dz * nz) * nx, ry = b.dy - 2 * (b.dx * nx + b.dy * ny + b.dz * nz) * ny, rz = b.dz - 2 * (b.dx * nx + b.dy * ny + b.dz * nz) * nz, mx = nx * 0.75 + rx * 0.25, my = ny * 0.75 + ry * 0.25, mz = nz * 0.75 + rz * 0.25, hard = surf === 'concrete' || surf === 'poolt' || surf === 'brick';
     this.dc.add(HOLE[surf] ?? DC.STONE, x, y, z, nx, ny, nz, (surf === 'gypsum' || surf === 'plaster' ? 0.034 : hard ? 0.05 : 0.022) * big, { roll: rand(0, 6.28) });
     if (near) { this.puff(x, y, z, mx, my, mz, c, b.pellet ? 1 : 3, 0.30 * big, 1.6, surf === 'carpet' ? 0.28 : 0.5, surf === 'carpet' ? 0.6 : 1.3); if (!b.pellet) this.pt.add({ t: P.SMOKE, x, y, z, vx: mx * 5, vy: my * 5, vz: mz * 5, life: 0.35, s: 0.03, s1: 0.16 * big, c, a: 0.7, drag: 9, fade: 1.2 }); this.chips(x, y, z, mx, my, mz, c, b.pellet ? 2 : 7, 3.4); } else this.puff(x, y, z, mx, my, mz, c, 1, 0.35 * big, 1.2, 0.5, 1);
@@ -85,7 +85,17 @@ export class FX {
   tileFall(i, k, x, z) {
     const W = this.g.world; if (!W.dropTile(i, k)) return false; const H = W.level.H, cx = (i + 0.5) * 0.6, cz = (k + 0.5) * 0.6, c = this.dustCol('tile'); this.db.add('tile0', cx, H - 0.05, cz, { v: [gauss() * 0.4, -0.6, gauss() * 0.4], w: [gauss() * 2, gauss() * 2, gauss() * 2], q: [0.7071, 0, 0, 0.7071] }); for (let n = 0; n < 4; n++) this.db.add('tile1', cx + rand(-0.2, 0.2), H - 0.06, cz + rand(-0.2, 0.2), { v: [gauss() * 0.6, -0.4, gauss() * 0.6] }); this.puff(cx, H - 0.08, cz, 0, -1, 0, c, 6, 0.8, 1.1, 0.5, 2.6); this.chips(cx, H - 0.05, cz, 0, -1, 0, c, 16, 1.4); this.dc.erase(cx, H, cz, 0.42); this.g.emit('tilefall', { x: cx, y: H, z: cz }); void x; void z; return true;
   }
-  splash(x, y, z, k = 1) { for (let i = 0; i < 12 * k; i++) { const a = rand(0, 6.28), v = rand(0.3, 1.4) * k; this.pt.add({ t: P.DROP, x, y: y + 0.01, z, vx: Math.cos(a) * v, vy: rand(1, 3.4) * k, vz: Math.sin(a) * v, life: rand(0.3, 0.8), s: rand(0.003, 0.009), c: [0.7, 0.8, 0.85], a: 0.7, g: 9.8, fade: 0.3 }); } for (let i = 0; i < 4; i++) this.pt.add({ t: P.WATER, x: x + gauss() * 0.04, y: y + 0.05, z: z + gauss() * 0.04, vx: gauss() * 0.4, vy: rand(0.9, 2.2) * k, vz: gauss() * 0.4, life: rand(0.3, 0.6), s: 0.05, s1: 0.26 * k, c: [0.8, 0.88, 0.9], a: 0.55, g: 5, drag: 1.5 }); this.g.world.ripple && this.g.world.ripple(x, z, 0.5 * k); this.g.emit('splash', { x, y, z, k }); }
+  // k: 0.2 a foot, 1 a bullet, 3 a body. o: {body: radius, along: [dx, dz], quiet}
+  splash(x, y, z, k = 1, o = {}) {
+    const c = [0.80, 0.92, 0.93], T = this.pt, body = o.body || 0, R = body ? 0.12 + body * 0.5 : 0.02 + k * 0.03, u = Math.sqrt(k), n = Math.min(70, Math.round((body ? 20 : 13) * k + 3)), al = o.along;
+    for (let i = 0; i < n; i++) { const a = rand(0, 6.28), ca = Math.cos(a), sa = Math.sin(a), v = rand(0.35, 1.5) * u; T.add({ t: P.DROP, x: x + ca * R, y: y + 0.01, z: z + sa * R, vx: ca * v + (al ? al[0] * rand(1, 4) : 0), vy: rand(0.8, 3.3) * u, vz: sa * v + (al ? al[1] * rand(1, 4) : 0), life: rand(0.35, 0.95), s: rand(0.003, 0.009) * (body ? 1.35 : 1), c, a: 0.75, g: 9.8, fade: 0.25 }); }
+    for (let i = 0, m = Math.min(16, Math.round((body ? 7 : 2) * u + 2)); i < m; i++) { const a = rand(0, 6.28), ca = Math.cos(a), sa = Math.sin(a); T.add({ t: P.WATER, x: x + ca * R * 0.8, y: y + 0.03, z: z + sa * R * 0.8, vx: ca * rand(0.2, 0.9) * u, vy: rand(0.8, 2.1) * u, vz: sa * rand(0.2, 0.9) * u, life: rand(0.3, 0.6), s: 0.05 + body * 0.1, s1: (0.2 + body * 0.35) * u, c, a: 0.5, g: 6, drag: 1.2 }); }
+    // the spout that a bullet leaves behind
+    if (!body && k > 0.6) for (let i = 0; i < 7; i++) T.add({ t: i < 4 ? P.WATER : P.DROP, x: x + gauss() * 0.012, y, z: z + gauss() * 0.012, vx: gauss() * 0.12, vy: rand(2.2, 4.6) * u, vz: gauss() * 0.12, life: rand(0.4, 0.8), s: i < 4 ? 0.03 : 0.007, s1: i < 4 ? 0.14 : undefined, c, a: 0.6, g: 9, drag: 0.8, fade: 0.3 });
+    if (k > 0.8) T.add({ t: P.SMOKE, x, y: y + 0.1, z, vx: 0, vy: 0.5, vz: 0, life: rand(0.8, 1.5), s: 0.1 + R, s1: 0.5 + body, c: [0.9, 0.95, 0.95], a: 0.12, drag: 2, fade: 1.2 });
+    const w = this.g.world.water; w.hit(x, z, R + 0.09, -(0.010 + 0.022 * Math.min(k, 3))); if (k > 0.5) { w.stir(0.05 * k); this.g.later(0.11, () => w.hit(x, z, R * 0.6 + 0.08, 0.014 * Math.min(k, 3))); for (let i = 0; i < Math.min(9, 3 * k); i++) this.g.later(rand(0.3, 0.85), () => w.hit(x + gauss() * 0.45 * u, z + gauss() * 0.45 * u, 0.1, 0.006)); }
+    if (!o.quiet) this.g.emit('splash', { x, y, z, k, body });
+  }
 
   // ---- guns ----
   muzzle(x, y, z, dx, dy, dz, o) { // o: {k, quiet, slot, near, vel, shotgun}

@@ -33,6 +33,7 @@ svg{display:block}
 .vit.low .hp,.vit.low .row:first-child svg{color:var(--bad)}
 .vit.low .bar.h>u{background:var(--bad)}
 .stam{height:.16rem;margin-top:.55rem;background:rgba(0,0,0,.35);opacity:0;transition:opacity .3s}
+.stam.air>u{background:#7fe3f2!important}
 .stam>u{display:block;height:100%;background:var(--acc);transform-origin:0 50%}
 .gear{display:flex;gap:1.5rem;margin-top:.62rem;font-weight:700;font-size:1.36rem;line-height:1}
 .gear span{display:flex;align-items:center;gap:.4rem}

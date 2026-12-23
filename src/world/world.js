@@ -10,6 +10,7 @@ import { THEMES, avg } from './themes.js';
 import { genLobby } from './gen_lobby.js';
 import { genHotel } from './gen_hotel.js';
 import { genOffice } from './gen_office.js';
+import { genPool } from './gen_pool.js';
 import { genPipes } from './gen_pipes.js';
 import { genWarehouse } from './gen_warehouse.js';
 import { T } from './level.js';
@@ -19,6 +20,7 @@ import { Physics, LAYER } from '../physics/jolt.js';
 import { Nav } from './nav.js';
 import { Walls } from './walls.js';
 import { Glass } from './glass.js';
+import { Water } from './water.js';
 import { Geo } from './kit.js';
 import { planExit } from './door.js';
 import { Doors } from './doors.js';
@@ -28,7 +30,7 @@ import './gear.js';
 import './stock.js';
 import './plant.js';
 
-export const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice, warehouse: genWarehouse, pipes: genPipes };
+export const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice, warehouse: genWarehouse, pipes: genPipes, pool: genPool };
 // panelling on the lower part of a wall: stiles and rails with raised fields between them
 const PAPER_DECL = 'uniform sampler2D uPaper; uniform vec4 uPaperS; ', PAPER = '{ vec4 zp = texelFetch(uPaper, ivec2(clamp((vP.xz + Ng.xz * 0.4) / uPaperS.x, vec2(0.0), uPaperS.yz - 1.0)), 0); alb = mix(alb, zp.rgb * zp.rgb * (lum(alb) * uPaperS.w), zp.a); } ';
 const DADO_DECL = 'uniform sampler2D uMap2, uNra2; uniform vec4 uDado, uDadoR; uniform vec3 uDadoT; float gDado = 1.0; ', BARE = 'if (zp.a > 0.97) gDado = 0.0; } ';
@@ -40,11 +42,11 @@ const DADO = `{ vec2 q2 = uv * uTile; vec4 a2 = texture(uMap2, q2 / uDado.y), t2
 `;
 
 export class World {
-  constructor(renderer) { this.R = renderer; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; renderer.scene.add(this.group); this.phys = new Physics(); this.props = new PropField(this, this.phys); this.walls_ = new Walls(this); this.glass = new Glass(this); }
+  constructor(renderer) { this.R = renderer; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; renderer.scene.add(this.group); this.phys = new Physics(); this.props = new PropField(this, this.phys); this.walls_ = new Walls(this); this.glass = new Glass(this); this.water = new Water(this); }
   // generator: yields [progress 0..1, message]
   *load(themeId, seed) {
     this.clear(); const th = this.theme = THEMES[themeId]; yield [0.02, 'drawing the floor plan']; const L = this.level = GENS[th.gen](th, seed); planExit(L); Doors.plan(L); this.sight = new Sight(L); this.chunks = [];
-    yield [0.08, 'raising walls']; this.voxelise(); this.architecture(); this.walls_.build(); this.glass.build(); this.bodies(); yield [0.14, 'moving the furniture in'];
+    yield [0.08, 'raising walls']; this.water.build(); this.voxelise(); this.architecture(); this.walls_.build(); this.glass.build(); this.bodies(); yield [0.14, 'moving the furniture in'];
     yield [0.2, 'wiring the lamps']; for (const f of L.fixtures) { f.power = f.power || th.lamp.power; f.tint = f.tint || th.lamp.tint; } this.lights = new Lights(L, L.fixtures); for (const p of this.lights.bake()) yield [0.2 + p * 0.35, 'wiring the lamps']; this.lights.update(0.1); this.lamps(); this.furnish(); this.casters();
     this.gi = new GI(L, this.vox, this.lights, { rays: this.R.preset.rays, perFrame: this.R.preset.gi }); this.R.setLevel({ level: L, vox: this.vox, lights: this.lights, gi: this.gi, fog: th.fog }); this.R.expoRange = th.expo; this.R.pPost.u.uGrade.value.set(...th.grade);
     for (const p of this.gi.converge(this.R.gl, this.rounds || 24)) yield [0.55 + p * 0.45, 'letting the light settle'];
@@ -54,7 +56,7 @@ export class World {
   mat(def, o = {}) {
     const code = { ...(o.code || {}) }, uni = { ...(o.uniforms || {}) }; if (def.dado && !o.mesh) { const d = def.dado; code.fdecl = DADO_DECL + (code.fdecl || ''); code.fsurf = DADO + (code.fsurf || ''); Object.assign(uni, { uMap2: V(null), uNra2: V(null), uDado: V(new THREE.Vector4(d.h, d.tile, d.pw || 0.62, d.flat ? 0 : 1)), uDadoT: V(new THREE.Vector3(...d.tint)), uDadoR: V(new THREE.Vector4(d.rough[0], d.rough[1], d.bump ?? 0.6, 0)) }); }
     if (def === this.theme.wall && this.level.paint) { code.fdecl = PAPER_DECL + (code.fdecl || ''); code.fsurf = (def.dado && def.dado.bare ? PAPER.slice(0, -2) + BARE : PAPER) + (code.fsurf || ''); uni.uPaper = V(this.paper()); const a = this.theme.wallCol; uni.uPaperS = V(new THREE.Vector4(this.level.cs, this.level.nx, this.level.nz, 1 / Math.max(0.01, a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722))); }
-    if (def.code) for (const k in def.code) code[k] = def.code[k] + (code[k] || ''); const arch = !o.mesh || def.arch;
+    if (def.code) for (const k in def.code) code[k] = def.code[k] + (code[k] || ''); if (def.water) Object.assign(uni, this.water.u); const arch = !o.mesh || def.arch;
     const m = surface({ name: def.tex, tint: def.tint, tile: arch ? def.tile : 1 / def.tile, rough: def.rough, bump: def.bump, metal: def.metal, grime: def.grime, sss: def.matte || 0, flat: def.flat, avg: avg(def.tex), side: o.side || (def.twoSided ? THREE.DoubleSide : undefined), ...o, code, uniforms: uni, defines: { ...(arch ? { ARCH: 1 } : {}), ...(o.defines || {}) } });
     m.uniforms.uMasks = shared.uMasks; const p = assets.material(def.tex).then(({ a, n }) => { m.uniforms.uMap.value = a; m.uniforms.uNra.value = n; }); this.pending.push(p); if (uni.uMap2) this.pending.push(assets.material(def.dado.tex).then(({ a, n }) => { m.uniforms.uMap2.value = a; m.uniforms.uNra2.value = n; })); return m;
   }
@@ -105,7 +107,7 @@ export class World {
     L.deco.each((g, n) => { const m = this.mats.get('deco:' + n) || this.mat(this.def(n), n === 'wall' ? {} : { mesh: true }); this.mats.set('deco:' + n, m); const geo = g.build(); const o = this.mesh(new THREE.Mesh(geo, m)); o.cells = cellsOf(geo, L); this.chunks.push(o); geo.computeBoundingSphere(); const s = geo.boundingSphere; if (L.deco.cast.has(n)) (this.decoCast || (this.decoCast = [])).push({ geo, matrix: new THREE.Matrix4(), x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius });  });
   }
   // the last thing before a picture: only what the camera can see goes to the GPU
-  cull(cam) { const S = this.sight; if (!S) return; S.update(cam); this.props.cull(S); if (this.cullV !== S.ver) { this.cullV = S.ver; for (const m of this.chunks) m.visible = S.any(m.cells); } }
+  cull(cam) { const S = this.sight; if (!S) return; S.update(cam); this.props.cull(S); if (this.cullV !== S.ver) { this.cullV = S.ver; this.water.cull(S); for (const m of this.chunks) m.visible = S.any(m.cells); } }
   // does this wall face a room without a lowered ceiling?
   tall(b) { const L = this.level; if (!L.high) return true; const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, ax = b[3] - b[0] > b[5] - b[2]; for (const s of [-0.4, 0.4]) { const k = L.cellOf(ax ? x : x + s, ax ? z + s : z); if (k >= 0 && L.high[k]) return true; } return false; }
   plane(y, up, mat) { const L = this.level, g = new THREE.BufferGeometry(), W = L.W, D = L.D; g.setAttribute('position', new THREE.Float32BufferAttribute([0, y, 0, W, y, 0, W, y, D, 0, y, D], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, up, 0, 0, up, 0, 0, up, 0, 0, up, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex(up > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return this.mesh(m); }
@@ -132,12 +134,12 @@ export class World {
     if (L.glow.length) { const g = new Geo([0, 1, 0, 1]); for (const q of L.glow) { g.paint = [q.lamp, q.k ?? 0.4, q.cloth || 0, 1]; q.make(g); } const m = surface({ name: 'bulb', defines: { BULB: 1, VCOLOR: 1 }, tile: 7, rough: [0.4, 0.5], bump: 0.5, side: THREE.DoubleSide }); this.pending.push(assets.material('lobby_wall').then(({ a, n }) => { m.uniforms.uMap.value = a; m.uniforms.uNra.value = n; })); const o = new THREE.Mesh(g.build(), m); o.frustumCulled = false; this.mesh(o); }
   }
   async ready() { await Promise.all(this.pending || []); this.pending = []; }
-  update(dt) { if (this.lights) { this.lights.update(dt); this.lights.pump(); } this.walls_.update(); this.glass.update(dt); }
+  update(dt) { if (this.lights) { this.lights.update(dt); this.lights.pump(); } this.walls_.update(); this.glass.update(dt); this.water.frame(dt, this.R.camera); }
   step(dt) { this.phys.step(dt); const ev = this.phys.drain(); this.props.scan(ev); this.props.step(); return ev; }
   clear() {
     this.props.clear(); this.phys.clear();
     for (const c of [...this.group.children]) { this.group.remove(c); c.geometry && c.geometry.dispose(); if (c.material && c.material.dispose) c.material.dispose(); }
-    this.vox && this.vox.dispose(); this.lights && this.lights.dispose(); this.gi && this.gi.dispose(); this.vox = this.lights = this.gi = null; this.R.shadows.reset(); this.pending = []; this.mats = new Map(); this.decoCast = null; if (this.paperT) { this.paperT.dispose(); this.paperT = null; } this.glass.clear();
+    this.vox && this.vox.dispose(); this.lights && this.lights.dispose(); this.gi && this.gi.dispose(); this.vox = this.lights = this.gi = null; this.R.shadows.reset(); this.pending = []; this.mats = new Map(); this.decoCast = null; if (this.paperT) { this.paperT.dispose(); this.paperT = null; } this.glass.clear(); this.water.clear();
   }
 }
 export { T };

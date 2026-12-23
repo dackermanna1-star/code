@@ -14,7 +14,7 @@ export class Actor {
   get h() { return (this.ch.style === 'quad' ? 0.85 : 1.72 - 0.52 * this.ch.crouch) * this.ch.s; }
   get eye() { return this.y + this.h - 0.1; }
   spawn(x, z, yaw) {
-    this.x = this.px = x; this.z = this.pz = z; this.y = 0; this.yaw = this.tyaw = this.pyaw = yaw; this.ch.place(x, 0, z, yaw); const ph = this.g.world.phys, q = this.ch.style === 'quad', h = (q ? 0.8 : 1.6) * this.ch.s; this.kh = h; this.kin = ph.body(ph.capsule(this.r, h), { layer: LAYER.ENEMY, kinematic: true, x, y: 0.03, z, obj: { actor: this }, feel: 'flesh' });
+    this.x = this.px = x; this.z = this.pz = z; this.y = -this.g.world.level.depth(x, z); this.yaw = this.tyaw = this.pyaw = yaw; this.ch.place(x, this.y, z, yaw); const ph = this.g.world.phys, q = this.ch.style === 'quad', h = (q ? 0.8 : 1.6) * this.ch.s; this.kh = h; this.kin = ph.body(ph.capsule(this.r, h), { layer: LAYER.ENEMY, kinematic: true, x, y: 0.03, z, obj: { actor: this }, feel: 'flesh' });
   }
 
   // ---- walking ----
@@ -28,11 +28,17 @@ export class Actor {
   }
   // desired velocity -> real velocity, people do not walk through each other
   integrate(dt) {
-    const slow = (this.stun > 0 ? 0.25 : 1) * this.vit.speedK; let ax = this.dvx * slow - this.vx, az = this.dvz * slow - this.vz; const l = Math.hypot(ax, az), m = this.accel * dt; if (l > m) { ax *= m / l; az *= m / l; } this.vx += ax; this.vz += az; this.px = this.x; this.pz = this.z; this.pyaw = this.yaw; let x = this.x + this.vx * dt, z = this.z + this.vz * dt; const r = this.r;
+    const slow = (this.stun > 0 ? 0.25 : 1) * this.vit.speedK * (1 - 0.5 * (this.wade || 0)); let ax = this.dvx * slow - this.vx, az = this.dvz * slow - this.vz; const l = Math.hypot(ax, az), m = this.accel * dt; if (l > m) { ax *= m / l; az *= m / l; } this.vx += ax; this.vz += az; this.px = this.x; this.pz = this.z; this.pyaw = this.yaw; let x = this.x + this.vx * dt, z = this.z + this.vz * dt; const r = this.r;
     for (const o of this.M.list) { if (o === this || !o.solid || Math.abs(o.x - x) > 1.2) continue; const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), R = r + o.r + 0.05; if (d < R && d > 1e-4) { const k = ((R - d) / d) * (o.T.tough > this.T.tough ? 0.8 : 0.45); x += dx * k; z += dz * k; } }
     { const P = this.g.player, dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz), R = r + 0.27; if (P.alive && d < R && d > 1e-4 && Math.abs(P.y - this.y) < 1.3) { const k = (R - d) / d; x += dx * k; z += dz * k; } }
-    if (this.y < 0.6) { P2.x = x; P2.z = z; this.g.world.level.collide(P2, r); this.x = P2.x; this.z = P2.z; } else { this.x = x; this.z = z; } const rx = (this.x - this.px) / dt, rz = (this.z - this.pz) / dt, rs = Math.hypot(rx, rz), vs = Math.hypot(this.vx, this.vz); if (rs < vs * 0.7) { this.vx = lerp(this.vx, rx, 0.4); this.vz = lerp(this.vz, rz, 0.4); } this.rvx = damp(this.rvx || 0, rx, 18, dt); this.rvz = damp(this.rvz || 0, rz, 18, dt);
+    if (this.y < 0.6) { P2.x = x; P2.z = z; this.g.world.level.collide(P2, r, 0.35, 1.7, !this.swims); this.x = P2.x; this.z = P2.z; } else { this.x = x; this.z = z; } const rx = (this.x - this.px) / dt, rz = (this.z - this.pz) / dt, rs = Math.hypot(rx, rz), vs = Math.hypot(this.vx, this.vz); if (rs < vs * 0.7) { this.vx = lerp(this.vx, rx, 0.4); this.vz = lerp(this.vz, rz, 0.4); } this.rvx = damp(this.rvx || 0, rx, 18, dt); this.rvz = damp(this.rvz || 0, rz, 18, dt); if (this.g.world.level.pit && !(this.up < 0)) this.settle(dt);
     const dy = wrapAngle(this.tyaw - this.yaw), t = this.turn * (this.stun > 0 ? 0.3 : 1); this.yaw = wrapAngle(this.yaw + clamp(dy * Math.min(1, dt * 9), -t * dt, t * dt)); if (this.kin) this.g.world.phys.moveTo(this.kin, this.x, this.y + 0.03, this.z, UP, dt);
+  }
+  // the ground under the feet: down into the shallows, or over the edge of a pool
+  settle(dt) {
+    const L = this.g.world.level, gy = -L.depth(this.x, this.z), w = this.g.world.water; this.wade = w.on ? clamp((w.at(this.x, this.z) - this.y) / 1.1) : 0; if (gy === this.y) { this.fy = 0; return; }
+    if (gy < this.y - 0.4 || this.fy < 0) { const was = this.y; this.fy = (this.fy || 0) - 11 * dt; this.y = Math.max(gy, this.y + this.fy * dt); if (was > L.sea && this.y <= L.sea && w.deep(this.x, this.z) > 0.5) this.g.fx.splash(this.x, L.sea, this.z, 2.2, { body: 0.5 }); if (this.y === gy) this.fy = 0; }
+    else if (gy > this.y + 0.4) this.ledge ? this.ledge(gy) : (this.y = damp(this.y, gy, 6, dt)); else { const k = damp(this.y, gy, 10, dt); this.y = Math.abs(k - gy) < 0.002 ? gy : k; }
   }
   face(x, z) { this.tyaw = Math.atan2(x - this.x, z - this.z); }
   off(x, z) { return Math.abs(wrapAngle(Math.atan2(x - this.x, z - this.z) - this.yaw)); }

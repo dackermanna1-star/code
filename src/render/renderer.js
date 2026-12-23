@@ -30,7 +30,7 @@ export class Renderer {
     this.scene = new THREE.Scene(); this.view = new THREE.Scene(); this.decals = new THREE.Scene(); this.fx = new THREE.Scene(); this.water = new THREE.Scene();
     for (const s of [this.scene, this.view, this.decals, this.fx, this.water]) s.matrixAutoUpdate = false;
     this.camera = new THREE.PerspectiveCamera(75, 1.6, 0.012, 160); this.frame = 0; this.time = 0; this.preset = PRESETS.high; this.dyn = 1; this.debug = 0; this.cut = true;
-    this.fxState = { damage: 0, low: 0, glitch: 0, blind: 0, scope: 0, sat: 1, black: 0, night: 0 }; this.lens = 0.055;
+    this.fxState = { damage: 0, low: 0, glitch: 0, blind: 0, scope: 0, sat: 1, black: 0, night: 0, under: 0, wet: 0 }; this.lens = 0.055;
     this.flash = { on: 0, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), color: [1, 0.95, 0.86], power: 55, cos: Math.cos(0.5) };
     this.vm = { fov: 58, depth: 0.35 };
     this.makePasses(); this.setupRepack(); this.shadows = new Shadows(this);
@@ -61,7 +61,7 @@ export class Renderer {
     this.pUp = new Pass('up', S.UP, { uSrc: V(), uK: V(1) }, { blend: { blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation } });
     this.pExpo = new Pass('expo', S.EXPO, { uSrc: V(), uPrev: V(), uE: v4() });
     this.pComp = new Pass('composite', S.COMPOSITE, { ...c, ...G, ...H });
-    this.pPost = new Pass('post', S.POST, { uSrc: V(), uBloom: V(), uExpo: this.uExpo, uOut: this.uOut, uFx: v4(), uFx2: v4(), uGrade: V(new THREE.Vector4(1, 1, 1, 1)), uTime: V(0), uLens: V(this.lens), uCamK: V(1) });
+    this.pPost = new Pass('post', S.POST, { uSrc: V(), uBloom: V(), uExpo: this.uExpo, uOut: this.uOut, uFx: v4(), uFx2: v4(), uFx3: v4(), uGrade: V(new THREE.Vector4(1, 1, 1, 1)), uTime: V(0), uLens: V(this.lens), uCamK: V(1) });
     this.expoA = target(1, 1, { type: 'float', filter: 'nearest' }); this.expoB = target(1, 1, { type: 'float', filter: 'nearest' }); this.expoRange = [0.35, 4];
   }
   // a new level: voxels, lamps and probes are created by the world and handed over
@@ -128,7 +128,7 @@ export class Renderer {
     const d = this.pDown; let src = img; for (let i = 0; i < 6; i++) { d.u.uSrc.value = src.texture; d.u.uFirst.value = i === 0 ? 1 : 0; d.render(g, this.mips[i]); src = this.mips[i]; }
     const E = this.pExpo.u; E.uSrc.value = this.mips[4].texture; E.uPrev.value = this.expoB.texture; E.uE.value.set(dt, this.expoRange[0], this.expoRange[1], this.cut ? 1 : 0); this.pExpo.render(g, this.expoA); [this.expoA, this.expoB] = [this.expoB, this.expoA]; this.uExpo.value = this.expoB.texture;
     const u = this.pUp.u; for (let i = 5; i > 0; i--) { u.uSrc.value = this.mips[i].texture; u.uK.value = 0.62; this.pUp.render(g, this.mips[i - 1]); }
-    const p = this.pPost.u, f = this.fxState; p.uSrc.value = img.texture; p.uBloom.value = this.mips[0].texture; p.uFx.value.set(f.damage, f.low, f.glitch, f.blind); p.uFx2.value.set(f.scope, f.sat, f.black, f.night); p.uTime.value = this.time % 1000; p.uLens.value = this.lens * (this.camK ?? 1); p.uCamK.value = this.camK ?? 1; this.pPost.render(g, null);
+    const p = this.pPost.u, f = this.fxState; p.uSrc.value = img.texture; p.uBloom.value = this.mips[0].texture; p.uFx.value.set(f.damage, f.low, f.glitch, f.blind); p.uFx2.value.set(f.scope, f.sat, f.black, f.night); p.uFx3.value.set(f.under, f.wet, 0, 0); p.uTime.value = this.time % 1000; p.uLens.value = this.lens * (this.camK ?? 1); p.uCamK.value = this.camK ?? 1; this.pPost.render(g, null);
     this.vpPrev.copy(this.vpCur); this.viewPrev.copy(c.matrixWorldInverse); this.cut = false;
   }
   // frame-time governor: walks the internal resolution along fixed steps. Steps down when frames are missed; steps up on trial, and after a failed trial waits twice as long

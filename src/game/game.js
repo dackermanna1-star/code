@@ -19,6 +19,7 @@ import { Loot } from './loot.js';
 import { ExitDoor } from '../world/door.js';
 import { Stacks } from '../world/stacks.js';
 import { Steam } from '../world/steam.js';
+import { Wet } from '../world/wet.js';
 import { Doors } from '../world/doors.js';
 import { Run } from './run.js';
 
@@ -31,7 +32,7 @@ const vfov = (h, z = 1) => (Math.atan((Math.tan((h * Math.PI) / 360) * 0.5625) /
 export class Game {
   constructor(renderer, canvas) {
     this.R = renderer; this.world = new World(renderer); this.input = new Input(canvas); this.handlers = new Map(); this.timers = []; this.time = 0; this.acc = 0; this.alphaT = 0; this.state = 'menu'; this.slow = 1; this.slowT = 0; this.systems = []; this.fov = vfov(settings.fov); this.zoom = 1; this.adsK = 0; this.look = [0, 0]; this.lightHere = 1; this.bobSet = settings.bob; this.perks = {}; this.boosts = {}; this.actors = null;
-    this.player = new Player(this); this.vm = new Viewmodel(this); this.weapons = new Weapons(this); this.weapons.reset(); this.bal = new Ballistics(this); this.fx = new FX(this); this.throwables = new Throwables(this); new Actors(this); new Sound(this); new Interact(this); new Loot(this); new Services(this); new ExitDoor(this); new Doors(this); new Stacks(this); new Steam(this); this.world.lampOut = (i) => { const l = this.world.lights.list[i]; this.fx.lamp(i, l.x, l.z); }; new Run(this); this.wire();
+    this.player = new Player(this); this.vm = new Viewmodel(this); this.weapons = new Weapons(this); this.weapons.reset(); this.bal = new Ballistics(this); this.fx = new FX(this); this.throwables = new Throwables(this); new Actors(this); new Sound(this); new Interact(this); new Loot(this); new Services(this); new ExitDoor(this); new Doors(this); new Stacks(this); new Steam(this); new Wet(this); this.world.lampOut = (i) => { const l = this.world.lights.list[i]; this.fx.lamp(i, l.x, l.z); }; new Run(this); this.wire();
   }
   // ---- events ----
   on(t, f) { let l = this.handlers.get(t); if (!l) this.handlers.set(t, (l = [])); l.push(f); return () => l.splice(l.indexOf(f), 1); }

@@ -8,7 +8,7 @@ export class Ballistics {
   constructor(game) { this.g = game; this.list = []; this.hitA = {}; this.hitP = {}; this.hitC = {}; }
   clear() { this.list.length = 0; }
   // b: {x,y,z,dx,dy,dz,vel,dmg,fall,pen,team,owner}. Runs its first step at once.
-  shoot(b) { b.left = 140; b.gone = 0; b.e = 1; b.ox = b.x; b.oy = b.y; b.oz = b.z; b.t = 0; b.last = null; this.fly(b, b.vel / 60); if (b.tracer) { const m = b.from || { x: b.ox, y: b.oy, z: b.oz }; let e = b; if (b.left > 0) { const q = this.hitA, d = this.g.world.level.raycast(b.x, b.y, b.z, b.dx, b.dy, b.dz, 60, q) ? q.t : 60; e = { x: b.x + b.dx * d, y: b.y + b.dy * d, z: b.z + b.dz * d }; } this.g.fx.tracer(m.x, m.y, m.z, e.x, e.y, e.z, b.team === 'enemy' ? { c: [9, 4.4, 1.4], len: 0.013, s: 0.006 } : {}); } if (b.left > 0) this.list.push(b); return b; }
+  shoot(b) { b.left = 140; b.gone = 0; b.e = 1; b.ox = b.x; b.oy = b.y; b.oz = b.z; b.t = 0; b.last = null; b.under = this.g.world.water.under(b.x, b.y, b.z); this.fly(b, b.vel / 60); if (b.tracer) { const m = b.from || { x: b.ox, y: b.oy, z: b.oz }; let e = b; if (b.left > 0) { const q = this.hitA, d = this.g.world.level.raycast(b.x, b.y, b.z, b.dx, b.dy, b.dz, 60, q) ? q.t : 60; e = { x: b.x + b.dx * d, y: b.y + b.dy * d, z: b.z + b.dz * d }; } this.g.fx.tracer(m.x, m.y, m.z, e.x, e.y, e.z, b.team === 'enemy' ? { c: [9, 4.4, 1.4], len: 0.013, s: 0.006 } : {}); } if (b.left > 0) this.list.push(b); return b; }
   step(dt) { const L = this.list; for (let i = L.length - 1; i >= 0; i--) { const b = L[i]; b.t += dt; this.fly(b, b.vel * dt); if (b.left <= 0) { L[i] = L[L.length - 1]; L.pop(); } } }
   dmgAt(b, d) { const f = b.fall; return b.dmg * b.e * (f ? lerp(1, f[2], invLerp(f[0], f[1], d)) : 1); }
   fly(b, len) {
@@ -16,6 +16,7 @@ export class Ballistics {
     for (let guard = 0; guard < 7 && left > 1e-3; guard++) {
       const A = this.hitA, P = this.hitP, C = this.hitC; let t = left, what = 0; if (L.raycast(b.x, b.y, b.z, b.dx, b.dy, b.dz, t, A, 1)) { t = A.t; what = 1; } if (W.props.raycast(b.x, b.y, b.z, b.dx, b.dy, b.dz, t, P)) { t = P.t; what = 2; }
       if (G.actors && G.actors.raycast(b, t, C)) { t = C.t; what = 3; } if (b.team === 'enemy') { const h = this.player(b, t); if (h >= 0) { t = h; what = 4; } else this.whiz(b, t); }
+      { const w = G.wet.cross(b, t); if (w >= 0) { b.x += b.dx * w; b.z += b.dz * w; b.gone += w; b.left -= w; left -= w; if (b.under) G.wet.slow(b, w); if (!G.wet.shot(b, this.dmgAt(b, b.gone))) { b.left = 0; return; } b.y += Math.sign(b.dy) * 0.004; continue; } if (b.under) { G.wet.slow(b, t); if (b.left <= 0) return; } }
       if (!what) { b.x += b.dx * left; b.y += b.dy * left; b.z += b.dz * left; b.gone += left; b.left -= left; return; }
       b.x += b.dx * t; b.y += b.dy * t; b.z += b.dz * t; b.gone += t; b.left -= t; left -= t; const dmg = this.dmgAt(b, b.gone); let pass = 0.01, cost = 9;
       // the box round a pipe: on to the pipe itself, or past it

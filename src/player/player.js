@@ -40,7 +40,7 @@ export class Player {
     // crouch, with a head-room test before standing up
     let ct = this.wantCrouch || this.slide > 0 ? 1 : 0; if (ct < this.crouch && !this.room(STAND)) ct = 1; this.crouch = approach(this.crouch, ct, dt * (this.slide > 0 ? 8 : 5.2)); const h = lerp(STAND, CROUCH, this.crouch); const want = this.crouch > 0.5 ? CROUCH : STAND; if (want !== this.h && g.world.phys.charShape(this.ch, RAD, want)) this.h = want; void h;
     // ground speed
-    const wade = this.wade = g.waterAt ? clamp((g.waterAt(this.x, this.z) - this.y) / 1.1) : 0; let v = this.sprinting ? SPRINT : WALK; v = lerp(v, CROUCHV, this.crouch); v *= lerp(1, 0.62, inp.ads) * this.speedK * (inp.moveK || 1) * (1 - 0.5 * wade) * (1 - 0.55 * this.stagger); if (fwd < -0.2) v *= 0.82; else if (fwd < 0.5) v *= 0.93; if (this.hp < 25) v *= 0.94; this.stagger = Math.max(0, this.stagger - dt * 1.8);
+    const wade = this.wade = clamp((g.world.water.at(this.x, this.z) - this.y) / 1.1); let v = this.sprinting ? SPRINT : WALK; v = lerp(v, CROUCHV, this.crouch); v *= lerp(1, 0.62, inp.ads) * this.speedK * (inp.moveK || 1) * (1 - 0.5 * wade) * (1 - 0.55 * this.stagger); if (fwd < -0.2) v *= 0.82; else if (fwd < 0.5) v *= 0.93; if (this.hp < 25) v *= 0.94; this.stagger = Math.max(0, this.stagger - dt * 1.8);
     if (this.slide > 0) { const k = Math.exp(-1.55 * dt); this.vx = this.vx * k + wx * 1.6 * dt; this.vz = this.vz * k + wz * 1.6 * dt; }
     else { const acc = this.ground ? (l > 0.05 ? 13 : 11) : 1.8, tx = wx * v, tz = wz * v, k = 1 - Math.exp(-acc * dt); if (this.ground || l > 0.05) { this.vx += (tx - this.vx) * k; this.vz += (tz - this.vz) * k; } }
     // jump / vault

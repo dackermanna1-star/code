@@ -8,7 +8,8 @@ export const T = 0.2;            // wall thickness = one voxel
 export const HOLE = 0.025;       // hole mask texel (m)
 export const OPEN = 0, WALL = 1, DOOR = 2, LOW = 3, RACK = 4, ARCH = 5, WINDOW = 6;
 let _n = [0, 0, 0];
-const c4 = (L, i, j) => i < 0 || j < 0 || i >= L.nx || j >= L.nz || L.pit[j * L.nx + i] > 0;
+const c4 = (L, i, j) => i < 0 || j < 0 || i >= L.nx || j >= L.nz || L.pit[j * L.nx + i] > SHOAL;
+export const SHOAL = 0.36; // water up to here is waded through, deeper cells are pools
 
 export class WallSeg {
   constructor(level, alongX, i, j, x0, z0, x1, z1, y0, y1) {
@@ -50,6 +51,7 @@ export class Level {
     this.sounds = [];     // things that make a noise of their own: {kind, x, y, z, g, prop}
     this.floorMat = new Uint8Array(this.nx * this.nz); // 0 the theme's floor, k = theme.floors[k - 1]
     this.pit = null;      // metres below the floor per cell (pools)
+    this.wet = null; this.sea = -0.1; // cells with standing water, and the height of its surface
     this.spec = new Map(); // what stands in a DOOR, ARCH or WINDOW edge
     this.spawns = []; this.start = { x: this.W / 2, z: this.D / 2, yaw: 0 };
     this.version = 0;     // bumped when walls open
@@ -60,7 +62,8 @@ export class Level {
   cellOf(x, z) { const i = Math.floor(x / this.cs), j = Math.floor(z / this.cs); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
   cx(i) { return (i + 0.5) * this.cs; }
   depth(x, z) { if (!this.pit) return 0; const c = this.cellOf(x, z); return c < 0 ? 0 : this.pit[c]; }
-  dig(i, j, d) { if (!this.pit) this.pit = new Float32Array(this.nx * this.nz); this.pit[this.ci(i, j)] = d; this.solid[this.ci(i, j)] = 1; }
+  dig(i, j, d) { if (!this.pit) this.pit = new Float32Array(this.nx * this.nz); this.pit[this.ci(i, j)] = d; if (d > SHOAL) this.solid[this.ci(i, j)] = 1; }
+  flood(i, j, d) { this.dig(i, j, d); if (!this.wet) this.wet = new Uint8Array(this.nx * this.nz); this.wet[this.ci(i, j)] = 1; }
   // rectangles covering every cell for which fn(i, j) holds: [i0, j0, i1, j1] (ends exclusive)
   rects(fn) { const { nx, nz } = this, d = new Uint8Array(nx * nz), o = []; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (d[j * nx + i] || !fn(i, j)) continue; let a = i + 1, b = j + 1; while (a < nx && !d[j * nx + a] && fn(a, j)) a++; grow: while (b < nz) { for (let k = i; k < a; k++) if (d[b * nx + k] || !fn(k, b)) break grow; b++; } for (let q = j; q < b; q++) d.fill(1, q * nx + i, q * nx + a); o.push([i, j, a, b]); } return o; }
   inside(x, z, m = 0) { return x > m && z > m && x < this.W - m && z < this.D - m; }
@@ -172,6 +175,9 @@ export class Level {
     let best = max; out.box = null; out.kind = null; out.t = -1;
     if (dy < -1e-6) { let t = -oy / dy; if (this.pit) { const u = Math.max(0, t), d = this.depth(ox + dx * u, oz + dz * u); if (d > 0) t = (-d - oy) / dy; } if (t >= 0 && t < best) { best = t; out.kind = 'floor'; out.nx = 0; out.ny = 1; out.nz = 0; } }
     else if (dy > 1e-6) { const t = (this.H - oy) / dy; if (t >= 0 && t < best) { best = t; out.kind = 'ceil'; out.nx = 0; out.ny = -1; out.nz = 0; } }
+    if (this.pit && oy + dy * best < -0.02) { // below the deck the sides of the basins are walls too
+      let a = oy > 0 ? -oy / dy : 0, in0 = (t) => this.depth(ox + dx * t, oz + dz * t) > -(oy + dy * t) - 1e-3; if (in0(a + 0.002)) for (let t = a + 0.1; ; t += 0.1) { const e = Math.min(t, best - 1e-3); if (e <= a || oy + dy * e > -0.002) break; if (in0(e)) { a = e; if (e < t) break; continue; } let lo = a, hi = e; for (let k = 0; k < 9; k++) { const q = (lo + hi) / 2; if (in0(q)) lo = q; else hi = q; } const cs = this.cs, side = Math.floor((ox + dx * lo) / cs) !== Math.floor((ox + dx * hi) / cs); best = lo; out.kind = 'floor'; out.nx = side ? -Math.sign(dx) : 0; out.ny = 0; out.nz = side ? 0 : -Math.sign(dz); break; }
+    }
     const m = ++this.mark, boxes = this.boxes, st = this.stamp;
     this.march(ox, oz, dx, dz, best, (c, te) => {
       const q = this.bucket[c];
@@ -229,7 +235,7 @@ export class Level {
           else { const l = p.x - b[0], rr = b[3] - p.x, f = p.z - b[2], g = b[5] - p.z, mn = Math.min(l, rr, f, g); if (mn === l) p.x = b[0] - r; else if (mn === rr) p.x = b[3] + r; else if (mn === f) p.z = b[2] - r; else p.z = b[5] + r; }
           any = hit = true;
         }
-        if (this.pit && shore && this.pit[j * this.nx + i] > 0) { // nobody walks on water
+        if (this.pit && shore && this.pit[j * this.nx + i] > SHOAL) { // nobody walks on water
           const x0 = i * cs, x1 = x0 + cs, z0 = j * cs, z1 = z0 + cs, q0 = r * 0.5, cx = clamp(p.x, x0, x1), cz = clamp(p.z, z0, z1), dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 < q0 * q0) { if (d2 > 1e-10) { const d = Math.sqrt(d2), k = (q0 - d) / d; p.x += dx * k; p.z += dz * k; } else { let m = 1e9, s = 0; [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z].forEach((v, n) => { const o = n === 0 ? c4(this, i - 1, j) : n === 1 ? c4(this, i + 1, j) : n === 2 ? c4(this, i, j - 1) : c4(this, i, j + 1); if (v + (o ? 9 : 0) < m) { m = v + (o ? 9 : 0); s = n; } }); if (s === 0) p.x = x0 - q0; else if (s === 1) p.x = x1 + q0; else if (s === 2) p.z = z0 - q0; else p.z = z1 + q0; } any = hit = true; }
         }
       }

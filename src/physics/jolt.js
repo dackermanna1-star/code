@@ -70,6 +70,8 @@ export class Physics {
   motion(h, o) { this.bi.GetLinearAndAngularVelocity(h.id, this.v, this.v2); const v = this.v, w = this.v2; o.x = v.GetX(); o.y = v.GetY(); o.z = v.GetZ(); o.wx = w.GetX(); o.wy = w.GetY(); o.wz = w.GetZ(); return o; }
   nudge(h, x, y, z, wx, wy, wz) { this.v.Set(x, y, z); this.v2.Set(wx, wy, wz); this.bi.AddLinearAndAngularVelocity(h.id, this.v, this.v2); }
   weight(h, k) { this.bi.SetGravityFactor(h.id, k); }
+  // lift and drag of water whose surface passes through a point; nx, nz: slope of a wave
+  float(h, x, y, z, nx, nz, lift, drag, spin, dt) { if (h.dead) return; this.r.Set(x, y, z); this.v.Set(nx, 1, nz); this.v2.Set(0, 0, 0); if (!this.g3) this.g3 = new J.Vec3(0, -9.81 * 1.12, 0); this.bi.ApplyBuoyancyImpulse(h.id, this.r, this.v, lift, drag, spin, this.v2, this.g3, dt); }
   layer(h, l) { this.bi.SetObjectLayer(h.id, l); }
   sleep(h) { this.bi.DeactivateBody(h.id); }
   impulse(h, ix, iy, iz, px, py, pz) { if (h.dead || h.st) return; this.v.Set(ix, iy, iz); if (px === undefined) this.bi.AddImpulse(h.id, this.v); else { this.r.Set(px, py, pz); this.bi.AddImpulse(h.id, this.v, this.r); } }

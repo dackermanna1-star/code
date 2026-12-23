@@ -1,12 +1,15 @@
 // What each level is made of. Colours for the voxel scene come from the average of the real textures.
 import AVG from './avg.json';
 import { TINT } from '../render/lights.js';
+import { WET, SHIMMER } from './water.js';
 const mul = (a, b) => a.map((x, i) => x * b[i]);
 export const avg = (name, tint = [1, 1, 1]) => mul(AVG[name] || [0.4, 0.4, 0.4], tint);
 
 // standing water: a height field of slow noise fills up to a level; now and then something drips into it
 const PUDDLE = `float rings(vec2 p) { float s = 0.0; for (int i = 0; i < 2; i++) { vec2 g = p / 0.9 + float(i) * 0.5, c = floor(g), o = hash22(c + float(i) * 17.0); float T = 1.7 + 2.6 * o.x, t = uTime / T + o.y * 7.0, k = fract(t); vec2 q = (fract(g) - 0.25 - 0.5 * hash22(c + floor(t))) * 0.9; float d = length(q); s += sin((d - k * 0.62) * 74.0) * exp(-abs(d - k * 0.62) * 13.0) * (1.0 - k) * step(d, 0.42); } return s; }
 void puddles(vec3 P, float more, inout vec3 alb, inout float rough, inout vec2 nx, inout float ao) { float h = vnoise(P.xz * 0.47) * 0.56 + vnoise(P.xz * 1.31 + 9.0) * 0.28 + vnoise(P.xz * 4.7 + 3.0) * 0.12 + 0.04 * dot(alb, vec3(3.0)) + more, damp = smoothstep(0.42, 0.60, h), w = smoothstep(0.585, 0.605, h); alb *= 1.0 - 0.52 * damp; rough = mix(rough, rough * 0.55, damp); if (w > 0.001) { float a = rings(P.xz), b = rings(P.xz + vec2(0.006, 0.0)), c = rings(P.xz + vec2(0.0, 0.006)); vec2 n = vec2(a - b, a - c) * 0.55; alb = mix(alb, alb * vec3(0.44, 0.40, 0.32), w); rough = mix(rough, 0.035, w); nx = mix(nx, n, w); ao = mix(ao, 1.0, w); } }`;
+// thin clear water left standing on glazed tile: it darkens almost nothing and mirrors the ceiling
+const FILM = `void film(vec3 P, inout vec3 alb, inout float rough, inout vec2 nx) { float n = nearWet(P.xz), h = vnoise(P.xz * 0.55) * 0.60 + vnoise(P.xz * 1.7 + 5.0) * 0.28 + vnoise(P.xz * 6.1) * 0.12 + 0.12 * n, w = smoothstep(0.60, 0.66, h); alb *= mix(vec3(1.0), vec3(0.84, 0.88, 0.89), w); rough = mix(rough, 0.03, w); nx *= 1.0 - 0.92 * w; }`;
 // walls of the tunnels: paint lets go in flakes, rust runs down, damp climbs up
 const PEEL = `if (abs(Ng.y) < 0.5) { float al = abs(Ng.x) > 0.5 ? vP.z : vP.x, ln = floor(dot(abs(Ng), vP) * 2.0 + 0.5) * 3.7; vec2 q = vec2(al + ln, vP.y); vec4 k1 = texture(uMasks, q / 2.7), k2 = texture(uMasks, q.yx / 1.13 + 0.31);
   float m = vnoise(q * vec2(0.62, 0.9)) * 0.46 + vnoise(q * 2.9 + 4.0) * 0.26 + k1.r * 0.20 + k2.g * 0.14, lim = mix(0.565, 0.66, smoothstep(0.0, 1.5, vP.y)), fl = smoothstep(lim, lim + 0.010, m), ed = smoothstep(lim - 0.030, lim, m) * (1.0 - fl);
@@ -96,6 +99,20 @@ export const THEMES = {
     },
     lamp: { power: 9, tint: [1, 0.62, 0.34] }, fog: { p: [0.0135, 0, 60, 0.42], c: [1, 0.86, 0.68, 0] }, expo: [0.5, 2.7], grade: [1.03, 0.99, 0.93, 1.08], step: 'hard', surf: { wall: 'concrete', floor: 'concrete', ceil: 'concrete' },
     audio: { rt: [1.35, 1.0, 0.5], soft: 0.12, wet: 0.6, hum: 0.6, beds: [['dungeon', 0.42], ['vent', 0.24], ['air', 0.22]], far: ['far_knock', 'mdoor', 'creak', 'steam', 'far_knock'] },
+  },
+
+  pool: {
+    id: 'pool', name: 'LEVEL 2', title: 'THE POOLROOMS', cell: 2, nx: 30, nz: 26, height: 4.6, probeStep: 2, gen: 'pool', inner: [0.62, 0.62, 0.55], core: [0.5, 0.5, 0.46],
+    water: { edge: [0.55, 0.62, 0.60], bed: [0.30, 0.62, 0.62], absorb: [0.42, 0.075, 0.05], scatter: [0.010, 0.085, 0.095], murk: 0.35, chop: 0.036, light: 1 },
+    wall: { tex: 'pool_tile', tile: 1.2, tint: [1.06, 1.08, 1.12], rough: [0.5, 0.10], bump: 0.9, grime: [0.35, 0.2, 0.3, 0.07], water: 1, code: { fdecl: WET, fsurf: SHIMMER } },
+    floor: { tex: 'pool_tile', tile: 1.2, tint: [1.0, 1.02, 1.04], rough: [0.5, 0.10], bump: 0.9, grime: [0.5, 0.3, 0, 0.08], wet: 1, water: 1, step: 'tile', surf: 'poolt', code: { fdecl: WET + FILM, fsurf: 'film(vP, alb, rough, nx);' + SHIMMER } },
+    pit: { tex: 'pool_tile', tile: 1.2, tint: [0.72, 0.98, 1.0], rough: [0.4, 0.3], bump: 0.7, water: 1, step: 'tile', surf: 'poolt', col: [0.10, 0.42, 0.46], code: { fdecl: WET, fsurf: SHIMMER } },
+    ceil: { tex: 'pool_tile', tile: 1.2, tint: [1.06, 1.08, 1.12], rough: [0.5, 0.16], bump: 0.8, water: 1, code: { fdecl: WET, fsurf: SHIMMER } },
+    mats: {
+      tile: { tex: 'pool_tile', tile: 1.2, tint: [1.06, 1.08, 1.12], rough: [0.5, 0.10], bump: 0.9, surf: 'poolt', water: 1, code: { fdecl: WET, fsurf: SHIMMER } }, aqua: { tex: 'pool_aqua', tile: 1.2, tint: [0.9, 0.95, 0.95], rough: [0.4, 0.08], bump: 0.8, surf: 'poolt' }, coping: { tex: 'tile_white', tile: 0.8, tint: [0.80, 0.84, 0.84], rough: [0.4, 0.12], bump: 0.3, flat: 0.6, surf: 'poolt' },
+    },
+    lamp: { power: 15, tint: [0.92, 0.98, 1] }, fog: { p: [0.006, 0, 60, 0.35], c: [0.86, 0.97, 1, 0] }, expo: [0.5, 2.8], grade: [1.72, 1.76, 1.74, 1.06], step: 'tile', surf: { wall: 'poolt', floor: 'poolt', ceil: 'poolt' },
+    audio: { rt: [3.4, 2.8, 1.5], soft: 0.04, wet: 0.8, hum: 0.35, beds: [['air', 0.4], ['water', 0.10]], far: ['drip', 'far_knock', 'drip'] },
   },
 
   office: {
