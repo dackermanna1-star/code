@@ -28,7 +28,7 @@ class Fx:
             P=np.concatenate(s.sm); P=P[np.argsort(-P[:,4])]; q=P.copy(); q[:,:3]*=.5; h,w=H//2,W//2; zz=np.minimum.reduce([s.Z[0::2,0::2],s.Z[1::2,1::2]]).astype(np.float32); buf=np.zeros((h,w,3),np.float32); tr=np.ones((h,w),np.float32); smoke(buf,tr,zz,AT,q.astype(np.float64),np.r_[sun,amb].astype(float),np.asarray(s.c.ldir(L),float)); img=img*cv2.resize(tr,(W,H),interpolation=cv2.INTER_LINEAR)[...,None]+cv2.resize(buf,(W,H),interpolation=cv2.INTER_LINEAR)
         img=np.ascontiguousarray(img,np.float32); Z=s.Z.astype(np.float32)
         if s.st: streaks(img,Z,np.concatenate(s.st).astype(float))
-        if s.bk: bokeh(img,Z,np.concatenate(s.bk).astype(float))
+        if s.bk: zq=cv2.medianBlur(cv2.medianBlur(Z[2::4,2::4].copy(),5),5); bokeh(img,cv2.resize(zq,(W,H),interpolation=cv2.INTER_LINEAR),np.concatenate(s.bk).astype(float))
         return img
 def burst(F,t,t0,c,n,r0,v,life,size,col,seed,al=.55,flat=.25,em=(0,0,0),up=0.):
     """ring of dust thrown out by an impact at t0"""
@@ -199,12 +199,14 @@ def frame(f,ind):
     t=f/FPS; s=scene(t); m=mod(s); d=load(f'{ind}/{f:04d}.exr'); k=[x for x in d if 'Combined' in x][0]; img=d[k][...,:3].astype(np.float32); Z=d[[x for x in d if x.endswith('.Z')][0]].astype(np.float32); img=np.nan_to_num(np.clip(img,0,400))
     if img.shape[1]!=W: lg=cv2.resize(np.log1p(img*4),(W,H),interpolation=cv2.INTER_LANCZOS4); img=np.maximum(np.expm1(lg)/4,0); b=cv2.GaussianBlur(img,(0,0),1.1); img=np.clip(img+.45*(img-b),0,None)*(1.); Z=cv2.resize(Z,(W,H),interpolation=cv2.INTER_NEAREST)
     if s in 'am' and (s=='m' or t<2.4):   # far, fully defocused background: smooth residual sampling speckle
-        mk=cv2.GaussianBlur(cv2.medianBlur(((Z>40)*255).astype(np.uint8),9).astype(np.float32)/255,(0,0),3); q=np.minimum(img,6); bl=cv2.GaussianBlur(q*mk[...,None],(0,0),7)/np.maximum(cv2.GaussianBlur(mk,(0,0),7),1e-3)[...,None]; w_=(mk*(1. if s=='m' else 1-ss(prog(t,1.6,2.4))))[...,None]; img=img*(1-w_)+bl*w_
+        far=12 if s=='m' else lerp(3,40,ss(prog(t,1.25,1.8))); mk=cv2.GaussianBlur(cv2.medianBlur(((Z>far)*255).astype(np.uint8),9).astype(np.float32)/255,(0,0),3); q=np.minimum(img,6); bl=cv2.GaussianBlur(q*mk[...,None],(0,0),7)/np.maximum(cv2.GaussianBlur(mk,(0,0),7),1e-3)[...,None]; w_=(mk*(1. if s=='m' else 1-ss(prog(t,1.6,2.4))))[...,None]; img=img*(1-w_)+bl*w_
+    for i in(0,1): img[i]=img[2]; img[-1-i]=img[-3]; img[:,i]=img[:,2]; img[:,-1-i]=img[:,-3]
+    soft=(s=='a' and t<2.4) or s=='m'
     cam=Cam(m.cam(t),W,H); cam2=Cam(m.cam(max(t-1/FPS,m.T0)),W,H); F=Fx(cam,cam2,Z); img,g,sunx=fx_scene(s,t,img,Z,F,cam,m); img=img.astype(np.float32)
     if sunx is not None:
         L,a=sunx; x,y,z=cam.proj(cam.p+np.array(L)*1e5); x,y,z=x[0],y[0],z[0]
         if z>0 and -900<x<W+900 and -900<y<H+900 and a>0:
-            sky=(Z>5e3).astype(np.float32) if s!='l' else (Z>1e5).astype(np.float32); d2=(YX[1]-x)**2+(YX[0]-y)**2; r=math.tan(math.radians(.55 if s!='l' else .8))*cam.f; disc=1/(1+np.exp((np.sqrt(d2)-r)/1.6)); sc=np.array([1.,.66,.34],np.float32) if s!='l' else np.array([1.,.95,.88],np.float32); img+=(disc*sky*16*a)[...,None]*sc
+            sky=(Z>5e3).astype(np.float32) if s!='l' else (Z>1e5).astype(np.float32); sky=cv2.GaussianBlur(sky,(0,0),4) if soft else sky; d2=(YX[1]-x)**2+(YX[0]-y)**2; r=math.tan(math.radians(.55 if s!='l' else .8))*cam.f; disc=1/(1+np.exp(np.minimum((np.sqrt(d2)-r)/1.6,60))); sc=np.array([1.,.66,.34],np.float32) if s!='l' else np.array([1.,.95,.88],np.float32); img+=(disc*sky*16*a)[...,None]*sc
             if g.get('rays'): img+=godrays(img,sky,x,y,g['rays']*a)*np.array([1.05,.92,.74],np.float32)
             vis=float(cv2.blur(sky[max(0,int(y)-24):max(1,int(y)+24),max(0,int(x)-24):max(1,int(x)+24)],(9,9)).mean()) if 0<=x<W and 0<=y<H else .15
             if vis>0: flare(img,x,y,a*vis*(1. if s!='l' else 1.6),sc)

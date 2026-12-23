@@ -10,7 +10,7 @@ def build(f0,f1):
     T=tree((-1.35,1.55,-.12),2.6,2.7); [tintmat(m,(1.15,1.05,.95)) for m in T.data.materials if 'leaves' not in m.name]
     field(grass_mat(),[(.5,-1.6,.35,40,150000,-60,60),(.36,-.1,.05,3,26000,-180,180)],H,2,(.05,.17),keep=lambda x,y:(rad(x-SX,y-SY)>.05)&(rad(x+1.35,y-1.55)>1.25)&(rad(x-.5,y+1.6)>.55))
     fl=list(asset('dandelion_01',[f'dandelion_01_{c}_LOD1' for c in 'abcde']).values()); scatter(fl,26,disc(7,1.0,.5,1.8),9,(.8,1.2),H)
-    LV=s_a.olive_leaves(); par=empty((SX,SY,float(H([SX],[SY])[0])-.004),scale=1.32)
+    LV=s_a.olive_leaves(); par=empty((SX,SY,float(H([SX],[SY])[0])-.004),scale=.98)
     for o,M,u in sapling(LV):
         n=inst(o,parent=par); L,q,s=M.decompose(); n.rotation_mode='QUATERNION'; n.rotation_quaternion=q
         def sc(t,u=u,s=s):

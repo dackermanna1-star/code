@@ -45,13 +45,13 @@ def sapling(m_leaf_objs,h=.32):
     """parts grown along a curved stem: list of (obj, local matrix, birth order 0..1)"""
     bark=m_leaf_objs['branch'].data.materials[0]; r=random.Random(4); st=[]
     P=[]; 
-    for i in range(15): u=i/14; P.append((.018*math.sin(u*2.4),.012*math.sin(u*4),h*u,.0055*(1-.62*u)))
+    for i in range(15): u=i/14; P.append((.018*math.sin(u*2.4),.012*math.sin(u*4),h*u,.0055*(1-.80*u)))
     v=[];f=[]
     for i,(x,y,z,rr) in enumerate(P): v+=[(x+rr*math.cos(a*math.pi/4),y+rr*math.sin(a*math.pi/4),z) for a in range(8)]
     for i in range(14): f+=[(i*8+a,i*8+(a+1)%8,i*8+8+(a+1)%8,i*8+8+a) for a in range(8)]
     stem=mesh('stem',v,f,[bark],smooth=True); out=[(stem,Matrix.Identity(4),0)]
-    for k in range(7):
-        u=.35+.65*k/6; i=int(u*14); x,y,z,_=P[i]; L=m_leaf_objs['leaves']; o=L[k%len(L)]; tilt=(1.15-u*.95); out.append((o,Matrix.Translation((x,y,z))@Euler((0,0,k*2.4)).to_matrix().to_4x4()@Euler((tilt,0,0)).to_matrix().to_4x4()@Matrix.Scale(.62-.22*u+.1*r.random(),4),u))
+    for k in range(9):
+        u=.30+.70*k/8; i=int(u*14); x,y,z,_=P[i]; L=m_leaf_objs['leaves']; o=L[k%len(L)]; tilt=.30+1.16*(k/8)**1.5; out.append((o,Matrix.Translation((x,y,z))@Euler((0,0,k*2.4)).to_matrix().to_4x4()@Euler((tilt,0,0)).to_matrix().to_4x4()@Matrix.Scale(.66-.24*u+.1*r.random(),4),u))
     return out
 def olive_leaves():
     a=asset('island_tree_01',['island_tree_01_leaves_*_LOD0','island_tree_01_branches_c_LOD0','island_tree_01_leaves_a_LOD0','island_tree_01_leaves_b_LOD0','island_tree_01_leaves_c_LOD0']); 

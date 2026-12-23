@@ -33,7 +33,7 @@ def build(f0,f1):
             if u==0: k=out3(prog(t,.12,.95)); return dict(scale=(max(.02,k),)*2+(max(.001,k),),loc=(0,0,0))
             k=back(prog(t,.32+u*.55,.75+u*.62),2.2); g=out3(prog(t,.12,.95)); return dict(scale=tuple(max(.001,k*x) for x in s),loc=(L[0]*g,L[1]*g,L[2]*g))
         bake(n,max(f0,0),min(f1,60),sc) if f0<60 else [setattr(n,a,b) for a,b in zip(('scale','location'),(s,L))]
-    bake(par,f0,f1,lambda t:dict(scale=lerp(1,6.2,ss(prog(t,1.6,3.4)))*(1 if t<4.15 else max(.001,1-prog(t,4.15,4.35))),rot=(0,.05*math.sin(t*2.1),0)))
+    bake(par,f0,f1,lambda t:dict(scale=lerp(.84,5.3,ss(prog(t,1.6,3.4)))*(1 if t<4.15 else max(.001,1-prog(t,4.15,4.35))),rot=(0,.05*math.sin(t*2.1),0)))
     def grow(t): u=prog(t,4.08,5.9); return .001 if t<4.08 else 1.75*(.16+.84*(ss(u)*.8+.2*u))*min(1,prog(t,4.08,4.2)+.2)
     bake(T,f0,f1,lambda t:dict(scale=grow(t),rot=(0,0,1.9+.0*t)))
     # temple
