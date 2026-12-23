@@ -86,7 +86,9 @@ void main() {
       vec3 sq = wp + n * (back > 0.5 ? -0.45 : 0.45) - l.pos; float s = lightShadow(sq, length(sq), l.radius, l.layer);
       if (s <= 0.0) continue;
       float f = falloff(d2, l.radius, l.size) * s, ra = max(rough, saturate(l.size / dist) * 0.5);
-      c += l.color * (f * mix(1.0, ao, 0.35)) * shade(diff, f0, ra, back > 0.5 ? -n : n, v, L, 1.0) * (back > 0.5 ? 0.45 : 1.0);
+      // Held things sit next to the muzzle; their light is capped so a flash does not bleach them.
+      vec3 lc = l.color; if (cls == 3) lc *= min(1.0, 4.0 / max(luma(lc) * f, 1e-4));
+      c += lc * (f * mix(1.0, ao, 0.35)) * shade(diff, f0, ra, back > 0.5 ? -n : n, v, L, 1.0) * (back > 0.5 ? 0.45 : 1.0);
       c += l.color * diff * (l.fill * ao * s * sq(1.0 - d2 / (l.radius * l.radius)) / (d2 + 9.0));
     }
   }

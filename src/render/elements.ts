@@ -42,6 +42,8 @@ export class ElementRenderer {
   private readonly geos: { box: THREE.BufferGeometry; wood: THREE.BufferGeometry; cyl: THREE.BufferGeometry; props: PropGeometry; gen: THREE.BufferGeometry[] };
   private readonly frustum = new THREE.Frustum();
   drawn = 0;
+  /** Cells closer than this get rounded edges, metres. */
+  lodDist = 26;
 
   constructor(readonly store: ElementStore, textures: MaterialTextures, props: ArrayBuffer, shared: UniformMap) {
     const cap = store.cap;
@@ -57,6 +59,20 @@ export class ElementRenderer {
     this.geos = { box: boxGeometry(), wood: splinterGeometry(), cyl: meshGeometry(cylinderMesh()), props: new PropGeometry(props), gen: GEN.map((g) => meshGeometry(genMesh(g.id))) };
     for (let i = 0; i < store.n; i++) this.place(i);
     this.flush();
+  }
+
+  /** Show the store as it is now, without any trace of earlier damage. */
+  reset(): void {
+    for (const b of this.buckets.values()) { b.n = 0; b.geo.instanceCount = 0; b.dirtyLo = 1e9; b.dirtyHi = -1; }
+    this.where.fill(null); for (const a of [this.soot, this.damage, this.burn, this.heat]) a.fill(0); this.bodyData.fill(0); this.bodies.needsUpdate = true;
+    for (let i = 0; i < this.store.n; i++) this.place(i); this.flush();
+  }
+
+  /** Add one invisible instance of every kind of geometry so its shaders exist. Returns the way back. */
+  rehearse(): () => void {
+    const s = this.store, added: Bucket[] = []; const try1 = (key: string, i: number): void => { const b = this.bucket(key, i); if (b.n) return; b.geo.instanceCount = 1; b.n = 1; (b.buf.array as Float32Array).fill(0); b.buf.needsUpdate = true; added.push(b); };
+    for (const k of ['box', 'pane', 'pane-s', 'wood', 'frag']) try1(k, 0); for (let i = 0; i < s.n; i++) if (s.shape[i] === Shape.Prop) { try1(`piece:${0}`, i); break; }
+    return () => { for (const b of added) { b.n = 0; b.geo.instanceCount = 0; } };
   }
 
   /** (Re)insert an element after creation, detachment or any change of its record. */
@@ -183,7 +199,8 @@ export class ElementRenderer {
   }
 
   /** Select what a view draws: frustum culling per cell, bevel LOD by distance. */
-  prepare(view: ViewId, vp: THREE.Matrix4, eye: THREE.Vector3, lodDist = 26, occluded?: (key: string) => boolean): void {
+  prepare(view: ViewId, vp: THREE.Matrix4, eye: THREE.Vector3, occluded?: (key: string) => boolean): void {
+    const lodDist = this.lodDist;
     this.frustum.setFromProjectionMatrix(vp);
     this.drawn = 0;
     for (const b of this.buckets.values()) {

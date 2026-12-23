@@ -124,6 +124,12 @@ export class Terrain {
   }
   height(x: number, z: number): number { return terrainHeight(x, z) - this.digAt(x, z); }
 
+  /** Fill every crater. */
+  reset(): void {
+    this.dig.fill(0); for (let i = 0; i < (N + 1) * (N + 1); i++) { this.mask[i * 4 + 2] = 0; this.vertex(i, this.pos[i * 3]!, this.pos[i * 3 + 2]!, 0); }
+    for (const a of Object.values(this.geo.attributes)) (a as THREE.BufferAttribute).needsUpdate = true; this.maps();
+  }
+
   /** Dig a crater with a raised rim. */
   crater(x: number, z: number, r: number, depth: number): void {
     const c = (2 * HALF) / N, R = r * 1.9, i0 = Math.max(0, Math.floor((x - R + HALF) / c)), i1 = Math.min(N, Math.ceil((x + R + HALF) / c)), j0 = Math.max(0, Math.floor((z - R + HALF) / c)), j1 = Math.min(N, Math.ceil((z + R + HALF) / c));

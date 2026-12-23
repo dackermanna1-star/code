@@ -1,0 +1,75 @@
+@font-face { font-family: 'Grenze Gotisch'; src: url('/assets/fonts/grenze-gotisch.woff2') format('woff2'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; src: url('/assets/fonts/alegreya-sans-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; src: url('/assets/fonts/alegreya-sans-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; src: url('/assets/fonts/alegreya-sans-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+/* Lamp-lit limestone on soot. One palette for both themes: the castle sets the light. */
+:root { color-scheme: dark; --soot: #100e0c; --stone: #d9cdb8; --pale: #f4ecdc; --dim: #a99c87; --ember: #ff6a2b; --line: rgb(217 205 184 / .22); }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--soot); color: var(--stone); font: 17px/1.45 'Alegreya Sans', 'Gill Sans', 'Trebuchet MS', sans-serif; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; }
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+h1 { font: 700 clamp(56px, 11vw, 148px)/.82 'Grenze Gotisch', 'Old English Text MT', Palatino, serif; color: var(--pale); margin: 0; letter-spacing: -.01em; }
+h2 { font: 600 26px/1 'Grenze Gotisch', Palatino, serif; color: var(--pale); margin: 0 0 14px; }
+p { margin: 0; }
+
+/* ------------------------------------------------------------ loading */
+#load { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: max(6vh, 28px) max(6vw, 20px); background: radial-gradient(120% 90% at 78% 12%, #5b3a22 0%, #2a1d15 38%, var(--soot) 78%); transition: opacity .7s; }
+#load.done { opacity: 0; pointer-events: none; }
+#what { margin: 26px 0 12px; font-size: 20px; color: var(--stone); }
+#bar { height: 5px; background: rgb(217 205 184 / .16); overflow: hidden; }
+#bar i { display: block; height: 100%; width: 100%; background: var(--ember); transform-origin: 0 50%; transform: scaleX(0); transition: transform .25s ease-out; }
+#fail { max-width: 62ch; margin-top: 18px; color: var(--pale); }
+
+/* ------------------------------------------------------------ menu */
+#menu { position: fixed; inset: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 4vh; padding: max(6vh, 24px) max(6vw, 18px) max(4vh, 18px); background: linear-gradient(90deg, rgb(12 10 8 / .82), rgb(12 10 8 / .38) 46%, rgb(12 10 8 / .5)), linear-gradient(0deg, rgb(12 10 8 / .9), transparent 62%); }
+#tag { margin-top: 18px; font-size: clamp(18px, 2vw, 23px); color: var(--stone); max-width: 30ch; line-height: 1.25; }
+#panels { display: grid; grid-template-columns: minmax(210px, 260px) minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px clamp(24px, 4vw, 64px); align-items: end; max-width: 1360px; }
+#report { grid-column: 1; }
+#acts { display: grid; gap: 8px; grid-column: 1; }
+button { font: 500 18px/1 'Alegreya Sans', 'Gill Sans', sans-serif; color: var(--pale); background: rgb(217 205 184 / .1); border: 0; border-radius: 3px; padding: 0 16px; min-height: 44px; text-align: left; cursor: pointer; }
+button:hover { background: rgb(217 205 184 / .2); }
+button.main { background: var(--ember); color: #1c0d04; font-weight: 700; font-size: 20px; min-height: 54px; }
+button.main:hover { background: #ff8148; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--pale); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: default; }
+#settings { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+#settings label, #settings .row { display: grid; grid-template-columns: minmax(118px, 10em) minmax(0, 1fr); gap: 14px; align-items: center; min-height: 40px; }
+#settings small { grid-column: 2; margin: -4px 0 8px; color: var(--dim); font-size: 14.5px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { font-size: 16px; min-height: 34px; padding: 0 12px; }
+.seg button[aria-pressed=true] { background: var(--stone); color: #1a1510; font-weight: 700; }
+input[type=range] { width: 100%; accent-color: var(--ember); height: 24px; margin: 0; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--ember); margin: 0; justify-self: start; }
+.val { display: grid; grid-template-columns: minmax(0, 1fr) 3.4em; gap: 12px; align-items: center; }
+output { text-align: right; font-variant-numeric: tabular-nums; color: var(--pale); }
+#keys { grid-column: 3; grid-row: 1 / span 2; align-self: end; }
+#keys dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 16px; margin: 0; font-size: 16px; line-height: 1.3; }
+#keys dt { color: var(--pale); font-weight: 500; } #keys dd { margin: 0; color: var(--dim); }
+#report dl { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 0; }
+#report b { font: 600 34px/1 'Grenze Gotisch', Palatino, serif; color: var(--pale); font-variant-numeric: tabular-nums; }
+#report p { color: var(--dim); font-size: 16px; line-height: 1.3; margin-bottom: 8px; }
+
+/* ------------------------------------------------------------ in game */
+#hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px rgb(0 0 0 / .75); }
+#cross { position: absolute; left: 50%; top: 50%; --g: 9px; transition: opacity .12s; }
+#cross i { position: absolute; background: rgb(255 252 244 / .92); box-shadow: 0 0 2px rgb(0 0 0 / .9); width: 2px; height: 8px; left: -1px; }
+#cross i:nth-child(1) { top: calc(-8px - var(--g)); } #cross i:nth-child(2) { top: var(--g); } #cross i:nth-child(3), #cross i:nth-child(4) { width: 8px; height: 2px; top: -1px; } #cross i:nth-child(3) { left: calc(-8px - var(--g)); } #cross i:nth-child(4) { left: var(--g); }
+#cross b { position: absolute; width: 2px; height: 2px; left: -1px; top: -1px; background: #fffcf4; }
+#cook { position: absolute; left: 50%; top: 50%; width: 76px; margin: -38px 0 0 -38px; transform: rotate(-90deg); opacity: 0; } #cook circle { fill: none; stroke: rgb(0 0 0 / .4); stroke-width: 3; } #cook circle + circle { stroke: var(--ember); stroke-dasharray: 100; }
+#hurt { position: absolute; left: 50%; top: 50%; width: min(56vh, 460px); height: min(56vh, 460px); margin: calc(min(56vh, 460px) / -2) 0 0 calc(min(56vh, 460px) / -2); opacity: 0; background: conic-gradient(from -26deg, transparent 0, rgb(210 24 8 / .85) 22deg 30deg, transparent 52deg); mask: radial-gradient(circle, transparent 62%, #000 64% 69%, transparent 71%); }
+#prompt { position: absolute; left: 0; right: 0; top: 58%; text-align: center; font-weight: 500; font-size: 19px; color: var(--pale); } kbd { font: 700 16px/1 'Alegreya Sans', sans-serif; display: inline-block; background: var(--stone); color: #1a1510; border-radius: 3px; padding: 4px 8px; margin-right: 6px; text-shadow: none; }
+#note { position: absolute; left: 0; right: 0; top: 13%; text-align: center; font: 600 30px/1.1 'Grenze Gotisch', Palatino, serif; color: var(--pale); opacity: 0; transition: opacity .35s; }
+#weapon { position: absolute; right: max(3vw, 18px); bottom: max(3.6vh, 20px); display: grid; justify-items: end; gap: 3px; }
+#ammo { font: 600 58px/.8 'Grenze Gotisch', Palatino, serif; color: var(--pale); font-variant-numeric: tabular-nums lining-nums; } #ammo small { font-size: 27px; color: var(--stone); }
+#wname { font-weight: 700; font-size: 18px; color: var(--pale); } #whint { font-size: 15px; color: var(--stone); }
+#health { position: absolute; left: max(3vw, 18px); bottom: max(3.6vh, 20px); width: 190px; height: 5px; background: rgb(20 16 12 / .6); opacity: 0; transition: opacity .5s; } #health i { display: block; height: 100%; background: var(--stone); transform-origin: 0 50%; }
+#belt { position: absolute; right: max(3vw, 18px); top: 50%; transform: translateY(-50%); margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; justify-items: end; opacity: 0; transition: opacity .3s; font-size: 17px; } #belt li { color: var(--stone); } #belt li.on { color: var(--pale); font-weight: 700; } #belt kbd { margin: 0 0 0 8px; } #belt li.on kbd { background: var(--ember); }
+#stats { position: absolute; left: 14px; top: 12px; margin: 0; font: 13px/1.45 ui-monospace, Menlo, monospace; color: #fff; background: rgb(0 0 0 / .45); padding: 8px 11px; }
+
+@media (max-width: 1040px) { #panels { grid-template-columns: minmax(190px, 230px) minmax(0, 1fr); } #keys { grid-column: 1 / -1; grid-row: auto; } #keys dl { grid-template-columns: repeat(2, max-content minmax(0, 1fr)); } #menu { justify-content: flex-start; } }
+@media (max-width: 680px) { #panels { grid-template-columns: minmax(0, 1fr); } #settings, #keys { grid-column: 1; grid-row: auto; } #keys dl { grid-template-columns: max-content minmax(0, 1fr); } }
+@media (max-height: 760px) and (min-width: 1041px) { h1 { font-size: 76px; } #tag { margin-top: 10px; } #settings label, #settings .row { min-height: 35px; } #keys dl { gap: 2px 16px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#hud.photo > :not(#note) { display: none; }

@@ -22,6 +22,7 @@ export type SimIn =
   | { t: 'use'; pos: Vec3; dir: Vec3 }
   | { t: 'boom'; pos: Vec3; kg: number }
   | { t: 'quality'; quality: SimQuality }
+  | { t: 'godmode'; on: boolean }
   | { t: 'reset' };
 
 /** Particle bursts: kind, position, size, velocity, material, amount. */

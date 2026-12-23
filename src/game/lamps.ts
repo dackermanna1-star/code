@@ -31,8 +31,15 @@ export class Lamps {
   }
   /** Trace the first shadow maps. */
   async warm(): Promise<void> { await Promise.all(this.lamps.map((l) => new Promise<void>((ok) => this.gi.shadow(l.light.pos, l.light.radius, (d) => { this.grid.setShadow(l.id, d); l.light.layer = l.id; ok(); })))); }
-  /** Colours change with the time of day. */
-  recolor(start: readonly GiLamp[]): void { for (const l of this.lamps) { const s = start[l.id]!; l.light.color = [...s.color]; } }
+  /** New lamp strength for a time of day. Returns the lamps that still burn, for the light tracer. */
+  retune(power: number): GiLamp[] { return this.lamps.filter((l) => l.lit).map((l) => { l.light.color = l.def.color.map((c) => c * l.def.intensity * power) as Vec3; l.giAt = [...l.light.pos]; return { id: l.id, pos: [...l.light.pos], color: [...l.light.color], radius: l.light.radius, size: 0.12 }; }); }
+  /** Put out explosion flashes at once. */
+  quiet(): void { for (const f of this.flashes) { this.grid.remove(f.light); if (f.layer >= 0) this.freeLayers.push(f.layer); } this.flashes.length = 0; for (const c of this.carried) c.power = 0; }
+  /** Relight everything for a rebuilt castle. */
+  reset(start: readonly GiLamp[]): void {
+    for (const l of this.lamps) { const s = start[l.id]!; l.lit = l.light.on = true; l.light.pos = [...s.pos]; l.light.color = [...s.color]; l.traced = [...s.pos]; l.giAt = [...s.pos]; }
+    for (const f of this.fires) { f.used = false; f.s = f.target = f.giS = 0; f.light.power = 0; f.light.layer = -1; } this.quiet(); this.stale.clear(); this.tell.set.clear(); this.tell.off.clear();
+  }
 
   private retrace(layer: number, at: () => Vec3, r: number): void { const s = this.stale.get(layer); if (s) { s.at = at; s.r = r; } else this.stale.set(layer, { at, r, since: this.time }); }
 

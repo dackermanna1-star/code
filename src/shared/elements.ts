@@ -90,6 +90,11 @@ export class ElementStore {
     return this.n++;
   }
 
+  /** Take over every record of another store with the same capacity. */
+  copy(o: ElementStore): void {
+    this.n = o.n; for (const k of ['pos', 'quat', 'half', 'shp', 'shape', 'sub', 'mat', 'seed', 'pattern', 'flags', 'body', 'group'] as const) (this[k] as Float32Array).set(o[k] as Float32Array);
+  }
+
   hasShear(i: number): boolean { const s = this.shp, o = i * 4; return s[o] !== 0 || s[o + 1] !== 0 || s[o + 2] !== 0 || s[o + 3] !== 0; }
 
   /** Volume in m^3 (exact for boxes, cylinder for Cyl; fragments and props use their mesh volume elsewhere). */

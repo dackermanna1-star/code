@@ -64,6 +64,7 @@ export class Simulation {
       case 'detonate': this.shots.detonate(); break;
       case 'boom': this.d.explode(m.pos, m.kg, null, 'keg', [0, 1, 0], 0); break;
       case 'use': this.use(m.dir); break;
+      case 'godmode': this.player.invulnerable = m.on; break;
       case 'quality': this.d.q = m.quality; this.fire.max = m.quality.maxFires; this.cloths.enabled = m.quality.cloth; break;
     }
   }

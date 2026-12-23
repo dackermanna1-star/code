@@ -2,12 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Bastion</title>
+<title>Bastion castle demolition</title>
+<meta name="claude:search" content="Bastion is a first-person castle destruction simulator that runs in the browser. You walk through a stone castle with a great hall, chapel, library, towers and courtyard, and take it apart with a rocket launcher, a grenade launcher, hand grenades and sticky charges. Walls crack and collapse stone by stone, fire spreads, and smoke fills the rooms. A realistic 3D physics sandbox game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+<meta name="theme-color" content="#0e0d0c">
 </head>
 <body>
-<canvas id="view"></canvas>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="fade"></div>
+
+<div id="hud" hidden>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <svg id="cook" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="20" pathLength="100"/></svg>
+  <div id="hurt"></div>
+  <p id="prompt"></p>
+  <p id="note" role="status"></p>
+  <div id="weapon"><span id="ammo"></span><strong id="wname"></strong><small id="whint"></small></div>
+  <div id="health"><i></i></div>
+  <ol id="belt"></ol>
+  <pre id="stats" hidden></pre>
+</div>
+
+<main id="menu" hidden>
+  <header>
+    <h1>Bastion</h1>
+    <p id="tag">A stone castle, held up by its own weight. Take it down.</p>
+  </header>
+  <div id="panels">
+    <nav id="acts"></nav>
+    <section id="report" hidden></section>
+    <section id="settings"></section>
+    <section id="keys"></section>
+  </div>
+</main>
+
+<div id="load" role="status">
+  <h1>Bastion</h1>
+  <p id="what">Opening the gate</p>
+  <div id="bar"><i></i></div>
+  <p id="fail" hidden></p>
+</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

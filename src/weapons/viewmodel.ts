@@ -83,15 +83,17 @@ void main() {
   if (vPart < 0.5) {
     // Leather palm and fingertips, woven back.
     float tip = smoothstep(-0.158, -0.166, vR.z + abs(vR.x) * 0.25), side = -n.y - 0.12 + tip * 1.2 + (n2.g - 0.5) * 0.04, palm = smoothstep(-0.03, 0.03, side); Tex l = tri(LEATHER, vR, n, 7.0), f = tri(FABRIC, vR, n, 9.0);
-    c = mix(f.c / max(luma(f.c), 0.02) * vec3(0.062, 0.058, 0.044) * (0.55 + 0.9 * f.h), vec3(0.05, 0.036, 0.025) * (0.5 + 1.0 * l.h), palm); bump = mix(f.n, l.n, palm); rough = mix(0.92, 0.55 + 0.3 * l.rough, palm);
+    c = mix(f.c / max(luma(f.c), 0.02) * vec3(0.115, 0.104, 0.076) * (0.5 + 0.95 * f.h), vec3(0.155, 0.1, 0.06) * (0.42 + 1.05 * l.h) * (0.72 + 0.5 * n2.g), palm); bump = mix(f.n, l.n * 1.3, palm); rough = mix(0.94, 0.62 + 0.3 * l.rough, palm);
+    // Creased and rubbed darker at the fingertips.
+    c *= mix(1.0, 0.62, tip * (0.4 + 0.6 * n1.b));
     // Double row of stitches along the seam.
-    float along = vR.z * 420.0 + vR.x * 160.0; for (int i = 0; i < 2; i++) { float d = abs(side - 0.075 - float(i) * 0.075); float st = smoothstep(0.018, 0.008, d) * smoothstep(0.25, 0.4, abs(fract(along) - 0.5)); c = mix(c, vec3(0.16, 0.14, 0.1), st * 0.8); }
+    float along = vR.z * 420.0 + vR.x * 160.0; for (int i = 0; i < 2; i++) { float d = abs(side - 0.075 - float(i) * 0.075); float st = smoothstep(0.018, 0.008, d) * smoothstep(0.25, 0.4, abs(fract(along) - 0.5)); c = mix(c, vec3(0.3, 0.26, 0.18), st * 0.8); }
     ao *= 1.0 - 0.35 * smoothstep(0.035, 0.0, abs(side)); c *= mix(1.0, 0.72, smoothstep(0.55, 0.75, n1.g));
   } else if (vPart < 1.5) { c = vec3(0.017) * (0.8 + 0.5 * n2.g); rough = 0.5 + 0.2 * n2.r; bump = (n2.rgb - 0.5) * 0.12; c += 0.02 * smoothstep(0.6, 0.8, n2.b); }
   else if (vPart < 2.5) { Tex f = tri(FABRIC, vR, n, 14.0); c = vec3(0.022, 0.021, 0.019) * (0.6 + 0.9 * f.h); rough = 0.9; bump = f.n; }
   else {
     // Printed field jacket.
-    Tex f = tri(FABRIC, vR, n, 5.0); float a = textureLod(uNoise, vR * vec3(1.3, 1.3, 0.8) + 0.1, 0.0).g, b = textureLod(uNoise, vR * vec3(1.9, 1.9, 1.1) + 0.6, 0.0).g; vec3 p = vec3(0.092, 0.085, 0.052); p = mix(p, vec3(0.05, 0.057, 0.029), smoothstep(0.5, 0.54, a)); p = mix(p, vec3(0.045, 0.033, 0.021), smoothstep(0.6, 0.63, b));
+    Tex f = tri(FABRIC, vR, n, 5.0); float a = textureLod(uNoise, vR * vec3(1.3, 1.3, 0.8) + 0.1, 0.0).g, b = textureLod(uNoise, vR * vec3(1.9, 1.9, 1.1) + 0.6, 0.0).g; vec3 p = vec3(0.15, 0.135, 0.086); p = mix(p, vec3(0.078, 0.088, 0.045), smoothstep(0.5, 0.54, a)); p = mix(p, vec3(0.07, 0.05, 0.032), smoothstep(0.6, 0.63, b));
     c = p * (0.55 + 0.9 * f.h); rough = 0.95; bump = f.n; if (vR.z < 0.0655) ao *= 0.8;
   }
   N = normalize(N + bump * 0.35); c = mix(c, vec3(0.13, 0.11, 0.085), smoothstep(0.5, 0.85, n1.r + (n2.b - 0.5) * 0.4) * 0.28);
