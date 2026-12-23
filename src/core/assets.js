@@ -2,6 +2,9 @@
 // development the same keys are fetched from /assets/. Callers never see the difference.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 
 const packed = () => (typeof window !== 'undefined' && window.__BR2) || null;
 
@@ -42,7 +45,7 @@ class Assets {
   glb(key) {
     return this._once('glb', key, async () => {
       const b = await this.bytes(key);
-      return new Promise((ok, no) => new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no));
+      await MeshoptDecoder.ready; return new Promise((ok, no) => loader.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', ok, no));
     });
   }
   // plain image texture (sRGB colour unless linear is set)
@@ -66,6 +69,11 @@ class Assets {
       this.drop('img', key); img.close && img.close();
       return t;
     });
+  }
+  // props, people and guns: colour + 3x2 grey sheet (nx, ny, roughness / occlusion, metal, cut-out) -> two GPU textures.
+  // The colour texture's alpha carries metalness, or the cut-out mask when `mask` is set.
+  sheet(base, { aniso = 4, mask = false } = {}) {
+    return this._once('sheet', base, async () => { const [a, n] = await Promise.all([this.image(base + '_a.webp'), this.image(base + '_n.webp')]); const t = this.repack2(a, n, aniso, mask); this.drop('img', base + '_a.webp'); this.drop('img', base + '_n.webp'); a.close && a.close(); n.close && n.close(); return t; });
   }
   async material(name, o) { const [a, n] = await Promise.all([this.tex(`tex/${name}_a.webp`, o), this.nra(`tex/${name}_n.webp`, o)]); return { a, n }; }
 }

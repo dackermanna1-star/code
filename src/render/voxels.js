@@ -22,6 +22,13 @@ export class Voxels {
     const r = Math.sqrt(col[0]) * 255, g = Math.sqrt(col[1]) * 255, b = Math.sqrt(col[2]) * 255;
     for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = this.idx(i, j, k); this.fill[q] = 1; this.data[q * 4] = r; this.data[q * 4 + 1] = g; this.data[q * 4 + 2] = b; }
   }
+  // a box of a rotated prop: fills every voxel whose centre it contains (slightly grown), remembers them
+  obb(p, b, col, list) {
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw), g = 0.045, cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2, hx = (b[3] - b[0]) / 2 + g, hz = (b[5] - b[2]) / 2 + g, wx = p.x + cx * c + cz * s, wz = p.z - cx * s + cz * c, R = Math.hypot(hx, hz), f = (v, o) => Math.floor((v - o) / VS);
+    for (let k = Math.max(0, f(wz - R, this.oz)); k <= Math.min(this.nz - 1, f(wz + R, this.oz)); k++) for (let i = Math.max(0, f(wx - R, this.ox)); i <= Math.min(this.nx - 1, f(wx + R, this.ox)); i++) { const dx = this.ox + (i + 0.5) * VS - wx, dz = this.oz + (k + 0.5) * VS - wz; if (Math.abs(dx * c - dz * s) > hx || Math.abs(dx * s + dz * c) > hz) continue;
+      for (let j = Math.max(0, Math.round((p.y + b[1]) / VS)); j < Math.min(this.ny, Math.round((p.y + b[4]) / VS)); j++) { const q = this.idx(i, j, k); if (this.fill[q]) continue; this.fill[q] = 1; for (let m = 0; m < 3; m++) this.data[q * 4 + m] = Math.sqrt(col[m]) * 255; list.push(q); } }
+  }
+  touch(z0, z1) { const f = (v) => Math.min(this.nz - 1, Math.max(0, Math.floor((v - this.oz) / VS))), r = this.dirty || (this.dirty = [1e9, 1e9, -1, -1]); r[0] = Math.min(r[0], f(z0)); r[2] = Math.max(r[2], f(z1)); }
   // Two sweeps with the full 26-neighbourhood give the exact Chebyshev distance (all steps cost 1)
   finish() {
     const { nx, ny, nz, fill, data } = this, sx = nx, sz = nx * ny, d = new Uint8Array(fill.length); d.fill(255);

@@ -202,6 +202,13 @@ export class Level {
     const e = r + T / 2; if (p.x < e) { p.x = e; hit = true; } if (p.z < e) { p.z = e; hit = true; } if (p.x > this.W - e) { p.x = this.W - e; hit = true; } if (p.z > this.D - e) { p.z = this.D - e; hit = true; }
     return hit;
   }
+  // does a circle touch anything taller than step (no push-out, map border included)
+  touches(x, z, r, step = 0.35, head = 1.7) {
+    if (!this.inside(x, z, r + T / 2)) return true; const cs = this.cs, m = ++this.mark, p = { x, z };
+    for (let i = Math.max(0, Math.floor((x - r) / cs)); i <= Math.min(this.nx - 1, Math.floor((x + r) / cs)); i++) for (let j = Math.max(0, Math.floor((z - r) / cs)); j <= Math.min(this.nz - 1, Math.floor((z + r) / cs)); j++) { const q = this.bucket[j * this.nx + i];
+      for (let a = 0; a < q.length; a++) { const k = q[a]; if (this.stamp[k] === m) continue; this.stamp[k] = m; const o = this.boxes[k]; if (o.dead || o.b[4] < step || o.b[1] > head) continue; const b = o.b, dx = x - clamp(x, b[0], b[3]), dz = z - clamp(z, b[2], b[5]); if (dx * dx + dz * dz >= r * r) continue; if (o.seg && o.seg.breach && this._through(o.seg, p, r)) continue; return true; } }
+    return false;
+  }
   // a breached segment lets bodies through where its bays are open (seg.open: one flag per 0.4 m bay)
   _through(s, p, r) {
     if (!s.open) return false; const n = s.open.length, w = s.len / n, u = s.u(p.x, p.z);

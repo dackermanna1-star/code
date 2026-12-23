@@ -9,16 +9,20 @@ import { GI } from '../render/gi.js';
 import { THEMES, avg } from './themes.js';
 import { genLobby } from './gen_lobby.js';
 import { T } from './level.js';
+import { PROPS, propGeo, propMat } from './props.js';
+import { PropField } from './propfield.js';
+import { Physics, LAYER } from '../physics/jolt.js';
+import { Nav } from './nav.js';
 
 const GENS = { lobby: genLobby };
 
 export class World {
-  constructor(renderer) { this.R = renderer; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; renderer.scene.add(this.group); this.trash = []; }
+  constructor(renderer) { this.R = renderer; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; renderer.scene.add(this.group); this.phys = new Physics(); this.props = new PropField(this, this.phys); }
   // generator: yields [progress 0..1, message]
   *load(themeId, seed) {
     this.clear(); const th = this.theme = THEMES[themeId]; yield [0.02, 'drawing the floor plan']; const L = this.level = GENS[th.gen](th, seed);
-    yield [0.08, 'raising walls']; this.voxelise(); this.architecture();
-    yield [0.2, 'wiring the lamps']; for (const f of L.fixtures) { f.power = f.power || th.lamp.power; f.tint = f.tint || th.lamp.tint; } this.lights = new Lights(L, L.fixtures); for (const p of this.lights.bake()) yield [0.2 + p * 0.35, 'wiring the lamps']; this.lights.update(0.1); this.lamps();
+    yield [0.08, 'raising walls']; this.voxelise(); this.architecture(); this.bodies(); yield [0.14, 'moving the furniture in'];
+    yield [0.2, 'wiring the lamps']; for (const f of L.fixtures) { f.power = f.power || th.lamp.power; f.tint = f.tint || th.lamp.tint; } this.lights = new Lights(L, L.fixtures); for (const p of this.lights.bake()) yield [0.2 + p * 0.35, 'wiring the lamps']; this.lights.update(0.1); this.lamps(); this.furnish();
     this.gi = new GI(L, this.vox, this.lights, { rays: this.R.preset.rays, perFrame: this.R.preset.gi }); this.R.setLevel({ level: L, vox: this.vox, lights: this.lights, gi: this.gi, fog: th.fog }); this.R.expoRange = th.expo; this.R.pPost.u.uGrade.value.set(...th.grade);
     for (const p of this.gi.converge(this.R.gl, this.rounds || 24)) yield [0.55 + p * 0.45, 'letting the light settle'];
   }
@@ -29,8 +33,19 @@ export class World {
   }
   voxelise() {
     const L = this.level, th = this.theme, v = this.vox = new Voxels(L.W, L.D, L.H); const base = th.base ? avg(th.base.tex, th.base.tint) : null;
-    for (const o of L.boxes) { const b = o.b; v.box(b[0], b[1], b[2], b[3], b[4], b[5], o.col || th.wallCol); } void base; v.finish();
+    for (const o of L.boxes) { const b = o.b; v.box(b[0], b[1], b[2], b[3], b[4], b[5], o.col || th.wallCol); } void base;
+    // furniture big enough to matter for bounce light and reflections
+    for (const p of L.props) { const d = PROPS[p.type]; if (!d) continue; const sx = d.max[0] - d.min[0], sy = d.max[1] - d.min[1], sz = d.max[2] - d.min[2]; if (Math.min(sx, sz) < 0.28 || sy < 0.38 || p.tipped) continue; const col = d.parts[0].col; p.vox = []; for (const b of d.boxes) v.obb(p, b, col, p.vox); }
+    v.finish();
   }
+  bodies() { const L = this.level, P = this.phys; P.clear(); const m = 3; P.staticBox([-m, -1, -m, L.W + m, 0, L.D + m], { surf: L.theme.step || 'carpet' }); P.staticBox([-m, L.H, -m, L.W + m, L.H + 1, L.D + m], { surf: 'ceiling' }); for (const o of L.boxes) o.body = P.staticBox(o.b, o, 'concrete'); }
+  furnish() {
+    const L = this.level, F = this.props; this.nav = new Nav(L); F.reserve(L.props); for (const p of L.props) { const q = F.spawn(p.type, p.x, p.y, p.z, p.yaw, p); if (!q) continue; p.ref = q; const d = q.def, h = d.max[1] - d.min[1]; if (p.y < 0.4 && h > 0.34 && (d.m > 12 || d.fix) && !p.tipped) { q.nav = [p.x, p.z, (d.max[0] - d.min[0]) / 2, (d.max[2] - d.min[2]) / 2, p.yaw]; this.nav.prop(...q.nav, 1); } }
+    this.pending.push(...[...F.batches.values()].flatMap((b) => b.meshes.map((m) => m.material.ready)));
+  }
+  // furniture left its place: light, rays and paths stop seeing it there
+  propLeft(p) { if (p.o && p.o.vox) { const v = this.vox; for (const q of p.o.vox) if (v.data[q * 4 + 3] === 0) v.data[q * 4 + 3] = 1; v.touch(p.z - 2, p.z + 2); p.o.vox = null; if (this.gi) this.gi.boost = Math.max(this.gi.boost, 0.6); } if (p.nav) { this.nav.prop(...p.nav, -1); p.nav = null; } }
+  propRested(p) { if (!p.alive || p.y > 0.6 || p.def.m < 12 || !this.nav) return; const up = 1 - 2 * (p.qx * p.qx + p.qz * p.qz), yaw = Math.atan2(2 * (p.qw * p.qy + p.qx * p.qz), 1 - 2 * (p.qx * p.qx + p.qy * p.qy)); const d = p.def; p.nav = up > 0.8 ? [p.x, p.z, (d.max[0] - d.min[0]) / 2, (d.max[2] - d.min[2]) / 2, yaw] : [p.x, p.z, p.r * 0.7, p.r * 0.7, 0]; this.nav.prop(...p.nav, 1); }
   architecture() {
     const L = this.level, th = this.theme; this.pending = this.pending || []; if (!shared.uMasks.value) this.pending.push(assets.tex('tex/masks.webp', { linear: true }).then((t) => { shared.uMasks.value = t; }));
     this.mWall = this.mat(th.wall); this.walls = new Boxes(this.mWall); for (const o of L.boxes) if (o.mat === 'wall') o.inst = this.walls.addAABB(o.b, 0.5); this.mesh(this.walls.build());
@@ -48,7 +63,9 @@ export class World {
   }
   async ready() { await Promise.all(this.pending || []); this.pending = []; }
   update(dt) { this.lights && this.lights.update(dt); }
+  step(dt) { this.phys.step(dt); const ev = this.phys.drain(); this.props.scan(ev); this.props.step(); return ev; }
   clear() {
+    this.props.clear(); this.phys.clear();
     for (const c of [...this.group.children]) { this.group.remove(c); c.geometry && c.geometry.dispose(); if (c.material && c.material.dispose) c.material.dispose(); }
     this.vox && this.vox.dispose(); this.lights && this.lights.dispose(); this.gi && this.gi.dispose(); this.vox = this.lights = this.gi = null; this.R.shadows.reset(); this.pending = [];
   }

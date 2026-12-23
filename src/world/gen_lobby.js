@@ -1,6 +1,7 @@
 // Level 0, the Lobby: an office floor plan that forgot what it was for. Rooms are split by wide
 // doorless openings, with stub walls, islands and columns standing where nobody would put them.
 import { Level, OPEN, WALL, DOOR, LOW } from './level.js';
+import { Furnish } from './furnish.js';
 
 export function genLobby(theme, seed) {
   const L = new Level(theme, seed), { nx, nz, R, cs } = L; L.border();
@@ -74,15 +75,15 @@ export function genLobby(theme, seed) {
     if (Math.hypot(px - L.start.x, pz - L.start.z) < 5 && state !== 'on') { state = 'on'; level = 1; }
     L.fixtures.push({ type: 'panel', x: px, y: L.H, z: pz, hx, hz, state, level: level * R.range(0.92, 1.06), warm: R.range(-1, 1), room: r.id }); on[r.id] = 1;
   }
-  // 5. furniture nobody ordered: sparse, in small scenes along the walls and in corners
-  const F = furniture(L); const put = F.put;
-  for (const r of leaves) {
-    if (r === mid) { continue; }
-    const area = r.w * r.h; const k = R() < 0.5 ? 0 : area > 60 ? R.int(1, 3) : 1;
-    for (let q = 0; q < k; q++) F.scene(R.pick(['chairs', 'chairs', 'boxes', 'cabinets', 'desk', 'tv', 'sofa', 'sign', 'vending', 'trash', 'crates', 'ladder']), r);
+  // 5. furniture nobody ordered: small scenes along the walls and in corners
+  const F = new Furnish(L); let caches = 0;
+  for (const r of R.shuffle(leaves.slice())) {
+    if (r === mid) continue; const area = r.w * r.h; const k = area > 90 ? R.int(2, 4) : area > 45 ? R.int(1, 3) : R() < 0.35 ? 0 : R.int(1, 2);
+    if (caches < 3 && area < 60) { if (F.scene('cache', r)) caches++; }
+    for (let q = 0; q < k; q++) F.scene(R.pick(['chairs', 'chairs', 'meeting', 'boxes', 'boxes', 'cabinets', 'desk', 'smalldesk', 'tv', 'sofa', 'sign', 'trash', 'crates', 'board', 'coffee', 'bags', 'plants', 'shelf']), r);
+    if (R() < 0.3) F.hang('clock', r, 2.05); if (R() < 0.22) F.hang('extinguisher', r, 0.62, { gap: 0.19 }); if (R() < 0.10) F.scene('phone', r); if (R() < 0.12) F.hang('alarm', r, 1.6); if (R() < 0.1) F.hang(R.pick(['frame1', 'frame3', 'frame4']), r, 1.5);
   }
-  void put;
-  return L;
+  L.kit = F; return L;
 }
 
 // is a rectangle on the ceiling free of architecture that reaches it?
@@ -91,36 +92,3 @@ export function clear(L, x, z, hx, hz) {
   return L.inside(x, z, Math.max(hx, hz));
 }
 
-// placement helper: finds wall spots and floor spots that collide with nothing already placed
-export function furniture(L) {
-  const { R, cs } = L; const used = []; const hits = (x, z, r) => used.some((u) => Math.hypot(u[0] - x, u[1] - z) < u[2] + r);
-  const put = (type, x, z, yaw, o = {}) => { const p = { type, x, y: o.y || 0, z, yaw, ...o }; L.props.push(p); return p; };
-  const take = (x, z, r) => used.push([x, z, r]);
-  const okay = (x, z, r) => { const p = { x, z }; return L.inside(x, z, r + 0.2) && !L.collide(p, r, 0.1, 2.5) && !hits(x, z, r) && Math.hypot(x - L.start.x, z - L.start.z) > 3.2; };
-  // a place against a wall of room r: returns {x, z, yaw} with yaw facing into the room
-  const wall = (r, depth, width) => {
-    for (let t = 0; t < 30; t++) {
-      const vert = R() < 0.5; const i = R.int(r.x0, r.x1 - 1), j = R.int(r.z0, r.z1 - 1);
-      const [e, x, z, yaw] = vert ? (R() < 0.5 ? [L.ev[L.vi(i, j)], i * cs + 0.1 + depth / 2 + 0.03, (j + 0.5) * cs, Math.PI / 2] : [L.ev[L.vi(i + 1, j)], (i + 1) * cs - 0.1 - depth / 2 - 0.03, (j + 0.5) * cs, -Math.PI / 2])
-        : (R() < 0.5 ? [L.eh[L.hi(i, j)], (i + 0.5) * cs, j * cs + 0.1 + depth / 2 + 0.03, 0] : [L.eh[L.hi(i, j + 1)], (i + 0.5) * cs, (j + 1) * cs - 0.1 - depth / 2 - 0.03, Math.PI]);
-      if (e !== WALL) continue; const rr = Math.max(depth, width) / 2; if (hits(x, z, rr) || Math.hypot(x - L.start.x, z - L.start.z) < 3) continue;
-      return { x, z, yaw, along: vert ? [0, 1] : [1, 0], out: [Math.sin(yaw), Math.cos(yaw)] };
-    }
-    return null;
-  };
-  const floor = (r, rad) => { for (let t = 0; t < 30; t++) { const x = R.range(r.x0 * cs + rad + 0.2, r.x1 * cs - rad - 0.2), z = R.range(r.z0 * cs + rad + 0.2, r.z1 * cs - rad - 0.2); if (okay(x, z, rad)) return { x, z }; } return null; };
-  const scenes = {
-    chairs(r) { const f = floor(r, 0.9); if (!f) return; take(f.x, f.z, 1); const n = R.int(1, 4), a0 = R.range(0, 6.28); for (let k = 0; k < n; k++) { const a = a0 + (k * 6.28) / n; put('chair', f.x + Math.cos(a) * 0.62 * (n > 1 ? 1 : 0), f.z + Math.sin(a) * 0.62 * (n > 1 ? 1 : 0), R.range(0, 6.28), R() < 0.2 ? { tipped: 1 } : {}); } },
-    boxes(r) { const w = wall(r, 0.5, 1.6); if (!w) return; take(w.x, w.z, 0.9); const n = R.int(2, 5); for (let k = 0; k < n; k++) { const s = (k - n / 2) * 0.46; put('carton', w.x + w.along[0] * s + w.out[0] * R.range(0, 0.15), w.z + w.along[1] * s + w.out[1] * R.range(0, 0.15), w.yaw + R.range(-0.4, 0.4)); if (R() < 0.45) put('carton', w.x + w.along[0] * (s + 0.08), w.z + w.along[1] * (s + 0.08), w.yaw + R.range(-0.5, 0.5), { stack: 1 }); } },
-    cabinets(r) { const w = wall(r, 0.62, 1.5); if (!w) return; take(w.x, w.z, 0.85); const n = R.int(1, 3); for (let k = 0; k < n; k++) put('cabinet', w.x + w.along[0] * (k - (n - 1) / 2) * 0.48, w.z + w.along[1] * (k - (n - 1) / 2) * 0.48, w.yaw); },
-    desk(r) { const f = floor(r, 1.1); if (!f) return; take(f.x, f.z, 1.3); const a = R.int(0, 3) * Math.PI / 2 + R.range(-0.12, 0.12); put('desk', f.x, f.z, a); put('chair', f.x + Math.sin(a) * -0.85, f.z + Math.cos(a) * -0.85, a + R.range(-0.6, 0.6)); if (R() < 0.6) put(R.pick(['laptop', 'phone', 'tvsmall']), f.x + Math.cos(a) * 0.25, f.z - Math.sin(a) * 0.25, a + Math.PI + R.range(-0.3, 0.3), { on: 'desk' }); },
-    tv(r) { const w = wall(r, 0.6, 1.2); if (!w) return; take(w.x, w.z, 0.7); put('tv', w.x, w.z, w.yaw + R.range(-0.2, 0.2), { glow: R() < 0.45 }); if (R() < 0.7) put('armchair', w.x + w.out[0] * 1.9, w.z + w.out[1] * 1.9, w.yaw + Math.PI); },
-    sofa(r) { const w = wall(r, 0.95, 2); if (!w) return; take(w.x, w.z, 1.1); put('sofa', w.x, w.z, w.yaw); },
-    sign(r) { const f = floor(r, 0.4); if (!f) return; take(f.x, f.z, 0.5); put('wetsign', f.x, f.z, R.range(0, 6.28)); L.decor.push({ type: 'puddle', x: f.x + 0.6, z: f.z + 0.3, r: R.range(0.8, 1.6) }); },
-    vending(r) { const w = wall(r, 0.8, 1.1); if (!w) return; take(w.x, w.z, 0.7); put('vending', w.x, w.z, w.yaw, { glow: 1 }); },
-    trash(r) { const w = wall(r, 0.5, 0.8); if (!w) return; take(w.x, w.z, 0.6); put('bin', w.x, w.z, R.range(0, 6.28)); if (R() < 0.7) put('trashbag', w.x + w.along[0] * 0.5, w.z + w.along[1] * 0.5, R.range(0, 6.28)); },
-    crates(r) { const w = wall(r, 0.9, 1.8); if (!w) return; take(w.x, w.z, 1); const n = R.int(1, 2); for (let k = 0; k < n; k++) put('crate', w.x + w.along[0] * (k - 0.5) * 0.95, w.z + w.along[1] * (k - 0.5) * 0.95, w.yaw + R.range(-0.1, 0.1)); },
-    ladder(r) { const f = floor(r, 0.7); if (!f) return; take(f.x, f.z, 0.8); put('ladder', f.x, f.z, R.range(0, 6.28)); L.decor.push({ type: 'openceil', x: f.x, z: f.z, r: 0.9 }); },
-  };
-  return { put, take, okay, wall, floor, scene: (k, r) => scenes[k] && scenes[k](r) };
-}

@@ -11,7 +11,10 @@ import { Shadows } from './shadows.js';
 
 const REPACK = /* glsl */ `out vec4 o; in vec2 vUv; uniform sampler2D uSrc; uniform vec2 uGridN; uniform float uWhat;
 float q(vec2 c) { vec2 s = vec2(textureSize(uSrc, 0)) / uGridN; vec2 p = clamp(vUv * s, vec2(0.5), s - 0.5); return textureLod(uSrc, (p + c * s) / (s * uGridN), 0.0).g; }
-void main() { o = vec4(q(vec2(0.0, 1.0)), q(vec2(1.0, 1.0)), q(vec2(0.0, 0.0)), q(vec2(1.0, 0.0))); }`;
+uniform sampler2D uCol;
+void main() { if (uWhat < 0.5) o = vec4(q(vec2(0.0, 1.0)), q(vec2(1.0, 1.0)), q(vec2(0.0, 0.0)), q(vec2(1.0, 0.0)));
+  else if (uWhat < 1.5) o = vec4(q(vec2(0.0, 1.0)), q(vec2(1.0, 1.0)), q(vec2(2.0, 1.0)), q(vec2(0.0, 0.0)));
+  else o = vec4(textureLod(uCol, vUv, 0.0).rgb, q(vec2(uWhat < 2.5 ? 1.0 : 2.0, 0.0))); }`;
 
 export const PRESETS = {
   low: { out: 1.3e6, scale: 0.62, gi: 128, rays: 80 }, medium: { out: 1.8e6, scale: 0.68, gi: 192, rays: 96 }, high: { out: 2.3e6, scale: 0.72, gi: 256, rays: 112 }, ultra: { out: 3.7e6, scale: 0.85, gi: 384, rays: 128 },
@@ -33,9 +36,12 @@ export class Renderer {
     this.makePasses(); this.setupRepack(); this.shadows = new Shadows(this);
   }
   setupRepack() {
-    const p = this.pRepack = new Pass('repack', REPACK, { uSrc: V(), uGridN: V(new THREE.Vector2(2, 2)), uWhat: V(0) });
+    const p = this.pRepack = new Pass('repack', REPACK, { uSrc: V(), uGridN: V(new THREE.Vector2(2, 2)), uWhat: V(0), uCol: V() });
+    const wrap = (img) => { const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+    const draw = (w, h, aniso) => { const rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, stencilBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: Math.min(aniso, this.maxAniso) }); p.render(this.gl, rt); return rt.texture; };
+    assets.repack2 = (a, n, aniso, mask) => { const ta = wrap(a), tn = wrap(n); p.u.uSrc.value = tn; p.u.uCol.value = ta; p.u.uGridN.value.set(3, 2); p.u.uWhat.value = 1; const N = draw(n.width / 3, n.height / 2, aniso); p.u.uWhat.value = mask ? 3 : 2; const A = draw(a.width, a.height, aniso); this.gl.setRenderTarget(null); ta.dispose(); tn.dispose(); p.u.uCol.value = null; p.u.uSrc.value = null; return { a: A, n: N }; };
     assets.repack = (img, aniso) => {
-      const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+      const t = wrap(img); p.u.uGridN.value.set(2, 2); p.u.uWhat.value = 0;
       const w = img.width / 2, h = img.height / 2, rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, stencilBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: Math.min(aniso, this.maxAniso) });
       p.u.uSrc.value = t; p.render(this.gl, rt); this.gl.setRenderTarget(null); t.dispose(); return rt.texture;
     };
