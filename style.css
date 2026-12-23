@@ -43,9 +43,9 @@ select:hover{border-color:var(--dim)}option{background:#1a211f;color:var(--ink)}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.75)}
 #strip{position:absolute;left:24px;bottom:20px;display:flex;gap:22px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
 #strip small{font-weight:600;font-size:14px;color:var(--dim)}
-#radio{position:absolute;top:22px;left:50%;translate:-50% 0;width:max-content;max-width:min(620px,calc(100vw - 40px));background:var(--pane);border-radius:8px;padding:10px 18px 8px;opacity:0;transition:opacity .4s;text-shadow:none;text-wrap:pretty}
+#radio{position:absolute;bottom:18px;left:50%;translate:-50% 0;width:max-content;max-width:min(520px,calc(100vw - 40px));background:var(--pane);border-radius:8px;padding:10px 18px 8px;opacity:0;transition:opacity .4s;text-shadow:none;text-wrap:pretty}
 #radio.on{opacity:1}#radio b{display:block;font-size:14px;color:var(--dim);font-weight:600}#radio.urgent{background:#8f1712}#radio.urgent b{color:#ffd9cf}
-#hint{position:absolute;bottom:66px;left:50%;translate:-50% 0;font-weight:600;font-size:18px;opacity:0;transition:opacity .3s;text-align:center;padding:0 16px}
+#hint{position:absolute;bottom:104px;left:50%;translate:-50% 0;font-weight:600;font-size:18px;opacity:0;transition:opacity .3s;text-align:center;padding:0 16px}
 #hint.on{opacity:1}
 #keys{position:absolute;right:22px;top:22px;background:var(--pane);border-radius:8px;padding:14px 18px 10px;display:grid;grid-template-columns:auto auto;gap:4px 16px;font-size:15px;opacity:0;transition:opacity .5s;text-shadow:none}
 #keys.on{opacity:1}

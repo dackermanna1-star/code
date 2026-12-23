@@ -31,4 +31,4 @@ export async function loadTextures(renderer, progress) {
   const atlas = async name => { const b = await img(new URL(name, base)); const t = new T.Texture(b); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.premultiplyAlpha = false; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; tick(); return t; };
   const [leaves, grass] = await Promise.all([atlas('leaves.webp'), atlas('grass.webp'), ...jobs]); for (const t of [G, GN, B, BN]) { t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; } return { G, GN, B, BN, leaves, grass };
 }
-export function canvasTex(w, h, draw, o = {}) { const c = cv(w, h), g = c.getContext('2d'); draw(g, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; Object.assign(t, o); t.ctx = g; return t; }
+export function canvasTex(w, h, draw, o = {}) { const c = cv(w, h), g = c.getContext('2d', { willReadFrequently: true }); draw(g, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; Object.assign(t, o); t.ctx = g; return t; }

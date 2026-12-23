@@ -27,9 +27,9 @@ export class Lighting {
     const d = this.dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); U.uMie.value = this.mie; U.uE.value = E; U.uNight.value = night; U.uSun.value.copy(d);
     const g = sunTransmittance(d.y, 100, this.mie), hi = sunTransmittance(Math.max(d.y + .045, d.y), 9000, this.mie * .3); let top = [0, 0, 0], hz = [0, 0, 0]; const v = new T.Vector3();
     for (let i = 0; i < 4; i++) { const an = a + i * Math.PI / 2; const x = skyRadiance(v.set(Math.sin(an) * .6, .8, -Math.cos(an) * .6), d, E, this.mie), y = skyRadiance(v.set(Math.sin(an + .5), .12, -Math.cos(an + .5)).normalize(), d, E, this.mie); for (let c = 0; c < 3; c++) { top[c] += x[c] / 4; hz[c] += y[c] / 4; } }
-    const N = [.0020, .0030, .0062]; for (let c = 0; c < 3; c++) { top[c] += N[c] * night; hz[c] += N[c] * .8 * night; }
+    const N = [.0011, .0017, .0036]; for (let c = 0; c < 3; c++) { top[c] += N[c] * night; hz[c] += N[c] * .8 * night; }
     if (night > .3) { // moonlight stands in for the sun
-      const m = night * .05; U.uSun.value.set(.45, .62, .64).normalize(); d.copy(U.uSun.value); for (let c = 0; c < 3; c++) { g[c] = [.62, .74, 1][c] * m / 3; hi[c] = [.62, .74, 1][c] * m / 3; } }
+      const m = night * .013; U.uE.value = E * m / 3; U.uSun.value.set(.45, .62, .64).normalize(); d.copy(U.uSun.value); for (let c = 0; c < 3; c++) { g[c] = [.62, .74, 1][c] * m / 3; hi[c] = [.62, .74, 1][c] * m / 3; } }
     U.uSunC.value.set(...g.map(x => x * E / Math.PI)); U.uSunHi.value.set(...hi.map(x => x * E / Math.PI)); U.uAmbT.value.set(...top); U.uAmbH.value.set(...hz);
     U.uGroundC.value.set(.15, .135, .075).multiply(new T.Vector3(top[0] * .8 + g[0] * E * Math.max(d.y, 0) * .10, top[1] * .8 + g[1] * E * Math.max(d.y, 0) * .10, top[2] * .8 + g[2] * E * Math.max(d.y, 0) * .10));
     this.sun.position.copy(d); this.sun.updateMatrixWorld(); const mx = Math.max(...g, 1e-4); this.sun.color.setRGB(g[0] / mx, g[1] / mx, g[2] / mx); this.sun.intensity = E * mx; this.sunMax = mx;

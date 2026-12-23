@@ -9,6 +9,7 @@
 //  resolve        temporal reprojection; the composite pass (pipeline.js) upsamples against depth
 import { T, pass, blit, half } from './gl.js';
 import { SHAPES } from './storm.js';
+import { lerp } from './util.js';
 
 export const MAC = { N: 160, H: 56, SIZE: 72000, LOW: -750, HIGH: 15200 };
 
@@ -270,8 +271,8 @@ void main(){ float th = vUv.y*PI, ph = (vUv.x-.5)*2.*PI; vec3 rd = vec3(sin(th)*
 
 const RESOLVE_FRAG = /* glsl */`
 in vec2 vUv; layout(location=0) out vec4 o; layout(location=1) out vec4 oz; uniform sampler2D tCur, tCurZ, tHist, tHistZ; uniform mat4 uInvVP, uPrevVP; uniform vec3 uCam; uniform float uBlend;
-void main(){ ivec2 c = ivec2(gl_FragCoord.xy), mx = textureSize(tCur,0)-1; vec4 cur = texelFetch(tCur,c,0), z = texelFetch(tCurZ,c,0); vec4 m1 = vec4(0.), m2 = vec4(0.), mn = vec4(1e6), mxx = vec4(-1e6); 
-  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){ vec4 s = texelFetch(tCur, clamp(c+ivec2(x,y),ivec2(0),mx),0); m1 += s; m2 += s*s; mn = min(mn,s); mxx = max(mxx,s); } m1 /= 9.; m2 = sqrt(max(m2/9.-m1*m1,0.));
+void main(){ ivec2 c = ivec2(gl_FragCoord.xy), mx = textureSize(tCur,0)-1; vec4 cur = texelFetch(tCur,c,0), z = texelFetch(tCurZ,c,0); vec4 m1 = vec4(0.), m2 = vec4(0.); float n = 0.; 
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){ ivec2 q = clamp(c+ivec2(x,y),ivec2(0),mx); float dz = texelFetch(tCurZ,q,0).y; if(abs(dz-z.y)>.6*min(dz,z.y)+20.) continue; vec4 s = texelFetch(tCur,q,0); m1 += s; m2 += s*s; n++; } n = max(n,1.); m1 /= n; m2 = sqrt(max(m2/n-m1*m1,0.));
   vec4 f = uInvVP*vec4(vUv*2.-1.,1.,1.); vec3 rd = normalize(f.xyz/f.w-uCam); float d = z.x>1.? z.x : z.y; vec4 q = uPrevVP*vec4(uCam+rd*d,1.); vec2 pv = q.xy/q.w*.5+.5;
   float b = uBlend; if(q.w<=0.||any(lessThan(pv,vec2(0.)))||any(greaterThan(pv,vec2(1.)))) b = 0.;
   vec4 h = texture(tHist,pv), hz = texture(tHistZ,pv); if(abs(hz.y-z.y)>.25*max(z.y,30.) && min(hz.y,z.y)<4000.) b *= .25;
@@ -291,7 +292,7 @@ void main(){ float th = vUv.y*3.14159265, ph = (vUv.x-.5)*6.2831853; vec3 rd = v
     vec3 tau = BR*(od.x+ol.x)+BM*1.1*(od.y+ol.y)+vec3(.65e-6,1.88e-6,.085e-6)*(od.x+ol.x)*.9; vec3 T = exp(-tau)*under; R += T*dn.x*dt; M += T*dn.y*dt;
     MS += exp(-(BR*od.x+BM*od.y))*dn.x*dt*exp(-BR*ol.x*.35)*under; }
   float mu = dot(rd,uSun), g = .76; float pr = .0596831*(1.+mu*mu), pm = .1193662*((1.-g*g)*(1.+mu*mu))/((2.+g*g)*pow(1.+g*g-2.*g*mu,1.5));
-  vec3 c = uE*(R*BR*pr + M*BM*pm + MS*BR*.030); c += vec3(.0016,.0024,.0052)*uNight*(.45+.5*(1.-rd.y)); o = vec4(c,1.); }`;
+  vec3 c = uE*(R*BR*pr + M*BM*pm + MS*BR*.030); c += vec3(.0009,.0014,.0031)*uNight*(.45+.5*(1.-rd.y)); o = vec4(c,1.); }`;
 
 /** CPU twin of the sky shader for the handful of colours the lights need */
 export function sunTransmittance(sy, alt, mie) {
@@ -315,7 +316,7 @@ export class Volumetrics {
     this.mNoise = pass(NOISE_FRAG, { uZ: { value: 0 } });
     this.uMacW = { value: new T.Vector2() };
     this.mMacro = pass(MACRO_FRAG, { ...U, uZ: { value: 0 }, uMacC: this.uMacW }); this.mSky = pass(SKY_FRAG, U);
-    this.mEnv = pass(ENV_FRAG, U, { defines: { STEPS: 56 } });
+    this.mEnv = pass(ENV_FRAG, { ...U, uFlash: { value: [0, 1, 2].map(() => new T.Vector4(0, 0, 0, 0)) } }, { defines: { STEPS: 56 } }); // lightning is added as its own light, so a strobe never sticks in the sky capture
   }
   *bakeNoise() { for (let z = 0; z < 128; z++) { this.mNoise.uniforms.uZ.value = (z + .5) / 128; blit(this.r, this.mNoise, this.noise, z); if (z % 8 === 7) yield z / 128; } }
   bakeSky() { blit(this.r, this.mSky, this.sky); }
@@ -327,11 +328,14 @@ export class Volumetrics {
       if (++this.slice >= MAC.H) { this.slice = 0; this.cur = w; this.U.tMacro.value = this.mac[w].texture; this.U.uMacC.value.copy(this.macC[w]); }
     }
   }
+  mips(t) { const gl = this.r.getContext(), p = this.r.properties.get(t.texture); this.r.state.bindTexture(gl.TEXTURE_2D, p.__webglTexture); gl.generateMipmap(gl.TEXTURE_2D); this.r.state.unbindTexture(); }
+  /** the capture feeds back into the storm's own ambient light, so start from black and let a few bounces converge */
+  resetEnv(n = 4) { const r = this.r; r.setClearColor(0, 0); for (const t of this.env) { r.setRenderTarget(t); r.clear(true, false, false); this.mips(t); } r.setRenderTarget(null); this.strip = 0; for (let i = 0; i < n; i++) this.bakeEnv(true); }
   bakeEnv(all) {
     const w = 1 - this.envI, t = this.env[w], N = this.ENVN;
     for (let i = 0; i < (all ? N : 1); i++) {
       t.scissorTest = true; t.scissor.set(0, this.strip * 128 / N, 256, 128 / N); blit(this.r, this.mEnv, t); t.scissorTest = false;
-      if (++this.strip >= N) { this.strip = 0; const gl = this.r.getContext(), p = this.r.properties.get(t.texture); this.r.state.bindTexture(gl.TEXTURE_2D, p.__webglTexture); gl.generateMipmap(gl.TEXTURE_2D); this.r.state.unbindTexture(); this.envI = w; this.U.tEnv.value = t.texture; }
+      if (++this.strip >= N) { this.strip = 0; this.mips(t); this.envI = w; this.U.tEnv.value = t.texture; }
     }
   }
 }
@@ -352,7 +356,7 @@ export class VolumeView {
   render(cam, depthTex) {
     const u = this.uni; this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); u.uInvVP.value.copy(this.vp).invert(); u.uInvP.value.copy(cam.projectionMatrixInverse); u.uCam.value.setFromMatrixPosition(cam.matrixWorld); u.tDepth.value = depthTex;
     blit(this.r, this.m, this.rt[0]); if (!this.temporal) return this.rt[0].textures;
-    const a = this.rt[this.i], b = this.rt[3 - this.i], R = this.ru; R.tCur.value = this.rt[0].textures[0]; R.tCurZ.value = this.rt[0].textures[1]; R.tHist.value = b.textures[0]; R.tHistZ.value = b.textures[1]; R.uBlend.value = this.reset ? 0 : .9; this.reset = false;
+    const a = this.rt[this.i], b = this.rt[3 - this.i], R = this.ru; R.tCur.value = this.rt[0].textures[0]; R.tCurZ.value = this.rt[0].textures[1]; R.tHist.value = b.textures[0]; R.tHistZ.value = b.textures[1]; { let fl = 0; for (const f of u.uFlash.value) fl += f.w; const j = Math.abs(fl - (this.fl || 0)) / (fl + (this.fl || 0) + .05); this.fl = fl; R.uBlend.value = this.reset ? 0 : lerp(.9, .45, Math.min(1, j * 3)); } this.reset = false;
     blit(this.r, this.mr, a); R.uPrevVP.value.copy(this.vp); this.i = 3 - this.i; return a.textures;
   }
 }
