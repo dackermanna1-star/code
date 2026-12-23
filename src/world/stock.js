@@ -90,7 +90,7 @@ export class Stock extends Kit {
     for (let l = 0; l + 1 < NL; l++) for (let a = 0; a < NA; a++) { const q = (a + 1) % NA, i = l * NA; this.tri(G[i + a], G[i + NA + q], G[i + q]); this.tri(G[i + a], G[i + NA + a], G[i + NA + q]); } return this;
   }
 }
-const stock = (n, d, f) => gear(n, d, f, stockMat, Stock);
+const stock = (n, d, f) => gear(n, n.startsWith('load') && Math.max(...d.boxes.map((b) => b[4])) > 0.9 ? { ...d, veil: 1 } : d, f, stockMat, Stock);
 const LB = (h) => [[-0.5, 0, -0.6, 0.5, 0.145, 0.6], [-0.485, 0.145, -0.585, 0.485, h, 0.585]], CARDC = [0.42, 0.29, 0.14];
 
 // ---- single things ----

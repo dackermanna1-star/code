@@ -165,7 +165,8 @@ export class Level {
       if (tx < tz) { t = tx; tx += ddx; i += sx; } else { t = tz; tz += ddz; j += sz; }
     }
   }
-  // opt: 1 = bullets: doors are transparent (they meet the leaf itself) and lamps are not, 2 = glass is transparent.
+  // opt: 1 = bullets: doors are transparent (they meet the leaf itself) and lamps are not, 2 = sight: glass is transparent,
+  // veils (goods nobody can look through) are not. A grid stops bodies only.
   // nearest architecture hit. out: {t, nx, ny, nz, box, kind: 'floor'|'ceil'|box kind}. Holes let the ray pass.
   raycast(ox, oy, oz, dx, dy, dz, max, out = {}, opt = 0) {
     let best = max; out.box = null; out.kind = null; out.t = -1;
@@ -175,7 +176,7 @@ export class Level {
     this.march(ox, oz, dx, dz, best, (c, te) => {
       const q = this.bucket[c];
       for (let a = 0; a < q.length; a++) {
-        const k = q[a]; if (st[k] === m) continue; st[k] = m; const o = boxes[k]; if (o.dead || (o.soft && !(opt & 1)) || (opt && ((opt & 1 && o.door) || (opt & 2 && o.glass)))) continue;
+        const k = q[a]; if (st[k] === m) continue; st[k] = m; const o = boxes[k]; if (o.dead || o.grid || (o.veil && !(opt & 2)) || (o.soft && !(opt & 1)) || (opt && ((opt & 1 && o.door) || (opt & 2 && o.glass)))) continue;
         const t = rayBox(ox, oy, oz, dx, dy, dz, o.b, best, _n); if (t < 0 || t >= best) continue;
         if (o.seg && o.seg.mask) { // through a hole in both skins?
           const s = o.seg, x = ox + dx * t, y = oy + dy * t, z = oz + dz * t; const e = Math.abs(s.alongX ? dz : dx), t2 = e > 1e-4 ? t + T / e : t;
@@ -221,7 +222,7 @@ export class Level {
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
         if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; const q = this.bucket[j * this.nx + i];
         for (let a = 0; a < q.length; a++) {
-          const k = q[a]; if (this.stamp[k] === m) continue; this.stamp[k] = m; const o = this.boxes[k]; if (o.dead || o.soft || o.b[4] < step || o.b[1] > head) continue;
+          const k = q[a]; if (this.stamp[k] === m) continue; this.stamp[k] = m; const o = this.boxes[k]; if (o.dead || o.soft || o.veil || o.b[4] < step || o.b[1] > head) continue;
           const b = o.b, cx = clamp(p.x, b[0], b[3]), cz = clamp(p.z, b[2], b[5]); let dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz; if (d2 >= r * r) continue;
           if (o.seg && o.seg.breach && this._through(o.seg, p, r)) continue;
           if (d2 > 1e-10) { const d = Math.sqrt(d2), k2 = (r - d) / d; p.x += dx * k2; p.z += dz * k2; }
@@ -241,7 +242,7 @@ export class Level {
   touches(x, z, r, step = 0.35, head = 1.7) {
     if (!this.inside(x, z, r + T / 2)) return true; const cs = this.cs, m = ++this.mark, p = { x, z };
     for (let i = Math.max(0, Math.floor((x - r) / cs)); i <= Math.min(this.nx - 1, Math.floor((x + r) / cs)); i++) for (let j = Math.max(0, Math.floor((z - r) / cs)); j <= Math.min(this.nz - 1, Math.floor((z + r) / cs)); j++) { const q = this.bucket[j * this.nx + i];
-      for (let a = 0; a < q.length; a++) { const k = q[a]; if (this.stamp[k] === m) continue; this.stamp[k] = m; const o = this.boxes[k]; if (o.dead || o.door || o.soft || o.b[4] < step || o.b[1] > head) continue; const b = o.b, dx = x - clamp(x, b[0], b[3]), dz = z - clamp(z, b[2], b[5]); if (dx * dx + dz * dz >= r * r) continue; if (o.seg && o.seg.breach && this._through(o.seg, p, r)) continue; return true; } }
+      for (let a = 0; a < q.length; a++) { const k = q[a]; if (this.stamp[k] === m) continue; this.stamp[k] = m; const o = this.boxes[k]; if (o.dead || o.door || o.soft || o.veil || o.b[4] < step || o.b[1] > head) continue; const b = o.b, dx = x - clamp(x, b[0], b[3]), dz = z - clamp(z, b[2], b[5]); if (dx * dx + dz * dz >= r * r) continue; if (o.seg && o.seg.breach && this._through(o.seg, p, r)) continue; return true; } }
     return false;
   }
   // a breached segment lets bodies through where its bays are open (seg.open: one flag per 0.4 m bay)

@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { surface } from '../render/surface.js';
 import { Geo } from './kit.js';
 
-const S = 1024;
 const text = (c, t, x, y, w, h, font, k = 0.8) => { let s = h * k; c.font = font.replace('$', s); const m = c.measureText(t).width; if (m > w * 0.88) { s *= (w * 0.88) / m; c.font = font.replace('$', s); } c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x + w / 2, y + h * 0.54); };
 const SERIF = '700 $px "Playfair Display", Didot, Georgia, serif', SANS = '600 $px "Barlow Condensed", "Helvetica Neue", Arial, sans-serif', STEN = '800 $px "Barlow Condensed", Impact, sans-serif';
 // px: pixels per metre; metal: which of the two materials
@@ -17,12 +16,14 @@ export const STYLES = {
   exit: { px: 420, draw(c, q, x, y, w, h) { c.fillStyle = '#0d5a33'; c.fillRect(x, y, w, h); c.fillStyle = '#e8f3ea'; text(c, q.text, x, y, w, h, STEN, 0.72); } },
 };
 export function signs(W, list) {
-  if (!list || !list.length) return; const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d'), G = [new Geo(), new Geo()], seen = new Map(); let x = 0, y = 0, row = 0;
+  if (!list || !list.length) return; const G = [new Geo(), new Geo()], seen = new Map(), look = (q) => { const st = STYLES[q.style] || STYLES.brass, px = Math.min(st.px, 200 / q.h, 900 / q.w), w = Math.ceil(q.w * px), h = Math.ceil(q.h * px); return { st, w, h, key: [q.style, q.text, w, h, q.c, q.head].join('|') }; };
+  // every different text once, the tall ones first; the sheet grows until all of them fit
+  const all = new Map(); for (const q of list) { const l = look(q); if (!all.has(l.key)) all.set(l.key, { q, ...l }); } const order = [...all.values()].sort((a, b) => b.h - a.h); let S = 1024, T = 512, x = 0, y = 0, row = 0; const lay = () => { x = y = row = 0; for (const e of order) { if (x + e.w + 4 > S) { x = 0; y += row; row = 0; } if (y + e.h + 4 > T) return false; seen.set(e.key, [x + 2, y + 2, e.w, e.h]); x += e.w + 4; row = Math.max(row, e.h + 4); } return true; }; while (!lay()) { if (T < S) T *= 2; else S *= 2; if (S > 4096) break; }
+  const cv = document.createElement('canvas'); cv.width = S; cv.height = T; const c = cv.getContext('2d'); for (const e of order) { const r = seen.get(e.key); if (!r) continue; c.save(); e.st.draw(c, e.q, r[0], r[1], e.w, e.h); c.restore(); }
   for (const q of list) {
-    const st = STYLES[q.style] || STYLES.brass, w = Math.min(S - 4, Math.ceil(q.w * st.px)), h = Math.ceil(q.h * st.px), key = q.style + '|' + q.text + '|' + w + '|' + h + '|' + (q.c || ''); let r = seen.get(key);
-    if (!r) { if (x + w + 4 > S) { x = 0; y += row; row = 0; } if (y + h + 4 > S) continue; r = [x + 2, y + 2, w, h]; c.save(); st.draw(c, q, r[0], r[1], w, h); c.restore(); x += w + 4; row = Math.max(row, h + 4); seen.set(key, r); }
-    const g = G[st.metal ? 1 : 0], cs = Math.cos(q.yaw), sn = Math.sin(q.yaw), off = q.off ?? (st.cut ? 0.004 : 0.008), P = (u, v, d) => [q.x + cs * u + sn * d, q.y + v, q.z - sn * u + cs * d], a = q.w / 2, b = q.h / 2, n = g.p.length / 3; g.face(P(-a, -b, off), P(a, -b, off), P(a, b, off), P(-a, b, off)); const U = [r[0] / S, (r[0] + r[2]) / S], V = [1 - (r[1] + r[3]) / S, 1 - r[1] / S]; [[U[0], V[0]], [U[1], V[0]], [U[1], V[1]], [U[0], V[1]]].forEach((t, i) => { g.t[(n + i) * 2] = t[0]; g.t[(n + i) * 2 + 1] = t[1]; });
-    if (!st.cut) for (const [A, B] of [[[-a, -b], [a, -b]], [[a, -b], [a, b]], [[a, b], [-a, b]], [[-a, b], [-a, -b]]]) { const m = g.p.length / 3; g.face(P(A[0], A[1], 0), P(B[0], B[1], 0), P(B[0], B[1], off), P(A[0], A[1], off)); for (let i = 0; i < 4; i++) { g.t[(m + i) * 2] = (r[0] + 3) / S; g.t[(m + i) * 2 + 1] = 1 - (r[1] + 3) / S; } }
+    const { st, key } = look(q), r = seen.get(key); if (!r) continue;
+    const g = G[st.metal ? 1 : 0], cs = Math.cos(q.yaw), sn = Math.sin(q.yaw), off = q.off ?? (st.cut ? 0.004 : 0.008), P = (u, v, d) => [q.x + cs * u + sn * d, q.y + v, q.z - sn * u + cs * d], a = q.w / 2, b = q.h / 2, n = g.p.length / 3; g.face(P(-a, -b, off), P(a, -b, off), P(a, b, off), P(-a, b, off)); const U = [r[0] / S, (r[0] + r[2]) / S], V = [1 - (r[1] + r[3]) / T, 1 - r[1] / T]; [[U[0], V[0]], [U[1], V[0]], [U[1], V[1]], [U[0], V[1]]].forEach((t, i) => { g.t[(n + i) * 2] = t[0]; g.t[(n + i) * 2 + 1] = t[1]; });
+    if (!st.cut) for (const [A, B] of [[[-a, -b], [a, -b]], [[a, -b], [a, b]], [[a, b], [-a, b]], [[-a, b], [-a, -b]]]) { const m = g.p.length / 3; g.face(P(A[0], A[1], 0), P(B[0], B[1], 0), P(B[0], B[1], off), P(A[0], A[1], off)); for (let i = 0; i < 4; i++) { g.t[(m + i) * 2] = (r[0] + 3) / S; g.t[(m + i) * 2 + 1] = 1 - (r[1] + 3) / T; } }
   }
   const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
   G.forEach((g, m) => { if (!g.i.length) return; W.mesh(new THREE.Mesh(g.build(), surface({ name: 'signs', map: t, metal: m ? 0.9 : 0, rough: m ? [0, 0.3] : [0, 0.55], defines: { ALPHATEST: 1 }, code: { fsurf: 'float sk = texture(uMasks, vP.xy * 1.9 + vP.z * 1.9).g; rough += 0.3 * sk; alb *= 1.0 - 0.3 * sk;' } }))); });

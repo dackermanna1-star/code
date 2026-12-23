@@ -64,7 +64,7 @@ void main() {
     if (l.type < 0.5) {
       float h = dot(d, l.ax); if (h < 0.004) continue; vec3 U, W; lampAxes(l, U, W); df = horizonF(rectF(P, l, U, W), N, wrap);
       if (ls > 0.0) { // share of the glossy lobe that lands on the panel
-        float rz = max(-dot(R, l.ax), 0.02), t = h / rz; vec3 q = d + R * t; float br = t * (alpha * 0.9 + 0.012) + 0.004; vec2 u = vec2(dot(q, U), dot(q, W)), hh = vec2(l.hu, l.hv);
+        float rz = max(-dot(R, l.ax), 0.02), t = h / rz; vec3 q = d + R * t; vec2 u = vec2(dot(q, U), dot(q, W)), hh = vec2(l.hu, l.hv), pd = vec2(dot(R, U), dot(R, W)); pd *= pd / max(dot(pd, pd), 1e-5); vec2 br = (t * (alpha * 0.9 + 0.012) + 0.004) * sqrt(1.0 - pd + pd / (rz * rz)); // the lobe lands on the panel at a slant
         vec2 cv = smoothstep(-hh - br, -hh + br, u) - smoothstep(hh - br, hh + br, u); sp = max(cv.x, 0.0) * max(cv.y, 0.0) * smoothstep(0.0, 0.08, -dot(R, l.ax)); }
     } else {
       vec3 L = -d / D; float cs = max(0.0, (dot(N, L) + wrap) / (1.0 + wrap)); float g = 1.0 / (PI * D * D + 0.02); g *= lampShape(l, -L); df = cs * g;
@@ -105,7 +105,7 @@ void main() {
       vec2 e = smoothstep(vec2(0.0), vec2(0.06), uv) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - uv); if (hash12(gl_FragCoord.xy + uProj.z) > e.x * e.y) break; vec3 k = textureLod(uLit, uv, 0.0).rgb; float cl = floor(texelFetch(uG1, ivec2(uv * uRes.xy), 0).a * 3.0 + 0.5); if (cl > 1.5) k *= 1.0 - lampSpecW(s.rough); col = k; hit = true; break; }
     lt = t; t += dt; dt *= 1.28; if (t > 14.0) break;
   }
-  if (!hit) { Hit g = traceVox(ro + L * max(lt - 0.05, 0.0), L, 40.0, 56); if (g.t >= 0.0) { vec3 q = ro + L * (max(lt - 0.05, 0.0) + g.t); col = g.alb * (probeIrr(clamp(floor((q + g.n * 0.5 - uPrO.xyz) / uPrS.xyz + 0.5), vec3(0.0), uPrN.xyz - 1.0), g.n) + lightVol(q + g.n * 0.3) * 1.4); if (g.n.y < -0.5) col += lampAt(q, 1.0 - lampSpecW(s.rough)); } }
+  if (!hit) { Hit g = traceVox(ro + L * max(lt - 0.05, 0.0), L, 40.0, 56); if (g.t >= 0.0) { vec3 q = ro + L * (max(lt - 0.05, 0.0) + g.t); col = g.alb * (probeIrr(clamp(floor((q + g.n * 0.5 - uPrO.xyz) / uPrS.xyz + 0.5), vec3(0.0), uPrN.xyz - 1.0), g.n) + lightVol(q + g.n * 0.3) * (g.n.y < -0.5 ? 0.12 : 1.4)); if (g.n.y < -0.5) col += lampAt(q, 1.0 - lampSpecW(s.rough)); } }
   o = vec4(min(col, vec3(30.0)), 1.0);
 }`;
 export const REFL_T = CAMERA + /* glsl */ `out vec4 o; in vec2 vUv; uniform sampler2D uCur, uHist, uVel;

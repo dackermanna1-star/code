@@ -10,6 +10,7 @@ import { THEMES, avg } from './themes.js';
 import { genLobby } from './gen_lobby.js';
 import { genHotel } from './gen_hotel.js';
 import { genOffice } from './gen_office.js';
+import { genWarehouse } from './gen_warehouse.js';
 import { T } from './level.js';
 import { PROPS, propGeo, propMat } from './props.js';
 import { PropField } from './propfield.js';
@@ -24,11 +25,11 @@ import { signs } from './signs.js';
 import './gear.js';
 import './stock.js';
 
-const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice };
+const GENS = { lobby: genLobby, hotel: genHotel, office: genOffice, warehouse: genWarehouse };
 // panelling on the lower part of a wall: stiles and rails with raised fields between them
 const PAPER_DECL = 'uniform sampler2D uPaper; uniform vec4 uPaperS; ', PAPER = '{ vec4 zp = texelFetch(uPaper, ivec2(clamp((vP.xz + Ng.xz * 0.4) / uPaperS.x, vec2(0.0), uPaperS.yz - 1.0)), 0); alb = mix(alb, zp.rgb * zp.rgb * (lum(alb) * uPaperS.w), zp.a); } ';
-const DADO_DECL = 'uniform sampler2D uMap2, uNra2; uniform vec4 uDado, uDadoR; uniform vec3 uDadoT; ';
-const DADO = `{ vec2 q2 = uv * uTile; vec4 a2 = texture(uMap2, q2 / uDado.y), t2 = texture(uNra2, q2 / uDado.y); if (abs(Ng.y) < 0.5 && vP.y < uDado.x) {
+const DADO_DECL = 'uniform sampler2D uMap2, uNra2; uniform vec4 uDado, uDadoR; uniform vec3 uDadoT; float gDado = 1.0; ', BARE = 'if (zp.a > 0.97) gDado = 0.0; } ';
+const DADO = `{ vec2 q2 = uv * uTile; vec4 a2 = texture(uMap2, q2 / uDado.y), t2 = texture(uNra2, q2 / uDado.y); if (abs(Ng.y) < 0.5 && vP.y < uDado.x * gDado) {
   float pw = uDado.z, ln = floor(dot(abs(Ng), vP) * 5.0 + 0.5) * 3.7, k = floor(q2.x / pw), u = (q2.x / pw - k - 0.5) * pw, dirt = texture(uMasks, vec2(q2.x + ln, vP.y) / 1.7).g; vec2 hs = vec2(pw * 0.5 - 0.055, (uDado.x - 0.33) * 0.5), c = vec2(u, vP.y - 0.19 - hs.y), d2 = abs(c) - hs; float d = max(d2.x, d2.y);
   alb = toLin(a2.rgb) * uDadoT * (0.86 + 0.26 * hash12(vec2(k, ln))); rough = clamp(t2.z * uDadoR.x + uDadoR.y, 0.04, 1.0); ao = t2.w; metal = 0.0; sss = 0.0; nx = (t2.xy * 2.0 - 1.0) * uDadoR.z;
   if (uDado.w > 0.5) { float gr = 1.0 - smoothstep(0.0, 0.005, abs(d)), bv = smoothstep(0.001, 0.005, -d) * (1.0 - smoothstep(0.032, 0.037, -d)), ov = smoothstep(0.0, 0.003, d) * (1.0 - smoothstep(0.009, 0.013, d)); vec2 dr = d2.x > d2.y ? vec2(sign(c.x), 0.0) : vec2(0.0, sign(c.y)); nx += dr * (bv * 0.42 - ov * 0.5); ao *= 1.0 - 0.55 * gr; alb *= 1.0 - 0.5 * gr; float st = smoothstep(0.0, 0.0025, abs(abs(u) - pw * 0.5 + 0.0)); alb *= mix(0.55, 1.0, d > 0.02 ? st : 1.0); }
@@ -49,7 +50,7 @@ export class World {
   // def: see themes.js. mesh: true for shapes that bring their own texture coordinates (in metres)
   mat(def, o = {}) {
     const code = { ...(o.code || {}) }, uni = { ...(o.uniforms || {}) }; if (def.dado && !o.mesh) { const d = def.dado; code.fdecl = DADO_DECL + (code.fdecl || ''); code.fsurf = DADO + (code.fsurf || ''); Object.assign(uni, { uMap2: V(null), uNra2: V(null), uDado: V(new THREE.Vector4(d.h, d.tile, d.pw || 0.62, d.flat ? 0 : 1)), uDadoT: V(new THREE.Vector3(...d.tint)), uDadoR: V(new THREE.Vector4(d.rough[0], d.rough[1], d.bump ?? 0.6, 0)) }); }
-    if (def === this.theme.wall && this.level.paint) { code.fdecl = PAPER_DECL + (code.fdecl || ''); code.fsurf = PAPER + (code.fsurf || ''); uni.uPaper = V(this.paper()); const a = this.theme.wallCol; uni.uPaperS = V(new THREE.Vector4(this.level.cs, this.level.nx, this.level.nz, 1 / Math.max(0.01, a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722))); }
+    if (def === this.theme.wall && this.level.paint) { code.fdecl = PAPER_DECL + (code.fdecl || ''); code.fsurf = (def.dado && def.dado.bare ? PAPER.slice(0, -2) + BARE : PAPER) + (code.fsurf || ''); uni.uPaper = V(this.paper()); const a = this.theme.wallCol; uni.uPaperS = V(new THREE.Vector4(this.level.cs, this.level.nx, this.level.nz, 1 / Math.max(0.01, a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722))); }
     if (def.code) for (const k in def.code) code[k] = def.code[k] + (code[k] || ''); const arch = !o.mesh || def.arch;
     const m = surface({ name: def.tex, tint: def.tint, tile: arch ? def.tile : 1 / def.tile, rough: def.rough, bump: def.bump, metal: def.metal, grime: def.grime, sss: def.matte || 0, flat: def.flat, avg: avg(def.tex), side: o.side || (def.twoSided ? THREE.DoubleSide : undefined), ...o, code, uniforms: uni, defines: { ...(arch ? { ARCH: 1 } : {}), ...(o.defines || {}) } });
     m.uniforms.uMasks = shared.uMasks; const p = assets.material(def.tex).then(({ a, n }) => { m.uniforms.uMap.value = a; m.uniforms.uNra.value = n; }); this.pending.push(p); if (uni.uMap2) this.pending.push(assets.material(def.dado.tex).then(({ a, n }) => { m.uniforms.uMap2.value = a; m.uniforms.uNra2.value = n; })); return m;
@@ -57,6 +58,8 @@ export class World {
   paper() { if (this.paperT) return this.paperT; const L = this.level, t = (this.paperT = new THREE.DataTexture(L.paint, L.nx, L.nz, THREE.RGBAFormat)); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; }
   // what a wall looks like on average: both of its sides count
   wallCol(b) { const L = this.level, th = this.theme, c = th.wallCol; if (!L.paint) return c; const o = [0, 0, 0], x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, ax = b[3] - b[0] > b[5] - b[2]; let n = 0; for (const s of [-0.4, 0.4]) { const k = L.cellOf(ax ? x : x + s, ax ? z + s : z); if (k < 0) continue; const a = L.paint[k * 4 + 3] / 255; for (let i = 0; i < 3; i++) { const p = L.paint[k * 4 + i] / 255; o[i] += c[i] + (p * p - c[i]) * a; } n++; } return n ? o.map((v) => v / n) : c; }
+  // how many sides of a wall are covered by a colour of their own: 0, 0.5 or 1
+  painted(b) { const L = this.level; if (!L.paint) return 0; const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, ax = b[3] - b[0] > b[5] - b[2]; let n = 0, m = 0; for (const s of [-0.4, 0.4]) { const k = L.cellOf(ax ? x : x + s, ax ? z + s : z); if (k < 0) continue; m++; if (L.paint[k * 4 + 3] > 247) n++; } return m ? n / m : 0; }
   def(n) { const th = this.theme; return n === 'wall' ? th.wall : n === 'floor' ? th.floor : n === 'ceil' ? th.ceil : n === 'base' ? th.base : (th.mats || {})[n]; }
   colOf(n) { const d = this.def(n); return d ? d.col || avg(d.tex, d.tint) : this.theme.wallCol; }
   // boxes of one material share a batch; the turned ones carry their texture with them
@@ -67,7 +70,7 @@ export class World {
   surfAt(x, z) { return this.floorDef(x, z).surf || (this.theme.surf || {}).floor || 'carpet'; }
   voxelise() {
     const L = this.level, th = this.theme, v = this.vox = new Voxels(L.W, L.D, L.H), dd = th.wall.dado, dc = dd && avg(dd.tex, dd.tint);
-    for (const o of L.boxes) { if (o.glass || o.thin) continue; const b = o.b; if (o.door) { const m = L.H, a = b[3] - b[0] > b[5] - b[2]; v.box(b[0] - 0.02, 0, a ? b[2] - 0.06 : b[2], b[3] + 0.02, Math.min(m, 2.0), a ? b[5] + 0.06 : b[5] + 0.0, o.col || th.wallCol); if (!a) v.box(b[0] - 0.06, 0, b[2] - 0.02, b[3] + 0.06, 2.0, b[5] + 0.02, o.col || th.wallCol); continue; } v.box(b[0], b[1], b[2], b[3], b[4], b[5], o.col || (o.mat && o.mat !== 'wall' ? this.colOf(o.mat) : this.wallCol(b))); if (dd && o.mat === 'wall' && b[1] < 0.05) v.box(b[0], b[1], b[2], b[3], Math.min(b[4], dd.h), b[5], dc); }
+    for (const o of L.boxes) { if (o.glass || o.thin) continue; const b = o.b; if (o.veil) { v.box(b[0] - 0.05, b[1], b[2], b[3] + 0.05, b[4], b[5], o.col); continue; } if (o.door) { const m = L.H, a = b[3] - b[0] > b[5] - b[2]; v.box(b[0] - 0.02, 0, a ? b[2] - 0.06 : b[2], b[3] + 0.02, Math.min(m, 2.0), a ? b[5] + 0.06 : b[5] + 0.0, o.col || th.wallCol); if (!a) v.box(b[0] - 0.06, 0, b[2] - 0.02, b[3] + 0.06, 2.0, b[5] + 0.02, o.col || th.wallCol); continue; } v.box(b[0], b[1], b[2], b[3], b[4], b[5], o.col || (o.mat && o.mat !== 'wall' ? this.colOf(o.mat) : this.wallCol(b))); if (dd && o.mat === 'wall' && b[1] < 0.05) { const k = dd.bare ? this.painted(b) : 0; if (k < 1) v.box(b[0], b[1], b[2], b[3], Math.min(b[4], dd.h), b[5], k ? dc.map((q, i) => q * (1 - k) + this.wallCol(b)[i] * k) : dc); } }
     // furniture big enough to matter for bounce light and reflections
     for (const p of L.props) { const d = PROPS[p.type]; if (!d) continue; const sx = d.max[0] - d.min[0], sy = d.max[1] - d.min[1], sz = d.max[2] - d.min[2]; if (Math.min(sx, sz) < 0.28 || sy < 0.38 || p.tipped || p.wake) continue; const col = d.parts[0].col; p.vox = []; for (const b of d.boxes) v.obb(p, b, col, p.vox); }
     const cols = new Map(), of = (d) => { let c = cols.get(d); if (!c) cols.set(d, (c = d.col || avg(d.tex, d.tint))); return c; }; v.finish((x, z) => of(this.floorDef(x, z)), () => th.ceilCol); for (const d of L.doors) if (d.open) v.set(d.vb || (d.vb = this.doorVox(d)), false);
@@ -77,14 +80,14 @@ export class World {
     const L = this.level, P = this.phys, th = this.theme, m = 3, cs = L.cs; P.clear(); const kinds = new Set(L.floorMat);
     if (!L.pit && kinds.size === 1) P.staticBox([-m, -1, -m, L.W + m, 0, L.D + m], { surf: this.stepAt(1, 1) });
     else { const c = (i, j) => j * L.nx + i; for (const k of kinds) for (const [a, b, e, f] of L.rects((i, j) => L.floorMat[c(i, j)] === k && !(L.pit && L.pit[c(i, j)] > 0))) P.staticBox([a ? a * cs : -m, -2.6, b ? b * cs : -m, e === L.nx ? L.W + m : e * cs, 0, f === L.nz ? L.D + m : f * cs], { surf: (k ? th.floors[k - 1] : th.floor).step || th.step }); if (L.pit) for (const d of new Set(L.pit)) if (d > 0) for (const [a, b, e, f] of L.rects((i, j) => L.pit[c(i, j)] === d)) P.staticBox([a * cs, -d - 1, b * cs, e * cs, -d, f * cs], { surf: (th.pit || th.floor).step || th.step }); }
-    P.staticBox([-m, L.H, -m, L.W + m, L.H + 1, L.D + m], { surf: 'ceiling' }); for (const o of L.boxes) if (!o.door && !o.soft && !o.glass) o.body = P.staticBox(o.b, o, 'concrete');
+    P.staticBox([-m, L.H, -m, L.W + m, L.H + 1, L.D + m], { surf: 'ceiling' }); for (const o of L.boxes) if (!o.door && !o.soft && !o.glass && !o.veil) o.body = P.staticBox(o.b, o, 'concrete');
   }
   furnish() {
-    const L = this.level, F = this.props; this.nav = new Nav(L); F.reserve(L.props); for (const p of L.props) { const q = F.spawn(p.type, p.x, p.y, p.z, p.yaw, p); if (!q) continue; p.ref = q; const d = q.def, h = d.max[1] - d.min[1]; if (p.y < 0.4 && h > 0.34 && (d.m > 12 || d.fix) && !p.tipped && !p.hung) { q.nav = [p.x, p.z, (d.max[0] - d.min[0]) / 2, (d.max[2] - d.min[2]) / 2, p.yaw]; this.nav.prop(...q.nav, 1); } }
+    const L = this.level, F = this.props; this.nav = new Nav(L); F.reserve(L.props); for (const p of L.props) { const q = F.spawn(p.type, p.x, p.y, p.z, p.yaw, p); if (!q) continue; p.ref = q; const d = q.def, h = d.max[1] - d.min[1]; if (p.y < 0.4 && h > 0.34 && (d.m > 12 || d.fix) && !p.tipped && !p.hung) { q.nav = [p.x, p.z, (d.max[0] - d.min[0]) / 2, (d.max[2] - d.min[2]) / 2, p.yaw]; this.nav.prop(...q.nav, 1); } if (d.veil && !p.tipped) { const t = Math.abs(Math.sin(p.yaw)) > 0.7, a = (t ? d.max[2] : d.max[0]) - 0.06, c = (t ? d.max[0] : d.max[2]) - 0.06; q.veil = L.addBox({ b: [p.x - a, p.y, p.z - c, p.x + a, p.y + d.max[1] - 0.04, p.z + c], kind: 'veil', mat: null, veil: true, thin: true, nolight: true }); } }
     this.pending.push(...[...F.batches.values()].flatMap((b) => b.meshes.map((m) => m.material.ready)));
   }
   // furniture left its place: light, rays and paths stop seeing it there
-  propLeft(p) { if (this.onLeft && p.y < 0.2) this.onLeft(p); if (p.o && p.o.lamp !== undefined && this.lampOut) this.lampOut(p.o.lamp); if (p.o && p.o.vox) { const v = this.vox; for (const q of p.o.vox) if (v.data[q * 4 + 3] === 0) v.data[q * 4 + 3] = 1; v.touch(p.z - 2, p.z + 2); p.o.vox = null; if (this.gi) this.gi.boost = Math.max(this.gi.boost, 0.6); } if (p.nav) { this.nav.prop(...p.nav, -1); p.nav = null; } }
+  propLeft(p) { if (p.veil) { p.veil.dead = true; p.veil = null; } if (this.onLeft && p.y < 0.2) this.onLeft(p); if (p.o && p.o.lamp !== undefined && this.lampOut) this.lampOut(p.o.lamp); if (p.o && p.o.vox) { const v = this.vox; for (const q of p.o.vox) if (v.data[q * 4 + 3] === 0) v.data[q * 4 + 3] = 1; v.touch(p.z - 2, p.z + 2); p.o.vox = null; if (this.gi) this.gi.boost = Math.max(this.gi.boost, 0.6); } if (p.nav) { this.nav.prop(...p.nav, -1); p.nav = null; } }
   propRested(p) { if (!p.alive || p.y > 0.6 || p.def.m < 12 || !this.nav || p.hinged) return; const up = 1 - 2 * (p.qx * p.qx + p.qz * p.qz), yaw = Math.atan2(2 * (p.qw * p.qy + p.qx * p.qz), 1 - 2 * (p.qx * p.qx + p.qy * p.qy)); const d = p.def; p.nav = up > 0.8 ? [p.x, p.z, (d.max[0] - d.min[0]) / 2, (d.max[2] - d.min[2]) / 2, yaw] : [p.x, p.z, p.r * 0.7, p.r * 0.7, 0]; this.nav.prop(...p.nav, 1); }
   architecture() {
     const L = this.level, th = this.theme; this.pending = this.pending || []; this.sets = new Map(); if (!shared.uMasks.value) this.pending.push(assets.tex('tex/masks.webp', { linear: true }).then((t) => { shared.uMasks.value = t; }));
@@ -110,7 +113,7 @@ export class World {
   }
   // what throws shadows without being in the lamps' wall maps: low boxes for the lamps, every wall for the weapon light
   casters() {
-    const L = this.level, S = this.R.shadows, low = [], tall = []; for (const o of L.boxes) { if (o.nolight || o.door || o.glass || o.soft || o.thin) continue; const b = o.b; if (b[4] < L.H - 0.05) { if (b[4] - b[1] > 0.12) low.push(o); } else if (o.mat !== 'wall') tall.push(o); } const mk = (list, key) => { const B = new Boxes({ defines: {} }); for (const o of list) o[key] = B.addAABB(o.b); B.build(); const m = new THREE.Mesh(B.geo, S.mBox); return [B, m]; };
+    const L = this.level, S = this.R.shadows, low = [], tall = []; for (const o of L.boxes) { if (o.nolight || o.door || o.glass || o.soft || o.thin || o.veil) continue; const b = o.b; if (b[4] < L.H - 0.05) { if (b[4] - b[1] > 0.12) low.push(o); } else if (o.mat !== 'wall') tall.push(o); } const mk = (list, key) => { const B = new Boxes({ defines: {} }); for (const o of list) o[key] = B.addAABB(o.b); B.build(); const m = new THREE.Mesh(B.geo, S.mBox); return [B, m]; };
     if (low.length) { const [B, m] = mk(low, 'lowI'); this.low = B; S.keep(m, (l) => { let n = 0; for (const o of low) { const b = o.b; if (Math.hypot(Math.max(b[0] - l.x, 0, l.x - b[3]), Math.max(b[2] - l.z, 0, l.z - b[5])) < l.range) n++; } return n; }); } else this.low = null;
     const walls = [new THREE.Mesh(this.walls.geo, S.mBox)]; if (tall.length) walls.push(mk(tall, 'tallI')[1]); for (const m of walls) { m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; S.scene.add(m); S.walls.push(m); } for (const c of this.decoCast || []) S.add(c);
   }
