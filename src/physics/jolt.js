@@ -66,6 +66,12 @@ export class Physics {
   moveTo(h, x, y, z, q, dt) { this.r.Set(x, y, z); this.q.Set(q[0], q[1], q[2], q[3]); this.bi.MoveKinematic(h.id, this.r, this.q, dt); }
   vel(h, o) { const v = this.bi.GetLinearVelocity(h.id); o.x = v.GetX(); o.y = v.GetY(); o.z = v.GetZ(); return o; }
   setVel(h, x, y, z, ax, ay, az) { this.v.Set(x, y, z); if (ax === undefined) { this.bi.SetLinearVelocity(h.id, this.v); return; } this.v2.Set(ax, ay, az); this.bi.SetLinearAndAngularVelocity(h.id, this.v, this.v2); }
+  // velocity and spin in one go, and a change to both
+  motion(h, o) { this.bi.GetLinearAndAngularVelocity(h.id, this.v, this.v2); const v = this.v, w = this.v2; o.x = v.GetX(); o.y = v.GetY(); o.z = v.GetZ(); o.wx = w.GetX(); o.wy = w.GetY(); o.wz = w.GetZ(); return o; }
+  nudge(h, x, y, z, wx, wy, wz) { this.v.Set(x, y, z); this.v2.Set(wx, wy, wz); this.bi.AddLinearAndAngularVelocity(h.id, this.v, this.v2); }
+  weight(h, k) { this.bi.SetGravityFactor(h.id, k); }
+  layer(h, l) { this.bi.SetObjectLayer(h.id, l); }
+  sleep(h) { this.bi.DeactivateBody(h.id); }
   impulse(h, ix, iy, iz, px, py, pz) { if (h.dead || h.st) return; this.v.Set(ix, iy, iz); if (px === undefined) this.bi.AddImpulse(h.id, this.v); else { this.r.Set(px, py, pz); this.bi.AddImpulse(h.id, this.v, this.r); } }
   // a vertical hinge between the building and h. dir0 is where the leaf points when shut, dir where it points now
   hinge(h, x, y, z, dir0, dir, lo, hi, fr = 1.2) { if (!this.anchor) this.anchor = this.staticBox([-9, -9, -9, -8, -8, -8]); const S = new J.HingeConstraintSettings(); S.mSpace = J.EConstraintSpace_WorldSpace; S.mPoint1.Set(x, y, z); S.mPoint2.Set(x, y, z); S.mHingeAxis1.Set(0, 1, 0); S.mHingeAxis2.Set(0, 1, 0); S.mNormalAxis1.Set(dir0[0], 0, dir0[1]); S.mNormalAxis2.Set(dir[0], 0, dir[1]); S.mLimitsMin = lo; S.mLimitsMax = hi; S.mMaxFrictionTorque = fr; const c = J.castObject(S.Create(this.anchor.b, h.b), J.HingeConstraint); J.destroy(S); this.sys.AddConstraint(c); this.joints.add(c); return c; }

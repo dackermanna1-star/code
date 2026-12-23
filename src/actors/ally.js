@@ -18,9 +18,9 @@ export class Ally extends Gunman {
     if (this.wounded > 0 || (b.blast && dmg > 400)) return this.leave(b, C, dmg); this.hp = 1; this.wounded = 38; this.last = [b, C, dmg]; this.knock((b.dx || 0) * 2, 0.6, (b.dz || 0) * 2, C, 1e9); this.M.bark(this, 'hurt', 1); this.g.emit('note', 'CONTRACTOR DOWN'); this.item = this.g.use.add({ x: this.x, y: 0.4, z: this.z, r: 2.2, hold: 2, label: 'REVIVE CONTRACTOR', begin: () => this.g.audio.play('bandage', { g: 0.6 }), on: () => this.revive() });
   }
   leave(b, C, dmg) { this.wounded = 0; if (this.item) { this.g.use.remove(this.item); this.item = null; } this.down = 0; this.g.emit('note', 'CONTRACTOR LOST'); super.die(b, C, Math.min(dmg, 60)); }
-  revive() { this.g.use.remove(this.item); this.item = null; this.wounded = 0; this.hp = this.max * 0.55; this.down = 0.05; this.know = null; this.state = 'hunt'; this.plan = null; this.g.later(1.4, () => this.alive && this.M.bark(this, 'thanks', 1)); }
+  revive() { const v = this.vit; this.g.use.remove(this.item); this.item = null; this.wounded = 0; this.hp = this.max * 0.55; v.w.length = 0; v.dull = v.pain = 0; v.leg.fill(1); v.arm.fill(1); if (v.phys) v.lie = 0; else this.down = 0.05; this.know = null; this.state = 'hunt'; this.plan = null; this.g.later(1.4, () => this.alive && this.M.bark(this, 'thanks', 1)); }
   struck(b, C, dmg) { if (this.wounded > 0) return; super.struck(b, C, dmg * 0.7); }
   step(dt) {
-    if (this.wounded > 0 && this.alive) { this.wounded -= dt; const p = this.ch.bone('Pelvis', V); this.x = this.px = p.x; this.z = this.pz = p.z; if (this.item) { this.item.x = p.x; this.item.z = p.z; } if (chance(dt * 0.5)) this.M.bark(this, 'pain', 0.6); if (this.wounded <= 0) this.leave(...this.last); return; } if (this.alive && this.g.time - this.lastHit > 7 && this.hp < this.max) this.hp = Math.min(this.max, this.hp + dt * 7); super.step(dt);
+    if (this.wounded > 0 && this.alive) { this.wounded -= dt; const p = this.ch.bone('Pelvis', V); this.x = this.px = p.x; this.z = this.pz = p.z; if (this.item) { this.item.x = p.x; this.item.z = p.z; } this.vit.step(dt); if (this.vit.phys) this.vit.body(dt); if (this.wounded <= 0) this.leave(...this.last); return; } if (this.alive && this.g.time - this.lastHit > 7 && this.hp < this.max) this.hp = Math.min(this.max, this.hp + dt * 7); super.step(dt);
   }
 }

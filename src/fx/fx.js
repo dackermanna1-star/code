@@ -89,7 +89,13 @@ export class FX {
     const q = this._q || (this._q = {}); if (dmg > 12 && W.level.raycast(x, y, z, dx, dy - 0.08, dz, 3.2, q)) { const s = clamp(1 - q.t / 3.6) , sz = rand(0.12, 0.24) * (0.6 + 0.55 * k) * (0.5 + 0.9 * s); const wall = Math.abs(q.ny) < 0.5; this.dc.add(wall && k > 1.2 && chance(0.4) ? DC.DRIP + randInt(0, 1) : DC.BLOOD + randInt(0, 3), x + dx * q.t, y + (dy - 0.08) * q.t, z + dz * q.t, q.nx, q.ny, q.nz, sz, { roll: wall && k > 1.2 ? 0 : rand(0, 6.28), alpha: rand(0.75, 1), dry: o.dry || 0 }); }
   }
   stain(x, y, z, q, v) { if (chance(0.45)) this.dc.add(chance(0.7) ? DC.BLOOD + randInt(0, 3) : DC.DROPS, x, y, z, q.nx, q.ny, q.nz, rand(0.012, 0.05) * clamp(v / 4, 0.6, 1.6), { alpha: 0.95 }); }
-  pool(x, z, s = 0.45) { this.dc.add(DC.POOL, x, 0.001, z, 0, 1, 0, s, { grow: 7, alpha: 0.96 }); }
+  pool(x, z, s = 0.45, grow = 7) { this.dc.add(chance(0.5) ? DC.POOL : DC.POOL2, x, 0.001, z, 0, 1, 0, s, { grow, alpha: 0.96 }); }
+  // an artery: a thin stream that lands somewhere
+  jet(x, y, z, dx, dy, dz, v, c = BLOOD) { for (let i = 0; i < 2; i++) { const q = v * rand(0.8, 1.15); this.pt.add({ t: P.DROP, x, y, z, vx: dx * q + gauss() * 0.10 * v, vy: dy * q + gauss() * 0.08 * v, vz: dz * q + gauss() * 0.10 * v, life: 1.6, s: rand(0.0022, 0.005), c, g: 9.8, drag: 0.25, hit: 2, fade: 0.1 }); } }
+  // one drop, and the spot where it lands
+  drip(x, y, z, k = 1, c = BLOOD) { this.pt.add({ t: P.DROP, x, y, z, vx: 0, vy: -0.2, vz: 0, life: 0.8, s: 0.0045 * k, c, g: 9.8, drag: 0.1, hit: 1, fade: 0.05 }); this.g.later(Math.sqrt(Math.max(0, y) / 4.9), () => this.dc.add(chance(0.6) ? DC.BLOOD + randInt(0, 3) : DC.DROPS, x, 0.001, z, 0, 1, 0, rand(0.018, 0.042) * k, { alpha: 0.96 })); }
+  // dragged along the floor
+  smear(x0, z0, x1, z1, w = 0.12) { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1; this.dc.add(DC.SMEAR, (x0 + x1) / 2, 0.001, (z0 + z1) / 2, 0, 1, 0, w, { aspect: clamp((l * 0.75) / w, 1, 4), roll: Math.atan2(-dx, -dz), alpha: rand(0.6, 0.9) }); }
   gib(x, y, z, dx, dy, dz) { for (let i = 0; i < 10; i++) this.pt.add({ t: P.CHIP, x, y, z, vx: dx * rand(1, 4) + gauss() * 1.6, vy: rand(0.5, 3.4), vz: dz * rand(1, 4) + gauss() * 1.6, life: 3, s: rand(0.006, 0.016), c: [0.24, 0.02, 0.015], g: 9.8, drag: 0.3, hit: 1, fade: 0.1 }); }
 
   // ---- blast ----

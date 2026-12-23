@@ -17,7 +17,7 @@ let filter = null, groupId = 1; const T = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 
 
 export class Ragdoll {
   constructor(phys, ch) {
-    this.ph = phys; this.ch = ch; const J = phys.J, P = ch.pose, body = P.body, s = P.s, bq = body.bq, bp = body.bp; this.h = []; this.j = []; this.t = 0; this.hold = 0; this.asleep = 0; this.cut = new Uint8Array(PARTS.length);
+    this.ph = phys; this.ch = ch; const J = phys.J, P = ch.pose, body = P.body, s = P.s, bq = body.bq, bp = body.bp; this.h = []; this.j = []; this.t = 0; this.hold = 0; this.asleep = 0; this.cut = new Uint8Array(PARTS.length); this.at = [];
     if (!filter) { filter = new J.GroupFilterTable(PARTS.length); filter.AddRef && filter.AddRef(); PARTS.forEach((p, i) => { if (p[5] >= 0) filter.DisableCollision(i, p[5]); }); for (const [a, b] of FREE) filter.DisableCollision(a, b); } const gid = groupId++;
     // born in the bind stance (joint frames are exact there), then moved into the current pose
     PARTS.forEach((p, i) => {
@@ -41,18 +41,28 @@ export class Ragdoll {
       // plane axis: roughly sideways, orthogonal to each twist axis
       const pl = (a) => { const r = Math.abs(a[0]) > 0.9 ? [0, 1, 0] : [1, 0, 0], k = r[0] * a[0] + r[1] * a[1] + r[2] * a[2], q = r.map((v, j) => v - a[j] * k), n = Math.hypot(...q); return q.map((v) => v / n); }; S.mSpace = J.EConstraintSpace_WorldSpace; V(S.mPosition1, [x, y, z]); V(S.mPosition2, [x, y, z]); V(S.mTwistAxis1, a1); V(S.mTwistAxis2, a2); V(S.mPlaneAxis1, pl(a1)); V(S.mPlaneAxis2, pl(a2)); S.mNormalHalfConeAngle = cone[1]; S.mPlaneHalfConeAngle = cone[0]; S.mTwistMinAngle = -cone[2]; S.mTwistMaxAngle = cone[2]; S.mMaxFrictionTorque = fr; spring(S.mSwingMotorSettings, 9); spring(S.mTwistMotorSettings, 9); c = J.castObject(S.Create(A, C), J.SwingTwistConstraint); c.kind = 2;
     }
-    J.destroy(S); this.ph.sys.AddConstraint(c); this.ph.joints.add(c); this.j.push({ c, i, pa, on: false });
+    J.destroy(S); this.ph.sys.AddConstraint(c); this.ph.joints.add(c); const o = { c, i, pa, on: false, t: 0, f: 9 }; this.j.push(o); this.at[i] = o;
   }
   // takes over from the animated pose, with the motion it had
   start(P, prev, dt, vel) {
-    const ph = this.ph; this.h.forEach((h, i) => { const b = B[PARTS[i][1]], o = b * 3, q = b * 4; ph.place(h, P.wp[o], P.wp[o + 1], P.wp[o + 2], [P.wq[q], P.wq[q + 1], P.wq[q + 2], P.wq[q + 3]]); let vx = vel[0], vy = vel[1], vz = vel[2], ax = 0, ay = 0, az = 0; if (prev && dt > 0) { const m = 6; vx = clamp((P.wp[o] - prev.wp[o]) / dt, -m, m); vy = clamp((P.wp[o + 1] - prev.wp[o + 1]) / dt, -m, m); vz = clamp((P.wp[o + 2] - prev.wp[o + 2]) / dt, -m, m); const a = new Float32Array(4), c = new Float32Array(4); qinv(a, 0, prev.wq, q); qmul(c, 0, P.wq, q, a, 0); const s = c[3] < 0 ? -2 / dt : 2 / dt; ax = clamp(c[0] * s, -12, 12); ay = clamp(c[1] * s, -12, 12); az = clamp(c[2] * s, -12, 12); } ph.setVel(h, vx, vy, vz, ax, ay, az); }); this.t = 0; this.lq = P.lq.slice(); this.target(P); return this;
+    const ph = this.ph; this.parked = false; this.h.forEach((h, i) => { const b = B[PARTS[i][1]], o = b * 3, q = b * 4; ph.place(h, P.wp[o], P.wp[o + 1], P.wp[o + 2], [P.wq[q], P.wq[q + 1], P.wq[q + 2], P.wq[q + 3]]); let vx = vel[0], vy = vel[1], vz = vel[2], ax = 0, ay = 0, az = 0; if (prev && dt > 0) { const m = 6; vx = clamp((P.wp[o] - prev.wp[o]) / dt, -m, m); vy = clamp((P.wp[o + 1] - prev.wp[o + 1]) / dt, -m, m); vz = clamp((P.wp[o + 2] - prev.wp[o + 2]) / dt, -m, m); const a = new Float32Array(4), c = new Float32Array(4); qinv(a, 0, prev.wq, q); qmul(c, 0, P.wq, q, a, 0); const s = c[3] < 0 ? -2 / dt : 2 / dt; ax = clamp(c[0] * s, -12, 12); ay = clamp(c[1] * s, -12, 12); az = clamp(c[2] * s, -12, 12); } ph.setVel(h, vx, vy, vz, ax, ay, az); }); this.t = 0; this.lq = P.lq.slice(); this.target(P); return this;
   }
   // joint targets from a pose (relative rotation child in parent)
   target(P) { const J = this.ph.J, q = this.ph.q, a = new Float32Array(4), c = new Float32Array(4); for (const j of this.j) { const b = B[PARTS[j.i][1]] * 4, p = B[PARTS[j.pa][1]] * 4; qinv(a, 0, P.wq, p); qmul(c, 0, a, 0, P.wq, b); q.Set(c[0], c[1], c[2], c[3]); j.c.SetTargetOrientationBS(q); void J; } }
   // k: 0 limp .. 1 full strength
   muscle(k) {
-    const J = this.ph.J; if (Math.abs(k - this.hold) < 0.02 && !(k === 0 && this.hold > 0)) return; this.hold = k; for (const j of this.j) { const on = k > 0.01 && !this.cut[j.i], st = on ? J.EMotorState_Position : J.EMotorState_Off, T0 = HOLD[j.i] * k; if (j.c.kind === 1) { if (on) { const m = j.c.GetMotorSettings(); m.mMaxTorqueLimit = T0; m.mMinTorqueLimit = -T0; } if (on !== j.on) j.c.SetMotorState(st); } else { if (on) { const m = j.c.GetSwingMotorSettings(), n = j.c.GetTwistMotorSettings(); m.mMaxTorqueLimit = n.mMaxTorqueLimit = T0; m.mMinTorqueLimit = n.mMinTorqueLimit = -T0; } if (on !== j.on) { j.c.SetSwingMotorState(st); j.c.SetTwistMotorState(st); } } j.on = on; }
+    const J = this.ph.J; if (Math.abs(k - this.hold) < 0.02 && !(k === 0 && this.hold > 0)) return; this.hold = k; for (const j of this.j) { const on = k > 0.01 && !this.cut[j.i], st = on ? J.EMotorState_Position : J.EMotorState_Off, T0 = HOLD[j.i] * k; j.t = T0; if (j.f !== 9) { j.f = 9; for (const m of j.c.kind === 1 ? [j.c.GetMotorSettings()] : [j.c.GetSwingMotorSettings(), j.c.GetTwistMotorSettings()]) m.mSpringSettings.mFrequency = 9; } if (j.c.kind === 1) { if (on) { const m = j.c.GetMotorSettings(); m.mMaxTorqueLimit = T0; m.mMinTorqueLimit = -T0; } if (on !== j.on) j.c.SetMotorState(st); } else { if (on) { const m = j.c.GetSwingMotorSettings(), n = j.c.GetTwistMotorSettings(); m.mMaxTorqueLimit = n.mMaxTorqueLimit = T0; m.mMinTorqueLimit = n.mMinTorqueLimit = -T0; } if (on !== j.on) { j.c.SetSwingMotorState(st); j.c.SetTwistMotorState(st); } } j.on = on; }
   }
+  // one joint on its own. k: share of its peak torque, f: how quickly it gets there (Hz)
+  flex(i, k, f = 6) {
+    const j = this.at[i]; if (!j) return; const J = this.ph.J, on = k > 0.01, t = HOLD[i] * k; if (on === j.on && (!on || (Math.abs(t - j.t) < HOLD[i] * 0.025 && Math.abs(f - j.f) < 0.3))) return; j.t = t; j.f = f; this.hold = -1; const st = on ? J.EMotorState_Position : J.EMotorState_Off, set = (m) => { m.mMaxTorqueLimit = t; m.mMinTorqueLimit = -t; m.mSpringSettings.mFrequency = f; };
+    if (j.c.kind === 1) { if (on) set(j.c.GetMotorSettings()); if (on !== j.on) j.c.SetMotorState(st); } else { if (on) { set(j.c.GetSwingMotorSettings()); set(j.c.GetTwistMotorSettings()); } if (on !== j.on) { j.c.SetSwingMotorState(st); j.c.SetTwistMotorState(st); } } j.on = on;
+  }
+  // where a joint should go: rotation of the part inside its parent, or the bend of a hinge
+  aim(i, q) { const j = this.at[i]; if (!j) return; this.ph.q.Set(q[0], q[1], q[2], q[3]); j.c.SetTargetOrientationBS(this.ph.q); }
+  bend(i, a) { const j = this.at[i]; if (j) j.c.SetTargetAngle(a); }
+  // out of the way until the body is needed again
+  park() { this.h.forEach((h, i) => { this.ph.weight(h, 1); this.ph.layer(h, LAYER.RAGDOLL); this.ph.setVel(h, 0, 0, 0, 0, 0, 0); this.ph.place(h, i * 0.6, -60, 0, [0, 0, 0, 1], false); this.ph.sleep(h); }); this.muscle(0); this.parked = true; }
   impulse(part, ix, iy, iz, x, y, z) { const h = this.h[part]; if (!h) return; this.ph.wake(h); this.ph.impulse(h, ix, iy, iz, x, y, z); this.asleep = 0; }
   push(vx, vy, vz) { for (const h of this.h) { const v = this.ph.vel(h, {}); this.ph.wake(h); this.ph.setVel(h, v.x + vx, v.y + vy, v.z + vz); } this.asleep = 0; }
   awake() { return this.ph.awake(this.h[0]) || this.ph.awake(this.h[1]) || this.ph.awake(this.h[9]); }
@@ -65,8 +75,8 @@ export class Ragdoll {
     for (const i of FOLLOW()) { const p = PAR[i]; qmul(wq, i * 4, wq, p * 4, L, i * 4); qrot(wp, i * 3, wq, p * 4, lp[i * 3] * s, lp[i * 3 + 1] * s, lp[i * 3 + 2] * s); wp[i * 3] += wp[p * 3]; wp[i * 3 + 1] += wp[p * 3 + 1]; wp[i * 3 + 2] += wp[p * 3 + 2]; }
   }
   // shot off: the joint lets go and the loose body is parked out of the way
-  sever(part) { this.cut[part] = 1; for (let k = 0; k < this.j.length; k++) if (this.j[k].i === part) { const j = this.j[k]; if (this.ph.joints.delete(j.c)) this.ph.sys.RemoveConstraint(j.c); this.j.splice(k--, 1); } }
-  dispose() { for (const j of this.j) { if (this.ph.joints.delete(j.c)) this.ph.sys.RemoveConstraint(j.c); } for (const h of this.h) this.ph.remove(h); this.h.length = this.j.length = 0; }
+  sever(part) { this.cut[part] = 1; for (let k = 0; k < this.j.length; k++) if (this.j[k].i === part) { const j = this.j[k]; if (this.ph.joints.delete(j.c)) this.ph.sys.RemoveConstraint(j.c); this.j.splice(k--, 1); this.at[part] = null; } }
+  dispose() { for (const j of this.j) { if (this.ph.joints.delete(j.c)) this.ph.sys.RemoveConstraint(j.c); } for (const h of this.h) this.ph.remove(h); this.h.length = this.j.length = this.at.length = 0; }
 }
 let fl = null, PAR = null;
 function FOLLOW() { if (fl) return fl; const has = new Set(PARTS.map((p) => B[p[1]])); PAR = new Int16Array(NB); const list = []; const walk = subtree(ROOT); for (const i of walk) { PAR[i] = PARENT(i); if (!has.has(i)) list.push(i); } fl = list; return fl; }

@@ -4,13 +4,15 @@ import * as THREE from 'three';
 import { COMMON } from '../render/glsl.js';
 import { Pass, V } from '../render/pass.js';
 
-export const DC = { GYPSUM: 0, WOOD: 1, METAL: 2, STONE: 3, GLASS: 4, CLOTH: 5, EXIT: 6, DENT: 7, BLOOD: 8, DRIP: 12, POOL: 14, SMEAR: 15, SCORCH: 16, SOOT: 17, CRACK: 18, SHOE: 19, WET: 20, DUST: 21, DROPS: 22, PAINT: 24 };
+export const DC = { GYPSUM: 0, WOOD: 1, METAL: 2, STONE: 3, GLASS: 4, CLOTH: 5, EXIT: 6, DENT: 7, BLOOD: 8, DRIP: 12, POOL: 14, SMEAR: 15, SCORCH: 16, SOOT: 17, CRACK: 18, SHOE: 19, WET: 20, DUST: 21, DROPS: 22, POOL2: 23, PAINT: 24 };
 const COLS = 8, ROWS = 4, CELL = 256, MAX = 900;
 const PAINT = /* glsl */ `out vec4 o; in vec2 vUv; uniform float uWhat; uniform vec2 uGrid;
 float rad(vec2 p, float s, float k) { float a = atan(p.y, p.x); return length(p) * (1.0 + k * (vnoise(vec2(a * 2.0 + s, s * 3.1)) - 0.5) + k * 0.6 * (vnoise(vec2(a * 6.0 - s, s)) - 0.5)); }
 float seamA(vec2 p) { return atan(p.y, p.x); }
 float star(vec2 p, float n, float s) { float a = atan(p.y, p.x) / 6.28318 * n; float i = floor(a + 0.5), f = abs(a + 0.5 - i - 0.5) ; float len = 0.35 + 0.65 * hash12(vec2(mod(i, n), s)); float w = 0.05 * (1.0 - length(p) / len); return length(p) < len ? smoothstep(w, w * 0.2, f * length(p) * 6.28 / n * 2.0) : 0.0; }
 float splat(vec2 p, float s, float spread) { float h = smoothstep(0.42, 0.36, rad(p, s, 0.9)); for (int i = 0; i < 26; i++) { vec2 q = hash22(vec2(float(i) * 1.7, s)) * 2.0 - 1.0; float a = q.x * 3.1416, d = 0.30 + spread * pow(abs(q.y), 0.6), r = 0.012 + 0.055 * pow(hash12(vec2(float(i), s + 4.0)), 3.0) * (1.2 - d); vec2 c = vec2(cos(a), sin(a)) * d, u = normalize(c), e = p - c; e = vec2(dot(e, u) * 0.55, dot(e, vec2(-u.y, u.x))); h = max(h, smoothstep(r, r * 0.72, length(e))); } return h; }
+// a puddle: round lobes that ran into each other
+float puddle(vec2 p, float s) { p += 0.07 * (vec2(vnoise(p * 2.6 + s), vnoise(p * 2.6 + s + 40.0)) - 0.5); float f = exp(-dot(p, p) * 5.0) * 1.15; for (int i = 0; i < 9; i++) { vec2 q = hash22(vec2(float(i) * 3.1 + 0.7, s)); float a = float(i) * 0.698 + q.x * 0.9, d = 0.36 + 0.28 * q.y, r = 0.14 + 0.15 * hash12(vec2(s, float(i) * 1.9 + 0.3)); vec2 e = p - vec2(cos(a), sin(a)) * d; f += exp(-dot(e, e) / (r * r)); } return f; }
 float drip(vec2 p, float s) { float h = smoothstep(0.30, 0.25, rad((p - vec2(0.0, 0.55)) * vec2(1.0, 1.35), s, 0.9)); for (int i = 0; i < 7; i++) { float x = (hash12(vec2(float(i), s)) - 0.5) * 0.62, l = 0.2 + 1.15 * hash12(vec2(s, float(i) + 3.0)), w = 0.012 + 0.018 * hash12(vec2(float(i) + 7.0, s)); float y0 = 0.6, y1 = y0 - l; float xx = x + 0.012 * sin(p.y * 9.0 + float(i)); if (p.y < y0 && p.y > y1) h = max(h, smoothstep(w, w * 0.6, abs(p.x - xx))); h = max(h, smoothstep(w * 1.7, w * 1.2, length((p - vec2(xx, y1)) * vec2(1.0, 0.7)))); } return h; }
 // returns colour + coverage; h = height for normals, r = roughness
 vec4 cell(float c, vec2 p, out float h, out float r) { float d = length(p), n = fbm(p * 5.0 + c * 7.0), n2 = vnoise(p * 23.0 + c); h = 0.0; r = 0.9; vec3 k = vec3(0.5); float a = 0.0;
@@ -23,7 +25,7 @@ vec4 cell(float c, vec2 p, out float h, out float r) { float d = length(p), n = 
   else if (c < 7.5) { float R = rad(p, 4.0, 0.4), b = smoothstep(0.5, 0.1, R); k = vec3(0.35, 0.34, 0.33); a = b * 0.5; h = -b * 1.3; r = 0.4; }
   else if (c < 11.5) { a = splat(p, c * 3.7 + 1.0, 0.62); k = vec3(0.115, 0.004, 0.003) * (0.75 + 0.5 * n); h = a * 0.30; r = 0.13 + 0.10 * n2; }
   else if (c < 13.5) { a = drip(p, c * 5.1); k = vec3(0.115, 0.004, 0.003) * (0.75 + 0.5 * n); h = a * 0.30; r = 0.13; }
-  else if (c < 14.5) { float R = rad(p, 2.0, 0.55); a = smoothstep(0.90, 0.86, R); k = vec3(0.085, 0.003, 0.002) * (0.8 + 0.3 * n); h = smoothstep(0.90, 0.78, R) * 0.5; r = 0.05 + 0.03 * n2; }
+  else if (c < 14.5 || (c > 22.5 && c < 23.5)) { float f = puddle(p, c * 1.7); a = smoothstep(0.46, 0.53, f); k = vec3(0.085, 0.003, 0.002) * (0.8 + 0.3 * n) * mix(1.35, 1.0, smoothstep(0.5, 0.75, f)); h = (1.0 - exp(-max(f - 0.46, 0.0) * 7.0)) * 0.5; r = 0.05 + 0.03 * n2; }
   else if (c < 15.5) { float y = p.y, w = 0.32 + 0.12 * vnoise(vec2(y * 3.0, 1.0)); a = smoothstep(w, w * 0.7, abs(p.x + 0.05 * sin(y * 3.0))) * smoothstep(1.0, 0.75, abs(y)) * smoothstep(0.25, 0.6, vnoise(vec2(p.x * 26.0, y * 1.6)) + 0.25 - y * 0.2); k = vec3(0.10, 0.004, 0.003); r = 0.2; h = a * 0.1; }
   else if (c < 16.5) { float R = rad(p, 9.0, 0.7), b = smoothstep(1.0, 0.1, R + (n - 0.5) * 0.5), ry = pow(vnoise(vec2(atan(p.y, p.x) * 7.0, 1.0)), 2.0) * smoothstep(1.0, 0.3, d); a = sat(b * 0.95 + ry * 0.4 * smoothstep(1.0, 0.6, d)); k = vec3(0.018, 0.016, 0.014) * (1.0 + 2.0 * n2); r = 0.95; }
   else if (c < 17.5) { a = smoothstep(1.0, 0.0, d + (n - 0.5) * 0.7) * 0.7; k = vec3(0.03, 0.028, 0.025); r = 0.95; }
