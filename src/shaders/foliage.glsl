@@ -21,14 +21,15 @@ void main() {
 #else
 in vec2 vUv; flat in uvec4 vMat; flat in vec2 vF;
 #ifdef SHADOW
-void main() { if (vMat.y == 1u) { float a = texture(tA, vec3(vUv, float(vMat.x))).a; if (a < 0.35) discard; } }
+void main() { if (vMat.y == 1u) { vec2 du = dFdx(vUv), dv = dFdy(vUv); float l = 0.5 * log2(max(dot(du, du), dot(dv, dv)) * 262144.0 + 1e-6), a = texture(tA, vec3(vUv, float(vMat.x))).a; if (a < mix(0.40, 0.06 + 0.88 * ign(gl_FragCoord.xy), smoothstep(0.8, 3.2, l))) discard; } }
 #else
 in vec3 vP; in vec3 vN; in vec4 vCol; in vec4 vC; in vec4 vQ;
 void main() {
   { float fn = ignT(gl_FragCoord.xy); if (vF.x >= 0.0 ? fn >= vF.x : fn < -vF.x) discard; }
   vec3 uvl = vec3(vUv, float(vMat.x)); vec4 a = texture(tA, uvl, uBias); bool leaf = vMat.y >= 1u, grass = vMat.y == 2u;
-  if (leaf && !grass) { vec2 du = dFdx(vUv), dv = dFdy(vUv); a.a *= 1.0 + max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)) * 262144.0) + uBias) * 0.22; float w = max(fwidth(a.a), 0.03); // keep coverage in the smaller mips
-    float c = (a.a - 0.42) / w + 0.5; if (c < 0.15 + 0.7 * ignT(gl_FragCoord.xy + 17.0)) discard; }
+  float lod = 0.0; if (leaf && !grass) { // sharp cut-outs up close, stochastic coverage once leaves shrink below a pixel (resolved by the temporal filter)
+    vec2 du = dFdx(vUv), dv = dFdy(vUv); lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv)) * 262144.0 + 1e-6) + uBias); float ns = ignT(gl_FragCoord.xy + 17.0), w = max(fwidth(a.a), 0.03), c = (a.a - 0.42) / w + 0.5, k = smoothstep(0.8, 3.0, lod);
+    if (mix(c - 0.15 - 0.7 * ns, a.a * 1.06 - 0.03 - 0.94 * ns, k) < 0.0) discard; }
   vec4 b = texture(tB, uvl, uBias), P = uLeafP[int(vMat.x)]; vec3 N = normalize(vN), R = vP - uCam.xyz; vec2 vel = velocity(vC, vQ);
   if (grass) { // blade: colour follows the lawn beneath it, darker towards the root
     float hue = fbm2(vP.xz * 0.35 + 60.0); vec3 g = mix(vec3(0.058, 0.092, 0.022), vec3(0.108, 0.126, 0.038), hue) * vCol.rgb; vec3 fN = normalize(cross(dFdx(R), dFdy(R))); fN *= sign(dot(fN, -R)); vec3 n = normalize(mix(fN, N, 0.72)); writeG(g, vCol.a, n, vel, 0.5, 0.0, 0.5, 5, vec3(0));
@@ -36,7 +37,7 @@ void main() {
     vec3 fN = normalize(cross(dFdx(R), dFdy(R))); fN *= sign(dot(fN, -R)); // face normal toward viewer
     vec3 n = normalize(mix(fN, N * (dot(N, -R) < 0.0 && dot(N, fN) < -0.35 ? -1.0 : 1.0), 0.62)); n = normalize(n + (bump(fN, R, vUv, unpackN(b, P.x)) - fN) * 0.8);
     float h = h13(floor(vP * 1.7)) - 0.5; vec3 alb = a.rgb * vCol.rgb; alb *= 1.0 + h * 0.22; alb = mix(alb, alb * vec3(1.18, 1.04, 0.62), sat(h * 1.4) * 0.6);
-    writeG(alb, vCol.a, n, vel, P.y, 0.0, P.z, 2, vec3(0));
+    writeG(alb, vCol.a, n, vel, min(0.85, P.y + 0.05 * lod), 0.0, P.z, 2, vec3(0));
   } else { vec3 n = bump(N, R, vUv, unpackN(b, P.x)); vec3 alb = a.rgb * vCol.rgb * (0.85 + 0.3 * vn(vP.xz * 3.0 + vP.y)); writeG(alb, vCol.a, n, vel, max(0.5, b.b), 0.0, 0.0, 1, vec3(0)); }
 }
 #endif

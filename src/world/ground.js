@@ -118,7 +118,7 @@ export class Ground {
   }
   // draped slab on a lot (drive, path, patio) in lot coordinates. Records nothing; callers register hard areas themselves
   slab(L, x0, z0, x1, z1, o = {}) {
-    const nx = Math.max(1, Math.ceil((x1 - x0) / 1.3)), nz = Math.max(1, Math.ceil((z1 - z0) / 1.0)), lift = o.lift ?? 0.025; const y = (x, z) => { const [X, Z] = L.toW(x, z); return (o.y != null ? o.y : P.yardY(X, Z)) + lift; };
+    const nx = Math.max(1, Math.ceil((x1 - x0) / 1.3)), nz = Math.max(1, Math.ceil((z1 - z0) / 1.0)), lift = o.lift ?? 0.025; const y = (x, z) => { const [X, Z] = L.toW(x, z); return o.h ? o.h(X, Z) : (o.y != null ? o.y : P.yardY(X, Z)) + lift; };
     const base = { type: o.paver ? PAV : CONC, layer: o.layer ?? 3, style: o.style ?? 3, color: o.color || [0.98, 0.955, 0.9], age: o.age ?? 0.7, rnd: o.rnd ?? L.seed % 97 / 97, ext: () => o.grime ?? 0.1 };
     this.grid(nx, nz, (i, j) => { const x = lerp(x0, x1, i / nx), z = lerp(z0, z1, j / nz), [X, Z] = L.toW(x, z); return [X, y(x, z), Z, z + 200 + (L.seed % 13) * 7, x + 40]; }, base);
     const sk = (ax, az, bx, bz, n) => { const [NX, NZ] = [L.toW(n[0], n[1]), L.toW(0, 0)].reduce((p, c) => [p[0] - c[0], p[1] - c[1]]); this.grid(Math.max(nx, nz), 1, (i, j) => { const k = i / Math.max(nx, nz), x = lerp(ax, bx, k), z = lerp(az, bz, k), [X, Z] = L.toW(x + n[0] * 0.002 * j, z + n[1] * 0.002 * j); return [X, y(x, z) - j * (lift + (o.skirt ?? 0.08)), Z, z + x + 200, 40 + j * 0.1]; }, { ...base, nrm: () => [NX, 0.05, NZ], ext: (i, j) => 0.3 + j * 0.6 }); };
