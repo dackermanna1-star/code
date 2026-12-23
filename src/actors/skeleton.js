@@ -34,8 +34,20 @@ export function loadBody(id) {
     const geo = m.geometry; flipUv(geo); const body = { id, geo, bindMatrix: m.bindMatrix.clone(), n, map, lp, lq, ib, hip: lp[ROOT * 3 + 1], skeleton: sk }; fixBind(body); return body;
   })(); bodies.set(id, p); return p;
 }
+// what the halls do to proportions: [bone pattern, stretch of the bone, bulk]
+const WARPS = {
+  thin: { hip: 1.03, l: [[/UpperArm/, 1.08], [/Forearm/, 1.2], [/Finger/, 1.28], [/Neck/, 1.3], [/Calf/, 1.05]], b: [] },
+  spider: { hip: 1.0, l: [[/UpperArm/, 1.22], [/Forearm/, 1.34], [/Finger/, 1.45], [/Neck/, 1.4], [/Thigh/, 1.12], [/Calf/, 1.2]], b: [] },
+  brute: { hip: 1.13, l: [[/UpperArm/, 1.05], [/Forearm/, 1.02]], b: [[/^(Pelvis|Spine)$/, 1.14], [/^Spine[12]$/, 1.27], [/Clavicle/, 1.24], [/UpperArm/, 1.34], [/Forearm/, 1.5], [/Hand|Finger/, 1.42], [/Neck/, 1.22], [/Thigh/, 1.2], [/Calf/, 1.14], [/Foot|Toe/, 1.1]] },
+  heavy: { hip: 1.04, l: [], b: [[/^(Pelvis|Spine)$/, 1.07], [/^Spine[12]$/, 1.13], [/Clavicle/, 1.1], [/UpperArm/, 1.16], [/Forearm/, 1.14], [/Hand|Finger/, 1.05], [/Neck/, 1.1], [/Thigh/, 1.1], [/Calf/, 1.1], [/Foot|Toe/, 1.06]] },
+};
+export async function loadVariant(id, kind) {
+  const b = await loadBody(id); if (!kind) return b; const key = id + '~' + kind; let v = bodies.get(key); if (v) return v; const w = WARPS[kind], bulk = new Float32Array(NB).fill(1), lp = b.lp.slice(); for (const [r, k] of w.b) names.forEach((n, i) => { if (r.test(n)) bulk[i] = k; });
+  for (let i = 0; i < NB; i++) { if (i === ROOT) continue; const p = parent[i]; let k = p >= 0 ? bulk[p] : 1; for (const [r, m] of w.l) if (p >= 0 && r.test(names[p]) && !/Finger/.test(names[p])) k *= m; if (/Finger/.test(names[i]) && /Finger/.test(names[p])) for (const [r, m] of w.l) if (r.test('Finger')) k *= m; for (let j = 0; j < 3; j++) lp[i * 3 + j] *= k; }
+  v = { ...b, id: key, lp, bulk: w.b.length ? bulk : null, hip: b.hip * w.hip, hands: null, bp0: b.bp }; v.lp[ROOT * 3 + 1] = v.hip; const P = new Pose(v); P.lq.set(b.lq); P.root[1] = v.hip; P.fk(); v.bp = P.wp.slice(); bodies.set(key, v); return v;
+}
 // world pose of the bind stance: used for hit shapes, look axes and ragdoll frames
-function fixBind(b) { const P = new Pose(b); P.lq.set(b.lq); P.fk(); b.bq = P.wq.slice(); b.bp = P.wp.slice(); b.top = b.bp[B.Head * 3 + 1] + 0.17; }
+function fixBind(b) { const P = new Pose(b); P.lq.set(b.lq); P.fk(); b.bq = P.wq.slice(); b.bp = P.wp.slice(); b.top = b.bp[B.Head * 3 + 1] + 0.17; const h = b.map.indexOf(B.Spine1), w = new THREE.Matrix4().compose(new THREE.Vector3(...b.bp.subarray(B.Spine1 * 3, B.Spine1 * 3 + 3)), new THREE.Quaternion(...b.bq.subarray(B.Spine1 * 4, B.Spine1 * 4 + 4)), new THREE.Vector3(1, 1, 1)); b.rest = w.multiply(new THREE.Matrix4().fromArray(b.ib, h * 16)); }
 
 // ---- clips ------------------------------------------------------------------------------------------------------
 const FPS = 30, sets = new Map();
@@ -95,8 +107,8 @@ export class PoseTex {
   }
   // gone: Uint8Array(NB) of bones that have been shot off
   write(P, wq = P.wq, wp = P.wp, s = P.s) {
-    const p = this.a; this.a = this.b; this.b = p; const o = this.a.d, { map, ib, n } = this.body, G = this.gone; for (let i = 0; i < n; i++) {
-      let b = map[i], k = s; if (G && G[b]) { b = G[b] - 1; k = 1e-5; } const q = b * 4, x = wq[q], y = wq[q + 1], z = wq[q + 2], w = wq[q + 3]; const r0 = (1 - 2 * (y * y + z * z)) * k, r1 = 2 * (x * y + z * w) * k, r2 = 2 * (x * z - y * w) * k, r4 = 2 * (x * y - z * w) * k, r5 = (1 - 2 * (x * x + z * z)) * k, r6 = 2 * (y * z + x * w) * k, r8 = 2 * (x * z + y * w) * k, r9 = 2 * (y * z - x * w) * k, r10 = (1 - 2 * (x * x + y * y)) * k, tx = wp[b * 3], ty = wp[b * 3 + 1], tz = wp[b * 3 + 2], I = i * 16;
+    const p = this.a; this.a = this.b; this.b = p; const o = this.a.d, { map, ib, n } = this.body, G = this.gone, K = this.body.bulk; for (let i = 0; i < n; i++) {
+      let b = map[i], k = K ? s * K[b] : s; if (G && G[b]) { b = G[b] - 1; k = 1e-5; } const q = b * 4, x = wq[q], y = wq[q + 1], z = wq[q + 2], w = wq[q + 3]; const r0 = (1 - 2 * (y * y + z * z)) * k, r1 = 2 * (x * y + z * w) * k, r2 = 2 * (x * z - y * w) * k, r4 = 2 * (x * y - z * w) * k, r5 = (1 - 2 * (x * x + z * z)) * k, r6 = 2 * (y * z + x * w) * k, r8 = 2 * (x * z + y * w) * k, r9 = 2 * (y * z - x * w) * k, r10 = (1 - 2 * (x * x + y * y)) * k, tx = wp[b * 3], ty = wp[b * 3 + 1], tz = wp[b * 3 + 2], I = i * 16;
       for (let c = 0; c < 4; c++) { const a0 = ib[I + c * 4], a1 = ib[I + c * 4 + 1], a2 = ib[I + c * 4 + 2], a3 = ib[I + c * 4 + 3]; o[I + c * 4] = r0 * a0 + r4 * a1 + r8 * a2 + tx * a3; o[I + c * 4 + 1] = r1 * a0 + r5 * a1 + r9 * a2 + ty * a3; o[I + c * 4 + 2] = r2 * a0 + r6 * a1 + r10 * a2 + tz * a3; o[I + c * 4 + 3] = a3; }
     }
     this.a.t.needsUpdate = true; if (this.fresh) { this.b.d.set(o); this.b.t.needsUpdate = true; this.fresh = false; } this.sk.boneMatrices = o; this.sk.boneTexture = this.a.t;

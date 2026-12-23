@@ -41,6 +41,7 @@ uniform mat4 bindMatrix; uniform highp sampler2D boneTexture, uPrevBones;
 mat4 boneM(highp sampler2D t, float i) { int s = textureSize(t, 0).x, j = int(i) * 4; ivec2 q = ivec2(j % s, j / s); return mat4(texelFetch(t, q, 0), texelFetch(t, q + ivec2(1, 0), 0), texelFetch(t, q + ivec2(2, 0), 0), texelFetch(t, q + ivec2(3, 0), 0)); }
 #endif
 #ifdef WOUNDS
+uniform mat4 uRest; // mesh units -> metres in the resting stance
 out vec3 vB;
 #endif
 VDECL
@@ -59,7 +60,7 @@ void main() {
   VDEFORM
   vec4 b = bindMatrix * vec4(lp, 1.0);
   #ifdef WOUNDS
-  vB = b.xyz;
+  vB = (uRest * b).xyz;
   #endif
   mat4 m = boneM(boneTexture, skinIndex.x) * skinWeight.x + boneM(boneTexture, skinIndex.y) * skinWeight.y + boneM(boneTexture, skinIndex.z) * skinWeight.z + boneM(boneTexture, skinIndex.w) * skinWeight.w;
   w = m * b; n = mat3(m) * (mat3(bindMatrix) * ln); vL = lp;
