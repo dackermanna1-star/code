@@ -17,8 +17,8 @@ export class Loader {
   constructor(renderer, base, on) { this.r = renderer; this.gl = renderer.getContext(); this.base = base; this.on = on; this.done = 0; this.total = 0; }
   async get(path, size) { this.total += size; const res = await fetch(this.base + path); if (!res.ok) throw new Error(`${path}: ${res.status}`); const b = await res.blob(); this.done += size; this.on(this.done / this.total); return b; }
   async bin(path, size) {
-    let buf = await (await this.get(path, size)).arrayBuffer(); const u = new Uint8Array(buf);
-    if (u[0] === 0x1f && u[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const b64 = await (await this.get(path, size)).text(); let u; if (Uint8Array.fromBase64) u = Uint8Array.fromBase64(b64); else { const t = atob(b64); u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); }
+    const buf = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const n = new DataView(buf).getUint32(0, true), man = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
     return man.map(e => this.geom(e, buf, 4 + n));
   }
@@ -46,7 +46,7 @@ export async function loadWorld(renderer, scene, opt, on) {
   L.total = Object.entries(M).filter(([k]) => !k.startsWith('audio')).reduce((a, [, v]) => a + v, 0) - M['geo/world.json']; const add = L.get.bind(L); L.get = async (p, s) => { L.total -= s; return add(p, s); };
   const pages = [0, 1, 2, 3], ts = opt.lowmem ? .5 : 1;
   const [st, cA, cBc, cBm, mc, mn, sg, dc, lb, ld, la, lc, mac] = await Promise.all([
-    L.bin(...sz('geo/station.bin')), L.bin(...sz('geo/carA.bin')), L.bin(...sz('geo/carBc.bin')), L.bin(...sz('geo/carBm.bin')),
+    L.bin(...sz('geo/station.txt')), L.bin(...sz('geo/carA.txt')), L.bin(...sz('geo/carBc.txt')), L.bin(...sz('geo/carBm.txt')),
     L.array(LAYERS.map(n => sz(`tex/${n}_c.webp`)), 1024, { scale: ts }), L.array(LAYERS.map(n => sz(`tex/${n}_n.jpg`)), 1024, { scale: ts }), L.array([0, 1, 2].map(i => sz(`tex/sign${i}.webp`)), 2048, { wrap: false, scale: ts }), L.array([0, 1].map(i => sz(`tex/decal${i}.webp`)), 1024, { wrap: false }),
     L.array(pages.map(i => sz(`lm/base${i}.webp`)), 2048, { mips: false, wrap: false }), L.array(pages.map(i => sz(`lm/dir${i}.webp`)), 2048, { mips: false, wrap: false, fmt: '565' }), L.array(pages.map(i => sz(`lm/aux${i}.webp`)), 2048, { mips: false, wrap: false }), L.array([0, 1, 2, 3, 4].map(i => sz(`lm/car${i}.webp`)), 1024, { mips: false, wrap: false }),
     L.get(...sz('tex/macro.jpg')).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })),

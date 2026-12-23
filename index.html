@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Times Square, 11 PM</title>
-<meta name="claude:search" content="First-person walk through Times Square–42 St subway station at 11 PM: platforms, mezzanines, trains you can board, spatial sound">
+<meta name="claude:search" content="A photoreal first-person 3D walking simulator of the Times Square-42 Street subway station in New York at 11 PM, empty of people. Walk the 7 Av and Flushing platforms, stairs, mezzanines and a passageway, board the 1, 2 and 7 trains, and lean in to look at signs and old tile. Grimy tile, green steel columns, fluorescent light, wet floors and spatial sound. A browser game in the style of a quiet exploration or ambience walk.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="description" content="A first-person walk through Times Square–42 St station at eleven at night. No people. Just you and the trains.">
 <style>
@@ -25,6 +25,7 @@
   #load.off, #go { display: none; } #go.on { display: block; font-weight: 700; font-size: 19px; }
   #barw { height: 2px; background: var(--line); margin-top: 14px; } #bar { height: 2px; background: #f1f0ea; transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s; } .ready #barw { visibility: hidden; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin-top: 20px; font-size: 14px; color: var(--dim); } dt { color: var(--ink); }
+  .note { margin-top: 18px; font-size: 13px; line-height: 1.4; color: #75746f; }
   #dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; opacity: 0; transition: opacity .35s; z-index: 2; pointer-events: none; } #dot.on { opacity: .5; }
   #cap { position: fixed; left: 50%; bottom: max(7vh, 40px); transform: translateX(-50%); max-width: min(560px, 86vw); text-align: center; font-size: 16px; line-height: 1.45; color: #f0efe9; text-shadow: 0 1px 10px #000, 0 0 2px #000; opacity: 0; transition: opacity .7s; z-index: 2; pointer-events: none; text-wrap: balance; } #cap.on { opacity: .92; }
   .fine { display: block; } .coarse { display: none; } @media (pointer: coarse) and (not (any-pointer: fine)) { .fine { display: none; } .coarse { display: block; } }
@@ -40,8 +41,9 @@
     <p id="load" role="status">Turning the lights on…</p>
     <p id="go">Click to walk in</p>
     <div id="barw"><div id="bar"></div></div>
-    <div class="fine"><dl><dt>WASD, mouse</dt><dd>walk and look, Shift to hurry</dd><dt>Right mouse or Z</dt><dd>look closer</dd><dt>Click or E</dt><dd>lean in when something catches your eye</dd><dt>C</dt><dd>crouch</dd><dt>Trains</dt><dd>step aboard while the doors are open. Headphones help.</dd></dl></div>
+    <div class="fine"><dl><dt>WASD, mouse</dt><dd>walk and look, Shift to hurry</dd><dt>Right mouse or Z</dt><dd>look closer</dd><dt>Click or E</dt><dd>lean in when something catches your eye</dd><dt>C, M</dt><dd>crouch, mute</dd><dt>Trains</dt><dd>step aboard while the doors are open. Headphones help.</dd></dl></div>
     <div class="coarse"><dl><dt>Left thumb</dt><dd>walk</dd><dt>Right thumb</dt><dd>look, tap to lean in</dd><dt>Trains</dt><dd>step aboard while the doors are open</dd></dl></div>
+    <p class="note">An unofficial fan recreation, not affiliated with the MTA. Shops and advertisers are invented.</p>
   </div>
 </main>
 <script type="module" src="js/main.js"></script>

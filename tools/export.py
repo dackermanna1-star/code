@@ -1,8 +1,8 @@
 """Writes runtime data: geometry blobs, collision / POI / screens JSON.  export.py scene.pkl <repo>/assets"""
 import sys, pickle, json, os, numpy as np
 pk, out = sys.argv[1:3]; D = pickle.load(open(pk, 'rb')); os.makedirs(f'{out}/geo', exist_ok=True)
-print('station', D['g'].export(f'{out}/geo/station.bin'))
-for n, t in D['cars'].items(): print(n, t.export(f'{out}/geo/car{n}.bin'))
+print('station', D['g'].export(f'{out}/geo/station.txt'))
+for n, t in D['cars'].items(): print(n, t.export(f'{out}/geo/car{n}.txt'))
 def r(x):
     if isinstance(x, (list, tuple, np.ndarray)): return [r(v) for v in x]
     if isinstance(x, dict): return {k: r(v) for k, v in x.items()}

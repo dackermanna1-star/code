@@ -1,6 +1,6 @@
 """Patch-based mesh builder. Coordinates are three.js style: x along 7 Av tracks (north +), y up, z east.
 quad(o, r, d): o = top-left corner seen from the front, r = right edge, d = down edge. Texture V runs along d."""
-import numpy as np, json, gzip, math
+import numpy as np, json, gzip, math, base64
 A = lambda *v: np.array(v, np.float64)
 nrm = lambda v: v / max(np.linalg.norm(v), 1e-12)
 # material layers: index, tile size in metres, mean albedo (linear) for the bake
@@ -189,5 +189,5 @@ class Geo:
                 e['o'].append(len(blob)); blob += a.tobytes()
             man.append(e)
         h = json.dumps(man).encode(); h += b' ' * (-len(h) % 4); raw = len(h).to_bytes(4, 'little') + h + bytes(blob)
-        with open(path, 'wb') as f: f.write(gzip.compress(raw, 9))
+        b = base64.b64encode(gzip.compress(raw, 9)); open(path, 'wb').write(b'\n'.join(b[i:i + 4096] for i in range(0, len(b), 4096)))    # text, so any static host serves it inline
         return len(man), sum(m['v'] for m in man), sum(m['i'] for m in man) // 3, len(raw)

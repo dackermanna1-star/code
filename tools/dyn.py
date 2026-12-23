@@ -34,4 +34,4 @@ for s in (-1, 1):
     g.lathe([(0, 0), (.011, .001), (.0125, .004), (.010, .006), (0, .005)], (.052, .066, s * .016), 12, 'plastic', PINK, axis='x'); g.lathe([(0, -.0035), (.0035, 0), (0, .0035)], (.078, .053, s * .0165), 8, 'plastic', (.03, .02, .02))
     for xx in (.042, -.062): g.tube([(xx, .028, s * .026), (xx + .004, .012, s * .031), (xx + .016, .005, s * .032)], [.0085, .0055, .0035], 7, 'plastic', PINK)
 t = np.linspace(0, 1, 12); g.tube([(-.10 - .17 * a, .034 - .028 * min(1, a * 3), .03 * math.sin(a * 4.2)) for a in t], [.0055 - .0045 * a for a in t], 7, 'plastic', PINK)
-print(g.export(f'{out}/geo/dyn.bin'))
+print(g.export(f'{out}/geo/dyn.txt'))

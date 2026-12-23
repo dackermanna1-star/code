@@ -20,7 +20,7 @@ async function boot() {
   const snd = new Sound('assets/audio/', W.M), nav = W.nav = new Nav(J); for (const s of [1, -1]) nav.B.push([21.30, 21.37, 4.42, 6.4, s > 0 ? 1.16 : -1.24, s > 0 ? 1.24 : -1.16]); let props, player;
   const onTrain = (e, tr) => { snd.train(e, tr, player); if (e === 'stop' || e === 'gone') clocks(true); };
   const trains = TRACKS.map(T => new Train(T, W.cars, W.mk, scene, onTrain)), by = Object.fromEntries(trains.map(t => [t.T.id, t]));
-  props = new Props(scene, W, J, snd, await W.L.bin('geo/dyn.bin', W.M['geo/dyn.bin'] || 1));
+  props = new Props(scene, W, J, snd, await W.L.bin('geo/dyn.txt', W.M['geo/dyn.txt'] || 1));
   player = new Player(nav, trains, { step: (k, st, side) => snd.step(k, surface(), side), board: tr => snd.board(tr), alight: tr => snd.alight(tr) }); const cam = player.cam;
   const surface = () => player.train ? 'train' : nav.ramp ? 'stair' : player.p.y > 3 || (player.p.y < -3 && player.p.y > -6) ? 'terrazzo' : 'concrete';
 
@@ -82,6 +82,8 @@ async function boot() {
     const fy = pt ? null : [0, 4.42, 8.84, -4.6, -9.1].reduce((a, b) => Math.abs(b - player.y) < Math.abs(a - player.y) ? b : a), near = fy === null ? 1 : Math.abs(player.y - fy); U.uPl.value.y = fy === null ? 0 : clamp(1.35 - near * 1.1, 0, 1) * num('pk', 1); renderer.info.reset(); if (U.uPl.value.y > 0 && pipe.opt.reflect > 0) pipe.reflection(cam, fy, hideR); pipe.render(cam, dt, T, fade);
   };
   const loop = now => { requestAnimationFrame(loop); let dt = Math.min(.05, (now - last) / 1000); const raw = now - last; last = now; fade = Math.min(1, fade + dt * .5); if (!live && started) dt *= .0; step(dt); frame++; acc += raw; nf++; if (nf >= 45) { const a = acc / nf; acc = nf = 0; if (document.hidden || Q.has('scale')) return; if (a > 20.5 && pipe.scale > .42) { pipe.scale = Math.max(.42, pipe.scale * clamp(17 / a, .72, .92)); pipe.resize(...pipe.css); good = 0; cap = Math.min(cap, pipe.scale * 1.12); } else if (a < 17.4 && pipe.scale < cap * .98) { if (++good > 9) { pipe.scale = Math.min(cap, pipe.scale * 1.08); pipe.resize(...pipe.css); good = 0; } } } };
+  // keep your place when a new version of the page is published while you are in it
+  window.claude?.hot?.snapshot?.(() => ({ p: player.train ? null : player.p.toArray(), a: [player.yaw, player.pitch] })); window.claude?.hot?.ready?.(d => { if (Array.isArray(d?.p) && d.p.length === 3 && d.p.every(Number.isFinite)) { player.p.fromArray(d.p); player.y = d.p[1]; [player.yaw, player.pitch] = d.a; } });
   window.__ts = { THREE, W, U, pipe, trains, by, player, props, snd, nav, step, renderer, scene, cam, setLive, J, setVis, clocks, set fade(v) { fade = v; }, get hot() { return hot; } };
   $('load').classList.add('off'); $('go').classList.add('on'); menu.classList.add('ready'); document.body.classList.add('ready'); if (!Q.has('manual')) requestAnimationFrame(n => { last = n; loop(n); }); else window.__ready = true;
 }

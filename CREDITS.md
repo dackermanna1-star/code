@@ -1,7 +1,7 @@
 # Credits
 
 - **Surface scans**: [ambientCG](https://ambientcg.com), CC0.
-- **three.js**: MIT, see `vendor/three.LICENSE`.
+- **three.js**: MIT, see `vendor/three.LICENSE.txt`.
 - **Sign lettering**: TeX Gyre Heros, GUST Font License.
 - **Announcement voices**: synthesised with [Piper](https://github.com/rhasspy/piper) using the LJSpeech, Bryce and Norman voices. They are not recordings or imitations of the transit system's announcers.
 - **All other sound** is synthesised by `tools/audio.py`.
