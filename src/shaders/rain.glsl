@@ -15,6 +15,9 @@ out vec2 vUv; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 
 #else
 out vec2 vUv; flat out vec4 vL; flat out vec4 vS; out float vZ;
 vec3 hitAt(vec3 Q, out float zd) { vec3 q = (uRainVP * vec4(Q, 1.0)).xyz * 0.5 + 0.5; ivec2 n = textureSize(tRainD, 0); ivec2 i = ivec2(floor(q.xy * vec2(n))); if (i.x < 0 || i.y < 0 || i.x >= n.x || i.y >= n.y) { zd = 1.0; return Q; } zd = texelFetch(tRainD, i, 0).r; return Q + uFall.xyz * (zd - q.z) * uFall.w; }
+uniform mat4 uCarI; // world to car
+#include "shellfn"
+bool dry(vec3 p) { if (uQB.w < 0.5) return false; vec3 q = (uCarI * vec4(p, 1.0)).xyz; return q.y > -0.3 && cabinDepth(q) > -0.03; }
 void kill() { gl_Position = vec4(2, 2, 2, 1); vUv = vec2(0); vL = vec4(0); vS = vec4(0); vZ = 0.0; }
 void streak(vec3 p, vec3 tail, float r, float a, vec2 c) { // a drop drawn out by the shutter, never thinner than a pixel
   vec3 D = tail - p, m = p - uCam.xyz; float z = dot(m, -vec3(uView[0][2], uView[1][2], uView[2][2])); if (z < 0.25) { kill(); return; } float d = length(m), w = max(r, z * uRn.x * 0.75); vec3 S = cross(D, m); float sl = length(S); S = sl > 1e-6 ? S / sl : vec3(1, 0, 0);
@@ -24,14 +27,14 @@ void main() {
   int id = gl_InstanceID; vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); float fi = float(id), t = uCam.w; vec2 h = h22(vec2(fi, 1.7)), g = h22(vec2(fi * 0.71 + 11.0, 5.3)); vS = vec4(h, g); vec3 cv = (uCam.xyz - uPrevCam.xyz) / uRn.w;
 #if MODE == 0
   float B = id % 5 < 3 ? 5.5 : 16.0, big = g.x * g.x, v = mix(4.4, 9.2, sqrt(big)) * mix(0.42, 1.0, sqrt(uWet.z)); float yc = h.y + (v * t + uCam.y) / (2.0 * B), k = floor(yc), f = fract(yc); vec2 q = h22(vec2(k * 1.37 + 3.0, fi * 0.513)); vec2 xz = q * 2.0 * B + uFall.xz / -uFall.y * f * 2.0 * B; xz = uCam.xz + mod(xz - uCam.xz + B, 2.0 * B) - B; vec3 p = vec3(xz.x, uCam.y + B - f * 2.0 * B, xz.y);
-  if (rainAt(p) < 0.5) { kill(); return; } vec3 vel = uFall.xyz / -uFall.y * v; vel.xz += (g - 0.5) * 0.5; float e = smoothstep(1.0, 0.72, length(p - uCam.xyz) / B), d = distance(p, uCam.xyz);
+  if (rainAt(p) < 0.5 || dry(p)) { kill(); return; } vec3 vel = uFall.xyz / -uFall.y * v; vel.xz += (g - 0.5) * 0.5; float e = smoothstep(1.0, 0.72, length(p - uCam.xyz) / B), d = distance(p, uCam.xyz);
   streak(p, p - (vel - cv) * uRn.y, mix(0.0005, 0.0016, big) * mix(0.55, 1.0, uWet.z), mix(0.30, 0.46, g.y) * e * smoothstep(0.4, 3.2, d), c);
 #elif MODE == 1
-  float T = mix(0.20, 0.34, g.x), kt = t / T + h.x * 7.0, k = floor(kt), u = fract(kt), B = id % 4 < 3 ? 6.0 : 15.0; vec2 q = h22(vec2(k * 0.917 + 7.0, fi * 0.377)); vec2 xz = q * 2.0 * B; xz = uCam.xz + mod(xz - uCam.xz + B, 2.0 * B) - B; float zd; vec3 P = hitAt(vec3(xz.x, uCam.y, xz.y), zd); if (zd >= 1.0) { kill(); return; }
+  float T = mix(0.20, 0.34, g.x), kt = t / T + h.x * 7.0, k = floor(kt), u = fract(kt), B = id % 4 < 3 ? 6.0 : 15.0; vec2 q = h22(vec2(k * 0.917 + 7.0, fi * 0.377)); vec2 xz = q * 2.0 * B; xz = uCam.xz + mod(xz - uCam.xz + B, 2.0 * B) - B; float zd; vec3 P = hitAt(vec3(xz.x, uCam.y, xz.y), zd); if (zd >= 1.0 || dry(P + vec3(0.0, 0.05, 0.0))) { kill(); return; }
   vec3 m = P - uCam.xyz; float d = length(m); vec3 F = m / d, S = normalize(vec3(-F.z, 0.0, F.x)); vec3 U = normalize(mix(vec3(0, 1, 0), cross(S, F), 0.35)); if (U.y < 0.0) U = -U; float s = mix(0.020, 0.050, g.y * g.y) * mix(0.6, 1.0, uWet.z); vUv = vec2(c.x * 2.0 - 1.0, c.y); vec3 W = P + S * vUv.x * s + U * (c.y * s * 1.15 - 0.002) + vec3(0, 0.004, 0); vL = vec4(waterL(P, F, min(uNL, 24)), 0.36 * smoothstep(B, B * 0.7, d) * smoothstep(0.5, 1.2, d)); vS = vec4(u, h.y * 40.0 + k, uRn.x * d / s, g.y); vZ = dot(m, -vec3(uView[0][2], uView[1][2], uView[2][2])); gl_Position = uVPnj * vec4(W, 1.0);
 #else
   float B = 17.0; vec2 xz = h * 2.0 * B; xz = uCam.xz + mod(xz - uCam.xz + B, 2.0 * B) - B; float an = g.x * 6.2831853, z0, z1; vec3 st = vec3(cos(an), 0.0, sin(an)) * 0.15, Q = vec3(xz.x, uCam.y, xz.y), a = hitAt(Q, z0), b; bool ok = false; for (int j = 0; j < 14; j++) { Q += st; b = hitAt(Q, z1); if (z1 < 1.0 && z0 < 1.0 && a.y - b.y > 1.75 && a.y > uCam.y + 0.2) { ok = true; break; } a = b; z0 = z1; }
-  if (!ok) { kill(); return; } float H = a.y - b.y, fall = sqrt(2.0 * H / 9.81), T = fall + mix(0.05, 0.9, g.y) / (0.18 + uWet.z * 1.4), tt = fract(t / T + h.x * 9.0) * T; if (tt > fall) { kill(); return; } vec3 p = vec3(b.x, a.y - 0.03 - 4.905 * tt * tt, b.z), vel = vec3(0, -9.81 * tt - 0.4, 0); streak(p, p - (vel - cv) * uRn.y, 0.0022, 0.75 * smoothstep(B, B * 0.6, distance(p, uCam.xyz)) * smoothstep(0.35, 0.8, uWet.x), c);
+  if (!ok) { kill(); return; } float H = a.y - b.y, fall = sqrt(2.0 * H / 9.81), T = fall + mix(0.05, 0.9, g.y) / (0.18 + uWet.z * 1.4), tt = fract(t / T + h.x * 9.0) * T; if (tt > fall) { kill(); return; } vec3 p = vec3(b.x, a.y - 0.03 - 4.905 * tt * tt, b.z), vel = vec3(0, -9.81 * tt - 0.4, 0); if (dry(p)) { kill(); return; } streak(p, p - (vel - cv) * uRn.y, 0.0022, 0.75 * smoothstep(B, B * 0.6, distance(p, uCam.xyz)) * smoothstep(0.35, 0.8, uWet.x), c);
 #endif
 }
 #endif

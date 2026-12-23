@@ -20,13 +20,21 @@ in vec3 vP; in vec3 vN; in vec4 vCol; flat in vec4 vIP; in float vH; layout(loca
 vec3 envSky(vec3 d) { float s = float(textureSize(tEnv, 0).x); vec2 uv = octEnc(d) * 0.5 + 0.5; return textureLod(tEnv, clamp(uv, 0.5 / s, 1.0 - 0.5 / s), 0.0).rgb; }
 float shadow1(vec3 P, float z) { int c = z < uSplit.x ? 0 : z < uSplit.y ? 1 : z < uSplit.z ? 2 : 3; vec4 s = uShadowVP[c] * vec4(P + uSun.xyz * 0.06, 1.0); vec3 q = s.xyz * 0.5 + 0.5; return q.z >= 1.0 ? 1.0 : SHTEX(tShC, vec4(q.xy, float(c), q.z)); }
 #ifdef DRIVE
-in vec3 vLp; in vec3 vLn; uniform vec4 uWp, uWs, uWq; // wiper: running, blade position, place in the cycle, active share | windshield: bottom y z, top y z | half width, cycles per second, speed
-float wiper(out float blade, out float smear) { // how long ago a blade passed (s)
-  blade = 0.0; smear = 0.0; float since = 1e3; vec3 n = normalize(vLn); if (vLp.z < uWs.w - 0.12 || abs(n.z) < 0.22 || abs(n.x) > 0.86) return since; vec2 U = uWs.zw - uWs.xy; float L = length(U); U /= L; float u = dot(vLp.yz - uWs.xy, U);
-  for (int j = 0; j < 2; j++) { vec2 d = vec2(vLp.x - uWq.x * (j == 0 ? 0.60 : -0.13), u + 0.035); float r = length(d), a = atan(d.y, -d.x), R1 = min(uWq.x * (j == 0 ? 0.98 : 0.86), L * 1.02), R0 = R1 * 0.20, p = (a - 0.075) / 1.60; float at = 0.075 + 1.60 * uWp.y, off = (a - at) * r; if (r > R0 && r < R1) { blade = max(blade, smoothstep(0.0075, 0.0045, abs(off))); if (p > 0.0 && p < 1.0 && uWp.x > 0.5) { float c1 = acos(1.0 - 2.0 * p) / 6.2831853, s = min(fract(uWp.z - c1 * uWp.w), fract(uWp.z - (1.0 - c1) * uWp.w)) / max(uWq.y, 0.05); since = min(since, s); smear = max(smear, exp(-s * 5.0) * (0.35 + 0.65 * vn(vec2(r * 90.0, 3.0)))); } } if (r < R1 * 0.62) blade = max(blade, smoothstep(0.0065, 0.0040, abs(off + 0.012 * (1.0 - r / R1)))); }
-  return since;
-}
+in vec3 vLp; in vec3 vLn;
+#include "wipefn"
+#ifdef CAB
+#include "shellfn"
+uniform vec4 uDash, uRoofC; // colour of the dashboard and its height in the world; colour of the lining
 #endif
+#endif
+#ifdef CAB
+void main() { // seen from the driver's seat: the pane mirrors the dashboard and the lining, not the sky; drops and blades follow after the temporal filter
+  vec3 N = normalize(vN), V = uCam.xyz - vP; float dist = length(V); V /= dist; float z = dot(vP - uCam.xyz, -vec3(uView[0][2], uView[1][2], uView[2][2])); if (dot(N, V) < 0.0) N = -N; bool ws = vLn.z > 0.2 && vLp.z > uWs.w - 0.12; float nv = max(dot(N, V), 1e-3), F = 0.04 + 0.96 * pow(max(1.0 - nv, 0.0), 5.0); F += F * (1.0 - F) * 0.8;
+  vec3 R = reflect(-V, N), up = giIrr(vP + vec3(0.0, 0.3, 0.0), vec3(0, 1, 0), V), rad = uRoofC.rgb * up * 0.10; if (R.y < -0.02) { vec3 Q = vP + R * min((uDash.w - vP.y) / R.y, 3.0); float s = luma(uSunCol.rgb) > 1e-4 ? shadow1(Q, z) : 0.0; rad = uDash.rgb * (up * 0.38 + uSunCol.rgb * sat(uSun.y) * s); }
+  float sh = shadow1(vP - N * 0.02, z), dust = vIP.y * (0.35 + 0.65 * fbm2(vLp.xy * 5.0 + vIP.w * 30.0)) * (ws ? 1.0 : 0.7) * (1.0 - 0.9 * uWet.x), fw = sat(dot(-V, uSun.xyz)); vec3 veil = uSunCol.rgb * sh * dust * (0.0045 + 0.030 * pow(fw, 6.0) + 0.25 * pow(fw, 60.0)) + up * dust * 0.006;
+  float T = max(vCol.a, ws ? 0.90 : vLp.z > uQB.w ? 0.80 : 0.50) * (1.0 - F) * (1.0 - 0.10 * dust); if (ws && vLp.y > uWs.z - 0.055) { float k = smoothstep(uWs.z - 0.055, uWs.z, vLp.y); T *= mix(1.0, 0.62, k); } /* shade band along the top */ vec3 tn = mix(vec3(1.0), vec3(0.955, 1.0, 0.972), ws ? 0.5 : 1.0); o = vec4(fin(rad * F + veil * tn), T);
+}
+#else
 void main() {
   vec3 N = normalize(vN), V = uCam.xyz - vP; float dist = length(V); V /= dist; float z = dot(vP - uCam.xyz, -vec3(uView[0][2], uView[1][2], uView[2][2])); if (dot(N, V) < 0.0) N = -N; vec3 bd = vec3(0.0); float blade = 0.0, smear = 0.0;
 #ifdef DRIVE
@@ -42,4 +50,5 @@ void main() {
   float T = vCol.a * (1.0 - F) * (1.0 - dust * 0.45); vec3 veil = vec3(0.32, 0.29, 0.24) * dust * 0.40 * (uSunCol.rgb * sat(dot(N, uSun.xyz)) * sh + amb) + vCol.rgb * vCol.rgb * 0.05 * amb; { float lo = smoothstep(0.15, 0.95, -bd.y); veil += amb * bd.z * (0.015 + 0.20 * lo); T *= 1.0 - bd.z * (0.16 + 0.22 * smoothstep(0.1, 0.9, bd.y) + 0.20 * lo); } /* each drop holds an upside-down picture: ground above, sky below */
   veil += amb * smear * 0.035; T *= 1.0 - smear * 0.05; vec3 c = rad * F + uSunCol.rgb * sp + veil; c = mix(c, vec3(0.012) * amb + 0.02 * rad * F, blade); T *= 1.0 - blade; o = vec4(fin(c), T);
 }
+#endif
 #endif

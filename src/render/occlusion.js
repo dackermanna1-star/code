@@ -4,8 +4,8 @@ import S from '../shaders/index.js';
 const W = 120, H = 68, FAR = 640;
 export class Occlusion {
   constructor() { this.p = new Program('hiz', S.hiz); this.t = new Tex({ w: W, h: H, fmt: 'rgba8', filter: 'nearest' }); this.fb = new Target([this.t]); this.raw = new Uint8Array(W * H * 4); this.z = new Float32Array(W * H); this.busy = []; this.free = [0, 1, 2].map(() => { return { b: gl.createBuffer(), m: new Float32Array(16) }; }); this.m = null; this.hidden = 0; }
-  capture(z, vp) {
-    const s = this.free.pop(); if (!s) return; this.fb.bind(); state({ depth: false, write: false, cull: null, blend: null }); this.p.use().tex('tZ', z).set('uTiles', [W, H]); fullscreen();
+  capture(z, vp, cut = 0) {
+    const s = this.free.pop(); if (!s) return; this.fb.bind(); state({ depth: false, write: false, cull: null, blend: null }); this.p.use().tex('tZ', z).set('uTiles', [W, H]).set('uCut', cut); fullscreen();
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, s.b); gl.bufferData(gl.PIXEL_PACK_BUFFER, W * H * 4, gl.STREAM_READ); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); s.m.set(vp); s.f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); this.busy.push(s);
   }
   drop() { this.m = null; this.skip = this.busy.length; }

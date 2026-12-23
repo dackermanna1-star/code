@@ -10,7 +10,10 @@ export class Site {
   block(L, x0, z0, x1, z1, h = 3) { const o = this.obb(L, x0, z0, x1, z1); o.y1 = L.pad + h; this.put(this.obs, o, Math.hypot(o.hx, o.hz) + 0.4); this.put(this.keep, o, Math.hypot(o.hx, o.hz) + 1); }
   wall(L, x0, z0, x1, z1, th = 0.08, h = 1) { const [ax, az] = L ? L.toW(x0, z0) : [x0, z0], [bx, bz] = L ? L.toW(x1, z1) : [x1, z1], l = Math.hypot(bx - ax, bz - az) || 1e-3, o = { x: (ax + bx) / 2, z: (az + bz) / 2, hx: l / 2, hz: th, c: (bx - ax) / l, s: -(bz - az) / l, y1: (L ? L.pad : P.heightAt(ax, az)) + h }; this.put(this.obs, o, l / 2 + 0.4); this.put(this.keep, o, l / 2 + 0.5); }
   pole(L, x, z, r = 0.15, h = 3) { const [X, Z] = L ? L.toW(x, z) : [x, z], o = { x: X, z: Z, r, y1: (L ? L.pad : P.heightAt(X, Z)) + h }; this.put(this.obs, o, r + 0.4); this.put(this.keep, o, r + 0.4); }
-  box(x, z, ry, hx, hz, h = 1.5) { const o = { x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y1: P.heightAt(x, z) + h }; this.put(this.obs, o, Math.hypot(hx, hz) + 0.4); this.put(this.keep, o, Math.hypot(hx, hz) + 0.5); }
+  box(x, z, ry, hx, hz, h = 1.5) { const o = { x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y1: P.heightAt(x, z) + h }; this.put(this.obs, o, Math.hypot(hx, hz) + 0.4); this.put(this.keep, o, Math.hypot(hx, hz) + 0.5); return o; }
+  drop(o) { for (const m of [this.obs, this.keep]) for (const a of m.values()) { const i = a.indexOf(o); if (i >= 0) a.splice(i, 1); } }
+  at(x, z) { return this.obs.get(key(x, z)); }
+  tall(x, z, m, y) { const a = this.obs.get(key(x, z)); if (a) for (const o of a) if (o.y1 > y && Site.inside(o, x, z, m)) return true; return false; }
   // platforms the walker can stand on
   step(L, x0, z0, x1, z1, y) { const o = this.obb(L, x0, z0, x1, z1); o.y = L.pad + y; this.put(this.plat, o, Math.hypot(o.hx, o.hz) + 0.2); this.put(this.keep, o, Math.hypot(o.hx, o.hz) + 1); }
   // no-planting areas (drives, paths, beds of gravel)

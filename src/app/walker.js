@@ -1,7 +1,7 @@
 // First-person walking: no body, only a pair of eyes at 1.68 m. Keyboard and mouse, touch, or a gamepad.
 import * as P from '../world/street.js';
 import { clamp } from '../core/math.js';
-const EYE = 1.68, KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
+const EYE = 1.68, KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyX: 'up2', KeyZ: 'dn2' };
 export class Walker {
   constructor(el, site, spawn) {
     this.el = el; this.site = site; this.x = spawn.pos[0]; this.z = spawn.pos[2]; this.y = this.gy = site.height(this.x, this.z, 1e9); this.vx = this.vz = 0; this.yaw = this.tyaw = spawn.yaw; this.pitch = this.tpitch = spawn.pitch; this.k = {}; this.on = false; this.bob = true; this.stride = 0; this.sway = 0; this.amp = 0; this.stick = [0, 0]; this.touch = {}; this.onStep = null; this.sens = 1; this.t = 0; this.lift = 0;
@@ -13,7 +13,7 @@ export class Walker {
     const end = (e) => T(e, (t) => { if (t.identifier === this.touch.move) { this.touch.move = null; this.stick = [0, 0]; S.classList.remove('on'); } else if (t.identifier === this.touch.look) this.touch.look = null; }); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   }
   lock() { try { const p = this.el.requestPointerLock?.(); p?.catch?.(() => 0); } catch { /* dragging still turns the view */ } }
-  look(dx, dy, k) { if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return; const z = this.sens; this.tyaw += dx * k * z; this.tpitch = clamp(this.tpitch - dy * k * z, -1.45, 1.45); }
+  look(dx, dy, k) { if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return; const z = this.sens; if (this.onLook) return this.onLook(dx * k * z, dy * k * z); this.tyaw += dx * k * z; this.tpitch = clamp(this.tpitch - dy * k * z, -1.45, 1.45); }
   pad(dt) { const g = navigator.getGamepads?.() || []; for (const p of g) { if (!p?.connected || p.mapping !== 'standard') continue; const d = (v) => (Math.abs(v) < 0.14 ? 0 : (v - Math.sign(v) * 0.14) / 0.86), a = p.axes; this.look(d(a[2]) * Math.abs(d(a[2])), d(a[3]) * Math.abs(d(a[3])), 2.4 * dt); return [d(a[0]), d(a[1]), p.buttons[10]?.pressed || p.buttons[7]?.value > 0.4]; } return [0, 0, false]; }
   bound(x, z) { if (Math.abs(x) < 11.5) { const [, t] = P.toST(x, z); if (Math.abs(t) > 9) return [clamp(x, -11.5, 11.5), clamp(z, -73, 73)]; } const [s, t] = P.toST(x, z), c = clamp(s, P.WALK[0], P.WALK[1]); return c === s ? [x, z] : P.toWorld(c, t); }
   update(dt, cam) {

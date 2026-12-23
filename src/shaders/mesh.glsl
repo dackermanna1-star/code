@@ -8,6 +8,9 @@
 #define T_LENS 5
 #define T_FLAG 6
 #define T_PTEX 7
+#ifdef CAB
+#include "shellfn"
+#endif
 uniform mat4 uSVP; uniform float uFade;
 #ifdef DRIVE
 // a car on the move: one matrix per part. 0 body, 1-4 wheels (own frame: axle along x), 5 steering wheel, 6-7 spare
@@ -58,7 +61,13 @@ void main() {
 #else
 #ifdef SHADOW
 uniform sampler2DArray tA; in vec2 vUv; flat in uvec4 vMat; flat in vec4 vIPar;
+#ifdef CAB
+in vec3 vLp;
+#endif
 void main() {
+#ifdef CAB
+  if (ownInside(vLp)) discard; /* the model's own simple interior */
+#endif
 #ifdef CUTOUT
   if (int(vMat.y) == T_TEX && texture(tA, vec3(vUv, float(vMat.x))).a < 0.4) discard;
 #endif
@@ -69,7 +78,8 @@ uniform float uBias;
 in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vCol; in vec4 vExt; in vec4 vC; in vec4 vQ; flat in uvec4 vMat; flat in vec4 vICol; flat in vec4 vIPar;
 #ifdef DRIVE
 #include "dropfn"
-in vec3 vLp; flat in float vShut; uniform vec4 uLampA, uLampB, uAxis; uniform float uDry; // low beam, side lamps, brake, tail | left, right, reverse, daytime lamps | forward direction, 1 = red indicators
+in vec3 vLp;
+flat in float vShut; uniform vec4 uLampA, uLampB, uAxis; uniform float uDry; // low beam, side lamps, brake, tail | left, right, reverse, daytime lamps | forward direction, 1 = red indicators
 vec3 lampGlow(vec3 t) { // a lens is lit where its picture is red, amber or clear, according to the lamp behind it
   float mx = maxc(t), mn = min(t.r, min(t.g, t.b)), sa = mx > 0.0 ? (mx - mn) / mx : 0.0; bool red = sa > 0.6 && t.r > t.g && t.g < t.r * 0.17, amb = sa > 0.6 && t.r > t.g && !red, clr = sa < 0.45; bool fr = vLp.z > 0.0, lf = vLp.x > 0.0; vec3 V = normalize(uCam.xyz - vP); float c = dot(uAxis.xyz, V) * (fr ? 1.0 : -1.0), body = smoothstep(0.004, 0.10, mx), sig = lf ? uLampB.x : uLampB.y; float soft = 0.18 + 0.82 * sat(c), k = 0.35 + 0.65 * smoothstep(0.0, 0.5, mx);
   if (fr) { if (clr) { if (vLp.y < 0.5) return vec3(0.0); float on = pow(sat(c), 40.0); vec3 w = mix(vec3(1.0, 0.80, 0.56), vec3(0.92, 0.97, 1.0), uDry < 0.0 ? 0.0 : fract(vIPar.w * 5.3)); return w * k * (uLampA.x * (2.2 * soft + 70.0 * on) + uLampB.w * (1.6 * soft + 9.0 * pow(sat(c), 8.0))); } if (amb) return vec3(1.0, 0.36, 0.03) * k * soft * (0.7 * uLampA.y + 7.5 * sig); return vec3(0.0); }
@@ -102,6 +112,9 @@ vec3 interior(vec2 p, vec3 d, vec2 size, float rnd, out float cover) {
 }
 #endif
 void main() {
+#ifdef CAB
+  float cabD = cabinDepth(vLp); if (ownInside(vLp)) discard;
+#endif
 #ifdef DRIVE
   { float fd = vIPar.x, fn = ignT(gl_FragCoord.xy); if (fd < 0.999 && (fd >= 0.0 ? fn >= fd : fn < -fd)) discard; if (uShut.x > 1.5 && vExt.y > 0.002 && vExt.y < 0.018 && int(fract(fn * 7.0 + 0.37) * uShut.x) != int(vShut)) discard; }
 #endif
@@ -109,6 +122,9 @@ void main() {
   { float fd = vIPar.x * uFade, fn = ignT(gl_FragCoord.xy); if (fd >= 0.0 ? fn >= fd : fn < -fd) discard; }
 #endif
   int ty = int(vMat.y); vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 R = vP - uCam.xyz; vec2 vel = velocity(vC, vQ); vec3 em = vec3(0), tint = vCol.rgb * vCol.rgb * 2.0; float seed = vIPar.w; // tints are stored as sqrt(c / 2)
+#ifdef CAB
+  if (cabD > -0.012 && vLp.y > uQB.x - 0.03) { writeG(vec3(0.012), 0.5, N, vel, 0.6, 0.0, 0.0, 11, vec3(0.0)); return; } /* window frames as seen from the seat */
+#endif
 #ifndef ARCH
   if (vIPar.z < 0.0) tint *= vICol.rgb * vICol.rgb * 2.0;
 #endif

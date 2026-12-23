@@ -86,3 +86,13 @@ body.clean #start,body.clean #panel,body.clean #toast,body.clean #gear{visibilit
 #wx0 button:hover{background:rgba(38,43,48,.88)}
 #wx0 button[aria-pressed=true]{background:var(--ink)}
 @media (max-height:460px){#start .keys{display:none}#start{gap:12px}}
+#veil{position:fixed;inset:0;background:#040506;opacity:0;pointer-events:none;z-index:1}
+#use{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);border:0;border-radius:5px;padding:11px 16px 8px;background:var(--sheet);font-size:16px;line-height:1.2;z-index:3;transition:opacity .2s}
+#use b{font-weight:600;color:var(--stripe);margin-right:.45em}
+#use.off{opacity:0;pointer-events:none}
+#pedals{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));display:none;gap:14px;z-index:3;align-items:flex-end}
+#pedals button{border:0;border-radius:8px;background:var(--sheet);width:84px;height:104px;font-size:14.5px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pedals #brk{height:84px}
+#pedals button.on{background:rgba(242,240,234,.3)}
+.touch.driving #pedals{display:flex}
+body.clean #use,body.clean #pedals{visibility:hidden}

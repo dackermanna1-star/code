@@ -30,7 +30,7 @@ export class StaticLayer {
     if (v.pass === 'glass') return; const sh = v.pass === 'shadow', V = this.vis; V.length = 0;
     if (!sh && !v.probe) { for (const c of this.chunks) c.o = Math.hypot(c.g.c[0] - v.cam[0], c.g.c[2] - v.cam[2]); this.chunks.sort((a, b) => a.o - b.o); }
     for (const c of this.chunks) {
-      if (sh && !c.shadow) continue; if (!boxVisible(v.fr, c.bb, v.skipNear)) continue; const b = c.bb, dx = Math.max(b[0] - v.cam[0], 0, v.cam[0] - b[3]), dz = Math.max(b[2] - v.cam[2], 0, v.cam[2] - b[5]), d = Math.hypot(dx, dz); if (d > c.far || d < c.near || (v.probe && d > 80)) continue; if (sh && c.g.r * 2 < (v.cascade === 3 ? 0.8 : 0)) continue; if (v.occ && v.occ.box(b)) continue;
+      if (sh && !c.shadow) continue; if (!boxVisible(v.fr, c.bb, v.skipNear)) continue; const b = c.bb, dx = Math.max(b[0] - v.cam[0], 0, v.cam[0] - b[3]), dz = Math.max(b[2] - v.cam[2], 0, v.cam[2] - b[5]), d = Math.hypot(dx, dz); if (d > c.far || d < c.near || (v.probe && d > (v.mirror ? 170 : 80))) continue; if (sh && c.g.r * 2 < (v.cascade === 3 ? 0.8 : 0)) continue; if (v.occ && v.occ.box(b)) continue;
       V.push(c, c.detail && !v.probe && d < c.dd * v.lod && !(sh && v.cascade > 1));
     }
     if (!V.length) return; identityInstance(); if (sh) { this.ps.use().set('uSVP', v.vp).set('uFade', 1); state({ cull: null, offset: [v.cascade === 3 ? 2 : 1.4, 2] }); for (let i = 0; i < V.length; i += 2) { const c = V[i], m = c.main; gl.bindVertexArray(c.g.vao); this.go(c, m[0][0], m[0][1] + m[1][1], v); if (V[i + 1]) this.go(c, c.detail[0][0], c.detail[0][1] + c.detail[1][1], v); } return; }
@@ -50,6 +50,7 @@ export class Model { // lods: [{geo|mesh, dist}], dist = distance at which this 
   constructor(name, lods, o = {}) { this.name = name; this.lods = lods.map((l) => ({ ...l, g: l.g || new Geometry(l.mesh) })); this.kind = o.kind || 'mesh'; this.set = o.set; this.defs = o.defs || {}; this.shadow = o.shadow ?? true; this.shadowLod = o.shadowLod ?? 0; this.shadowDist = o.shadowDist ?? 1e9; this.glass = o.glass || null; this.c = o.c || this.lods[0].g.c; this.r = o.r || this.lods[0].g.r; this.cull = o.cull === undefined ? 'BACK' : o.cull; this.data = []; this.n = 0; this.minCascadeSize = o.minCascadeSize ?? 0.0; this.probe = o.probe !== false; }
   add(m, col, par) { pushInst(this.data, m, col, par); this.n++; return this; }
   bake() { const n = this.n, a = (this.f = new Float32Array(n * 17)), u = new Uint32Array(a.buffer), d = this.data; for (let i = 0; i < n * 17; i++) if (i % 17 === 12) u[i] = d[i]; else a[i] = d[i]; this.u = u; this.sph = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const o = i * 17, c = this.c, sc = Math.max(Math.hypot(a[o], a[o + 4], a[o + 8]), Math.hypot(a[o + 1], a[o + 5], a[o + 9]), Math.hypot(a[o + 2], a[o + 6], a[o + 10])); for (let k = 0; k < 3; k++) this.sph[i * 4 + k] = a[o + k * 4] * c[0] + a[o + k * 4 + 1] * c[1] + a[o + k * 4 + 2] * c[2] + a[o + k * 4 + 3]; this.sph[i * 4 + 3] = this.r * sc; } this.data = null; this.vis = []; return this; }
+  hide(i) { this.sph[i * 4 + 3] = -1e9; } // taken out of every pass: a sphere of negative size is never in view
 }
 export class InstLayer {
   constructor() { this.models = []; this.batches = []; }
