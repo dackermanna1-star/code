@@ -53,7 +53,7 @@ export class Zombies{
     else{
       if(lure){const lx=lure.x-e.x,lz=lure.z-e.z,l=Math.hypot(lx,lz)||1;if(l<1.2){spd=0;want=e.yaw+.4*Math.sin(e.ph)}else{mx=lx/l;mz=lz/l;spd=sp}}
       else if(!pa){const a=e.dir+Math.sin(G.time*.3+e.phase);mx=Math.sin(a);mz=Math.cos(a);spd=sp*.4}
-      else{const clear=d<7&&!G.phys.ray(e.x,.7,e.z,px/d,0,pz/d,d,b=>b.solid);if(clear){mx=px/d;mz=pz/d;spd=sp}else{G.phys.steer(e.x,e.z,st);if(st[2]<1e8){mx=st[0];mz=st[1];spd=sp}else{mx=px/d;mz=pz/d;spd=sp*.6}}
+      else{const clear=e.charge>0||d<7&&!G.phys.ray(e.x,.7,e.z,px/d,0,pz/d,d,b=>b.solid);if(clear){mx=px/d;mz=pz/d;spd=sp}else{G.phys.steer(e.x,e.z,st);if(st[2]<1e8){mx=st[0];mz=st[1];spd=sp}else{mx=px/d;mz=pz/d;spd=sp*.6}}
         if(!clear||d>3){const w=Math.sin(G.time*.7+e.phase*3)*.28;const a=mx;mx=mx*Math.cos(w)-mz*Math.sin(w);mz=a*Math.sin(w)+mz*Math.cos(w)}}
       want=Math.atan2(mx,mz)
       if(pa&&e.cd<=0&&d<reach+(pl.vault?-.5:0)&&Math.abs(pl.y-e.y)<1.2&&!lure){this.attack(e)}
@@ -75,7 +75,7 @@ export class Zombies{
       if(e.blood>.6||e.bleed>0){const w=Math.sin(e.yaw);G.fx.splat(e.x+rnd(-.1,.1),e.z+rnd(-.1,.1),rnd(.06,.16),8,undefined,.8)}
       // tracks through pools
       if(e.legs<2&&G.bloodAt(e.x,e.z))e.wet=8;if(e.wet>0){e.wet--;const sd=s%2?1:-1,c=Math.cos(e.yaw),q=Math.sin(e.yaw);G.gfx.paint.splat(e.x+c*sd*.11,e.z-q*sd*.11,.13,.13,e.yaw+Math.PI,12,.35+e.wet*.07,0)}}}
-  blocked(e,b,mx,mz){const G=this.G,n=b.nav;if(!n)return;const r=b.ref;const nx=b.s||0,nz=b.c||0;const w=mx*nx+mz*nz;if(b.hx>b.hz&&Math.abs(w)<.35)return; // sliding along it
+  blocked(e,b,mx,mz){const G=this.G,n=b.nav;if(e.charge>0&&(b.ref?.type==='wall'||b.ref?.type==='post')){G.destroy.ram(b.ref,e,mx,mz);return}if(!n)return;const r=b.ref;const nx=b.s||0,nz=b.c||0;const w=mx*nx+mz*nz;if(b.hx>b.hz&&Math.abs(w)<.35)return; // sliding along it
     if(r?.type==='window'&&r.broken&&!(r.boards>0)){if(e.legs<2){const s=Math.sign(w)||1;e.state='climb';e.t=0;e.cx=e.x;e.cz=e.z;const c=Math.cos(r.rot),q=Math.sin(r.rot);const u=cl((e.x-r.x)*c-(e.z-r.z)*q,-r.w/2+.35,r.w/2-.35);e.tx=r.x+u*c+q*.75*s;e.tz=r.z-u*q+c*.75*s;e.yaw=Math.atan2(q*s,c*s)}return}
     if(r&&e.cd<=0){e.bash=r;this.attack(e)}}
   climb(e,dt){const k=cl(e.t/1.35,0,1),s=k*k*(3-2*k);e.x=e.cx+(e.tx-e.cx)*s;e.z=e.cz+(e.tz-e.cz)*s;e.y=this.G.groundAt(e.x,e.z)+Math.sin(k*Math.PI)*.72;if(k>=1){e.state='walk';e.t=0;e.vx=e.vz=0;e.cd=.2;this.G.audio?.play('body_fall',e.x,.3,e.z,{vol:.4})}}

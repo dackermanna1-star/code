@@ -53,6 +53,7 @@ const SURFACE=/*glsl*/`
   #ifdef G_PAINT
   float grd=up*(1.-smoothstep(.55,.75,vWP.y));
   if(grd>0.){vec2 pu=wuv(vWP.xz);vec4 pt=texture2D(uPaint,pu);float n=texture2D(uNoise,vWP.xz*.9).r;
+    if(pt.a>.02){vec4 q1=texture2D(uNoise,vec2(vWP.x*.8+vWP.z*.6,vWP.z*.8-vWP.x*.6)*.43),q2=texture2D(uNoise,vec2(vWP.x*.36-vWP.z*.93,vWP.x*.93+vWP.z*.36)*.29+.4);float g=q1.r*.6+q2.r*.4,cv=smoothstep(.62,.26,g-pt.a*.5+.16)*pt.a,gr=smoothstep(.60,.70,q1.b*.55+q2.b*.45+pt.a*.06)*pt.a;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.285,.26)*(.62+.6*q1.b),cv*grd*.78);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.39,.35)*(.5+q2.r),gr*grd*.8);roughnessFactor=mix(roughnessFactor,.96,max(cv,gr)*grd);}
     float sc=pt.b*grd;diffuseColor.rgb*=1.-.9*sc;roughnessFactor=mix(roughnessFactor,.95,sc*.7);
     // blood is a film that absorbs light: thin smears stain the ground dark red-brown, anything deep reads almost black
     if(pt.r>.012){vec4 n1=texture2D(uNoise,vWP.xz*1.7),n2=texture2D(uNoise,vWP.zx*.61+.37);vec2 wp=(vec2(n1.b,n2.b)-.5)*.10+(vec2(n1.r,n2.r)-.5)*.07;pt.r=texture2D(uPaint,wuv(vWP.xz+wp)).r;

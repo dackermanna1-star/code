@@ -54,14 +54,14 @@ export class LightField{
     r.autoClear=ac}
 }
 
-// ------------------------------------------------------------------ permanent ground paint: r blood, g time of spill, b scorch
+// ------------------------------------------------------------------ permanent ground paint: r blood, g time of spill, b scorch, a dust
 export class GroundPaint{
   constructor(r,res=22){this.r=r;this.rt=new THREE.WebGLRenderTarget(WORLD.w*res|0,WORLD.d*res|0,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false});U.uPaint.value=this.rt.texture
     const N=this.max=512,g=this.g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3])
     this.a=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);this.b=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);g.setAttribute('aA',this.a);g.setAttribute('aB',this.b)
     const m=this.m=new THREE.ShaderMaterial({uniforms:{uAtlas:{value:null},uWorld:U.uWorld,uNow:U.uNow},depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
       vertexShader:/*glsl*/`attribute vec4 aA,aB;uniform vec4 uWorld;varying vec2 vU;varying float vI,vM;void main(){float c=cos(aA.w),s=sin(aA.w);vec2 q=position.xy*vec2(aA.z,aB.x);vec2 p=aA.xy+vec2(q.x*c+q.y*s,-q.x*s+q.y*c);float t=aB.y;vU=(vec2(mod(t,4.),floor(t/4.))+(position.xy*.5+.5)*.98+.01)/4.;vI=aB.z;vM=aB.w;gl_Position=vec4((p-uWorld.xy)*uWorld.zw*2.-1.,0.,1.);}`,
-      fragmentShader:/*glsl*/`uniform sampler2D uAtlas;uniform float uNow;varying vec2 vU;varying float vI,vM;void main(){float a=texture2D(uAtlas,vU).r*vI;if(a<.02)discard;gl_FragColor=vM<.5?vec4(a,a>.1?uNow:0.,0.,0.):vec4(0.,0.,a,0.);}`})
+      fragmentShader:/*glsl*/`uniform sampler2D uAtlas;uniform float uNow;varying vec2 vU;varying float vI,vM;void main(){float a=texture2D(uAtlas,vU).r*vI;if(a<.02)discard;gl_FragColor=vM<.5?vec4(a,a>.1?uNow:0.,0.,0.):vM<1.5?vec4(0.,0.,a,0.):vec4(0.,0.,0.,a);}`})
     this.scene=new THREE.Scene();const q=new THREE.Mesh(g,m);q.frustumCulled=false;this.scene.add(q);this.cam=new THREE.Camera();this.n=0;this.cleared=false}
   splat(x,z,rx,rz,rot,tile,i=1,mode=0){if(this.n>=this.max)return;this.a.setXYZW(this.n,x,z,rx,rot);this.b.setXYZW(this.n,rz,tile,i,mode);this.n++}
   flush(){const r=this.r,ac=r.autoClear;r.autoClear=false;if(!this.cleared){r.setRenderTarget(this.rt);r.setClearColor(0,0);r.clear(true,false,false);this.cleared=true}
@@ -87,19 +87,28 @@ export class Gfx{
         for(int i=0;i<10;i++){float fi=(float(i)+.5)/10.;float a=a0+float(i)*2.39996;float rr=fi*fi*.85+.05;vec2 o=vec2(cos(a),sin(a))*rr*rad;o.y*=uF;vec2 s=vUv+o;vec3 q=vpos(s,texture2D(tD,s).r)-P;float L=length(q);float h=dot(q,N)/max(L,1e-4);occ+=max(0.,h-.12)*smoothstep(1.35,.25,L);}
         gl_FragColor=vec4(clamp(1.-occ/10.*2.3,0.,1.),d,0.,1.);}`,u({tD:null,uPx:new THREE.Vector2(),uIP:new THREE.Matrix4(),uPr:1,uF:1}))
     this.pBlur=new Pass(/*glsl*/`varying vec2 vUv;uniform sampler2D tA;uniform vec2 uDir;uniform float uK;void main(){vec4 c=texture2D(tA,vUv);vec4 s=c;float w=1.;for(int i=-3;i<=3;i++){if(i==0)continue;vec4 q=texture2D(tA,vUv+uDir*float(i));float k=exp(-float(i*i)*.16)*exp(-abs(q.y-c.y)*uK);s+=q*k;w+=k;}gl_FragColor=vec4((s/w).x,c.y,0.,1.);}`,u({tA:null,uDir:new THREE.Vector2(),uK:900}))
-    this.pFog=new Pass(/*glsl*/`varying vec2 vUv;uniform highp sampler2D tD;${GLSL_WORLD}uniform mat4 uIVP,uSpotM,uSunM;uniform highp sampler2D tSpot,tSun;uniform vec3 uSpotP,uSpotD,uSpotC,uSunC,uAmb;uniform float uDen,uF,uSpotCos,uSunS;
+    this.pFog=new Pass(/*glsl*/`varying vec2 vUv;uniform highp sampler2D tD;${GLSL_WORLD}uniform mat4 uIVP,uSpotM,uSunM;uniform highp sampler2D tSpot,tSun;uniform vec3 uSpotP,uSpotD,uSpotC,uSunC,uAmb;uniform float uDen,uF,uSpotCos,uSunS;uniform vec4 uVol[8],uVolD[8];uniform int uVolN;
       #include <packing>
       float n2(vec2 p){return texture2D(uNoise,p).r;}
+      float n3(vec3 p){float z=floor(p.y),f=p.y-z;f=f*f*(3.-2.*f);vec2 o=vec2(.37,.71);vec2 q=vec2(p.x*.8+p.z*.6,p.z*.8-p.x*.6);return mix(texture2D(uNoise,q+z*o).g,texture2D(uNoise,q+(z+1.)*o).g,f);}
       void main(){float d=texture2D(tD,vUv).r;vec4 q=uIVP*vec4(vec3(vUv,d)*2.-1.,1.);vec3 E=q.xyz/q.w,D=normalize(E-uCam);float top=7.5;float t1=length(E-uCam);float t0=clamp((top-uCam.y)/D.y,0.,t1);
-        const int N=14;float st=(t1-t0)/float(N);float j=fract(ign(gl_FragCoord.xy)+uF*.61803);vec3 L=vec3(0.);float T=1.;
-        for(int i=0;i<N;i++){vec3 p=uCam+D*(t0+(float(i)+j)*st);float w=n2(p.xz*.022+uTime*vec2(.004,.0022))*n2(p.xz*.07-uTime*vec2(.009,-.006)+p.y*.05);float inn=texture2D(uOcc,wuv(p.xz)).g*(1.-smoothstep(2.6,2.9,p.y));
-          float den=uDen*exp(-max(0.,p.y)*.36)*(.35+2.4*w)*mix(1.,.25,inn);if(den<=0.)continue;
+        const int N=22;int M=14;// smoke and dust clouds: march the slab they fill, not just the ground haze
+        float v0=1e9,v1=0.;for(int q=0;q<uVolN;q++){vec3 oc=uCam-uVol[q].xyz;float b=dot(oc,D),c=dot(oc,oc)-uVol[q].w*uVol[q].w,h=b*b-c;if(h>0.){h=sqrt(h);v0=min(v0,-b-h);v1=max(v1,-b+h);}}bool cl=v1>max(v0,0.);if(cl){t0=clamp(min(t0,v0),0.,t1);M=22;}
+        float st=(t1-t0)/float(M);float j=fract(ign(gl_FragCoord.xy)+uF*.61803);vec3 L=vec3(0.);float T=1.;
+        for(int i=0;i<N;i++){if(i>=M||T<.015)break;vec3 p=uCam+D*(t0+(float(i)+j)*st);float w=n2(p.xz*.022+uTime*vec2(.004,.0022))*n2(p.xz*.07-uTime*vec2(.009,-.006)+p.y*.05);float inn=texture2D(uOcc,wuv(p.xz)).g*(1.-smoothstep(2.6,2.9,p.y));
+          float den=uDen*exp(-max(0.,p.y)*.36)*(.35+2.4*w)*mix(1.,.25,inn);float alb=1.;
+          float sh=1.;if(cl){float sm=0.,sa=0.,nn=-1.,lo=0.;for(int q=0;q<uVolN;q++){vec3 e=(p-uVol[q].xyz)/uVol[q].w;float r2=dot(e,e);if(r2>1.)continue;
+              // billows: one coarse and one fine octave of rising noise, eaten away toward the rim
+              if(nn<0.){vec3 s=p-vec3(uTime*.10,uTime*.42,0.);lo=n3(vec3(s.x*.075,s.y*.42,s.z*.075));nn=lo*.62+n3(vec3(s.x*.24,s.y*1.1+3.,s.z*.24))*.38;}
+              float k=smoothstep(0.,.30,nn-(.24+.50*r2))*(1.-r2*r2)*uVolD[q].x;sm+=k;sa+=k*uVolD[q].y;}
+            if(sm>0.){vec3 s=p-vec3(uTime*.10-.5,uTime*.42-.9,-.35);float up=n3(vec3(s.x*.075,s.y*.42,s.z*.075));sh=clamp(.62+(lo-up)*2.6+(p.y-1.6)*.10,.16,1.5);sh=mix(1.,sh,sm/(sm+den));alb=(den+sa)/(den+sm);den+=sm;}}
+          if(den<=0.)continue;
           vec2 lu=wuv(p.xz);vec4 a=texture2D(uLF0,lu),b=texture2D(uLF1,lu);vec3 S=uAmb*mix(1.,.1,inn);
           if(b.w>1e-5){float hL=a.w/b.w,dd=b.z/b.w;float v=1.-smoothstep(hL-.1,hL+.3,p.y);float hi=smoothstep(2.2,3.4,hL);v*=mix(1.,smoothstep(2.1,.7,dd/max(.25,hL-p.y)),hi);S+=a.rgb*v*mix(.8,.9+1.5*p.y/hL,hi);}
           if(uSpotC.r>0.){vec3 ld=p-uSpotP;float r=length(ld);ld/=r;float c=dot(ld,uSpotD);if(c>uSpotCos&&r<30.){vec4 sp=uSpotM*vec4(p,1.);sp.xyz/=sp.w;float sd=unpackRGBAToDepth(texture2D(tSpot,sp.xy));float lit=step(sp.z-.0015,sd);float g=.6;float ph=.16*(1.-g*g)/pow(1.+g*g-2.*g*dot(D,-ld)*-1.,1.5);S+=uSpotC*lit*smoothstep(uSpotCos,mix(uSpotCos,1.,.55),c)/(1.+r*r*.55)*(.35+ph);}}
           if(uSunC.r+uSunC.b>0.){vec4 sp=uSunM*vec4(p,1.);float lit=1.;if(sp.x>0.&&sp.x<1.&&sp.y>0.&&sp.y<1.)lit=step(sp.z-.002,unpackRGBAToDepth(texture2D(tSun,sp.xy)));S+=uSunC*lit;}
-          float a1=exp(-den*st);L+=S*T*(1.-a1);T*=a1;}
-        L/=1.+1.6*max(L.r,max(L.g,L.b));gl_FragColor=vec4(L,T);}`,{...U,...u({tD:null,uIVP:new THREE.Matrix4(),uSpotM:new THREE.Matrix4(),uSunM:new THREE.Matrix4(),tSpot:null,tSun:null,uSpotP:new THREE.Vector3(),uSpotD:new THREE.Vector3(),uSpotC:new THREE.Color(),uSunC:new THREE.Color(),uAmb:new THREE.Color(),uDen:.02,uF:0,uSpotCos:.9})})
+          float a1=exp(-den*st);L+=S*alb*sh*T*(1.-a1);T*=a1;}
+        L/=1.+1.6*max(L.r,max(L.g,L.b));gl_FragColor=vec4(L,T);}`,{...U,...u({tD:null,uIVP:new THREE.Matrix4(),uSpotM:new THREE.Matrix4(),uSunM:new THREE.Matrix4(),tSpot:null,tSun:null,uSpotP:new THREE.Vector3(),uSpotD:new THREE.Vector3(),uSpotC:new THREE.Color(),uSunC:new THREE.Color(),uAmb:new THREE.Color(),uDen:.02,uF:0,uSpotCos:.9,uVol:[...Array(8)].map(()=>new THREE.Vector4()),uVolD:[...Array(8)].map(()=>new THREE.Vector4()),uVolN:0})});this.vols=[]
     this.pFBlur=new Pass(/*glsl*/`varying vec2 vUv;uniform sampler2D tA;uniform highp sampler2D tD;uniform vec2 uDir;void main(){float d0=texture2D(tD,vUv).r;vec4 s=vec4(0.);float w=0.;for(int i=-2;i<=2;i++){vec2 o=vUv+uDir*float(i);float k=exp(-float(i*i)*.22)*exp(-abs(texture2D(tD,o).r-d0)*260.);s+=texture2D(tA,o)*k;w+=k;}gl_FragColor=s/w;}`,u({tA:null,tD:null,uDir:new THREE.Vector2()}))
     this.pMix=new Pass(/*glsl*/`varying vec2 vUv;uniform sampler2D tC,tF,tAO;uniform highp sampler2D tD;uniform vec2 uFp;void main(){vec3 c=texture2D(tC,vUv).rgb;float d=texture2D(tD,vUv).r;float ao=texture2D(tAO,vUv).r;float l=dot(c,vec3(.33));c*=mix(ao,1.,smoothstep(.6,3.,l)*.7);
         vec4 f=vec4(0.);float w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 o=vUv+(vec2(x,y)-.5)*uFp;float k=.02+exp(-abs(texture2D(tD,o).r-d)*500.);f+=texture2D(tF,o)*k;w+=k;}f/=w;
@@ -145,6 +154,7 @@ export class Gfx{
       for(const[d,a,b]of[[[1/this.ao.width,0],this.ao,this.ao2],[[0,1/this.ao.height],this.ao2,this.ao]]){this.pBlur.u.tA.value=a.texture;this.pBlur.u.uDir.value.set(...d);this.pBlur.draw(r,b)}}
     u=this.pFog.u;u.tD.value=D;u.uIVP.value.multiplyMatrices(c.matrixWorld,ip);u.uDen.value=this.fogDensity;u.uF.value=this.q.still?0:this.frame%32;const f=this.flash;u.uSpotC.value.copy(f.color).multiplyScalar(f.intensity*.05*(f.shadow.map?1:0));if(f.shadow.map){u.tSpot.value=f.shadow.map.texture;u.uSpotM.value.copy(f.shadow.matrix)}u.uSpotP.value.setFromMatrixPosition(f.matrixWorld);u.uSpotD.value.setFromMatrixPosition(f.target.matrixWorld).sub(u.uSpotP.value).normalize();u.uSpotCos.value=Math.cos(f.angle)
     if(this.sun.shadow.map){u.tSun.value=this.sun.shadow.map.texture;u.uSunM.value.copy(this.sun.shadow.matrix);u.uSunC.value.copy(this.sun.color).multiplyScalar(this.sun.intensity*.10)}else u.uSunC.value.setRGB(0,0,0)
+    {let n=0;if(this.vols.length>8)this.vols.sort((a,b)=>b.d*b.r-a.d*a.r);for(const v of this.vols){if(n>=8)break;if(v.d<.01)continue;u.uVol.value[n].set(v.x,v.y,v.z,v.r);u.uVolD.value[n++].set(v.d,v.a,0,0)}u.uVolN.value=n}
     u.uAmb.value.copy(U.uSkyCol.value).multiplyScalar(1+U.uLightning.value*14)
     this.pFog.draw(r,this.fog);for(const[d,a,b]of[[[1/this.fog.width,0],this.fog,this.fog2],[[0,1/this.fog.height],this.fog2,this.fog]]){this.pFBlur.u.tA.value=a.texture;this.pFBlur.u.tD.value=D;this.pFBlur.u.uDir.value.set(...d);this.pFBlur.draw(r,b)}
     u=this.pMix.u;u.tC.value=this.main.texture;u.tF.value=this.fog.texture;u.tAO.value=this.q.ao===false?white():this.ao.texture;u.tD.value=D;u.uFp.value.set(1/this.fog.width,1/this.fog.height);this.pMix.draw(r,this.mix)
