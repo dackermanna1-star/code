@@ -23,6 +23,10 @@ export interface MapDef {
   times: readonly TimeOfDay[];
   /** How far the eye reaches, metres. */
   far: number;
+  /** Contrast, colourfulness and gain of the picture. */
+  grade: Vec3;
+  /** Middle and half width of all that casts shadows. */
+  shade: { at: Vec3; r: number };
   rehearsal: readonly Act[];
 }
 
@@ -37,6 +41,8 @@ export const MAPS: Record<MapId, MapDef> = {
     files: '',
     times: TIMES,
     far: 900,
+    grade: [1.18, 1.24, 1],
+    shade: { at: [0, 6, -5], r: 56 },
     rehearsal: [
       { at: 0, shot: 'rocket', pos: [0, 2.2, -2], vel: [0, 2, -85] },
       { at: 0, shot: 'sticky', pos: [0, 2.2, 2], vel: [0, 2, -15] },
@@ -81,6 +87,8 @@ export const MAPS: Record<MapId, MapDef> = {
       night: { key: 0.12, fog: 0.0012, torch: 0.9, glow: 1.1, below: [0.5, 0.55, 0.7] },
     }),
     far: 20000,
+    grade: [1.36, 1.36, 1.14],
+    shade: { at: [0, 7, 0], r: 32 },
     rehearsal: [
       { at: 0, shot: 'rocket', pos: [0, 6.2, 8], vel: [-85, 2, 0] },
       { at: 0, shot: 'sticky', pos: [0, 6.2, 8], vel: [-15, 2, 0] },

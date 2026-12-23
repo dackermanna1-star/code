@@ -1,5 +1,6 @@
 import { HEAD } from './glsl';
-import { GBUF_OUT } from './surface.glsl';
+import { layer } from '../shared/layers';
+import { GBUF_OUT, SURFACE } from './surface.glsl';
 
 /** Shared by everything outside the tower. */
 export const TOWN = /* glsl */ `
@@ -215,6 +216,25 @@ void main() {
     c = vP.z > 1.0 ? vec3(0.62, 0.52, 0.36) : vec3(0.36, 0.5, 0.52); rough = 0.1; metal = 0.3;
   } else if (n.y < -0.5) { ao = 0.5; } else if (n.y > 0.5) { c = vec3(0.6, 0.48, 0.34); rough = 0.5; ao = 0.7; }
   town(c, metal, n, rough, ao, sun, light, vec2(0.0));
+}`;
+
+/** Bare floor of the lowest storey: concrete that nothing can break. */
+export const PLATE_FS = /* glsl */ `
+${HEAD}
+${SURFACE}
+${GBUF_OUT}
+#define L_CONCRETE ${layer('concrete')}.0
+in vec3 vW, vN; in vec3 vP; flat in float vI;
+void main() {
+  vec3 n = normalize(vN), c = vec3(0.78, 0.77, 0.74); float rough = 0.7, ao = 1.0, h = 0.5, metal = 0.0, heat = 0.0;
+  if (n.y > 0.5) {
+    vec2 p = vW.xz; float s = 1.0 / layerScale(L_CONCRETE); Tex t = fetchLayer(L_CONCRETE, p * s, dFdx(p) * s, dFdy(p) * s);
+    vec3 k = textureLod(uNoise, vW * 0.09, 0.0).rgb; c = t.c * (0.75 + 0.5 * k.r); rough = t.rough; ao = t.ao; h = t.h;
+    vec2 g = abs(fract(p / 3.0) - 0.5) * 3.0; float j = 1.5 - max(g.x, g.y), w = fwidth(p.x) + fwidth(p.y); c *= 1.0 - 0.55 * (1.0 - smoothstep(0.004, 0.006 + w, j)) * 0.01 / (0.01 + w);
+    n = normalize(vec3(t.n.x, t.n.z, -t.n.y));
+  }
+  applyFire(c, rough, metal, heat, sootAt(vW, n), 0.0, 0.0, vW, h);
+  writeG(c, 0.0, n, rough, ao, heat, CLASS_SOLID, vec2(0.0));
 }`;
 
 // ------------------------------------------------------------------ small things

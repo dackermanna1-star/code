@@ -1,3 +1,4 @@
+import { Pattern } from '../shared/elements';
 import * as THREE from 'three';
 import { Air } from '../fx/air';
 import { loadBooks } from '../fx/books';
@@ -179,7 +180,7 @@ export class Engine {
     const el = new ElementRenderer(world.store, mats, props, shared, map.id);
     el.lodDist = preset.lod;
     progress(0.5, say[2]);
-    const sun = new SunShadows(g, preset.shadows),
+    const sun = new SunShadows(g, preset.shadows, map.shade),
       lights = new LightGrid();
     await Promise.all([sky.load(time, base), gi.ready]);
     const start = startLamps(world, time.torch),
@@ -242,6 +243,17 @@ export class Engine {
         arms,
         base,
       );
+    // A lamp that dies takes the light out of its shade with it.
+    lamps.onOut = (d) => {
+      const s = world.store,
+        k = s.group[d.elem]!;
+      for (let i = k ? 0 : d.elem; i < (k ? s.n : d.elem + 1); i++)
+        if ((k ? s.group[i] === k : true) && s.pattern[i] === Pattern.Lamp) {
+          s.pattern[i] = 0;
+          el.write(i);
+        }
+    };
+    pipe.grade.set(...map.grade);
     e.mood(time);
     rig.yaw = world.spawn.yaw;
     rig.reset(sim.player);

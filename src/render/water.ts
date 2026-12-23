@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Vec3 } from '../shared/vec';
 import type { PoolDef } from '../world/types';
 import { material, U, type UniformMap } from './gfx';
 import { BRDF, HEAD, SCREEN, SKY } from './glsl';
@@ -211,6 +212,11 @@ export class WaterRenderer {
     const r = this.rings[this.next]!;
     this.next = (this.next + 1) % 4;
     r.set(x, z, 0.1, Math.min(1.6, power * 0.16));
+  }
+  /** Middle of the waterfall and its strength, 0 to 1. */
+  sheet(): { at: Vec3; flow: number } | null {
+    const f = this.defs.find((d) => d.fall)?.fall;
+    return f ? { at: [(f.x0 + f.x1) / 2, (this.fall.x + this.fall.y) / 2, f.z], flow: this.fall.z } : null;
   }
   update(dt: number): void {
     if (!this.defs.length) return;

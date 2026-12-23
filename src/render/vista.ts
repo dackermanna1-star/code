@@ -7,7 +7,18 @@ import { FACADE, off, TERRACE } from '../world/penthouse/plan';
 import { NEAR, paint, skyline, WIDE } from './citymap';
 import { material, target, U, type UniformMap } from './gfx';
 import type { Land } from './land';
-import { BLOCK_FS, BLOCK_VS, DEPTH_FS, LAND_FS, LAND_VS, THING_FS, THING_VS, TOWER_FS, TOWER_VS } from './vista.glsl';
+import {
+  BLOCK_FS,
+  BLOCK_VS,
+  DEPTH_FS,
+  LAND_FS,
+  LAND_VS,
+  PLATE_FS,
+  THING_FS,
+  THING_VS,
+  TOWER_FS,
+  TOWER_VS,
+} from './vista.glsl';
 
 /** Height of the sea below the tower; the shaders are told in uTown.z. */
 const SEA = -153,
@@ -208,7 +219,7 @@ export class Vista implements Land {
       near = paint(t, NEAR, 2048),
       wide = paint(t, WIDE, 3072);
     this.u = {
-      uNoise: uniforms.uNoise!,
+      ...uniforms,
       tTownSun: { value: this.dark.texture },
       uTownVP: { value: new THREE.Matrix4() },
       uTown: { value: new THREE.Vector4(0, 0, SEA, 0) },
@@ -378,6 +389,38 @@ export class Vista implements Land {
     for (let y = 1 - STOREY; y > SEA + 5; y -= STOREY) i0.push(y);
     inst(g, 'i0', 1, i0);
     this.add('tower', g, TOWER_VS, TOWER_FS, { both: true, dark: true });
+    // The plate everything stands on.
+    const f = new THREE.InstancedBufferGeometry(),
+      q: number[] = [],
+      m: number[] = [],
+      put = (x: number, y: number, z: number, nx: number, ny: number, nz: number): void => {
+        q.push(x, y, z);
+        m.push(nx, ny, nz);
+      };
+    for (const s of FACADE) {
+      const a = off(s.a, s.na, TERRACE),
+        b = off(s.b, s.nb, TERRACE);
+      put(0, 0, 0, 0, 1, 0);
+      put(b[0], 0, b[1], 0, 1, 0);
+      put(a[0], 0, a[1], 0, 1, 0);
+      for (const [p1, n1, y1] of [
+        [a, s.na, 0],
+        [b, s.nb, 0],
+        [b, s.nb, -0.34],
+        [a, s.na, 0],
+        [b, s.nb, -0.34],
+        [a, s.na, -0.34],
+      ] as const)
+        put(p1[0], y1, p1[1], n1[0], 0, n1[1]);
+      put(0, -0.34, 0, 0, -1, 0);
+      put(a[0], -0.34, a[1], 0, -1, 0);
+      put(b[0], -0.34, b[1], 0, -1, 0);
+    }
+    f.setAttribute('position', new THREE.BufferAttribute(new Float32Array(q), 3));
+    f.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(m), 3));
+    f.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array((q.length / 3) * 2), 2));
+    inst(f, 'i0', 1, [1]);
+    this.add('plate', f, TOWER_VS, PLATE_FS, { both: true });
   }
 
   private things(t: Town): void {

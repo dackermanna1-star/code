@@ -728,7 +728,7 @@ export const MATERIALS: readonly MaterialDef[] = [
     ignite: 1e9,
     bevel: 0.01,
   }),
-  def('onyx', { ...CLADDING, side: 'onyx', inner: 'onyx', glow: 0.36, pBreak: 150 }),
+  def('onyx', { ...CLADDING, side: 'onyx', inner: 'onyx', tint: [1.05, 1.16, 1.36], glow: 0.36, pBreak: 150 }),
   def('rug', { ...STUFFED, inner: 'linen', side: 'linen', kind: 5, bevel: 0, vary: 0, density: 160, burn: 18 }),
   def('sheets', { ...FABRIC, side: 'paper', bevel: 0.002, tint: [1, 1, 1.1], density: 500, burn: 12, ignite: 230 }),
 ];

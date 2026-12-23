@@ -1012,6 +1012,198 @@ const caw: Recipe = (r) => {
   }
   return finish(filter(o, 520, 'hp'), 0.7, 0.05);
 };
+/** Surf far below: slow breakers that rise, topple and hiss back down the sand. */
+const surf: Recipe = (r) => {
+  const L = 16,
+    o = buf(L + 2),
+    waves: [number, number, number][] = [];
+  for (let t = -4; t < L + 2; t += r.range(3.4, 5.6)) waves.push([t, r.range(0.55, 1), r.range(2.4, 3.6)]);
+  const swell = (t: number, rise: number, fall: number, late = 0): number => {
+    let s = 0;
+    for (const [at, k, len] of waves) {
+      const u = t - at - late;
+      if (u > 0) s += k * (1 - Math.exp(-u / rise)) ** 2 * Math.exp(-u / (len * fall));
+    }
+    return s;
+  };
+  noise(
+    o,
+    r,
+    (t) => 0.16 + 1.1 * swell(t, 0.6, 0.45),
+    (t) => 260 + 330 * swell(t, 0.7, 0.4),
+    'lp',
+  );
+  noise(
+    o,
+    r,
+    (t) => 0.03 + 0.42 * swell(t, 0.9, 0.7, 0.5),
+    (t) => 1500 + 900 * swell(t, 0.8, 0.6, 0.4),
+    'bp',
+    0.5,
+  );
+  return loop(o, L, 0.7);
+};
+/** A town that never sleeps, heard from the 45th floor: tyres, engines, a low hum. */
+const town: Recipe = (r) => {
+  const L = 14,
+    o = buf(L + 2),
+    a = wander(r, 0.3),
+    b = wander(r, 0.7);
+  noise(o, r, (t) => 0.9 * (0.75 + 0.25 * a(t)), flat(170), 'lp');
+  noise(
+    o,
+    r,
+    (t) => 0.32 * (0.6 + 0.4 * b(t)),
+    (t) => 520 + 160 * a(t),
+    'bp',
+    0.6,
+  );
+  for (let i = 0; i < 9; i++) {
+    const at = r.range(0, L),
+      w = r.range(1.4, 2.8),
+      f = r.range(55, 92),
+      k = r.range(0.05, 0.16);
+    const near = (t: number): number => Math.exp(-(((t - at) / w) ** 2));
+    noise(
+      o,
+      r,
+      (t) => k * 3 * near(t),
+      (t) => 420 + 700 * near(t),
+      'bp',
+      0.7,
+    );
+    tone(
+      o,
+      (t) => k * near(t),
+      (t) => f * (1 - 0.05 * Math.tanh((t - at) / w)),
+    );
+    tone(
+      o,
+      (t) => k * 0.6 * near(t),
+      (t) => 2.02 * f * (1 - 0.05 * Math.tanh((t - at) / w)),
+    );
+  }
+  return loop(o, L, 0.7);
+};
+/** Laughing gull: a run of thin falling yelps, some with a crack in them. */
+const gull: Recipe = (r) => {
+  const n = 2 + r.int(5),
+    o = buf(0.34 * n + 0.5),
+    f0 = r.range(1050, 1350);
+  let at = 0.02;
+  for (let c = 0; c < n; c++) {
+    const len = c ? r.range(0.13, 0.22) : r.range(0.3, 0.46),
+      k = (c ? 0.75 : 1) * r.range(0.7, 1) * (1 - 0.5 * (c / n)),
+      j = wander(r, 60);
+    for (const [h, g] of [
+      [1, 0.7],
+      [2, 1],
+      [3, 0.55],
+      [4, 0.2],
+    ] as const)
+      tone(
+        o,
+        (t) => k * g * Math.sin(Math.PI * Math.min(1, Math.max(0, t / len))) ** 0.7,
+        (t) =>
+          h *
+          f0 *
+          (0.86 + 0.42 * Math.sin(Math.PI * Math.min(1, t / len) ** 0.6) - 0.22 * (t / len)) *
+          (1 + 0.025 * j(t)),
+        at,
+        len,
+      );
+    noise(o, r, (t) => 0.09 * k * Math.sin(Math.PI * Math.min(1, t / len)), flat(2900), 'bp', 1.2, at, len);
+    at += len + r.range(0.05, 0.12);
+  }
+  return finish(filter(o, 700, 'hp'), 0.6, 0.08);
+};
+/** Horn of a ship leaving the port. */
+const horn: Recipe = (r) => {
+  const o = buf(5.2),
+    e = (t: number): number => Math.min(1, t / 0.35) * Math.min(1, Math.max(0, (3.6 - t) / 0.5));
+  for (const [f, k] of [
+    [87, 1],
+    [110, 0.7],
+    [174.6, 0.55],
+    [220, 0.35],
+    [262, 0.3],
+    [349, 0.16],
+    [440, 0.08],
+  ] as const) {
+    const j = wander(r, 4);
+    tone(
+      o,
+      (t) => k * e(t),
+      (t) => f * (1 + 0.0025 * j(t)),
+    );
+  }
+  noise(o, r, (t) => 0.05 * e(t), flat(480));
+  return finish(drive(o, 0.8), 0.7, 0.4);
+};
+/** A sheet of water falling into a pool. */
+const falls: Recipe = (r) => {
+  const L = 6,
+    o = buf(L + 1.2),
+    a = wander(r, 5);
+  noise(o, r, (t) => 0.5 * (0.88 + 0.12 * a(t)), flat(900), 'bp', 0.45);
+  noise(o, r, (t) => 0.3 * (0.88 + 0.12 * a(t)), flat(3600), 'bp', 0.5);
+  scatter(r, L + 1.1, flat(110), (t) => {
+    const f = r.range(420, 1900),
+      d = r.range(0.012, 0.045),
+      k = 0.16 * r.next() ** 2;
+    tone(
+      o,
+      (u) => k * Math.min(1, u / 0.002) * Math.exp(-u / d),
+      (u) => f * (1 + 5 * u),
+      t,
+      d * 5,
+    );
+  });
+  return loop(o, L, 0.6);
+};
+/** Something falls into water: a slap, the hollow gulp behind it, and drops coming back down. */
+const splash: Recipe = (r) => {
+  const o = buf(1.7);
+  noise(
+    o,
+    r,
+    (t) => 1.1 * Math.min(1, t / 0.004) * Math.exp(-t / 0.075),
+    (t) => 700 + 3800 * Math.exp(-t / 0.05),
+  );
+  noise(
+    o,
+    r,
+    (t) => 0.42 * Math.min(1, t / 0.05) * Math.exp(-t / 0.3),
+    (t) => 1300 + 1500 * Math.exp(-t / 0.25),
+    'bp',
+    0.6,
+  );
+  const f = r.range(120, 190);
+  tone(
+    o,
+    (t) => 0.55 * Math.min(1, t / 0.02) * Math.exp(-t / 0.11),
+    (t) => f * (1 + 2.6 * t),
+    0.05,
+  );
+  scatter(
+    r,
+    1.3,
+    (t) => 90 * Math.exp(-t / 0.4),
+    (t) => {
+      const h = r.range(500, 2300),
+        d = r.range(0.01, 0.035),
+        k = 0.2 * r.next() ** 1.5;
+      tone(
+        o,
+        (u) => k * Math.min(1, u / 0.0015) * Math.exp(-u / d),
+        (u) => h * (1 + 7 * u),
+        0.12 + t,
+        d * 5,
+      );
+    },
+  );
+  return finish(o, 0.85, 0.2);
+};
 const owl: Recipe = (r) => {
   const o = buf(2.9),
     f = r.range(355, 400);
@@ -1245,6 +1437,12 @@ export const BANK: Record<string, [number, Recipe]> = {
   bird: [8, (r, v) => BIRDS[v % 4]!(r, v)],
   caw: [3, caw],
   owl: [2, owl],
+  gull: [5, gull],
+  horn: [1, horn],
+  'surf.loop': [2, surf],
+  'town.loop': [1, town],
+  'falls.loop': [1, falls],
+  splash: [4, splash],
   'crickets.loop': [1, crickets],
   drip: [4, drip],
   'step.stone': [6, stepStone],
@@ -1267,6 +1465,9 @@ export const HALF: ReadonlySet<string> = new Set([
   'collapse',
   'slide.loop',
   'wind.loop',
+  'surf.loop',
+  'town.loop',
+  'horn',
   'creak.stone',
   'owl',
   'heart',

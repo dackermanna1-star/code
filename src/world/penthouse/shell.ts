@@ -89,9 +89,10 @@ export function slab(b: Builder, y: number, finish: Finish, h = SLAB): void {
     // Quarter that points away from the middle.
     const a0 = [0, -Math.PI / 2, Math.PI, Math.PI / 2][q]!;
     for (let r = 0; r < RINGS; r++) {
-      const n = [3, 5][r] ?? FAN,
+      // Five wide wedges in the middle; they reach a little under the finer ring around them.
+      const n = r ? FAN : FAN / 2,
         r0 = r * STEP,
-        r1 = r0 + STEP,
+        r1 = r0 + STEP + (r ? 0 : 0.017),
         w = Math.PI / 2 / n;
       for (let i = 0; i < n; i++) {
         const a = a0 + (i + 0.5) * w,
@@ -103,7 +104,7 @@ export function slab(b: Builder, y: number, finish: Finish, h = SLAB): void {
           mat = finish(x, z);
         if (mat === null) continue;
         b.put({
-          pos: [x, y - h / 2, z],
+          pos: [x, y - h / 2 - (r ? 0 : 0.0004), z],
           quat: yaw(along(Math.sin(a), -Math.cos(a))),
           half: [((r0 + r1) / 2) * half - 0.0008, h / 2, ((r1 - r0) * k) / 2 - 0.0008],
           taper: Math.min(0.985, (r1 - r0) / (r1 + r0)),

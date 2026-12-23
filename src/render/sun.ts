@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import type { Vec3 } from '../shared/vec';
 import type { ElementRenderer } from './elements';
 import { discard, target, U, type Gfx, type UniformMap } from './gfx';
 
 /** Half width of each map and how far from the eye it is used, metres. */
-const RADIUS = [10, 34, 56],
+const RADIUS = [10, 34],
   REACH = [9.2, 30, 1e6];
 /** The two small maps stay where they are until the eye has moved this far. */
 const SLACK = [2.2, 6];
@@ -43,11 +44,15 @@ export class SunShadows {
   private readonly rot = new THREE.Matrix4();
   private readonly lastSun = new THREE.Vector3();
   private stir = false;
+  private readonly radius: readonly number[];
 
   constructor(
     private readonly g: Gfx,
     size: readonly [number, number, number],
+    /** What the widest map shows: middle and half width. */
+    private readonly whole: { at: Vec3; r: number },
   ) {
+    this.radius = [...RADIUS, whole.r];
     this.maps = size.map((s) => target(s, s, ['r8'], { depth: true, filter: 'nearest' }));
     this.glass = target(1536, 1536, ['rgba16f']);
     this.uniforms = {
@@ -64,7 +69,7 @@ export class SunShadows {
   }
 
   private fit(i: number, centre: THREE.Vector3): void {
-    const R = RADIUS[i]!,
+    const R = this.radius[i]!,
       size = this.maps[i]!.width,
       range = i === 2 ? 190 : 150;
     // Snap to whole texels in light space so the map does not shimmer.
@@ -92,7 +97,7 @@ export class SunShadows {
     this.stir = this.others?.stirred() || this.stir;
     const flat = new THREE.Vector3(fwd.x, fwd.y * 0.4, fwd.z);
     for (let i = 0; i < 2; i++) {
-      const want = cam.clone().addScaledVector(flat, RADIUS[i]! * 0.62),
+      const want = cam.clone().addScaledVector(flat, this.radius[i]! * 0.62),
         off = want.distanceTo(this.centre[i]!),
         first = this.age[i]! >= 1e9;
       // One map per frame where possible; the larger one can wait a little.
@@ -109,7 +114,7 @@ export class SunShadows {
       if (i === 1) this.stir = false;
     }
     if (!this.farDirty || this.age[2]! <= 8 || (this.drawn && this.age[2]! < 14)) return;
-    this.fit(2, new THREE.Vector3(0, 6, -5));
+    this.fit(2, new THREE.Vector3(...this.whole.at));
     this.prepare(el, 2, cam);
     this.draw(el, 2, 0);
     // Sunlight tint behind stained glass, same projection as the castle map.
@@ -129,7 +134,7 @@ export class SunShadows {
       id: VIEWS[i]!,
       vp: this.vps[i]!,
       eye,
-      texel: (2 * RADIUS[i]!) / this.maps[i]!.width,
+      texel: (2 * this.radius[i]!) / this.maps[i]!.width,
       pixel: 0,
       least: LEAST[i]!,
       sight: null,
@@ -145,7 +150,7 @@ export class SunShadows {
     r.render(el.shadowScene, NOCAM);
     if (this.others) {
       // Ground covered by the map: a low sun stretches it.
-      const half = i === 2 ? 1e3 : RADIUS[i]! / Math.max(0.2, U.uSunDir.value.y);
+      const half = i === 2 ? 1e3 : this.radius[i]! / Math.max(0.2, U.uSunDir.value.y);
       this.others.strip(z - half, z + half);
       r.render(this.others.scene, NOCAM);
     }

@@ -86,6 +86,30 @@ const LIFE: Record<string, readonly (readonly [string, readonly number[] | null,
   night: [['owl', null, 0.075, 19]],
 };
 const CRICKETS: Record<string, number> = { night: 0.03, dusk: 0.016 };
+/** The same high above Miami. */
+const COAST: typeof LIFE = {
+  golden: [
+    ['gull', null, 0.075, 9],
+    ['gull', null, 0.05, 17],
+    ['horn', null, 0.11, 95],
+  ],
+  noon: [
+    ['gull', null, 0.075, 8],
+    ['gull', null, 0.05, 15],
+    ['horn', null, 0.1, 120],
+  ],
+  overcast: [
+    ['gull', null, 0.07, 12],
+    ['horn', null, 0.11, 80],
+  ],
+  dusk: [
+    ['gull', null, 0.05, 24],
+    ['horn', null, 0.1, 110],
+  ],
+  night: [['horn', null, 0.09, 130]],
+};
+/** How busy the streets sound by time of day. */
+const STREETS: Record<string, number> = { golden: 1, noon: 0.9, overcast: 0.9, dusk: 1.1, night: 0.8 };
 interface Knock {
   at: Vec3;
   loud: number;
@@ -151,6 +175,13 @@ export class AudioWorld implements SimListener {
   private torches: Loop[] = [];
   private winds: Loop[] = [];
   private cricket!: Loop;
+  /** Miami: breakers on the beach, the town, the waterfall of the hot tub and water running out of a broken pool. */
+  private surf: Loop[] = [];
+  private town!: Loop;
+  private falls!: Loop;
+  private leak!: Loop;
+  private flow = 0;
+  private readonly flowAt: Vec3 = [0, 0, 0];
   private slide!: Loop;
   private trickle!: Loop;
   private ringing!: Loop;
@@ -219,6 +250,10 @@ export class AudioWorld implements SimListener {
       (v) => new Loop(m, 'wind.loop', { variant: v, ref: 30, wet: 0.05, bus: 'air', free: true }),
     );
     this.cricket = new Loop(m, 'crickets.loop', { ref: 30, wet: 0.1, bus: 'air', free: true });
+    this.surf = [0, 1].map((v) => new Loop(m, 'surf.loop', { variant: v, ref: 40, wet: 0.04, bus: 'air', free: true }));
+    this.town = new Loop(m, 'town.loop', { ref: 40, wet: 0.04, bus: 'air', free: true });
+    this.falls = new Loop(m, 'falls.loop', { ref: 1.6, wet: 0.5, rank: 3 });
+    this.leak = new Loop(m, 'falls.loop', { ref: 2.4, wet: 0.5, rank: 4 });
     this.slide = new Loop(m, 'slide.loop', { ref: 9, wet: 0.5, rank: 3 });
     this.trickle = new Loop(m, 'trickle.loop', { ref: 5, wet: 0.5, rank: 2 });
     this.orbs = ['blue.loop', 'red.loop', 'hold.loop', 'kame.loop'].map(
@@ -528,6 +563,20 @@ export class AudioWorld implements SimListener {
         if (e.mass > 8000) this.startle(Math.min(0.7, 0.2 + 0.3 * k));
         break;
       }
+      case 'splash': {
+        if (!this.once('splash', 0.05)) break;
+        const w = clamp(e.power / 60, 0.02, 1);
+        this.at('splash', e.pos, 0.25 + 0.95 * Math.sqrt(w), 2 + 6 * w, {
+          rate: (1.35 - 0.6 * Math.sqrt(w)) * (0.94 + Math.random() * 0.12),
+          rank: 4,
+          wet: 0.6,
+        });
+        break;
+      }
+      case 'spill':
+        this.flow = Math.max(this.flow, Math.min(1, Math.sqrt(e.flow)));
+        for (let i = 0; i < 3; i++) this.flowAt[i]! += (e.pos[i]! - this.flowAt[i]!) * 0.5;
+        break;
       case 'door':
         this.at(e.shut ? 'door.shut' : 'door.open', e.pos, 0.34, 3.5, { rate: 0.94 + Math.random() * 0.1 });
         break;
@@ -713,24 +762,37 @@ export class AudioWorld implements SimListener {
   private nature(e: Engine, p: Vec3, t: number): void {
     const open = this.rooms.open,
       out = smoothstep(0.02, 0.42, open),
-      high = smoothstep(3, 14, p[1]),
+      coast = e.map.id === 'penthouse',
+      high = coast ? 0.85 : smoothstep(3, 14, p[1]),
       wind = (0.025 + 0.12 * out) * (0.75 + 0.7 * high) * (this.mood === 'overcast' ? 1.5 : 1);
     this.winds.forEach((w, i) => w.set(wind, [p[0] + (i ? 9 : -9), p[1] + 3, p[2] + 2], i ? 1 : 0.93));
-    this.cricket.set((CRICKETS[this.mood] ?? 0) * (0.15 + 0.85 * out) * (this.shy > 0 ? 0 : 1), [
+    // The beach lies to the east, the streets to the west and all around.
+    const sea = coast ? 0.035 + 0.17 * out : 0;
+    this.surf.forEach((s, i) => s.set(sea, [p[0] + (i ? 16 : -16), p[1] - 8, p[2] - 26], i ? 1 : 0.94));
+    this.town.set(coast ? (0.03 + 0.13 * out) * (STREETS[this.mood] ?? 1) : 0, [p[0] - 5, p[1] - 14, p[2] + 24]);
+    this.flow *= Math.exp(-t * 1.6);
+    this.leak.set(this.flow > 0.01 ? 0.5 * this.flow : 0, this.flowAt, 0.85);
+    const f = coast ? e.water.sheet() : null;
+    this.falls.set(f ? 0.26 * f.flow : 0, f?.at);
+    this.cricket.set((coast ? 0 : (CRICKETS[this.mood] ?? 0)) * (0.15 + 0.85 * out) * (this.shy > 0 ? 0 : 1), [
       p[0] - 6,
       p[1],
       p[2] + 12,
     ]);
     this.shy = Math.max(0, this.shy - t);
     if (this.shy <= 0)
-      (LIFE[this.mood] ?? []).forEach(([name, vs, g, pause], i) => {
+      ((coast ? COAST : LIFE)[this.mood] ?? []).forEach(([name, vs, g, pause], i) => {
         const at = (this.calls[i] ??= pause * Math.random() * 0.8 + 1);
         if ((this.calls[i] = at - t) > 0) return;
         this.calls[i] = pause * (0.4 + 1.2 * Math.random());
         const a = Math.random() * 6.283,
           d = 24 + 34 * Math.random();
         this.mix!.play(name, {
-          at: [p[0] + Math.cos(a) * d, 7 + 9 * Math.random(), p[2] + Math.sin(a) * d],
+          at: [
+            p[0] + Math.cos(a) * d,
+            coast ? p[1] + 10 * Math.random() - 6 : 7 + 9 * Math.random(),
+            p[2] + Math.sin(a) * d,
+          ],
           gain: g * 1.6,
           ref: 16,
           wet: 0.55,

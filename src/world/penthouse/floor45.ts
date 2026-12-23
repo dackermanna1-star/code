@@ -94,7 +94,7 @@ export function liftDoors(b: Builder, y: number): void {
 function moss(b: Builder, f: Frame): void {
   for (let i = 0; i < 10; i++)
     for (let j = 0; j < 12; j++) {
-      const x = -2.43 + i * 0.54,
+      const x = -2.3 + i * 0.511,
         y = 0.3 + j * 0.535;
       f.gen('mosspad', [x, y, 0.09 + ((i + j) % 2) * 0.02], 0, {
         scale: 1.32,
@@ -102,7 +102,7 @@ function moss(b: Builder, f: Frame): void {
         quat: [0, 0, Math.sin(((i * 5 + j * 3) % 4) * (PI / 4)), Math.cos(((i * 5 + j * 3) % 4) * (PI / 4))],
       });
     }
-  for (const s of [1, -1]) f.box([s * 2.735, 3.3, 0.05], [0.03, 6.5, 0.1], Mat.Oakwood, { flags: HANG });
+  for (const s of [1, -1]) f.box([s * 2.74, 3.3, 0.13], [0.035, 6.5, 0.3], Mat.Oakwood, { flags: HANG });
   for (let i = 0; i < 6; i++) spot(b, -2.2 + i * 0.88, TOP, 1.35);
 }
 

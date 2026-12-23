@@ -178,6 +178,8 @@ export class Pipeline {
   /** Water surfaces: they read the depth buffer, so they test it themselves. */
   readonly water = new THREE.Scene();
   readonly look = new THREE.Vector4(1, 0.05, 0.75, 0.012);
+  /** Contrast, colourfulness, gain. */
+  readonly grade = new THREE.Vector3(1.18, 1.24, 1);
   readonly lens = new THREE.Vector4(0.42, 0, 0, 0.0012);
   readonly flash = new THREE.Vector3();
   /** Light that is left in the world while something swallows it. */
@@ -337,6 +339,7 @@ export class Pipeline {
         tBloom: { value: null },
         tExposure: { value: null },
         uLook: { value: this.look },
+        uGrade: { value: this.grade },
         uLens: { value: this.lens },
         uFlash: { value: this.flash },
         ...this.sight,
