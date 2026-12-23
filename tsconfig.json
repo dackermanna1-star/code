@@ -6,5 +6,5 @@
     "isolatedModules": true, "noEmit": true, "useDefineForClassFields": true,
     "resolveJsonModule": true, "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "vitest.config.ts", "vite.config.ts"]
 }

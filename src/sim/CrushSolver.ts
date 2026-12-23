@@ -48,7 +48,7 @@ export class CrushSolver {
     const zc = (c.zf + c.zr) / 2; qrot(s.quat, 0, d.H / 2 + 0.1, zc, a).add(s.pos);
     if (!w.intersectionWithShape(a, s.quat, new RAPIER.Cuboid(d.W / 2 + 0.06, d.H / 2 - 0.02, d.L / 2 + 0.08), undefined, g, undefined, s.body)) return;
     const acc = this.acc; acc.clear(); this.propHits.clear();
-    let mat: ImpactMaterial = 'concrete', prop = -1, topF = 0;
+    let mat: ImpactMaterial = 'concrete', prop = -1, topF = 0, loose: RAPIER.RigidBody | null = null, fixedHit = false; this.push.length = 0;
     const nrm = new Vector3();
     for (let i = 0; i < c.nodes.length; i++) {
       const k = c.nodes[i];
@@ -57,8 +57,10 @@ export class CrushSolver {
       qrot(s.quat, k.x + k.dx * depth, k.y + k.dy * depth, k.z + k.dz * depth, a).add(s.pos);
       qrot(s.quat, -k.dx, -k.dy, -k.dz, b);
       this.ray.origin = a; this.ray.dir = b;
-      const hit = w.castRayAndGetNormal(this.ray, len, true, undefined, g, undefined, s.body);
+      let hit = w.castRayAndGetNormal(this.ray, len, true, undefined, g, undefined, s.body);
       if (!hit) { k.e = 0; continue; }
+      for (let layer = 0; layer < 2; layer++) {
+      if (layer) { if (!hit.collider.parent()?.isDynamic()) break; qrot(s.quat, k.x + k.dx * depth, k.y + k.dy * depth, k.z + k.dz * depth, a).add(s.pos); this.ray.origin = a; hit = w.castRayAndGetNormal(this.ray, len, true, undefined, GR.rayStatic, undefined, s.body); if (!hit) break; } // a loose object must not hide the wall behind it
       let pen = len - hit.timeOfImpact; if (pen < 1e-4) continue;
       n.set(hit.normal.x, hit.normal.y, hit.normal.z); const road = tipped && hit.collider.collisionGroups() === GR.ground;
       if (road) { if (n.y < 0) n.negate(); pen *= Math.max(0, -n.dot(b)); if (pen < 1e-4) continue; } // a panel laid on the road slides, it does not hit a wall
@@ -80,14 +82,17 @@ export class CrushSolver {
       if (F > topF) { topF = F; nrm.copy(n); mat = (this.pw.colliderMat.get(hit.collider.handle) ?? 'concrete') as ImpactMaterial; prop = ix; if (road) mat = 'ground'; }
       // friction along the surface
       t.copy(v).addScaledVector(n, vn); const sl = t.length(), mu = tipped ? 0.45 : 0.34, ff = (mu * F * Math.min(1, sl / 0.6)) / (sl || 1);
+      if (dyn) loose = dyn; else fixedHit = true;
       acc.add((n.x * F - t.x * ff) * dt, (n.y * F - t.y * ff) * dt, (n.z * F - t.z * ff) * dt, a, s.com, null, vn, sl);
-      if (dyn) dyn.applyImpulseAtPoint({ x: (-n.x * F + t.x * ff) * dt, y: (-n.y * F + t.y * ff) * dt, z: (-n.z * F + t.z * ff) * dt }, a, true);
+      if (dyn) this.push.push({ body: dyn, x: (-n.x * F + t.x * ff) * dt, y: (-n.y * F + t.y * ff) * dt, z: (-n.z * F + t.z * ff) * dt, px: a.x, py: a.y, pz: a.z });
       if (sl > 2) { const r = k.region; s.dmg.scrape[r] = Math.min(1, s.dmg.scrape[r] + sl * dt * 0.05); }
+      }
     }
-    if (!acc.count) return;
-    const closing = acc.vn; if (mat === 'ground' && s.up.y < 0.4 && acc.slide > 3 && Math.random() < dt * 3.5) { const down = s.left.y < -0.25 ? ['glassFL', 'glassRL'] : s.left.y > 0.25 ? ['glassFR', 'glassRR'] : ['windshield', 'rearGlass', 'glassFL', 'glassFR', 'glassRL', 'glassRR']; s.dmg.shatter(down[Math.floor(Math.random() * down.length)] as 'glassFL'); }
+    this.runOver(s);
+    if (!acc.count && !this.propHits.size) return;
+    const closing = acc.count ? acc.vn : Math.max(...[...this.propHits.values()].map(h => h.vn)); if (!acc.count) { prop = this.propHits.keys().next().value!; const q = this.props.props[prop]; mat = q.def.mat as ImpactMaterial; acc.P.copy(q.pos).setY(s.pos.y + 0.55); acc.w = 1; nrm.set(s.pos.x - q.pos.x, 0, s.pos.z - q.pos.z).normalize(); } if (mat === 'ground' && s.up.y < 0.4 && acc.slide > 3 && Math.random() < dt * 3.5) { const down = s.left.y < -0.25 ? ['glassFL', 'glassRL'] : s.left.y > 0.25 ? ['glassFR', 'glassRR'] : ['windshield', 'rearGlass', 'glassFL', 'glassFR', 'glassRL', 'glassRR']; s.dmg.shatter(down[Math.floor(Math.random() * down.length)] as 'glassFL'); }
     // anchored things give way
-    let shed = 0;
+    let shed = 0, share = 1;
     for (const [ix, h] of this.propHits) {
       const p = this.props.props[ix]; if (!p.anchored || p.def.brk <= 0) continue;
       if (h.f > p.def.brk || (h.vn > 1.5 && 0.5 * s.spec.mass * h.vn * h.vn * 0.02 > p.def.brk * 0.06)) {
@@ -98,14 +103,28 @@ export class CrushSolver {
     if (shed > 0 && prop >= 0 && this.props.props[prop].state !== 0) {
       // broke free: take only the momentum the object carried away, not a full stop
       const J = acc.J.length(), lim = Math.min(J, shed + this.props.props[prop].def.brk * dt * 1.2);
-      if (J > 0) { const q = lim / J; acc.J.multiplyScalar(q); acc.T.multiplyScalar(q); }
+      if (J > 0) { const q = lim / J; share = q; acc.J.multiplyScalar(q); acc.T.multiplyScalar(q); }
     }
-    this.finish(s, null, acc, nrm);
+    share *= this.finish(s, null, acc, nrm, fixedHit ? null : loose); for (const o of this.push) o.body.applyImpulseAtPoint({ x: o.x * share, y: o.y * share, z: o.z * share }, { x: o.px, y: o.py, z: o.pz }, true);
     this.report(s, null, acc, nrm, closing, closing, mat, prop);
   }
 
-  private finish(A: VehicleSim, B: VehicleSim | null, acc: Accum, nrm: Vector3) {
-    const J = acc.J.length(); if (J < 1e-3) return;
+  private push: { body: RAPIER.RigidBody; x: number; y: number; z: number; px: number; py: number; pz: number }[] = [];
+  /** Posts that slipped past the crush nodes still give way before the rigid chassis reaches them. */
+  private runOver(s: VehicleSim) {
+    if (s.vel.lengthSq() < 9) return; const c = s.crush, hw = s.spec.dims.W / 2, ff = s.vel.x * s.fwd.x + s.vel.z * s.fwd.z, fl = s.vel.x * s.left.x + s.vel.z * s.left.z;
+    this.props.near(s.pos.x, s.pos.z, 3.4, (i, p) => {
+      if (p.state !== 0 || !p.anchored || p.def.brk <= 0 || this.propHits.has(i) || p.y > s.pos.y + 1.2 || p.pos.y + p.def.hy < s.pos.y + 0.2) return;
+      const dx = p.pos.x - s.pos.x, dz = p.pos.z - s.pos.z, z = dx * s.fwd.x + dz * s.fwd.z, x = dx * s.left.x + dz * s.left.z, r = Math.min(p.def.hx, p.def.hz);
+      if (z > c.zf - 0.1 + r || z < c.zr + 0.1 - r || Math.abs(x) > hw - 0.1 + r) return;
+      const vn = Math.max(0, z > 0 ? ff : -ff, Math.abs(z) < 1.6 ? Math.abs(fl) : 0); if (vn <= 2.5) return; this.propHits.set(i, { f: 0, vn });
+      // it went between two nodes: dent the nearest ones
+      const face = Math.abs(z) > 1.6 ? (z > 0 ? 'front' : 'rear') : x > 0 ? 'left' : 'right', dent = Math.min(0.22, (vn * p.def.brk) / 6.5e6); c.nodes.forEach((n, k) => { const o = face === 'front' || face === 'rear' ? Math.abs(n.x - x) : Math.abs(n.z - z); if (n.region === face && o < 0.34) c.crush(k, dent * (1 - o / 0.5)); });
+    });
+  }
+  /** Returns the share of the impulse that was used. loose = the free object hit, if nothing fixed was. */
+  private finish(A: VehicleSim, B: VehicleSim | null, acc: Accum, nrm: Vector3, loose: RAPIER.RigidBody | null = null) {
+    const J = acc.J.length(); if (J < 1e-3) return 1;
     const P = acc.P.multiplyScalar(1 / acc.w); nrm.copy(acc.J).multiplyScalar(1 / J);
     const eff = (s: VehicleSim) => {
       const r = tmp.subVectors(P, s.com).cross(nrm), m = s.spec.mass, d = s.spec.dims;
@@ -114,9 +133,11 @@ export class CrushSolver {
     };
     A.velAt(P.x, P.y, P.z, v); let im = eff(A);
     if (B) { B.velAt(P.x, P.y, P.z, v2); v.sub(v2); im += eff(B); }
+    if (loose) { const lv = loose.linvel(); v.x -= lv.x; v.y -= lv.y; v.z -= lv.z; im += 1 / loose.mass(); }
     const vn = -v.dot(nrm), lim = (Math.max(vn, 0) + 0.32) / im, q = Math.min(1, lim / J);
     A.body.applyImpulse({ x: acc.J.x * q, y: acc.J.y * q, z: acc.J.z * q }, true); A.body.applyTorqueImpulse({ x: acc.T.x * q, y: acc.T.y * q, z: acc.T.z * q }, true);
     if (B) { B.body.applyImpulse({ x: -acc.J.x * q, y: -acc.J.y * q, z: -acc.J.z * q }, true); B.body.applyTorqueImpulse({ x: acc.T2.x * q, y: acc.T2.y * q, z: acc.T2.z * q }, true); }
+    return q;
   }
   private report(A: VehicleSim, B: VehicleSim | null, acc: Accum, nrm: Vector3, speed: number, ebs: number, mat: ImpactMaterial, prop: number) {
     if (prop >= 0) { const p = this.props.props[prop]; if (p.def.brk > 0) ebs = Math.min(ebs, 3 + p.def.brk / 26000); else if (p.def.mass < 3000) ebs *= p.def.mass / (p.def.mass + A.spec.mass); }

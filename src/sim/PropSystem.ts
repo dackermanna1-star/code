@@ -41,13 +41,13 @@ export const PROP_TYPES: Record<string, PropType> = {
   bollard: P(0.1, 0.5, 0.1, 60, 120000, 'metal', { cyl: true, fail: 'topple' }),
   streetSign: P(0.05, 1.5, 0.05, 26, 13000, 'metal', { fail: 'topple' }),
   stopSign: P(0.05, 1.3, 0.05, 22, 11000, 'metal', { fail: 'topple' }),
-  lamp: P(0.11, 4.2, 0.11, 175, 78000, 'metal', { cyl: true, fail: 'topple', far: 1 }),
+  lamp: P(0.11, 4.2, 0.11, 175, 50000, 'metal', { cyl: true, fail: 'topple', far: 1 }),
   parkLamp: P(0.08, 1.9, 0.08, 70, 52000, 'metal', { cyl: true, fail: 'topple', far: 1 }),
   lotLamp: P(0.2, 4.6, 0.2, 260, 130000, 'metal', { cyl: true, fail: 'topple', far: 1 }),
   signal: P(0.13, 3.2, 0.13, 260, 110000, 'metal', { cyl: true, fail: 'topple', far: 1 }),
   utility: P(0.16, 4.8, 0.16, 520, 215000, 'wood', { cyl: true, fail: 'topple', far: 1 }),
   tree: P(0.24, 2.2, 0.24, 900, 620000, 'wood', { cyl: true, far: 1 }),
-  treeSmall: P(0.09, 1.9, 0.09, 110, 78000, 'wood', { cyl: true, fail: 'topple', far: 1 }),
+  treeSmall: P(0.09, 1.9, 0.09, 110, 60000, 'wood', { cyl: true, fail: 'topple', far: 1 }),
   fenceWood: P(1.2, 0.85, 0.04, 34, 7000, 'wood', { fail: 'planks' }),
   fenceChain: P(1.5, 1.05, 0.04, 42, 24000, 'metal', { fail: 'topple' }),
   gateMetal: P(1.5, 1.1, 0.05, 90, 34000, 'metal', { fail: 'topple' }),
@@ -120,7 +120,7 @@ export class PropSystem {
     } else this.makeBody(i, true);
   }
   private makeBody(i: number, asleep: boolean) {
-    const p = this.props[i], d = p.def, heavy = d.mass >= 160;
+    const p = this.props[i], d = p.def, heavy = d.mass >= 160 && d.brk <= 0; // toppled posts are pushed aside, not treated as obstacles
     const b = this.pw.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.pos.x, p.pos.y, p.pos.z).setRotation(p.quat).setAngularDamping(0.35).setLinearDamping(0.12).setSleeping(asleep).setCcdEnabled(d.mass < 8 && !asleep));
     const c = this.pw.world.createCollider(this.shape(d).setMass(d.mass).setCollisionGroups(heavy ? GR.heavy : GR.prop).setFriction(d.mass > 1000 ? 0.75 : 0.5).setRestitution(d.mat === 'plastic' ? 0.35 : 0.15), b);
     p.body = b; p.col = c; this.pw.colliderProp.set(c.handle, i); this.pw.colliderMat.set(c.handle, d.mat);
@@ -188,7 +188,7 @@ export class PropSystem {
       const t = b.translation(), q = b.rotation(), ox = p.pos.x, oz = p.pos.z;
       p.pos.set(t.x, t.y, t.z); p.quat.set(q.x, q.y, q.z, q.w); p.dirty = true; if (p.state === PS.Intact) p.state = PS.Dynamic;
       this.rehash(i, ox, oz);
-      if (p.def.mass >= 160) { const v = b.linvel(), sp = Math.hypot(v.x, v.z); if (sp > 2.5) this.near(t.x, t.z, 3, (j, o) => { if (o.state === PS.Intact && o.anchored && o.def.brk > 0 && (p.def.mass * sp) / 0.02 > o.def.brk && Math.hypot(o.pos.x - t.x, o.pos.z - t.z) < Math.max(p.def.hx, p.def.hz) + o.def.hx + 0.15) knocked.push(j, v.x / sp, v.z / sp, sp); }); }
+      if (p.def.mass >= 160 && p.def.brk <= 0) { const v = b.linvel(), sp = Math.hypot(v.x, v.z); if (sp > 2.5) this.near(t.x, t.z, 3, (j, o) => { if (o.state === PS.Intact && o.anchored && o.def.brk > 0 && (p.def.mass * sp) / 0.02 > o.def.brk && Math.hypot(o.pos.x - t.x, o.pos.z - t.z) < Math.max(p.def.hx, p.def.hz) + o.def.hx + 0.15) knocked.push(j, v.x / sp, v.z / sp, sp); }); }
       if (t.y < -30) { p.state = PS.Gone; this.despawn(i); }
     }
     for (let k = 0; k < knocked.length; k += 4) this.break(knocked[k], new Vector3(knocked[k + 1], 0, knocked[k + 2]), knocked[k + 3] * 0.8, this.props[knocked[k]].pos); // shoved dumpsters and barriers take posts down
