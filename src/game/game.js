@@ -9,6 +9,7 @@ import { Viewmodel } from '../player/viewmodel.js';
 import { Weapons } from '../player/weapons.js';
 import { Ballistics } from '../player/ballistics.js';
 import { FX } from '../fx/fx.js';
+import { Character } from '../actors/character.js';
 
 export const DT = 1 / 60;
 const NONE = () => ({ mx: 0, mz: 0, lean: 0, ads: 0, pressed: [], wheel: 0, toggleCrouch: settings.toggleCrouch });
@@ -65,4 +66,4 @@ export class Game {
     const S = R.fxState; S.scope = this.weapons.scoped > 0.92 ? 1 : 0; S.damage = damp(S.damage, 0, 3.2, sdt); S.blind = damp(S.blind, 0, 2.2, sdt); S.low = damp(S.low, P.alive ? clamp(1 - P.hp / 45) : 1, 4, sdt); if (S.glitch > 0) S.glitch = Math.max(0, S.glitch - sdt * 1.6); R.render(sdt);
   }
 }
-export { THREE };
+export { THREE, Character };

@@ -72,8 +72,8 @@ class Assets {
   }
   // props, people and guns: colour + 3x2 grey sheet (nx, ny, roughness / occlusion, metal, cut-out) -> two GPU textures.
   // The colour texture's alpha carries metalness, or the cut-out mask when `mask` is set.
-  sheet(base, { aniso = 4, mask = false } = {}) {
-    return this._once('sheet', base, async () => { const [a, n] = await Promise.all([this.image(base + '_a.webp'), this.image(base + '_n.webp')]); const t = this.repack2(a, n, aniso, mask); this.drop('img', base + '_a.webp'); this.drop('img', base + '_n.webp'); a.close && a.close(); n.close && n.close(); return t; });
+  sheet(base, { aniso = 4, mask = false, div = 1 } = {}) {
+    return this._once('sheet', div > 1 ? base + '/' + div : base, async () => { const [a, n] = await Promise.all([this.image(base + '_a.webp'), this.image(base + '_n.webp')]); const t = this.repack2(a, n, aniso, mask, div); this.drop('img', base + '_a.webp'); this.drop('img', base + '_n.webp'); a.close && a.close(); n.close && n.close(); return t; });
   }
   async material(name, o) { const [a, n] = await Promise.all([this.tex(`tex/${name}_a.webp`, o), this.nra(`tex/${name}_n.webp`, o)]); return { a, n }; }
 }

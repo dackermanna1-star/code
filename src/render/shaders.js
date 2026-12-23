@@ -83,7 +83,7 @@ void main() {
   vec3 gi = sampleGI(P, N, V, R), gl = gGloss;
   vec3 A = 2.0404 * kd - 0.3324, B = -4.7951 * kd + 0.6417, C = 2.7552 * kd + 0.6903, mb = max(vec3(ao), ((ao * A + B) * ao + C) * ao);
   float so = sat(pow(nv + ao, exp2(-16.0 * alpha - 1.0)) - 1.0 + ao); float dao = mix(1.0, ao, 0.35);
-  if (s.cls == 1.0) { dif *= mix(vec3(1.0), vec3(1.10, 0.93, 0.88), s.sss); spec *= mix(0.32, 1.0, s.sss); } else if (s.metal < 0.1) spec *= 1.0 - s.sss;
+  if (s.cls == 1.0) { dif *= mix(vec3(1.0), vec3(1.10, 0.93, 0.88), s.sss); spec *= mix(0.32, 0.62, s.sss); } else if (s.metal < 0.1) spec *= 1.0 - s.sss;
   vec3 cOut = kd * (dif * dao + gi * mb) + spec * eb * dao + gl * eb * so * (1.0 - reflW(s.rough)) + s.alb * s.emis;
   if (uDebug > 0.5) { if (uDebug < 1.5) cOut = s.alb * 0.6; else if (uDebug < 2.5) cOut = N * 0.25 + 0.25; else if (uDebug < 3.5) cOut = vec3(ao) * 0.6; else if (uDebug < 4.5) cOut = gi; else if (uDebug < 5.5) cOut = dif; else if (uDebug < 6.5) cOut = vec3(s.rough) * 0.5; else if (uDebug < 7.5) cOut = spec * eb; }
   o = vec4(min(cOut, vec3(200.0)), 1.0);

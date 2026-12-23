@@ -1,0 +1,30 @@
+// Bakes the first-person weapon models into light world models for other people's hands and for the floor.
+// Needs the dev server (node tools/serve.mjs 8123) and a dev build: the page measures each gun, this script
+// welds, simplifies and packs the result. usage: node tools/make_guns.mjs
+import { createRequire } from 'module'; import fs from 'fs'; import { MeshoptSimplifier } from 'meshoptimizer';
+const require = createRequire(import.meta.url), { chromium } = require('playwright');
+const page = async () => {
+  const { G, THREE } = window.__br, out = {}; const v = new THREE.Vector3(), n = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix3();
+  for (const key of ['pistol', 'smg', 'mp5', 'remington', 'ak74', 'saiga', 'acr']) {
+    const r = await G.vm.load(key); r.group.matrix.identity(); r.group.updateMatrixWorld(true); r.play('idle', { fade: 0 }); r.mix.update(0); r.root.updateMatrixWorld(true); const groups = {};
+    for (const m of r.gunMeshes) {
+      if (m.userData.part) continue; const g = m.geometry, J = g.attributes.skinIndex, I = g.index.array, bones = m.skeleton.bones, mats = bones.map((b, i) => M.clone().copy(r.F0inv).multiply(b.matrixWorld).multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix)), nm = mats.map((q) => N.clone().getNormalMatrix(q)), mk = m.material.name.replace(/^vm-/, '') + (m.material.name === 'vm-part-paint_metal' ? '|grip' : '');
+      for (let i = 0; i < I.length; i += 3) { const bn = bones[J.getX(I[i])].name; if (/mag.?2|bullet/i.test(bn)) continue; const part = /mag/i.test(bn) ? 'mag' : 'gun', q = groups[mk + '#' + part] || (groups[mk + '#' + part] = { p: [], n: [], u: [] }); for (let k = 0; k < 3; k++) { const a = I[i + k], b = J.getX(a); v.fromBufferAttribute(g.attributes.position, a).applyMatrix4(mats[b]); n.fromBufferAttribute(g.attributes.normal, a).applyMatrix3(nm[b]).normalize(); q.p.push(v.x, v.y, v.z); q.n.push(n.x, n.y, n.z); q.u.push(g.attributes.uv ? g.attributes.uv.getX(a) : 0, g.attributes.uv ? g.attributes.uv.getY(a) : 0); } }
+    }
+    out[key] = { len: r.len, handR: r.handR, handL: r.handL, groups };
+  }
+  { const r = G.vm.rigs.acr, groups = {}; for (const m of r.m24.holder.children) { if (!m.isMesh || m.material.name === 'vm-part-steel') continue; const g = m.geometry, I = g.index ? g.index.array : [...Array(g.attributes.position.count).keys()], mk = m.material.name.replace(/^vm-/, ''), q = groups[mk + '#gun'] || (groups[mk + '#gun'] = { p: [], n: [], u: [] }); for (const a of I) { q.p.push(g.attributes.position.getX(a), g.attributes.position.getY(a), g.attributes.position.getZ(a)); q.n.push(g.attributes.normal.getX(a), g.attributes.normal.getY(a), g.attributes.normal.getZ(a)); q.u.push(g.attributes.uv ? g.attributes.uv.getX(a) : 0, g.attributes.uv ? g.attributes.uv.getY(a) : 0); } } out.m24 = { len: 1.09, handR: [0.056, -0.072, 0.974], handL: [-0.05, -0.05, 0.56], groups }; }
+  return out;
+};
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); await p.goto('http://127.0.0.1:8123/?shot&rounds=1'); await p.waitForFunction(() => window.__br && window.__br.ready, null, { timeout: 60000 }); const D = await p.evaluate(page); await b.close(); await MeshoptSimplifier.ready;
+const TARGET = { pistol: 2600, smg: 4200, mp5: 3800, remington: 3000, ak74: 4800, saiga: 4800, acr: 4600, m24: 4800 }; const parts = [], meta = {}; let off = 0; const put = (a) => { const o = off; const buf = Buffer.from(a.buffer, a.byteOffset, a.byteLength); parts.push(buf); off += buf.length; const pad = (4 - (off % 4)) % 4; if (pad) { parts.push(Buffer.alloc(pad)); off += pad; } return o; };
+for (const [key, g] of Object.entries(D)) {
+  const total = Object.values(g.groups).reduce((n, q) => n + q.p.length / 9, 0), k = Math.min(1, TARGET[key] / total); meta[key] = { len: g.len, handR: g.handR, handL: g.handL, groups: [] }; let now = 0;
+  for (const [id, q] of Object.entries(g.groups)) {
+    const map = new Map(), P = [], N = [], U = [], I = []; for (let i = 0; i < q.p.length / 3; i++) { const h = [0, 1, 2].map((c) => Math.round(q.p[i * 3 + c] * 2e4)).join() + '|' + [0, 1, 2].map((c) => Math.round(q.n[i * 3 + c] * 24)).join() + '|' + Math.round(q.u[i * 2] * 2048) + ',' + Math.round(q.u[i * 2 + 1] * 2048); let j = map.get(h); if (j === undefined) { j = P.length / 3; map.set(h, j); P.push(q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]); N.push(q.n[i * 3], q.n[i * 3 + 1], q.n[i * 3 + 2]); U.push(q.u[i * 2], q.u[i * 2 + 1]); } I.push(j); }
+    let idx = new Uint32Array(I); if (k < 1) { const at = new Float32Array((P.length / 3) * 5); for (let i = 0; i < P.length / 3; i++) { at[i * 5] = N[i * 3]; at[i * 5 + 1] = N[i * 3 + 1]; at[i * 5 + 2] = N[i * 3 + 2]; at[i * 5 + 3] = U[i * 2]; at[i * 5 + 4] = U[i * 2 + 1]; } const [r] = MeshoptSimplifier.simplifyWithAttributes(idx, new Float32Array(P), 3, at, 5, [0.25, 0.25, 0.25, 0.6, 0.6], null, Math.floor((idx.length * k) / 3) * 3, 0.02, []); idx = r; }
+    const used = new Map(), ix = new Uint16Array(idx.length); idx.forEach((v, i) => { let j = used.get(v); if (j === undefined) used.set(v, (j = used.size)); ix[i] = j; }); const nv = used.size, pq = new Int16Array(nv * 4), nq = new Int8Array(nv * 4), uq = new Int16Array(nv * 2); for (const [v, j] of used) { for (let c = 0; c < 3; c++) { pq[j * 4 + c] = Math.round((P[v * 3 + c] / 1.4) * 32767); nq[j * 4 + c] = Math.round(N[v * 3 + c] * 127); } uq[j * 2] = Math.round((U[v * 2] / 4) * 32767); uq[j * 2 + 1] = Math.round((U[v * 2 + 1] / 4) * 32767); }
+    const [mat, part] = id.split('#'); meta[key].groups.push({ mat, part, nv, ni: ix.length, p: put(pq), n: put(nq), u: put(uq), i: put(ix) }); now += ix.length / 3;
+  } console.log(key, Math.round(total), '->', now, meta[key].groups.map((x) => x.mat + ':' + x.part + ':' + x.ni / 3).join(' '));
+}
+fs.writeFileSync('assets/guns.bin', Buffer.concat(parts)); fs.writeFileSync('assets/guns.json', JSON.stringify(meta, (k, v) => (typeof v === 'number' ? +v.toFixed(4) : v))); console.log('bytes', off);

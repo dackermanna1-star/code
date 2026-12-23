@@ -25,7 +25,7 @@ export class Physics {
     S.mObjectLayerPairFilter = pf; S.mBroadPhaseLayerInterface = bp; S.mObjectVsBroadPhaseLayerFilter = new J.ObjectVsBroadPhaseLayerFilterTable(bp, 2, pf, n); S.mMaxBodies = 6000; S.mMaxBodyPairs = 12000; S.mMaxContactConstraints = 4000; S.mMaxWorkerThreads = 0;
     const I = this.jolt = new J.JoltInterface(S); J.destroy(S); this.sys = I.GetPhysicsSystem(); this.bi = this.sys.GetBodyInterface(); const ps = this.sys.GetPhysicsSettings(); ps.mTimeBeforeSleep = 0.55; ps.mPointVelocitySleepThreshold = 0.045; this.sys.SetPhysicsSettings(ps); this.ps = ps;
     this.v = new J.Vec3(); this.v2 = new J.Vec3(); this.r = new J.RVec3(); this.r2 = new J.RVec3(); this.q = new J.Quat(0, 0, 0, 1); this.v.Set(0, -9.81 * 1.12, 0); this.sys.SetGravity(this.v);
-    this.objs = new Map(); this.shapes = new Map(); this.events = []; this.active = new Set(); this.time = 0; this.groups = 1; this.listen(); this.extra = [];
+    this.objs = new Map(); this.shapes = new Map(); this.events = []; this.active = new Set(); this.time = 0; this.groups = 1; this.joints = new Set(); this.listen(); this.extra = [];
   }
   listen() {
     const C = this.listener = new J.ContactListenerJS(), self = this; C.OnContactValidate = () => J.ValidateResult_AcceptAllContactsForThisBodyPair; C.OnContactPersisted = () => {}; C.OnContactRemoved = () => {};
@@ -70,7 +70,7 @@ export class Physics {
   step(dt) { this.time += dt; this.jolt.Step(dt, 1); }
   drain() { const e = this.events; this.events = []; return e; }
   // everything except cached shapes goes; called between levels
-  clear() { const ids = new J.BodyIDVector(); this.sys.GetBodies(ids); for (let i = 0; i < ids.size(); i++) { const id = ids.at(i); if (this.bi.IsAdded(id)) this.bi.RemoveBody(id); this.bi.DestroyBody(id); } J.destroy(ids); this.objs.clear(); this.events.length = 0; }
+  clear() { for (const c of this.joints) this.sys.RemoveConstraint(c); this.joints.clear(); const ids = new J.BodyIDVector(); this.sys.GetBodies(ids); for (let i = 0; i < ids.size(); i++) { const id = ids.at(i); if (this.bi.IsAdded(id)) this.bi.RemoveBody(id); this.bi.DestroyBody(id); } J.destroy(ids); this.objs.clear(); this.events.length = 0; }
 
   // ---- the player's capsule ----
   character(x, y, z, r, h) {

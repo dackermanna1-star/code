@@ -40,6 +40,9 @@ in vec4 color; out vec4 vCol;
 uniform mat4 bindMatrix; uniform highp sampler2D boneTexture, uPrevBones;
 mat4 boneM(highp sampler2D t, float i) { int s = textureSize(t, 0).x, j = int(i) * 4; ivec2 q = ivec2(j % s, j / s); return mat4(texelFetch(t, q, 0), texelFetch(t, q + ivec2(1, 0), 0), texelFetch(t, q + ivec2(2, 0), 0), texelFetch(t, q + ivec2(3, 0), 0)); }
 #endif
+#ifdef WOUNDS
+out vec3 vB;
+#endif
 VDECL
 void main() {
   vUv = uv; vI = vec4(0.0); vYaw = vec3(1.0, 0.0, 0.0); vec3 lp = position, ln = normal; vec4 w, wp; vec3 n;
@@ -54,7 +57,11 @@ void main() {
   w = vec4(Y * lp + iPos.xyz, 1.0); n = Y * ln; wp = w; vI.w = iHalf.w; vL = lp; vUv = position.xz;
 #elif defined(USE_SKINNING)
   VDEFORM
-  vec4 b = bindMatrix * vec4(lp, 1.0); mat4 m = boneM(boneTexture, skinIndex.x) * skinWeight.x + boneM(boneTexture, skinIndex.y) * skinWeight.y + boneM(boneTexture, skinIndex.z) * skinWeight.z + boneM(boneTexture, skinIndex.w) * skinWeight.w;
+  vec4 b = bindMatrix * vec4(lp, 1.0);
+  #ifdef WOUNDS
+  vB = b.xyz;
+  #endif
+  mat4 m = boneM(boneTexture, skinIndex.x) * skinWeight.x + boneM(boneTexture, skinIndex.y) * skinWeight.y + boneM(boneTexture, skinIndex.z) * skinWeight.z + boneM(boneTexture, skinIndex.w) * skinWeight.w;
   w = m * b; n = mat3(m) * (mat3(bindMatrix) * ln); vL = lp;
   mat4 q = boneM(uPrevBones, skinIndex.x) * skinWeight.x + boneM(uPrevBones, skinIndex.y) * skinWeight.y + boneM(uPrevBones, skinIndex.z) * skinWeight.z + boneM(uPrevBones, skinIndex.w) * skinWeight.w; wp = q * b;
 #else
@@ -91,6 +98,9 @@ uniform vec4 uGrime; uniform vec4 uMisc; // emission, wet, sss, class
 uniform float uTile, uTime, uRoomH; uniform vec4 uFlat;
 #ifdef LAMP
 flat in vec3 vEm;
+#endif
+#ifdef WOUNDS
+in vec3 vB;
 #endif
 #ifdef VCOLOR
 in vec4 vCol;
