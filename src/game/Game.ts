@@ -5,7 +5,7 @@ import { Input } from './Input';
 import { CameraRig, CAM_NAMES, type CamMode } from './CameraRig';
 import { Recorder, Playback, type REvent } from './Replay';
 import { ReplayCam } from './ReplayCam';
-import { Save } from './Save';
+import { Save, type Preset } from './Save';
 import { suggestPreset, QUALITY_PRESETS } from './Quality';
 import { makeMode, mmss, type Mode, type Result, type RunConfig } from './Modes';
 import { GameAudio } from '../audio/Audio';
@@ -93,7 +93,9 @@ export class Game {
   settingsChanged(preset = false) { const s = this.settings; if (preset) { this.view.setQuality(s.preset); this.view.auto.k = 1; } this.view.applyQuality(s); this.sim.traffic.target = Math.round(QUALITY_PRESETS[s.preset].traffic * (this.state === 'menu' ? 0.7 : this.cfg.traffic * s.traffic)); this.audio.setVolumes(s); this.applyAssists(); this.save.write(); }
 
   // --- loop --------------------------------------------------------------------------------------------------------
-  private loop = (now: number) => { requestAnimationFrame(this.loop); const ms = Math.max(0, now - this.last); this.last = Math.max(now, this.last); if (document.hidden || this.view.lost || this.noRender) return; this.view.auto.update(ms, QUALITY_PRESETS[this.settings.preset].minScale, this.settings.autoRes && this.state !== 'pause'); this.step(Math.min(ms / 1000, 0.1)); };
+  /** The resolution scaler ran out of room and it is still slow: use a lighter preset, unless the player chose this one. */
+  private lighten() { const o: Preset[] = ['low', 'medium', 'high', 'ultra'], i = o.indexOf(this.settings.preset); this.view.auto.starved = 0; if (!this.settings.autoPreset || i <= 0 || this.state === 'loading') return; this.settings.preset = o[i - 1]; this.settingsChanged(true); this.toast(`Graphics set to ${QUALITY_PRESETS[o[i - 1]].name} for a smoother drive`); }
+  private loop = (now: number) => { requestAnimationFrame(this.loop); const ms = Math.max(0, now - this.last); this.last = Math.max(now, this.last); if (document.hidden || this.view.lost || this.noRender) return; this.view.auto.update(ms, QUALITY_PRESETS[this.settings.preset].minScale, this.settings.autoRes && this.state !== 'pause'); if (this.view.auto.starved > 6) this.lighten(); this.step(Math.min(ms / 1000, 0.1)); };
   /** One rendered frame. */
   step(rdt: number, force = false) {
     rdt = clamp(rdt, 0.0005, 0.1);    this.frameN++; if (this.fade !== this.fadeTo) { const d = rdt * (this.fadeTo ? 5 : 2.6); this.fade = this.fadeTo > this.fade ? Math.min(this.fadeTo, this.fade + d) : Math.max(this.fadeTo, this.fade - d); } if (this.after && this.fade >= 1) { const f = this.after; this.after = null; f(); this.fadeTo = 0; rdt = 0.016; }

@@ -12,10 +12,11 @@ export const QUALITY_PRESETS: Record<Preset, Quality> = {
 };
 /** Nudges the render scale so frame time settles just under the target. */
 export class AutoRes {
-  k = 1; private ema = 16; private hold = 0; private hist: number[] = [];
+  /** Seconds spent below 30 fps with nothing left to scale down. */
+  starved = 0; k = 1; private ema = 16; private hold = 0; private hist: number[] = [];
   /** ms = time between frames. Returns true when the scale moved. */
   update(ms: number, min: number, on: boolean) {
-    if (!on) { const c = this.k !== 1; this.k = 1; return c; } if (ms > 250) return false; this.ema += (ms - this.ema) * 0.06; this.hold -= ms; this.hist.push(ms); if (this.hist.length > 90) this.hist.shift(); if (this.hold > 0) return false;
+    if (!on) { const c = this.k !== 1; this.k = 1; this.starved = 0; return c; } if (ms > 250) return false; this.ema += (ms - this.ema) * 0.06; this.starved = this.k <= min * 1.02 && this.ema > 34 ? this.starved + ms / 1000 : 0; this.hold -= ms; this.hist.push(ms); if (this.hist.length > 90) this.hist.shift(); if (this.hold > 0) return false;
     if (this.ema > 21.5 && this.k > min) { this.k = Math.max(min, this.k * (this.ema > 30 ? 0.86 : 0.93)); this.hold = 900; return true; } if (this.ema < 17.4 && this.k < 1 && Math.max(...this.hist) < 24) { this.k = Math.min(1, this.k * 1.05); this.hold = 2600; return true; } return false;
   }
   get fps() { return 1000 / this.ema; }
