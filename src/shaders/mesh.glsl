@@ -7,6 +7,7 @@
 #define T_LAMP 4
 #define T_LENS 5
 #define T_FLAG 6
+#define T_PTEX 7
 uniform mat4 uSVP; uniform float uFade;
 #ifdef VERT
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(location = 2) in vec2 aUv; layout(location = 3) in uvec4 aMat; layout(location = 4) in vec4 aCol; layout(location = 5) in vec4 aExt;
@@ -63,11 +64,18 @@ void main() {
   if (vIPar.z < 0.0) tint *= vICol.rgb * vICol.rgb * 2.0;
 #endif
   if (ty == T_TEX) {
-    int l = int(vMat.x); vec4 P = uMatP[l]; vec2 uv = vUv * P.x; vec4 a = texture(tA, vec3(uv, float(l)), uBias), b = texture(tB, vec3(uv, float(l)), uBias);
+    int l = int(vMat.x); vec4 P = uMatP[l]; vec2 uv = vUv * P.x;
+#ifndef ARCH
+    if (vExt.w > 0.002) uv += vec2(floor(seed * 6.0) / 6.0, floor(fract(seed * 37.0) * 16.0) / 16.0); // every car gets its own licence plate
+#endif
+    vec4 a = texture(tA, vec3(uv, float(l)), uBias), b = texture(tB, vec3(uv, float(l)), uBias);
 #ifdef CUTOUT
     if (a.a < 0.45) discard;
 #endif
-    vec3 alb = min(a.rgb * uMatI[l].rgb * tint, vec3(0.92)); vec3 n = bump(N, R, uv, unpackN(b, P.y)); float rough = sat(b.b * P.z), ao = vCol.a;
+    vec3 alb = min(a.rgb * uMatI[l].rgb * tint, vec3(0.92)); vec3 n = bump(N, R, uv, unpackN(b, P.y)); float rough = sat(b.b * P.z), ao = vCol.a, metal = 0.0;
+#ifndef ARCH
+    rough *= float(vMat.z) / 255.0; metal = sat((1.0 - b.a) * 2.0) * float(vMat.w) / 255.0;
+#endif
 #ifdef ARCH
     // weathering: macro tone, splash-back dirt at grade, run-off streaks under eaves and sills
     vec2 m = abs(N.y) > 0.6 ? vP.xz : vec2(vP.x + vP.z, vP.y); float mac = fbm2(m * 0.55) - 0.47, fine = fbm2(m * 3.1 + 40.0); alb *= 1.0 + mac * P.w * 1.6;
@@ -75,7 +83,7 @@ void main() {
     float st = vExt.y; if (st > 0.0 && abs(N.y) < 0.5) { float col = vn(vec2(m.x * 9.0, m.y * 0.35)) * 0.6 + vn(vec2(m.x * 27.0, m.y * 0.8)) * 0.4; float run = smoothstep(0.52, 0.92, col) * st * st; alb *= mix(vec3(1), vec3(0.60, 0.56, 0.50), run * 0.75 * vExt.z); }
     rough = sat(rough + base * 0.1);
 #endif
-    writeG(alb, ao, n, vel, max(0.05, rough), 0.0, 0.0, 1, em);
+    writeG(alb, ao, n, vel, max(0.05, rough), metal, 0.0, 1, em);
   } else if (ty == T_PLAIN || ty == T_FLAG) {
     vec3 alb = tint; float rough = float(vMat.z) / 255.0, metal = float(vMat.w) / 255.0; float k = vn(vUv * 7.0) * 0.5 + vn(vUv * 23.0) * 0.5;
     alb *= 0.93 + 0.14 * k; float hg = vExt.x * 8.0; alb = mix(alb, alb * vec3(0.55, 0.47, 0.38), (1.0 - smoothstep(0.0, 0.3, hg + k * 0.15)) * vExt.z * step(0.004, vExt.x) * 0.6); rough = sat(rough + (k - 0.5) * 0.12);
@@ -85,10 +93,10 @@ void main() {
     vec3 inn = interior(vUv, d, size, vCol.b, cv);
     float dust = fbm2(vUv * 2.3 + vCol.b * 50.0), wob = 0.006; vec3 n = normalize(N + T * (vn(vUv * 1.7 + vCol.b * 9.0) - 0.5) * wob + up * (vn(vUv * 1.3 + 7.0 + vCol.b * 5.0) - 0.5) * wob);
     writeG(vec3(0.010) + 0.012 * dust, 1.0, n, vel, 0.04 + 0.05 * dust, 0.0, 0.0, 4, inn * 0.86);
-  } else if (ty == T_PAINT) { // vExt.x height, instance: colour, iPar.y dust, iPar.z metallic flake amount
-    float dust = vIPar.y; vec3 c = vICol.rgb * vICol.rgb * tint; vec2 q = vP.xz * 3.0 + seed * 40.0; float dn = fbm2(q) * 0.6 + fbm2(vec2(vP.x + vP.z, vP.y) * 5.0 + seed * 9.0) * 0.4;
+  } else if (ty == T_PAINT || ty == T_PTEX) { // vExt.x height, instance: colour, iPar.y dust, iPar.z metallic flake amount
+    float dust = vIPar.y, pm = 1.0, ro = 0.42; vec3 pc = vICol.rgb * vICol.rgb, c = pc * tint; if (ty == T_PTEX) { vec4 a = texture(tA, vec3(vUv, vMat.x), uBias), b = texture(tB, vec3(vUv, vMat.x), uBias); pm = sat((1.0 - a.a) * 2.2 - 0.05); c = a.rgb * mix(vec3(1.0), pc, pm); ro = mix(b.b, 0.42, pm); } vec2 q = vP.xz * 3.0 + seed * 40.0; float dn = fbm2(q) * 0.6 + fbm2(vec2(vP.x + vP.z, vP.y) * 5.0 + seed * 9.0) * 0.4;
     float up = sat(N.y) * 0.8 + 0.2, low = 1.0 - smoothstep(0.15, 0.75, vExt.x * 8.0); float d = sat(dust * (up * 0.65 + low * 1.1) * (0.45 + 0.9 * dn)); c = mix(c, vec3(0.30, 0.265, 0.215), d * 0.55);
-    writeG(c, vCol.a, N, vel, mix(0.42, 0.6, d), vIPar.z * (1.0 - d), 0.03 + d * 0.42, 3, em);
+    writeG(c, vCol.a, N, vel, mix(ro, 0.6, d), vIPar.z * pm * (1.0 - d), mix(0.30, 0.03, pm) + d * 0.42, 3, em);
   } else if (ty == T_LAMP) {
     writeG(tint * 0.7, 1.0, N, vel, 0.35, 0.0, 0.0, 1, tint * uNight.y * (float(vMat.z) / 16.0));
   } else { // T_LENS: textured headlight / tail light under clear plastic

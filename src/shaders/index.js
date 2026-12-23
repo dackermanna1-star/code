@@ -1,3 +1,4 @@
+// Generated list of shader sources.
 import atmo from './atmo.glsl';
 import atmo_lut from './atmo_lut.glsl';
 import brdf from './brdf.glsl';
@@ -14,6 +15,7 @@ import gifn from './gifn.glsl';
 import glass from './glass.glsl';
 import ground from './ground.glsl';
 import gtao from './gtao.glsl';
+import leafpack from './leafpack.glsl';
 import lighting from './lighting.glsl';
 import mesh from './mesh.glsl';
 import post from './post.glsl';
@@ -25,4 +27,4 @@ import specular from './specular.glsl';
 import ssr from './ssr.glsl';
 import taa from './taa.glsl';
 import windfn from './windfn.glsl';
-export default { atmo,atmo_lut,brdf,cloud,common,debug,envmap,fog,foliage,fsq,gbuf,gi_update,gifn,glass,ground,gtao,lighting,mesh,post,probefn,shadowfn,sky,skyfn,specular,ssr,taa,windfn };
+export default { atmo, atmo_lut, brdf, cloud, common, debug, envmap, fog, foliage, fsq, gbuf, gi_update, gifn, glass, ground, gtao, leafpack, lighting, mesh, post, probefn, shadowfn, sky, skyfn, specular, ssr, taa, windfn };

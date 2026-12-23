@@ -19,7 +19,7 @@ export class Renderer {
   constructor(canvas, q) {
     this.canvas = canvas; this.q = q; this.f = new Float32Array(F.n); this.ubo = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferData(gl.UNIFORM_BUFFER, this.f.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.ubo);
     this.layers = []; this.frameNo = 0; this.time = 0; this.reset = true; this.view = mat4(); this.proj = mat4(); this.projJ = mat4(); this.vpNJ = mat4(); this.vp = mat4(); this.pvp = mat4(); this.casc = [0, 1, 2, 3].map(() => ({ vp: mat4(), fr: new Float32Array(24), z: 100, texel: 0.01 }));
-    this.lights = []; this.stats = { draws: 0, tris: 0 }; this.env = { haze: 1, cover: 0.35, fog: 1.4e-4, wind: 0.5 }; this.grade = { exp: 1, con: 1.12, sat: 1.12, warm: 0.1, vig: 0.35, grain: 0.016, sharp: 0.55, bloom: 0.045 };
+    this.lights = []; this.stats = { draws: 0, tris: 0 }; this.env = { haze: 0.45, cover: 0.35, fog: 1.4e-4, wind: 0.5 }; this.grade = { exp: 0.42, con: 1.32, sat: 1.1, warm: 0.1, vig: 0.35, grain: 0.016, sharp: 0.55, bloom: 0.045 };
     this.compile(); this.fixed(); this.shadowRes = 0;
   }
   compile() {
@@ -105,8 +105,8 @@ export class Renderer {
     state({ blend: null });
   }
   updateProbe() { if (this.q.probeNear && this.world?.probes.length) { const c = this.camPos; let g = 0; while (g++ < 40 && Math.hypot(this.world.probes[this.probeI][0] - c[0], this.world.probes[this.probeI][2] - c[2]) > this.q.probeNear) { if (++this.probeI >= this.world.probes.length) { this.probeI = 0; this.probeDirty = false; return false; } } } // renders one cube face; every sixth call resolves an octahedral layer
-    const w = this.world; if (!w || !w.probes.length || !this.probeDirty) return false; const i = this.probeI, k = this.probeFaceI, p = w.probes[i], D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][k], U = [[0, -1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, -1, 0]][k], save = this.f.slice();
-    const cam = { pos: [p[0], p[1], p[2]], dir: D, up: U, fov: Math.PI / 2, aspect: 1, near: 0.15, far: 3000 }, s = this.probeFace; this.camera(cam, s, s, 0, 0, true); const pt = this.pt; this.gbuffer(this.fb.pg, cam, { lod: this.q.lod * 0.3, probe: true }); this.lighting(this.fb.face[k], pt, true); this.skyPass(this.fb.faceD[k]); this.f.set(save); this.uboAll();
+    const w = this.world; if (!w || !w.probes.length || !this.probeDirty) return false; const i = this.probeI, k = this.probeFaceI, p = w.probes[i], D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][k], U = [[0, -1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, -1, 0]][k], save = this.f.slice(), sv = [this.vp, this.vpNJ, this.fr].map((a) => a.slice());
+    const cam = { pos: [p[0], p[1], p[2]], dir: D, up: U, fov: Math.PI / 2, aspect: 1, near: 0.15, far: 3000 }, s = this.probeFace; this.camera(cam, s, s, 0, 0, true); const pt = this.pt; this.gbuffer(this.fb.pg, cam, { lod: this.q.lod * 0.3, probe: true }); this.lighting(this.fb.face[k], pt, true); this.skyPass(this.fb.faceD[k]); this.f.set(save); this.uboAll(); this.vp.set(sv[0]); this.vpNJ.set(sv[1]); this.fr.set(sv[2]);
     if (++this.probeFaceI === 6) { this.probeFaceI = 0; state({ depth: false, write: false, cull: null }); this.fb.probe[i][0].bind(); this.pr.env2.use().tex('tFaces', this.t.faces); fullscreen(); this.prefilter(this.t.probe, i, this.fb.probe[i]); if (++this.probeI >= w.probes.length) { this.probeI = 0; this.probePass++; this.probeDirty = this.probePass < 2 && !this.q.oneProbePass; if (!this.probeDirty) this.probePass = 0; } }
     return true;
   }

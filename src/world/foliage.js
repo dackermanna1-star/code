@@ -1,0 +1,34 @@
+// Foliage texture set, plant models and the grass that grows around the viewer.
+import { gl, Tex, Target, Program, fullscreen, state } from '../core/gl.js';
+import { image } from '../core/assets.js';
+import { MatSet, Model, Geometry, InstLayer, program, tint, pushInst, IATTR, rgba } from '../render/layers.js';
+import { boxVisible, clamp } from '../core/math.js';
+import { hash2 } from '../core/rand.js';
+import S from '../shaders/index.js';
+import * as PL from './plants.js';
+const P = { // normal strength, roughness, translucency
+  white: [0, 0.55, 0.3], barkpalm: [1, 1, 0], barkcamphor: [1.2, 1, 0], barkrough: [1.2, 1, 0], frond: [0.9, 0.48, 0.42], fan: [0.9, 0.5, 0.4], ficus: [0.9, 0.42, 0.4], ficusb: [0.9, 0.42, 0.4], elm: [0.9, 0.55, 0.5], box: [0.9, 0.46, 0.38], olive: [0.8, 0.52, 0.3], ivy: [0.9, 0.42, 0.4], jac: [0.8, 0.55, 0.5], jacb: [0.8, 0.55, 0.5], cypress: [0.9, 0.62, 0.22], blossom: [0.7, 0.6, 0.55], pink: [0.8, 0.55, 0.45], boug: [0.7, 0.6, 0.6], tuft: [0.8, 0.55, 0.45], litter: [0.8, 0.68, 0.15],
+};
+export async function loadFoliage(q, progress) {
+  const names = Object.keys(PL.LEAF), n = names.length, sz = 512, tA = new Tex({ w: sz, h: sz, layers: n, fmt: 'srgb8', mips: true, wrap: 'repeat', aniso: Math.min(4, q.aniso) }), tB = new Tex({ w: sz, h: sz, layers: n, fmt: 'rgba8', mips: true, wrap: 'repeat', aniso: Math.min(4, q.aniso) }); const pr = new Program('leafpack', S.leafpack, {});
+  const im = await Promise.all(names.map((k) => (k === 'white' ? null : Promise.all((k.startsWith('bark') ? ['tex/', 'tex/'] : ['leaf/', 'leaf/']).map((d, i) => image(`${d}${k}_${i ? 'n' : 'a'}.avif`, [sz, sz])))))); const flat = new Uint8Array(sz * sz * 4), fa = new Uint8Array(sz * sz * 4); for (let i = 0; i < sz * sz; i++) { flat.set([128, 128, 255, 255], i * 4); fa.set([170, 170, 170, 255], i * 4); }
+  for (let i = 0; i < n; i++) { if (!im[i]) { gl.activeTexture(gl.TEXTURE0); tA.bind(); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, sz, sz, 1, gl.RGBA, gl.UNSIGNED_BYTE, fa); tB.bind(); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, sz, sz, 1, gl.RGBA, gl.UNSIGNED_BYTE, flat); continue; } const [A, N] = im[i], bark = names[i].startsWith('bark'); if (bark) { tA.image(A, i); tB.image(N, i); } else { const a = new Tex({ w: sz, h: sz, fmt: 'srgb8', filter: 'nearest' }), b = new Tex({ w: sz, h: sz, fmt: 'rgba8', filter: 'nearest' }); a.image(A); b.image(N); const t = new Target([{ tex: tA, layer: i }]); t.bind(); state({ depth: false, write: false, cull: null, blend: null }); pr.use().tex('tRGB', a).tex('tNA', b); fullscreen(); t.free(); tB.image(N, i); a.free(); b.free(); } A.close(); N.close(); progress?.(1 / n); }
+  tA.mip(); tB.mip(); const prm = new Float32Array(24 * 4); names.forEach((k, i) => prm.set([...P[k], 0], i * 4)); return new MatSet(tA, tB, prm, 'uLeafP');
+}
+export const TINT1 = tint([1, 1, 1]);
+export function plantModel(name, p, set, o = {}) { const g = p.lods.map((m) => new Geometry(m)), d = o.dist || [15, 46, 700]; const m = new Model(name, g.map((x, i) => ({ g: x, dist: d[i] })), { kind: 'foliage', set, defs: {}, cull: null, shadowLod: o.shadowLod ?? 1, shadowDist: o.shadowDist ?? 1e9, minCascadeSize: o.minCascadeSize ?? 0.35, shadow: o.shadow, probe: o.probe }); m.info = p; m.sway = o.sway ?? 0.35; return m; }
+
+// ---------------------------------------------------------------- grass: cells of blades, denser geometry close by
+export class GrassLayer {
+  constructor(set, q) { this.set = set; this.q = q; this.lods = [[90, 0.042, 0.0042, 2, 5.5], [34, 0.045, 0.0075, 2, 11.5], [15, 0.047, 0.014, 1, 21]].map(([n, h, w, s, d], i) => ({ g: new Geometry(PL.grassCell(31 + i, n, 0.56, h, w, s)), d })); this.ch = new Map(); this.p = program('foliage', {}); this.n = 0; this.buf = gl.createBuffer(); this.cap = 0; this.st = new Float32Array(0); this.out = [0, 0, 0]; }
+  // cell centre, height and slope, colour multiplier, blade height multiplier
+  add(x, y, z, gx, gz, col, hk = 1) { const k = Math.floor(x / 3) * 4096 + Math.floor(z / 3); let c = this.ch.get(k); if (!c) this.ch.set(k, (c = { d: [], bb: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] })); const r = Math.floor(hash2(x * 8, z * 8, 5) * 4), cs = [1, 0, -1, 0][r], sn = [0, 1, 0, -1][r], fl = hash2(x * 8, z * 8, 9) < 0.5 ? -1 : 1; pushInst(c.d, [cs * fl, cs * fl * gx + sn * fl * gz, sn * fl, 0, 0, hk, 0, 0, -sn, -sn * gx + cs * gz, cs, 0, x, y, z, 1], tint(col), [1, 0, 0, hash2(x * 8, z * 8)]); const b = c.bb; b[0] = Math.min(b[0], x - 0.3); b[1] = Math.min(b[1], y - 0.1); b[2] = Math.min(b[2], z - 0.3); b[3] = Math.max(b[3], x + 0.3); b[4] = Math.max(b[4], y + 0.15); b[5] = Math.max(b[5], z + 0.3); this.n++; }
+  bake() { this.list = [...this.ch.values()].map((c) => { const f = new Float32Array(c.d.length), u = new Uint32Array(f.buffer); for (let i = 0; i < c.d.length; i++) if (i % 17 === 12) u[i] = c.d[i]; else f[i] = c.d[i]; return { bb: c.bb, f, u, n: f.length / 17 }; }); this.ch = null; return this; }
+  draw(v) {
+    if (v.pass !== 'gbuf' || v.probe || !this.q.grass) return; const k = this.q.grass, far = this.lods[2].d * k, cx = v.cam[0], cy = v.cam[1], cz = v.cam[2], L = this.lods, sel = [[], [], []]; for (const c of this.list) { const b = c.bb, dx = Math.max(b[0] - cx, 0, cx - b[3]), dz = Math.max(b[2] - cz, 0, cz - b[5]); if (dx * dx + dz * dz > far * far || !boxVisible(v.fr, b)) continue; for (let i = 0; i < c.n; i++) { const o = i * 17, x = c.f[o + 3] - cx, y = c.f[o + 7] - cy, z = c.f[o + 11] - cz, d = Math.sqrt(x * x + y * y + z * z); for (let l = 0; l < 3; l++) { const e = L[l].d * k; if (d < e) { const w = e * 0.16, f = (e - d) / w; if (f < 1) { sel[l].push(c, o, f); if (l < 2) sel[l + 1].push(c, o, -f); } else sel[l].push(c, o, 1); break; } } } }
+    const tot = sel.reduce((a, s) => a + s.length / 3, 0); if (!tot) return; if (this.st.length < tot * 17) { this.st = new Float32Array(tot * 17 + 8000); this.su = new Uint32Array(this.st.buffer); } let w = 0; const of = []; for (const s of sel) { of.push([w * 4, s.length / 3]); for (let i = 0; i < s.length; i += 3) { const c = s[i], o = s[i + 1]; for (let e = 0; e < 17; e++) this.su[w + e] = c.u[o + e]; this.st[w + 13] = s[i + 2]; w += 17; } }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); if (this.cap < w * 4) { this.cap = w * 4 + 32768; } gl.bufferData(gl.ARRAY_BUFFER, this.cap, gl.STREAM_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.st, 0, w); this.p.use(); this.set.bind(this.p, v); state({ cull: null });
+    sel.forEach((s, l) => { const [off, n] = of[l], g = L[l].g; if (!n) return; gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); for (const [a, c, t, nm, st, o] of IATTR(off)) { if (!g.inst) { gl.enableVertexAttribArray(a); gl.vertexAttribDivisor(a, 1); } gl.vertexAttribPointer(a, c, t, nm, st, o); } g.inst = true; gl.drawElementsInstanced(gl.TRIANGLES, g.n, g.it, 0, n); v.stats.draws++; v.stats.tris += (g.n / 3) * n; });
+  }
+}
+void InstLayer; void clamp; void rgba;
