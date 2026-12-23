@@ -61,7 +61,7 @@ export class Renderer {
     this.pUp = new Pass('up', S.UP, { uSrc: V(), uK: V(1) }, { blend: { blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation } });
     this.pExpo = new Pass('expo', S.EXPO, { uSrc: V(), uPrev: V(), uE: v4() });
     this.pComp = new Pass('composite', S.COMPOSITE, { ...c, ...G, ...H });
-    this.pPost = new Pass('post', S.POST, { uSrc: V(), uBloom: V(), uExpo: this.uExpo, uOut: this.uOut, uFx: v4(), uFx2: v4(), uGrade: V(new THREE.Vector4(1, 1, 1, 1)), uTime: V(0), uLens: V(this.lens) });
+    this.pPost = new Pass('post', S.POST, { uSrc: V(), uBloom: V(), uExpo: this.uExpo, uOut: this.uOut, uFx: v4(), uFx2: v4(), uGrade: V(new THREE.Vector4(1, 1, 1, 1)), uTime: V(0), uLens: V(this.lens), uCamK: V(1) });
     this.expoA = target(1, 1, { type: 'float', filter: 'nearest' }); this.expoB = target(1, 1, { type: 'float', filter: 'nearest' }); this.expoRange = [0.35, 4];
   }
   // a new level: voxels, lamps and probes are created by the world and handed over
@@ -75,7 +75,7 @@ export class Renderer {
     const cell = 0.6, nx = Math.ceil(level.W / cell), nz = Math.ceil(level.D / cell), ny = clamp(Math.round(level.H / 0.55), 4, 12);
     this.lvU.uLVn.value.set(nx, ny, nz, cell); this.lvU.uLVh.value = level.H; this.lvA && this.lvA.dispose(); this.lvB && this.lvB.dispose(); this.lvA = target(nx * ny, nz); this.lvB = target(nx * ny, nz); for (const t of [this.lvA, this.lvB]) this.clearRT(t);
     this.pLV = new Pass('lv', S.LV, { ...pu, ...noMap, ...this.lvU, uProjF: V(0), uPrevLV: V() });
-    if (fog) { this.uFog.value.set(...fog.p); this.uFogC.value.set(...fog.c); }
+    if (fog) { this.uFog.value.set(...fog.p); this.uFogC.value.set(...fog.c); this.fog0 = fog.p[0]; }
     this.cut = true;
   }
   clearRT(t, a = 0) { this.gl.setRenderTarget(t); this.gl.setClearColor(0x000000, a); this.gl.clear(true, false, false); }
@@ -120,7 +120,7 @@ export class Renderer {
     if (this.debug) { this.clearRT(this.rfA); this.clearRT(this.fogT, 1); }
     else {
       this.pRefl.render(g, this.rfC); const t = this.pReflT.u; t.uCur.value = this.rfC.texture; t.uHist.value = this.rfB.texture; this.pReflT.render(g, this.rfA); this.hU.uRefl.value = this.rfA.texture; [this.rfA, this.rfB] = [this.rfB, this.rfA];
-      this.pFog.render(g, this.fogT);
+      if (this.fog0) this.uFog.value.x = this.fog0 * (this.fogK || 1); this.pFog.render(g, this.fogT);
     }
     this.pComp.render(g, this.hdrC); if (this.water.children.length) { g.setRenderTarget(this.hdr); g.render(this.water, c); } if (this.fx.children.length) { g.setRenderTarget(this.hdr); g.render(this.fx, c); }
     // reconstruct, expose, develop
@@ -128,13 +128,13 @@ export class Renderer {
     const d = this.pDown; let src = img; for (let i = 0; i < 6; i++) { d.u.uSrc.value = src.texture; d.u.uFirst.value = i === 0 ? 1 : 0; d.render(g, this.mips[i]); src = this.mips[i]; }
     const E = this.pExpo.u; E.uSrc.value = this.mips[4].texture; E.uPrev.value = this.expoB.texture; E.uE.value.set(dt, this.expoRange[0], this.expoRange[1], this.cut ? 1 : 0); this.pExpo.render(g, this.expoA); [this.expoA, this.expoB] = [this.expoB, this.expoA]; this.uExpo.value = this.expoB.texture;
     const u = this.pUp.u; for (let i = 5; i > 0; i--) { u.uSrc.value = this.mips[i].texture; u.uK.value = 0.62; this.pUp.render(g, this.mips[i - 1]); }
-    const p = this.pPost.u, f = this.fxState; p.uSrc.value = img.texture; p.uBloom.value = this.mips[0].texture; p.uFx.value.set(f.damage, f.low, f.glitch, f.blind); p.uFx2.value.set(f.scope, f.sat, f.black, f.night); p.uTime.value = this.time % 1000; p.uLens.value = this.lens; this.pPost.render(g, null);
+    const p = this.pPost.u, f = this.fxState; p.uSrc.value = img.texture; p.uBloom.value = this.mips[0].texture; p.uFx.value.set(f.damage, f.low, f.glitch, f.blind); p.uFx2.value.set(f.scope, f.sat, f.black, f.night); p.uTime.value = this.time % 1000; p.uLens.value = this.lens * (this.camK ?? 1); p.uCamK.value = this.camK ?? 1; this.pPost.render(g, null);
     this.vpPrev.copy(this.vpCur); this.viewPrev.copy(c.matrixWorldInverse); this.cut = false;
   }
-  // frame-time governor: walks the internal resolution along fixed steps
-  govern(ms, dt) {
-    if (this.lock) return; this.avg = this.avg === undefined ? ms : this.avg + (ms - this.avg) * 0.06; this.govT = (this.govT || 0) + dt; if (this.govT < 1.2) return; let i = STEPS.indexOf(this.dyn);
-    if (this.avg > 18.6 && i < STEPS.length - 1) { this.dyn = STEPS[i + 1]; this.alloc(); this.govT = -0.8; this.avg = 16.6; this.lastDrop = this.time; } else if (this.avg < 17.2 && i > 0 && this.head > 0 && this.time - (this.lastDrop || 0) > 25) { this.dyn = STEPS[i - 1]; this.alloc(); this.govT = -2; }
+  // frame-time governor: walks the internal resolution along fixed steps. Steps down when frames are missed; steps up on trial, and after a failed trial waits twice as long
+  govern(ms) {
+    if (this.lock || ms > 250) return; const i = STEPS.indexOf(this.dyn), T = this.target || 16.7; this.avg = this.avg === undefined ? ms : this.avg + (ms - this.avg) * 0.05; this.govT = (this.govT || 0) + ms / 1000; const slow = this.avg > T * 1.13; if (this.trial > 0) { this.trial -= ms / 1000; if (this.trial <= 0) this.wait = 12; }
+    if (slow && this.govT > 1 && i < STEPS.length - 1) { if (this.trial > 0) { this.wait = Math.min(240, (this.wait || 12) * 2); this.trial = 0; } this.dyn = STEPS[i + 1]; this.alloc(); this.govT = 0; this.avg = T; } else if (!slow && i > 0 && this.govT > (this.wait || 12)) { this.dyn = STEPS[i - 1]; this.alloc(); this.govT = 0; this.trial = 5; }
   }
 }
 export { whiteTex };

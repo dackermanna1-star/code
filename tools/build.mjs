@@ -15,7 +15,7 @@ const wasm64 = { // the Jolt binary travels inside the bundle
 };
 const res = await esbuild.build({
   entryPoints: [path.join(root, 'src/main.js')], bundle: true, format: 'iife', target: ['chrome110', 'safari16'], write: false,
-  minify: !dev, sourcemap: false, legalComments: 'none', logLevel: 'warning', loader: { '.css': 'text', '.html': 'text', '.txt': 'text' },
+  minify: !dev, sourcemap: false, legalComments: 'none', logLevel: 'warning', loader: { '.css': 'text', '.html': 'text', '.txt': 'text', '.md': 'text' },
   define: { __DEV__: String(dev), 'process.env.NODE_ENV': '"production"' }, external: ['node:*', 'fs', 'path', 'module', 'url', 'worker_threads'], plugins: [wasm64],
   minifySyntax: true, minifyWhitespace: !dev, minifyIdentifiers: !dev,
 });

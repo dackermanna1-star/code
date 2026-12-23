@@ -15,7 +15,7 @@ const fresh = () => ({ kills: 0, heads: 0, best: 0, taken: 0, earned: 0, long: 0
 export class Run {
   constructor(G) {
     this.g = G; G.run = this; G.systems.push(this); this.shop = new Shop(G); this.state = 'idle'; this.t = 0; this.cash = 0; this.score = 0; this.wave = 0; this.depth = 1; this.next = {}; this.markers = []; this.stats = fresh(); this.streak = 0; this.streakT = 0; this.queue = []; this.hurtW = 0; this.mission = null; this.heat = 0; this.best = store.get('best', { score: 0, wave: 0, depth: 0 });
-    G.on('kill', (e) => this.onKill(e)); G.on('player:hurt', (e) => { this.hurtW += e.dmg; this.stats.taken += e.dmg; this.heat = Math.min(1, this.heat + e.dmg / 60); }); G.on('player:death', () => this.dead()); G.on('exit', () => this.descend()); G.on('shot', () => { this.heat = Math.min(1, this.heat + 0.02); });
+    G.on('kill', (e) => this.onKill(e)); G.on('player:hurt', (e) => { this.hurtW += e.dmg; this.stats.taken += e.dmg; this.heat = Math.min(1, this.heat + e.dmg / 60); }); G.on('player:death', (e) => { this.killer = this.cause(e.from); this.dead(); }); G.on('exit', () => this.descend()); G.on('shot', () => { this.heat = Math.min(1, this.heat + 0.02); });
   }
   get diff() { return DIFF[settings.difficulty] || DIFF.normal; }
   get kinWave() { return ((this.wave - 1) % WAVES) + 1; }
@@ -26,7 +26,7 @@ export class Run {
 
   // ---- a new descent, or back to the last floor ----
   start(depth = 1) {
-    const G = this.g, W = G.weapons, P = G.player; this.depth = depth; this.wave = (depth - 1) * WAVES; this.cash = 400; this.score = 0; this.stats = fresh(); this.next = {}; G.perks = {}; G.boosts = {}; W.reset(); W.maxFrags = 4; W.maxKits = 3; P.maxHp = P.hp = 100; P.maxArmor = 100; P.armor = 0; P.alive = true; this.applyPerks(); this.merc = null; this.seen = new Set(); if (depth > 1) { this.cash += 2600 * (depth - 1); P.armor = 50; } return this.enter(depth);
+    const G = this.g, W = G.weapons, P = G.player; this.depth = depth; this.wave = (depth - 1) * WAVES; this.cash = 400; this.score = 0; this.stats = fresh(); this.newDepth = this.newWave = this.newScore = false; this.next = {}; G.perks = {}; G.boosts = {}; W.reset(); W.maxFrags = 4; W.maxKits = 3; P.maxHp = P.hp = 100; P.maxArmor = 100; P.armor = 0; P.alive = true; this.applyPerks(); this.merc = null; this.seen = new Set(); if (depth > 1) { this.cash += 2600 * (depth - 1); P.armor = 50; } return this.enter(depth);
   }
   snapshot() { const G = this.g, W = G.weapons, P = G.player; return { v: 1, depth: this.depth, wave: this.wave, cash: this.cash, score: this.score, stats: this.stats, perks: G.perks, next: this.next, guns: W.guns.map((g) => g.save()), cur: W.guns.indexOf(W.cur), frags: W.frags, kits: W.kits, hp: P.hp, armor: P.armor, merc: !!this.merc, diff: settings.difficulty }; }
   resume(s) {
@@ -35,7 +35,7 @@ export class Run {
   applyPerks(k) { const G = this.g, P = G.player, W = G.weapons, n = (q) => G.perk(q); const a = P.maxHp; P.maxHp = 100 + 20 * n('trauma'); if (k === 'trauma') P.hp += P.maxHp - a; P.maxArmor = 100 + 25 * n('kevlar'); W.maxFrags = 4 + n('bandolier'); W.maxKits = 3 + n('medic'); P.speedK = 1 + 0.08 * n('marathon'); }
   async enter(depth) {
     const G = this.g; this.depth = depth; const loop = Math.floor((depth - 1) / ORDER.length), fin = depth === ORDER.length + 1 && !this.won; this.theme = fin ? 'finale' : ORDER[(depth - 1 - (depth > ORDER.length ? 1 : 0)) % ORDER.length]; this.loop = loop; this.queue = []; this.pending = 0; this.mission = null; this.markers = []; this.streak = 0; this.set('load'); await G.enter(this.theme, (Math.random() * 1e9) | 0, { depth }); this.hurtW = 0; if (this.merc || this.hadMerc) { this.hadMerc = false; this.merc = null; this.hire(true); }
-    store.set('save', this.snapshot()); this.set('arrive'); this.rest = this.wave === 0 ? 11 : 9; const th = G.world.level.theme; this.banner(th.name, th.title, 'floor'); this.plan(); if (depth > (this.best.depth || 0)) { this.best.depth = depth; store.set('best', this.best); }
+    store.set('save', this.snapshot()); this.set('arrive'); this.rest = this.wave === 0 ? 11 : 9; const th = G.world.level.theme; this.banner(th.name, th.title, 'floor'); this.plan(); if (depth > (this.best.depth || 0)) { this.newDepth = depth > 1; this.best.depth = depth; store.set('best', this.best); }
   }
 
   // ---- what comes next ----
@@ -71,15 +71,19 @@ export class Run {
 
   // ---- the floor goes quiet ----
   clearWave() {
-    const G = this.g, n = this.wave, S = this.spec; this.mission.end && this.mission.end(); this.modOn(S.mod, false); this.dark(false); this.markers = []; G.boosts = {}; this.applyPerks(); const base = 150 + 60 * n + (S.m === 'boss' ? 600 : 0) + (this.mission.bonus || 0), clean = this.hurtW < 1 ? 250 : this.hurtW < 25 ? 100 : 0; this.score += 500 + n * 100; G.player.heal(20); const last = n % WAVES === 0; this.pay(base, 'WAVE ' + n + ' CLEAR'); if (clean) this.pay(clean, clean > 200 ? 'UNTOUCHED' : 'CLEAN'); if (n > (this.best.wave || 0)) this.best.wave = n; if (this.score > (this.best.score || 0)) this.best.score = this.score; store.set('best', this.best); G.audio.score.sting('clear'); this.mission = null;
+    const G = this.g, n = this.wave, S = this.spec; this.mission.end && this.mission.end(); this.modOn(S.mod, false); this.dark(false); this.markers = []; G.boosts = {}; this.applyPerks(); const base = 150 + 60 * n + (S.m === 'boss' ? 600 : 0) + (this.mission.bonus || 0), clean = this.hurtW < 1 ? 250 : this.hurtW < 25 ? 100 : 0; this.score += 500 + n * 100; G.player.heal(20); const last = n % WAVES === 0; this.pay(base, 'WAVE ' + n + ' CLEAR'); if (clean) this.pay(clean, clean > 200 ? 'UNTOUCHED' : 'CLEAN'); if (n > (this.best.wave || 0)) { this.best.wave = n; this.newWave = true; } if (this.score > (this.best.score || 0)) { this.best.score = this.score; this.newScore = true; } store.set('best', this.best); G.audio.score.sting('clear'); this.mission = null;
     if (last) { this.set('exit'); this.exitT = 5; this.banner('FLOOR CLEAR', 'Something opened that was not there before.', 'clear'); } else { this.set('rest'); this.rest = 45; this.banner('WAVE ' + n + ' CLEAR', 'Resupply. Press B for the quartermaster.', 'clear'); } this.plan();
   }
+  // one line on how it ended
+  cause(f) {
+    const P = this.g.player; if (f === 'fall') return 'The floor was further down than it looked.'; const o = f && (f.owner || f.a || f); if (!o) return ''; if (o === P) return 'Your own grenade. It happens to better people.'; if (f.smiler || f.grin) return 'Something in the dark was smiling.'; if (!o.T) return ''; const d = Math.round(Math.hypot(o.x - P.x, o.z - P.z)), n = o.T.name.toLowerCase(), an = /^[aeiou]/.test(n) ? 'An' : 'A'; return o.team === 'hollow' ? `${an} ${n} got its hands on you.` : f.blast ? `${an} ${n} and a grenade.` : `${an} ${n} with ${o.gd ? (/^[AEFHILMNORSX]/.test(o.gd.name) ? 'an ' : 'a ') + o.gd.name : 'a weapon'}, ${d < 2 ? 'close enough to touch' : d + ' metres away'}.`;
+  }
   dead() { if (this.state === 'dead' || this.state === 'idle') return; this.set('dead'); const G = this.g; G.slow = 0.3; G.slowT = 1.6; G.audio.score.sting('dead'); if (this.score > (this.best.score || 0)) this.best.score = this.score; store.set('best', this.best); }
-  descend() { if (this.state === 'fall') return; const G = this.g; this.set('fall'); G.frozen = true; G.audio.score.sting('descend'); G.audio.play('whoosh', { g: 0.9, r: 0.45, wet: 2 }); G.R.fxState.glitch = 1.6; this.pay(200 + 100 * this.depth, 'DESCENT'); }
+  descend() { if (this.state === 'fall') return; const G = this.g; this.set('fall'); G.frozen = true; G.audio.score.sting('descend'); G.audio.play('whoosh', { g: 0.9, r: 0.45, wet: 2 }); G.R.fxState.glitch = 1.6; G.R.fxState.blind = 1; G.fade(1, 1.1); this.pay(200 + 100 * this.depth, 'DESCENT'); }
 
   // ---- time ----
-  step(dt) {
-    const G = this.g, P = G.player; this.t += dt; if (this.state === 'idle') return; this.stats.time += dt; this.heat = Math.max(0, this.heat - dt * 0.09); if (this.streakT > 0) { this.streakT -= dt; if (this.streakT <= 0) this.streak = 0; } if (P.alive && P.time - P.lastHurt > 6 && P.hp < P.maxHp * (G.perk('wind') ? 1 : 0.6)) P.heal((3 + 3 * G.perk('wind')) * dt);
+  step(dt, inp) {
+    const G = this.g, P = G.player; this.t += dt; if (this.state === 'idle') return; if ((this.state === 'rest' || this.state === 'arrive') && inp && inp.pressed.includes('KeyN')) this.skip = true; this.stats.time += dt; this.heat = Math.max(0, this.heat - dt * 0.09); if (this.streakT > 0) { this.streakT -= dt; if (this.streakT <= 0) this.streak = 0; } if (P.alive && P.time - P.lastHurt > 6 && P.hp < P.maxHp * (G.perk('wind') ? 1 : 0.6)) P.heal((3 + 3 * G.perk('wind')) * dt);
     const L = G.world.lights; if (L) { const b = this.darkT || 0; L.blackout = b ? Math.min(1, L.blackout + dt * 0.9) : Math.max(0, L.blackout - dt * 1.1); } this.fogV = damp(this.fogV || 1, this.fogK || 1, 0.7, dt); G.R.fogK = this.fogV;
     switch (this.state) {
       case 'arrive': case 'rest': if (!this.skip) this.rest -= dt; if (this.rest <= 0 || this.skip) { this.skip = false; this.startWave(); } break;
@@ -91,7 +95,7 @@ export class Run {
   }
   get safe() { return this.state === 'rest' || this.state === 'arrive' || this.state === 'exit'; }
   frame(dt) {
-    const S = this.g.audio.score, A = this.g.actors; if (!S || !this.spec) return; let m = 'off', k = 0.4; if (this.state === 'wave') { let hot = 0; for (const a of A.list) if (a.team !== 'ally' && (a.state === 'fight' || a.state === 'chase' || a.state === 'charge')) hot++; this.hotK = damp(this.hotK || 0, clamp(hot / 4 + this.heat * 0.6), hot ? 1.5 : 0.25, dt); k = this.hotK; m = this.spec.m === 'boss' ? 'boss' : this.spec.m === 'swarm' || this.spec.m === 'power' ? (k > 0.15 ? 'horde' : 'hunt') : k > 0.14 ? 'fight' : 'hunt'; if (m === 'boss') k = Math.max(k, 0.45); } else if (this.safe) m = 'calm'; else if (this.state === 'dead') m = 'hunt'; if (this.theme === 'finale' && this.state === 'wave') { m = 'finale'; k = 1; } S.set(m, k); this.g.audio.tension = k;
+    const S = this.g.audio.score, A = this.g.actors; if (!S || !this.spec || this.state === 'idle') return; let m = 'off', k = 0.4; if (this.state === 'wave') { let hot = 0; for (const a of A.list) if (a.team !== 'ally' && (a.state === 'fight' || a.state === 'chase' || a.state === 'charge')) hot++; this.hotK = damp(this.hotK || 0, clamp(hot / 4 + this.heat * 0.6), hot ? 1.5 : 0.25, dt); k = this.hotK; m = this.spec.m === 'boss' ? 'boss' : this.spec.m === 'swarm' || this.spec.m === 'power' ? (k > 0.15 ? 'horde' : 'hunt') : k > 0.14 ? 'fight' : 'hunt'; if (m === 'boss') k = Math.max(k, 0.45); } else if (this.safe) m = 'calm'; else if (this.state === 'dead') m = 'hunt'; if (this.theme === 'finale' && this.state === 'wave') { m = 'finale'; k = 1; } S.set(m, k); this.g.audio.tension = k;
   }
 }
 void smooth;

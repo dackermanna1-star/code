@@ -14,6 +14,7 @@ import { PropField } from './propfield.js';
 import { Physics, LAYER } from '../physics/jolt.js';
 import { Nav } from './nav.js';
 import { Walls } from './walls.js';
+import { planExit } from './door.js';
 
 const GENS = { lobby: genLobby };
 
@@ -21,7 +22,7 @@ export class World {
   constructor(renderer) { this.R = renderer; this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; renderer.scene.add(this.group); this.phys = new Physics(); this.props = new PropField(this, this.phys); this.walls_ = new Walls(this); }
   // generator: yields [progress 0..1, message]
   *load(themeId, seed) {
-    this.clear(); const th = this.theme = THEMES[themeId]; yield [0.02, 'drawing the floor plan']; const L = this.level = GENS[th.gen](th, seed);
+    this.clear(); const th = this.theme = THEMES[themeId]; yield [0.02, 'drawing the floor plan']; const L = this.level = GENS[th.gen](th, seed); planExit(L);
     yield [0.08, 'raising walls']; this.voxelise(); this.architecture(); this.walls_.build(); this.bodies(); yield [0.14, 'moving the furniture in'];
     yield [0.2, 'wiring the lamps']; for (const f of L.fixtures) { f.power = f.power || th.lamp.power; f.tint = f.tint || th.lamp.tint; } this.lights = new Lights(L, L.fixtures); for (const p of this.lights.bake()) yield [0.2 + p * 0.35, 'wiring the lamps']; this.lights.update(0.1); this.lamps(); this.furnish();
     this.gi = new GI(L, this.vox, this.lights, { rays: this.R.preset.rays, perFrame: this.R.preset.gi }); this.R.setLevel({ level: L, vox: this.vox, lights: this.lights, gi: this.gi, fog: th.fog }); this.R.expoRange = th.expo; this.R.pPost.u.uGrade.value.set(...th.grade);

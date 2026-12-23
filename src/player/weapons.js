@@ -48,10 +48,12 @@ export class Weapons {
   }
   done() { this.state = 'idle'; this.queue.length = 0; }
 
+  // cone of the next shot, radians
+  spreadNow() { const g = this.cur, d = g.def, P = this.g.player, mv = clamp(P.speed / 3.05) * (P.ground ? 1 : 1.8), hip = d.hip * g.hipK * (1 + mv * 0.75 + (P.ground ? 0 : 0.8)) * (1 - 0.22 * P.crouch) + this.bloom; return lerp(hip, d.ads * (1 + mv * 0.6), smooth(0.35, 0.95, this.adsV)) * DEG; }
   // ---- one shot ----
   shoot() {
     const g = this.cur, d = g.def, G = this.g, P = G.player, cam = G.R.camera.matrixWorld.elements; g.ammo--; this.stats.shots++; this.cool = 60 / d.rpm; const ads = this.adsV; const quiet = g.quiet;
-    const mv = clamp(P.speed / 3.05) * (P.ground ? 1 : 1.8), hip = d.hip * g.hipK * (1 + mv * 0.75 + (P.ground ? 0 : 0.8)) * (1 - 0.22 * P.crouch) + this.bloom, spread = lerp(hip, d.ads * (1 + mv * 0.6), smooth(0.35, 0.95, ads)) * DEG;
+    const spread = this.spreadNow();
     const fx = -cam[8], fy = -cam[9], fz = -cam[10], rx = cam[0], ry = cam[1], rz = cam[2], ux = cam[4], uy = cam[5], uz = cam[6]; const n = d.pellets || 1, hits = []; const boost = G.boost('hollow') ? 1.25 : 1;
     const a0 = Math.random() * 6.28, r0 = Math.sqrt(Math.random()) * spread, ox = Math.cos(a0) * r0, oy = Math.sin(a0) * r0;
     for (let i = 0; i < n; i++) { let sx = ox, sy = oy; if (n > 1) { const a = (i / n) * 6.28 + Math.random() * 0.7, q = (i === 0 ? 0.1 : 0.55 + 0.45 * Math.random()) * d.cone * DEG * lerp(1, 0.82, ads); sx += Math.cos(a) * q; sy += Math.sin(a) * q; } const dx = fx + rx * sx + ux * sy, dy = fy + ry * sx + uy * sy, dz = fz + rz * sx + uz * sy, l = Math.hypot(dx, dy, dz); hits.push(G.bal.shoot({ x: cam[12], y: cam[13], z: cam[14], dx: dx / l, dy: dy / l, dz: dz / l, vel: d.vel, dmg: g.dmg * boost, fall: d.fall, pen: d.pen * (quiet ? 0.95 : 1), team: 'player', owner: P, gun: g, from: G.vm.mz, pellet: n > 1, tracer: n > 1 ? i < 3 : this.shotN % 3 === 0 && !quiet, first: i === 0 })); }
