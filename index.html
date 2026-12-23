@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>School No. 17</title>
+<meta name="claude:search" content="A first-person walk through a photorealistic Russian school on 23 December 2004. Explore corridors, five classrooms, a canteen, gym, cloakroom, stairwell and washroom with baked global illumination and spatial sound. Read chalkboards, timetables, notes and graffiti. Runs in the browser with Three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:"PT Sans Narrow";src:url(fonts/PTSansNarrow.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"PT Sans Narrow";src:url(fonts/PTSansNarrow-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"PT Serif";src:url(fonts/PTSerif-Italic.woff2) format("woff2");font-style:italic}
+:root{--paper:#f1ecdf;--dim:rgba(241,236,223,.68);--ink:#12130f;--enamel:#1c3560;--line:rgba(241,236,223,.28)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0c0a;overflow:hidden;color:var(--paper);font:400 17px/1.45 "PT Sans Narrow","Arial Narrow",Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+[hidden]{display:none!important}
+#title,#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,72px);background:linear-gradient(75deg,rgba(8,9,7,.86) 0%,rgba(8,9,7,.55) 38%,rgba(8,9,7,0) 72%);transition:opacity .9s ease}
+#title{overflow:auto}#title>*,#menu>*{flex-shrink:0}#title>:first-child{margin-top:auto}#title.off{opacity:0;pointer-events:none}
+.plate{align-self:flex-start;background:linear-gradient(170deg,#274579,var(--enamel) 45%,#162a4f);border-radius:7px;padding:5px;box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 6px 22px rgba(0,0,0,.45);margin-bottom:26px}
+.plate div{border:2px solid #f3f0e6;border-radius:4px;padding:9px 20px 10px;text-align:center;color:#f6f3ea;font-size:16px;line-height:1.22;text-wrap:balance}
+.plate b{display:block;font-size:30px;line-height:1.15;letter-spacing:.01em}
+h1{font-size:clamp(40px,6.4vw,76px);line-height:.98;margin:0 0 12px;font-weight:700;letter-spacing:-.012em;text-wrap:balance}
+.lede{font:italic 400 clamp(17px,1.6vw,21px)/1.5 "PT Serif",Georgia,serif;max-width:31em;margin:0 0 28px;color:var(--paper);text-wrap:pretty}
+.go{align-self:flex-start;background:var(--paper);color:var(--ink);border:0;border-radius:3px;padding:12px 30px 13px;font-weight:700;font-size:20px;min-width:210px;text-align:left;position:relative;overflow:hidden;font-variant-numeric:tabular-nums}
+.go i{position:absolute;inset:auto auto 0 0;height:4px;width:0;background:#a43a22;transition:width .25s}
+.go:disabled{background:rgba(241,236,223,.16);color:var(--paper);cursor:default}
+.go:not(:disabled):hover{background:#fff}
+.keys{display:flex;flex-wrap:wrap;gap:6px 24px;margin:26px 0 0;padding:0;list-style:none;color:var(--dim);font-size:16px}
+.keys b{color:var(--paper);font-weight:700;margin-right:6px}
+#menu{background:rgba(8,9,7,.72);justify-content:center;align-items:flex-start;overflow:auto}
+#menu h2{font-size:38px;margin:0 0 4px;line-height:1.05}
+#menu p{margin:0 0 22px;color:var(--dim)}
+.set{display:grid;grid-template-columns:minmax(120px,170px) minmax(170px,280px);gap:12px 18px;align-items:center;margin-bottom:26px}
+.set output{font-variant-numeric:tabular-nums;color:var(--dim)}
+input[type=range]{width:100%;accent-color:#d8c9a0;height:28px}
+select{background:#1b1c18;border:1px solid var(--line);border-radius:3px;padding:7px 10px;width:100%}
+input[type=checkbox]{width:20px;height:20px;accent-color:#d8c9a0;justify-self:start}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.ghost{background:none;border:1px solid var(--line);border-radius:3px;padding:11px 20px}
+.ghost:hover{border-color:var(--paper)}
+#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
+#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--paper);opacity:.28;transition:opacity .15s,transform .15s;box-shadow:0 0 3px rgba(0,0,0,.6)}
+#dot.on{opacity:.95;transform:scale(1.7)}
+#prompt{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.65);opacity:0;transition:opacity .15s;white-space:nowrap;font-size:18px}
+#prompt.on{opacity:1}
+#prompt kbd{font:700 15px/1 "PT Sans Narrow",sans-serif;border:1px solid var(--paper);border-radius:3px;padding:2px 7px;margin-right:8px}
+#place{position:absolute;left:clamp(16px,3vw,40px);bottom:clamp(16px,3.4vw,38px);opacity:0;transition:opacity 1s;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+#place.on{opacity:1}
+#place b{display:block;font-size:25px;line-height:1.1}
+#place span{color:var(--dim)}
+#read{position:fixed;inset:0;background:rgba(7,8,6,.84);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;cursor:zoom-out}
+#read canvas{max-width:min(92vw,1200px);max-height:calc(100vh - 128px);box-shadow:0 12px 60px rgba(0,0,0,.7)}
+#read div{text-align:center;max-width:60ch}
+#read b{display:block;font-size:21px}
+#read span{color:var(--dim)}
+#stick{position:absolute;width:112px;height:112px;margin:-56px;border:1px solid var(--line);border-radius:50%;opacity:0}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(241,236,223,.32)}
+#err{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:30px;background:#0b0c0a}
+@media (max-width:640px){.keys{font-size:15px;gap:4px 16px}.set{grid-template-columns:1fr;gap:4px}#prompt{white-space:normal;width:86vw}}
+@media (max-height:480px){#title,#menu{padding:16px 28px}.plate{margin-bottom:12px}.plate div{padding:4px 14px 5px;font-size:13px}.plate b{font-size:21px}h1{font-size:36px;margin-bottom:6px}.lede{font-size:16px;margin-bottom:14px}.keys{margin-top:14px}#menu{justify-content:flex-start}.set{gap:6px 18px;margin-bottom:14px}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="First-person view of the school"></canvas>
+<div id="hud" hidden><div id="dot"></div><div id="prompt" aria-live="polite"></div><div id="place"><b></b><span></span></div><div id="stick"><i></i></div></div>
+<section id="title">
+  <div class="plate" lang="ru"><div>Средняя общеобразовательная<b>Школа № 17</b></div></div>
+  <h1>School No. 17</h1>
+  <p class="lede">Thursday, 23 December 2004. Third lesson has started, but the desks are empty and the building is very quiet.</p>
+  <button class="go" id="go" disabled><span>Loading</span><i></i></button>
+  <ul class="keys" id="keys"><li><b>W A S D</b>walk</li><li><b>Mouse</b>look</li><li><b>Shift</b>hurry</li><li><b>E</b>open a door, read a page</li><li><b>Esc</b>menu</li></ul>
+</section>
+<section id="menu" hidden aria-label="Menu">
+  <h2>Break</h2><p id="found"></p>
+  <div class="set">
+    <label for="q">Graphics</label><select id="q"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select>
+    <label for="dyn">Hold a steady frame rate</label><input type="checkbox" id="dyn" checked>
+    <label for="fov">Field of view</label><input type="range" id="fov" min="52" max="90" step="1">
+    <label for="sens">Mouse speed</label><input type="range" id="sens" min=".3" max="2.5" step=".05">
+    <label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step=".02">
+    <label for="bob">Head movement</label><input type="range" id="bob" min="0" max="1.5" step=".05">
+  </div>
+  <div class="row"><button class="go" id="resume"><span>Keep walking</span></button><button class="ghost" id="full">Full screen</button></div>
+</section>
+<div id="read" hidden><canvas></canvas><div><b lang="ru"></b><span></span></div></div>
+<div id="err" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
