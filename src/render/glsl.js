@@ -13,7 +13,10 @@ precision highp sampler3D; precision highp sampler2DArray; precision highp sampl
 uniform sampler3D tSHR, tSHG, tSHB; uniform sampler2D tRoom; uniform vec3 uP0, uPC, uPN;
 vec3 probeCoord(vec3 p, int room){ vec3 lo=texelFetch(tRoom,ivec2(room,0),0).xyz, hi=texelFetch(tRoom,ivec2(room,1),0).xyz; if(p.y>4.59&&p.y<5.67) p.y=p.y<5.15?4.59:5.67; vec3 c=(p-uP0)/uPC; c=clamp(c,lo,hi); return (c+.5)/uPN; }
 void probeSH(vec3 p, int room, out vec4 r, out vec4 g, out vec4 b){ vec3 c=probeCoord(p,room); r=texture(tSHR,c); g=texture(tSHG,c); b=texture(tSHB,c); }
-vec3 shEval(vec4 r, vec4 g, vec4 b, vec3 n){ return max(vec3(r.x+dot(r.yzw,n), g.x+dot(g.yzw,n), b.x+dot(b.yzw,n)), vec3(0.)); }
+// Two-band SH irradiance with a non-linear fit: a linear one clips to black on the side facing away from the light.
+float shOne(vec4 c, vec3 n){ float r0=max(c.x,1e-6), l=length(c.yzw)*.5, k=min(l/r0,.98); vec3 d=c.yzw/max(l*2.,1e-6); float q=.5+.5*dot(d,n), p=1.+2.*k, a=(1.-k)/(1.+k); return r0*(a+(1.-a)*(p+1.)*pow(q,p)); }
+vec3 shEval(vec4 r, vec4 g, vec4 b, vec3 n){ return vec3(shOne(r,n),shOne(g,n),shOne(b,n)); }
+vec3 shAvg(vec4 r, vec4 g, vec4 b){ return max(vec3(r.x,g.x,b.x),vec3(0.)); }
 `;
 export const LIGHTS = /* glsl */`
 uniform vec3 uSunDir, uSunCol; uniform mat4 uSunM; uniform sampler2DShadow tSun, tSunDyn; uniform float uSunDyn;

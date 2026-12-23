@@ -39,6 +39,7 @@ class DecalLayer {
     this.buf.addUpdateRange(i * 16, 16); this.buf.needsUpdate = true; this.g.instanceCount = this.n; return i;
   }
   freezeBase() { this.fixed = this.head; }
+  clear() { this.head = this.n = this.fixed; this.g.instanceCount = this.n; }
 }
 export class Decals {
   constructor(scene, atlasTex, bloodTex, view, world) { this.view = view; this.world = world; this.marks = new DecalLayer(scene, atlasTex, false, 900, 1); this.blood = new DecalLayer(scene, bloodTex, true, 1400, 2); this.puddles = []; }
@@ -59,6 +60,7 @@ export class Decals {
   }
   drip(x, y, z, w = .07) { const g = this.world.ground(x, y, z, .2); if (g.y > -1e8 && y - g.y < 3) this.bloodAt({ x, y: g.y, z, nx: 0, ny: 1, nz: 0 }, w * (.7 + rng.next() * .7), BLOOD.splat); }
   pool(x, y, z, w = 1.1) { const g = this.world.ground(x, y + .3, z, .2); if (g.y < -1e8) return; const h = { x, y: g.y, z, nx: 0, ny: 1, nz: 0 }; this.bloodAt(h, w, BLOOD.pool, { grow: 14 + rng.next() * 10 }); this.puddles.push({ x, y: g.y, z, r: w * .3, born: U.uTime.value, grow: 14 }); if (this.puddles.length > 60) this.puddles.splice(20, 1); }
+  clear() { this.marks.clear(); this.blood.clear(); this.puddles = this.puddles.filter(p => p.born < 0); }
   inPuddle(x, y, z) { for (const p of this.puddles) if (Math.abs(p.y - y) < .3) { const k = p.grow ? Math.min(1, (U.uTime.value - p.born) / p.grow) : 1; if (U.uTime.value - p.born > 400 && p.born > 0) continue; if (p.born > 0 && Math.hypot(p.x - x, p.z - z) < p.r * k) return true; } return false; }
 }
 
@@ -118,8 +120,10 @@ export class Glass {
           vec3 c=e*fr; float al=fr; Surf s; s.p=vW; s.n=nn; s.ng=n; s.alb=vec3(.30,.30,.28); s.rough=.6; s.metal=0.; s.room=int(vI.y); s.ao=1.; s.em=vec3(0.); s.wrap=.6; s.ssrW=0.; float d=clamp(grime+ed*.35,0.,.7); vec3 dc=s.alb*am; if(uFlOn>0.){ vec3 l=uFlPos-vW; float q=length(l); l/=q; dc+=uFlCol*flCone(-l,q)*(s.alb*.5); float sp=pow(max(dot(reflect(-l,nn),v),0.),700.)*6.; c+=uFlCol*flCone(-l,q)*sp; } c+=dc*d; al+=(1.-al)*d; c+=vec3(.10,.22,.17)*am*ed*.6; o=vec4(c,min(al,.97)); }` });
     this.mesh = prep(new THREE.Mesh(g, m), scene, 4); this.colOf = new Map(); for (const c of world.cols) if (c.glass !== undefined) { const a = this.colOf.get(c.glass) || []; a.push(c); this.colOf.set(c.glass, a); } this.shards = new Shards(scene, view, world);
     for (const p of L) if (p.broken) this.shards.litter(p);
+    this.wasBroken = L.map(p => p.broken); this.shards.keep();
   }
   write(p) { this.data.set([p.x, p.y, p.z, p.yaw, p.w, p.h, p.broken ? 1 : 0, p.room, p.shear || 0, (p.i * .6180339) % 1, 1, 0], p.i * 12); }
+  reset(physics) { this.list.forEach((p, i) => { if (p.broken !== this.wasBroken[i]) { p.broken = this.wasBroken[i]; for (const c of this.colOf.get(i) || []) if (c.off) { c.off = 0; physics.addCollider(c); } } this.write(p); }); this.buf.clearUpdateRanges(); this.buf.needsUpdate = true; this.shards.restore(); }
   // returns the pane when a ray collider belongs to intact glass
   paneOf(c) { return c.glass !== undefined ? this.list[c.glass] : null; }
   break(p, hx, hy, hz, dx, dz, k = 1) {
@@ -134,6 +138,8 @@ class Shards {
       fragmentShader: `${HEAD} in vec3 vW,vN; flat in vec2 vI; layout(location=0) out vec4 o; void main(){ vec3 v=normalize(cameraPosition-vW), n=normalize(vN); if(dot(n,v)<0.) n=-n; n=normalize(n+vec3(h12(vec2(vI.y,1.))-.5,0.,h12(vec2(vI.y,2.))-.5)*.3); float fr=.05+.95*pow(1.-clamp(dot(n,v),0.,1.),5.); vec3 avg; vec3 e=envTap(vW,reflect(-v,n),int(vI.x),.08,avg)*uEnvOn; vec4 r_,g_,b_; probeSH(vW+vec3(0.,.3,0.),int(vI.x),r_,g_,b_); vec3 am=shEval(r_,g_,b_,vec3(0.,1.,0.)); vec3 c=e*min(fr*2.2,1.)+am*vec3(.10,.15,.135)*.35; if(uFlOn>0.){ vec3 l=uFlPos-vW; float d=length(l); l/=d; float sp=pow(max(dot(normalize(l+v),n),0.),90.); c+=uFlCol*flCone(-l,d)*(sp*5.+.03); } float a=min(fr*2.2,1.)*.8+.14; o=vec4(c,a); }` });
     this.mesh = prep(new THREE.Mesh(g, m), scene, 3);
   }
+  keep() { this.base = { n: this.n, head: this.head, data: this.data.slice(0, this.n * 12) }; }
+  restore() { this.live = []; this.n = this.base.n; this.head = this.base.head; this.data.set(this.base.data); this.g.instanceCount = this.n; this.buf.clearUpdateRanges(); this.buf.needsUpdate = true; }
   put(s) { const o = s.i * 12; this.data.set([s.x, s.y, s.z, s.s, ...s.q, s.room, s.r, s.seed, 0], o); this.lo = Math.min(this.lo ?? 1e9, o); this.hiI = Math.max(this.hiI ?? 0, o + 12); }
   make(x, y, z, s) { const i = this.head; this.head = (this.head + 1) % this.cap; this.n = Math.max(this.n, i + 1); const a = rng.next() * 6.283; return { i, x, y, z, s, r: .5 + rng.next() * .8, seed: rng.next() * 100, q: [0, Math.sin(a / 2), 0, Math.cos(a / 2)], room: this.view.roomAt(x, y, z) }; }
   litter(p) { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), side = p.i & 1 ? 1 : -1; for (let i = 0; i < 9; i++) { const t = (rng.next() - .5) * p.w, d = (rng.gauss() * .45 + .25) * side, x = p.x + c * t + s * d, z = p.z - s * t + c * d, g = this.world.ground(x, p.y + .4, z, .5); if (g.y < p.y - .6) continue; const q = this.make(x, g.y + .004, z, .03 + rng.next() * .09); this.put(q); } this.g.instanceCount = this.n; this.buf.needsUpdate = true; }

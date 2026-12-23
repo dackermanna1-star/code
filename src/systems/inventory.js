@@ -5,6 +5,7 @@ import { rng } from '../core/math.js';
 
 export class Inventory {
   constructor(g) { this.g = g; this.items = {}; this.chits = 0; this.mag = 0; this.up = {}; this.supHp = 0; this.meleeState = null; this.stash = {}; }
+  reset() { Object.assign(this, { items: {}, chits: 0, mag: 0, up: {}, supHp: 0, meleeState: null, stash: {} }); }
   count(id) { return this.items[id] || 0; } has(id) { return this.count(id) > 0; }
   cap() { return 18 + (this.up.pack ? 10 : 0); }
   weight() { let w = 0; for (const k in this.items) w += (ITEMS[k]?.w || 0) * this.items[k]; if (this.meleeState) w += 1.4; return w; }
