@@ -25,7 +25,7 @@ class Fx:
         x,y,z=s.c.proj(X); k=z>.05; n=len(z); s.bk.append(np.c_[x,y,np.broadcast_to(r,(n,)),z,np.broadcast_to(np.asarray(col,float),(n,3))][k])
     def draw(s,img,L=(0,1,.3),sun=(1,1,1),amb=(.3,.3,.3)):
         if s.sm:
-            P=np.concatenate(s.sm); P=P[np.argsort(-P[:,4])]; q=P.copy(); q[:,:3]*=.5; h,w=H//2,W//2; zz=np.minimum.reduce([s.Z[0::2,0::2],s.Z[1::2,1::2]]).astype(np.float32); buf=np.zeros((h,w,3),np.float32); tr=np.ones((h,w),np.float32); smoke(buf,tr,zz,AT,q.astype(np.float64),np.r_[sun,amb].astype(float),np.asarray(s.c.ldir(L),float)); img=img*cv2.resize(tr,(W,H),interpolation=cv2.INTER_LINEAR)[...,None]+cv2.resize(buf,(W,H),interpolation=cv2.INTER_LINEAR)
+            P=np.concatenate(s.sm); P=P[np.argsort(-P[:,4])]; q=P.copy(); q[:,:3]*=.5; h,w=H//2,W//2; zz=np.minimum.reduce([s.Z[0::2,0::2],s.Z[1::2,1::2]]).astype(np.float32); buf=np.zeros((h,w,3),np.float32); tr=np.ones((h,w),np.float32); smoke(buf,tr,zz,AT,q.astype(np.float64),np.r_[sun,amb].astype(float),np.asarray(s.c.ldir(L),float)); buf[:,-1]=buf[:,-2]; buf[-1]=buf[-2]; tr[:,-1]=tr[:,-2]; tr[-1]=tr[-2]; img=img*cv2.resize(tr,(W,H),interpolation=cv2.INTER_LINEAR)[...,None]+cv2.resize(buf,(W,H),interpolation=cv2.INTER_LINEAR)
         img=np.ascontiguousarray(img,np.float32); Z=s.Z.astype(np.float32)
         if s.st: streaks(img,Z,np.concatenate(s.st).astype(float))
         if s.bk: zq=cv2.medianBlur(cv2.medianBlur(Z[2::4,2::4].copy(),5),5); bokeh(img,cv2.resize(zq,(W,H),interpolation=cv2.INTER_LINEAR),np.concatenate(s.bk).astype(float))
@@ -219,7 +219,7 @@ def frame(f,ind):
     if t<.5: img*=ss(prog(t,-.05,.42))
     x=aces(np.maximum(img,0)*1.0); l=x@np.array([.2126,.7152,.0722],np.float32); x=l[...,None]+(x-l[...,None])*g['sat']; x=x*np.array(g['hi'],np.float32)+np.array(g['sh'],np.float32)*(1-l[...,None])**2*1.6; x=np.clip(x,0,1); x=np.clip(.5+(x-.5)*g['con'],0,1)*.35+.65*np.clip(x+(g['con']-1)*1.4*(x-.42)*(1-np.abs(2*x-1)),0,1)
     h=hud(t); red=ss(prog(t,8.7,8.95))*(1-ss(prog(t,10.35,10.5)))
-    if h is not None: b=x[H-360:]; sh=cv2.GaussianBlur(h,(0,0),9)[...,None]; b*=(1-.42*(1-min(1,1.3*w))*ss(prog(t,2.6,3.3))*(np.linspace(0,1,360,dtype=np.float32)**1.6))[:,None,None]; b*=1-.60*np.clip(sh*2.2,0,1); b[:]=b*(1-h[...,None])+h[...,None]*(np.array([1.,.985,.95],np.float32)*(1-red)+red*np.array([1.,.36,.22],np.float32))
+    if h is not None: b=x[H-360:]; sh=cv2.GaussianBlur(h,(0,0),9)[...,None]; b*=(1-.42*(1-ss(prog(float(b.mean()),.55,.80)))*(1-min(1,1.3*w))*ss(prog(t,2.6,3.3))*(np.linspace(0,1,360,dtype=np.float32)**1.6))[:,None,None]; b*=1-.60*np.clip(sh*2.2,0,1); b[:]=b*(1-h[...,None])+h[...,None]*(np.array([1.,.985,.95],np.float32)*(1-red)+red*np.array([1.,.36,.22],np.float32))
     q=endcard(t)
     if q is not None: sh=cv2.GaussianBlur(q,(0,0),16)[...,None]; x*=1-.38*np.clip(sh*1.4,0,1); x=x*(1-q[...,None])+q[...,None]*np.array([1.,.985,.95],np.float32)
     n=np.random.RandomState(f).normal(0,1,(H,W)).astype(np.float32); n=cv2.GaussianBlur(n,(0,0),.7)*1.7; x=x+(n*g['gr']*(1-.6*np.abs(2*l-1)))[...,None]; return (np.clip(x,0,1)*255+.5).astype(np.uint8)
