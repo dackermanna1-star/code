@@ -1,0 +1,9 @@
+/env/
+/cache/
+/fonts/
+/npm/
+/ph/
+/aud/
+/out/
+/seg/
+__pycache__/
