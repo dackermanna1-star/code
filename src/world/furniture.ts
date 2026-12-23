@@ -1,3 +1,4 @@
+import props from '../shared/props.json';
 import { Flag, Pattern } from '../shared/elements';
 import { Mat, type MatId } from '../shared/materials';
 import { axisAngle, qmul, yaw, type Quat, type Vec3 } from '../shared/vec';
@@ -81,6 +82,8 @@ export function bookshelf(b: Builder, o: Vec3, rot: number, w: number, h: number
 }
 
 /** Open shelf with pots and jars. */
+const PROP_RADIUS = (id: string): number => { const h = props.props.find((p) => p.id === id)!.half; return Math.hypot(h[0]!, h[2]!) * 0.9; };
+
 export function pantry(b: Builder, o: Vec3, rot: number, w: number, h: number, shelves = 4): void {
   const f = frame(b, o, rot), d = 0.2, gap = (h - 0.1) / shelves;
   b.body('furniture', () => {
@@ -89,12 +92,11 @@ export function pantry(b: Builder, o: Vec3, rot: number, w: number, h: number, s
     f.box(0, h * 0.5, -d + 0.01, 0.05, h / 2 - 0.02, 0.01, Mat.Plank);
   });
   const kinds = ['vaseA', 'vaseB', 'jug', 'urn', 'jug', 'pot', 'gobletA', 'candlestick'] as const;
-  for (let i = 0; i < shelves; i++) for (let x = -w / 2 + 0.2; x < w / 2 - 0.12; x += b.rng.range(0.24, 0.36)) {
-    if (b.rng.chance(0.2)) continue;
-    const k = b.rng.pick(kinds);
-    if ((k === 'urn' || k === 'vaseA') && gap < 0.5) continue;
-    const p = f.at(x, 0.082 + i * gap, b.rng.jitter(0.04));
-    b.prop(k, p[0], p[1], p[2], b.rng.range(0, 6.28));
+  for (let i = 0; i < shelves; i++) for (let x = -w / 2 + 0.08; ;) {
+    const k = b.rng.pick(kinds), r = PROP_RADIUS(k);
+    x += r + 0.015; if (x > w / 2 - 0.08 - r) break;
+    if (b.rng.chance(0.82) && !(k === 'urn' && gap < 0.5)) { const p = f.at(x, 0.0815 + i * gap, 0); b.prop(k, p[0], p[1], p[2], b.rng.range(0, 6.28)); }
+    x += r + b.rng.range(0.01, 0.12);
   }
 }
 
@@ -152,6 +154,17 @@ export function ladder(b: Builder, foot: Vec3, rot: number, L: number, lean: num
     const n = Math.floor(L / 0.34);
     for (let i = 1; i < n; i++) { const u = i * 0.34; f.box(0, u * c + 0.02, -u * s, 0.18, 0.018, 0.018, Mat.Oak, { quat: t }); }
   });
+}
+
+/** Shallow tray of iron shot. */
+export function shotTray(b: Builder, o: Vec3): void {
+  const f = frame(b, o, 0), w = 0.225, d = 0.15;
+  b.body('furniture', () => {
+    f.box(0, 0.012, 0, w + 0.024, 0.012, d + 0.024, Mat.Plank);
+    for (const s of [1, -1]) { f.box(0, 0.06, s * (d + 0.012), w + 0.024, 0.036, 0.012, Mat.Plank); f.box(s * (w + 0.012), 0.06, 0, 0.012, 0.036, d, Mat.Plank); }
+  });
+  for (let k = 0; k < 6; k++) { const p = f.at(((k % 3) - 1) * 0.146, 0.096, (k > 2 ? 1 : -1) * 0.073); b.gen('cannonball', p, { loose: true }); }
+  for (const x of [-0.073, 0.073]) b.gen('cannonball', f.at(x, 0.196, 0), { loose: true });
 }
 
 /** Leaning rack with swords, maces and hammers. */

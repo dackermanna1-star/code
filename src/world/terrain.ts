@@ -45,3 +45,6 @@ export function terrainHeight(x: number, z: number): number {
   }
   return h;
 }
+
+/** Depth of a crater at normalised distance q = d / r from its centre; negative on the raised rim. */
+export const craterProfile = (q: number, depth: number): number => (q < 1.9 ? depth * (q < 1 ? (1 - q * q) ** 1.4 : 0) - depth * 0.2 * Math.exp(-(((q - 1.12) / 0.26) ** 2)) : 0);

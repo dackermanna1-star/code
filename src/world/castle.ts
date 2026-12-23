@@ -1,8 +1,9 @@
-import { Flag, Pattern } from '../shared/elements';
+import { elementCorners, Flag, Pattern, type ElementStore } from '../shared/elements';
 import { Mat } from '../shared/materials';
 import { axisAngle, qmul, yaw } from '../shared/vec';
 import { Builder, type Cut, type Opening, type Round, type V2 } from './builder';
 import * as F from './furniture';
+import { terrainHeight } from './terrain';
 import type { WorldDef } from './types';
 
 const PI = Math.PI;
@@ -18,6 +19,36 @@ const GATE: V2[] = [[-6.2, 24.3], [6.2, 24.3]];
 const DONJON: Round = { c: [-17.5, -18.5], r: 4 };
 
 /** The whole castle, deterministic for a seed. */
+/** Lift loose things out of the uneven soil, together with whatever is stacked on them. */
+function seatOnGround(b: Builder): void {
+  const e = b.e, c = new Float64Array(24), lifted: { x0: number; x1: number; z0: number; z1: number; top: number; up: number }[] = [];
+  const boxes = b.groups.map((g) => {
+    const o = { g, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9, deep: 0 };
+    for (let i = g.first; i < g.first + g.count; i++) {
+      elementCorners(e, i, c);
+      for (let k = 0; k < 24; k += 3) { const x = c[k]!, y = c[k + 1]!, z = c[k + 2]!; o.x0 = Math.min(o.x0, x); o.x1 = Math.max(o.x1, x); o.y0 = Math.min(o.y0, y); o.y1 = Math.max(o.y1, y); o.z0 = Math.min(o.z0, z); o.z1 = Math.max(o.z1, z); o.deep = Math.max(o.deep, terrainHeight(x, z) - y); }
+    }
+    return o;
+  }).filter((o) => o.g.kind === 'prop' || o.g.kind === 'furniture').sort((p, q) => p.y0 - q.y0);
+  for (const o of boxes) {
+    let up = o.deep > 0 && o.deep < 0.5 ? o.deep + 0.002 : 0;
+    for (const l of lifted) if (Math.abs(l.top - o.y0) < 0.12 && l.x0 < o.x1 && l.x1 > o.x0 && l.z0 < o.z1 && l.z1 > o.z0) up = Math.max(up, l.up);
+    if (!up) continue;
+    for (let i = o.g.first; i < o.g.first + o.g.count; i++) e.pos[i * 3 + 1]! += up;
+    lifted.push({ x0: o.x0, x1: o.x1, z0: o.z0, z1: o.z1, top: o.y1, up });
+  }
+}
+
+/** Everything that touches the soil is held up by it. */
+function anchorToGround(e: ElementStore): void {
+  const c = new Float64Array(24);
+  for (let i = 0; i < e.n; i++) {
+    if (e.group[i] !== 0) continue;
+    elementCorners(e, i, c);
+    for (let k = 0; k < 8; k++) if (c[k * 3 + 1]! < terrainHeight(c[k * 3]!, c[k * 3 + 2]!) + 0.05) { e.flags[i]! |= Flag.Anchor; break; }
+  }
+}
+
 export function buildCastle(seed = 1291): WorldDef {
   const b = new Builder(ELEMENT_CAP, seed);
   curtain(b);
@@ -27,6 +58,8 @@ export function buildCastle(seed = 1291): WorldDef {
   wing(b);
   chapel(b);
   courtyard(b);
+  seatOnGround(b);
+  anchorToGround(b.e);
   return {
     store: b.e, groups: b.groups, lights: b.lights, cloths: b.cloths, windows: b.windows, rooms: b.rooms, doors: b.doors,
     spawn: { pos: [0.4, 0.95, 18.5], yaw: 0 },
@@ -73,7 +106,7 @@ function curtain(b: Builder): void {
       b.ringBattlement(c, TOWER_R, 10.9);
       b.timberStairs([c[0] - 1.35, WALK, c[1] - 2.05 * sz], [1, 0], 14, 4 / 14, 0.19, 0.95);
       b.prop('cannon', c[0], 10.9, c[1] + 1.2, 0);
-      for (let k = 0; k < 6; k++) b.gen('cannonball', [c[0] + 1.35 + (k % 3) * 0.145, 10.97 + (k > 2 ? 0.12 : 0), c[1] + 0.3 + (k > 2 ? 0.07 : 0)], { loose: true });
+      F.shotTray(b, [c[0] + 1.5, 10.9, c[1] + 0.4]);
       b.prop('barrel', c[0] - 1.5, 10.9, c[1] + 0.2, 0);
       b.beam([c[0], 10.6, c[1] - 0.85 * sz], [c[0], 16.2, c[1] - 0.85 * sz], 0.13, 0.13, Mat.Oak, { shape: 'cyl', segs: 3 });
       b.cloth([c[0], 16.05, c[1] - 0.85 * sz], [0, 1], 2.3, 1.15, 5, 'flag');
@@ -214,8 +247,8 @@ function hall(b: Builder): void {
     for (const g of [1, -1]) F.bench(b, [x + g * 0.82, FLOOR, z + b.rng.jitter(0.06)], PI / 2 + b.rng.jitter(0.03), 2.7);
     const T = FLOOR + 0.78;
     F.candles(b, [x, T, z + b.rng.jitter(0.4)], i & 1 ? 'candleholder' : 'candelabra', 1.2);
-    for (let k = 0; k < 5; k++) b.prop(b.rng.pick(['gobletA', 'gobletB', 'jug', 'vaseB', 'pot', 'gobletA']), x + (k & 1 ? 0.27 : -0.27) + b.rng.jitter(0.06), T, z - 1.2 + k * 0.58, b.rng.range(0, 6));
-    b.prop('basket', x + 0.1, T, z + 1.15, 0.4);
+    for (let k = 0; k < 5; k++) b.prop(b.rng.pick(['gobletA', 'gobletB', 'jug', 'vaseB', 'pot', 'gobletA']), x + (k & 1 ? 0.33 : -0.33) + b.rng.jitter(0.03), T, z - 1.2 + k * 0.58, b.rng.range(0, 6));
+    b.prop('basket', x + 0.16, T, z + 1.27, 0.1);
   }
   F.chandelier(b, [0, 9.2, -24.75], 3.6); F.chandelier(b, [0, 9.2, -18.2], 3.6); F.chandelier(b, [0, 9.2, -11.6], 2.6);
   F.fireplace(b, [5.98, FLOOR, -19.6], -PI / 2, 2.7, 7.2, 34);
@@ -284,7 +317,7 @@ function wing(b: Builder): void {
 
   // Kitchen.
   F.fireplace(b, [-9.4, FLOOR, -29.98], 0, 2.5, 3.6, 26);
-  b.gen('cauldron', [-9.4, FLOOR + 0.72, -29.45], { loose: true }); b.beam([-10.3, FLOOR + 1.12, -29.45], [-8.5, FLOOR + 1.12, -29.45], 0.04, 0.04, Mat.Iron, { flags: Flag.NoVoxel });
+  b.body('hanging', () => b.gen('cauldron', [-9.4, FLOOR + 0.8, -29.45])).hang = { anchor: [-9.4, FLOOR + 1.12, -29.45], length: 0.32 }; b.beam([-10.3, FLOOR + 1.12, -29.45], [-8.5, FLOOR + 1.12, -29.45], 0.04, 0.04, Mat.Iron, { flags: Flag.NoVoxel });
   F.table(b, [-9.3, FLOOR, -25.4], 0, 2.6, 1.05); F.table(b, [-14.1, FLOOR, -26.2], PI / 2, 2.4, 0.95);
   const kt = FLOOR + 0.78;
   for (const [id, x, z] of [['pot', -10, -25.5], ['pan', -9.5, -25.2], ['jug', -8.9, -25.6], ['vaseB', -8.5, -25.3], ['pot', -14.1, -27], ['basket', -14, -26.3], ['jug', -14.3, -25.6], ['gobletB', -8.7, -25.1]] as const) b.prop(id, x, kt, z, x * 3);
@@ -293,7 +326,7 @@ function wing(b: Builder): void {
   for (const [x, z, k] of [[-13.2, -20.6, 0], [-12.4, -20.7, 1], [-12.8, -21.45, 2], [-7.6, -28.3, 0]] as const) b.prop('barrel', x, FLOOR, z, k);
   b.prop('tub', -12.2, FLOOR, -29.3, 0); b.prop('bucket', -13, FLOOR, -29.2, 1); b.gen('sack', [-15.2, FLOOR + 0.36, -24.3], { rot: 1, loose: true }); b.gen('sack', [-15.3, FLOOR + 0.36, -23.6], { rot: 1.6, loose: true });
   b.prop('stool', -10.2, FLOOR, -24.3, 0); b.prop('stool', -8.6, FLOOR, -24.4, 0.6); b.prop('stool', -13.2, FLOOR, -26.6, 1);
-  for (let i = 0; i < 4; i++) b.prop('pan', -11.4, 2.95, -26.4 + i * 0.42, PI / 2, { centre: true, loose: false, flags: Flag.Fixture | Flag.Ghost, quat: qmul(yaw(PI / 2), axisAngle(1, 0, 0, PI / 2)) });
+  for (let i = 0; i < 4; i++) b.prop('pan', -11.46, 2.95, -26.4 + i * 0.42, PI / 2, { centre: true, loose: false, flags: Flag.Fixture | Flag.Ghost, quat: qmul(yaw(PI / 2), axisAngle(1, 0, 0, PI / 2)) });
   b.torch([-7.02, 2.5, -27.2], [-1, 0]); b.torch([-15.98, 2.5, -25.6], [1, 0]);
 
   // Library.
@@ -301,19 +334,19 @@ function wing(b: Builder): void {
   F.table(b, [-10.2, lib, -22.3], 0.12, 2.0, 1.0); F.chair(b, [-10.4, lib, -21.5], PI + 0.2); F.chair(b, [-9.9, lib, -23.2], 0.3);
   const lt = lib + 0.78;
   F.candles(b, [-10.7, lt, -22.3], 'candelabra', 0.4); b.prop('bust', -9.5, lt, -22.5, 0.4); b.prop('gobletA', -10.2, lt, -22.1, 0);
-  for (let i = 0; i < 4; i++) b.box([-10.1 + i * 0.05, lt + 0.035 + i * 0.062, -22.5], [0.16, 0.03, 0.12], Mat.Books, { yaw: i * 0.3, flags: Flag.NoVoxel });
+  for (let i = 0; i < 4; i++) b.body('prop', () => b.box([-10.1 + i * 0.04, lt + 0.031 + i * 0.0615, -22.5], [0.16, 0.03, 0.12], Mat.Books, { yaw: i * 0.3, flags: Flag.NoVoxel }));
   b.cloth([-10.6, lib + 0.03, -22.4], [0, 1], 3.4, 2.4, 8, 'rug');
   b.torch([-15.98, 6.4, -23.3], [1, 0]); b.torch([-7.02, 6.5, -22.5], [-1, 0]);
 
   // Bedchamber.
   b.prop('bed', -14.4, lib, -28.6, 0); b.prop('cabinet', -9.4, lib, -29.4, 0); b.prop('commode', -15.6, lib, -26.4, PI / 2);
   b.prop('spinningwheel', -12.2, lib, -29.2, 0.5); b.prop('chest', -14.4, lib, -27.1, 0); b.prop('tub', -12.6, lib, -26.2, 0);
-  F.candles(b, [-15.6, lib + 1.05, -26.4], 'candelabra', 1.57); F.chair(b, [-11, lib, -28.4], 0.7);
+  F.candles(b, [-15.6, lib + 1.222, -26.4], 'candelabra', 1.57); F.chair(b, [-11, lib, -28.4], 0.7);
   F.fireplace(b, [-7.02, lib, -27.4], -PI / 2, 1.8, deck - 0.4, 18);
   b.cloth([-12.5, lib + 0.03, -27.6], [0, 1], 2.4, 3.2, 9, 'rug');
   b.prop('portrait', -13, 6.0, -25.13, PI, { centre: true, loose: false, flags: Flag.Fixture | Flag.Ghost }); b.prop('painting', -14.9, 6.0, -25.11, PI, { centre: true, loose: false, flags: Flag.Fixture | Flag.Ghost });
   b.cloth([-12.1, 7.3, -29.93], [0, 1], 1.7, 1.9, 6, 'tapestry');
-  b.torch([-15.98, 6.3, -27.4], [1, 0]);
+  b.torch([-15.98, 6.4, -25.75], [1, 0]);
 
   // Kitchen chimney on the roof terrace.
   for (let k = 0; k < 6; k++) for (const s of [1, -1]) { b.box([-9.4 + s * 0.5, deck + 0.25 + k * 0.5, -30.25 + (k & 1 ? 0.12 : -0.12)], [0.16, 0.25, 0.36], Mat.Limestone); b.box([-9.4 + (k & 1 ? 0.0 : 0), deck + 0.25 + k * 0.5, -30.25 + s * 0.42 * (k & 1 ? -1 : 1) * 1], [0.335, 0.25, 0.12], Mat.Limestone); }
@@ -379,7 +412,7 @@ function courtyard(b: Builder): void {
   const coal = b.box([24.3, 0.86, 6.4], [0.6, 0.06, 0.42], Mat.Log, { flags: Flag.NoVoxel });
   b.lights.push({ kind: 'forge', elem: coal, offset: [0, 0.25, 0], color: [1, 0.36, 0.1], intensity: 18, radius: 9, flame: 1.1 });
   b.cyl([22.4, 0.3, 5.6], 0.27, 0.3, Mat.Log); b.gen('anvil', [22.4, 0.77, 5.6], { rot: 0.5, loose: true });
-  b.prop('bucket', 23.2, 0, 7.3, 0); b.prop('warhammer', 22.4, 0.97, 5.6, 0.4, { quat: qmul(yaw(0.7), axisAngle(1, 0, 0, PI / 2)) }); F.weaponRack(b, [21.6, 0, 7.6], PI);
+  b.prop('bucket', 23.2, 0, 7.3, 0); b.prop('warhammer', 22.4, 0.97, 5.6, 0.4, { centre: true, quat: qmul(yaw(0.7), axisAngle(1, 0, 0, PI / 2)) }); F.weaponRack(b, [21.6, 0, 7.6], PI);
   b.prop('barrel', 21.2, 0, 3.4, 0); b.prop('tub', 23.0, 0, 4.2, 0);
   // Stable: straw, feed and tack.
   for (const [x, y, z, r] of [[24.4, 0, -6.8, 0], [24.4, 0, -6.2, 0.1], [24.3, 0.51, -6.5, 0.05], [23.2, 0, -7, 1.4], [24.6, 0, -3.1, 0.3], [24.5, 0, 0.8, 1.5]] as const) F.hayBale(b, [x, y, z], r);
@@ -413,12 +446,14 @@ function courtyard(b: Builder): void {
   F.cart(b, [12.5, 0, 15], 0.5); F.cart(b, [-9.5, 0, 17.2], -1.9, false);
   for (const [x, z, k] of [[14.6, 18.4, 0], [15.4, 18.9, 1], [15.1, 17.9, 2], [-19.2, 15.8, 0], [-18.4, 16.2, 1], [-5.2, -5.6, 1], [5.4, -5.7, 0], [6.2, -5.9, 2]] as const) b.prop('barrel', x, 0, z, k);
   b.prop('barrel', 15.0, 0.885, 18.4, 1);
-  for (const [x, y, z, r] of [[17, 0, 18.6, 0.2], [17.05, 0.77, 18.6, 0.5], [18, 0, 18.9, 0.1], [-20.4, 0, 14.6, 0.4], [-8.2, 0, -5.4, 0.1], [9.2, 0, -9.5, 0.3], [9.3, 0.77, -9.5, 0.1], [10.2, 0, -9.7, 0]] as const) F.crate(b, [x, y, z], r);
+  for (const [x, y, z, r] of [[17, 0, 18.6, 0.2], [17.05, 0.797, 18.6, 0.5], [18, 0, 18.9, 0.1], [-20.4, 0, 14.6, 0.4], [-8.2, 0, -5.4, 0.1], [9.2, 0, -9.5, 0.3], [9.22, 0.797, -9.5, 0.2], [10.2, 0, -9.7, 0]] as const) F.crate(b, [x, y, z], r);
   for (const [x, z] of [[-10.6, -5.9], [-10.1, -6.7], [9.0, -10.7], [16.6, 8.8], [16.0, 9.4]] as const) powder(b, x, 0, z);
   for (const [x, z, r] of [[-18.8, 14.7, 0], [18.2, 17.4, 1], [-9.0, -6.6, 2]] as const) b.gen('sack', [x, 0.36, z], { rot: r, loose: true });
   // Woodpile by the kitchen door.
-  for (let r = 0; r < 4; r++) for (let i = 0; i < 7 - r; i++) b.body('furniture', () => { b.beam([-12.9 + (i + r / 2) * 0.27, 0.13 + r * 0.232, -17.9], [-12.9 + (i + r / 2) * 0.27, 0.13 + r * 0.232, -16.85], 0.265, 0.265, Mat.Log, { shape: 'cyl', flags: Flag.NoVoxel }); });
-  F.ladder(b, [21.5, 0, -10.6], PI / 2 + 0.05, 4.2, 0.28);
+  const ly = 0.135 + Math.max(...[-12.9, -12, -11.3].flatMap((x) => [-17.9, -17.4, -16.85].map((z) => terrainHeight(x, z))));
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 7 - r; i++) b.body('furniture', () => { b.beam([-12.9 + (i + r / 2) * 0.27, ly + r * 0.234, -17.9], [-12.9 + (i + r / 2) * 0.27, ly + r * 0.234, -16.85], 0.265, 0.265, Mat.Log, { shape: 'cyl', flags: Flag.NoVoxel }); });
+  for (const x of [-13.09, -11.09]) for (const z of [-17.65, -17.1]) b.beam([x, 0, z], [x, 1.15, z], 0.09, 0.09, Mat.Oak);
+  F.ladder(b, [24.02, 0, -10.6], -PI / 2, 4.2, 0.28);
   F.bench(b, [-3.2, 0.02, -6.4], 0, 1.6);
   b.room('court', [-26, -1, -34], [26, 30, 24], 'court');
 }

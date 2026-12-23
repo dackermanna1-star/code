@@ -1,12 +1,15 @@
 import { rolldown } from 'rolldown';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Inside node_modules so that packages left out of the bundle still resolve.
+const CACHE = fileURLToPath(new URL('../../node_modules/.cache/', import.meta.url));
 
 /** Bundle TypeScript source that lives in src/ and import it into Node. */
 export async function load(code) {
-  const dir = mkdtempSync(join(tmpdir(), 'bastion-'));
+  mkdirSync(CACHE, { recursive: true });
+  const dir = mkdtempSync(join(CACHE, 'bastion-'));
   try {
     const entry = join(dir, 'entry.ts'), out = join(dir, 'out.mjs');
     writeFileSync(entry, code);

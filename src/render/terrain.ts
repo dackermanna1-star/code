@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp01, smoothstep } from '../shared/vec';
-import { COURT, fbm2, noise2, pathMask, terrainHeight } from '../world/terrain';
+import { craterProfile, COURT, fbm2, noise2, pathMask, terrainHeight } from '../world/terrain';
 import { layer } from '../shared/layers';
 import { HEAD } from './glsl';
 import { material, type UniformMap } from './gfx';
@@ -122,7 +122,7 @@ export class Terrain {
     const c = (2 * HALF) / N, R = r * 1.9, i0 = Math.max(0, Math.floor((x - R + HALF) / c)), i1 = Math.min(N, Math.ceil((x + R + HALF) / c)), j0 = Math.max(0, Math.floor((z - R + HALF) / c)), j1 = Math.min(N, Math.ceil((z + R + HALF) / c));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const d = Math.hypot(-HALF + i * c - x, -HALF + j * c - z) / r;
-      if (d < 1.9) this.dig[j * (N + 1) + i]! += depth * (d < 1 ? (1 - d * d) ** 1.4 : 0) - depth * 0.2 * Math.exp(-(((d - 1.12) / 0.26) ** 2));
+      if (d < 1.9) this.dig[j * (N + 1) + i]! += craterProfile(d, depth);
     }
     for (let j = Math.max(0, j0 - 1); j <= Math.min(N, j1 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(N, i1 + 1); i++) { const px = -HALF + i * c, pz = -HALF + j * c; this.vertex(j * (N + 1) + i, px, pz, clamp01(1.5 - Math.hypot(px - x, pz - z) / r)); }
     for (const a of Object.values(this.geo.attributes)) (a as THREE.BufferAttribute).needsUpdate = true;

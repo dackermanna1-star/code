@@ -582,8 +582,9 @@ export class Builder {
       this.beam(top, bot, 0.12, 0.15, Mat.Oak, { segs: 2 });
     }
     this.beam([c[0], apex - 1.6, c[1]], [c[0], apex + 0.5, c[1]], 0.2, 0.2, Mat.Oak);
-    // Wall plate the rafters stand on.
-    for (let i = 0; i < sides; i++) { const a0 = (TAU * i) / sides, a1 = (TAU * (i + 1)) / sides, rr = r - 0.3; this.beam([c[0] + Math.cos(a0) * rr, y + 0.08, c[1] + Math.sin(a0) * rr], [c[0] + Math.cos(a1) * rr, y + 0.08, c[1] + Math.sin(a1) * rr], 0.22, 0.17, Mat.Oak); }
+    // Wall plate, deep enough to reach from the masonry to the underside of the rafters.
+    const w1 = R / Math.cos(Math.PI / sides) - 0.12, y0 = apex - 0.42, y1 = apex - H * (w1 / (R / Math.cos(Math.PI / sides))) - 0.14, rr = r - 0.3, under = y0 + ((rr - 0.14) / (w1 - 0.14)) * (y1 - y0) - 0.075 * Math.hypot(1, (y0 - y1) / (w1 - 0.14)), hp = Math.max(0.12, under - y);
+    for (let i = 0; i < sides; i++) { const a0 = (TAU * i) / sides, a1 = (TAU * (i + 1)) / sides; this.beam([c[0] + Math.cos(a0) * rr, y + hp / 2, c[1] + Math.sin(a0) * rr], [c[0] + Math.cos(a1) * rr, y + hp / 2, c[1] + Math.sin(a1) * rr], 0.22, hp, Mat.Oak); }
     this.cyl([c[0], apex + 0.62, c[1]], 0.09, 0.14, Mat.Brass, { flags: Flag.NoVoxel });
     this.beam([c[0], apex + 0.74, c[1]], [c[0], apex + 1.7, c[1]], 0.035, 0.035, Mat.Iron, { flags: Flag.NoVoxel });
   }
