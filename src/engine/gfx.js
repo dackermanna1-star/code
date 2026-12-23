@@ -144,7 +144,7 @@ export class Gfx{
     U.uPrevC.value=this.mix.texture;U.uPrevD.value=this.main.samples>0?this.main.depthTexture:white();this.hist=false}
   render(dt){const r=this.r,c=this.camera;this.t+=dt;this.frame++;r.info.reset();U.uTime.value=this.t
     c.updateMatrixWorld();U.uCam.value.setFromMatrixPosition(c.matrixWorld)
-    this.paint.flush();this.lf.update(dt,U.uPlayer.value.x,U.uPlayer.value.z)
+    this.paint.flush();this.lf.update(dt,this.at?this.at.x:U.uPlayer.value.x,this.at?this.at.z:U.uPlayer.value.z)
     U.uSSR.value=this.hist&&this.q.ssr!==false?1:0
     const s=this.sun.shadow;s.autoUpdate=false;s.needsUpdate=this.frame%(this.q.sunEvery||2)===0||this.frame<4
     this.flash.shadow.autoUpdate=this.flash.intensity>0
