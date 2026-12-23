@@ -136,7 +136,7 @@ export function patch(m, o = {}) {
       #endif
       #ifdef WETTABLE
         { float cov = 1.; if (vWP.x > uCanopy.x && vWP.x < uCanopy.z && vWP.z > uCanopy.y && vWP.z < uCanopy.w && vWP.y < 4.4) cov = .14 + .3 * smoothstep(1.6, 0., min(min(vWP.x - uCanopy.x, uCanopy.z - vWP.x), min(vWP.z - uCanopy.y, uCanopy.w - vWP.z))); if (vWP.z < 1.75 && vWP.z > -.1 && abs(vWP.x) < 7.9 && vWP.y < 2.7) cov = .25;
-        gWet = uWet * cov * (gN.y > .3 ? 1. : .55); float pd = gN.y > .8 ? smoothstep(1.02 - gWet * .72, 1.08 - gWet * .55, gPud * .8 + texture(uNoise, vWP.xz * .06).a * .3) * smoothstep(.12, .5, gWet) : 0.; gPud = pd; diffuseColor.rgb *= mix(1., .5, gWet) * mix(1., .55, pd); roughnessFactor = mix(roughnessFactor, mix(.3, .42, texture(uNoise, vWP.xz * .5).r), gWet * .8); roughnessFactor = mix(roughnessFactor, .045, pd); }
+        gWet = uWet * cov * (gN.y > .3 ? 1. : .55); float pd = gN.y > .8 ? smoothstep(1.02 - gWet * .72, 1.08 - gWet * .55, gPud * .8 + texture(uNoise, vWP.xz * .06).a * .3) * smoothstep(.12, .5, gWet) : 0.; gPud = pd; diffuseColor.rgb *= mix(1., .5, gWet) * mix(1., .55, pd); roughnessFactor = mix(roughnessFactor, mix(.3, .42, texture(uNoise, vWP.xz * .5).r), gWet * .8); roughnessFactor = mix(roughnessFactor, vWP.z < -18. ? .42 : .2, pd); }
       #endif`);
     if (o.product) f = f.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMR.x;');
     f = f.replace('#include <normal_fragment_maps>', `

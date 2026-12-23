@@ -1,4 +1,4 @@
-// Every spoken line in the game. tools/audio/build_voices.mjs reads this file, so an edit here must be followed by a voice rebuild.
+// Every spoken line in the game. tools/audio/build_voices.py reads this file, so an edit here must be followed by a voice rebuild.
 // A line is a string; its id is "<speaker>/<scene>.<beat>.<index>".
 
 export const CAST = {
