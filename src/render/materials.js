@@ -1,13 +1,58 @@
 // Uber material factory. One shading model for architecture (lightmapped), instanced props, stocked products, skinned characters and loose meshes.
-import * as THREE from 'three'; import { NOISE, FRAME, PROBE, LIGHTS, SHADE, DERIV_TBN } from './glsl.js';
-const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4(); const u = v => ({ value: v });
-export const U = { // uniforms shared by reference between every material
-  uVP: u(M4()), uPVP: u(M4()), uIV: u(M4()), uPV: u(M4()), uPP: u(M4()), uTime: u(0), uFrame: u(0), uRes: u(new THREE.Vector2(1, 1)), uNF: u(new THREE.Vector2(.08, 90)),
-  tSHR: u(null), tSHG: u(null), tSHB: u(null), tRoom: u(null), uP0: u(V3()), uPC: u(V3(1,1,1)), uPN: u(V3(1,1,1)), tLM: u(null),
-  uSunDir: u(V3(0,1,0)), uSunCol: u(V3()), uSunM: u(M4()), tSun: u(null), tSunDyn: u(null), uSunDyn: u(0), uFlPos: u(V3()), uFlDir: u(V3(0,0,-1)), uFlCol: u(V3()), uFlM: u(M4()), tFl: u(null), uFlOn: u(0),
-  uPt: u(Array.from({ length: 6 }, () => new THREE.Vector4())), uPtC: u(Array.from({ length: 6 }, () => V3())), uPtN: u(0), tEnv: u(null), tAO: u(null), tPrev: u(null), tPrevZ: u(null), uAOn: u(0), uEnvOn: u(0), uSSR: u(0), uOcc: u(Array.from({ length: 20 }, () => new THREE.Vector4())), uOccN: u(0), tBones: u(null), tNoise: u(null), tBlood: u(null), uSnow: u(new THREE.Vector4(-2, 0, -4.6, 3.4)),
+import * as THREE from 'three';
+import { NOISE, FRAME, PROBE, LIGHTS, SHADE, DERIV_TBN } from './glsl.js';
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
+  M4 = () => new THREE.Matrix4();
+const u = v => ({ value: v });
+export const U = {
+  // uniforms shared by reference between every material
+  uVP: u(M4()),
+  uPVP: u(M4()),
+  uIV: u(M4()),
+  uPV: u(M4()),
+  uPP: u(M4()),
+  uTime: u(0),
+  uFrame: u(0),
+  uRes: u(new THREE.Vector2(1, 1)),
+  uNF: u(new THREE.Vector2(0.08, 90)),
+  tSHR: u(null),
+  tSHG: u(null),
+  tSHB: u(null),
+  tRoom: u(null),
+  uP0: u(V3()),
+  uPC: u(V3(1, 1, 1)),
+  uPN: u(V3(1, 1, 1)),
+  tLM: u(null),
+  uSunDir: u(V3(0, 1, 0)),
+  uSunCol: u(V3()),
+  uSunM: u(M4()),
+  tSun: u(null),
+  tSunDyn: u(null),
+  uSunDyn: u(0),
+  uFlPos: u(V3()),
+  uFlDir: u(V3(0, 0, -1)),
+  uFlCol: u(V3()),
+  uFlM: u(M4()),
+  tFl: u(null),
+  uFlOn: u(0),
+  uPt: u(Array.from({ length: 6 }, () => new THREE.Vector4())),
+  uPtC: u(Array.from({ length: 6 }, () => V3())),
+  uPtN: u(0),
+  tEnv: u(null),
+  tAO: u(null),
+  tPrev: u(null),
+  tPrevZ: u(null),
+  uAOn: u(0),
+  uEnvOn: u(0),
+  uSSR: u(0),
+  uOcc: u(Array.from({ length: 20 }, () => new THREE.Vector4())),
+  uOccN: u(0),
+  tBones: u(null),
+  tNoise: u(null),
+  tBlood: u(null),
+  uSnow: u(new THREE.Vector4(-2, 0, -4.6, 3.4)),
 };
-const VERT = /* glsl */`
+const VERT = /* glsl */ `
 precision highp float; precision highp int; ${FRAME}
 #ifdef PROD
 uniform float uAtlas;
@@ -58,7 +103,7 @@ void main(){ vec3 p=position, n=normal; vec2 t=uUB.xy+uv*uUB.zw; vec3 w, wp; vTi
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 #endif
 }`;
-const FRAG = /* glsl */`
+const FRAG = /* glsl */ `
 precision highp float; precision highp int; ${FRAME} ${NOISE} ${PROBE} ${LIGHTS} ${SHADE} ${DERIV_TBN}
 in vec3 vW, vN; in vec2 vUv; in vec4 vCur, vPre; flat in int vRoom; flat in vec3 vTint; in vec3 vB;
 #ifdef ARCH
@@ -126,18 +171,77 @@ void main(){ vec3 alb=uC; float rough=uR, metal=uM; vec3 ng=normalize(vN); vec3 
 #endif
 #endif
   vec3 col=shade(s,amb,gl_FragCoord.xy,puv,ok); oC=vec4(min(col,vec3(60.)),1.); oV=vec4(cuv-puv,0.,1.); }`;
-const DFRAG = /* glsl */`precision highp float; ${NOISE} in vec2 vUv; uniform sampler2D tC;
+const DFRAG = /* glsl */ `precision highp float; ${NOISE} in vec2 vUv; uniform sampler2D tC;
 void main(){
 #ifdef CUT
   if(texture(tC,vUv).a<.4) discard;
 #endif
 }`;
-const white = new THREE.DataTexture(new Uint8Array([255,255,255,255]), 1, 1); white.needsUpdate = true; const flatN = new THREE.DataTexture(new Uint8Array([128,128,128,128]), 1, 1); flatN.needsUpdate = true;
+const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+white.needsUpdate = true;
+const flatN = new THREE.DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1);
+flatN.needsUpdate = true;
 // o: {kind, tex, nrm, cut, em, emtex, color, rough, metal, ssr, double, wind, atlas, ns}
 export function makeMaterial(o) {
-  const defines = { [o.kind]: 1 }; if (o.tex) defines.TEX = 1; if (o.nrm) defines.NRM = 1; if (o.cut) { defines.CUT = 1; defines.DOUBLE = 1; } if (o.double) defines.DOUBLE = 1; if (o.emtex) defines.EMTEX = 1; if (o.ssr) defines.SSR_ON = 1;
-  const uniforms = { ...U, tC: u(o.tex || white), tN: u(o.nrm || flatN), uC: u(new THREE.Vector3(...(o.color || [1,1,1]))), uEm: u(V3()), uR: u(o.rough ?? 1), uM: u(o.metal || 0), uNS: u(o.ns ?? 1), uFade: u(1), uUB: u(new THREE.Vector4(0,0,1,1)), uWind: u(o.wind || 0) };
-  if (o.kind === 'PROD') uniforms.uAtlas = u(o.atlas ? 1 : 0); if (o.kind === 'SKIN') Object.assign(uniforms, { uRow: u(0), uRoom: u(0), uTint: u(V3(1,1,1)), uWd: u(Array.from({ length: 10 }, () => new THREE.Vector4())), uWn: u(0), uBloody: u(0), uWet: u(1) }); if (o.kind === 'DYN') Object.assign(uniforms, { uPM: u(M4()), uRoom: u(0), uTint: u(V3(1,1,1)) });
-  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines, uniforms, side: o.cut || o.double ? THREE.DoubleSide : THREE.FrontSide }); m.uniformsNeedUpdate = true; m.userData = { o }; return m; }
-export function depthMaterial(m) { const o = m.userData.o; const defines = { [o.kind]: 1, SHADOWPASS: 1 }; if (o.cut) defines.CUT = 1; return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: DFRAG, defines, uniforms: m.uniforms, side: THREE.DoubleSide, colorWrite: false }); }
+  const defines = { [o.kind]: 1 };
+  if (o.tex) defines.TEX = 1;
+  if (o.nrm) defines.NRM = 1;
+  if (o.cut) {
+    defines.CUT = 1;
+    defines.DOUBLE = 1;
+  }
+  if (o.double) defines.DOUBLE = 1;
+  if (o.emtex) defines.EMTEX = 1;
+  if (o.ssr) defines.SSR_ON = 1;
+  const uniforms = {
+    ...U,
+    tC: u(o.tex || white),
+    tN: u(o.nrm || flatN),
+    uC: u(new THREE.Vector3(...(o.color || [1, 1, 1]))),
+    uEm: u(V3()),
+    uR: u(o.rough ?? 1),
+    uM: u(o.metal || 0),
+    uNS: u(o.ns ?? 1),
+    uFade: u(1),
+    uUB: u(new THREE.Vector4(0, 0, 1, 1)),
+    uWind: u(o.wind || 0),
+  };
+  if (o.kind === 'PROD') uniforms.uAtlas = u(o.atlas ? 1 : 0);
+  if (o.kind === 'SKIN')
+    Object.assign(uniforms, {
+      uRow: u(0),
+      uRoom: u(0),
+      uTint: u(V3(1, 1, 1)),
+      uWd: u(Array.from({ length: 10 }, () => new THREE.Vector4())),
+      uWn: u(0),
+      uBloody: u(0),
+      uWet: u(1),
+    });
+  if (o.kind === 'DYN') Object.assign(uniforms, { uPM: u(M4()), uRoom: u(0), uTint: u(V3(1, 1, 1)) });
+  const m = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    defines,
+    uniforms,
+    side: o.cut || o.double ? THREE.DoubleSide : THREE.FrontSide,
+  });
+  m.uniformsNeedUpdate = true;
+  m.userData = { o };
+  return m;
+}
+export function depthMaterial(m) {
+  const o = m.userData.o;
+  const defines = { [o.kind]: 1, SHADOWPASS: 1 };
+  if (o.cut) defines.CUT = 1;
+  return new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: VERT,
+    fragmentShader: DFRAG,
+    defines,
+    uniforms: m.uniforms,
+    side: THREE.DoubleSide,
+    colorWrite: false,
+  });
+}
 export { white, flatN, u as uni };

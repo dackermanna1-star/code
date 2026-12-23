@@ -1,14 +1,14 @@
 // Shared GLSL. Units: lightmaps, probes and direct lights are all stored as irradiance / PI, so diffuse = albedo * light.
-export const NOISE = /* glsl */`
+export const NOISE = /* glsl */ `
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float vn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
 `;
-export const FRAME = /* glsl */`
+export const FRAME = /* glsl */ `
 uniform mat4 uVP; uniform mat4 uPVP; uniform float uTime; uniform vec2 uRes; uniform float uFrame;
 `;
-export const PROBE = /* glsl */`
+export const PROBE = /* glsl */ `
 precision highp sampler3D; precision highp sampler2DArray; precision highp sampler2DShadow;
 uniform sampler3D tSHR, tSHG, tSHB; uniform sampler2D tRoom; uniform vec3 uP0, uPC, uPN;
 vec3 probeCoord(vec3 p, int room){ vec3 lo=texelFetch(tRoom,ivec2(room,0),0).xyz, hi=texelFetch(tRoom,ivec2(room,1),0).xyz; if(p.y>4.59&&p.y<5.67) p.y=p.y<5.15?4.59:5.67; vec3 c=(p-uP0)/uPC; c=clamp(c,lo,hi); return ((c+.5)/uPN).xzy; } // stored as x, z, y
@@ -18,7 +18,7 @@ float shOne(vec4 c, vec3 n){ float r0=max(c.x,1e-6), l=length(c.yzw)*.5, k=min(l
 vec3 shEval(vec4 r, vec4 g, vec4 b, vec3 n){ return vec3(shOne(r,n),shOne(g,n),shOne(b,n)); }
 vec3 shAvg(vec4 r, vec4 g, vec4 b){ return max(vec3(r.x,g.x,b.x),vec3(0.)); }
 `;
-export const LIGHTS = /* glsl */`
+export const LIGHTS = /* glsl */ `
 uniform vec3 uSunDir, uSunCol; uniform mat4 uSunM; uniform sampler2DShadow tSun, tSunDyn; uniform float uSunDyn;
 uniform vec3 uFlPos, uFlDir, uFlCol; uniform mat4 uFlM; uniform sampler2DShadow tFl; uniform float uFlOn;
 uniform vec4 uPt[6]; uniform vec3 uPtC[6]; uniform int uPtN;
@@ -26,7 +26,7 @@ float sunShadow(vec3 p, vec3 n, float j){ vec4 q=uSunM*vec4(p+n*.035,1.); vec3 c
 float flCone(vec3 d, float dist){ float c=dot(d,uFlDir); float ang=acos(clamp(c,-1.,1.)); float hot=exp(-ang*ang*90.), body=smoothstep(.44,.20,ang), rim=smoothstep(.62,.36,ang)*.10, ring=1.+.16*exp(-pow((ang-.235)*26.,2.))-.10*exp(-pow((ang-.15)*24.,2.)); return (hot*1.7+body*.80*ring+rim*1.6)/(dist*dist*.86+.45); }
 float flShadow(vec3 p, vec3 n, float j, float dist){ vec4 q=uFlM*vec4(p+n*(.008+.0035*dist),1.); if(q.w<=0.) return 0.; vec3 c=q.xyz/q.w*.5+.5; if(any(lessThan(c.xy,vec2(0.)))||any(greaterThan(c.xy,vec2(1.)))) return 1.; c.z-=.00025; float a=j*6.2832,s=0.; vec2 r=vec2(cos(a),sin(a))*(1.6/1024.); s+=texture(tFl,vec3(c.xy+r,c.z)); s+=texture(tFl,vec3(c.xy-r,c.z)); r=vec2(-r.y,r.x)*1.7; s+=texture(tFl,vec3(c.xy+r,c.z)); s+=texture(tFl,vec3(c.xy-r,c.z)); return s*.25; }
 `;
-export const SHADE = /* glsl */`
+export const SHADE = /* glsl */ `
 uniform sampler2DArray tEnv; uniform sampler2D tAO, tPrev, tPrevZ; uniform float uAOn, uEnvOn, uSSR; uniform vec4 uOcc[20]; uniform int uOccN; uniform mat4 uIV; uniform vec2 uNF; uniform mat4 uPV, uPP;
 vec2 octE(vec3 d){ d/=abs(d.x)+abs(d.y)+abs(d.z); vec2 o=d.y>=0.?d.xz:(1.-abs(d.zx))*vec2(d.x>=0.?1.:-1.,d.z>=0.?1.:-1.); return o*.5+.5; }
 vec3 envTap(vec3 p, vec3 r, int room, float rough, out vec3 avg){ vec3 lo=texelFetch(tRoom,ivec2(room,2),0).xyz, hi=texelFetch(tRoom,ivec2(room,3),0).xyz; vec4 ce=texelFetch(tRoom,ivec2(room,4),0); vec3 inv=1./(r+vec3(1e-5)); vec3 t=max((lo-p)*inv,(hi-p)*inv); float d=min(t.x,min(t.y,t.z)); vec3 q=p+r*max(d,.3)-ce.xyz; float lod=rough*5.2; vec2 uv=octE(normalize(q)); float m=.5/(128./exp2(floor(lod))); uv=clamp(uv,m,1.-m); avg=textureLod(tEnv,vec3(.5,.5,ce.w),7.).rgb; return textureLod(tEnv,vec3(uv,ce.w),lod).rgb; }
@@ -50,6 +50,6 @@ vec3 shade(Surf s, vec3 amb, vec2 frag, vec2 puv, float prevOK){
   for(int i=0;i<uPtN;i++){ vec3 l=uPt[i].xyz-s.p; float d2=dot(l,l), r=uPt[i].w; if(d2>r*r) continue; float d=sqrt(d2), f=1.-d2/(r*r); c+=direct(s.n,v,l/d,dif,f0,max(s.rough,.15),s.wrap)*uPtC[i]*(f*f/(d2+.06)); }
   return c+s.em; }
 `;
-export const DERIV_TBN = /* glsl */`
+export const DERIV_TBN = /* glsl */ `
 vec3 bumpN(vec3 N, vec3 p, vec2 uv, vec2 nxy){ vec3 dp1=dFdx(p), dp2=dFdy(p); vec2 d1=dFdx(uv), d2=dFdy(uv); vec3 a=cross(dp2,N), b=cross(N,dp1); vec3 T=a*d1.x+b*d2.x, B=a*d1.y+b*d2.y; float m=max(dot(T,T),dot(B,B)); if(m<1e-20) return N; float i=inversesqrt(m); float z=sqrt(max(0.,1.-dot(nxy,nxy))); return normalize(T*i*nxy.x-B*i*nxy.y+N*z); }
 `;
