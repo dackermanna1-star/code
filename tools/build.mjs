@@ -1,5 +1,5 @@
 // Bundles src/ and assets/ into one self-contained HTML file.
-//   node tools/build.mjs [--out dist/index.html] [--entry src/app/main.js] [--dev] [--assets regex]
+//   node tools/build.mjs [--out dist/la-suburb.html] [--entry src/app/main.js] [--dev] [--assets regex]
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]?.startsWith('--') || process.argv[i + 1] == null ? true : process.argv[i + 1]; };
-const out = path.resolve(ROOT, arg('out', 'dist/index.html')), entry = arg('entry', 'src/app/main.js'), dev = !!arg('dev', false), pick = arg('assets', null);
+const out = path.resolve(ROOT, arg('out', 'dist/la-suburb.html')), entry = arg('entry', 'src/app/main.js'), dev = !!arg('dev', false), pick = arg('assets', null);
 
 const glslMin = { name: 'glsl', setup(b) { b.onLoad({ filter: /\.glsl$/ }, (a) => { let s = fs.readFileSync(a.path, 'utf8'); if (!dev) s = s.split('\n').map((l) => (/^\s*#/.test(l) ? l.trim() : l.replace(/\/\/.*$/, '').replace(/\s+/g, ' ').replace(/ ?([{}();,=<>+*/?:&|!-]) ?/g, '$1').trim())).filter(Boolean).join('\n'); return { contents: s, loader: 'text' }; }); } };
 const js = await build({ entryPoints: [path.join(ROOT, entry)], bundle: true, write: false, format: 'iife', target: 'es2022', minify: !dev, legalComments: 'none', plugins: [glslMin], define: { DEV: String(dev) }, loader: { '.html': 'text', '.css': 'text', '.svg': 'text' } });

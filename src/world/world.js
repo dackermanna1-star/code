@@ -9,7 +9,6 @@ import { TileLayer } from './tiles.js';
 import { Voxels } from './voxel.js';
 import { sat } from '../core/math.js';
 import { loadCars, placeCars } from './cars.js';
-import { stage } from './stage.js';
 import { loadFoliage } from './foliage.js';
 import { Planter } from './flora.js';
 import { Yard, dressLot, parkways, embankment } from './dress.js';
@@ -18,7 +17,6 @@ import { loadProps, Clutter } from './props.js';
 import { land, neighbours } from './backdrop.js';
 import { LifeLayer } from './life.js';
 export async function build(R, q, say) {
-  if (q.stage) return stage(R, q);
   const T = [performance.now()], lap = (n) => { const t = performance.now(); if (DEV) console.log(n, (t - T[0]) | 0); T[0] = t; }, tell = async (m, p) => say && (await say(m, p));
   await tell('Pouring the street', 0.05); const mats = await loadMaterials(q, () => 0); lap('materials'); const maps = paintMaps(q); lap('paint'); await tell('Cracking the asphalt', 0.17); const yard = yardPaint(q); const G = new Ground(maps, yard, mats, q); G.build(); lap('ground');
   const site = new Site(), SL = new StaticLayer(mats.std), TL = new TileLayer(mats.std); const houses = []; let nt = 0, hi = 0; for (const L of P.lots) { if (hi++ % 6 === 0) await tell('Raising the houses', 0.2 + 0.14 * (hi / P.lots.length)); const H = makeHouse(L, site), m = H.finish(); nt += m.ni / 3; H.main = m; SL.add(m, { detailDist: 38 }); TL.add(H); houses.push(H); } lap('houses ' + (nt | 0) + ' tris, tiles ' + TL.roofs.reduce((a, r) => a + r.sets.reduce((b, q) => b + (q[0]?.n || 0), 0), 0));

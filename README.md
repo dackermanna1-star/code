@@ -1,1 +1,71 @@
-# code
+# Camphor Avenue
+
+A first-person walk through a photorealistic Los Angeles suburb. The whole thing is one HTML file: no server, no
+downloads, no plug-ins. Open `dist/la-suburb.html` in a current desktop browser and press **Start walking**.
+
+There is no body, no goal and no score. You walk along two blocks of Camphor Avenue, with W 68th Street crossing in between, and look at things:
+Spanish, craftsman, ranch, post-war and modern houses on the straight block, a 1980s stucco tract around the bend,
+jacarandas and palms, cracked asphalt, parked cars, bins, hoses, newspapers and leaves.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| W A S D or arrow keys | walk |
+| Mouse | look around |
+| Shift | jog |
+| Esc | settings: time of day, haze, picture quality, field of view, sound |
+| H | hide all text |
+| P | save a photo |
+| M | sound on or off |
+
+On a phone or tablet the left thumb walks and the right thumb looks around.
+
+## What it needs
+
+A browser with WebGL 2 (Chrome, Edge, Firefox or Safari) and hardware acceleration turned on. A dedicated graphics card
+is recommended for High and Ultra. On Auto the page picks a starting quality from the name of the graphics card and
+then keeps adjusting resolution and effects to stay close to 60 frames per second.
+
+Add `?q=low`, `medium`, `high` or `ultra` to the address to force a quality, and `?t=18.5` to start at a given hour.
+
+## How it works
+
+Everything is drawn by a renderer written for this scene (`src/render`, `src/shaders`), without an engine:
+
+- **Light**: physically based sky and sun, four shadow cascades with soft penumbrae, and bounce light from rays marched
+  through a voxel model of the neighborhood into an irradiance volume. Reflections combine screen-space rays with
+  reflection probes along the street. This is ray tracing in shaders, not hardware ray tracing, which browsers do not offer.
+- **Picture**: deferred shading, contact shadows and ambient occlusion, temporal anti-aliasing, bloom, haze with light
+  shafts, automatic white balance and exposure, and a photographic grade.
+- **Speed**: GPU instancing, three detail levels per object with dithered transitions, occlusion culling against the
+  previous depth buffer, streaming of light volumes and probes over many frames, texture compression on the graphics
+  card, and adaptive resolution.
+- **World**: the street, terrain, houses, fences, trees, shrubs and lawns are generated when the page opens (`src/world`)
+  from rules and hand-placed layouts. Cars and yard objects are converted 3D models; surfaces and leaves come from scans.
+
+## Build
+
+```bash
+npm install
+```
+
+```bash
+npm run build
+```
+
+This bundles `src/` and `assets/` into `dist/la-suburb.html`. The converted assets are part of the repository. The scripts
+that made them from the original downloads are in `tools/assets`.
+
+## Credits
+
+**Cars**, from Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted, recolored and simplified:
+
+- By Daniel Zhabotinsky: ['07 Generic Coupe](https://sketchfab.com/3d-models/22abe5284d4c4b55920b8462eb24a8c1), [80s Generic USA Station wagon](https://sketchfab.com/3d-models/aa0becb6e854422596cac6b21bf79787), [60s Classic American SUV](https://sketchfab.com/3d-models/22015d1863d6455aa31cfd738b972c50), [80s Generic midsize sedan](https://sketchfab.com/3d-models/e2678da920cc4be68dbc193727919ffb), [88 American Sedan](https://sketchfab.com/3d-models/8509a7f82665442592627940b7a1cfab), [American Muscle '71](https://sketchfab.com/3d-models/955edc733c6d44fabc0ad7c246a15896), [City Compact '95](https://sketchfab.com/3d-models/122a22d210234596ad23623588d0d166), [Generic 90s light pickup](https://sketchfab.com/3d-models/6c48c94be8974dc7a5932f697c0ba68f), [Generic SUV](https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d), [Generic sedan 2010](https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6), [High performance truck](https://sketchfab.com/3d-models/91c3814711da49ceb39d8011a7d8f3eb), [Japanese sedan '86](https://sketchfab.com/3d-models/5c17c582ef9549798f694b660feea42a), [Modern Hatchback](https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd), [Old Chevy van](https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f)
+- By Comrade1280: [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5)
+
+**Surfaces, leaves and yard objects**: scans from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), both CC0.
+
+**Lettering**: [Overpass](https://github.com/RedHatOfficial/Overpass) by The Overpass Project Authors, [SIL Open Font License 1.1](src/app/fonts/OFL.txt).
+
+Street names, house numbers, license plates and signs are invented.
