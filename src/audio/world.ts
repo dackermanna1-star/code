@@ -2,7 +2,7 @@ import type { Engine } from '../game/engine';
 import type { SimListener } from '../game/simclient';
 import { MATERIALS, type SoundClass } from '../shared/materials';
 import { clamp, smoothstep, type Vec3 } from '../shared/vec';
-import { PROJ, type SimEvent, type StepMsg } from '../sim/protocol';
+import { PROJ, type SimEvent, type StepMsg, SHOTS } from '../sim/protocol';
 import { Loop, Mixer, type Path, type Play } from './mixer';
 import { Acoustics, OPEN_AIR } from './rooms';
 import type { BankOut } from './worker';
@@ -23,6 +23,10 @@ const HANDLING: Record<string, number> = {
   'slow.out': 0.26,
   'mgl.eject': 0.22,
   'frag.lever': 0.24,
+  'purple.blue': 0.36,
+  'purple.red': 0.4,
+  'purple.rise': 0.5,
+  'purple.fizzle': 0.3,
 };
 /** Birds and beasts by time of day: sound, variants, level, mean pause in seconds. */
 const LIFE: Record<string, readonly (readonly [string, readonly number[] | null, number, number])[]> = {
@@ -60,10 +64,15 @@ interface Knock {
 }
 interface Flight {
   loop: Loop;
+  kind: number;
+  /** It started to fall into itself. */
+  folds: boolean;
   at: Vec3;
   time: number;
   seen: number;
 }
+
+const PURPLE = SHOTS.indexOf('purple');
 
 /** Turns what happens in the world into sound: blasts, falling stone, fire, wind, footsteps and handling. */
 export class AudioWorld implements SimListener {
@@ -76,7 +85,9 @@ export class AudioWorld implements SimListener {
   private readonly rooms = new Acoustics();
   private readonly knocks: Knock[] = [];
   private readonly shells = new Map<number, Flight>();
-  private readonly spare: Loop[] = [];
+  private readonly spare = new Map<number, Loop[]>();
+  /** Blue, red and purple between the hands. */
+  private orbs: Loop[] = [];
   private fires: Loop[] = [];
   private torches: Loop[] = [];
   private winds: Loop[] = [];
@@ -151,6 +162,7 @@ export class AudioWorld implements SimListener {
     this.cricket = new Loop(m, 'crickets.loop', { ref: 30, wet: 0.1, bus: 'air', free: true });
     this.slide = new Loop(m, 'slide.loop', { ref: 9, wet: 0.5, rank: 3 });
     this.trickle = new Loop(m, 'trickle.loop', { ref: 5, wet: 0.5, rank: 2 });
+    this.orbs = ['blue.loop', 'red.loop', 'hold.loop'].map((x) => new Loop(m, x, { bus: 'hand', wet: 0.3, rank: 8 }));
     this.ringing = new Loop(m, 'ring.loop', { bus: 'ui', wet: 0, rank: 9 });
   }
   suspend(): void {
@@ -255,6 +267,18 @@ export class AudioWorld implements SimListener {
       this.startle(0.35);
       return;
     }
+    if (name === 'purple.merge') {
+      m.play(name, { gain: 0.95, wet: 0.7, bus: 'hand', rank: 9 });
+      this.startle(0.5);
+      return;
+    }
+    if (name === 'purple.fire') {
+      m.play(name, { gain: 1.25, wet: 0.8, bus: 'hand', rate: vary, rank: 9 });
+      m.play('blast.tail', { gain: 0.16 + 0.34 * open, wet: 0.25, delay: 0.06, rate: 0.8, rank: 4 });
+      this.startle(0.85);
+      return;
+    }
+    if (name === 'purple.raise') name = 'cloth';
     if (at) this.at(name, at, 0.4, 3);
     else
       m.play(name, {
@@ -277,13 +301,21 @@ export class AudioWorld implements SimListener {
     const p = m.proj,
       n = m.step;
     for (let k = 0; k < p.length; k += PROJ) {
-      if (p[k + 1] !== 0 || p[k + 9] !== 0) continue;
+      const kind = p[k + 1]!,
+        orb = kind === PURPLE;
+      if (!orb && (kind !== 0 || p[k + 10] !== 0)) continue;
       const id = p[k]!,
         at: Vec3 = [p[k + 2]!, p[k + 3]!, p[k + 4]!];
       let f = this.shells.get(id);
       if (!f) {
         f = {
-          loop: this.spare.pop() ?? new Loop(x, 'rocket.loop', { ref: 5, wet: 0.45, rank: 8 }),
+          loop:
+            this.spare.get(kind)?.pop() ??
+            (orb
+              ? new Loop(x, 'purple.loop', { ref: 11, wet: 0.6, rank: 9 })
+              : new Loop(x, 'rocket.loop', { ref: 5, wet: 0.45, rank: 8 })),
+          kind,
+          folds: false,
           at,
           time: m.time - 1 / 60,
           seen: n,
@@ -300,12 +332,25 @@ export class AudioWorld implements SimListener {
       f.at = at;
       f.time = m.time;
       f.seen = n;
-      f.loop.set(1.1, at, clamp(SPEED / (SPEED - clamp(closing, -900, 170)), 0.45, 1.7));
+      const shift = clamp(SPEED / (SPEED - clamp(closing, -900, 170)), 0.45, 1.7);
+      if (!orb) f.loop.set(1.1, at, shift);
+      else {
+        const size = p[k + 10]!;
+        if (size < 0 && !f.folds) {
+          f.folds = true;
+          this.at('purple.fold', at, 1.3, 14, { rank: 9 });
+        }
+        f.loop.set(size < 0 ? 0.5 : 0.7 + 0.35 * size, at, shift * (1.25 - 0.12 * Math.min(2.4, Math.abs(size))));
+        if (Math.random() < 0.3 && this.once('zap', 0.08))
+          this.at('purple.zap', at, 0.5 + 0.4 * Math.random(), 7, { rate: 0.75 + Math.random() * 0.6, rank: 2 });
+      }
     }
     for (const [id, f] of this.shells)
       if (f.seen !== n) {
         f.loop.stop();
-        this.spare.push(f.loop);
+        const s = this.spare.get(f.kind);
+        if (s) s.push(f.loop);
+        else this.spare.set(f.kind, [f.loop]);
         this.shells.delete(id);
       }
   }
@@ -316,6 +361,7 @@ export class AudioWorld implements SimListener {
     switch (e.k) {
       case 'boom':
         this.boom(e.pos, e.kg, e.confined, e.ground);
+        if (e.kind === 'purple') this.at('purple.nova', e.pos, 1.5, 15 * Math.cbrt(e.kg), { rank: 10, wet: 0.8 });
         break;
       case 'hit': {
         const s = this.classOf(e.a),
@@ -606,8 +652,15 @@ export class AudioWorld implements SimListener {
     if (dead && !this.down) m.play('hurt', { gain: 0.9, wet: 0.2, bus: 'hand', rate: 0.75, rank: 9 });
     this.down = dead;
     m.hearing(Math.max(smoothstep(0, 0.75, this.stun), dead ? 0.85 : 0), vol);
-    m.duck('world', 1 - 0.55 * smoothstep(0.1, 1, this.stun));
-    m.duck('air', 1 - 0.9 * smoothstep(0.05, 0.6, this.quiet), 0.08);
+    // While the Hollow Purple forms, the world falls silent around it.
+    const a = e.arms.arsenal,
+      hold = 1 - 0.7 * a.charge;
+    for (let i = 0; i < 3; i++) {
+      const o = a.orbs.find((x) => x.tone === i);
+      this.orbs[i]!.set(o ? Math.min(0.5, 0.3 * o.power) : 0, undefined, 0.92 + 0.3 * a.charge * (i < 2 ? 1 : 0));
+    }
+    m.duck('world', hold * (1 - 0.55 * smoothstep(0.1, 1, this.stun)));
+    m.duck('air', hold * (1 - 0.9 * smoothstep(0.05, 0.6, this.quiet)), 0.08);
     m.duck('hand', 1 - 0.5 * this.stun);
     this.ringing.set(dead ? 0 : 0.035 * this.ring ** 1.5);
     this.beat -= dt;

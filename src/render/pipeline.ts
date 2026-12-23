@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BRDF, HEAD, SCREEN, SKY } from './glsl';
+import { BRDF, HEAD, SCREEN, SKY, SQUEEZE } from './glsl';
 import { FullscreenPass, setView, target, U, type Gfx, type UniformMap } from './gfx';
 import { BLACKBODY, GI, LIGHTS, SUN } from './lighting.glsl';
 import {
@@ -86,21 +86,23 @@ void main() {
   c += envR * kA;
 
   // Lamps
+  // Held things are drawn shrunk towards the eye; for lamps they are where they seem to be.
+  vec3 at = cls == 3 ? uCam + (wp - uCam) / ${SQUEEZE} : wp;
   uvec2 mask = texelFetch(uTileTex, ivec2(gl_FragCoord.xy * uTile.z), 0).rg;
   for (int w = 0; w < 2; w++) {
     uint m = w == 0 ? mask.x : mask.y;
     for (int guard = 0; m != 0u && guard < 32; guard++) {
       int i = lsb(m); m &= m - 1u; Light l = getLight(i + w * 32);
-      vec3 q = l.pos - wp; float d2 = dot(q, q);
+      vec3 q = l.pos - at; float d2 = dot(q, q);
       if (d2 > l.radius * l.radius) continue;
       float dist = sqrt(d2); vec3 L = q / dist; float nl2 = dot(n, L), back = cls == 1 && nl2 < 0.0 ? 1.0 : 0.0; if (back > 0.5) nl2 = -nl2;
       if (nl2 <= 0.0 && l.fill <= 0.0) continue;
       // Test shadows half a voxel off the surface so walls do not shadow themselves.
-      vec3 sq = wp + n * (back > 0.5 ? -0.45 : 0.45) - l.pos; float s = lightShadow(sq, length(sq), l.radius, l.layer);
+      vec3 sq = at + n * (back > 0.5 ? -0.45 : 0.45) - l.pos; float s = lightShadow(sq, length(sq), l.radius, l.layer);
       if (s <= 0.0) continue;
       float f = falloff(d2, l.radius, l.size) * s, ra = max(rough, saturate(l.size / dist) * 0.5);
       // Held things sit next to the muzzle; their light is capped so a flash does not bleach them.
-      vec3 lc = l.color; if (cls == 3) lc *= min(1.0, 4.0 / max(luma(lc) * f, 1e-4));
+      vec3 lc = l.color; if (cls == 3) { float x = luma(lc) * f; if (x > 0.5) lc *= (0.5 + 0.16 * log2(x * 2.0)) / x; }
       c += lc * (f * mix(1.0, ao, 0.35)) * shade(diff, f0, ra, back > 0.5 ? -n : n, v, L, 1.0) * (back > 0.5 ? 0.45 : 1.0);
       c += l.color * diff * (l.fill * ao * s * sq(1.0 - d2 / (l.radius * l.radius)) / (d2 + 9.0));
     }
@@ -108,7 +110,7 @@ void main() {
   c += glow(heat);
   o = vec4(min(c, vec3(500.0)), 1.0);
 }`
-  .replace(/vec3 sq = wp/, 'vec3 so = wp')
+  .replace(/vec3 sq = at/, 'vec3 so = at')
   .replace('lightShadow(sq, length(sq)', 'lightShadow(so, length(so)');
 
 export interface PipelineOptions {
@@ -151,6 +153,8 @@ export class Pipeline {
   readonly look = new THREE.Vector4(1, 0.05, 0.75, 0.012);
   readonly lens = new THREE.Vector4(0.42, 0, 0, 0.0012);
   readonly flash = new THREE.Vector3();
+  /** Light that is left in the world while something swallows it. */
+  readonly dusk = new THREE.Vector3(1, 1, 1);
   /** Exposure metering: key, min, max, reset flag. */
   readonly meter = new THREE.Vector4(0.16, 0.3, 6, 1);
   /** Telescope and reflex sight overlays, see weapons/reticle. */
@@ -245,6 +249,7 @@ export class Pipeline {
       uRadius: { value: 0.75 },
       uShock: { value: this.shock },
       uShockK: { value: this.shockK },
+      uDusk: { value: this.dusk },
       uReset: { value: 1 },
       uExposureHint: { value: 1 },
     });

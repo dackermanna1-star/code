@@ -11,6 +11,7 @@ import { FIRE, PROJ, PUFF, Puff, type SimEvent, type StepMsg } from '../sim/prot
 import type { Air } from './air';
 import { Bit, Gravel } from './gravel';
 import { Haze } from './haze';
+import { HollowFx } from './hollow';
 import { Puffs } from './puffs';
 import { SmokeVolume } from './smoke';
 import { Spark, Sparks } from './sparks';
@@ -54,6 +55,7 @@ export class Effects implements SimListener {
   readonly gravel: Gravel;
   readonly smoke: SmokeVolume;
   readonly haze: Haze;
+  readonly hollow: HollowFx;
   /** Fraction of particles to emit; lowered by the governor when frames get long. */
   scale = 1;
   private fires: Float32Array | null = null;
@@ -87,6 +89,21 @@ export class Effects implements SimListener {
     pipe.sparks.add(this.sparks.mesh);
     pipe.gExtra.add(this.gravel.mesh);
     pipe.distort.add(this.haze.mesh);
+    this.hollow = new HollowFx(
+      {
+        pipe,
+        puffs: this.puffs,
+        sparks: this.sparks,
+        gravel: this.gravel,
+        haze: this.haze,
+        smoke: this.smoke,
+        lamps,
+        air,
+        terrain,
+        n: (count) => this.n(count),
+      },
+      u,
+    );
   }
   /** Shift between a projectile's simulated and drawn position. */
   nudge: ((id: number) => Vec3 | null) | null = null;
@@ -98,7 +115,13 @@ export class Effects implements SimListener {
   event(e: SimEvent): void {
     switch (e.k) {
       case 'boom':
-        this.explode(e.pos, e.kg, e.normal, e.mat, e.confined, e.ground);
+        if (e.kind === 'purple') {
+          this.hollow.nova(e.pos, e.kg);
+          if (e.kg < 400) {
+            this.shock(e.pos, 2.2);
+            this.soot.add(e.pos, 4, 0.35, this.air.vox);
+          }
+        } else this.explode(e.pos, e.kg, e.normal, e.mat, e.confined, e.ground);
         break;
       case 'scorch':
         this.soot.add(e.pos, e.r * 1.5, e.amount, this.air.vox);
@@ -106,6 +129,13 @@ export class Effects implements SimListener {
       case 'crater':
         this.terrain.crater(e.pos[0], e.pos[2], e.r, e.depth);
         this.gravel.wake(e.pos, e.r * 1.6);
+        break;
+      case 'cut':
+        this.terrain.cut(e.pos, e.to, e.r);
+        this.gravel.wake(e.pos, e.r * 1.6);
+        break;
+      case 'bore':
+        this.hollow.bore(e.pos, e.dir, e.r, e.count, DUST[e.mat] ?? DUST[0]!);
         break;
       case 'collapse':
         this.collapse(e.pos, e.mass, e.count);
@@ -135,6 +165,11 @@ export class Effects implements SimListener {
     }
   }
 
+  /** Pressure front that bends the light it passes. */
+  shock(p: Vec3, s: number): void {
+    this.shocks.push({ p, t: 0, s });
+    if (this.shocks.length > 4) this.shocks.shift();
+  }
   private explode(at: Vec3, kg: number, nrm: Vec3, mat: number, confined: number, ground: boolean): void {
     const s = Math.cbrt(kg / 6),
       { puffs, sparks, smoke } = this,
@@ -145,8 +180,7 @@ export class Effects implements SimListener {
       stone = MATERIALS[mat]?.sound === 'stone' || earth;
     this.lamps.flash(p, kg);
     puffs.blow(p, 7 * s, 16 * s);
-    this.shocks.push({ p, t: 0, s });
-    if (this.shocks.length > 4) this.shocks.shift();
+    this.shock(p, s);
     sparks.emit(Spark.Glow, ...p, 0, 0, 0, 2.6 * s, 0.09, 1.7, 0, 0);
     sparks.emit(Spark.Glow, ...p, 0, 0, 0, 6 * s, 0.05, 0.4, 0, 0);
     // Fireball lobes, biased away from the surface that was hit.
@@ -669,6 +703,7 @@ export class Effects implements SimListener {
       this.pipe.shockK[i] = h.t > 0.6 ? 0 : 0.055 * h.s * Math.exp(-r / (17 * h.s));
     }
     while (this.shocks[0] && this.shocks[0].t > 0.6) this.shocks.shift();
+    this.hollow.update(dt);
     puffs.update(dt, t, this.q.puffs);
     sparks.update(dt, t);
     this.gravel.update(dt);
@@ -829,5 +864,6 @@ export class Effects implements SimListener {
     this.fires = null;
     this.shocks.length = 0;
     this.trails.clear();
+    this.hollow.clear();
   }
 }

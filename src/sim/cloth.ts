@@ -188,6 +188,30 @@ export class Cloths {
       if (hit) c.wake();
     }
   }
+  /** A Hollow Purple of radius `r` arrives at `p` moving along `v`: fabric inside is gone, the rest is torn along. */
+  pierce(p: Vec3, v: Vec3, r: number): void {
+    for (const c of this.items) {
+      const m = c.centre(),
+        size = Math.max(c.def.w, c.def.h);
+      if (Math.hypot(m[0] - p[0], m[1] - p[1], m[2] - p[2]) > size + r * 3) continue;
+      for (let i = 0; i < c.n; i++) {
+        const k = i * 3,
+          x = c.p[k]! - p[0],
+          y = c.p[k + 1]! - p[1],
+          z = c.p[k + 2]! - p[2],
+          along = clamp(x * v[0] + y * v[1] + z * v[2], -1, 0),
+          l = Math.hypot(x - v[0] * along, y - v[1] * along, z - v[2] * along);
+        if (l < r) c.burn[i] = 2;
+        else if (l < r * 3) {
+          const s = (0.09 * (1 - l / (r * 3))) / (l + 0.2);
+          c.q[k]! += x * s - v[0] * 0.03;
+          c.q[k + 1]! += y * s - v[1] * 0.03;
+          c.q[k + 2]! += z * s - v[2] * 0.03;
+        }
+      }
+      c.wake();
+    }
+  }
   /** Burning things nearby set fabric alight. */
   scorch(points: Float32Array, stride: number): void {
     for (const c of this.items) {

@@ -79,6 +79,7 @@ export class Engine {
   private daze = 0;
   private pain = 0;
   private glare = 0;
+  private readonly glow = new THREE.Vector3(1, 0.9, 0.72);
 
   private constructor(
     readonly g: Gfx,
@@ -243,12 +244,21 @@ export class Engine {
       this.tally.booms++;
       this.rig.blast(e.kg, d);
       this.daze = Math.max(this.daze, k / (1 + walls * 2.5));
-      if (walls < 0.4) this.glare = Math.max(this.glare, k);
+      if (walls < 0.4) {
+        this.glare = Math.max(this.glare, k);
+        if (e.kind === 'purple') this.glow.set(0.75, 0.45, 1);
+        else this.glow.set(1, 0.9, 0.72);
+      }
+      if (e.kind === 'purple') this.sun.farDirty = true;
     } else if (e.k === 'hurt') this.pain = Math.min(1, this.pain + e.amount / 45);
     else if (e.k === 'collapse') {
       const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z);
       this.rig.tremor(Math.min(0.85, Math.cbrt(e.mass / 9000) * 0.75) / (1 + d * 0.045));
     } else if (e.k === 'crater') this.sun.farDirty = true;
+    else if (e.k === 'bore') {
+      const d = Math.hypot(e.pos[0] - c.x, e.pos[1] - c.y, e.pos[2] - c.z);
+      this.rig.tremor(0.42 / (1 + d * 0.05));
+    }
   }
   /** Stones of the castle, and how many have come down. */
   private count(): void {
@@ -277,8 +287,9 @@ export class Engine {
   }
 
   /** Advance by `dt` seconds of real time at `pace` (1 = real time, 0 = frozen) and draw. */
-  frame(dt: number, pace: number, f: FrameInput): void {
-    const sdt = dt * pace,
+  frame(dt: number, tempo: number, f: FrameInput): void {
+    const pace = tempo * this.arms.breath(dt),
+      sdt = dt * pace,
       { sim, rig, arms, lamps, fx, gi, pipe } = this;
     U.uTime.value += sdt;
     if (pace > 0) sim.update(dt, pace, f.move);
@@ -305,7 +316,7 @@ export class Engine {
     lens.y = 0.9 * smoothstep(0.02, 0.9, this.daze);
     lens.z += (clamp(0.65 * loss ** 1.5 + 0.5 * this.pain + (dead ? 0.6 : 0), 0, 1) - lens.z) * damp(9, dt);
     lens.x = 0.42 + 0.35 * lens.z;
-    flash.set(1, 0.9, 0.72).multiplyScalar(this.glare * 1.6);
+    flash.copy(this.glow).multiplyScalar(this.glare * 1.6);
   }
   blur = true;
   /** 0 in daylight, 1 when sights need illumination. */
@@ -379,7 +390,13 @@ export class Engine {
     c.updateMatrixWorld();
     fx.event({ k: 'boom', pos: p, kg: 3, kind: 'shell', normal: [0, 1, 0], mat: 0, confined: 0, ground: true });
     fx.launch('rocket', [0.4, 2, 12], [0.4, 2, 13], [0, 0, -1]);
-    for (let i = 0; i < 3; i++) this.frame(1 / 60, 0.001, IDLE_FRAME);
+    fx.hollow.merge([0, 2.2, 13]);
+    fx.hollow.nova([0, 3, 4], 46);
+    for (let i = 0; i < 3; i++) {
+      fx.hollow.hold([{ tone: 0, p: [0, 2.2, 13], r: 0.1, power: 1 }], 0);
+      fx.hollow.fly([{ id: 1, p: [0, 3, 9 - i], r: 1, age: 1 }]);
+      this.frame(1 / 60, 0.001, IDLE_FRAME);
+    }
     undo();
     fx.clear();
     this.soot.clear();

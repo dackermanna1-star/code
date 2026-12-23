@@ -302,6 +302,7 @@ export class Game {
       case 'weapon2':
       case 'weapon3':
       case 'weapon4':
+      case 'weapon5':
         pick(() => s.select(ORDER[Number(a.slice(6)) - 1]!));
         break;
       case 'next':

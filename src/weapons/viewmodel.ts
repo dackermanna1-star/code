@@ -2,15 +2,12 @@ import * as THREE from 'three';
 import { layer } from '../shared/layers';
 import { BONES } from '../shared/hand';
 import { material, type UniformMap } from '../render/gfx';
-import { HEAD } from '../render/glsl';
+import { HEAD, SQUEEZE } from '../render/glsl';
 import type { MeshData } from '../render/meshkit';
 import { GBUF_OUT, SURFACE } from '../render/surface.glsl';
 import { handGeometry, HandRig } from './hands';
 
 const NODES = 16;
-/** Held things are drawn close to the eye so they never cut into walls; the picture is the same at any scale. */
-const SQUEEZE = 0.35;
-
 const PLACE = /* glsl */ `
 uniform mat4 uCamW, uCamWOld; uniform float uZoom;
 out vec3 vN, vR, vRn; out vec4 vCur, vOld; out float vDepth;

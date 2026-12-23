@@ -11,10 +11,10 @@ in vec2 corner; in vec4 i0; /* position, half width */ in vec4 i1; /* tail vecto
 out vec2 q; flat out vec4 c; flat out float kind;
 void main() {
   vec3 P = i0.xyz, F = normalize(uCam - P), camU = vec3(uView[0][1], uView[1][1], uView[2][1]); q = corner; c = i2; kind = i1.w; vec3 wp; float w = i0.w;
-  if (kind < 0.5) {
+  if (kind < 0.5 || kind > 3.5) {
     // Streak from the current position back along the path travelled while the shutter was open.
     float px = uTan.y * dot(P - uCam, uCamFwd) * uRes.w * 0.75; float k = max(w, px); c.rgb *= w / k; w = k;
-    vec3 t = i1.xyz; float l = length(t); vec3 d = l > 1e-4 ? t / l : camU, s = normalize(cross(d, F) + 1e-5); wp = P + s * corner.x * w - t * (corner.y * 0.5 + 0.5) + d * corner.y * w;
+    vec3 t = i1.xyz; float l = length(t); vec3 d = l > 1e-4 ? t / l : camU, s = normalize(cross(d, F) + 1e-5); wp = P + s * corner.x * w - t * (0.5 - corner.y * 0.5) + d * corner.y * w;
   } else if (kind < 2.5) { vec3 R = normalize(cross(camU, F)), V = cross(F, R); wp = P + (R * corner.x + V * corner.y) * w; }
   else { vec3 V = normalize(vec3(0.0, 1.0, 0.0) + i1.xyz), R = normalize(cross(V, F)); wp = P + R * corner.x * w * 0.5 + V * (corner.y * 0.5 + 0.42) * w * 2.0; }
   gl_Position = uViewProj * vec4(wp, 1.0);
@@ -25,6 +25,8 @@ in vec2 q; flat in vec4 c; flat in float kind; out vec4 o;
 void main() {
   float a;
   if (kind < 0.5) { float x = 1.0 - abs(q.x); a = x * x * (0.35 + 0.65 * smoothstep(-1.0, 0.8, q.y)); }
+  // Lightning: a thin white channel in a wide coloured glow.
+  else if (kind > 3.5) { float x = 1.0 - abs(q.x); a = x * x * x * 0.16 + smoothstep(0.7, 0.95, x); float w = smoothstep(0.78, 0.97, x); o = vec4(mix(c.rgb, vec3(luma(c.rgb) * 1.6 + c.b * 0.5), w * 0.65) * a, smoothstep(0.02, 0.3, a)); return; }
   else if (kind < 1.5) { float r = dot(q, q); a = saturate(1.0 - r); a *= a; }
   else if (kind < 2.5) { float r = length(q); a = saturate(1.0 - r); a = a * a * (0.35 + 2.0 * a * a * a); }
   else {
@@ -32,18 +34,37 @@ void main() {
     float y = q.y * 0.5 + 0.5, w = 0.52 * pow(saturate(y * 1.02), 0.45) * pow(saturate(1.0 - y), 0.72) * 1.9, x = abs(q.x) / max(w, 0.02), body = smoothstep(1.0, 0.45, x) * smoothstep(1.0, 0.9, y) * smoothstep(0.0, 0.06, y);
     float core = mix(0.35, 1.0, smoothstep(0.12, 0.42, y)); o = vec4(c.rgb * body * core + vec3(0.05, 0.12, 0.6) * body * smoothstep(0.3, 0.02, y) * luma(c.rgb) * 0.4, 0.0); return;
   }
-  o = vec4(c.rgb * a, 0.0);
+  // Alpha does not cover anything: it tells the temporal filter how new this light is.
+  o = vec4(c.rgb * a, kind < 0.5 ? smoothstep(0.02, 0.3, a) * 0.8 : kind < 1.5 ? a * 0.5 : a * 0.35);
 }`;
 
-export const Spark = { Streak: 0, Ember: 1, Glow: 2, Candle: 3 } as const;
+export const Spark = { Streak: 0, Ember: 1, Glow: 2, Candle: 3, Bolt: 4 } as const;
+/** What a spark glows like while it cools: burning steel, or the colours of the Hollow Purple. */
+export const Hue = { Fire: 0, Blue: 1, Red: 2, Violet: 3 } as const;
 /** Radiance of a glowing fragment, h from 1 (white hot) down to 0. */
 export function hot(h: number, k = 1): Vec3 {
   const t = Math.max(0, Math.min(1, h)),
     e = k * (t * t * 46 + t * 5);
   return [e, e * (0.14 + 0.62 * t), e * (0.02 + 0.4 * t * t)];
 }
-const F = 13,
-  STRIDE = 12;
+/** The same for light that does not come from heat. */
+const COLD: readonly Vec3[] = [
+  [1, 1, 1],
+  [0.05, 0.3, 1],
+  [1, 0.05, 0.03],
+  [0.42, 0.06, 1],
+];
+function cold(hue: number, h: number, k: number): Vec3 {
+  const t = Math.max(0, Math.min(1, h)),
+    e = k * (t * t * 34 + t * 5),
+    w = t ** 4 * 0.7,
+    c = COLD[hue]!;
+  return [e * (c[0] + (1 - c[0]) * w), e * (c[1] + (0.8 - c[1]) * w), e * (c[2] + (1 - c[2]) * w)];
+}
+const F = 14,
+  STRIDE = 12,
+  /** Room for things that are drawn for one frame only. */
+  EXTRA = 1400;
 
 /** Additive sparks, embers and glows with bouncing on the voxel castle. */
 export class Sparks {
@@ -60,7 +81,7 @@ export class Sparks {
     private readonly air: Air,
   ) {
     this.p = new Float32Array(cap * F);
-    [this.geo, this.buf] = dataAttribute(cap + 400, ['i0', 'i1', 'i2']);
+    [this.geo, this.buf] = dataAttribute(cap + EXTRA, ['i0', 'i1', 'i2']);
     this.data = this.buf.array as Float32Array;
     this.mesh = new THREE.Mesh(
       this.geo,
@@ -91,6 +112,7 @@ export class Sparks {
     drag = 0.9,
     grav = 1,
     flow = 0,
+    hue = 0,
   ): void {
     let o = this.n * F;
     if (this.n >= this.cap) {
@@ -110,10 +132,16 @@ export class Sparks {
     p[o + 10] = drag;
     p[o + 11] = grav;
     p[o + 12] = kind + flow * 0.25;
+    p[o + 13] = hue;
   }
   /** Drawn for this frame only. */
   once(kind: number, x: number, y: number, z: number, size: number, c: Vec3, lx = 0, lz = 0): void {
-    if (this.extra.length < 400 * 12) this.extra.push(x, y, z, size, lx, 0, lz, kind, c[0], c[1], c[2], 0);
+    if (this.extra.length < EXTRA * STRIDE) this.extra.push(x, y, z, size, lx, 0, lz, kind, c[0], c[1], c[2], 0);
+  }
+  /** Straight piece of lightning for this frame. */
+  segment(a: Vec3, b: Vec3, width: number, c: Vec3): void {
+    if (this.extra.length < EXTRA * STRIDE)
+      this.extra.push(b[0], b[1], b[2], width, b[0] - a[0], b[1] - a[1], b[2] - a[2], Spark.Bolt, c[0], c[1], c[2], 0);
   }
 
   update(dt: number, time: number): void {
@@ -178,7 +206,8 @@ export class Sparks {
           p[o + 9]! *
           (kind === 2 ? u * u : Math.sqrt(u)) *
           (kind === 1 ? 0.75 + 0.25 * Math.sin(time * 17 + i * 1.7) : 1),
-        c = hot(h, kind === 2 ? 1 : 1.4);
+        hue = p[o + 13]!,
+        c = hue ? cold(hue, h, kind === 2 ? 1 : 1.4) : hot(h, kind === 2 ? 1 : 1.4);
       m++;
       data[q] = x;
       data[q + 1] = y;

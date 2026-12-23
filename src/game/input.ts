@@ -14,6 +14,7 @@ export type Action =
   | 'weapon2'
   | 'weapon3'
   | 'weapon4'
+  | 'weapon5'
   | 'next'
   | 'prev'
   | 'shot';
@@ -32,6 +33,7 @@ const KEYS: Record<string, Action> = {
   Digit2: 'weapon2',
   Digit3: 'weapon3',
   Digit4: 'weapon4',
+  Digit5: 'weapon5',
   BracketRight: 'next',
   BracketLeft: 'prev',
   KeyX: 'next',

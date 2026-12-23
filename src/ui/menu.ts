@@ -15,8 +15,8 @@ const KEYS: [string, string][] = [
   ['W A S D', 'Walk'],
   ['Shift, C, Space', 'Run, crouch, jump'],
   ['Left button or Enter', 'Fire or throw'],
-  ['Right button or Q', 'Aim, roll a grenade, detonate'],
-  ['1 to 4, scroll', 'Choose a weapon'],
+  ['Right button or Q', 'Aim, roll a grenade, detonate, burst the Hollow Purple'],
+  ['1 to 5, scroll', 'Choose a weapon'],
   ['R', 'Reload'],
   ['E', 'Doors, pick up, throw'],
   ['F', 'Slow motion'],
@@ -178,7 +178,7 @@ export class Menu {
     this.playButton.textContent = started ? 'Back to the castle' : 'Enter the castle';
     this.rebuildButton.hidden = this.photoButton.hidden = !started;
     $('tag').hidden = started;
-    const n = fired ? fired.rocket + fired.shell + fired.frag + fired.sticky : 0,
+    const n = fired ? Object.values(fired).reduce((a, b) => a + b, 0) : 0,
       show = started && !!tally && (tally.stones > 0 || n > 0);
     this.hasReport = show;
     this.side(null);

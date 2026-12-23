@@ -317,6 +317,325 @@ const foley =
     f(o, r, v);
     return finish(o, peak, Math.min(0.05, len * 0.2));
   };
+// ------------------------------------------------------------------ Hollow Purple
+/** Electric arcs: tiny shocks in dense bunches. */
+function arcs(o: Float32Array, r: Rng, from: number, len: number, rate: Shape, a: Shape): void {
+  scatter(r, len, rate, (t) => {
+    const n = 2 + Math.floor(r.next() * 9),
+      k = a(t) * r.range(0.2, 1) ** 2;
+    let x = from + t;
+    for (let i = 0; i < n; i++) {
+      shock(o, x, r.range(0.0003, 0.0016), k * r.range(0.4, 1) * (1 - i / n));
+      x += r.range(0.001, 0.009);
+    }
+    noise(o, r, (u) => 0.5 * k * Math.exp(-u / 0.012), flat(r.range(2600, 7800)), 'bp', 1.4, from + t, 0.07);
+  });
+}
+/** A cluster of tones that do not fit together, each trembling at its own speed. */
+function choir(o: Float32Array, r: Rng, base: number, ratios: readonly number[], amp: Shape, bend: Shape): void {
+  for (const x of ratios) {
+    const w = r.range(2.2, 7.5),
+      p = r.range(0, 6),
+      g = 1 / (1 + 0.55 * x);
+    tone(
+      o,
+      (t) => g * amp(t) * (0.6 + 0.4 * Math.sin(t * w + p)),
+      (t) => base * x * bend(t) * (1 + 0.006 * Math.sin(t * w * 0.7 + p)),
+    );
+  }
+}
+/** Air falling into a point. */
+const blueLit: Recipe = (r) => {
+  const o = buf(0.95),
+    g = wander(r, 40);
+  noise(o, r, (t) => 1.5 * hump(0.34, 0.8, 1.6)(t) * (1 + 0.4 * g(t)), sweep(5200, 700, 0.22), 'bp', 1.1);
+  choir(o, r, 620, [1, 1.51, 2.27, 3.02], (t) => 0.66 * hump(0.3, 0.95, 1.2)(t), sweep(1.5, 1, 0.16));
+  tone(o, (t) => 0.4 * hump(0.33, 0.9, 1.4)(t), sweep(150, 58, 0.14));
+  arcs(o, r, 0.2, 0.5, flat(16), flat(0.6));
+  return finish(drive(o, 1.1), 0.85, 0.2);
+};
+/** Something that wants out: a flare with a growl under it. */
+const redLit: Recipe = (r) => {
+  const o = buf(0.95),
+    g = wander(r, 55);
+  shock(o, 0.004, 0.005, 1.2);
+  noise(
+    o,
+    r,
+    (t) => 1.3 * (1 - Math.exp(-t / 0.02)) * Math.exp(-t / 0.2) * (1 + 0.5 * g(t)),
+    sweep(420, 1900, 0.2),
+    'bp',
+    0.8,
+  );
+  tone(
+    o,
+    (t) => 0.55 * (1 - Math.exp(-t / 0.02)) * Math.exp(-t / 0.36),
+    (t) => 46 + 22 * (1 - Math.exp(-t / 0.2)) + 3 * g(t),
+  );
+  choir(o, r, 233, [1, 1.06, 1.94, 2.7], (t) => 0.62 * Math.exp(-t / 0.35), sweep(0.8, 1, 0.1));
+  arcs(o, r, 0.02, 0.6, flat(26), (t) => 0.9 * Math.exp(-t / 0.3));
+  return finish(drive(o, 1.5), 0.85, 0.2);
+};
+const blueHum: Recipe = (r) => {
+  const o = buf(2.9),
+    g = wander(r, 13);
+  choir(o, r, 58, [1, 1.013, 2.01], () => 0.32, flat(1));
+  choir(o, r, 465, [1, 1.34, 1.79, 2.7], () => 0.2, flat(1));
+  noise(
+    o,
+    r,
+    (t) => 0.6 * (1 + 0.6 * g(t)),
+    (t) => 1300 + 500 * g(t),
+    'bp',
+    2.2,
+  );
+  arcs(o, r, 0, 2.7, flat(7), flat(0.4));
+  return loop(drive(o, 1), 2.4, 0.7);
+};
+const redHum: Recipe = (r) => {
+  const o = buf(2.9),
+    g = wander(r, 31);
+  choir(o, r, 41, [1, 1.02, 2.03, 3.01, 4.6, 6.1], () => 0.45, flat(1));
+  noise(
+    o,
+    r,
+    (t) => 0.95 * (1 + 0.7 * g(t)),
+    (t) => 420 + 160 * g(t),
+    'bp',
+    1.2,
+  );
+  arcs(o, r, 0, 2.7, flat(15), flat(0.6));
+  return loop(drive(o, 1.9), 2.4, 0.7);
+};
+/** The two circle each other faster and faster, then nothing. Lasts exactly until they meet. */
+const RISE = 0.58,
+  rise: Recipe = (r) => {
+    const o = buf(RISE + 0.05),
+      u = (t: number): number => Math.min(1, t / RISE),
+      cut = (t: number): number => (t < RISE - 0.03 ? 1 : Math.exp(-(t - RISE + 0.03) / 0.006)),
+      whirl = (t: number): number => 0.55 + 0.45 * Math.sin(2 * Math.PI * (4 * t + 34 * t * t));
+    noise(
+      o,
+      r,
+      (t) => 2.1 * u(t) ** 2 * whirl(t) * cut(t),
+      (t) => 260 * 22 ** u(t),
+      'bp',
+      1.5,
+    );
+    choir(
+      o,
+      r,
+      96,
+      [1, 1.5, 2.02, 3.05],
+      (t) => 0.95 * u(t) ** 1.3 * whirl(t) * cut(t),
+      (t) => 5.2 ** u(t),
+    );
+    tone(
+      o,
+      (t) => 0.45 * u(t) * cut(t),
+      (t) => 38 + 60 * u(t) ** 2,
+    );
+    arcs(
+      o,
+      r,
+      0.08,
+      RISE - 0.14,
+      (t) => 12 + 90 * u(t) ** 2,
+      (t) => 0.4 + 0.8 * u(t),
+    );
+    return finish(drive(o, 1.4), 0.9, 0.008);
+  };
+/** They are one: a blow to the chest with glass ringing far above it. */
+const merge: Recipe = (r) => {
+  const o = buf(2.4),
+    g = wander(r, 18);
+  shock(o, 0.001, 0.009, 2.6);
+  tone(o, (t) => 1.7 * (1 - Math.exp(-t / 0.004)) * Math.exp(-t / 0.42), sweep(96, 31, 0.09));
+  noise(o, r, (t) => 1.1 * Math.exp(-t / 0.05), sweep(7000, 300, 0.05));
+  strike(o, 0.002, modes(r, 16, 1100, 9800, 0.42, 0.35), 0.75, 3, r);
+  choir(o, r, 311, [1, 1.498, 2.24, 3.36], (t) => 0.6 * (1 - Math.exp(-t / 0.05)) * Math.exp(-t / 0.7), flat(1));
+  noise(
+    o,
+    r,
+    (t) => 0.6 * (1 - Math.exp(-t / 0.1)) * Math.exp(-t / 0.6) * (1 + 0.6 * g(t)),
+    sweep(2600, 500, 0.5),
+    'bp',
+    1,
+  );
+  arcs(
+    o,
+    r,
+    0.05,
+    1.2,
+    (t) => 40 * Math.exp(-t / 0.4) + 4,
+    (t) => 0.7 * Math.exp(-t / 0.6),
+  );
+  return finish(drive(o, 1.2), 0.95, 0.5);
+};
+const purpleHum: Recipe = (r) => {
+  const o = buf(3.6),
+    g = wander(r, 17);
+  choir(o, r, 36, [1, 1.035, 2.02, 2.98], () => 0.5, flat(1));
+  choir(o, r, 156, [1, 1.414, 2.13, 3.2], () => 0.42, flat(1));
+  noise(
+    o,
+    r,
+    (t) => 0.75 * (1 + 0.7 * g(t)),
+    (t) => 760 + 420 * g(t),
+    'bp',
+    1.6,
+  );
+  arcs(o, r, 0, 3.4, flat(22), flat(0.7));
+  return loop(drive(o, 1.7), 3.1, 0.78);
+};
+/** The sphere in flight: space groans, stone vanishes. */
+const purpleFlight: Recipe = (r) => {
+  const o = buf(3.6),
+    g = wander(r, 26),
+    h = wander(r, 7);
+  choir(
+    o,
+    r,
+    33,
+    [1, 1.05, 1.52, 2.04, 3.1, 4.7, 6.2],
+    () => 0.75,
+    (t) => 1 + 0.03 * h(t),
+  );
+  noise(
+    o,
+    r,
+    (t) => 1.4 * (1 + 0.5 * g(t)),
+    (t) => 290 + 110 * g(t),
+    'bp',
+    0.8,
+  );
+  noise(
+    o,
+    r,
+    (t) => 0.65 * (1 + 0.8 * g(t)),
+    (t) => 1900 + 900 * h(t),
+    'bp',
+    1.1,
+  );
+  arcs(o, r, 0, 3.4, flat(38), flat(1.1));
+  return loop(drive(o, 2.2), 3.1, 0.85);
+};
+const purpleFire: Recipe = (r) => {
+  const o = buf(3),
+    g = wander(r, 30);
+  shock(o, 0.0008, 0.011, 3.2);
+  shock(o, 0.02, 0.02, 1.6);
+  tone(o, (t) => 2.1 * (1 - Math.exp(-t / 0.004)) * Math.exp(-t / 0.55), sweep(150, 27, 0.13));
+  noise(o, r, (t) => 2 * Math.exp(-t / 0.09) * (1 + 0.4 * g(t)), sweep(8200, 240, 0.09));
+  noise(
+    o,
+    r,
+    (t) => 2 * (1 - Math.exp(-t / 0.03)) * Math.exp(-t / 0.5) * (1 + 0.6 * g(t)),
+    sweep(2400, 170, 0.35),
+    'bp',
+    0.9,
+  );
+  choir(o, r, 185, [1, 1.414, 2.2, 3.17], (t) => 0.85 * Math.exp(-t / 0.5), sweep(1.7, 0.55, 0.4));
+  arcs(
+    o,
+    r,
+    0.02,
+    1.5,
+    (t) => 90 * Math.exp(-t / 0.35) + 5,
+    (t) => 1.1 * Math.exp(-t / 0.7),
+  );
+  return finish(drive(o, 1.3), 0.98, 0.6);
+};
+/** Falling into itself: everything played backwards into silence. */
+const fold: Recipe = (r) => {
+  const o = buf(0.32),
+    u = (t: number): number => Math.min(1, t / 0.3),
+    cut = (t: number): number => (t < 0.285 ? 1 : Math.exp(-(t - 0.285) / 0.004));
+  noise(
+    o,
+    r,
+    (t) => 1.6 * u(t) ** 2.4 * cut(t),
+    (t) => 300 * 24 ** u(t),
+    'bp',
+    0.9,
+  );
+  choir(
+    o,
+    r,
+    120,
+    [1, 1.47, 2.1],
+    (t) => 0.7 * u(t) ** 1.6 * cut(t),
+    (t) => 6 ** u(t),
+  );
+  return finish(drive(o, 1.4), 0.92, 0.006);
+};
+/** What the final burst adds to a blast: the ground dropping away and a sky full of static. */
+const nova: Recipe = (r) => {
+  const o = buf(4.6),
+    g = wander(r, 11);
+  shock(o, 0.001, 0.016, 2.8);
+  tone(o, (t) => 2.4 * (1 - Math.exp(-t / 0.01)) * Math.exp(-t / 0.95), sweep(82, 23, 0.32));
+  choir(
+    o,
+    r,
+    147,
+    [1, 1.414, 2.09, 2.97, 4.2],
+    (t) => 0.95 * (1 - Math.exp(-t / 0.02)) * Math.exp(-t / 0.9),
+    sweep(2.2, 0.5, 0.5),
+  );
+  noise(
+    o,
+    r,
+    (t) => 2.3 * (1 - Math.exp(-t / 0.02)) * Math.exp(-t / 0.8) * (1 + 0.6 * g(t)),
+    sweep(3800, 130, 0.5),
+    'bp',
+    0.7,
+  );
+  strike(o, 0.01, modes(r, 14, 900, 7600, 0.6, 0.4), 0.6, 3, r);
+  arcs(
+    o,
+    r,
+    0.05,
+    3.2,
+    (t) => 80 * Math.exp(-t / 0.8) + 3,
+    (t) => 0.9 * Math.exp(-t / 1.2),
+  );
+  return finish(drive(o, 1.3), 0.98, 1);
+};
+const zap: Recipe = (r) => {
+  const o = buf(0.42);
+  arcs(o, r, 0, 0.16, flat(60), (t) => 1.6 * Math.exp(-t / 0.08));
+  shock(o, 0.001, 0.0011, 1.6);
+  tone(
+    o,
+    (t) => 0.3 * Math.exp(-t / 0.05),
+    (t) => 120 + 30 * Math.sin(t * 700),
+  );
+  return finish(drive(o, 1.4), 0.85, 0.1);
+};
+const fizzle: Recipe = (r) => {
+  const o = buf(0.7);
+  noise(o, r, (t) => 0.8 * Math.exp(-t / 0.16), sweep(3600, 300, 0.12), 'bp', 1);
+  choir(o, r, 420, [1, 1.5, 2.2], (t) => 0.5 * Math.exp(-t / 0.14), sweep(1, 0.3, 0.2));
+  arcs(o, r, 0, 0.4, flat(28), (t) => 0.6 * Math.exp(-t / 0.2));
+  return finish(o, 0.7, 0.2);
+};
+const PURPLE: Record<string, [number, Recipe]> = {
+  'purple.blue': [1, blueLit],
+  'purple.red': [1, redLit],
+  'blue.loop': [1, blueHum],
+  'red.loop': [1, redHum],
+  'purple.rise': [1, rise],
+  'purple.merge': [1, merge],
+  'hold.loop': [1, purpleHum],
+  'purple.fire': [2, purpleFire],
+  'purple.loop': [1, purpleFlight],
+  'purple.fold': [1, fold],
+  'purple.nova': [2, nova],
+  'purple.zap': [5, zap],
+  'purple.fizzle': [1, fizzle],
+};
+
 const FOLEY: Record<string, [number, Recipe]> = {
   'mgl.turn': [
     2,
@@ -1317,6 +1636,7 @@ export const BANK: Record<string, [number, Recipe]> = {
   'rocket.loop': [1, rocket],
   'mgl.fire': [3, mglFire],
   ...FOLEY,
+  ...PURPLE,
   'stone.s': [5, stoneHit(0.05, 0.22)],
   'stone.m': [6, stoneHit(0.22, 0.5)],
   'stone.l': [5, stoneHit(0.62, 1.1)],

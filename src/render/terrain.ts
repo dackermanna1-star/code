@@ -1,13 +1,11 @@
 import * as THREE from 'three';
-import { clamp01, smoothstep } from '../shared/vec';
-import { craterProfile, COURT, fbm2, noise2, pathMask, terrainHeight } from '../world/terrain';
+import { clamp01, nearest, smoothstep, type Vec3 } from '../shared/vec';
+import { Dig, DIG_HALF as HALF, DIG_N as N, type DigBox } from '../world/dig';
+import { COURT, fbm2, noise2, pathMask, terrainHeight } from '../world/terrain';
 import { layer } from '../shared/layers';
 import { HEAD } from './glsl';
 import { dataTexture, material, type UniformMap } from './gfx';
 import { GBUF_OUT, SURFACE } from './surface.glsl';
-
-const N = 160,
-  HALF = 48;
 
 const VS = /* glsl */ `
 ${HEAD}
@@ -78,8 +76,8 @@ export class Terrain {
   readonly maskMap: THREE.DataTexture;
   private readonly hm = new Float32Array((N + 1) * (N + 1));
   private readonly mm = new Uint8Array((N + 1) * (N + 1) * 4);
-  /** Depth dug by explosions, metres. */
-  readonly dig = new Float32Array((N + 1) * (N + 1));
+  /** What explosions and the Hollow Purple took away. */
+  private readonly dug = new Dig();
 
   constructor(
     uniforms: UniformMap,
@@ -173,10 +171,10 @@ export class Terrain {
 
   private vertex(i: number, x: number, z: number, crater: number): void {
     const e = 0.35,
-      y = terrainHeight(x, z) - this.digAt(x, z);
+      y = terrainHeight(x, z) - this.dug.at(x, z);
     this.pos[i * 3 + 1] = y;
-    const hx = terrainHeight(x + e, z) - this.digAt(x + e, z) - terrainHeight(x - e, z) + this.digAt(x - e, z),
-      hz = terrainHeight(x, z + e) - this.digAt(x, z + e) - terrainHeight(x, z - e) + this.digAt(x, z - e);
+    const hx = terrainHeight(x + e, z) - this.dug.at(x + e, z) - terrainHeight(x - e, z) + this.dug.at(x - e, z),
+      hz = terrainHeight(x, z + e) - this.dug.at(x, z + e) - terrainHeight(x, z - e) + this.dug.at(x, z - e);
     const l = Math.hypot(hx, 2 * e, hz);
     this.nrm[i * 3] = -hx / l;
     this.nrm[i * 3 + 1] = (2 * e) / l;
@@ -209,26 +207,13 @@ export class Terrain {
     }
     this.heightMap.needsUpdate = this.maskMap.needsUpdate = true;
   }
-  private digAt(x: number, z: number): number {
-    const c = (2 * HALF) / N,
-      u = (x + HALF) / c,
-      v = (z + HALF) / c,
-      i = Math.floor(u),
-      j = Math.floor(v);
-    if (i < 0 || j < 0 || i >= N || j >= N) return 0;
-    const f = u - i,
-      g = v - j,
-      a = j * (N + 1) + i,
-      d = this.dig;
-    return (d[a]! * (1 - f) + d[a + 1]! * f) * (1 - g) + (d[a + N + 1]! * (1 - f) + d[a + N + 2]! * f) * g;
-  }
   height(x: number, z: number): number {
-    return terrainHeight(x, z) - this.digAt(x, z);
+    return terrainHeight(x, z) - this.dug.at(x, z);
   }
 
   /** Fill every crater. */
   reset(): void {
-    this.dig.fill(0);
+    this.dug.clear();
     for (let i = 0; i < (N + 1) * (N + 1); i++) {
       this.mask[i * 4 + 2] = 0;
       this.vertex(i, this.pos[i * 3]!, this.pos[i * 3 + 2]!, 0);
@@ -239,22 +224,24 @@ export class Terrain {
 
   /** Dig a crater with a raised rim. */
   crater(x: number, z: number, r: number, depth: number): void {
-    const c = (2 * HALF) / N,
-      R = r * 1.9,
-      i0 = Math.max(0, Math.floor((x - R + HALF) / c)),
-      i1 = Math.min(N, Math.ceil((x + R + HALF) / c)),
-      j0 = Math.max(0, Math.floor((z - R + HALF) / c)),
-      j1 = Math.min(N, Math.ceil((z + R + HALF) / c));
-    for (let j = j0; j <= j1; j++)
-      for (let i = i0; i <= i1; i++) {
-        const d = Math.hypot(-HALF + i * c - x, -HALF + j * c - z) / r;
-        if (d < 1.9) this.dig[j * (N + 1) + i]! += craterProfile(d, depth);
-      }
+    this.refresh(this.dug.crater(x, z, r, depth), (px, pz) => Math.hypot(px - x, pz - z) / r);
+  }
+  /** Take away what a sphere went through on its way from `a` to `b`. */
+  cut(a: Vec3, b: Vec3, r: number): void {
+    this.refresh(this.dug.cut(a, b, r), (px, pz) => {
+      const n = nearest(a, b, [px, (a[1] + b[1]) / 2, pz]),
+        y = terrainHeight(px, pz);
+      return Math.hypot(px - n[0], pz - n[2]) / Math.max(0.3, Math.sqrt(Math.max(0, r * r - (n[1] - y) ** 2)));
+    });
+  }
+  /** Update the grid points of a box; `far` is the distance from the hole, 1 at its edge. */
+  private refresh([i0, i1, j0, j1]: DigBox, far: (x: number, z: number) => number): void {
+    const c = (2 * HALF) / N;
     for (let j = Math.max(0, j0 - 1); j <= Math.min(N, j1 + 1); j++)
       for (let i = Math.max(0, i0 - 1); i <= Math.min(N, i1 + 1); i++) {
         const px = -HALF + i * c,
           pz = -HALF + j * c;
-        this.vertex(j * (N + 1) + i, px, pz, clamp01(1.5 - Math.hypot(px - x, pz - z) / r));
+        this.vertex(j * (N + 1) + i, px, pz, clamp01(1.5 - far(px, pz)));
       }
     for (const a of Object.values(this.geo.attributes)) (a as THREE.BufferAttribute).needsUpdate = true;
     this.maps();

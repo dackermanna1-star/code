@@ -16,7 +16,7 @@ import { Shots } from './shots';
 import { ViewModel, type HeldModel } from './viewmodel';
 
 /** Magnification of the sights. */
-const ZOOM: Record<WeaponId, number> = { rpg: 2.7, mgl: 1.28, frag: 1, sticky: 1 };
+const ZOOM: Record<WeaponId, number> = { rpg: 2.7, mgl: 1.28, frag: 1, sticky: 1, purple: 1 };
 /** Cues are world sounds at a point, or handling sounds at the player's ear when `at` is missing. */
 export type CueSink = (name: string, at?: Vec3) => void;
 
@@ -26,12 +26,16 @@ export class Armoury implements ArsenalHost, SimListener {
   readonly shots: Shots;
   readonly vm: ViewModel;
   private readonly reticle: Reticle;
-  private readonly models: Record<WeaponId, HeldModel>;
+  /** The Hollow Purple needs bare hands only. */
+  private readonly models: Record<Exclude<WeaponId, 'purple'>, HeldModel>;
   private readonly remote: HeldModel;
   private readonly v = new THREE.Vector3();
   private readonly player: Vec3 = [0, 0, 0];
   /** Rounds fired since the castle was built. */
-  readonly fired: Record<Shot, number> = { rocket: 0, shell: 0, frag: 0, sticky: 0 };
+  readonly fired: Record<Shot, number> = { rocket: 0, shell: 0, frag: 0, sticky: 0, purple: 0 };
+  /** Time holds its breath when the two orbs meet: 1 = nearly still. */
+  private still = 0;
+  private pull = 0;
   constructor(
     private readonly pipe: Pipeline,
     uniforms: UniformMap,
@@ -68,6 +72,7 @@ export class Armoury implements ArsenalHost, SimListener {
       d = this.rig.dir,
       r = 0.3,
       p: Vec3 = [c.position.x + d[0] * r, c.position.y + d[1] * r, c.position.z + d[2] * r],
+      heavy = kind === 'purple',
       thrown = kind === 'frag' || kind === 'sticky',
       k = thrown ? 0.85 : 0,
       v: Vec3 = [
@@ -78,10 +83,30 @@ export class Armoury implements ArsenalHost, SimListener {
     this.shots.launched(SHOTS.indexOf(kind), this.world(from));
     this.sim.send({ t: 'shot', kind, pos: p, vel: v, fuse });
     this.fired[kind]++;
+    if (heavy) {
+      const at = this.world(from);
+      this.fx.hollow.release(at, this.rig.dir);
+      this.fx.shock(at, 1.1);
+      this.rig.kick(0.9);
+    }
   }
   blast(kind: 'rocket' | 'shell', front: THREE.Vector3, back: THREE.Vector3): void {
     this.fx.launch(kind, this.world(front), this.world(back), this.rig.dir);
     this.rig.kick(kind === 'rocket' ? 0.42 : 0.2);
+  }
+  /** Share of the normal pace of time for this frame. */
+  breath(dt: number): number {
+    this.still *= Math.exp(-dt / 0.13);
+    if (this.still < 0.02) this.still = 0;
+    return 1 - 0.8 * this.still;
+  }
+  merge(at: THREE.Vector3): void {
+    this.still = 1;
+    this.fx.hollow.merge(this.world(at));
+    this.rig.kick(0.3);
+  }
+  implode(): void {
+    this.sim.send({ t: 'implode' });
   }
   detonate(): void {
     this.sim.send({ t: 'detonate' });
@@ -121,8 +146,19 @@ export class Armoury implements ArsenalHost, SimListener {
     for (let i = 0; i < 3; i++) this.player[i] = vel[i]!;
     a.update(sim, controls, motion);
     this.rig.zoom = lerp(1, ZOOM[a.id], smoothstep(0, 1, a.aim) * (a.id === 'rpg' ? smoothstep(0.55, 0.95, a.aim) : 1));
+    // The view narrows on the orbs and is thrown wide open when they leave.
+    this.pull += (a.charge - this.pull) * (1 - Math.exp(-sim * (a.charge > this.pull ? 4 : 14)));
+    this.rig.zoom *= 1 + 0.13 * this.pull;
+    if (a.charge > 0.05) this.rig.tremor(0.16 * a.charge ** 2);
     this.shots.update(sim, this.sim.alpha, this.fx.sparks);
     this.lamps.follow(this.shots.tails);
+    const zoom = Math.tan((cam.fov * Math.PI) / 360) / Math.tan((HELD_FOV * Math.PI) / 360);
+    if (!hidden)
+      this.fx.hollow.hold(
+        a.orbs.map((o) => ({ tone: o.tone, p: this.world(o.p), r: o.r * zoom, power: o.power })),
+        a.charge,
+      );
+    this.fx.hollow.fly(this.shots.spheres);
     const out = hidden || a.scope > 0.55;
     for (const [id, m] of Object.entries(this.models)) {
       const on = !out && id === a.id;
@@ -155,6 +191,7 @@ export class Armoury implements ArsenalHost, SimListener {
     this.vm.keep(this.rig.cam);
   }
   reset(): void {
+    this.still = this.pull = 0;
     this.arsenal.refill();
     this.arsenal.lowered = false;
     this.shots.clear();

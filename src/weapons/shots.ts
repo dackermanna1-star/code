@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { dataAttribute } from '../fx/instances';
+import type { FreeOrb } from '../fx/hollow';
 import { Spark, type Sparks } from '../fx/sparks';
 import type { SimListener } from '../game/simclient';
 import { material, type UniformMap } from '../render/gfx';
@@ -27,6 +28,9 @@ interface Shot {
   b: Float32Array;
   age: number;
   state: number;
+  /** State one step earlier, and how long it has been drawn. */
+  was: number;
+  shown: number;
   off: Vec3;
   from: Vec3;
   seen: number;
@@ -98,7 +102,9 @@ export class Shots implements SimListener {
           a: now,
           b: now,
           age: 0,
-          state: 0,
+          state: q[o + 10]!,
+          was: q[o + 10]!,
+          shown: 0,
           off: p ? [p[0] - now[0]!, p[1] - now[1]!, p[2] - now[2]!] : [0, 0, 0],
           from: [now[0]!, now[1]!, now[2]!],
           seen: t,
@@ -109,6 +115,7 @@ export class Shots implements SimListener {
       s.a = s.b;
       s.b = now;
       s.age = q[o + 9]!;
+      s.was = s.state;
       s.state = q[o + 10]!;
       s.seen = t;
       const { a, b } = s;
@@ -123,7 +130,9 @@ export class Shots implements SimListener {
     return s ? this.slide(s, s.b) : null;
   }
   private slide(s: Shot, p: ArrayLike<number>): Vec3 {
-    const k = Math.exp(-Math.hypot(p[0]! - s.from[0], p[1]! - s.from[1], p[2]! - s.from[2]) / (s.kind < 2 ? 5 : 1.6));
+    const k = Math.exp(
+      -Math.hypot(p[0]! - s.from[0], p[1]! - s.from[1], p[2]! - s.from[2]) / (s.kind < 2 || s.kind === 4 ? 5 : 1.6),
+    );
     return [s.off[0] * k, s.off[1] * k, s.off[2] * k];
   }
   clear(): void {
@@ -134,12 +143,24 @@ export class Shots implements SimListener {
 
   /** Rockets in flight as positions of their exhaust. */
   readonly tails: Vec3[] = [];
+  /** Hollow Purples in flight; they are drawn by the effects. */
+  spheres: FreeOrb[] = [];
   update(dt: number, alpha: number, sparks: Sparks): void {
     this.time += dt;
     this.tails.length = 0;
+    this.spheres = [];
     for (const s of this.sets) s.n = 0;
     for (const s of this.list.values()) {
-      const set = this.sets[s.kind]!;
+      const set = this.sets[s.kind];
+      if (!set) {
+        const at = (c: number): number => s.a[c]! + (s.b[c]! - s.a[c]!) * alpha,
+          x: Vec3 = [at(0), at(1), at(2)],
+          k = this.slide(s, x),
+          r = s.was < 0 === s.state < 0 ? s.was + (s.state - s.was) * alpha : s.state;
+        s.shown += dt;
+        this.spheres.push({ id: s.id, p: [x[0] + k[0], x[1] + k[1], x[2] + k[2]], r, age: s.shown });
+        continue;
+      }
       if (set.n >= CAP) continue;
       const d = set.buf.array as Float32Array,
         o = set.n++ * 16,

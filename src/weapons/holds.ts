@@ -63,5 +63,16 @@ export const HOLDS = {
     elbowR: [0.33, -0.44, 0.02],
     elbowL: [-0.32, -0.46, 0.02],
   },
+  /** Nothing is held: this is the point between the hands where the sphere forms. */
+  purple: {
+    hip: [0, -0.07, -0.5, 0, 0, 0],
+    aim: [0, -0.07, -0.5, 0, 0, 0],
+    run: [0.02, -0.2, -0.42, 0.1, 0.1, 0.05],
+    low: [0, -0.55, -0.35, 0, 0, 0],
+    right: { at: [0.2, -0.15, 0.16, 0.3, 0.32, -1.75], pose: 'relaxed' },
+    left: { at: [-0.2, -0.16, 0.17, 0.26, -0.36, 1.7], pose: 'relaxed' },
+    elbowR: [0.36, -0.46, 0.02],
+    elbowL: [-0.36, -0.46, 0.02],
+  },
 } satisfies Record<string, Stance>;
 export type WeaponId = keyof typeof HOLDS;

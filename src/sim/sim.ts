@@ -3,7 +3,8 @@ import { Rng } from '../shared/rng';
 import { clamp, type Vec3 } from '../shared/vec';
 import type { WorldDef } from '../world/types';
 import { buildCastle } from '../world/castle';
-import { craterProfile, terrainHeight } from '../world/terrain';
+import { Dig } from '../world/dig';
+import { terrainHeight } from '../world/terrain';
 import { overpressure } from './blast';
 import { Bodies, GROUPS, RAPIER, type Body } from './bodies';
 import { Cloths } from './cloth';
@@ -16,6 +17,7 @@ import {
   FIRE,
   type ClothLayout,
   type MoveInput,
+  type Shot,
   type SimEvent,
   type SimIn,
   type SimQuality,
@@ -26,7 +28,8 @@ export const STEP = 1 / 60;
 /** Milliseconds a step should stay within; the load solver takes what the rest leaves over. */
 const BUDGET = 11;
 const EXTENT = 48,
-  RES = 97;
+  RES = 97,
+  CELL = (2 * EXTENT) / (RES - 1);
 
 /** The whole simulated world. Free of worker globals so tests can drive it directly. */
 export class Simulation {
@@ -43,8 +46,11 @@ export class Simulation {
   private acc = 0;
   private rng: Rng;
   private fuses: { i: number; t: number }[] = [];
-  private readonly craters: { x: number; z: number; r: number; d: number }[] = [];
+  private readonly dug = new Dig();
   private groundCol: RAPIER.Collider | null = null;
+  /** Height of the untouched ground at every point of the collider, and steps until it is rebuilt. */
+  private readonly virgin = new Float32Array(RES * RES);
+  private reshape = 0;
   private events: SimEvent[] = [];
   private move: MoveInput = {
     x: 0,
@@ -64,11 +70,7 @@ export class Simulation {
   private cost = 0;
   private fireAt = 0;
   private fires: Float32Array | null = null;
-  readonly height = (x: number, z: number): number => {
-    let h = terrainHeight(x, z);
-    for (const c of this.craters) h -= craterProfile(Math.hypot(x - c.x, z - c.z) / c.r, c.d);
-    return h;
-  };
+  readonly height = (x: number, z: number): number => terrainHeight(x, z) - this.dug.at(x, z);
 
   constructor(seed: number, props: ArrayBuffer, structure: ArrayBuffer | null, quality: SimQuality) {
     const w = (this.world = buildCastle(seed)),
@@ -78,6 +80,9 @@ export class Simulation {
     this.bodies = new Bodies(w.store, hulls);
     this.d = new Destruction(w.store, this.bodies, this.rng, quality, structure ? new Float32Array(structure) : null);
     this.d.ground = this.height;
+    // Column-major: rows run along z, columns along x.
+    for (let c = 0; c < RES; c++)
+      for (let r = 0; r < RES; r++) this.virgin[r + c * RES] = terrainHeight(-EXTENT + c * CELL, -EXTENT + r * CELL);
     this.terrain();
     this.mech = new Mechanisms(w, this.bodies, this.d);
     this.fire = new Fire(this.bodies, this.d, this.rng);
@@ -101,7 +106,7 @@ export class Simulation {
       if (f) f.t = Math.min(f.t, delay);
       else this.fuses.push({ i, t: delay });
     };
-    this.d.onBlast = (p, kg, conf) => this.blast(p, kg, conf);
+    this.d.onBlast = (p, kg, conf, kind) => this.blast(p, kg, conf, kind);
     // Warm start: contacts of resting furniture and the first broad phase are expensive.
     // Bodies created asleep keep stale contacts until they have slept through a second step.
     for (let i = 0; i < 2; i++) {
@@ -116,22 +121,19 @@ export class Simulation {
 
   private terrain(): void {
     if (this.groundCol) this.bodies.world.removeCollider(this.groundCol, true);
-    const n = RES - 1,
-      h = new Float32Array(RES * RES),
-      s = (2 * EXTENT) / n;
-    for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) h[i + j * RES] = 0;
-    // Column-major: rows run along z, columns along x.
+    const h = this.virgin.slice();
     for (let c = 0; c < RES; c++)
-      for (let r = 0; r < RES; r++) h[r + c * RES] = this.height(-EXTENT + c * s, -EXTENT + r * s);
-    const d = RAPIER.ColliderDesc.heightfield(n, n, h, { x: 2 * EXTENT, y: 1, z: 2 * EXTENT })
+      for (let r = 0; r < RES; r++) h[r + c * RES]! -= this.dug.at(-EXTENT + c * CELL, -EXTENT + r * CELL);
+    const d = RAPIER.ColliderDesc.heightfield(RES - 1, RES - 1, h, { x: 2 * EXTENT, y: 1, z: 2 * EXTENT })
       .setFriction(0.9)
       .setRestitution(0)
       .setCollisionGroups(GROUPS.static);
     this.groundCol = this.bodies.world.createCollider(d);
   }
 
-  private blast(p: Vec3, kg: number, conf: number): void {
-    this.fire.blast(p, kg);
+  private blast(p: Vec3, kg: number, conf: number, kind: Shot | 'keg'): void {
+    // The Hollow Purple is not hot: hardly anything catches fire.
+    this.fire.blast(p, kind === 'purple' ? 0.6 : kg);
     this.cloths.blast(p, kg);
     this.shots.blast(p, kg);
     const e = this.player.eye,
@@ -153,6 +155,9 @@ export class Simulation {
         break;
       case 'detonate':
         this.shots.detonate();
+        break;
+      case 'implode':
+        this.shots.implode();
         break;
       case 'boom':
         this.d.blasts.explode(m.pos, m.kg, null, 'keg', [0, 1, 0], 0);
@@ -228,6 +233,7 @@ export class Simulation {
       }
     P.step(dt, move);
     this.shots.step(dt);
+    this.pierce(dt);
     const cp = Math.cos(move.pitch);
     P.carry(dt, [-Math.sin(move.yaw) * cp, Math.sin(move.pitch), -Math.cos(move.yaw) * cp]);
     B.step();
@@ -247,18 +253,28 @@ export class Simulation {
     for (const src of [d, P, this.shots, this.mech, this.fire] as { events: SimEvent[] }[]) {
       for (const e of src.events) {
         this.events.push(e);
-        if (e.k === 'crater') this.dig(e);
+        if (e.k === 'crater' || e.k === 'cut') this.dig(e);
       }
       src.events = [];
     }
+    if (this.reshape && --this.reshape === 0) this.terrain();
     for (const h of d.hits) this.events.push({ k: 'hit', ...h });
     d.hits.length = 0;
     this.cost = spent() - Math.max(0, slack - 1);
   }
-  private dig(e: { pos: Vec3; r: number; depth: number }): void {
-    this.craters.push({ x: e.pos[0], z: e.pos[2], r: e.r, d: e.depth });
-    this.terrain();
+  private dig(e: Extract<SimEvent, { k: 'crater' | 'cut' }>): void {
+    if (e.k === 'cut') this.dug.cut(e.pos, e.to, e.r);
+    else this.dug.crater(e.pos[0], e.pos[2], e.r, e.depth);
+    // A furrow grows for many steps: the collider follows a few times per second.
+    if (!this.reshape) this.reshape = e.k === 'cut' ? 5 : 1;
     this.d.rubble.dug(e.pos, e.r + 0.4);
+  }
+  /** What a Hollow Purple does to cloth and to anyone in its way. */
+  private pierce(dt: number): void {
+    for (const s of this.shots.paths()) this.cloths.pierce(s.p, s.v, s.r);
+    const P = this.player,
+      at = this.shots.swallowed([P.pos[0], P.pos[1] + 0.9, P.pos[2]], dt);
+    if (at && !this.move.fly) P.hurt(1000, at, 1);
   }
 
   /** Collect everything that happened since the last message. */
@@ -334,6 +350,7 @@ export function rehearse(seed: number, props: ArrayBuffer, structure: ArrayBuffe
   s.handle({ t: 'shot', kind: 'sticky', pos: [0, 2.2, 2], vel: [0, 2, -15], fuse: 0 });
   s.handle({ t: 'shot', kind: 'frag', pos: [0, 2.2, 2], vel: [3, 4, -6], fuse: 0.2 });
   s.handle({ t: 'boom', pos: [-6.6, 2, -14], kg: 13 });
+  s.handle({ t: 'shot', kind: 'purple', pos: [-12, 2.2, 4], vel: [-1, 0, 0], fuse: 0 });
   for (let i = 0; i < 16; i++) s.tick(STEP, 1, move);
   s.dispose();
 }

@@ -23,14 +23,16 @@ export interface MoveInput {
   up: number;
 }
 
-export type Shot = 'rocket' | 'shell' | 'frag' | 'sticky';
-export const SHOTS: readonly Shot[] = ['rocket', 'shell', 'frag', 'sticky'];
+export type Shot = 'rocket' | 'shell' | 'frag' | 'sticky' | 'purple';
+export const SHOTS: readonly Shot[] = ['rocket', 'shell', 'frag', 'sticky', 'purple'];
 
 export type SimIn =
   | { t: 'init'; seed: number; props: ArrayBuffer; structure: ArrayBuffer | null; quality: SimQuality }
   | { t: 'tick'; dt: number; scale: number; move: MoveInput }
   | { t: 'shot'; kind: Shot; pos: Vec3; vel: Vec3; fuse: number }
   | { t: 'detonate' }
+  /** Let every Hollow Purple in flight fall into itself. */
+  | { t: 'implode' }
   | { t: 'use'; pos: Vec3; dir: Vec3 }
   | { t: 'boom'; pos: Vec3; kg: number }
   | { t: 'quality'; quality: SimQuality }
@@ -58,6 +60,10 @@ export type SimEvent =
   | { k: 'creak'; pos: Vec3; load: number; wood: boolean }
   | { k: 'collapse'; pos: Vec3; mass: number; count: number }
   | { k: 'crater'; pos: Vec3; r: number; depth: number }
+  /** Ground taken away by a sphere on its way from `pos` to `to`. */
+  | { k: 'cut'; pos: Vec3; to: Vec3; r: number }
+  /** The Hollow Purple erased this much around `pos`. */
+  | { k: 'bore'; pos: Vec3; dir: Vec3; r: number; count: number; mass: number; mat: number }
   | { k: 'scorch'; pos: Vec3; r: number; amount: number }
   | { k: 'door'; pos: Vec3; open: boolean; elems: number[]; shut: boolean }
   | { k: 'stick'; id: number; pos: Vec3; mat: number }
@@ -74,7 +80,7 @@ export type SimEvent =
 
 /** Player: position (feet), velocity, eye height, grounded, health, focus (interaction id). */
 export const PLAYER = 12;
-/** Projectile: id, kind, position, quaternion, age, state. */
+/** Projectile: id, kind, position, quaternion, age, state (radius of a Hollow Purple, negative while it implodes). */
 export const PROJ = 11;
 /** Fire point: element, position, size, strength. */
 export const FIRE = 6;

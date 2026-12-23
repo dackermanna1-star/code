@@ -335,4 +335,93 @@ export const STICKY_THROW: Clip = {
     [0.21, 'release'],
   ],
 };
+
+// ------------------------------------------------------------------ Hollow Purple
+/** Moments of the forming clip: the orbs light up, close in on each other, and are one. */
+export const HOLLOW_TIMES = { blue: 0.24, red: 0.42, close: 0.98, merge: 1.56, ready: 1.95 } as const;
+const HR = HOLDS.purple.right.at,
+  HL = HOLDS.purple.left.at,
+  /** Palms up beside the view, around the point where the orbs meet, and one palm pushing forward. */
+  UP_R: Six = [0.215, -0.105, 0.13, 0.34, 0.3, -2.72],
+  UP_L: Six = [-0.215, -0.105, 0.13, 0.34, -0.3, 2.72],
+  IN_R: Six = [0.135, -0.055, 0.115, 0.3, 0.42, -1.95],
+  IN_L: Six = [-0.135, -0.055, 0.115, 0.3, -0.42, 1.95],
+  HUG_R: Six = [0.112, -0.05, 0.1, 0.34, 0.36, -1.72],
+  HUG_L: Six = [-0.112, -0.05, 0.1, 0.34, -0.36, 1.72],
+  BACK_R: Six = [0.13, -0.09, 0.2, 0.7, 0.4, -1.3],
+  BACK_L: Six = [-0.14, -0.09, 0.19, 0.6, -0.4, 1.5],
+  OUT_R: Six = [0.135, -0.105, -0.03, 1.12, 0.42, -0.3],
+  OUT_L: Six = [-0.2, -0.17, 0.1, 0.8, -0.5, 1.2];
+export const HOLLOW_FORM: Clip = {
+  len: HOLLOW_TIMES.ready,
+  gun: [
+    [0, 0, 0, 0, 0, 0, 0],
+    [0.35, 0, 0.012, 0, 0, 0, 0],
+    [1.2, 0, 0, 0.015, 0, 0, 0],
+    [1.54, 0, -0.004, 0.03, 0, 0, 0],
+    [1.62, 0, 0.012, 0, 0, 0, 0],
+    [1.95, 0, 0, 0, 0, 0, 0],
+  ],
+  right: [
+    key(0, 'gun', HR, 'relaxed'),
+    key(0.34, 'gun', UP_R, 'claw'),
+    key(0.95, 'gun', UP_R, 'claw'),
+    key(1.5, 'gun', IN_R, 'cup'),
+    key(1.6, 'gun', UP_R.map((x, i) => x + (IN_R[i]! - x) * 0.72) as unknown as Six, 'claw'),
+    key(1.95, 'gun', HUG_R, 'claw'),
+  ],
+  left: [
+    key(0, 'gun', HL, 'relaxed'),
+    key(0.28, 'gun', UP_L, 'claw'),
+    key(0.95, 'gun', UP_L, 'claw'),
+    key(1.5, 'gun', IN_L, 'cup'),
+    key(1.6, 'gun', UP_L.map((x, i) => x + (IN_L[i]! - x) * 0.72) as unknown as Six, 'claw'),
+    key(1.95, 'gun', HUG_L, 'claw'),
+  ],
+  cues: [
+    [0.02, 'cloth'],
+    [HOLLOW_TIMES.blue, 'purple.blue'],
+    [HOLLOW_TIMES.red, 'purple.red'],
+    [HOLLOW_TIMES.close, 'purple.rise'],
+    [HOLLOW_TIMES.merge, 'merge'],
+  ],
+};
+export const HOLLOW_HOLD: Clip = {
+  len: 1e9,
+  gun: [[0, 0, 0, 0, 0, 0, 0]],
+  right: [key(0, 'gun', HUG_R, 'claw')],
+  left: [key(0, 'gun', HUG_L, 'claw')],
+  cues: [],
+};
+/** Seconds into the release at which the sphere leaves. */
+export const HOLLOW_LEAVES = 0.17;
+export const HOLLOW_FIRE: Clip = {
+  len: 1.15,
+  gun: [
+    [0, 0, 0, 0, 0, 0, 0],
+    [0.1, 0, 0, 0.05, 0, 0, 0],
+    [0.2, 0, 0.01, -0.1, 0, 0, 0],
+    [0.5, 0, 0, -0.07, 0, 0, 0],
+    [0.85, 0, -0.01, 0, 0, 0, 0],
+  ],
+  right: [
+    key(0, 'gun', HUG_R, 'claw'),
+    key(0.09, 'gun', BACK_R, 'cup'),
+    key(0.2, 'gun', OUT_R, 'push'),
+    key(0.46, 'gun', OUT_R, 'push'),
+    key(1.12, 'gun', HR, 'relaxed'),
+  ],
+  left: [
+    key(0, 'gun', HUG_L, 'claw'),
+    key(0.09, 'gun', BACK_L, 'claw'),
+    key(0.24, 'gun', OUT_L, 'open'),
+    key(0.6, 'gun', OUT_L, 'relaxed'),
+    key(1.1, 'gun', HL, 'relaxed'),
+  ],
+  cues: [
+    [0.02, 'swing'],
+    [HOLLOW_LEAVES, 'release'],
+    [0.7, 'cloth'],
+  ],
+};
 export const DRUM_Y = DRUM.y;

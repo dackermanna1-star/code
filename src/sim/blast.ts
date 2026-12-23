@@ -69,7 +69,7 @@ export class Blasts {
         r: 0.62 * w3,
         depth: 0.2 * w3 * (1 - ground / 0.9),
       });
-    d.onBlast(p, kg, conf);
+    d.onBlast(p, kg, conf, kind);
     this.step(0);
   }
 

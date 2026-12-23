@@ -36,6 +36,16 @@ interface Flash {
   life: number;
   peak: number;
   layer: number;
+  /** Violet instead of fire. */
+  cold?: boolean;
+}
+/** A light that someone moves by hand; it goes out when nobody asks for it any more. */
+interface Glow {
+  light: PointLight;
+  layer: number;
+  asked: boolean;
+  tracing: boolean;
+  at: Vec3;
 }
 
 /** Every light source in the castle: lamps, spreading fires and explosion flashes. */
@@ -130,6 +140,7 @@ export class Lamps {
     }
     this.flashes.length = 0;
     for (const c of this.carried) c.power = 0;
+    for (const [k, g] of this.glows) this.fade(k, g);
   }
   /** Relight everything for a rebuilt castle. */
   reset(start: readonly GiLamp[]): void {
@@ -240,7 +251,7 @@ export class Lamps {
   }
 
   /** Light of an explosion: a hot flash that decays into orange. */
-  flash(p: Vec3, kg: number): void {
+  flash(p: Vec3, kg: number, cold = false): void {
     const w3 = Math.cbrt(kg),
       layer = this.freeLayers.pop() ?? -1,
       light = this.grid.add({
@@ -251,7 +262,7 @@ export class Lamps {
         power: 0,
         fill: 0.3,
       }),
-      f: Flash = { light, t: 0, life: 0.34 + 0.14 * w3, peak: 900 * w3 * w3, layer };
+      f: Flash = { light, t: 0, life: (cold ? 0.6 : 0.34) + 0.14 * w3, peak: 900 * w3 * w3, layer, cold };
     this.flashes.push(f);
     if (layer >= 0)
       this.gi.shadow(light.pos, light.radius, (d) => {
@@ -264,6 +275,50 @@ export class Lamps {
   muzzle(p: Vec3, power: number, life: number): void {
     const light = this.grid.add({ pos: [...p], color: [1, 0.66, 0.34], radius: 14, size: 0.2, power: 0, fill: 0.12 });
     this.flashes.push({ light, t: 0, life, peak: power, layer: -1 });
+  }
+
+  private readonly glows = new Map<string, Glow>();
+  /** Keep a light burning for this frame. With `shadow` it is traced again wherever it goes. */
+  glow(
+    key: string,
+    p: Vec3,
+    color: Vec3,
+    power: number,
+    radius: number,
+    size: number,
+    fill: number,
+    shadow = false,
+  ): void {
+    let g = this.glows.get(key);
+    if (!g) {
+      g = {
+        light: this.grid.add({ pos: [...p], color, radius, size, power, fill }),
+        layer: shadow ? (this.freeLayers.pop() ?? -1) : -1,
+        asked: true,
+        tracing: false,
+        at: [1e9, 0, 0],
+      };
+      this.glows.set(key, g);
+    }
+    const l = g.light;
+    l.pos = [...p];
+    Object.assign(l, { color, power, radius, size, fill });
+    g.asked = true;
+    if (g.layer < 0 || g.tracing || Math.hypot(p[0] - g.at[0], p[1] - g.at[1], p[2] - g.at[2]) < 0.3) return;
+    g.tracing = true;
+    g.at = [...p];
+    const mine = g;
+    this.gi.shadow(g.at, radius, (d) => {
+      mine.tracing = false;
+      if (this.glows.get(key) !== mine) return;
+      this.grid.setShadow(mine.layer, d);
+      mine.light.layer = mine.layer;
+    });
+  }
+  private fade(key: string, g: Glow): void {
+    this.glows.delete(key);
+    this.grid.remove(g.light);
+    if (g.layer >= 0) this.freeLayers.push(g.layer);
   }
 
   /** Lights carried by rockets in flight. */
@@ -382,9 +437,13 @@ export class Lamps {
       const e = clamp(f.t / 0.012, 0, 1) * (0.86 * Math.exp(-x * 9) + 0.14 * (1 - x) ** 2);
       f.light.power = f.peak * e;
       const h = Math.exp(-x * 5);
-      f.light.color = [1, 0.46 + 0.3 * h, 0.16 + 0.34 * h];
+      f.light.color = f.cold ? [0.5 + 0.35 * h, 0.1 + 0.5 * h, 1] : [1, 0.46 + 0.3 * h, 0.16 + 0.34 * h];
       f.light.fill = 0.34 * Math.exp(-x * 3);
       this.reaction = Math.max(this.reaction, e);
+    }
+    for (const [k, g] of this.glows) {
+      if (!g.asked) this.fade(k, g);
+      g.asked = false;
     }
     // At most two shadow traces in flight, oldest request first.
     if (this.busy < 2 && this.stale.size) {

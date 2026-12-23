@@ -114,3 +114,12 @@ export const v3 = {
   },
   dist: (a: ArrayLike<number>, b: ArrayLike<number>): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!),
 };
+/** Point on the line from a to b that is closest to c. */
+export function nearest(a: Vec3, b: Vec3, c: Vec3): Vec3 {
+  const x = b[0] - a[0],
+    y = b[1] - a[1],
+    z = b[2] - a[2],
+    l = x * x + y * y + z * z,
+    u = l < 1e-9 ? 0 : clamp(((c[0] - a[0]) * x + (c[1] - a[1]) * y + (c[2] - a[2]) * z) / l, 0, 1);
+  return [a[0] + x * u, a[1] + y * u, a[2] + z * u];
+}

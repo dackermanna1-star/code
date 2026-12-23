@@ -11,7 +11,7 @@ import type { BondGraph, ElementGrid } from './bonds';
 import { Collapse } from './collapse';
 import { fracture } from './fracture';
 import { Load } from './load';
-import { PUFF, Puff, type SimEvent, type SimQuality } from './protocol';
+import { PUFF, Puff, type Shot, type SimEvent, type SimQuality } from './protocol';
 import { Rubble } from './rubble';
 import { buildStructure } from './structure';
 
@@ -52,7 +52,7 @@ export class Destruction {
   /** Called when an element disappears, moves to another body or explodes. */
   onRemove: (i: number) => void = () => {};
   onExplosive: (i: number, delay: number) => void = () => {};
-  onBlast: (p: Vec3, kg: number, conf: number) => void = () => {};
+  onBlast: (p: Vec3, kg: number, conf: number, kind: Shot | 'keg') => void = () => {};
   /** Hanging things and doors let go when these elements leave the wall. */
   readonly holders = new Map<number, Body[]>();
   readonly hits: { pos: Vec3; speed: number; mass: number; a: number; b: number }[] = [];

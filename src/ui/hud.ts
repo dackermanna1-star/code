@@ -8,6 +8,7 @@ const HINTS: Record<WeaponId, string> = {
   mgl: 'Right button: reflex sight',
   frag: 'Hold to cook, right button to roll',
   sticky: 'Right button: detonate',
+  purple: 'Hold to keep it in your hands, right button to burst it in flight',
 };
 const PROMPTS = ['', 'Open or close the door', 'Pick up', 'Throw'];
 
@@ -102,10 +103,11 @@ export class Hud {
     set('hint', hint, () => {
       this.hint.textContent = hint;
     });
-    const f = a.fuse,
+    const f = a.fuse ?? a.formed,
       c = f === null ? 0 : Math.round(f * 100);
     set('cook', f === null ? -1 : c, () => {
       this.cook.style.opacity = f === null ? '0' : '1';
+      this.cook.classList.toggle('violet', a.id === 'purple');
       this.ring.style.strokeDashoffset = String(100 - c);
     });
     set('prompt', focus, () => {

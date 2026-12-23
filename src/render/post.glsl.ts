@@ -147,6 +147,7 @@ uniform vec4 uVol, uHalf;
 uniform vec2 uVolScale, uHalfScale;
 /** Up to four expanding shock fronts: centre + radius, and their strength */
 uniform vec4 uShock[4]; uniform float uShockK[4];
+uniform vec3 uDusk;
 out vec4 o;
 void main() {
   vec2 uv = gl_FragCoord.xy * uRes.zw; vec3 ray = normalize(viewRay(uv)); vec2 off = (textureLod(tDistort, min(uv, 1.0 - uHalf.zw * 0.5) * uHalfScale, 0.0).rg) * 0.05;
@@ -158,14 +159,15 @@ void main() {
   }
   vec2 suv = uv;
   if (dot(off, off) > 1e-8) { suv = clamp(uv + off, vec2(0.001), vec2(0.999)); if (linearZ(textureLod(tDepth, toTex(suv), 0.0).r) < 0.45 && d0 > 0.9) suv = uv; }
-  vec3 c = textureLod(tLit, toTex(suv), 0.0).rgb;
+  // Alpha above one marks light that was not there a frame ago: sparks and lightning.
+  vec4 lit = textureLod(tLit, toTex(suv), 0.0); vec3 c = lit.rgb;
   // Depth-aware upsampling of the fog buffer.
   float z = linearZ(d0); vec2 vp = uv * uVol.xy - 0.5; ivec2 b = ivec2(floor(vp)); vec2 f = fract(vp); vec4 v = vec4(0.0); float w = 1e-5;
   for (int i = 0; i < 4; i++) { ivec2 q = clamp(b + ivec2(i & 1, i >> 1), ivec2(0), ivec2(uVol.xy) - 1); vec2 g = mix(1.0 - f, f, vec2(i & 1, i >> 1)); float qz = linearZ(textureLod(tDepth, toTex((vec2(q) + 0.5) * uVol.zw), 0.0).r), k = (g.x * g.y + 0.02) / (0.02 + abs(qz - z) / z); v += texelFetch(tVolume, q, 0) * k; w += k; }
-  v /= w; c = c * v.a + v.rgb;
+  v /= w; c = (c * v.a + v.rgb) * uDusk;
   vec4 p = textureLod(tParticles, min(uv, 1.0 - uHalf.zw * 0.5) * uHalfScale, 0.0);
   c = c * (1.0 - p.a) + p.rgb;
-  o = vec4(max(c, 0.0), saturate(p.a * 0.85 + luma(p.rgb) * 0.2 + dot(off, off) * 900.0));
+  o = vec4(max(c, 0.0), saturate(p.a * 0.85 + luma(p.rgb) * 0.2 + dot(off, off) * 900.0) + 2.0 * saturate(lit.a - 1.0));
 }`;
 
 export const TAA_FS = /* glsl */ `
@@ -200,7 +202,7 @@ void main() {
   // Clip history to the local colour distribution.
   float g = mix(1.35, 0.85, saturate(length(vel * uOut.xy) * 0.06)); vec3 e = sd * g + 0.002, q = y - m, u = abs(q / e); float mu = max(u.x, max(u.y, u.z)); vec3 y2 = mu > 1.0 ? m + q / mu : y;
   y2 = clamp(y2, lo - e * 0.25, hi + e * 0.25);
-  float k = max(1.0 / (n + 1.0), 0.055) * mix(0.45, 1.0, wn); k = max(k, react * 0.28); k = mix(k, 0.35, saturate(length(vel * uOut.xy) / 60.0) * 0.4);
+  float k = max(1.0 / (n + 1.0), 0.055) * mix(0.45, 1.0, wn); k = max(k, min(react * 0.28, 0.84)); k = mix(k, 0.35, saturate(length(vel * uOut.xy) / 60.0) * 0.4);
   float wa = k / (1.0 + s.x * 2.0), wb = (1.0 - k) / (1.0 + y2.x * 2.0); vec3 r = fromY((s * wa + y2 * wb) / (wa + wb));
   o = vec4(unsquash(clamp(r, 0.0, 0.998)), min(n + 1.0, 10.0) / 10.0);
 }`;

@@ -22,6 +22,9 @@ vec3 qrot(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t +
 vec4 qmul(vec4 a, vec4 b) { return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
 `;
 
+/** Held things are drawn close to the eye so they never cut into walls; the picture is the same at any scale. */
+export const SQUEEZE = 0.35;
+
 export const SCREEN = /* glsl */ `
 /** Screen uv (0..1 over the visible image) to uv inside the internal targets. */
 vec2 toTex(vec2 uv) { return min(uv, 1.0 - 0.5 * uRes.zw) * uUvScale; }

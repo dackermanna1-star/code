@@ -7,6 +7,11 @@ import {
   FRAG_OVER,
   FRAG_PRIME,
   FRAG_UNDER,
+  HOLLOW_FIRE,
+  HOLLOW_FORM,
+  HOLLOW_HOLD,
+  HOLLOW_LEAVES,
+  HOLLOW_TIMES,
   LOAD_ANGLE,
   mglReload,
   MGL_FIRE,
@@ -36,12 +41,15 @@ export const NAMES: Record<WeaponId, string> = {
   mgl: 'M32 launcher',
   frag: 'M67 grenade',
   sticky: 'Sticky charge',
+  purple: 'Hollow Purple',
 };
-export const ORDER: readonly WeaponId[] = ['rpg', 'mgl', 'frag', 'sticky'];
+export const ORDER: readonly WeaponId[] = ['rpg', 'mgl', 'frag', 'sticky', 'purple'];
 /** Case rims rest on the back of the drum. */
 const RIM = -DRUM.d0 + 0.0036;
-const CAPACITY: Record<WeaponId, number> = { rpg: 1, mgl: 6, frag: 1, sticky: 1 };
+const CAPACITY: Record<WeaponId, number> = { rpg: 1, mgl: 6, frag: 1, sticky: 1, purple: 1 };
 export const FRAG_FUSE = 4.2;
+/** Seconds between two Hollow Purples. */
+const REST = 1.3;
 
 export interface Controls {
   fire: boolean;
@@ -67,6 +75,10 @@ export interface ArsenalHost {
   /** Muzzle blast at `front`, and at `back` for the recoilless launcher. View space. */
   blast(kind: 'rocket' | 'shell', front: THREE.Vector3, back: THREE.Vector3): void;
   detonate(): void;
+  /** The two orbs became one at `at`. */
+  merge(at: THREE.Vector3): void;
+  /** Let a Hollow Purple in flight fall into itself. */
+  implode(): void;
   cue(name: string): void;
 }
 interface Hand {
@@ -80,6 +92,14 @@ interface Case {
   w: THREE.Vector3;
   m: THREE.Matrix4;
   t: number;
+}
+
+/** Energy between the hands, in view space. */
+export interface HandOrb {
+  tone: 0 | 1 | 2;
+  p: THREE.Vector3;
+  r: number;
+  power: number;
 }
 
 /** Weapon handling: what is held, loaded and happening, and where every part of it is this frame. */
@@ -138,6 +158,13 @@ export class Arsenal {
   /** Remaining share of the grenade's fuse once it burns, else null. */
   get fuse(): number | null {
     return this.id === 'frag' && this.cook > 0 ? 1 - this.cook / FRAG_FUSE : null;
+  }
+  /** Orbs between the hands, and how strongly they draw the world in. */
+  readonly orbs: HandOrb[] = [];
+  charge = 0;
+  /** Progress of the Hollow Purple, 1 = ready to be let go, else null. */
+  get formed(): number | null {
+    return this.clip === HOLLOW_FORM ? this.t / HOLLOW_FORM.len : this.clip === HOLLOW_HOLD ? 1 : null;
   }
   /** 1 while the weapon is up, 0 when it is put away. */
   get raiseShown(): number {
@@ -267,6 +294,14 @@ export class Arsenal {
     if (name === 'release') {
       const p = new V3(0, 0, 0).applyMatrix4(this.gun),
         sticky = this.id === 'sticky';
+      if (this.id === 'purple') {
+        h.shoot('purple', p, 1, 0, 0);
+        h.cue('purple.fire');
+        this.since = 0;
+        this.bump([0, 0.02, 0.09, 0.16, 0.02, -0.05]);
+        this.jolt(0.05, 0.008, -0.022);
+        return;
+      }
       this.inHand = false;
       if (sticky) h.shoot('sticky', p, 14.5, 2, 1e9);
       else {
@@ -275,6 +310,13 @@ export class Arsenal {
       }
       this.pinOut = false;
       this.cook = 0;
+      return;
+    }
+    if (name === 'merge') {
+      h.merge(new V3().setFromMatrixPosition(this.gun));
+      h.cue('purple.merge');
+      this.bump([0, 0.012, 0.03, 0.05, 0, 0]);
+      this.jolt(0.016, 0, 0.01);
       return;
     }
     if (name === 'pin') {
@@ -304,6 +346,10 @@ export class Arsenal {
   private finished(): void {
     const c = this.clip;
     this.clip = null;
+    if (c === HOLLOW_FORM) {
+      this.play(HOLLOW_HOLD);
+      return;
+    }
     if (c === FRAG_PRIME) {
       this.held = true;
       return;
@@ -351,6 +397,11 @@ export class Arsenal {
     if (this.since < 9) this.since += dt;
     if (!ready) {
       this.queued = false;
+      if (this.formed !== null) {
+        // Hands go down: what they were making falls apart.
+        this.clip = null;
+        this.host.cue('purple.fizzle');
+      }
       return;
     }
     if (c.firePressed) this.queued = true;
@@ -397,12 +448,19 @@ export class Arsenal {
         this.held = false;
         this.play(this.under ? FRAG_UNDER : FRAG_OVER);
       }
-    } else {
+    } else if (this.id === 'sticky') {
       if (!this.clip && this.queued) {
         this.queued = false;
         this.play(STICKY_THROW);
       }
       if (c.aimPressed && this.squeeze <= 0) this.squeeze = 0.42;
+    } else {
+      if (this.queued && !this.clip && this.since > REST) {
+        this.queued = false;
+        this.play(HOLLOW_FORM);
+      } else if (this.clip && this.clip !== HOLLOW_FIRE) this.queued = false;
+      if (this.clip === HOLLOW_HOLD && !c.fire) this.play(HOLLOW_FIRE);
+      if (c.aimPressed) this.host.implode();
     }
     if (this.squeeze > 0) {
       const was = this.squeeze;
@@ -508,13 +566,60 @@ export class Arsenal {
       });
     else OFFS.fill(0);
     this.follow.step(OFFS, dt);
-    const tight = this.id === 'frag' || this.id === 'sticky';
+    const tight = this.id === 'frag' || this.id === 'sticky' || this.id === 'purple';
     const f = this.follow.x,
       k = this.recoil.x;
     for (let i = 0; i < 6; i++) o[i]! += (tight ? OFFS[i]! * 0.6 + f[i]! * 0.4 : f[i]!) + k[i]!;
     this.gun.copy(this.body).multiply(matrix(o as unknown as Six, T1));
     this.parts(dt);
     this.hands(st, low);
+    this.energy();
+  }
+
+  /** Blue over the left palm, red over the right, then purple where they meet. */
+  private energy(): void {
+    const { orbs, clip, t } = this,
+      T = HOLLOW_TIMES;
+    orbs.length = 0;
+    this.charge = 0;
+    if (this.id !== 'purple' || !clip) return;
+    const forming = clip === HOLLOW_FORM,
+      centre = new V3().setFromMatrixPosition(this.gun);
+    if (forming && t < T.merge) {
+      const u = smooth((t - T.close) / (T.merge - T.close)),
+        palm = (h: Hand): THREE.Vector3 => new V3(0, -0.108, -0.075).applyMatrix4(h.m),
+        // They circle each other faster and faster while the gap closes.
+        a = 13 * u ** 2.4,
+        gap = 0.105 * (1 - u ** 3) + 0.012;
+      this.charge = 0.25 * smooth((t - 0.3) / 0.6) + 0.75 * u;
+      for (const [tone, hand, from, side] of [
+        [0, this.left, T.blue, -1],
+        [1, this.right, T.red, 1],
+      ] as const) {
+        const lit = clamp((t - from) / 0.42, 0, 1);
+        if (!lit) continue;
+        const p = palm(hand),
+          around = new V3(
+            side * Math.cos(a) * gap,
+            Math.sin(a) * gap * 0.55 * side,
+            Math.sin(a) * gap * 0.6 * side,
+          ).add(centre);
+        orbs.push({
+          tone,
+          p: p.lerp(around, smooth(u * 1.8)),
+          r: 0.031 * smooth(lit) * (1 + 0.35 * Math.sin(lit * Math.PI)) * (1 - 0.2 * u),
+          power: lit * (0.8 + 0.9 * u),
+        });
+      }
+      return;
+    }
+    if (clip === HOLLOW_FIRE && t >= HOLLOW_LEAVES) return;
+    const age = forming ? t - T.merge : 1,
+      grow = 1 - Math.exp(-age * 9) * Math.cos(age * 17),
+      go = clip === HOLLOW_FIRE ? smooth(t / HOLLOW_LEAVES) : 0,
+      p = new V3(0, 0, 0.05 * Math.sin(go * Math.PI) - 0.16 * go * go).applyMatrix4(this.gun);
+    this.charge = clip === HOLLOW_FIRE ? 0.55 * (1 - go) : 0.55 + 0.45 * Math.exp(-age * 6);
+    orbs.push({ tone: 2, p, r: 0.062 * grow * (1 - 0.25 * go), power: 1 + 1.4 * Math.exp(-age * 7) + 0.8 * go });
   }
 
   private anchor(a: Anchor): THREE.Matrix4 {
@@ -590,7 +695,7 @@ export class Arsenal {
         n[1]!.copy(g);
         if (!this.pinOut) n[2]!.copy(g);
       } else n[0]!.copy(HIDE);
-    } else if (!this.inHand) n[0]!.copy(HIDE);
+    } else if (this.id === 'purple' || !this.inHand) n[0]!.copy(HIDE);
     const keys = this.clip?.parts;
     if (keys)
       for (const k in keys) {
@@ -649,6 +754,9 @@ export class Arsenal {
     if (c?.left) this.handAt(c.left, L);
     else if (two) {
       L.m.multiplyMatrices(id === 'mgl' ? this.nodes[2]! : this.gun, matrix(st.left.at, T2));
+      L.pose = POSES[st.left.pose] as HandPose;
+    } else if (id === 'purple') {
+      L.m.multiplyMatrices(this.gun, matrix(st.left.at, T2));
       L.pose = POSES[st.left.pose] as HandPose;
     } else if (id === 'sticky') {
       // The detonator hand does not follow the throwing arm.
