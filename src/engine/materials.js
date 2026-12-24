@@ -27,7 +27,7 @@ export function makeMaterial(world, o = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, side: o.two ? THREE.DoubleSide : THREE.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? !o.transparent, alphaToCoverage: !!o.cut });
   if (o.shadowSide) m.shadowSide = o.shadowSide; if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = o.offset; m.polygonOffsetUnits = o.offset; }
   if (o.env) { m.envMap = o.env; } m.envMapIntensity = 1;
-  const D = { CTEX: !!(o.c || o.u?.uCol), NTEX: !!o.n, CUT: !!o.cut, MA: !!o.ma, KIND_LM: o.kind === 'lm', KIND_VL: o.kind === 'vl', BOXENV: !!o.box, SLAB: !!o.slab, SHEEN2: !!o.sheen, VTINT: !!o.vc, FOLIAGE: !!o.foliage, DOORG: !o.noDoor, ['INDOOR ' + (world.indoor?.length || 0)]: !!world.indoor?.length && !o.outdoor, WIND_LEAF: o.wind === 'leaf', WIND_BEND: o.wind === 'bend', FLATMIX: o.flat != null || o.desat != null, TRI: !!o.tri, GLASS: !!o.glass, CLIPY: !!o.clipY, [`TCOL vec3(${(o.tcol || [1.15, 1.2, .55]).map(v => v.toFixed(3)).join(',')})`]: !!o.foliage };
+  const D = { CTEX: !!(o.c || o.u?.uCol), NTEX: !!o.n, CUT: !!o.cut, MA: !!o.ma, KIND_LM: o.kind === 'lm', KIND_VL: o.kind === 'vl', OPENAIR: !!o.openAir, BOXENV: !!o.box, SLAB: !!o.slab, SHEEN2: !!o.sheen, VTINT: !!o.vc, FOLIAGE: !!o.foliage, DOORG: !o.noDoor, ['INDOOR ' + (world.indoor?.length || 0)]: !!world.indoor?.length && !o.outdoor, WIND_LEAF: o.wind === 'leaf', WIND_BEND: o.wind === 'bend', FLATMIX: o.flat != null || o.desat != null, TRI: !!o.tri, GLASS: !!o.glass, CLIPY: !!o.clipY, [`TCOL vec3(${(o.tcol || [1.15, 1.2, .55]).map(v => v.toFixed(3)).join(',')})`]: !!o.foliage };
   const U = m.userData.u = { uTint: { value: new THREE.Vector3(...tint) }, uAvg: { value: new THREE.Vector3(...avg) }, uFlat: { value: new THREE.Vector2(o.flat || 0, o.desat || 0) }, uR: { value: new THREE.Vector2(...(o.c || o.n ? (o.r || [1, 0]) : [0, o.r ? o.r[1] || o.r[0] : .6])) }, uMetal: { value: o.m || 0 }, uUV: { value: new THREE.Vector4(1 / (o.s || 1), 1 / (o.sy || o.s || 1), 0, 0) }, uNS: { value: o.ns ?? 1 }, uSlab: { value: o.slab || 1 }, uEmit: { value: new THREE.Vector3(...(o.e || [0, 0, 0])) }, uCol: { value: o.c ? texture(o.c, { srgb: true, res: o.res, stream: world.texStream, owner: world, wrap: o.wrap ?? true }) : white }, uNrm: { value: o.n ? texture(o.n, { res: o.res, stream: world.texStream, owner: world, wrap: o.wrap ?? true }) : flatNormal }, uTrans: { value: o.trans ?? .55 }, uFlex: { value: o.flex ?? 1 }, uOp: { value: o.op ?? 1 }, uSpec: { value: o.spec ?? 1 }, ...(o.u || {}) };
   if (o.kind) Object.assign(U, o.lightU); if (o.box) Object.assign(U, { uB0: { value: o.box[0] }, uB1: { value: o.box[1] }, uBP: { value: o.box[2] } });
   const defs = Object.entries(D).filter(e => e[1]).map(e => `#define ${e[0]}\n`).join(''), F = o.frag || {}, vs = o.vert || '', code = defs + '|' + vs + '|' + (o.pars || '') + '|' + (o.vpars || '') + JSON.stringify(F) + worldSig(world); if (!keys.has(code)) keys.set(code, 'hiu' + uid++); const key = keys.get(code); m.customProgramCacheKey = () => key;
@@ -113,7 +113,11 @@ export function makeMaterial(world, o = {}) {
       .replace('#include <lights_fragment_maps>', `
         #if defined(KIND_LM) || defined(KIND_VL)
           { vec3 bd, bl;\n#ifdef KIND_LM\n bd = texture2D(uLmDay, vL).rgb; bl = texture2D(uLmLamp, vL).rgb; bd *= bd; bl *= bl; \n#else\n bd = vDay; bl = vLamp; \n#endif
-            vec3 baked = (bd*uLK.x + bl*uLK.y)*PI; vec3 eN = textureCubeUV(envMap, envMapRotation*wN, 1.).rgb;
+            
+#ifdef OPENAIR
+ bd = mix(vec3(dot(bd,vec3(.3,.6,.1))), bd, .28)*vec3(1.05,1.10,1.22); 
+#endif
+ vec3 baked = (bd*uLK.x + bl*uLK.y)*PI; vec3 eN = textureCubeUV(envMap, envMapRotation*wN, 1.).rgb;
             #ifdef USE_ENVMAP\n vec3 e0 = textureCubeUV(envMap, envMapRotation*normalize(inverseTransformDirection(Ng, viewMatrix)), 1.).rgb; float rel = dot(eN,vec3(.33))/max(dot(e0,vec3(.33)),1e-4); baked *= clamp(rel, .35, 1.9); baked = mix(baked, eN*PI, uFade); \n#endif
             irradiance += baked; float occ = 1.; radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness); float bl_ = dot(baked, vec3(.33))/PI, el = dot(e0, vec3(.33)); radiance *= mix(clamp(bl_/max(el,1e-4), .12, 1.35), 1., .35 + .4*(1.-material.roughness)); }
         #else
