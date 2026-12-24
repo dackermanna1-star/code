@@ -111,7 +111,8 @@ Everything is drawn by a renderer written for this scene (`src/render`, `src/sha
 - **Vehicles in pieces**: panels dent where they were hit, doors, hoods and bumpers come loose, glass breaks, tires go flat,
   engines die and catch fire. This holds for parked cars, for traffic and for the one you are driving.
 - **Keeping up**: only what moves is simulated in full. Small fragments follow simpler rules, settled rubble costs nothing but its
-  drawing, and a governor lowers the number of loose bodies when the processor falls behind. Broken rooms are lit anew, so
+  drawing, and a governor lowers the number of loose bodies when the processor falls behind. A broken house
+  keeps its geometry on the graphics card and gives back the copy in main memory once it is left alone. Broken rooms are lit anew, so
   daylight enters through a missing wall.
 - **Speed**: GPU instancing, three detail levels per object with dithered transitions, occlusion culling against the
   previous depth buffer, streaming of light volumes and probes over many frames, texture compression on the graphics
