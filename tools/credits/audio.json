@@ -4536,5 +4536,29 @@
   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://opengameart.org/content/male-gruntyelling-sounds",
   "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "sizzle_1.mp3"
+  ],
+  "title": "Roasting_frying_meat_cooking_sizzling.wav",
+  "author": "Dawnton",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/417913/",
+  "changes": "trimmed, filtered and looped"
+ },
+ {
+  "files": [
+   "char_pop_1.mp3",
+   "char_pop_2.mp3",
+   "char_pop_3.mp3"
+  ],
+  "title": "crackling bacon.m4a",
+  "author": "TheAcidRomance",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/417736/",
+  "changes": "trimmed and filtered"
  }
 ]

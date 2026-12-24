@@ -82,7 +82,7 @@ export class Blast{
       const gy=G.groundAt(s.x,s.z);if(s.y<gy+.03||s.t>3){this.tr.splice(i,1);if(s.t<=3){F.sparks(s.x,gy+.04,s.z,0,1,0,3,.6);F.puff(s.x,gy+.05,s.z,0,1,0,[.30,.27,.24],1,.8);if(s.brand&&G.town.surfAt(s.x,s.z)!==7)this.brand(s.x,s.z,rnd(4,13),rnd(.55,1.1)*Math.min(1.2,s.s))}}}
     for(let i=this.brands.length-1;i>=0;i--){const o=this.brands[i];o.t-=dt;if(o.t<=0){this.brands.splice(i,1);continue}if(Math.abs(o.x-v.x)>v.rx+1||Math.abs(o.z-v.z)>v.rz+2)continue;const q=Math.min(1,o.t*.6);F.fl.add(o.x,o.y+.01,o.z,.50*o.s,.62*o.s*(.5+.5*q),o.sd,q);if(rnd()<dt*2.4)F.fire(o.x,o.y,o.z,.42*o.s)}
     // air that shimmers over what is burning
-    const H=g.heats;H.length=0;for(const f of G.fires)if(H.length<6&&Math.abs(f.x-v.x)<v.rx&&Math.abs(f.z-v.z)<v.rz)H.push({x:f.x,y:(f.fy||f.y)+.4,z:f.z,r:1.25*f.s});for(const h of G.destroy.hot||[])if(H.length<6)H.push({x:h.x,y:h.y+.3,z:h.z,r:1.9});for(const o of this.glow)if(H.length<6)H.push({x:o.l.x,y:1,z:o.l.z,r:2.6})
+    const H=g.heats;H.length=0;for(const f of G.fires)if(H.length<6&&Math.abs(f.x-v.x)<v.rx&&Math.abs(f.z-v.z)<v.rz)H.push({x:f.x,y:(f.fy||f.y)+.4,z:f.z,r:1.25*f.s});for(const s of G.zombies.fire.src)if(H.length<5&&s.q>.4&&Math.abs(s.x-v.x)<v.rx&&Math.abs(s.z-v.z)<v.rz)H.push({x:s.x,y:.9,z:s.z,r:.75});for(const h of G.destroy.hot||[])if(H.length<6)H.push({x:h.x,y:h.y+.3,z:h.z,r:1.9});for(const o of this.glow)if(H.length<6)H.push({x:o.l.x,y:1,z:o.l.z,r:2.6})
     for(const k of['tar','con','clod'])this[k].flush()}
   reset(){for(const o of this.glow)this.G.gfx.lf.remove(o.l);this.glow.length=this.tr.length=this.brands.length=this.sk.length=this.shocks.length=0;this.wh=this.ad=0}
 }

@@ -20,6 +20,8 @@ export class Skel{ // world-space result: joint positions J, world rotations R, 
   constructor(ch){this.ch=ch;this.J=new Float32Array(NB*3);this.R=new Float32Array(NB*4);this.M=new Float32Array(NB*12);if(!ch.off){ // bind offsets in the canonical frame of the parent
       ch.off=new Float32Array(NB*3);for(let i=1;i<NB;i++){const p=PARENT[i],a=ch.joints[i],b=ch.joints[p],v=qrot(ch.align[p],a[0]-b[0],a[1]-b[1],a[2]-b[2]);ch.off.set(v,i*3)}
       ch.len=PARENT.map((p,i)=>p<0?0:Math.hypot(ch.off[i*3],ch.off[i*3+1],ch.off[i*3+2]))}}
+  // standing straight, so that a body hit in the very frame it appears has somewhere to be hit
+  stand(P,x,y,z,yaw){P.q.fill(0);for(let i=0;i<NB;i++)P.q[i*4+3]=1;P.r[0]=P.r[2]=0;P.r[1]=1;return this.fk(P,x,y,z,yaw)}
   fk(P,x,y,z,yaw,hipScale=1){const {J,R,ch}=this,O=ch.off,q=P.q,h=ch.hip*hipScale,s=Math.sin(yaw/2),c=Math.cos(yaw/2),sy=Math.sin(yaw),cy=Math.cos(yaw)
     const rx=P.r[0]*h,rz=P.r[2]*h;J[0]=x+rx*cy+rz*sy;J[1]=y+P.r[1]*h;J[2]=z-rx*sy+rz*cy
     R[0]=c*q[0]+s*q[2];R[1]=c*q[1]+s*q[3];R[2]=c*q[2]-s*q[0];R[3]=c*q[3]-s*q[1]

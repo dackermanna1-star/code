@@ -69,6 +69,8 @@ export class Ragdoll{
   rel(j){return conj(qmul(conj(this.q(j.a)),this.q(j.b)))}
   // nerves firing after the end: n short jerks, somewhere between now and T seconds
   twitch(n,T=2.6,k=1){this.tw={n,k,T:T/n,t:.25+Math.random()*.5,on:0,j:null}}
+  // heat shortens muscle: elbows, knees and fists draw up and stay that way, like a boxer who will not go down
+  curl(T){const q=(x,y,z,a)=>ax(x,y,z,a),L=[],set=(b,t,k)=>{const j=this.jb[b];if(j)L.push([j,conj(t),k])};for(const[u,l,n]of[[4,5,1],[6,7,-1]]){const e=this.jb[l]?.B?.[0];set(u,qmul(q(0,1,0,-n*(.85+.5*Math.random())),q(0,0,1,-n*(.25+.4*Math.random()))),.30);if(e)set(l,q(...e,1.55+.55*Math.random()),.36)}for(const[t,s]of[[8,9],[11,12]]){const e=this.jb[s]?.B?.[0];set(t,q(1,0,0,-.35-.6*Math.random()),.17);if(e)set(s,q(...e,.7+.8*Math.random()),.17)}set(1,q(1,0,0,.12),.10);set(2,q(1,0,0,.16),.10);set(3,q(1,0,0,-.25),.2);this.cu={t:0,T,L};if(this.done||this.cap)this.wake()}
   relax(dt){const a=this.tn;if(a){a.t+=dt;const u=a.t<=a.hold?1:Math.max(0,1-(a.t-a.hold)/a.T),f=u*u;for(const j of this.jt){j.k=j.KP*j.k0*f;j.m=j.MT*j.k0*f*1.1;j.d=9*f*j.k0}if(u<=0){this.tn=null;for(const j of this.jt)j.k=j.m=j.d=0}}
     const w=this.tw;if(w&&!a){w.t-=dt;if(w.on>0){w.on-=dt;if(w.on<=0){for(const j of w.j)j.k=j.m=j.d=0;w.j=null;if(--w.n<=0)this.tw=null}}else if(w.t<=0){w.t=w.T*(.25+Math.random()*1.3);w.on=.05+Math.random()*.10;const L=this.jt.filter(j=>j.b>3),c=L[Math.random()*L.length|0];w.j=c?L.filter(j=>j===c||SEG[j.b].par===c.b||SEG[c.b].par===j.b):[];if(Math.random()<.25){const n=this.jb[3];if(n)w.j.push(n)}for(const j of w.j){const g=.35*w.k*(.5+Math.random());j.tq=qmul(ax((Math.random()-.5)*1.5,(Math.random()-.5)*.8,(Math.random()-.5)*1.2,1),this.rel(j));j.k=j.KP*g;j.m=j.MT*g;j.d=5}this.still=0}}}
   buckle(k=1){const d=qrot(this.q(0),0,0,1),a=Math.random()<.5?0:1;for(let i=0;i<2;i++)for(const n of[THI[i],SHI[i]])if(this.on[n]){const g=k*(i===a?1.5:.8)*(n===SHI[i]?.55:1);this.V[n*3]+=d[0]*g;this.V[n*3+2]+=d[2]*g}}
@@ -81,7 +83,7 @@ export class Ragdoll{
   step(dt){const env=this.env,{P,Q,V,W,pP,pQ,im,ii,on,jt,pts,gy,wx:WX,wz:WZ}=this;this.t+=dt;const mi=this.main()*3,cx=P[mi],cy=P[mi+1],cz=P[mi+2],vx=V[mi],vz=V[mi+2],hv=Math.hypot(vx,vz)
     // what is near this frame
     BOX.length=0;env.phys.near(cx+vx*dt,cz+vz*dt,1.25+hv*dt,b=>{if(b.solid&&b.y1>.12&&b.mat!=='water'){const q=b.ref;if(q&&q.type==='car'&&q.parts){for(const p of q.parts){const u=p.x-cx-vx*dt,v=p.z-cz-vz*dt,r=1.3+hv*dt+Math.hypot(p.hx,p.hz)+(p.mv?Math.abs(p.x-p.px)+Math.abs(p.z-p.pz):0);if(u*u+v*v<r*r)BOX.push(p)}}else BOX.push(b)}});CAP.length=0;if(cy<1.9+env.ground(cx,cz))env.pile.near(cx,cz,1.1,this.id,CAP,env.many>24?8:16);const np=pts.length;for(let i=0;i<np;i++){const n=pts[i][0]*3;gy[i]=env.ground(P[n]+V[n]*dt+WX[i],P[n+2]+V[n+2]*dt+WZ[i])}
-    const nv=this.nv;if(nv)nv.plan(dt);if((this.tn||this.tw)&&!(nv&&nv.awake))this.relax(dt)
+    const nv=this.nv;if(nv)nv.plan(dt);if((this.tn||this.tw)&&!(nv&&nv.awake))this.relax(dt);const cu=this.cu;if(cu&&!(nv&&nv.awake)){cu.t+=dt;const u=Math.min(1,cu.t/cu.T*1.25),f=u*u*(3-2*u);for(const[j,q,k]of cu.L){j.tq=q;j.k=j.KP*k*f;j.m=j.MT*k*f;j.d=5*f}}
     const sub=Math.max(3,Math.min(8,Math.round(dt*(env.many>24&&!(nv&&nv.awake)?200:300)))),h=dt/sub,ih=1/h;let imp=0,ix=0,iz=0,smash=null,sv=0
     let mvb=false;for(const o of BOX)if(o.mv){mvb=true;o.tx=o.x;o.tz=o.z;o.sx=(o.x-o.px)/sub;o.sz=(o.z-o.pz)/sub}
     for(let s=0;s<sub;s++){if(mvb)for(const o of BOX)if(o.mv){o.x=o.px+o.sx*(s+1);o.z=o.pz+o.sz*(s+1);if(s===sub-1){o.x=o.tx;o.z=o.tz}}if(nv&&nv.push)nv.force(h);pP.set(P);pQ.set(Q);const ld=1-.05*h,wd=1-.8*h;for(let i=0;i<NS;i++){if(!on[i])continue;const n=i*3,q=i*4;V[n]*=ld;V[n+1]=V[n+1]*ld-9.81*h;V[n+2]*=ld;P[n]+=V[n]*h;P[n+1]+=V[n+1]*h;P[n+2]+=V[n+2]*h;W[n]*=wd;W[n+1]*=wd;W[n+2]*=wd;rot(Q,q,W[n]*h,W[n+1]*h,W[n+2]*h)}
@@ -115,7 +117,7 @@ export class Ragdoll{
     if(imp>1.1&&this.onHit)this.onHit(ix,iz,imp);const wl=this.wl;if(wl&&wl.v>0){if(this.onWall)this.onWall(wl);wl.v=0}if(smash&&this.env.smash){this.env.smash(smash,sv);for(let i=0;i<NS*3;i++)V[i]*=.8}
     let mv=0;for(let i=0;i<NS;i++)if(on[i]){const n=i*3;mv=Math.max(mv,Math.abs(V[n])+Math.abs(V[n+1])+Math.abs(V[n+2]),(Math.abs(W[n])+Math.abs(W[n+1])+Math.abs(W[n+2]))*.16)}
     // a body somebody is still using does not go to sleep
-    if(nv&&nv.awake){this.still=0;this.lt=0;return false}this.lt=(this.lt||0)+dt
+    if(nv&&nv.awake){this.still=0;this.lt=0;return false}if(cu&&cu.t<cu.T){this.still=0;return false}this.lt=(this.lt||0)+dt
     if(mv<(this.t>3?.5:.22))this.still+=dt;else this.still=Math.max(0,this.still-dt*2);if(this.t>.9&&this.still>.12&&mv<.5)for(let i=0;i<NS*3;i++){V[i]*=.9;W[i]*=.86}
     if((this.still>.45&&this.t>.9)||this.lt>7){this.done=true;this.lt=0;V.fill(0);W.fill(0);return true}return false}
   // segments -> bones -> skin matrices

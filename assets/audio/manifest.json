@@ -377,6 +377,14 @@
   ],
   "gain": 0.8
  },
+ "char_pop": {
+  "files": [
+   "char_pop_1.mp3",
+   "char_pop_2.mp3",
+   "char_pop_3.mp3"
+  ],
+  "gain": 0.4
+ },
  "creak": {
   "files": [
    "creak_1.mp3",
@@ -1218,6 +1226,15 @@
   "loop": true,
   "loopStart": 0.12,
   "loopEnd": 4.92073
+ },
+ "sizzle": {
+  "files": [
+   "sizzle_1.mp3"
+  ],
+  "gain": 0.34,
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 7.65
  },
  "slide_rack": {
   "files": [

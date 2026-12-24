@@ -57,7 +57,7 @@ class App{
   shop(){if(this.state!=='play'||this.G.player.dead)return;const G=this.G,near=Math.hypot(G.bench.x-G.player.x,G.bench.z-G.player.z)<2.4;if(G.waves.fighting&&!near){this.hud.toast('',G.map.text.bench);this.audio.ui('ui_deny');return}this.hold('shop');this.menus.shop()}
   perks(){if(this.state!=='play')return;const o=offer(this.G.player,this.save.own.includes('fourth')?4:3);if(!o.length)return;this.hold('perks');this.menus.perks(o)}
   bank(){const s=this.G.stats,w=this.G.waves.n,add=Math.round(w*w*.9+s.kills/9+s.head/14)-(this.banked||0);this.earned=Math.max(0,add);this.save.merits+=this.earned;this.save.best=Math.max(this.save.best,w);this.save.kills+=s.kills-(this.bk||0);this.saveGame()}
-  died(){if(!this.inGame)return;this.bank();this.banked=0;this.bk=0;this.hold('over');this.menus.over('dead')}
+  died(){if(!this.inGame||!this.G.player.dead)return;this.bank();this.banked=0;this.bk=0;this.hold('over');this.menus.over('dead')}
   win(){this.bank();this.banked=(this.banked||0)+this.earned;this.bk=this.G.stats.kills;this.hold('over');this.menus.over('win')}
   key(c){if(this.menus.key(c))return;if(this.state==='play'){if(c==='Escape'||c==='KeyP')this.pause()}}
   // ------------------------------------------------------------ frame
