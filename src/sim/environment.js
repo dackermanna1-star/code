@@ -7,7 +7,7 @@ const base = { tod: 15, cover: .30, dens: 1, base: 1.5, top: 3.3, mega: 0, cirru
 export const STATES = {
   day: { ...base, name: 'Clear day' },
   golden: { ...base, tod: 17.12, cover: .40, cirrus: .9, haze: 1.5, heat: .4, name: 'Golden hour' },
-  night: { ...base, tod: 22.6, cover: .22, cirrus: .2, haze: .8, wind: .3, heat: 0, name: 'Night' },
+  night: { ...base, tod: 22.6, cover: .18, cirrus: .06, haze: .8, wind: .3, heat: 0, name: 'Night' },
   storm: { ...base, tod: 15.6, cover: .97, dens: 1.7, base: .85, top: 5.6, cirrus: 0, haze: 5, fog: .0022, fogTop: 90, wind: 1.5, rain: 1, bolt: 1, dim: 1, heat: 0, name: 'Massive storm' },
   impossible: { ...base, tod: 18.03, cover: .30, mega: 1, cirrus: .8, haze: 1.1, planets: 1, dayMoon: 1, stars: 2.2, heat: 0, name: 'Impossible sky' },
   endless: { ...base, tod: 17.66, cover: .42, cirrus: 1, haze: 1.7, heat: .2, wind: .3, name: 'Endless sunset' },
@@ -45,7 +45,7 @@ export class Environment {
   bodies() {
     const B = this.sky.B, c = this.c, D = (el, az, r, i, type, br, spin = 0, tilt = .3) => { const v = this.sky.sunAt(el * D2R, az * D2R, new THREE.Vector3()); B.uB.value[i].set(v.x, v.y, v.z, Math.sin(r * D2R)); B.uBt.value[i].set(type, br, spin, tilt); }; const p = c.planets, m = c.dayMoon, nk = ss(-1, -7, this.sunEl);
     const mv = this.moon; B.uB.value[0].set(mv.x, mv.y, mv.z, Math.sin(.95 * D2R)); B.uBt.value[0].set(1, nk * .9, 0, .1);
-    D(17 + 2.5 * Math.sin(this.time * .004), 146, 8.6, 1, 1, m, this.time * .0002, .25); D(37, 206, 13.5, 2, 3, p, this.time * .0008, .55); D(24, 236, 3.1, 3, 4, p, .3, .1); D(52, 160, 1.7, 4, 1, p, .6, .4); D(12, 176, 2.3, 5, 2, p * .9, .1, -.3); const L = this.sun.clone(); if (L.y < .15) L.y = .15; B.uBL.value.copy(p > .01 || m > .01 ? new THREE.Vector3(L.x * .8 + .25, Math.max(.25, L.y), L.z * .3 - .75).normalize() : L.normalize());
+    D(17 + 2.5 * Math.sin(this.time * .004), 146, 8.6, 1, 1, m, this.time * .0002, .25); D(37, 206, 13.5, 2, 3, p, this.time * .0008, .55); D(24, 236, 3.1, 3, 4, p, .3, .1); D(52, 160, 1.7, 4, 1, p, .6, .4); D(12, 176, 2.3, 5, 2, p * .9, .1, -.3); const L = this.sun.clone(); if (L.y < .15) L.y = .15; B.uBL.value.copy(p > .01 || m > .01 ? new THREE.Vector3(L.x * .62, Math.max(.0, L.y * .6 - .1), L.z * .2 - .8).normalize() : L.normalize());
     if (nk > .5 && p < .01 && m < .01) B.uBL.value.set(mv.x * .3 - .55, .45, mv.z * .3 - .8).normalize(); const k = 11 * (.10 + .90 * ss(-9, 6, this.sunEl)); B.uBsun.value.set(k, k * .97, k * .92);
   }
   // refresh sky, clouds, environment slot and ambient SH. `full` renders everything now.
