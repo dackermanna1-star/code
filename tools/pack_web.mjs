@@ -22,18 +22,19 @@ const sets = {};
 for (const f of all) (sets[groupOf(f)] ||= []).push(f);
 
 fs.mkdirSync(path.join(out, 'packs'), { recursive: true });
-const index = {};
+const index = {},
+  HEAD = Buffer.from('HIU asset pack\x00\x01'); // so that a pack is not mistaken for the first picture in it
 for (const [name, files] of Object.entries(sets)) {
   let n = 1, parts = [], size = 0;
   const flush = () => {
     if (!parts.length) return;
     const file = `packs/${name}${n++}.bin`;
-    let at = 0;
+    let at = HEAD.length;
     for (const [f, b] of parts) {
       index[f] = [file, at, b.length];
       at += b.length;
     }
-    fs.writeFileSync(path.join(out, file), Buffer.concat(parts.map(p => p[1])));
+    fs.writeFileSync(path.join(out, file), Buffer.concat([HEAD, ...parts.map(p => p[1])]));
     console.log(file, (at / 1e6).toFixed(1) + ' MB', parts.length, 'files');
     parts = [];
     size = 0;
