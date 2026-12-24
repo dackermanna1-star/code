@@ -14,6 +14,9 @@
 #ifdef PIECE
 #include "piecefn"
 #endif
+#if defined(DRIVE) || defined(CARP)
+#define LAMPS
+#endif
 uniform mat4 uSVP; uniform float uFade;
 #ifdef DRIVE
 // a car on the move: one matrix per part. 0 body, 1-4 wheels (own frame: axle along x), 5 steering wheel, 6-7 spare
@@ -21,12 +24,19 @@ uniform vec4 uICol, uIPar; uniform vec4 uShut; // wheel samples within the shutt
 #define iCol uICol
 #define iPar uIPar
 #endif
+#ifdef CARP
+uniform vec4 uICol, uIPar; uniform mat4 uRM; /* a damaged car: PIECE geometry with the looks of a car. uRM: frame in which its dirt was laid down */
+#endif
 #ifdef VERT
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(location = 2) in vec2 aUv; layout(location = 3) in uvec4 aMat; layout(location = 4) in vec4 aCol; layout(location = 5) in vec4 aExt;
 #ifdef DRIVE
 uniform mat4 uPM[8], uPM0[8], uWI[4]; uniform vec4 uSpin, uSmear; out vec3 vLp; flat out float vShut;
 #elif defined(PIECE)
-layout(location = 11) in uint aPid; uniform sampler2D tPB, tPT; out vec3 vRest; out vec3 vRn; flat out vec4 vDm; flat out float vKd; // poses of bodies, table of pieces
+layout(location = 11) in uint aPid; uniform sampler2D tPB, tPT; out vec3 vRest; out vec3 vRn; flat out vec4 vDm; flat out float vKd;
+#ifdef CARP
+out vec3 vLp;
+#endif
+// poses of bodies, table of pieces
 #else
 layout(location = 6) in vec4 iR0; layout(location = 7) in vec4 iR1; layout(location = 8) in vec4 iR2; layout(location = 9) in vec4 iCol; layout(location = 10) in vec4 iPar;
 #endif
@@ -48,12 +58,18 @@ void main() {
 #elif defined(PIECE)
 void main() { // every piece looks up the body that carries it
   vec4 t = texelFetch(tPT, ivec2(int(aPid & 511u), int(aPid >> 9u)), 0); vUv = aUv; vMat = aMat; vIPar = vec4(1.0, 0.12, 0.55, fract(float(aPid) * 0.618034)); vKd = floor(t.w * 0.5 + 1e-4); vDm = vec4(t.yz, t.w - vKd * 2.0, vIPar.w);
+#ifdef CARP
+  vIPar = uIPar; vDm.w = uIPar.w; vLp = aPos;
+#endif
   if (t.x < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   int s = int(t.x) * 8; ivec2 b = ivec2(s & 511, s >> 9); vec4 p = vec4(aPos, 1.0), r0 = texelFetch(tPB, b, 0), r1 = texelFetch(tPB, b + ivec2(1, 0), 0), r2 = texelFetch(tPB, b + ivec2(2, 0), 0); vec3 w = vec3(dot(r0, p), dot(r1, p), dot(r2, p));
 #ifdef SHADOW
   gl_Position = uSVP * vec4(w, 1.0);
 #else
   vec4 q0 = texelFetch(tPB, b + ivec2(3, 0), 0), q1 = texelFetch(tPB, b + ivec2(4, 0), 0), q2 = texelFetch(tPB, b + ivec2(5, 0), 0), o = texelFetch(tPB, b + ivec2(6, 0), 0); vec3 n = octDec(aNrm); vRn = n; vRest = aPos + o.xyz; vP = w; vN = normalize(vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n))); vCol = aCol; vExt = aExt; vICol = vec4(1.0); gl_Position = uVP * vec4(w, 1.0); vC = uVPnj * vec4(w, 1.0); vQ = uPrevVP * vec4(dot(q0, p), dot(q1, p), dot(q2, p), 1.0);
+#ifdef CARP
+  vICol = uICol; vRest = (uRM * vec4(aPos, 1.0)).xyz;
+#endif
 #endif
 }
 #else
@@ -99,9 +115,12 @@ in vec3 vRest; in vec3 vRn; flat in vec4 vDm; flat in float vKd;
 #define REST vP
 #endif
 #ifdef DRIVE
+flat in float vShut;
+#endif
+#ifdef LAMPS
 #include "dropfn"
 in vec3 vLp;
-flat in float vShut; uniform vec4 uLampA, uLampB, uAxis; uniform float uDry; // low beam, side lamps, brake, tail | left, right, reverse, daytime lamps | forward direction, 1 = red indicators
+uniform vec4 uLampA, uLampB, uAxis; uniform float uDry; // low beam, side lamps, brake, tail | left, right, reverse, daytime lamps | forward direction, 1 = red indicators
 vec3 lampGlow(vec3 t) { // a lens is lit where its picture is red, amber or clear, according to the lamp behind it
   float mx = maxc(t), mn = min(t.r, min(t.g, t.b)), sa = mx > 0.0 ? (mx - mn) / mx : 0.0; bool red = sa > 0.6 && t.r > t.g && t.g < t.r * 0.17, amb = sa > 0.6 && t.r > t.g && !red, clr = sa < 0.45; bool fr = vLp.z > 0.0, lf = vLp.x > 0.0; vec3 V = normalize(uCam.xyz - vP); float c = dot(uAxis.xyz, V) * (fr ? 1.0 : -1.0), body = smoothstep(0.004, 0.10, mx), sig = lf ? uLampB.x : uLampB.y; float soft = 0.18 + 0.82 * sat(c), k = 0.35 + 0.65 * smoothstep(0.0, 0.5, mx);
   if (fr) { if (clr) { if (vLp.y < 0.5) return vec3(0.0); float on = pow(sat(c), 40.0); vec3 w = mix(vec3(1.0, 0.80, 0.56), vec3(0.92, 0.97, 1.0), uDry < 0.0 ? 0.0 : fract(vIPar.w * 5.3)); return w * k * (uLampA.x * (2.2 * soft + 70.0 * on) + uLampB.w * (1.6 * soft + 9.0 * pow(sat(c), 8.0))); } if (amb) return vec3(1.0, 0.36, 0.03) * k * soft * (0.7 * uLampA.y + 7.5 * sig); return vec3(0.0); }
@@ -175,7 +194,7 @@ void main() {
 #ifndef ARCH
     rough *= float(vMat.z) / 255.0; metal = sat((1.0 - b.a) * 2.0) * float(vMat.w) / 255.0;
 #endif
-#if defined(ARCH) || defined(PIECE)
+#if defined(ARCH) || (defined(PIECE) && !defined(CARP))
     // weathering: macro tone, splash-back dirt at grade, run-off streaks under eaves and sills
 #ifdef PIECE
     vec3 WN = vRn;
@@ -193,43 +212,62 @@ void main() {
 #ifndef ARCH
     if (leaf) { writeG(alb * 1.15, mix(0.4, 1.0, ao), n, vel, max(0.42, rough), 0.0, 0.5, 2, em); return; }
 #endif
-#ifdef DRIVE
-    if (vExt.w > 0.002 && vLp.z < 0.0) em = alb * vec3(1.0, 0.9, 0.72) * 0.30 * uLampA.w; if (uWet.x > 0.001) { float o = uDry > 0.5 ? 0.0 : uWet.x; alb *= 1.0 - 0.22 * o; rough = mix(rough, min(rough, 0.24), o * 0.8); writeG(alb, ao, n, vel, max(0.05, rough), metal, 0.0, 10, em); return; }
+#ifdef CARP
+    if (vExt.y > 0.02) { float k = vExt.y * smoothstep(0.55, 0.75, vn(vRest.xy * 40.0 + vRest.zx * 23.0)); alb = mix(alb, alb * 0.6 + 0.09, k * 0.6); rough = mix(rough, 0.85, k); }
+#endif
+#ifdef LAMPS
+    if (vExt.w > 0.002 && vLp.z < 0.0) em += alb * vec3(1.0, 0.9, 0.72) * 0.30 * uLampA.w; if (uWet.x > 0.001) { float o = uDry > 0.5 ? 0.0 : uWet.x; alb *= 1.0 - 0.22 * o; rough = mix(rough, min(rough, 0.24), o * 0.8); writeG(alb, ao, n, vel, max(0.05, rough), metal, 0.0, 10, em); return; }
 #endif
     writeG(alb, ao, n, vel, max(0.05, rough), metal, 0.0, 1, em);
   } else if (ty == T_PLAIN || ty == T_FLAG) {
     vec3 alb = tint; float rough = float(vMat.z) / 255.0, metal = float(vMat.w) / 255.0; float k = vn(vUv * 7.0) * 0.5 + vn(vUv * 23.0) * 0.5;
     alb *= 0.93 + 0.14 * k; float hg = vExt.x * 8.0; alb = mix(alb, alb * vec3(0.55, 0.47, 0.38), (1.0 - smoothstep(0.0, 0.3, hg + k * 0.15)) * vExt.z * step(0.004, vExt.x) * 0.6); rough = sat(rough + (k - 0.5) * 0.12);
-#ifdef DRIVE
+#ifdef LAMPS
+#ifdef PIECE
+    { float pao = vCol.a; vec3 pn = N; em = wear(alb, pn, rough, pao, metal, vDm.xyz, vRest, vRn, R, vKd, planar(vRest, vRn).yx, vDm.w); }
+#endif
     if (uWet.x > 0.001) { float o = uDry > 0.5 ? 0.0 : uWet.x; writeG(alb * (1.0 - 0.2 * o), vCol.a, N, vel, max(0.05, mix(rough, min(rough, 0.22), o * 0.8)), metal, 0.0, 10, em); return; }
 #endif
-#ifdef PIECE
+#if defined(PIECE) && !defined(CARP)
     { float pao = vCol.a; vec3 pn = N; em = wear(alb, pn, rough, pao, metal, vDm.xyz, vRest, vRn, R, vKd, planar(vRest, vRn).yx, vDm.w); }
 #endif
     writeG(alb, vCol.a, N, vel, max(0.05, rough), metal, 0.0, ty == T_FLAG ? 6 : 1, em);
   } else if (ty == T_PAINT || ty == T_PTEX) { // vExt.x height, instance: colour, iPar.y dust, iPar.z metallic flake amount
     float dust = vIPar.y, pm = 1.0, ro = 0.42; vec3 pc = vICol.rgb * vICol.rgb, c = pc * tint; if (ty == T_PTEX) { vec4 a = texture(tA, vec3(vUv, vMat.x), uBias), b = texture(tB, vec3(vUv, vMat.x), uBias); pm = sat((1.0 - a.a) * 2.2 - 0.05); c = a.rgb * mix(vec3(1.0), pc, pm); ro = mix(b.b, 0.42, pm); } 
-#ifdef DRIVE
+#if defined(DRIVE)
     vec3 dp = vLp;
 #else
     vec3 dp = REST;
 #endif
     vec2 q = dp.xz * 3.0 + seed * 40.0; float dn = fbm2(q) * 0.6 + fbm2(vec2(dp.x + dp.z, dp.y) * 5.0 + seed * 9.0) * 0.4;
-    float up = sat(N.y) * 0.8 + 0.2, low = 1.0 - smoothstep(0.15, 0.75, vExt.x * 8.0); float d = sat(dust * (up * 0.65 + low * 1.1) * (0.45 + 0.9 * dn)); c = mix(c, vec3(0.30, 0.265, 0.215), d * 0.55);
-#ifdef DRIVE
+    float up = sat(N.y) * 0.8 + 0.2, low = 1.0 - smoothstep(0.15, 0.75, vExt.x * 8.0); float d = sat(dust * (up * 0.65 + low * 1.1) * (0.45 + 0.9 * dn)); c = mix(c, vec3(0.30, 0.265, 0.215), d * 0.55); float coat = mix(0.30, 0.03, pm) + d * 0.42;
+#ifdef CARP
+    { /* bent sheet metal: the lacquer cracks and scales off along the creases, first to the primer, then to the steel */
+      vec2 s = planar(vRest, vRn); float dm = vExt.y; if (!gl_FrontFacing) { c = c * 0.35 + 0.012; pm = 0.0; coat = 0.6; ro = 0.7; }
+      if (dm > 0.02) { float a = fbm2(s * 21.0 + seed * 9.0) * 0.74 + vn(vec2(s.x * 9.0 + s.y * 5.0, s.y * 170.0 - s.x * 40.0)) * 0.36, w = fwidth(a) * 0.7 + 0.012, th = 1.03 - 0.52 * dm, fl = smoothstep(th - w, th + w, a), br = smoothstep(th + 0.10 - w, th + 0.10 + w, a), sc = smoothstep(0.80, 0.95, vn(vec2(s.x * 3.0 + s.y * 2.0, s.y * 310.0 + s.x * 55.0))) * smoothstep(0.10, 0.45, dm);
+        c *= 1.0 - 0.20 * dm; c = mix(c, c * 0.5 + 0.16, sc * 0.7 * pm); c = mix(c, mix(vec3(0.17, 0.175, 0.18), vec3(0.20, 0.10, 0.065), step(0.6, fract(seed * 3.7))), fl * pm); c = mix(c, vec3(0.36, 0.35, 0.34), br * pm); coat = mix(coat, 0.55, max(fl, sc * 0.6) * pm); ro = mix(ro, 0.5, fl); pm *= 1.0 - fl; } }
+#endif
+#ifdef CARP
+    if (vDm.x > 0.004) { float pr = mix(ro, 0.6, d), pao = vCol.a, pme = 0.5; vec3 pn = N; em = wear(c, pn, pr, pao, pme, vDm.xyz, vRest, vRn, R, 0.0, vec2(0.0), vDm.w); vec2 s = planar(vRest, vRn); float k = smoothstep(0.55, 0.93, vDm.x), q1 = fbm2(s * 4.3 + seed * 7.0), q2 = vn(s * 33.0); c = mix(c, mix(vec3(0.185, 0.175, 0.165), vec3(0.19, 0.082, 0.036), smoothstep(0.40, 0.62, q1)) * (0.55 + 0.75 * q2), k * 0.8 * smoothstep(0.25, 0.5, q1 + q2 * 0.25)); /* burnt bare: ash and quick rust */ writeG(c, vCol.a, N, vel, max(pr, 0.75 * k), 0.0, 0.0, 1, em); return; }
+#endif
+#ifdef LAMPS
     if (uWet.x > 0.001) { // the paint carries its own drops: they travel with the car
       float wl = uWet.x, ps = length(R) * 2.0 / (uProj[1][1] * uRes.y), fz = sat(ps * 110.0); vec3 bN = normalize(cross(dFdx(vLp), dFdy(vLp))); bool fl = abs(bN.y) > 0.55; vec2 bp = fl ? vLp.xz : vec2(abs(bN.x) > 0.6 ? vLp.z : vLp.x, vLp.y); vec3 b = beads(bp, ps, wl); vec3 T = normalize(abs(N.y) > 0.9 ? vec3(1, 0, 0) : cross(vec3(0, 1, 0), N)), U = cross(N, T); d *= 1.0 - 0.7 * wl; c = mix(c, vec3(0.30, 0.265, 0.215), 0.0) * (1.0 - 0.14 * wl);
-      writeG(c, vCol.a, normalize(N + (T * b.x + U * b.y) * 0.6), vel, mix(ro, 0.35, wl * 0.6), vIPar.z * pm * (1.0 - d), mix(mix(mix(0.30, 0.03, pm) + d * 0.42, 0.035 + 0.10 * fz, wl), 0.02, b.z), 9, em); return; }
+      writeG(c, vCol.a, normalize(N + (T * b.x + U * b.y) * 0.6), vel, mix(ro, 0.35, wl * 0.6), vIPar.z * pm * (1.0 - d), mix(mix(coat, 0.035 + 0.10 * fz, wl), 0.02, b.z), 9, em); return; }
 #endif
-#ifdef PIECE
+#if defined(PIECE) && !defined(CARP)
     if (vDm.x > 0.004) { float pr = mix(ro, 0.6, d), pao = vCol.a, pme = 0.5; vec3 pn = N; em = wear(c, pn, pr, pao, pme, vDm.xyz, vRest, vRn, R, 0.0, vec2(0.0), vDm.w); writeG(c, vCol.a, N, vel, pr, 0.0, 0.0, 1, em); return; }
 #endif
-    writeG(c, vCol.a, N, vel, mix(ro, 0.6, d), vIPar.z * pm * (1.0 - d), mix(0.30, 0.03, pm) + d * 0.42, 3, em);
+    writeG(c, vCol.a, N, vel, mix(ro, 0.6, d), vIPar.z * pm * (1.0 - d), coat, 3, em);
   } else if (ty == T_LAMP) {
     writeG(tint * 0.7, 1.0, N, vel, 0.35, 0.0, 0.0, 1, tint * uNight.y * (float(vMat.z) / 16.0));
   } else { // T_LENS: textured headlight / tail light under clear plastic
     int l = int(vMat.x); vec4 a = texture(tA, vec3(vUv, float(l)), uBias);
-#ifdef DRIVE
+#ifdef CARP
+    if (vDm.z > 0.5 || vExt.y > 0.42 || vDm.x > 0.3) { /* smashed: splinters of the lens around a dark hole with bits of reflector */
+      vec2 s = planar(vRest, vRn) * 26.0; float e = cellEdge(s + seed * 31.0), h = h12(floor(s * 0.8 + 3.0) + floor(seed * 91.0)), hole = step(0.42, h12(floor(s * 0.55) + floor(seed * 57.0))); vec3 k = mix(a.rgb * tint, vec3(0.022) + 0.30 * step(0.86, h), hole) * (0.45 + 0.55 * smoothstep(0.0, 0.10, e)); k *= 1.0 - 0.85 * smoothstep(0.1, 0.6, vDm.x); writeG(k, 0.8, normalize(N + (vec3(h, h12(floor(s) + 9.0), h12(floor(s) + 4.0)) - 0.5) * 0.9), vel, 0.3 + 0.3 * hole, hole * step(0.86, h), 0.1, 1, vec3(0.0)); return; }
+#endif
+#ifdef LAMPS
     em = lampGlow(a.rgb); writeG(a.rgb * tint, 1.0, N, vel, 0.25, float(vMat.w) / 255.0, 0.02, uWet.x > 0.001 ? 9 : 3, em);
 #else
     writeG(a.rgb * tint, 1.0, N, vel, 0.25, float(vMat.w) / 255.0, 0.02, 3, em);

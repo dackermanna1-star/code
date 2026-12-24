@@ -35,7 +35,7 @@ export class Vehicle {
   get origin() { return [this.x - Math.sin(this.yaw) * this.zc, this.z - Math.cos(this.yaw) * this.zc]; }
   get rpm() { return this.om / RPM; }
   rpmAt(g) { const q = this.wh[this.drive === 'F' ? 0 : 2]; return ((Math.abs(this.v) / q.R) * this.gears[g - 1] * this.final) / RPM; }
-  ground() { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (const q of this.wh) { q.wx = this.x + c * q.x + s * q.z; q.wz = this.z - s * q.x + c * q.z; q.h = (this.height ? this.height(q.wx, q.wz) : P.heightAt(q.wx, q.wz)) + rough(q.wx, q.wz); } }
+  ground() { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (const q of this.wh) { q.wx = this.x + c * q.x + s * q.z; q.wz = this.z - s * q.x + c * q.z; q.h = (this.height ? this.height(q.wx, q.wz) : P.heightAt(q.wx, q.wz)) + rough(q.wx, q.wz) - (q.low || 0); } }
   torque(om) { const x = om / RPM / this.rpmP; if (this.ev) return om < this.rpmP * RPM ? this.Tp : (this.Tp * this.rpmP * RPM) / om; const lo = 0.66 + 0.34 * Math.sin((Math.min(x, 1) * Math.PI) / 2), hi = 1 - 0.55 * Math.max(0, x - 1) ** 1.6; return this.Tp * (x < 1 ? lo : Math.max(0.3, hi)); }
   gearbox(dt) {
     if (this.ev || this.sel !== 1) { this.gear = 1; this.shift = 0; return; } if (this.shift > 0) { this.shift -= dt; return; } const n = this.gears.length, t = Math.max(this.thr, 0), kick = t * t; this.since = (this.since || 0) + dt; if (this.since < 0.6 || (this.lat || 0) > 5) return;
@@ -45,7 +45,7 @@ export class Vehicle {
   step(dt) {
     this.ground(); this.gearbox(dt); const n = Math.max(1, Math.ceil(dt * 480)), h = dt / n, m = this.m, W = this.wh, ox = this.vx, oz = this.vz, drv = this.drive === 'F' ? [0, 1] : this.drive === 'R' ? [2, 3] : [0, 1, 2, 3], mu0 = this.mu * (1 - 0.32 * this.wet), v0 = Math.hypot(this.vx, this.vz); let sumN = 0, slipMax = 0, lat = 0; if (this.hasTC) { let u = 0; for (const i of drv) u = Math.max(u, Math.abs(W[i].ul)); this.tc += (clamp((u - 0.09) * 9, 0, 0.92) - this.tc) * Math.min(1, dt * 18); }
     for (const q of W) { q.dh = q.pr == null ? 0 : clamp((q.h - q.pr) / dt, -3, 3); q.pr = q.h; q.h0 = q.h - q.dh * dt; }
-    const st = clamp(this.steer, -this.maxSteer, this.maxSteer); if (Math.abs(st) > 1e-4) { const Rt = this.wb / Math.tan(st), tw = (W[0].x - W[1].x) / 2; W[0].st = Math.atan(this.wb / (Rt - tw)); W[1].st = Math.atan(this.wb / (Rt + tw)); } else W[0].st = W[1].st = st;
+    const st = clamp(this.steer, -this.maxSteer, this.maxSteer); if (Math.abs(st) > 1e-4) { const Rt = this.wb / Math.tan(st), tw = (W[0].x - W[1].x) / 2; W[0].st = Math.atan(this.wb / (Rt - tw)); W[1].st = Math.atan(this.wb / (Rt + tw)); } else W[0].st = W[1].st = st; if (this.bent) for (let i = 0; i < 4; i++) W[i].st = (i < 2 ? W[i].st : 0) + this.bent[i];
     const ratio = this.sel === 0 ? 0 : this.sel < 0 ? -this.gears[0] * 0.82 * this.final * (this.ev ? 1.22 : 1) : this.gears[this.gear - 1] * this.final, Tb = this.brk * m * G * 1.12, slope = (W[0].h + W[1].h - W[2].h - W[3].h) / 2 / this.wb, bank = (W[0].h + W[2].h - W[1].h - W[3].h) / 2 / (W[0].x - W[1].x);
     for (let k = 0; k < n; k++) {
       const s = Math.sin(this.yaw), c = Math.cos(this.yaw), vl = this.vx * c - this.vz * s, vf = this.vx * s + this.vz * c; let Fx = -m * G * bank, Fz = -m * G * slope - 0.6 * this.cda * vf * Math.abs(vf), Mz = 0, Fy = 0, Tp = 0, Tr = 0;

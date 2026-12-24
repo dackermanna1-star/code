@@ -25,8 +25,8 @@ export class Phys {
   }
   kill(b) { if (!b) return; for (let i = b.numColliders() - 1; i >= 0; i--) this.of.delete(b.collider(i).handle); this.W.removeRigidBody(b); }
   // ---------------------------------------------------------------- queries
-  cast(o, d, len, groups = GR.ray, normal = true, skip) { // d must be a unit vector -> {t, p, n, own, c}
-    const r = this.ray; r.origin.x = o[0]; r.origin.y = o[1]; r.origin.z = o[2]; r.dir.x = d[0]; r.dir.y = d[1]; r.dir.z = d[2]; const h = normal ? this.W.castRayAndGetNormal(r, len, true, undefined, groups, undefined, skip) : this.W.castRay(r, len, true, undefined, groups, undefined, skip); if (!h) return null; const t = h.timeOfImpact, n = h.normal; return { t, p: [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t], n: n ? [n.x, n.y, n.z] : null, own: this.of.get(h.collider.handle), c: h.collider };
+  cast(o, d, len, groups = GR.ray, normal = true, skip, pred) { // d must be a unit vector -> {t, p, n, own, c}
+    const r = this.ray; r.origin.x = o[0]; r.origin.y = o[1]; r.origin.z = o[2]; r.dir.x = d[0]; r.dir.y = d[1]; r.dir.z = d[2]; const h = normal ? this.W.castRayAndGetNormal(r, len, true, undefined, groups, undefined, skip, pred) : this.W.castRay(r, len, true, undefined, groups, undefined, skip, pred); if (!h) return null; const t = h.timeOfImpact, n = h.normal; return { t, p: [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t], n: n ? [n.x, n.y, n.z] : null, own: this.of.get(h.collider.handle), c: h.collider };
   }
   near(p, r, fn, groups = GR.ray) { this.W.intersectionsWithShape(V3(p[0], p[1], p[2]), { x: 0, y: 0, z: 0, w: 1 }, new RP.Ball(r), (c) => { fn(this.of.get(c.handle), c); return true; }, undefined, groups); }
   // colliders made since the last step only show up in queries after the tree has been refreshed
