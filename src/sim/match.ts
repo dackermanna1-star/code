@@ -13,8 +13,8 @@ export class Match {
   world = new World(); f: [Fighter, Fighter]; arena: Arena; injury: Injury; rng: Rng; opts: Required<MatchOpts>;
   phase: Phase = 'intro'; phaseT = 0; round = 1; clock: number; time = 0; winner = -1; how = ''; events: FightEvent[] = []; hits: Hit[] = [];
   constructor(o: MatchOpts) {
-    this.opts = { seed: 1, rounds: 3, roundTime: 90, practice: false, ...o }; this.rng = new Rng(this.opts.seed); this.clock = this.opts.roundTime;
-    const A: Build = ROSTER[o.a], B: Build = ROSTER[o.b]; this.f = [new Fighter(0, this.world, A, new Rng(this.opts.seed * 7 + 1)), new Fighter(1, this.world, B, new Rng(this.opts.seed * 13 + 5))]; this.f[0].foe = this.f[1]; this.f[1].foe = this.f[0];
+    this.opts = { seed: 1, rounds: 3, roundTime: 60, practice: false, ...o }; this.rng = new Rng(this.opts.seed); this.clock = this.opts.roundTime;
+    const A: Build = ROSTER[o.a], b = ROSTER[o.b], B: Build = o.a === o.b ? { ...b, look: { ...b.look, shorts: b.look.trim, trim: b.look.shorts } } : b; this.f = [new Fighter(0, this.world, A, new Rng(this.opts.seed * 7 + 1)), new Fighter(1, this.world, B, new Rng(this.opts.seed * 13 + 5))]; this.f[0].foe = this.f[1]; this.f[1].foe = this.f[0];
     this.arena = buildArena(this.world, o.arena); this.injury = new Injury(this.f);
     this.world.filter = (a, b) => {
       const x = a.body.tag, y = b.body.tag; if (x !== y) return true; if (x === 2) return true; if (x < 0) return false;
@@ -24,11 +24,11 @@ export class Match {
     };
     this.placeAll();
   }
-  placeAll() { this.f[0].place([-.75, 0, .25], Math.PI / 2); this.f[1].place([.75, 0, .25], -Math.PI / 2); }
+  placeAll() { this.f[0].calm = this.f[1].calm = this.opts.practice ? 0 : 1; this.f[0].place([-.75, 0, .25], Math.PI / 2); this.f[1].place([.75, 0, .25], -Math.PI / 2); }
 
   step(pads: [Pad, Pad]) {
     this.time += DT; this.phaseT += DT; this.hits.length = 0; const free = this.phase === 'fight' || this.opts.practice && this.phase !== 'over', none = emptyPad();
-    for (const i of [0, 1]) { const f = this.f[i]; f.safeT = Math.max(0, f.safeT - DT); }
+    for (const i of [0, 1]) { const f = this.f[i]; f.safeT = Math.max(0, f.safeT - DT); const rest = !this.opts.practice && (this.phase === 'intro' && this.phaseT < 1.15 || this.phase === 'break' || this.phase === 'over' && this.phaseT > .9); f.calm += ((rest ? 1 : 0) - f.calm) * (1 - Math.exp(-(rest ? 4 : 9) * DT)); }
     const order = this.world.tick & 1 ? [1, 0] : [0, 1]; for (const i of order) this.f[i].update(free ? pads[i] : none, DT);
     this.world.step(DT); for (const t of this.world.touches.values()) this.injury.touch(t, this.world.tick);
     for (const f of this.f) { this.parry(f); this.events.push(...f.events); f.events.length = 0; } this.hits.push(...this.injury.hits); this.injury.hits.length = 0;

@@ -134,7 +134,7 @@ export class Fighter {
       if (open && this.parried <= 0) { this.startAttack(this.queue.id); this.queue = null; }
     }
   }
-  crouch = 0;
+  crouch = 0; calm = 0;                                    // 1 = off guard: arms down, standing tall
   private tryDodge(p: Pad) {
     if (this.dodge && this.dodge.t < .24) return; if (this.attack && this.attack.t > this.attack.m.t[0] * .6 && this.attack.t < this.attack.m.t[0] + this.attack.m.t[1]) return;
     this.attack = null; this.spend(5);
@@ -146,7 +146,7 @@ export class Fighter {
     const T = this.threat(); if (T) { if (T.a.m.path === 'hook' && T.a.m.aim !== 'liver' || T.a.m.path === 'over' || T.a.m.id === 'high' || T.a.m.id === 'lhigh') return 'duck'; const s = dot(sub(this.foe.b[P.haL + T.a.i * 3].p, this.head.p), this.l); return s > 0 ? 'slipR' : 'slipL'; }
     return this.rng.chance(.5) ? 'slipL' : 'slipR';
   }
-  spend(c: number) { this.stamina = Math.max(0, this.stamina - c / this.build.engine); this.effort = Math.min(1, this.effort + c * .03); }
+  spend(c: number) { this.stamina = Math.max(0, this.stamina - .52 * c / this.build.engine); this.effort = Math.min(1, this.effort + c * .03); }
   private startAttack(id: string) {
     const m = MOVES[id], i = m.side === 'lead' ? this.lead : 1 - this.lead; if (this.stamina < 3) this.stagger = Math.min(1, this.stagger + .05);
     if (m.limb === 'foot' && (!this.feet[1 - i].grounded || !this.feet[1 - i].planted)) { this.feet[1 - i].planted = true; }
@@ -190,7 +190,7 @@ export class Fighter {
     this.stagger = Math.max(0, this.stagger - dt * (this.stagger > .5 ? 1.15 : 1.7)); this.stun = Math.max(0, this.stun - dt * (.42 + .1 * this.build.chin)); this.trauma = Math.max(0, this.trauma - dt * .0035);
     this.parried = Math.max(0, this.parried - dt); this.struggle = Math.max(0, this.struggle - dt * .55); this.winded = Math.max(0, this.winded - dt * .3);
     const ribs = sat((h('ribsL') + h('ribsR') + h('solar') + h('liver')) / 160), rest = this.attack || this.dodge ? .25 : len(this.vT) > .4 ? .7 : 1;
-    this.stamina = Math.min(100 - 30 * ribs - 14 * sat(this.bloodLoss), this.stamina + dt * 7.5 * this.build.engine * rest * (1 - .55 * ribs) * (this.winded > .2 ? .25 : 1) * (this.block > .5 ? .7 : 1)); if (this.stamina < 0) this.stamina = 0;
+    this.stamina = Math.min(100 - 30 * ribs - 14 * sat(this.bloodLoss), this.stamina + dt * 9 * this.build.engine * rest * (1 - .55 * ribs) * (this.winded > .2 ? .25 : 1) * (this.block > .5 ? .7 : 1)); if (this.stamina < 0) this.stamina = 0;
     const L = this.lead, th = (i: number) => sat((h(i ? 'thighR' : 'thighL') + .8 * h(i ? 'shinR' : 'shinL')) / 95);
     this.legPower = clamp(1 - .38 * th(L) - .25 * th(1 - L), .45, 1);
     for (const w of this.wounds) if (w.bleed > 0) { this.bloodLoss += w.bleed * dt * .0016; w.bleed = Math.max(0, w.bleed - dt * .006); }
@@ -281,7 +281,7 @@ export class Fighter {
     this.anchor = mad(this.anchor, this.vT, dt); const lag = flat2(sub(this.com, this.anchor)), L = len(lag), leash = .1 + .02 * len(this.vT); if (L > leash) this.anchor = mad(this.anchor, lag, (L - leash) / L);
     if (len(this.vT) < .15 && !A) { const m = mul(add(this.ankle(0), this.ankle(1)), .5); this.anchor = [damp(this.anchor[0], m[0], 2.5, dt), 0, damp(this.anchor[2], m[2], 2.5, dt)]; }
     // --- pose synthesis
-    let yaw = GUARD_YAW, twist = 0, lean = .1, roll = 0, dip = .085 + .14 * this.crouch + .035 * this.block, sh = 0, latSh = 0; lean += .22 * this.crouch + .07 * this.block;
+    let yaw = lerp(GUARD_YAW, -.18, this.calm), twist = 0, lean = .1 - .06 * this.calm, roll = 0, dip = .085 * (1 - .65 * this.calm) + .14 * this.crouch + .035 * this.block, sh = 0, latSh = 0; lean += .22 * this.crouch + .07 * this.block;
     const tired = 1 - this.stamina / 100; lean += .1 * tired; dip += .02 * Math.sin(this.sway * 5.2) * (1 - tired) * (A ? 0 : 1) * .6 + .03 * tired; roll += .025 * Math.sin(this.sway * 2.1 + this.idx * 2);
     if (this.dodge) { const D = this.dodge, e = smooth(D.t / .085) * (1 - smooth((D.t - .22) / .17)), s = D.type === 'slipL' ? -1 : D.type === 'slipR' ? 1 : 0; roll += s * side * .5 * e; latSh -= s * .1 * e; yaw += -s * side * .3 * e; if (s) { dip += .07 * e; lean += .14 * e; } if (D.type === 'duck') { dip += .27 * e; lean += .42 * e; } if (D.type === 'pull') { lean -= .42 * e; sh -= .08 * e; } }
     const pn = this.pain; if (pn) { const e = sat(pn.t * 2.5) * pn.k; if (['liver', 'solar', 'ribsL', 'ribsR', 'belly', 'groin', 'sternum'].includes(pn.region)) { lean += .34 * e; dip += .08 * e; roll += (pn.region === 'liver' || pn.region === 'ribsR' ? 1 : pn.region === 'ribsL' ? -1 : 0) * .16 * e * side; } else if (pn.region.startsWith('thigh') || pn.region.startsWith('shin')) { const s = pn.region.endsWith('L') ? 1 : -1; latSh -= s * .07 * e; roll += s * .1 * e * side; } }
@@ -332,6 +332,7 @@ export class Fighter {
       const s = i ? -1 : 1, isLead = i === this.lead, lat = mul(l, s), blk = this.block; const Hn: V3 = lerp3(H, add(C, [0, .33 * k, 0]), .4);
       let g = add(Hn, add(mul(f, (isLead ? .29 : .17) * k), add(mul(lat, (isLead ? .125 : .11) * k), [0, (isLead ? -.14 : -.15) * k - .1 * tired, 0]))), pole: V3 = add([0, -1, 0], add(mul(lat, .42), mul(f, -.12))), tone = .55 + .25 * blk, kp = 700, kd = 55, F = 150, roll = .5;
       if (blk > .02) { const gb = this.crouch > .4 ? add(Hn, add(mul(f, .16 * k), add(mul(lat, .1 * k), [0, -.12 * k, 0]))) : add(Hn, add(mul(f, .165 * k), add(mul(lat, .075 * k), [0, .005 * k, 0]))); g = lerp3(g, gb, blk); kp = lerp(kp, 1700, blk); kd = lerp(kd, 95, blk); F = lerp(F, 420, blk); pole = add([0, -1, 0], add(mul(lat, .12), mul(f, .05))); roll = 1.2; }
+      if (this.calm > .02) { const q = this.calm; g = lerp3(g, add(C, add(mul(lat, .27 * k), add(mul(f, .05 * k), [0, -.43 * k, 0]))), q); pole = lerp3(pole, add(mul(lat, .5), add(mul(f, -.8), [0, -.2, 0])), q); kp = lerp(kp, 260, q); kd = lerp(kd, 30, q); F = lerp(F, 70, q); tone = lerp(tone, .3, q); roll = lerp(roll, 0, q); }
       const p = this.pain; if (p && blk < .5) { const e = sat(p.t * 2) * p.k * .85, near = (r: string) => (r.endsWith('L') ? i === 0 : r.endsWith('R') ? i === 1 : r === 'liver' ? i === 1 : i !== this.lead); if (/liver|ribs|solar|belly/.test(p.region) && near(p.region)) g = lerp3(g, add(C, add(mul(f, .17 * k), add(mul(lat, .1 * k), [0, -.17 * k, 0]))), e); else if (/eye|nose|mouth|cheek|jaw|chin|temple/.test(p.region) && near(p.region)) g = lerp3(g, add(H, add(mul(f, .13 * k), mul(lat, .05 * k))), e); }
       // meet the strike: put the forearm on the line between fist and target
       if (T && blk > .25 && T.eta < .3 && !(T.a.m.aim === 'thigh' || T.a.m.aim === 'calf')) {

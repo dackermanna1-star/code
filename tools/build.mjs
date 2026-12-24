@@ -3,8 +3,13 @@ import * as esbuild from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 const opts = { bundle: true, format: 'iife', target: 'es2022', legalComments: 'none', logLevel: 'warning', loader: { '.css': 'text' } };
+// `worker:<file>` imports hand back a worker's bundled source as a string.
+const worker = { name: 'worker', setup(b) {
+  b.onResolve({ filter: /^worker:/ }, a => ({ path: a.path.slice(7), namespace: 'worker' }));
+  b.onLoad({ filter: /.*/, namespace: 'worker' }, async a => ({ contents: (await esbuild.build({ ...opts, entryPoints: [a.path], write: false, minify: true })).outputFiles[0].text, loader: 'text' }));
+} };
 export async function page(entry, html, minify = true) {
-  const r = await esbuild.build({ ...opts, entryPoints: [entry], write: false, minify }); const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
+  const r = await esbuild.build({ ...opts, plugins: [worker], entryPoints: [entry], write: false, minify }); const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
   return html.replace('/*APP*/', () => js);
 }
 async function game(minify) { return page('src/main.ts', readFileSync('src/ui/index.html', 'utf8').replace('/*CSS*/', () => readFileSync('src/ui/style.css', 'utf8')), minify); }

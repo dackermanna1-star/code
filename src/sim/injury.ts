@@ -48,6 +48,7 @@ export class Injury {
     if (t.sent || (t.t < .024 && t.last >= tick - 1)) return; // integrate the first 24 ms of contact
     t.sent = true;
     const s0 = this.spin0.get(t.key); this.spin0.delete(t.key);
+    if (A && A.body.tag >= 0 && A.body.tag < 2 && A.body.tag === B.body.tag) return; // an arm brushing its own ribs is not an impact
     if (A && A.body.tag >= 0 && A.body.tag < 2 && B.body.tag < 2 && A.body.tag !== B.body.tag) this.bodyToBody(t, A, B, s0); else this.bodyToWorld(t, A, B, s0);
   }
 
@@ -65,23 +66,23 @@ export class Injury {
     if (first && !limb) by.hitsLanded++;
     const hit = this.wound(to, by, ts, local, region, J, t.vn, spin, dir, kick, blocked, counter, at.m.id, t.p); if (hit) this.hits.push(hit);
     // skulls and elbows are harder than hands
-    if (at.m.limb === 'hand' && at.m.path !== 'elbow' && bs.part % 3 === 1) { const bone = REG[region][4], r = (at.i ? 'handR' : 'handL') as Region, load = J * bone * (region === 'forehead' || region === 'skull' ? 1.7 : region.startsWith('arm') ? .8 : .7); by.hurt[r] = (by.hurt[r] ?? 0) + load * .32; if (!by.broken[r] && by.hurt[r] > 70 && by.rng.chance(.2)) { by.broken[r] = true; by.emit({ type: 'break', p: t.p, k: .7, region: r, name: 'hand' }); by.pain = { region: r, t: .8, k: .5 }; } if (load > 6) by.wounds.push({ kind: 'scrape', part: bs.part, p: bs.body.toLocal(t.p), dir: [0, 1, 0], size: .018, sev: sat(load / 30), region: r, at: by.time, bleed: 0 }); }
+    if (at.m.limb === 'hand' && at.m.path !== 'elbow' && bs.part % 3 === 1) { const bone = REG[region][4], r = (at.i ? 'handR' : 'handL') as Region, load = J * bone * (region === 'forehead' || region === 'skull' ? 1.7 : region.startsWith('arm') ? .8 : .7); by.hurt[r] = (by.hurt[r] ?? 0) + load * .32; if (!by.broken[r] && by.hurt[r] > 105 && by.rng.chance(.16)) { by.broken[r] = true; by.emit({ type: 'break', p: t.p, k: .7, region: r, name: 'hand' }); by.pain = { region: r, t: .8, k: .5 }; } if (load > 6) by.wounds.push({ kind: 'scrape', part: bs.part, p: bs.body.toLocal(t.p), dir: [0, 1, 0], size: .018, sev: sat(load / 30), region: r, at: by.time, bleed: 0 }); }
     if (region.startsWith('shin') && kick) { const r = (at.i ? 'shinR' : 'shinL') as Region; by.hurt[r] = (by.hurt[r] ?? 0) + J * .45; by.pain = { region: r, t: .5, k: .6 }; }
   }
 
   private wound(to: Fighter, by: Fighter | null, ts: Shape, local: V3, region: Region, J: number, v: number, spin: number, dir: V3, kick: boolean, blocked: boolean, counter: boolean, move: string, p: V3): Hit | null {
     const R = REG[region], head = isHead(ts.part), rng = to.rng, X = Math.min(48, Math.max(0, J - 2.2)), q = blocked ? .35 : 1, unseen = head && !blocked && (counter || to.stun > .3) ? 1.25 : 1;
-    let dmg = X * .26 * R[0] * unseen / to.build.chin; to.vital = Math.max(0, to.vital - dmg); if (by) { by.dealt += dmg; by.best = Math.max(by.best, J); }
-    to.stamina = Math.max(0, to.stamina - X * .62 * R[1] * q); to.hurt[region] = (to.hurt[region] ?? 0) + X * 1.55 * (blocked ? .6 : 1); const H = to.hurt[region];
+    let dmg = X * .125 * R[0] * unseen / to.build.chin; to.vital = Math.max(0, to.vital - dmg); if (by) { by.dealt += dmg; by.best = Math.max(by.best, J); }
+    to.stamina = Math.max(0, to.stamina - X * .5 * R[1] * q); to.hurt[region] = (to.hurt[region] ?? 0) + X * (region.startsWith('thigh') ? .62 : 1.1) * (blocked ? .6 : 1); const H = to.hurt[region];
     // --- local muscle response: the struck segment goes slack, then recovers
     const g = groupOf(ts.part), slack = sat(J / 26); to.relax[g] = Math.max(to.relax[g], slack * (g === 1 ? .8 : g === 0 ? .55 : blocked ? .3 : .75)); if (head) to.relax[0] = Math.max(to.relax[0], slack * .4);
     to.stagger = clamp(to.stagger + (head ? .021 : ts.part <= 2 ? .015 : region.startsWith('thigh') || region.startsWith('shin') ? .013 : .006) * X * (blocked ? .6 : 1), 0, 1);
     // --- the brain cares about rotation, not force
     let ko = false;
     if (head) {
-      const dose = Math.max(0, spin - 9) / 34 * (region === 'chin' || region.startsWith('jaw') || region.startsWith('temple') ? 1.15 : .85) * unseen / to.build.chin * (blocked ? .5 : 1); to.trauma = Math.min(2, to.trauma + dose * .2 + X * .0028);
+      const dose = Math.max(0, spin - 9) / 34 * (region === 'chin' || region.startsWith('jaw') || region.startsWith('temple') ? 1.15 : .85) * unseen / to.build.chin * (blocked ? .5 : 1); to.trauma = Math.min(2, to.trauma + dose * .13 + X * .0018);
       const acute = dose + to.trauma * .5 + to.stun * .22 + (1 - to.stamina / 100) * .1; to.stun = Math.min(1.25, to.stun + dose * .62);
-      if (dose > .22 && acute > 1.38 && by) ko = true; else if (dose > .22 && acute > 1.0) { to.relax[4] = to.relax[5] = to.relax[0] = 1; to.stagger = 1; to.stun = Math.max(to.stun, .75); to.tiltT = .05; to.emit({ type: 'wobble', p, k: sat(acute - .5) }); }
+      if (dose > .22 && acute > 1.72 && by) ko = true; else if (dose > .22 && acute > 1.12) { to.relax[4] = to.relax[5] = to.relax[0] = 1; to.stagger = 1; to.stun = Math.max(to.stun, .75); to.tiltT = .05; to.emit({ type: 'wobble', p, k: sat(acute - .5) }); }
     } else if ((region === 'liver' || region === 'solar') && X * R[2] > 13 && !blocked) { to.winded = Math.min(1, to.winded + X * .045); if (H > 38 && X > 11 && rng.chance(.3 + H * .004)) { to.relax[4] = to.relax[5] = 1; to.relax[0] = .8; to.stagger = 1; to.goDown(); to.emit({ type: 'wobble', p, k: .7, region }); } }
     if (to.vital <= 0) ko = true;
     if (J > 5) to.pain = { region, t: clamp(X * R[2] * .045, .15, 1.5), k: sat(X * R[2] / 22) }; if (to.stagger > .5 && to.attack && to.attack.t < to.attack.m.t[0] + to.attack.m.t[1] * .5) to.attack = null;
