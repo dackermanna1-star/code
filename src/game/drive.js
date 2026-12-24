@@ -3,7 +3,7 @@ import {U} from '../engine/shared.js'
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),cl=(x,a,b)=>x<a?a:x>b?b:x,PI=Math.PI,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)}
 // mass kg, torque Nm, redline, final drive, grip, spring Hz, damping, centre of mass height, brake, sound set, pitch of it
 const BASE={m:1650,T:395,red:4900,fd:3.42,gear:[2.74,1.57,1],mu:1,f:1.42,z:.34,cg:.54,steer:.60,snd:'v8',pit:1,start:0,fr:.55}
-export const SPEC={police:{m:1790,T:470,red:5200,fd:3.55,mu:1.05,f:1.62,z:.44,start:0},sedan:{},coupe:{m:1640,T:500,red:5500,fd:3.73,mu:1.04,f:1.6,z:.42,cg:.49,pit:.95,start:1},pickup:{m:1860,T:450,fd:3.73,f:1.75,z:.36,cg:.66,mu:.95,fr:.58,pit:.92,start:2,truck:1},suv:{m:1720,T:370,fd:4.1,f:1.75,z:.36,cg:.74,mu:.95,snd:'i4',pit:.86,start:2,truck:1},wagon:{m:1830,T:385,f:1.36,fr:.52},van:{m:2080,T:385,fd:3.9,f:1.6,z:.38,cg:.80,mu:.92,snd:'i4',pit:.80,start:2,truck:1},ambulance:{m:3150,T:580,fd:4.1,f:1.6,z:.42,cg:.92,mu:.92,pit:.82,start:2,truck:1},taxi:{m:1740,T:335,fd:3.9,f:1.5,snd:'i4',pit:.84},wreck:{m:1300,mu:.62}}
+export const SPEC={police:{m:1790,T:470,red:5200,fd:3.55,mu:1.05,f:1.62,z:.44,start:0},sedan:{},coupe:{m:1640,T:500,red:5500,fd:3.73,mu:1.04,f:1.6,z:.42,cg:.49,pit:.95,start:1},pickup:{m:1860,T:450,fd:3.73,f:1.75,z:.36,cg:.66,mu:.95,fr:.58,pit:.92,start:2,truck:1},suv:{m:1720,fr:.58,awd:.45,T:370,fd:4.1,f:1.75,z:.36,cg:.74,mu:.95,snd:'i4',pit:.86,start:2,truck:1},wagon:{m:1830,T:385,f:1.36,fr:.52},van:{m:2080,T:385,fd:3.9,f:1.6,z:.38,cg:.80,mu:.92,snd:'i4',pit:.80,start:2,truck:1},ambulance:{m:3150,T:580,fd:4.1,f:1.6,z:.42,cg:.92,mu:.92,pit:.82,start:2,truck:1},taxi:{m:1740,T:335,fd:3.9,f:1.5,snd:'i4',pit:.84},wreck:{m:1300,mu:.62}}
 //               grass road concrete wood carpet tile leaves water metal
 const MU=[.56,1,.98,.72,.8,.62,.5,.42,.7],ROLL=[.075,.013,.014,.02,.04,.015,.085,.12,.015],G_=9.81
 // share of peak torque over the rev range
@@ -32,23 +32,23 @@ export class Body{
     const kw=m/4*this.kf*this.kf,cw=2*S.z*this.kf*m/4;let hit=null
     for(let n1=0;n1<n;n1++){const T=(n1+1)/n,s=Math.sin(c.rot),k=Math.cos(c.rot),u=this.vx*s+this.vz*k,v=this.vx*k-this.vz*s
       // ---- springs and dampers: load on each wheel
-      let F=0,Mp=0,Mr=0;for(const q of w){const lz=q.lz+this.cz,g=q.g0+(q.g1-q.g0)*T,vg=(q.g1-q.g0)/dt,x=g-this.top(q),vb=this.vh+this.vr*q.lx-this.vp*q.lz;let f=q.N0*(1)+kw*x+cw*cl(vg-vb,-3,3);if(x>.10)f+=kw*5*(x-.10);if(q.gone)f=Math.max(0,kw*6*(x-.16));q.N=f<0?0:Math.min(f,q.N0*6);F+=q.N;Mp-=q.N*q.lz;Mr+=q.N*q.lx;q.y=cl(x,-.13,.15)}
+      let F=0,Mp=0,Mr=0;for(const q of w){const lz=q.lz+this.cz,g=q.g0+(q.g1-q.g0)*T,vg=(q.g1-q.g0)/dt,x=g-this.top(q),vb=this.vh+this.vr*q.lx-this.vp*q.lz;let f=q.N0*(1)+kw*x+cw*cl(vg-vb,-3,3);if(x<-.15||q.gone)f=0;const x1=x-(q.gone?.16:.10);if(x1>0)f=Math.max(0,f)+Math.min(q.N0*15,kw*14*x1)*(vb<0?1:Math.max(.15,1-vb*3));if(f<0)f=0;q.N=Math.min(f,q.N0*5);F+=f;Mp-=f*q.lz;Mr+=f*q.lx;q.y=cl(x,-.13,.15)}
       // ---- engine through a torque converter into the back axle
-      const br=o.brake,hb=o.hand,dir=o.dir,D=w[2],E=w[3],wr=(D.om+E.om)/2;let Tw=0
+      const br=o.brake,hb=o.hand,dir=o.dir,D=w[2],E=w[3],ad=S.awd||0,wr=(D.om+E.om)/2*(1-ad)+(w[0].om+w[1].om)/2*ad;let Tw=0
       if(o.on){const id=S.snd==='v8'?74:80,red=S.red/RPM,R=this.ratio(h,o,Math.abs(wr),red),we=Math.max(20,this.rpm/RPM),wt=wr*R*dir,sr=wt/we,cap=S.T*.80/(212*212)*we*we;let Ti,To;if(sr<1){const q=sr<.82?1:(1-sr)/.18;Ti=cap*q;To=Ti*(1+.95*Math.max(0,1-Math.max(0,sr)/.86))}else{Ti=-cap*Math.min(1.4,(sr-1)/.16)*.75;To=Ti}
         const cut=we>red*1.02?0:1,th=o.throttle*cut*(this.shT>0?.35:1)*(this.power??1);let Te=S.T*tq(we/red)*th-S.T*(.05+.13*we/red)*(1-th);if(we<id)Te+=(id-we)*S.T*.05;const we1=Math.max(30,we+(Te-Ti)/.24*h);this.rpm=we1*RPM;if(this.shT>0)To*=.4;Tw=To*R*dir*.90*(o.creep===false&&Math.abs(u)<1.4&&o.throttle<.02?0:1)}else this.rpm=c.engine===1?212+26*Math.sin(c.jit||0):Math.max(0,this.rpm-this.rpm*h*5-60*h)
       // ---- each tyre: slip along and across, one friction limit for both
       let Fx=0,Fz=0,M=0;const lock=(D.om-E.om)*(o.throttle>.4?240:60),b0=m*G_*S.mu*1.12
       for(let i=0;i<4;i++){const q=w[i],st=q.st,cs=Math.cos(st),sn=Math.sin(st),ul=u-this.wy*q.lx,vl=v+this.wy*q.lz,a=ul*cs+vl*sn,b=-ul*sn+vl*cs;if(q.gone){const f=-Math.min(1,Math.hypot(a,b))*q.N*.5/(Math.hypot(a,b)||1);Fz+=f*a;Fx+=f*b;continue}
         const mu=q.mu*q.N*(1.06-.06*Math.min(3,q.N/q.N0)),den=Math.max(Math.abs(a),3),I=1.35;let sx=(q.om*q.r-a)/den,sy=-b/den,sl=Math.hypot(sx,sy),ke=mu*(sl<.004?16.5:tyre(sl)/sl)/den,Fl=ke*(q.om*q.r-a);
-        let T=q.f?0:Tw/2+(i===2?-lock:lock);let tb=br*b0*(q.f?.62:.38)*.5*q.r+(q.f?0:hb*2600);
+        let T=q.f?Tw/2*ad:Tw/2*(1-ad)+(i===2?-lock:lock);let tb=br*b0*(q.f?.62:.38)*.5*q.r+(q.f?0:hb*2600);
         // a practised foot: eases off just as a wheel is about to lock, but not on the handbrake
         if(br>0&&hb<=0&&Math.abs(a)>2.5&&-sx*Math.sign(a)>.16)tb*=.35;const J=h/I,im=1+J*ke*q.r*q.r;let om=q.om+J*(T-Fl*q.r)/im;const dl=tb*J/im;om=Math.abs(om)<=dl?0:om-Math.sign(om)*dl;q.om=om;Fl=cl(ke*(om*q.r-a),-mu,mu);let Fs=-ke*b;const ft=Math.hypot(Fl,Fs);if(ft>mu){Fl*=mu/ft;Fs*=mu/ft}
         // rolling resistance, much more on soft ground
         Fl-=q.N*ROLL[q.surf]*(q.flat?4:1)*cl(a*1.5,-1,1);q.a+=om*h;if(sl>q.sl)q.sl=sl;q.sx=sx;q.sy=sy;q.va=a;q.vb=b;const fz=Fl*cs-Fs*sn,fx=Fl*sn+Fs*cs;Fz+=fz;Fx+=fx;M+=q.lz*fx-q.lx*fz}
       Fz-=.52*u*Math.abs(u);
       // ---- body: heave, pitch and roll on the springs; surge, slide and yaw on the road
-      this.vh+=(F/m-G_)*h;this.h+=this.vh*h;const cgh=S.cg;this.vp+=(Mp-Fz*cgh*.80)/this.Ip*h;this.vr+=(Mr+Fx*cgh*.9)/this.Ir*h;this.vp*=1-.6*h;this.vr*=1-.6*h;this.pitch=cl(this.pitch+this.vp*h,-.42,.42);this.roll=cl(this.roll+this.vr*h,-.5,.5)
+      this.vh+=(F/m-G_)*h;this.h+=this.vh*h;const cgh=S.cg;this.vp+=(Mp-Fz*cgh*.80)/this.Ip*h;this.vr+=(Mr+Fx*cgh*.9)/this.Ir*h;this.vp*=1-.6*h;this.vr*=1-.6*h;this.pitch+=this.vp*h;if(Math.abs(this.pitch)>.42){this.pitch=cl(this.pitch,-.42,.42);if(this.vp*this.pitch>0)this.vp*=-.15}this.roll+=this.vr*h;if(Math.abs(this.roll)>.5){this.roll=cl(this.roll,-.5,.5);if(this.vr*this.roll>0)this.vr*=-.15}
       this.vx+=(Fz*s+Fx*k)/m*h;this.vz+=(Fz*k-Fx*s)/m*h;this.wy+=M/this.I*h;this.wy*=1-.12*h
       const gx=c.x+s*this.cz+this.vx*h,gz=c.z+k*this.cz+this.vz*h;c.rot+=this.wy*h;c.x=gx-Math.sin(c.rot)*this.cz;c.z=gz-Math.cos(c.rot)*this.cz
       if((n1&1)||n1===n-1)if(G.drive.collide(c,h*2))hit=true}
@@ -82,7 +82,7 @@ export class Drive extends Ride{
     if(o.dir>0){if(s>.1&&w<.1&&u<.7){this.rvT=(this.rvT||0)+dt;if(this.rvT>.12&&on){o.dir=-1;B.gear=0;this.click('gear_lever',.45)}}else this.rvT=0}else if(w>.1&&u>-.7){o.dir=1;B.gear=0;this.click('gear_lever',.4)}
     let th=o.dir>0?w:s,bk=o.dir>0?s:w;if(!on)th=0;if(o.dir<0&&u>.8)bk=Math.max(bk,s);
     // enough wheelspin to feel, not enough to be stuck in it
-    if(th>0&&!(I.space)){const q=B.w[2],r=B.w[3],sp=Math.max(q.sx*o.dir,r.sx*o.dir),lim=Math.abs(x)>.3?.20:.34;if(sp>lim)th*=cl(1-(sp-lim)*3.2,.22,1)}
+    if(th>0&&!(I.space)){const q=B.w[2],r=B.w[3],sp=Math.max(q.sx*o.dir,r.sx*o.dir),lim=Math.abs(x)>.3?.20:.34,g=cl(1-(sp-lim)*2.6,.26,1);this.tc=(this.tc??1)+cl(g-(this.tc??1),-dt*5,dt*.9);th*=this.tc}else this.tc=1
     o.throttle+=cl(th-o.throttle,-dt*9,dt*(I.pad?12:4.2));o.brake+=cl(bk-o.brake,-dt*10,dt*(I.pad?14:6));o.hand+=((busy&&this.phase!=='stop'?1:I.space?1:0)-o.hand)*Math.min(1,dt*22);if(this.phase==='stop')o.brake=1;o.on=on;o.creep=false
     if(th<.02&&bk<.02&&Math.abs(u)<.9&&!I.space)o.brake=Math.max(o.brake,.35);if(I.space&&!this.hbk&&!busy)this.click('handbrake',.4);this.hbk=I.space
     // steering: quick at walking pace, small and slow at speed, and it turns into a slide by itself
@@ -147,7 +147,7 @@ export class Drive extends Ride{
   hurt(c,d,h,src){const G=this.G;if(h&&!c.dead){const[lx,lz]=c.L(h.x,h.z);if(h.y>c.size[1]*.62){const o=c.paneNear(lx,h.y-c.B.h,lz,.55);if(o)c.pane(o,.42+d*.006)}else if(d>6){const n=[-(h.dx*Math.cos(c.rot)-h.dz*Math.sin(c.rot)),-(h.dx*Math.sin(c.rot)+h.dz*Math.cos(c.rot))];c.dent(lx,h.y,lz,-n[0],0,-n[1],Math.min(.05,.010+d*.00016),.11+Math.min(.2,d*.0008));if(h.y<.45&&c.D)for(let i=0;i<4;i++){const w=c.B.w[i];if(!w.flat&&Math.hypot(w.lx-lx,w.lz+c.B.cz-lz)<.42){w.flat=true;c.B.wake();G.audio?.play('impact_dirt',h.x,.3,h.z,{vol:.8,rate:.7});G.fx.puff(h.x,.3,h.z,-h.dx,.2,-h.dz,[.4,.4,.4],5,.7)}}
         if(Math.abs(lz)>c.size[2]*.42)for(const s of[0,1])if((s?-1:1)*lx>.3){if(lz>0&&!c.br[s]&&h.y>.45){c.br[s]=1;this.lens(c,s,1)}}}}}
   // a pressure wave: rocks the springs, shoves the whole car, puts the windows out
-  blast(x,y,z,R,dmg){for(const c of this.G.carList||[]){const dx=c.x-x,dz=c.z-z,d=Math.hypot(dx,dz);if(d>R*1.7+2)continue;const k=cl(1.15-d/(R*1.7+2),0,1)*Math.min(1.6,dmg/360),q=c.L(x,z),l=d||1;for(const o of c.M.glass?.panes||[])if(rnd()<k*1.6)c.pane(o,k*2*rnd(.4,1.2));if(k<.06)continue;const B=c.B,m=1650/B.S.m;B.wake();B.slack=true;c.slack=k>.4;const f=k*k*6.5*m;B.push(dx/l*f*B.S.m,dz/l*f*B.S.m,x-c.x>0?-.6*Math.sign(dz):.6*Math.sign(dz),0);B.vh+=k*3.4*m;B.vr+=cl(-q[0],-1.6,1.6)*k*1.5*m;B.vp+=cl(q[1],-2,2)*k*.7*m;if(k>.35){const n=[cl(q[0],-c.size[0]/2,c.size[0]/2),cl(q[1],-c.size[2]/2,c.size[2]/2)];c.dent(n[0],.65,n[1],n[0]-q[0]||0,0,n[1]-q[1]||.01,k*.16,1.25)}}}
+  blast(x,y,z,R,dmg){for(const c of this.G.carList||[]){const dx=c.x-x,dz=c.z-z,d=Math.hypot(dx,dz);if(d>R*1.7+2)continue;const k=cl(1.15-d/(R*1.7+2),0,1)*Math.min(1.6,dmg/360),q=c.L(x,z),l=d||1;for(const o of c.M.glass?.panes||[])if(rnd()<k*1.6)c.pane(o,k*2*rnd(.4,1.2));if(k<.06)continue;const B=c.B,m=1650/B.S.m;B.wake();B.slack=true;c.slack=k>.4;const f=k*k*6.5*m;B.push(dx/l*f*B.S.m,dz/l*f*B.S.m,x-c.x>0?-.6*Math.sign(dz):.6*Math.sign(dz),0);B.vh=Math.min(5,B.vh+k*2.6*m);B.vr+=cl(-q[0],-1.6,1.6)*k*1.5*m;B.vp+=cl(q[1],-2,2)*k*.7*m;if(k>.35){const n=[cl(q[0],-c.size[0]/2,c.size[0]/2),cl(q[1],-c.size[2]/2,c.size[2]/2)];c.dent(n[0],.65,n[1],n[0]-q[0]||0,0,n[1]-q[1]||.01,k*.16,1.25)}}}
   burn(c,dt){}
   // steam, smoke and a fire under the bonnet
   smoke(c,dt){const G=this.G,F=G.fx,W=U.uWind.value.x;if(c.scr>0){c.scr-=dt*4}if(c.hot>0){c.hot-=dt;c.bu.value.y=Math.max(0,c.hot/c.h0)*(.85+.15*Math.sin(G.time*9+c.x))}
