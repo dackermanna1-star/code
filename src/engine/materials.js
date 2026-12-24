@@ -21,7 +21,7 @@ vec3 applyFog(vec3 c, vec3 wp){ vec3 d = wp - cameraPosition; float L = length(d
 `;
 // kind: how indirect light arrives. 'lm' lightmap, 'vl' baked per vertex, 'env' probes/sky.
 export function makeMaterial(world, o = {}) {
-  const av0 = lin(o.avg || [.5, .5, .5]), gy = av0[0] * .2126 + av0[1] * .7152 + av0[2] * .0722, avg = av0.map(v => v + (gy - v) * (o.desat || 0)), tint = o.tint ? (o.c ? o.tint.map((t, i) => t / Math.max(avg[i], .012)) : o.tint) : [1, 1, 1];
+  const mk = o.c?.startsWith('tex/') && shared.texMeta?.[o.c.slice(4, -7)]?.avg, av0 = lin(mk || o.avg || [.5, .5, .5]), gy = av0[0] * .2126 + av0[1] * .7152 + av0[2] * .0722, avg = av0.map(v => v + (gy - v) * (o.desat || 0)), tint = o.tint ? (o.c ? o.tint.map((t, i) => t / Math.max(avg[i], .012)) : o.tint) : [1, 1, 1];
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, side: o.two ? THREE.DoubleSide : THREE.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? !o.transparent, alphaToCoverage: !!o.cut });
   if (o.shadowSide) m.shadowSide = o.shadowSide; if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = o.offset; m.polygonOffsetUnits = o.offset; }
   if (o.env) { m.envMap = o.env; } m.envMapIntensity = 1;
