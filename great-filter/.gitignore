@@ -3,3 +3,4 @@ build/
 native/*.node
 __pycache__/
 *.log
+page/*.mp4
