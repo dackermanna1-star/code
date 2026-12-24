@@ -23,7 +23,7 @@ export class Fx {
   busy() { return this.late.length > 0 || this.D.jets.length > 0 || this.D.ropes.busy || this.cells.size > 0 || this.fire.on || (this.bits && (this.bits.n > 0 || this.bits.s.length > 0)); }
   // ---------------------------------------------------------------- events
   // paint of a piece as albedo
-  tint(p) { if (p.tc) return p.tc; let c = null; const g = p.g, R = p.r; for (let k = 0; k < 3 && !c; k++) if (R.b[k] > R.a[k]) { const v = g.ix[k][R.a[k]] * 36 + 28, u = g.u; c = [0, 1, 2].map((i) => Math.min(0.9, 2 * (u[v + i] / 255) ** 2)); } return (p.tc = c || [0.4, 0.4, 0.4]); }
+  tint(p) { if (p.tc) return p.tc; let c = null; const g = p.g, R = p.r; if (g.cold) g.cold(); for (let k = 0; k < 3 && !c; k++) if (R.b[k] > R.a[k]) { const v = g.ix[k][R.a[k]] * 36 + 28, u = g.u; c = [0, 1, 2].map((i) => Math.min(0.9, 2 * (u[v + i] / 255) ** 2)); } return (p.tc = c || [0.4, 0.4, 0.4]); }
   // n bits of a piece thrown from a place: d = mean direction, v = speed, s = spread of the place
   bit(p, at, n, d, v, s, kind) {
     const B = this.bits; if (!B) return; const c = this.E.cam, D = len(at[0] - c[0], at[1] - c[1], at[2] - c[2]); if (D > 42) return; n = Math.min(90, n * this.scale * clamp(1.5 - D / 30, 0.25, 1)); const N = Math.floor(n) + (this.r.f() < n % 1 ? 1 : 0); if (!N) return; const m = p.M || MT[p.mt], t = RE[kind || m.bit]; if (!t) return; const f = FRESH[p.mt] || (p.mt ? null : FRESH.soil), q = p.g ? this.tint(p) : p.tc || f, ch = p.ch || 0, r = this.r, big = 0.8 + D * 0.03; this.E.idle = false;

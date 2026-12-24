@@ -34,8 +34,8 @@ const inside = (V, p) => V.some((P) => P.every(([a, b, c, d]) => p[0] * a + p[1]
 const side = (z0, y0, z1, y1, zi, yi) => { let a = y1 - y0, b = z0 - z1; const l = H(a, b) || 1; a /= l; b /= l; let d = a * z0 + b * y0; if (a * zi + b * yi > d) { a = -a; b = -b; d = -d; } return [0, b, a, d]; };
 const PLANS = new Map();
 export function planOf(model) { let p = PLANS.get(model.name); if (!p) PLANS.set(model.name, (p = { g: build(model), out: null })); return p; }
-export function finish(p) { while (!p.out) { const r = p.g.next(); if (r.done) p.out = r.value; } return p.out; }
-export function* work(p) { while (!p.out) { const r = p.g.next(); if (r.done) p.out = r.value; else yield; } return p.out; }
+export function finish(p) { while (!p.out) { const r = p.g.next(); if (r.done) { p.out = r.value; p.g = null; } } return p.out; }
+export function* work(p) { while (!p.out) { const r = p.g.next(); if (r.done) { p.out = r.value; p.g = null; } else yield; } return p.out; }
 function* build(model) {
   const type = model.name, R = RIG[type], g = model.full(0), S = new Soup(Math.max(30000, g.nv * 3)), D = DOOR[type], tail = TAIL[type] || 'h', wheels = [[], [], [], []], rest = [], W = R.w, zf = W[0][2], zr = W[2][2], Rf = W[0][3], Rr = W[2][3], sd = R.sd, ws = R.ws, rr = R.rr, belt = sd[0], bw = sd[2], old = CHROME.has(type); S.load(g); const lens = []; for (let i = 0; i < g.ib.length; i += 3) { const a = g.ib[i], k = (S.w[a * 3 + 2] >>> 16) & 255, t = [a, g.ib[i + 1], g.ib[i + 2]]; if (k > 0 && k < 5) wheels[k - 1].push(...t); else if (((S.w[a * 3] >>> 8) & 255) === 5) lens.push(...t); else rest.push(...t); } for (let i = 0; i < S.n; i++) S.w[i * 3 + 2] &= 0xffff; yield;
   const comps = parts(S, rest), shell = [], bits = []; yield; const all = box(S, rest), z1 = all[5], z0 = all[2]; for (const c of comps) { const b = box(S, c), L = Math.max(b[5] - b[2], b[3] - b[0]); let paint = false; for (let i = 0; i < c.length && !paint; i += 9) { const t = (S.w[c[i] * 3] >>> 8) & 255; paint = t === 3 || t === 7; } if (L > 1.0 || (paint && L > 0.55)) shell.push(...c); else bits.push([c, mean(S, c)]); }
