@@ -1,0 +1,17 @@
+"""her0.pkl + shadowing -> raw buffers for the encoder. pack_her.py OUT"""
+import sys, os, json, pickle, numpy as np; from assemble import MATS, GR, MI
+O = sys.argv[1]; os.makedirs(O, exist_ok=True); M = pickle.load(open('../her0.pkl', 'rb')); v, n, f = M['v'], M['n'], M['f']; ao = np.ones(len(v))
+for k in range(4): i, a = pickle.load(open(f'../ao_{k}.pkl', 'rb')); ao[i] = a
+h = M['mat'] == MI['hair']; ao[h] = .35 + .65 * M['layer'][h]; z = v[:, 2]
+def octa(n): n = n / np.maximum(np.abs(n).sum(1, keepdims=True), 1e-9); o = n[:, :2].copy(); g = n[:, 2] < 0; s = np.where(o >= 0, 1, -1); o[g] = ((1 - np.abs(n[:, 1::-1])) * s)[g]; return np.round(np.clip(o, -1, 1) * 32767).astype(np.int16)
+mk = list(M['morph']); mo = np.stack([M['morph'][k] for k in mk], 1); act = np.where(np.abs(mo).max((1, 2)) > 2e-5)[0]; mi = np.zeros(len(v), np.uint16); mi[act] = np.arange(1, len(act) + 1); ms = float(np.abs(mo).max())
+lo = v.min(0) - 1e-4; s = float((v.max(0) - lo).max() + 1e-4); uv = M['uv'].copy(); at = np.isin(M['mat'], [MI[k] for k in ('skin', 'eye', 'lash', 'hair')]); uv[~at] /= 4.; print('uv range', uv.min(0), uv.max(0)); uv = np.clip(uv, 0, 1)
+W = np.round(M['ww'] * 255).astype(int); W[:, 0] += 255 - W.sum(1); u16 = lambda x: np.round(np.clip(x, 0, 1) * 65535).astype(np.uint16)
+P = dict(pos=np.c_[u16((v - lo) / s), M['mat'].astype(np.uint16) + (np.round(ao * 255).astype(np.uint16) << 8)].astype(np.uint16), nrm=octa(n), uv=u16(uv), bw=np.c_[M['wi'], W.astype(np.uint8)].astype(np.uint8), aux=np.c_[np.round(M['tone'] * 255), np.round(M['layer'] * 255), mi & 255, mi >> 8].astype(np.uint8))
+for k, a in P.items(): a.tofile(f'{O}/{k}.raw')
+v.astype(np.float32).tofile(f'{O}/fpos.raw'); at = np.c_[n * 1., uv * [40, 40], M['ww'][:, :1] * 0]; np.c_[n, np.where(np.isin(M['mat'], [MI['skin'], MI['eye'], MI['hair']])[:, None], uv * 12, uv * 8)].astype(np.float32).tofile(f'{O}/attr.raw'); np.c_[f, M['grp'][:, None]].astype(np.uint32).tofile(f'{O}/idx.raw')
+face = (np.abs(mo).max((1, 2)) > 4e-4) & (M['mat'] == MI['skin']); keep = np.isin(M['mat'], [MI['eye'], MI['lash'], MI['hair'], MI['metal']]); (keep | face).astype(np.uint8).tofile(f'{O}/lock.raw'); np.round(mo[act] / ms * 32767).astype(np.int16).tofile(f'{O}/morph.raw')
+MT = pickle.load(open('../motion.pkl', 'rb')); GP = pickle.load(open('../grips.pkl', 'rb')); from skin import pack; clips, buf, off = {}, [], 0
+for k, q in MT['Q'].items(): a = np.round(q * 32767).astype(np.int16); clips[k] = [off, len(q), 0]; off += a.size; buf.append(a.ravel())
+np.concatenate(buf).tofile(f'{O}/anim.raw'); r4 = lambda a: [round(float(x), 5) for x in np.ravel(a)]; c = pack('eye', 722., 303.); ci = pack('iris', 722., 303.); rad = float(pack('eye', 722. + 118, 303.)[0] - c[0]); extra = dict(clips=clips, up=MT['UP'], foot={k: {a: r4(b) for a, b in f.items()} for k, f in MT['foot'].items()}, grips={k: {a: ({x: r4(y) for x, y in b.items()} if a == 'f' else r4(b)) for a, b in g.items()} for k, g in GP.items()}, iris=[[*r4(c), round(rad, 6), 0], [*r4(ci), round((264 / 270) / (340 / 623), 5), 0]])
+j = lambda a: [round(float(x), 5) for x in a]; json.dump(dict(**extra, n=len(v), nt=len(f), lo=j(lo), s=s, mats=MATS, groups=GR, morphs=mk, morphN=len(act), morphS=ms, bones=[dict(n=b, p=M['o'].index(M['B'][b]['parent']) if M['B'][b]['parent'] else -1, h=j(M['B'][b]['head']), t=j(M['B'][b]['tail'])) for b in M['o']]), open(f'{O}/man.json', 'w')); print('packed', len(v), len(act), 'face locked', face.sum())

@@ -2,6 +2,8 @@
 
 A walkable first-person simulation of one filthy, vandalised public bathroom. No objectives, no HUD, no way out.
 
+You are a 24-year-old with long ginger hair, a black leather jacket, crop top, pleated skirt, sheer tights and knee-high boots. Look down and you see yourself; stand at the mirror and you see all of it.
+
 It is a static web page: three.js for the plumbing, its own shaders for everything you see, and light that was path-traced offline and baked into the room.
 
 ## Run it
@@ -35,6 +37,12 @@ With the phone in your hand, click switches its torch on and off.
 - **Light.** `tools/bake.py` renders global illumination with Blender Cycles into light maps, per-vertex light and an ambient-cube volume. Tubes are split into two groups so the faulty one can flicker and take its bounce light with it. Direct highlights from the tubes are evaluated analytically at runtime.
 - **Reflections.** The mirror and the wet floor are real planar reflections. Everything else samples room-shaped probes captured when the page loads.
 - **Surfaces.** Scanned PBR materials under layered paint, grime, mould, rust and limescale. Most graffiti is cut out of photographs of real walls and re-applied as paint with its own thickness and wear.
+- **Her.** One skinned body (143 bones) seen from her own eyes, in the mirror, in the wet floor and as a shadow. Her head is where the camera is; `src/her.js` solves the rest of the body under it every frame.
+  - *Gait:* torso, arms and foot timing come from motion capture. Each planted foot is locked to the floor until it lifts, then flies to where the next step will land, so feet do not skate. She steps to turn on the spot, side-steps, backs up, jogs and squats.
+  - *Hands:* whatever she holds is held by her own right hand. The arm reaches for the object and the fingers close in a grip solved for that object.
+  - *Cloth and hair:* the skirt, hair and jacket fronts are short chains that lag, swing and rest on her legs, back and shoulders. Every turn and speed is limited, so nothing can snap.
+  - *Face:* she blinks, her eyes lead her head, and her mouth closes around a cigarette.
+  - *Shading:* skin, eyes, hair, leather, knit, tartan and sheer nylon each have their own model, lit by the same baked light as the room.
 - **Marker.** A stroke is a dense run of nib prints laid on the actual triangles, so it follows curves and stays sharp at any distance. Strokes on doors move with the door. The line thins when you hurry, bleeds when you hesitate and eventually runs.
 - **Liquid.** The stream is ballistic, beads up and breaks as it falls, splashes, runs down whatever it meets, and spreads across the floor as a height-field film that is held back by grout lines.
 - **Smoke.** A worker solves the airflow around you on a 4 cm grid (advection, buoyancy, vorticity confinement, pressure projection). Thousands of tracers follow it. Breathing and walking push it around.
@@ -48,11 +56,11 @@ With the phone in your hand, click switches its torch on and off.
 | `index.html`, `src/` | the page and its code |
 | `vendor/` | three.js, meshoptimizer decoder, Basis transcoder |
 | `assets/` | packed geometry, light and textures |
-| `tools/` | the offline pipeline that made `assets/` |
+| `tools/` | the offline pipeline that made `assets/` (`tools/her/` made her) |
 
 ## Rebuilding the assets
 
-You only need this to change the room itself. It needs Python with `bpy`, `numpy`, `scipy` and Pillow, KTX-Software (`toktx`), Node with `meshoptimizer`, and the source material listed in [CREDITS.md](CREDITS.md). The order is `textures.py`, `build_all.py`, `trim.py`, `bake.py`, `pack.py`, `encode.mjs`. A full bake takes roughly half an hour on four cores.
+You only need this to change the room itself. It needs Python with `bpy`, `numpy`, `scipy` and Pillow, KTX-Software (`toktx`), Node with `meshoptimizer`, and the source material listed in [CREDITS.md](CREDITS.md). The order is `textures.py`, `build_all.py`, `trim.py`, `bake.py`, `pack.py`, `encode.mjs`. A full bake takes roughly half an hour on four cores. `tools/her/build.sh` rebuilds the protagonist on her own.
 
 ## Credits
 

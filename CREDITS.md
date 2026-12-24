@@ -31,7 +31,16 @@ The signature pieces that match the reference pictures were redrawn by hand. No 
 
 [Poly Haven](https://polyhaven.com/models): WetFloorSign_01, all_purpose_cleaner, bleach_bottle, can_rusted, ceiling_fan, cigarette_pack, drain_cleaner, lightbulb_01, modular_pipes_plastic_01, mounted_fluorescent_lights, plunger, spray_paint_bottles, spray_paint_bottles_02, trashbag, vintage_lighter, wine_bottles_01, wooden_broom.
 
+## The protagonist
+
+- Body and face start from the [MakeHuman](https://static.makehumancommunity.org) base mesh, targets, rig and skin (CC0), with CC0 eyebrows, eyelashes and nails by Mindfront from the MakeHuman community asset packs. Her features, skin painting, hair and clothes were made for this project.
+- Walking, side-stepping, jogging and idling are averaged and retargeted from the [100STYLE](https://zenodo.org/records/8127870) motion capture dataset by Ian Mason, Sebastian Starke and Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: cycles averaged, two styles blended, feet re-solved at runtime.
+
+She is not modelled on a real person.
+
 ## Hands
+
+Used for working out how each object is held:
 
 Generic hand model from [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) (npm `@webxr-input-profiles/assets` 1.0.20), MIT, Copyright (c) 2019 Amazon. Re-posed, with nails and a sleeve added.
 
