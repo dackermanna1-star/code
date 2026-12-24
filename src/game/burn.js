@@ -14,28 +14,28 @@ export class Burning{
   constructor(Z){this.Z=Z;this.G=Z.G;this.L=[];this.src=[];this.near=null;this.tk=0;this.nf=0;this.ns=0}
   reset(){this.L.length=this.src.length=0;this.near=null;for(const k of['sear','pyre'])this.G.audio?.stopLoop?.(k)}
   // set a body alight from a point in the world: a pool under the feet, a jet from the front, a blast from one side
-  light(e,x,z,y=.25,k=.12){if(e.off||e.burn>0&&e.burn>=k&&e.lit)return;const was=e.burn>0;e.burn=Math.max(e.burn||0,k);if(e.dead&&!e.fuel)e.fuel=this.stock(e);this.touch(e,x,z,y);if(!was){const J=e.sk.J;if(e.visible!==false)this.G.audio?.play('flame_ignite',J[0],J[1],J[2],{vol:.55,rate:rnd(.9,1.25)});if(!e.dead&&e.hv){e.hv[0]+=rnd(-9,9);e.hv[1]+=rnd(-9,9)}}}
+  light(e,x,z,y=.25,k=.12){if(e.freed)return;const was=e.burn>0;e.burn=Math.max(e.burn||0,k);if(e.dead&&!e.fuel)e.fuel=this.stock(e);this.touch(e,x,z,y);if(!was){const J=e.sk.J;if(e.visible!==false)this.G.audio?.play('flame_ignite',J[0],J[1],J[2],{vol:.55,rate:rnd(.9,1.25)});if(!e.dead&&e.hv){e.hv[0]+=rnd(-9,9);e.hv[1]+=rnd(-9,9)}}}
   // remember where it began, in the pose the body was modelled in, so the front stays put on skin that moves
   touch(e,x,z,y){this.add(e);if(e.org)return;const J=e.sk.J,b0=y<.5?15:y<1.15?0:y<1.6?3:5;let b=b0;if(b===15&&Math.hypot(J[54]-x,J[56]-z)<Math.hypot(J[45]-x,J[47]-z))b=18;if(e.gone>>>b&1)b=e.gone&1?3:0;const i=b*3,dx=x-J[i],dz=z-J[i+2],l=Math.hypot(dx,dz)||1,k=Math.min(.14,l)/l;e.org=this.Z.toBind(e,b,J[i]+dx*k,J[i+1]-(b>14?.18:0),J[i+2]+dz*k);this.G.crowd.front(e.row,...e.org)}
   // heat without flames: the side of a body that faced an explosion
-  scorch(e,x,y,z,k){if(e.off)return;if(!e.org)this.touch(e,x,z,Math.max(.9,y));else this.add(e);e.crisp=Math.max(e.crisp||0,.10+.34*k);e.glow=Math.max(e.glow||0,.35+.6*k);e.smk=Math.max(e.smk||0,rnd(5,9)+14*k);this.Z.fl(e)}
+  scorch(e,x,y,z,k){if(e.freed)return;if(!e.org)this.touch(e,x,z,Math.max(.9,y));else this.add(e);e.crisp=Math.max(e.crisp||0,.10+.34*k);e.glow=Math.max(e.glow||0,.35+.6*k);e.smk=Math.max(e.smk||0,rnd(5,9)+14*k);this.Z.fl(e)}
   stock(e){return(e.rel?rnd(3,5):e.limb1?rnd(4,7):rnd(8,14))*(e.T?.bloat?1.7:e.T?.heavy?1.6:1)}
-  add(e){if(e.hot)return;e.hot=true;e.fs=rnd(9);e.ft=0;e.crisp=e.crisp||0;e.glow=e.glow||0;this.L.push(e)}
+  add(e){if(e.afire)return;e.afire=true;e.fs=rnd(9);e.ft=0;e.crisp=e.crisp||0;e.glow=e.glow||0;this.L.push(e)}
   update(dt){const G=this.G,L=this.L,v=G.view,wet=U.uRain.value,out=G.insideHouse?0:wet;this.src.length=0;this.near=null;let nd=1e9,nb=0,ns=0;this.tk-=dt;const tick=this.tk<0;if(tick){this.tk=.5;this.feed()}const crowd=this.nf>9,p=G.player
-    for(let i=L.length-1;i>=0;i--){const e=L[i];if(e.off){L.splice(i,1);continue}const J=e.sk.J,m=e.rel?e.rel[0][0]*3:e.rag?SEG[e.rag.main()].b*3:0,x=J[m],y=J[m+1],z=J[m+2],d=Math.hypot(x-p.x,z-p.z);const see=Math.abs(x-v.x)<v.rx+1&&Math.abs(z-v.z)<v.rz+2,dead=e.dead||e.rel;e.ft+=dt
+    for(let i=L.length-1;i>=0;i--){const e=L[i];if(e.freed){L.splice(i,1);continue}const J=e.sk.J,m=e.rel?e.rel[0][0]*3:e.rag?SEG[e.rag.main()].b*3:0,x=J[m],y=J[m+1],z=J[m+2],d=Math.hypot(x-p.x,z-p.z);const see=Math.abs(x-v.x)<v.rx+1&&Math.abs(z-v.z)<v.rz+2,dead=e.dead||e.rel;e.ft+=dt
       if(e.burn>0){nb++;
         if(!dead)this.alive(e,dt,see);else{if(e.fuel===undefined)e.fuel=this.stock(e);e.fuel-=dt*(1+wet*.7)*(this.nf>16?2:1);e.burn=Math.min(1,e.burn+dt*1.5);if(e.fuel<3.2)e.burn=Math.min(e.burn,Math.max(0,e.fuel/3.2));e.crisp=Math.min(1.6,e.crisp+dt*.40*e.burn);if(e.fuel<=0){e.burn=0;e.smk=(e.rel?rnd(8,14):rnd(30,52))*(1-.45*wet)}
           this.lie(e,dt,x,z)}
         e.glow+=(Math.min(1,e.burn*1.3)-e.glow)*(1-Math.exp(-2.2*dt));if(e.burn>0)e.smk=Math.max(e.smk||0,4)
         if(see&&e.burn>0){this.flames(e,dt,dead,crowd);this.src.push({x,z,q:e.burn*(e.rel?.4:1),k:2})}if(d<nd){nd=d;this.near={x,y,z,k:e.burn,d}}}
-      else{e.glow*=Math.exp(-dt*(e.dead||e.rel?.055+.13*wet:.35));e.smk=(e.smk||0)-dt*(e.dead||e.rel?1:2.5);if(e.smk>0){ns++;if(see)this.smoulder(e,dt,m,Math.min(1,e.smk*.09)*(this.ns>12?.5:1))}if(d<nd&&e.glow>.12){nd=d;this.near={x,y,z,k:e.glow*.5,d}}
-        if(e.smk<=0&&(e.glow<.02||!dead)){if(!dead&&e.glow>.02)continue;e.glow=0;e.hot=false;this.show(e);L.splice(i,1);continue}}
+      else{e.glow*=Math.exp(-dt*(e.dead||e.rel?.055+.13*wet:.35));e.smk=(e.smk||0)-dt*(e.dead||e.rel?1:2.5);if(e.smk>0){ns++;if(see)this.smoulder(e,dt,m,Math.min(1,e.smk*.09)*(this.ns>14?.6:1))}if(d<nd&&e.glow>.12){nd=d;this.near={x,y,z,k:e.glow*.5,d}}
+        if(e.smk<=0&&(e.glow<.02||!dead)){if(!dead&&e.glow>.02)continue;e.glow=0;e.afire=false;this.show(e);L.splice(i,1);continue}}
       e.sh=(e.sh||0)-dt;if(e.sh<0){e.sh=e.burn>0?.10:.35;this.show(e)}}
     this.nf=nb;this.ns=ns;this.sound(dt)}
   show(e){if(e.rel)this.G.crowd.flags(e.row,e.glow,1,e.crisp,1);else this.Z.fl(e)}
   // still walking about in it
-  alive(e,dt,see){const G=this.G,T=e.T,h=T.human;e.burn=Math.min(1,e.burn+dt*1.3);e.crisp=Math.min(1.25,e.crisp+dt*(h?.24:.44)*(.6+.4*(e.dry||1))*e.burn);e.bt=(e.bt??.12)-dt;if(!e.org)this.touch(e,e.x+rnd(-.3,.3),e.z+rnd(-.3,.3),.2)
-    if(e.bt<0){e.bt=.25;const k=Math.min(1,e.crisp*1.25);this.Z.damage(e,{dmg:.25*(e.dry||(e.dry=rnd(.62,1.3)))*(h?17+20*k:30+52*k+(T.heavy?e.maxhp*.022:0))*(1+G.player.perk('fire',0)),bone:2,x:e.x,y:1,z:e.z,dx:0,dy:0,dz:0,kind:'fire'});if(e.dead){e.fuel=this.stock(e);return}
+  alive(e,dt,see){const G=this.G,T=e.T,h=T.human;e.burn=Math.min(1,e.burn+dt*1.3);e.crisp=Math.min(1.25,e.crisp+dt*(h?.24:.44)*(.6+.4*(e.tnd||1))*e.burn);e.fbt=(e.fbt??.12)-dt;if(!e.org)this.touch(e,e.x+rnd(-.3,.3),e.z+rnd(-.3,.3),.2)
+    if(e.fbt<0){e.fbt=.25;const k=Math.min(1,e.crisp*1.25);this.Z.damage(e,{dmg:.25*(e.tnd||(e.tnd=rnd(.62,1.3)))*(h?17+20*k:30+52*k+(T.heavy?e.maxhp*.022:0))*(1+G.player.perk('fire',0)),bone:2,x:e.x,y:1,z:e.z,dx:0,dy:0,dz:0,kind:'fire'});if(e.dead){e.fuel=this.stock(e);return}
       // whoever it brushes against
       if(e.burn>.4)for(const o of this.Z.list)if(o!==e&&!o.dead&&o.burn<=0){const d=Math.hypot(o.x-e.x,o.z-e.z);if(d<.62+o.r&&rnd()<.24)this.light(o,e.x,e.z,rnd(.4,1.3))}
       if(rnd()<.05*e.burn&&(e.y||0)<1.2)G.ground.ignite(e.x,e.z,.4)}
@@ -54,11 +54,11 @@ export class Burning{
     if(rnd()<dt*11*e.burn*s*busy){const b=SEATS[(Math.random()*SEATS.length)|0][0]*3;if(!(e.gone>>>(b/3)&1))F.fire(J[b],J[b+1]-.1,J[b+2],.62)}
     if(rnd()<dt*7*e.burn*s*busy)F.add(x+rnd(-.16,.16),y+rnd(0,.3),z+rnd(-.12,.12),w*.6+rnd(-.5,.5)-vx*.3,rnd(1.3,3.4),rnd(-.5,.5)-vz*.3,{size:rnd(.005,.011),stretch:.018,life:rnd(.6,1.9),tile:4,col:[8,2.6,.45],drag:.7,grav:-.6})
     // fat and cloth burn dirty
-    e.sa=(e.sa||0)+dt*(few?3:7)*e.burn*s*busy;while(e.sa>1){e.sa--;const g=rnd(.014,.028);F.add(x+rnd(-.12,.12)-vx*.12,y+rnd(.45,.8)*s,z+rnd(-.1,.1)-vz*.12,w*.7+rnd(-.15,.15)-vx*.12,rnd(1.3,2.3),rnd(-.15,.15)-vz*.12,{size:rnd(.16,.27)*s,grow:rnd(.46,.80),life:rnd(2.2,4.2),drag:.30,tile:rnd()<.5?1:2,lit:.6,col:[g*1.08,g,g*.94],a:.62,spin:rnd(-.6,.6),fade:2})}
+    e.sa=(e.sa||0)+dt*(few?3:7)*e.burn*s*busy;while(e.sa>1){e.sa--;const g=rnd(.014,.028);F.add(x+rnd(-.12,.12)-vx*.12,y+rnd(.45,.8)*s,z+rnd(-.1,.1)-vz*.12,w*.7+rnd(-.15,.15)-vx*.12,rnd(1.3,2.3),rnd(-.15,.15)-vz*.12,{size:rnd(.16,.27)*s,grow:rnd(.46,.80),life:rnd(2.6,4.8),drag:.28,tile:rnd()<.5?1:2,lit:.6,col:[g*1.08,g,g*.94],a:.78,spin:rnd(-.6,.6),fade:2})}
     // scraps of burning cloth fall off and may take the lawn with them
     if(!dead&&rnd()<dt*.9)F.add(x+rnd(-.2,.2),y-rnd(.1,.6),z+rnd(-.2,.2),rnd(-.5,.5)+vx*.4,rnd(.2,.8),rnd(-.5,.5)+vz*.4,{size:rnd(.05,.09),life:2,drag:1.1,grav:5,tile:7,col:[3.4,1.1,.16],a:.6,spin:rnd(-6,6),fade:0,cb:(a,b)=>{F.add(a,.05,b,0,.1,0,{size:.07,grow:.05,life:.5,tile:7,col:[2.4,.7,.1],a:.5,fade:1});if(rnd()<.35)this.G.ground.ignite(a,b,.3)}})}
   // out, but not cold: a thin thread that wavers as it goes up, and the odd crackle
-  smoulder(e,dt,m,k){const F=this.G.fx,J=e.sk.J,t=this.G.time,w=U.uWind.value;e.sa=(e.sa||0)+dt*(1.2+4.2*k)*(e.rel?.6:1)*(F.n>F.N*.7?.3:1);while(e.sa>1){e.sa--;if(e.dot===undefined||rnd()<.05){const c=e.rel?[e.rel[0][0]]:[0,3,2,15,18,5,8].filter(b=>!(e.gone>>>b&1));e.dot=(c[(Math.random()*c.length)|0]??0)*3}const i=e.dot,g=rnd(.17,.26)*(1+.5*(1-k));F.add(J[i]+rnd(-.05,.05),J[i+1]+rnd(.02,.10),J[i+2]+rnd(-.05,.05),w.x*.30+.13*Math.sin(t*1.3+e.fs*5),rnd(.42,.78),w.y*.2+.09*Math.sin(t*1.7+e.fs*3),{size:rnd(.05,.09),grow:rnd(.16,.30),life:rnd(2.6,5),drag:.10,tile:rnd()<.6?1:14,lit:1,col:[g*1.02,g,g*.98],a:(.16+.34*k),spin:rnd(-.4,.4),fade:2})}
+  smoulder(e,dt,m,k){const F=this.G.fx,J=e.sk.J,t=this.G.time,w=U.uWind.value;e.sa=(e.sa||0)+dt*(1.4+4.6*k)*(e.rel?.6:1)*(F.n>F.N*.7?.3:1);while(e.sa>1){e.sa--;if(e.dot===undefined||rnd()<.05){const c=e.rel?[e.rel[0][0]]:[0,3,2,15,18,5,8].filter(b=>!(e.gone>>>b&1));e.dot=(c[(Math.random()*c.length)|0]??0)*3}const i=e.dot,g=rnd(.10,.17)*(1+1.3*(1-k));F.add(J[i]+rnd(-.05,.05),J[i+1]+rnd(.02,.10),J[i+2]+rnd(-.05,.05),w.x*.30+.13*Math.sin(t*1.3+e.fs*5),rnd(.55,1.0),w.y*.2+.09*Math.sin(t*1.7+e.fs*3),{size:rnd(.08,.14),grow:rnd(.22,.38),life:rnd(2.8,5.2),drag:.10,tile:rnd()<.6?1:14,lit:1,col:[g*1.02,g,g*.98],a:(.24+.42*k),spin:rnd(-.4,.4),fade:2})}
     if(e.glow>.2&&rnd()<dt*.5*e.glow){const i=e.dot??m;F.add(J[i]+rnd(-.1,.1),J[i+1]+.05,J[i+2]+rnd(-.1,.1),rnd(-.25,.25)+w.x*.3,rnd(.5,1.5),rnd(-.25,.25),{size:rnd(.004,.008),stretch:.012,life:rnd(.5,1.3),tile:4,col:[6,1.7,.25],drag:.7,grav:-.4})}}
   // bodies that lie where something else is burning
   feed(){const G=this.G,Z=this.Z,g=G.ground,v=G.view,C=Z.corpses;if(!g.act.length&&!G.fires.length||!C.length)return;for(let n=0;n<12;n++){const c=C[this.fi=((this.fi||0)+1)%C.length],e=c.e;if(!e||e.burn>0||(e.crisp||0)>.95||Math.abs(c.x-v.x)>v.rx+4||Math.abs(c.z-v.z)>v.rz+5)continue;const q=g.idx(c.x,c.z);let f=q>=0&&g.st[q]===1?1:0,x=c.x+rnd(-.3,.3),z=c.z+rnd(-.3,.3);if(!f)for(const o of G.fires)if(Math.hypot(o.x-c.x,o.z-c.z)<.9*o.s){f=1;x=o.x;z=o.z;break}if(f&&rnd()<.4)this.light(e,x,z,rnd(.2,1.4))}}
