@@ -6,6 +6,7 @@ import { Train, TRACKS } from './trains.js';
 import { Player } from './player.js';
 import { Props } from './props.js';
 import { Sound } from './audio.js';
+import { Cast, Body } from './people.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? parseFloat(Q.get(k)) : d;
 const touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches, lowmem = touch || Q.has('low');
@@ -16,6 +17,7 @@ async function boot() {
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }); } catch (e) { return fail('This needs WebGL 2. Try a current version of Chrome or Safari with hardware acceleration on.'); }
   renderer.info.autoReset = false; renderer.setPixelRatio(1); renderer.sortObjects = true; const gl = renderer.getContext(); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return fail('This browser cannot render to HDR buffers, which the lighting depends on.'); gl.getExtension('OES_texture_float_linear');
   const scene = new THREE.Scene(); scene.matrixAutoUpdate = false; const bar = $('bar'), W = await loadWorld(renderer, scene, { lowmem }, p => { bar.style.transform = `scaleX(${p * .9})`; }); const { U, J, groups } = W;
+  const cast = new Cast(W, renderer, scene); await cast.load();
   const pipe = new Pipeline(renderer, scene, U, { msaa: num('msaa', touch ? 2 : 4), reflect: num('refl', touch ? .3 : .5), probe: num('probe', touch ? 128 : 256), exposure: num('ev', 2.35), scale: 1 });
   const snd = new Sound('assets/audio/', W.M), nav = W.nav = new Nav(J); for (const s of [1, -1]) nav.B.push([21.30, 21.37, 4.42, 6.4, s > 0 ? 1.16 : -1.24, s > 0 ? 1.24 : -1.16]); let props, player;
   const onTrain = (e, tr) => { snd.train(e, tr, player); if (e === 'stop' || e === 'gone') clocks(true); };
@@ -72,7 +74,7 @@ async function boot() {
   // ---- flicker: a ballast on its way out
   let fl = 1, fw = 3, fb = 0; const flicker = (dt, t) => { fw -= dt; if (fw < 0) { fb = fb > 0 ? 0 : 1; fw = fb ? .4 + Math.random() * 1.8 : 1.5 + Math.random() * 7; } const tg = fb ? (Math.sin(t * 61) + Math.sin(t * 37.3) + Math.random() * 1.6 > .2 ? 1 : .06) : .96 + .04 * Math.sin(t * 90); fl += (tg - fl) * Math.min(1, dt * 40); U.uFl.value = fl; snd.flick(fb ? fl : 1); };
 
-  let last = performance.now(), T = 0, frame = 0; const hideR = h => { props.lite(h); };
+  let last = performance.now(), T = 0, frame = 0; const hideR = h => { props.lite(h); cast.lite(h); };
   const step = (dt, draw = true) => {
     T += dt; U.uT.value = T; flicker(dt, T); for (const t of trains) t.update(dt, player.train === t ? player.lx : 0); if (started || Q.has('auto')) player.update(dt, T); else { player.update(0, T); player.cam.position.x += Math.sin(T * .11) * .05; }
     const pt = player.train, wp = player.p; if (pt && pt.T.zone === 'S') { for (const e of [1, -1]) W.tunnels('S', e, Math.max(0, Math.floor((wp.x * e - HALF) / MOD) - 2)); } else for (const e of [1, -1]) W.tunnels('S', e, 0); if (pt && pt.T.zone === 'F') { for (const e of [1, -1]) W.tunnels('F', e, Math.max(0, Math.floor((wp.z * e - HALF) / MOD) - 2)); } else for (const e of [1, -1]) W.tunnels('F', e, 0);
@@ -84,7 +86,7 @@ async function boot() {
   const loop = now => { requestAnimationFrame(loop); let dt = Math.min(.05, (now - last) / 1000); const raw = now - last; last = now; fade = Math.min(1, fade + dt * .5); if (!live && started) dt *= .0; step(dt); frame++; if (!document.hidden && !Q.has('scale')) { const k = gov.tick(raw, pipe.scale); if (k !== pipe.scale) { pipe.scale = k; pipe.resize(...pipe.css); } } };
   // keep your place when a new version of the page is published while you are in it
   window.claude?.hot?.snapshot?.(() => ({ p: player.train ? null : player.p.toArray(), a: [player.yaw, player.pitch] })); window.claude?.hot?.ready?.(d => { if (Array.isArray(d?.p) && d.p.length === 3 && d.p.every(Number.isFinite)) { player.p.fromArray(d.p); player.y = d.p[1]; [player.yaw, player.pitch] = d.a; } });
-  window.__ts = { THREE, W, U, pipe, trains, by, player, props, snd, nav, step, renderer, scene, cam, setLive, J, setVis, clocks, set fade(v) { fade = v; }, get hot() { return hot; } };
+  window.__ts = { cast, Body, THREE, W, U, pipe, trains, by, player, props, snd, nav, step, renderer, scene, cam, setLive, J, setVis, clocks, set fade(v) { fade = v; }, get hot() { return hot; } };
   $('load').classList.add('off'); $('go').classList.add('on'); menu.classList.add('ready'); document.body.classList.add('ready'); if (!Q.has('manual')) requestAnimationFrame(n => { last = n; loop(n); }); else window.__ready = true;
 }
 function fail(m) { $('load').textContent = m; document.body.classList.add('failed'); }

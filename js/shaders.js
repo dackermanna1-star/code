@@ -25,25 +25,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-export const FRAG = /* glsl */`
-${COMMON}
-in vec3 vW, vN, vNl, vLo, vM; in vec2 vUv, vLm; in vec4 vC;
-layout(location = 0) out vec4 oC;
-uniform sampler2DArray uMC, uMN, uSg, uDc, uLB, uLD, uLA, uLC;
-uniform sampler2D uMac, uPA, uRf;
-uniform float uTile[17], uMet[17];
-uniform vec3 uEye; uniform float uT, uLite, uFl, uClipY;
-uniform vec4 uCE, uCL, uCF;                       // light-spill extents of trains: express / local (z>0 lo,hi, z<0 lo,hi), Flushing (x>0, x<0)
-uniform vec4 uHP[2]; uniform vec3 uHD[2];         // headlights
-uniform vec4 uPP[${NPROBE}];                      // probe positions, w = probe ready
-uniform mat4 uTM; uniform vec3 uPl;               // planar reflection: matrix, (height, strength, max lod)
-uniform vec3 uHz; uniform float uHazeK;
-uniform float uSlot, uIn, uStat; uniform vec4 uLamp; uniform float uCarProbe; uniform mat4 uCarInv;
-uniform float uDbg;
-#ifdef DYN
-uniform vec3 uLmc;
-#endif
-
+export const LIB = /* glsl */`
 const float SQ23 = .81649658, SQ16 = .40824829, SQ12 = .70710678, SQ13 = .57735027;
 float sat(float x) { return clamp(x, 0., 1.); }
 float lum(vec3 c) { return dot(c, vec3(.2627, .678, .0593)); }
@@ -109,8 +91,28 @@ float windows(float lat, float y, vec2 n, float s, vec2 ext) {
   float d = abs(lat) - 1.33; if (d < 0. || s < ext.x || s > ext.y) return 0.; float x = s - ext.x, k = abs(fract(x / 15.65) - .5) * 15.65;
   vec2 A = normalize(vec2(-sign(lat) * d, .92 - y)), B = normalize(vec2(-sign(lat) * d, 1.92 - y)); float f = .5 * abs((n.x * B.y - n.y * B.x) - (n.x * A.y - n.y * A.x)) * step(0., dot(n, A + B));
   float p = smoothstep(.22, .62, .5 + .5 * cos(6.2832 * x / 2.608)); return .85 * f * mix(p, .55, sat(d * .5)) * smoothstep(7.8, 7.1, k);
-}
+}`;
 
+export const FRAG = /* glsl */`
+${COMMON}
+in vec3 vW, vN, vNl, vLo, vM; in vec2 vUv, vLm; in vec4 vC;
+layout(location = 0) out vec4 oC;
+uniform sampler2DArray uMC, uMN, uSg, uDc, uLB, uLD, uLA, uLC;
+uniform sampler2D uMac, uPA, uRf;
+uniform float uTile[17], uMet[17];
+uniform vec3 uEye; uniform float uT, uLite, uFl, uClipY;
+uniform vec4 uCE, uCL, uCF;                       // light-spill extents of trains: express / local (z>0 lo,hi, z<0 lo,hi), Flushing (x>0, x<0)
+uniform vec4 uHP[2]; uniform vec3 uHD[2];         // headlights
+uniform vec4 uPP[${NPROBE}];                      // probe positions, w = probe ready
+uniform mat4 uTM; uniform vec3 uPl;               // planar reflection: matrix, (height, strength, max lod)
+uniform vec3 uHz; uniform float uHazeK;
+uniform float uSlot, uIn, uStat; uniform vec4 uLamp; uniform float uCarProbe; uniform mat4 uCarInv;
+uniform float uDbg;
+#ifdef DYN
+uniform vec3 uLmc;
+#endif
+
+${LIB}
 void main() {
   if (uLite > .5 && vW.y < uClipY) discard;
   int L = int(vM.x + .5); float aux = floor(vM.z + .5);
@@ -290,6 +292,116 @@ void main() {
   oC = vec4(col, 1.);
 #endif
 }`.replace('P_FADE(vW)', '(1. - smoothstep(76., 92., abs(vW.y < -5.6 ? vW.z : vW.x)))');
+
+// ------------------------------------------------------------------ people
+// Skinned on the GPU from a bone texture; lit by the same probes, lightmaps, trains and headlights as the station.
+export const PVERT = /* glsl */`
+${COMMON}
+in vec4 position; in vec4 aN; in vec2 aUv; in vec4 aB, aW, aBl, aMo;
+uniform vec4 uQ; uniform highp sampler2D uBones; uniform float uRow; uniform vec2 uFace;
+out vec3 vW, vN, vR; out vec2 vUv; out vec4 vK;
+void main() {
+  float kd = position.w; vec3 r = position.xyz * uQ.w + uQ.xyz; float ao = aN.w;
+#ifdef RIGID
+  vec4 p = vec4(r, 1.); vec3 n = aN.xyz;
+#else
+  r += aBl.xyz * (.012 * uFace.x) + aMo.xyz * (.016 * uFace.y);
+  mat3x4 m = mat3x4(0.); int y = int(uRow);
+  for (int i = 0; i < 4; i++) { float w = aW[i]; if (w > 0.) { int b = int(aB[i]) * 3; m += w * mat3x4(texelFetch(uBones, ivec2(b, y), 0), texelFetch(uBones, ivec2(b + 1, y), 0), texelFetch(uBones, ivec2(b + 2, y), 0)); } }
+  vec4 p = vec4(vec4(r, 1.) * m, 1.); vec3 n = vec4(aN.xyz, 0.) * m;
+#endif
+  vec4 w = modelMatrix * p; vW = w.xyz; vN = mat3(modelMatrix) * n; vR = r; vUv = aUv; vK = vec4(kd, ao, aBl.w, aMo.w);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+export const PFRAG = /* glsl */`
+${COMMON}
+in vec3 vW, vN, vR; in vec2 vUv; in vec4 vK; layout(location = 0) out vec4 oC;
+uniform sampler2DArray uPC, uPN, uLB, uLA; uniform sampler2D uPA, uMac;
+uniform vec3 uEye, uLmc; uniform float uT, uLite, uFl, uClipY, uLayer, uDbg; uniform vec4 uCE, uCL, uCF; uniform vec4 uHP[2]; uniform vec3 uHD[2]; uniform vec4 uPP[${NPROBE}]; uniform vec3 uHz, uPl; uniform float uHazeK;
+uniform vec4 uTint[4], uHair, uFur, uGlow; uniform vec3 uGlowC; uniform vec4 uCar; uniform mat4 uCarInv; uniform float uSelf;
+${LIB}
+// diffuse light arriving at P for normal N, measured by the nearest probes, colour included
+vec3 irr(vec3 P, vec3 N) {
+  int i0, n = 1; float f = 0.; if (P.z < 0. && !(P.y > -5.6 && P.y < -1.9)) { P.z = -P.z; N.z = -N.z; }
+  if (P.y < -5.6) { i0 = 7; n = 4; f = (P.z - 11.43) / 22.86; } else if (P.y < -1.9) { P.z = abs(P.z); i0 = P.z > 11.95 ? 16 : 15; } else if (P.y > 3.9) { if (P.x > 36.6) i0 = 17; else { i0 = 11; n = 4; f = (P.x + 27.) / 18.; } } else { i0 = 0; n = 7; f = (P.x + 68.58) / 22.86; }
+  f = clamp(f, 0., float(n - 1)); float a = min(floor(f), float(max(n - 2, 0))); vec2 o = octE(N); vec3 u = pTap(i0 + int(a), o, 4.); return n == 1 ? u : mix(u, pTap(i0 + int(a) + 1, o, 4.), f - a);
+}
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = vec4(h32(i).x, h32(i + vec2(1., 0.)).x, h32(i + vec2(0., 1.)).x, h32(i + vec2(1., 1.)).x); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+float vn3(vec3 p) { float z = floor(p.z), f = p.z - z; f = f * f * (3. - 2. * f); return mix(vn(p.xy + z * 37.7), vn(p.xy + (z + 1.) * 37.7), f); }
+// folds: ridged noise in the garment's own rest space, stretched downwards, returned as a rest-space gradient
+float fold(vec3 p) { float a = 2. * vn3(p * vec3(15., 6., 15.)) - 1., b = 2. * vn3(p * vec3(34., 19., 34.) + 9.) - 1.; return (1. - a * a) * .64 + (1. - b * b) * .36; }
+void main() {
+  if (uLite > .5 && vW.y < uClipY) discard;
+  int code = int(vK.x + .5), K = code & 15, slot = code >> 4; float ao = vK.y; vec3 Vv = uEye - vW; float dist = length(Vv); vec3 V = Vv / dist, Ng = normalize(vN), n; bool fur = K == 10, hair = K == 5, cloth = K == 1 || K == 2 || K == 4 || K == 9; if (dot(Ng, V) < 0. && K != 0) Ng = -Ng;
+  vec2 gx = dFdx(vUv), gy = dFdy(vUv); vec4 c = vec4(0., 0., 0., 1.); vec3 alb; float alpha = 1.;
+  if (fur) {                                                                           // beards and cropped hair: layered strands
+    float k = uFur[slot]; vec2 q = vUv * k; float w = max(length(gx), length(gy)) * k, h = vK.z; vec2 id = floor(q); vec3 r = h32(id); vec2 d = fract(q) - .5 - (r.xy - .5) * .6 + vec2(sin(h * 3. + r.z * 6.), cos(h * 2.6 + r.x * 6.)) * .16 * h;
+    float len = .35 + .65 * r.z, s = smoothstep(.0, .12, len * smoothstep(.05, .5, vK.w) - h * .92) * (1. - smoothstep(.22, .46, length(d) * (.7 + .8 * h))), avg = clamp(1.05 - h, 0., 1.) * smoothstep(.12, .45, vK.w) * .72; alpha = mix(s, avg, smoothstep(.5, 1.3, w)); alb = uHair.rgb * (.55 + .75 * h) * (.75 + .5 * r.x); ao *= .45 + .55 * h; if (h < .12) alpha *= .6;
+  } else { c = texture(uPC, vec3(vUv, uLayer)); alb = lin(c.rgb); alpha = c.a; }
+  float strand = .5;
+  if (hair) {                                                                          // painted hair cards get individual strands, and break up at their edges
+    float w = max(length(gx), length(gy)) * 1024., fd = sat(1.6 - w * .55), fc = sat(1.8 - w * .16); vec2 q = vUv * vec2(1024., 26.); float a1 = vn(q * vec2(.95, 1.) + 3.), a2 = vn(q * vec2(.23, .7)), a3 = vn(q * vec2(.06, .35) + 7.); strand = mix(.5, a1, fd) * .5 + mix(.5, a2, fc) * .5; alb *= .42 + .75 * strand + .5 * (a3 - .35);
+    float ed = abs(dot(Ng, V)); alpha *= mix(1., smoothstep(.10, .62, strand + ed * 1.5 - .12), fc);
+  }
+#ifdef ALPHA
+  if (uLite > .5 || uSelf > .5) { if (alpha < .45) discard; } else { alpha = fur ? alpha : sat((alpha - .42) / max(fwidth(alpha), .08) + .5); if (alpha < .02) discard; }
+#else
+  alpha = 1.;
+#endif
+  if (slot > 0 && !fur && uTint[slot].w > 0.) alb = mix(alb, uTint[slot].rgb * lum(alb), uTint[slot].w);
+  // ---- surface
+  float rough = K == 0 ? .50 : K == 3 ? .40 : K == 4 ? .56 : K == 5 ? .46 : K == 7 ? .07 : K == 8 ? .26 : K == 9 ? .58 : K == 11 ? .3 : K == 10 ? .6 : K == 6 ? .7 : .86, F0 = K == 0 ? .030 : K == 7 ? .035 : K == 11 ? .5 : .04;
+  n = Ng;
+  if (uLite < .5 && !fur && K != 7) {
+    vec3 px = dFdx(vW), py = dFdy(vW), q2 = cross(py, Ng), q1 = cross(Ng, px), Tu = q2 * gx.x + q1 * gy.x, Tv = q2 * gx.y + q1 * gy.y; float iv = inversesqrt(max(max(dot(Tu, Tu), dot(Tv, Tv)), 1e-20)); Tu *= iv; Tv *= iv; if (!gl_FrontFacing && K != 0) { }
+    vec2 b = texture(uPN, vec3(vUv, uLayer)).xy * 2. - 1.; b.y = -b.y; if (K == 4) b *= 1.5; float near = sat(1.7 - dist * .75);
+    if (near > 0.) {                                                                   // weave, pores and fibres when you stand close
+      if (cloth && K != 4) { vec2 w = vUv * (K == 2 ? 1500. : 900.); float tw = K == 2 ? sin(w.x * 1.2 + w.y * 1.2) : sin(w.x) * sin(w.y), fz = vn(vUv * 700.) - .5; b += vec2(cos(w.x), cos(w.y)) * .10 * near; alb *= 1. + near * (.10 * tw + .22 * fz); }
+      if (K == 0) { float e = .0012; vec2 q = vUv * 460.; float h0 = vn(q) * .6 + vn(q * 2.3) * .4; b += (vec2(vn(q + vec2(.35, 0.)), vn(q + vec2(0., .35))) * .6 + vec2(vn(q * 2.3 + vec2(.35, 0.)), vn(q * 2.3 + vec2(0., .35))) * .4 - h0) * .55 * near; alb *= 1. + near * .18 * (h0 - .5); rough += near * .16 * (h0 - .5); }
+    }
+    n = normalize(Tu * b.x + Tv * b.y + Ng * sqrt(max(1. - dot(b, b), .05)));
+    if (cloth && dist < 9.) { float h = fold(vR), k = (K == 4 ? .013 : K == 2 ? .010 : .015) * sat(1.6 - dist * .18); vec3 R1 = cross(py, n), R2 = cross(n, px); float det = dot(px, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2) * k; n = normalize(abs(det) * n - g); ao *= .82 + .24 * h; }
+  }
+  if (K == 0) { float gl = vn(vUv * 34.); rough = clamp(rough - .10 * gl, .3, .7); }
+  // ---- light
+  vec3 E; bool in_ = uCar.x > .5; float nv = max(dot(n, V), .03); vec3 Es = vec3(0.);
+  vec3 nd = K == 0 ? normalize(mix(Ng, n, .35)) : n;
+  if (in_) { mat3 ci = mat3(uCarInv); int pi = 19 + int(uCar.y); vec3 u = ci * nd; E = pTap(pi, octE(u), 4.) * uCar.z; if (K == 0) Es = pTap(pi, octE(normalize(u + ci * V * .9)), 4.) * uCar.z; }
+  else {
+    vec3 Lb = dec(texture(uLB, uLmc).rgb), ax = dec(texture(uLA, uLmc).rgb), up = irr(vW, vec3(0., 1., 0.)); bool zf = vW.y < -5.6; float s = zf ? vW.z : vW.x; bool neg = zf ? vW.x < 0. : vW.z < 0.; float a = 0., b = 0.;
+    if (zf) { a = cov(neg ? uCF.zw : uCF.xy, s); b = cov(neg ? uCF.xy : uCF.zw, s); } else if (vW.y < 3.9) { a = cov(neg ? uCE.zw : uCE.xy, s); b = cov(neg ? uCL.zw : uCL.xy, s); }
+    Lb += vec3(1., .985, .94) * ax.b * uFl; float k = clamp(lum(Lb) / max(lum(up), .02), .12, 3.); vec3 tl = vec3(.96, 1., .97) * ax.r * a, tr = (zf ? vec3(.96, 1., .97) : vec3(1., .96, .86)) * ax.g * b;
+    float sd = zf ? nd.x * (neg ? -1. : 1.) : nd.z * (neg ? -1. : 1.);                  // trains light people from the side: express/near track one way, local the other
+    float w1 = zf ? .5 + .9 * sd : .5 - .9 * sd, w2 = zf ? .5 - .9 * sd : .5 + .9 * sd; E = irr(vW, nd) * k + tl * max(w1, .12) * 1.5 + tr * max(w2, .12) * 1.5; if (K == 0) Es = irr(vW, normalize(nd + V * .9)) * k + (tl + tr) * .6;
+  }
+  float o = ao * ao * .35 + ao * .65; vec3 aoc = K == 0 ? pow(vec3(o), vec3(.76, .94, 1.02)) : vec3(o); if (K == 0) { E = mix(E, Es, vec3(.38, .20, .13)); }
+  vec3 dif = E * aoc, spec = vec3(0.), head = vec3(0.);
+  if (uGlow.w > 0.) { vec3 l = uGlow.xyz - vW; float d2 = dot(l, l) + .004; l *= inversesqrt(d2); dif += uGlowC * uGlow.w * sat(dot(n, l) * .8 + .2) / d2; }
+  for (int i = 0; i < 2; i++) if (uHP[i].w > 0.) { vec3 l = uHP[i].xyz - vW; float d2 = dot(l, l), d = sqrt(d2); l /= d; float cc = dot(-l, uHD[i]); if (cc > .6) { float k = uHP[i].w * (smoothstep(.70, .99, cc) + .10 * smoothstep(.6, .8, cc)) / (d2 + 6.) * exp(-d * .006); dif += vec3(1., .93, .80) * k * sat(dot(n, l)); if (K == 9 && lum(alb) > .35 && lum(alb) - min(alb.r, alb.b) < .12) head += vec3(1., .95, .85) * k * 2.5 * smoothstep(.8, 1., dot(V, l)); } }
+  if (uLite > .5) { oC = vec4(alb * dif, alpha < 1. ? 1. : sat((vW.y - uPl.x) * .25)); oC.a = sat((vW.y - uPl.x) * .25); return; }
+  vec3 dx = dFdx(n), dy = dFdy(n); float va = min(.18, .5 * (dot(dx, dx) + dot(dy, dy))); rough = sqrt(sqrt(clamp(rough * rough * rough * rough + va, .0009, 1.)));
+  vec3 nr = n; if (hair || fur) { vec3 T = normalize(cross(cross(n, vec3(0., 1., 0.)), n) + 1e-4 + n * (strand - .5) * 1.1); nr = normalize(mix(n, normalize(V - T * dot(V, T) + 1e-4), .6)); }
+  vec3 R = reflect(-V, nr), rs; float oc;
+  if (in_) { mat3 ci = mat3(uCarInv); vec3 rl = ci * R; int pi = 19 + int(uCar.y); rs = pLod(pi, rl, rough) * uCar.z; oc = 1.; } else { PR p = probe(vW, R, nr, rough); rs = p.s; oc = min(lum(E) / max(p.e, .012), 1.4); }
+  float so = sat(pow(nv + ao, exp2(-10. * rough - 1.)) - 1. + ao); vec2 ab = envB(rough, max(dot(nr, V), .03)); vec3 sp;
+  if (hair) { sp = rs * oc * so * (.045 * ab.x + ab.y) * (.5 + 2. * alb / max(lum(alb) + .03, .03)) * (.25 + 1.5 * strand); }
+  else sp = rs * oc * so * (F0 * ab.x + ab.y) * (K == 1 || K == 2 ? .45 : K == 0 ? .9 : 1.);
+  vec3 col = alb * dif + sp + head; if (cloth) { float rim = pow(1. - nv, 3.5); col += E * o * rim * (K == 4 ? .02 : .055) * (.35 + .65 * alb / max(lum(alb), .02) * .5); }   // fibres catch grazing light
+  if (K == 7) { col = alb * dif * .85 + rs * oc * (F0 + .5 * pow(1. - nv, 5.)) * .8; }
+#ifdef EMIT
+  if (K == 8 && slot == 3) col = alb * uTint[3].x;
+#endif
+  col = haze(col, -V, dist, 1.); if (uDbg > .5) col = uDbg < 1.5 ? dif : uDbg < 2.5 ? alb : uDbg < 3.5 ? n * .5 + .5 : uDbg < 4.5 ? sp : vec3(ao);
+  col = min(col, vec3(60.)); col /= 1. + max(col.r, max(col.g, col.b)); oC = vec4(col, alpha);
+}`;
+// soft contact shadow: how much of the ceiling the wearer's feet, legs and body hide from each point of the floor
+export const HVERT = /* glsl */`
+${COMMON}
+in vec3 position; uniform vec4 uBox; uniform float uFy; out vec3 vW; void main() { vW = vec3(uBox.x + position.x * uBox.z, uFy, uBox.y + position.y * uBox.w); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
+export const HFRAG = /* glsl */`
+${COMMON}
+in vec3 vW; uniform vec4 uS[8]; uniform float uA, uFy; uniform vec4 uBox; layout(location = 0) out vec4 oC;
+void main() { float v = 1.; for (int i = 0; i < 8; i++) { vec3 d = uS[i].xyz - vW; float r = uS[i].w, h = max(d.y, r * .6), q = dot(d.xz, d.xz) + h * h; v *= 1. - clamp(r * r * h / (q * sqrt(q)) * (i < 4 ? 1.5 : 1.15), 0., .93); } vec2 e = abs(vW.xz - uBox.xy) / (vec2(uBox.z, uBox.w) * .5); v = mix(v, 1., smoothstep(.7, 1., max(e.x, e.y))); oC = vec4(0., 0., 0., (1. - v) * uA); }`;
 
 // ------------------------------------------------------------------ live displays (countdown clocks, fare readers)
 export const SFRAG = /* glsl */`

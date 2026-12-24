@@ -16,10 +16,12 @@ export function unmirror(e) {
 export class Loader {
   constructor(renderer, base, on) { this.r = renderer; this.gl = renderer.getContext(); this.base = base; this.on = on; this.done = 0; this.total = 0; }
   async get(path, size) { this.total += size; const res = await fetch(this.base + path); if (!res.ok) throw new Error(`${path}: ${res.status}`); const b = await res.blob(); this.done += size; this.on(this.done / this.total); return b; }
-  async bin(path, size) {
+  async raw(path, size) {
     const b64 = await (await this.get(path, size)).text(); let u; if (Uint8Array.fromBase64) u = Uint8Array.fromBase64(b64); else { const t = atob(b64); u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); }
-    const buf = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const n = new DataView(buf).getUint32(0, true), man = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+    const buf = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return buf;
+  }
+  async bin(path, size) {
+    const buf = await this.raw(path, size), n = new DataView(buf).getUint32(0, true), man = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
     return man.map(e => this.geom(e, buf, 4 + n));
   }
   geom(e, buf, b) {
