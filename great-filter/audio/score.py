@@ -294,4 +294,4 @@ if __name__ == "__main__":
     for a in (act1, act2, act3, act4, act5, act6): a()
     y = master(); pk = np.abs(y).max(); print("peak", pk)
     for a in range(0, 120, 4): s = y[a * SR:(a + 4) * SR]; print(f"{a:3d}s rms {20 * np.log10(np.sqrt((s ** 2).mean()) + 1e-9):6.1f} dB  peak {np.abs(s).max():.2f}", "#" * int(max(0, 50 + 20 * np.log10(np.sqrt((s ** 2).mean()) + 1e-9))))
-    dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "../build/score_raw.wav"); wavfile.write(dst, SR, (y / pk * 0.98).astype(np.float32))
+    dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "../build/score_raw.wav"); os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True); wavfile.write(dst, SR, (y / pk * 0.98).astype(np.float32))
