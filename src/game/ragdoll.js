@@ -62,7 +62,7 @@ export class Ragdoll{
   // an impulse at a bone; v is what a fifteen-kilo part of the body would pick up from it
   hit(bone,vx,vy,vz,x,y,z){let i=SEGOF[bone]??2;if(!this.on[i])i=this.main();this.shove(i,vx*15*this.mk**.5,vy*15*this.mk**.5,vz*15*this.mk**.5,x,y,z);this.wake()}
   // a blow travels inward: what the struck part cannot take goes on through its joint into the next one. J in newton seconds
-  blow(bone,dx,dy,dz,J,x,y,z){let i=SEGOF[bone]??2;if(!this.on[i])i=this.main();for(let n=0;n<5&&J>.5;n++){const t=Math.min(J*(i<3?.8:.6),(i>3?5.5:8)/this.im[i]);this.shove(i,dx*t,dy*t,dz*t,n?undefined:x,y,z,99);J-=t;const p=i===0?1:SEG[i].par;if(!this.on[p])break;i=p}this.wake()}
+  blow(bone,dx,dy,dz,J,x,y,z){let i=SEGOF[bone]??2;if(!this.on[i])i=this.main();let M=0,A=0;for(let j=0;j<NS;j++){const m=1/this.im[j];A+=m;if(this.on[j])M+=m}J*=M/A;for(let n=0;n<5&&J>.5;n++){const t=Math.min(J*(i<3?.8:.6),(i>3?5.5:8)/this.im[i]);this.shove(i,dx*t,dy*t,dz*t,n?undefined:x,y,z,99);J-=t;const p=i===0?1:SEG[i].par;if(!this.on[p])break;i=p}this.wake()}
   blast(x,y,z,f,R){for(let i=0;i<NS;i++){if(!this.on[i])continue;const n=i*3,dx=this.P[n]-x,dy=this.P[n+1]-y+.55,dz=this.P[n+2]-z,d=Math.hypot(dx,dy,dz)||.1,q=Math.max(0,1-d/R);if(!q)continue;const k=f*q*(.75+Math.random()*.5)*(i>3?1.12:.9)/d/Math.sqrt(this.mk);this.V[n]+=dx*k;this.V[n+1]=Math.min(this.V[n+1]+(dy*.8+.25*d)*k,4.6);this.V[n+2]+=dz*k;for(let a=0;a<3;a++)this.W[n+a]+=(Math.random()-.5)*f*q*.9}if(this.nv)this.nv.stun(.5);this.wake()}
   // a body does not lose all its tension at once: k is the share of strength still in the joints, holding the pose they are in, gone after T seconds
   tone(k,T,hold=0){this.tn={k,T,hold,t:0};for(const j of this.jt){j.k0=k*(j.b===3?.7:1);j.tq=this.rel(j)}}

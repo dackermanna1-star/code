@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import {glb,json} from '../engine/assets.js'
 import {propMaterial,patch} from '../engine/materials.js'
+import {prop} from './moves.js'
 const W=(id,name,cat,o)=>({id,name,cat,model:id,wave:1,auto:false,pellets:1,range:45,pen:1,knock:1,limb:1,move:1,noise:26,casing:'brass',rtype:'mag',flash:1,spread:3,aim:1,kick:1,hold:'two',blurb:'',slots:['muzzle','optic','under','laser','mag','stock','ammo'],...o})
 export const GUNS=Object.fromEntries([
  W('pistol','Neighborhood Watch 9','Sidearms',{price:0,dmg:34,rpm:380,mag:15,reserve:Infinity,reload:1.35,spread:2.4,kick:.8,hold:'one',shot:'shot_pistol',slots:['muzzle','optic','laser','mag','ammo'],blurb:'Duty 9mm. Never runs dry, never lets you down.'}),
@@ -65,9 +66,13 @@ export class GunModel{ // one weapon with its attachments; .root is placed in wo
     prep(src);const g=src.clone(true),inf=INFO[inst.id]||{};this.root.add(g);g.traverse(o=>{const n=o.name.toLowerCase();if(['mag','slide','bolt','pump','barrels','cylinder'].includes(n)&&!this.n[n])this.n[n]={o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()}})
     for(const k of['muzzle','leftHand','rail','eject','under','laser','stockEnd'])if(inf[k])this.s[k.toLowerCase()]=new THREE.Vector3(...inf[k])
     this.muzzle=(this.s.muzzle||new THREE.Vector3(0,.05,.4)).clone();this.left=(this.s.lefthand||new THREE.Vector3(0,.02,.25)).clone();for(const[s,m]of as){if(!m)continue;prep(m);const a=m.clone(true);place(s,a,this.s);if(!a.userData.ok)continue;this.root.add(a);if(s==='muzzle')this.muzzle.z+=.175;if(s==='under')this.left.set(this.s.under.x,this.s.under.y-.06,this.s.under.z)}
-    this.hinge=inst.id==='dbl_barrel';const w=compute(inst);if(w.bigMag&&this.n.mag){const e=this.n.mag;e.o.scale.y*=1.45;e.s=e.o.scale.clone();}
+    this.mg=null;this.pk=null;const mm=this.n.mag?.o.children[0];this.magc=mm?mm.position.clone():new THREE.Vector3(0,-.05,0);this.hinge=inst.id==='dbl_barrel';const w=compute(inst);if(w.bigMag&&this.n.mag){const e=this.n.mag;e.o.scale.y*=1.45;e.s=e.o.scale.clone();}
     this.key=key;this.root.traverse(o=>{if(o.isMesh)o.castShadow=true})}
+  // a magazine in the hand: position and turn in the weapon's own frame; null puts it back in the gun
+  mag(p,q,vis=true){this.mg=p?{p,q,vis}:null}
+  // something else in the hand
+  hold(kind,p,q){if(kind!==this.pk){if(this.po)this.root.remove(this.po);this.po=null;this.pk=kind;if(kind){this.po=(this.props=this.props||{})[kind]||(this.props[kind]=prop(kind));this.root.add(this.po)}}if(kind){this.po.position.set(p[0],p[1],p[2]);if(q)this.po.quaternion.set(q[0],q[1],q[2],q[3])}}
   // a: {slide 0..1, pump 0..1, mag (0 seated .. 1 out), spin, vis}
-  anim(a){const n=this.n||{};if(n.slide)n.slide.o.position.copy(n.slide.p).z-=.034*a.slide;if(n.bolt)n.bolt.o.position.copy(n.bolt.p).z-=.06*Math.max(a.slide,a.bolt||0);if(n.pump)n.pump.o.position.copy(n.pump.p).z-=.075*a.pump;if(n.mag){n.mag.o.visible=a.mag<.98;n.mag.o.position.copy(n.mag.p).y-=.16*a.mag}if(n.barrels)n.barrels.o.quaternion.copy(n.barrels.q).multiply(this.hinge?_q.setFromAxisAngle(_x,.75*(a.open||0)):_q.setFromAxisAngle(_z,a.spin||0));if(n.cylinder)n.cylinder.o.quaternion.copy(n.cylinder.q).multiply(_q.setFromAxisAngle(_z,a.cyl||0))}
+  anim(a){const n=this.n||{};if(n.slide)n.slide.o.position.copy(n.slide.p).z-=.034*a.slide;if(n.bolt)n.bolt.o.position.copy(n.bolt.p).z-=.06*Math.max(a.slide,a.bolt||0);if(n.pump)n.pump.o.position.copy(n.pump.p).z-=.075*a.pump;if(n.mag){const m=this.mg;if(m){n.mag.o.visible=m.vis;n.mag.o.position.set(m.p[0],m.p[1],m.p[2]);n.mag.o.quaternion.set(m.q[0],m.q[1],m.q[2],m.q[3])}else{n.mag.o.visible=true;n.mag.o.position.copy(n.mag.p);n.mag.o.quaternion.copy(n.mag.q)}}if(n.barrels)n.barrels.o.quaternion.copy(n.barrels.q).multiply(this.hinge?_q.setFromAxisAngle(_x,.75*(a.open||0)):_q.setFromAxisAngle(_z,a.spin||0));if(n.cylinder){const o=a.open||0;n.cylinder.o.position.copy(n.cylinder.p);n.cylinder.o.position.x+=.034*o;n.cylinder.o.position.y-=.013*o;n.cylinder.o.quaternion.copy(n.cylinder.q).multiply(_q.setFromAxisAngle(_z,a.cyl||0))}}
 }
 const _q=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1),_x=new THREE.Vector3(1,0,0)
