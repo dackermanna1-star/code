@@ -5,14 +5,14 @@ import { makeMaterial } from './materials.js';
 
 const interp = (a, t) => { const x = clamp(t, 0, 1) * (a.length - 1), i = Math.min(a.length - 2, Math.floor(x)), f = x - i, k = f * f * (3 - 2 * f); return lerp(a[i], a[i + 1], k); };
 // Lofted body, unit length, nose at z=+.5. hp/wp: half height / half width along the body, yc: centre line.
-function loft(M, { hp, wp, yc = [0, 0], n = 30, sides = 18, sq = 1 }) {
+export function loft(M, { hp, wp, yc = [0, 0], n = 30, sides = 18, sq = 1 }) {
   const rows = [];
   for (let i = 0; i <= n; i++) { const t = i / n, h = interp(hp, t), w = interp(wp, t), y = interp(yc, t), r = []; for (let j = 0; j <= sides; j++) { const a = j / sides * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); r.push([Math.sign(s) * Math.abs(s) ** sq * w, y + c * h, .5 - t, t, c, [1, 1, 1]]); } rows.push(r); }
   M.strip(rows, true);
 }
 // A thin fin between two edge curves. uv.y > 1.5 marks fins for the shader.
-function fin(M, lead, trail, n = 8, m = 4, flip = false, v = 2) { const rows = []; for (let i = 0; i <= n; i++) { const a = lead(i / n), b = trail(i / n), r = []; for (let j = 0; j <= m; j++) { const k = j / m; r.push([lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k), i / n, v + k * .9, [1, 1, 1]]); } rows.push(r); } M.strip(rows, flip); }
-const bez = (a, b, c) => t => [0, 1, 2].map(k => (1 - t) * (1 - t) * a[k] + 2 * t * (1 - t) * b[k] + t * t * c[k]);
+export function fin(M, lead, trail, n = 8, m = 4, flip = false, v = 2) { const rows = []; for (let i = 0; i <= n; i++) { const a = lead(i / n), b = trail(i / n), r = []; for (let j = 0; j <= m; j++) { const k = j / m; r.push([lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k), i / n, v + k * .9, [1, 1, 1]]); } rows.push(r); } M.strip(rows, flip); }
+export const bez = (a, b, c) => t => [0, 1, 2].map(k => (1 - t) * (1 - t) * a[k] + 2 * t * (1 - t) * b[k] + t * t * c[k]);
 
 export const FISH = {
   tang: { hp: [.015, .13, .215, .235, .20, .10, .035, .03], wp: [.012, .05, .068, .066, .05, .028, .012, .006], len: .24, dorsal: [.30, .84, .075], anal: [.42, .84, .06], tail: [.17, .16, .05], pat: 'vec3 c = mix(vec3(.02,.09,.42), vec3(.015,.02,.05), smoothstep(.10,.05,abs(u.y*.24-.05-.10*sin(u.x*5.)))); c = mix(c, vec3(.75,.52,.02), smoothstep(.84,.90,u.x)); if (f) c = mix(vec3(.02,.06,.30), vec3(.75,.52,.02), step(.94,u.x));' },
@@ -30,7 +30,7 @@ export function fishGeo(S, lo) {
   return M.geo();
 }
 const PATH = `uniform vec4 uPC, uPR; uniform vec4 uPS; attribute vec4 aB; vec3 path_(float a){ return uPC.xyz + vec3(cos(a)*uPR.x + cos(a*3.+uPC.w)*uPR.x*.12, sin(a*2.+uPC.w)*uPR.y, sin(a)*uPR.z + sin(a*2.+1.3)*uPR.z*.16); }`; // uPS: speed rad/s, along-spread, width, height
-function swimmer(world, geo, { n = 1, c = [0, 6, -20], r = [16, 2, 10], ph = 0, speed = .5, spread = [.2, 2, 1.2], size = 1, beat = 9, amp = .10, vary = .5, bend = 'x', deform = '', mat = {}, frag, cast = false, wob = .25 }) {
+export function swimmer(world, geo, { n = 1, c = [0, 6, -20], r = [16, 2, 10], ph = 0, speed = .5, spread = [.2, 2, 1.2], size = 1, beat = 9, amp = .10, vary = .5, bend = 'x', deform = '', mat = {}, frag, cast = false, wob = .25 }) {
   const g = new THREE.InstancedBufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); const R = rng(n * 31 + Math.round(ph * 100) + 5), a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = R(); g.setAttribute('aB', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
   const u = { uPC: { value: new THREE.Vector4(...c, ph) }, uPR: { value: new THREE.Vector4(...r, 0) }, uPS: { value: new THREE.Vector4(speed / Math.max(r[0], r[2]), ...spread) }, uSz: { value: size }, uGo: { value: 0 } };
   const m = makeMaterial(world, { two: true, tint: [1, 1, 1], r: [0, .42], foliage: 1, trans: .25, u, frag, ...mat, vpars: PATH + ' uniform float uSz, uGo; varying float vTop;', pars: 'varying float vTop;' + (mat.pars || ''), vert: `{ float a = uTime*uPS.x + uGo + ${ph.toFixed(3)} - aB.x*uPS.y; vec3 P = path_(a), d = normalize(path_(a+.02*sign(uPS.x+1e-6))-P), s = normalize(cross(vec3(0.,1.,0.),d)), u = cross(d,s); vec3 d3 = normalize(path_(a+.12*sign(uPS.x+1e-6))-P); float bank = clamp(dot(d3,s)*1.4,-.6,.6); vec3 s1 = s*cos(bank)-u*sin(bank); u = u*cos(bank)+s*sin(bank); s = s1; float tt = uTime + aB.w*50.; P += s*((aB.y-.5)*uPS.z + sin(tt*.7+aB.x*30.)*${wob.toFixed(2)}) + vec3(0.,1.,0.)*((aB.z-.5)*uPS.w + sin(tt*.53+aB.y*30.)*${(wob * .6).toFixed(2)}); float sz = uSz*(1.-${(vary / 2).toFixed(2)}+${vary.toFixed(2)}*aB.w); vec3 q = position, nn0 = normal; float k = clamp(.5-position.z,0.,1.4); float w_ = uTime*${beat.toFixed(2)}*(.85+.3*aB.w)+aB.x*60.; vTop = normal.y; ${deform || `q.${bend} += sin(w_-k*3.6)*${amp.toFixed(3)}*k*k; { float sl = cos(w_-k*3.6)*${(amp * 2).toFixed(3)}*k; nn0 = normalize(nn0+vec3(${bend === 'x' ? '0.,0.,nn0.x*sl' : '0.,0.,nn0.y*sl'})); }`} q *= sz; wpos = vec4(P+s*q.x+u*q.y+d*q.z,1.); vec3 nn = nn0.x*s+nn0.y*u+nn0.z*d; vNormal = normalize((viewMatrix*vec4(nn,0.)).xyz); vRnd = aB.w; }` });
