@@ -19,6 +19,8 @@ vec3 applyFog(vec3 c, vec3 wp){ vec3 d = wp - cameraPosition; float L = length(d
   float b = uFogB.x, k = uFogB.y; float od; if (k > 1e-5) { float vy = abs(v.y) < 1e-4 ? 1e-4 : v.y; od = b*exp(-k*(cameraPosition.y-uFogB.z))*(1.-exp(-min(k*vy*L, 60.)))/(k*vy); } else od = b*L;
   float f = 1.-exp(-max(od,0.)); float s = pow(max(dot(v, uSunDir),0.), 6.); return mix(c, uFogC + uFogS*s, f); }
 `;
+// Worlds may patch the shared shader (dry volumes, second sun, curved ground); the patch is part of the program's identity.
+const worldSig = w => [w.fogPars, w.fogGlsl, w.sunGlsl, w.lightGlsl, w.bendGlsl, w.dual && 'dual'].filter(Boolean).join('~');
 // kind: how indirect light arrives. 'lm' lightmap, 'vl' baked per vertex, 'env' probes/sky.
 export function makeMaterial(world, o = {}) {
   const mk = o.c?.startsWith('tex/') && shared.texMeta?.[o.c.slice(4, -7)]?.avg, av0 = lin(mk || o.avg || [.5, .5, .5]), gy = av0[0] * .2126 + av0[1] * .7152 + av0[2] * .0722, avg = av0.map(v => v + (gy - v) * (o.desat || 0)), tint = o.tint ? (o.c ? o.tint.map((t, i) => t / Math.max(avg[i], .012)) : o.tint) : [1, 1, 1];
@@ -28,13 +30,13 @@ export function makeMaterial(world, o = {}) {
   const D = { CTEX: !!(o.c || o.u?.uCol), NTEX: !!o.n, CUT: !!o.cut, MA: !!o.ma, KIND_LM: o.kind === 'lm', KIND_VL: o.kind === 'vl', BOXENV: !!o.box, SLAB: !!o.slab, SHEEN2: !!o.sheen, VTINT: !!o.vc, FOLIAGE: !!o.foliage, DOORG: !o.noDoor, ['INDOOR ' + (world.indoor?.length || 0)]: !!world.indoor?.length && !o.outdoor, WIND_LEAF: o.wind === 'leaf', WIND_BEND: o.wind === 'bend', FLATMIX: o.flat != null || o.desat != null, TRI: !!o.tri, GLASS: !!o.glass, CLIPY: !!o.clipY, [`TCOL vec3(${(o.tcol || [1.15, 1.2, .55]).map(v => v.toFixed(3)).join(',')})`]: !!o.foliage };
   const U = m.userData.u = { uTint: { value: new THREE.Vector3(...tint) }, uAvg: { value: new THREE.Vector3(...avg) }, uFlat: { value: new THREE.Vector2(o.flat || 0, o.desat || 0) }, uR: { value: new THREE.Vector2(...(o.c || o.n ? (o.r || [1, 0]) : [0, o.r ? o.r[1] || o.r[0] : .6])) }, uMetal: { value: o.m || 0 }, uUV: { value: new THREE.Vector4(1 / (o.s || 1), 1 / (o.sy || o.s || 1), 0, 0) }, uNS: { value: o.ns ?? 1 }, uSlab: { value: o.slab || 1 }, uEmit: { value: new THREE.Vector3(...(o.e || [0, 0, 0])) }, uCol: { value: o.c ? texture(o.c, { srgb: true, owner: world, wrap: o.wrap ?? true }) : white }, uNrm: { value: o.n ? texture(o.n, { owner: world, wrap: o.wrap ?? true }) : flatNormal }, uTrans: { value: o.trans ?? .55 }, uFlex: { value: o.flex ?? 1 }, uOp: { value: o.op ?? 1 }, uSpec: { value: o.spec ?? 1 }, ...(o.u || {}) };
   if (o.kind) Object.assign(U, o.lightU); if (o.box) Object.assign(U, { uB0: { value: o.box[0] }, uB1: { value: o.box[1] }, uBP: { value: o.box[2] } });
-  const defs = Object.entries(D).filter(e => e[1]).map(e => `#define ${e[0]}\n`).join(''), F = o.frag || {}, vs = o.vert || '', code = defs + '|' + vs + '|' + (o.pars || '') + '|' + (o.vpars || '') + JSON.stringify(F); if (!keys.has(code)) keys.set(code, 'hiu' + uid++); const key = keys.get(code); m.customProgramCacheKey = () => key;
+  const defs = Object.entries(D).filter(e => e[1]).map(e => `#define ${e[0]}\n`).join(''), F = o.frag || {}, vs = o.vert || '', code = defs + '|' + vs + '|' + (o.pars || '') + '|' + (o.vpars || '') + JSON.stringify(F) + worldSig(world); if (!keys.has(code)) keys.set(code, 'hiu' + uid++); const key = keys.get(code); m.customProgramCacheKey = () => key;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, world.u, U); const need = o.kind === 'lm';
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${defs}
       varying vec2 vU; varying vec3 vWP; varying vec3 vTintC; varying float vRnd; uniform float uTime, uFlex; uniform vec4 uWind, uUV; attribute vec3 aTint;
       #ifdef KIND_LM\n attribute vec2 uv1; varying vec2 vL; \n#endif\n#ifdef KIND_VL\n attribute vec3 aDay, aLamp; varying vec3 vDay, vLamp; \n#endif
-      ${WIND} ${o.vpars || ''}`)
+      ${WIND} ${world.bendPars || ''} ${o.vpars || ''}`)
       .replace('#include <uv_vertex>', `#include <uv_vertex>\n vU = uv*uUV.xy + uUV.zw; vTintC = vec3(1.);\n#ifdef VTINT\n vTintC = aTint; \n#endif\n#ifdef KIND_LM\n vL = uv1; \n#endif\n#ifdef KIND_VL\n vDay = aDay*aDay; vLamp = aLamp*aLamp; \n#endif`)
       .replace('#include <project_vertex>', `
         mat4 mI = modelMatrix;\n#ifdef USE_INSTANCING\n mI = modelMatrix*instanceMatrix; \n#endif
@@ -42,6 +44,7 @@ export function makeMaterial(world, o = {}) {
         #ifdef WIND_LEAF\n { float h = max(0., wpos.y-wOrg.y); wpos.xyz += windAt(wOrg, uFlex*h*h*.0035, vRnd) + flutter(wpos.xyz, .018*uFlex*min(1.,h*.4)); }\n#endif
         #ifdef WIND_BEND\n { float h = max(0., wpos.y-wOrg.y); wpos.xyz += windAt(wOrg, uFlex*h*h, vRnd) + flutter(wpos.xyz, .05*uFlex*h); }\n#endif
         ${vs}
+        ${world.bendGlsl || ''}
         vWP = wpos.xyz; vec4 mvPosition = viewMatrix*wpos; gl_Position = projectionMatrix*mvPosition;`)
       .replace('#include <worldpos_vertex>', '#if defined(USE_SHADOWMAP) || defined(USE_ENVMAP)\n vec4 worldPosition = wpos;\n#endif');
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${defs}
@@ -105,7 +108,8 @@ export function makeMaterial(world, o = {}) {
         #if NUM_HEMI_LIGHTS > 0\n irradiance += getHemisphereLightIrradiance(hemisphereLights[0], geometryNormal); \n#endif
         #ifdef DOORG
         if (uDoorC.x + uDoorC.y > .0001) { vec3 q = vWP - uDoorP; vec3 inb = step(uDoorB0, vWP)*step(vWP, uDoorB1); float d2 = dot(q,q)+.12; vec3 l = -q*inversesqrt(d2); irradiance += uDoorC*(inb.x*inb.y*inb.z)*max(0.,dot(-l,uDoorN))*max(0.,dot(wN,l)*.85+.15)*(2.1/(d2+1.2)); }
-        #endif`)
+        #endif
+ ${world.lightGlsl || ''}`)
       .replace('#include <lights_fragment_maps>', `
         #if defined(KIND_LM) || defined(KIND_VL)
           { vec3 bd, bl;\n#ifdef KIND_LM\n bd = texture2D(uLmDay, vL).rgb; bl = texture2D(uLmLamp, vL).rgb; bd *= bd; bl *= bl; \n#else\n bd = vDay; bl = vLamp; \n#endif
@@ -137,13 +141,13 @@ export function makeMaterial(world, o = {}) {
 }
 // Matching depth pass so wind-blown and alpha-cut geometry casts correct shadows.
 function depthMaterial(world, o, U, vs) {
-  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: o.two ? THREE.DoubleSide : THREE.FrontSide }); const defs = (o.wind === 'leaf' ? '#define WIND_LEAF\n' : o.wind === 'bend' ? '#define WIND_BEND\n' : '') + (o.cut ? '#define CUT\n' : ''), code = 'D' + defs + vs + (o.vpars || ''); if (!keys.has(code)) keys.set(code, 'hiud' + uid++); const key = keys.get(code); d.customProgramCacheKey = () => key;
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: o.two ? THREE.DoubleSide : THREE.FrontSide }); const defs = (o.wind === 'leaf' ? '#define WIND_LEAF\n' : o.wind === 'bend' ? '#define WIND_BEND\n' : '') + (o.cut ? '#define CUT\n' : ''), code = 'D' + defs + vs + (o.vpars || '') + (world.bendGlsl || ''); if (!keys.has(code)) keys.set(code, 'hiud' + uid++); const key = keys.get(code); d.customProgramCacheKey = () => key;
   d.onBeforeCompile = s => {
     Object.assign(s.uniforms, world.u, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${defs} varying vec2 vU; varying float vRnd; varying vec3 vWP; vec3 vNormalD; uniform float uTime, uFlex; uniform vec4 uWind, uUV; ${WIND} ${o.vpars || ''}`).replace('#include <project_vertex>', `vU = uv*uUV.xy+uUV.zw; mat4 mI = modelMatrix;\n#ifdef USE_INSTANCING\n mI = modelMatrix*instanceMatrix; \n#endif
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${defs} varying vec2 vU; varying float vRnd; varying vec3 vWP; vec3 vNormalD; uniform float uTime, uFlex; uniform vec4 uWind, uUV; ${WIND} ${world.bendPars || ''} ${o.vpars || ''}`).replace('#include <project_vertex>', `vU = uv*uUV.xy+uUV.zw; mat4 mI = modelMatrix;\n#ifdef USE_INSTANCING\n mI = modelMatrix*instanceMatrix; \n#endif
       vec4 wpos = mI*vec4(transformed,1.); vec3 wOrg = mI[3].xyz; vRnd = fract(sin(dot(wOrg.xz, vec2(12.9898,78.233)))*43758.5453);
       #ifdef WIND_LEAF\n { float h = max(0., wpos.y-wOrg.y); wpos.xyz += windAt(wOrg, uFlex*h*h*.0035, vRnd); }\n#endif\n#ifdef WIND_BEND\n { float h = max(0., wpos.y-wOrg.y); wpos.xyz += windAt(wOrg, uFlex*h*h, vRnd); }\n#endif
-      ${vs.replaceAll('vNormal', 'vNormalD').replaceAll('transformedNormal', 'vNormalD')} vWP = wpos.xyz; vec4 mvPosition = viewMatrix*wpos; gl_Position = projectionMatrix*mvPosition;`);
+      ${vs.replaceAll('vNormal', 'vNormalD').replaceAll('transformedNormal', 'vNormalD')} ${(world.bendGlsl || '').replaceAll('vNormal', 'vNormalD')} vWP = wpos.xyz; vec4 mvPosition = viewMatrix*wpos; gl_Position = projectionMatrix*mvPosition;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${defs} varying vec2 vU; uniform sampler2D uCol;`).replace('#include <map_fragment>', '#ifdef CUT\n if (texture2D(uCol, vU).a < .4) discard;\n#endif');
   }; return d;
 }
