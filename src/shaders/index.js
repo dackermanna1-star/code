@@ -44,4 +44,5 @@ import cabin from './cabin.glsl';
 import grain from './grain.glsl';
 import pane from './pane.glsl';
 import wire from './wire.glsl';
-export default { atmo, atmo_lut, bc, brdf, cloud, common, debug, decal, envmap, fog, foliage, fsq, gbuf, gi_update, gifn, glass, ground, gtao, hiz, leafpack, life, lighting, mesh, post, probefn, shadowfn, sky, skyfn, specular, ssr, taa, windfn, wire, rain, rainfn, dropfn, street, wet, beamfn, puff, caro, shellfn, wipefn, cabin, grain, pane };
+import piecefn from './piecefn.glsl';
+export default { atmo, atmo_lut, bc, brdf, cloud, common, debug, decal, envmap, fog, foliage, fsq, gbuf, gi_update, gifn, glass, ground, gtao, hiz, leafpack, life, lighting, mesh, post, probefn, shadowfn, sky, skyfn, specular, ssr, taa, windfn, wire, rain, rainfn, dropfn, street, wet, beamfn, puff, caro, shellfn, wipefn, cabin, grain, pane, piecefn };
