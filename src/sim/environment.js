@@ -23,7 +23,7 @@ export class Environment {
   tune(o, dur = 30) { this.from2 = {}; this.to2 = o; for (const k in o) this.from2[k] = this.c[k]; this.p2 = 0; this.dur2 = dur; }
   step(dt) {
     this.time += dt; let ch = false; if (this.p < 1) { this.p = Math.min(1, this.p + dt / this.dur); const e = this.p * this.p * (3 - 2 * this.p); for (const k in this.t) if (typeof this.t[k] === 'number' && k !== 'tod') this.c[k] = this.from[k] + (this.t[k] - this.from[k]) * (k === 'rain' ? ss(.45, 1, this.p) : k === 'stars' ? this.p : e); this.c.tod = (this.todFrom + (this.todTo - this.todFrom) * e) % 24; ch = true; } else if (this.key !== 'endless') { this.c.tod = (this.c.tod + dt / 3600 * 6 * (this.key === 'impossible' ? 0 : 1)) % 24; }
-    if (this.p2 < 1) { this.p2 = Math.min(1, this.p2 + dt / this.dur2); const e = this.p2 * this.p2 * (3 - 2 * this.p2); for (const k in this.to2) { this.c[k] = this.from2[k] + (this.to2[k] - this.from2[k]) * e; if (this.t[k] !== undefined) this.t[k] = this.to2[k]; } }
+    if (this.p2 < 1) { this.p2 = Math.min(1, this.p2 + dt / this.dur2); const e = this.p2 * this.p2 * (3 - 2 * this.p2); for (const k in this.to2) { this.c[k] = this.from2[k] + (this.to2[k] - this.from2[k]) * e; this.t[k] = this.to2[k]; if (this.from) this.from[k] = this.c[k]; } if (this.p2 >= 1 && this.from) for (const k in this.to2) this.from[k] = this.to2[k]; }
     const w = this.c.wind; this.wx += dt * .0055 * (.4 + w); this.wz += dt * .0022 * (.4 + w); this.starRot += dt * .0007;
     this.wet += ((this.c.rain > .02 ? 1 : 0) - this.wet) * dt * (this.c.rain > .02 ? .05 + .10 * this.c.rain : .012); if (this.wet < .002) this.wet = 0;
     // lightning

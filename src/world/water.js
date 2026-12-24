@@ -14,6 +14,7 @@ export class Ripples {
 export class Planar {
   constructor(r) { this.r = r; this.rt = rt(16, 16, { depthBuffer: true, samples: 0 }); PL.tPl.value = this.rt.texture; this.dummy = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.dummy.needsUpdate = true; this.cam = new THREE.PerspectiveCamera(); this.cam.layers.set(0); this.c = []; this.scale = .5; this.on = true; }
   add(o) { this.c.push(o); return o; } // {id,p:Vector3|fn,n:Vector3,box:Box3,w weight,when}
+  off() { PL.uPlOn.value = 0; PL.uPlId.value = -1; }
   pick(cam) { let b = null, s0 = .012; const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const c of this.c) { if (c.when && !c.when()) continue; const p = typeof c.p === 'function' ? c.p() : c.p; const d = (cam.position.x - p.x) * c.n.x + (cam.position.y - p.y) * c.n.y + (cam.position.z - p.z) * c.n.z; if (d < .01) continue; if (!f.intersectsBox(c.box)) continue; const q = c.box.distanceToPoint(cam.position); let s = c.w / (1 + q * q * (c.fall ?? .004)); if (s > s0) { s0 = s; b = c; } } return b; }
   render(scene, cam, w, h) {
     const c = this.on ? this.pick(cam) : null; if (!c) { PL.uPlOn.value = 0; PL.uPlId.value = -1; return null; } const W2 = Math.max(64, Math.round(w * this.scale)), H2 = Math.max(64, Math.round(h * this.scale)); if (this.rt.width !== W2 || this.rt.height !== H2) this.rt.setSize(W2, H2);

@@ -50,9 +50,9 @@ int main(int c,char**v){srand(7);float DR=c>2?atof(v[2]):1;char f[512];const flo
  #pragma omp parallel for
  for(int j=0;j<N;j++)for(int i=0;i<N;i++){float x=(i+.5f)*CELL-EXT,z=(j+.5f)*CELL-EXT,r=hypotf(x,z);
   // regional base: falls away to the south into an ocean basin
-  float south=ss(40,1250,z),deep=ss(1150,2300,z);float b=-6-27*south-46*deep+6*fbm(x/900,z/900,3,1);b=mix(b,-1.0f,(1-ss(60,330,r))*(1-ss(10,70,z)));
+  float south=ss(40,1250,z),deep=ss(1150,2300,z);float b=-6-25*south-46*deep+6*fbm(x/900,z/900,3,1);b=mix(b,-1.0f,(1-ss(60,330,r))*(1-ss(10,70,z)));float lee=ss(24,34,z)*(1-ss(320,900,fabsf(x)));b=mix(b,-3.6f-15.5f*ss(34,230,z)-15*south-46*deep,lee);
   float side=ss(120,900,fabsf(x)+260*(1-ss(-260,160,z))-fmaxf(z,0)*.12f);              // keep a view corridor straight south
-  float amp=mix(7.5f,26,side)*ss(75,260,r)*(1-.75f*deep);
+  float amp=mix(18.f,30,side)*ss(42,230,r)*(1-.75f*deep);
   float d=dune(x,z,.95f,165,.55f,11)*amp+dune(x+300,z,.72f,61,.6f,31)*amp*.24f+dune(x,z+90,1.25f,24,.5f,51)*amp*.055f; float s=b+d;
   // mountain massif
   float dx=x-MX,dz=z-MZ,wx=dx+230*fbm(x/700,z/700,4,71),wz=dz+230*fbm(x/700,z/700,4,81),md=hypotf(wx*1.0f,wz*.92f);

@@ -12,6 +12,7 @@ uniform sampler2D uH;uniform vec4 uHx;uniform float uPoolExt; // ext, n, -, -
 float hmap(vec2 p){vec2 u=(p+uHx.x)/(2.*uHx.x)*uHx.y-.5;vec2 i=floor(u),f=u-i;vec2 f2=f*f,f3=f2*f;vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3;vec2 g0=w0+w1,g1=w2+w3;vec2 a=(i-.5+w1/g0+.0)/uHx.y,b=(i+1.5+w3/g1)/uHx.y;return (textureLod(uH,vec2(a.x,a.y),0.).r*g0.x+textureLod(uH,vec2(b.x,a.y),0.).r*g1.x)*g0.y+(textureLod(uH,vec2(a.x,b.y),0.).r*g0.x+textureLod(uH,vec2(b.x,b.y),0.).r*g1.x)*g1.y;}
 float terrH(vec2 p){float h=hmap(p);vec2 c=vec2(${(PAD.x0 + PAD.x1) / 2}.,${(PAD.z0 + PAD.z1) / 2}),e=vec2(${(PAD.x1 - PAD.x0) / 2}.,${(PAD.z1 - PAD.z0) / 2});vec2 d=abs(p-c)-e;float s=p.y>${PAD.z1}.?smoothstep(.2,1.4,max(d.y,0.)):0.;float o=length(max(d,0.));float w=p.y>${PAD.z1}.&&abs(p.x-c.x)<e.x+2.?s:smoothstep(0.,14.,o);h=mix(${PAD.y},h,w);
  ${HOLES.map(q => `if(p.x>${q[0]}&&p.x<${q[1]}&&p.y>${q[2].toFixed(1)}&&p.y<${q[3].toFixed(1)})h=-4.;`).join('')}
+ {vec2 q=(p-vec2(30.,-37.))/vec2(10.5,7.5);float a=atan(q.y,q.x);float k=length(q)*(1.+.10*sin(a*3.+1.)+.06*sin(a*5.));h-=1.35*smoothstep(1.,.45,k);}
  if(uPoolExt>.5&&abs(p.x+1.)<17.5&&p.y>27.&&p.y<27.+uPoolExt)h=min(h,-3.4);return h;}
 `;
 export class Terrain {
@@ -34,7 +35,7 @@ export class Terrain {
   }
   shadow(r) { run(r, this.mSh, this.sh); }
   raw(x, z) { const n = this.n, u = (x + this.ext) / (2 * this.ext) * n - .5, v = (z + this.ext) / (2 * this.ext) * n - .5; const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; const w = q => { const a = 1 - q; return [a * a * a / 6, (4 - 6 * q * q + 3 * q * q * q) / 6, (4 - 6 * a * a + 3 * a * a * a) / 6, q * q * q / 6]; }; const wx = w(f), wz = w(g); let s = 0; for (let b = 0; b < 4; b++) { const J = Math.min(n - 1, Math.max(0, j + b - 1)) * n; let q = 0; for (let a = 0; a < 4; a++)q += wx[a] * this.H[J + Math.min(n - 1, Math.max(0, i + a - 1))]; s += q * wz[b]; } return s; }
-  h(x, z) { const h = this.raw(x, z), cx = (PAD.x0 + PAD.x1) / 2, cz = (PAD.z0 + PAD.z1) / 2, dx = Math.abs(x - cx) - (PAD.x1 - PAD.x0) / 2, dz = Math.abs(z - cz) - (PAD.z1 - PAD.z0) / 2; const w = z > PAD.z1 && dx < 2 ? ss(.2, 1.4, Math.max(dz, 0)) : ss(0, 14, Math.hypot(Math.max(dx, 0), Math.max(dz, 0))); let y = PAD.y + (h - PAD.y) * w; for (const q of HOLES) if (x > q[0] && x < q[1] && z > q[2] && z < q[3]) y = -4; const e = T.uPoolExt.value; if (e > .5 && Math.abs(x + 1) < 17.5 && z > 27 && z < 27 + e) y = Math.min(y, -3.4); return y; }
+  h(x, z) { const h = this.raw(x, z), cx = (PAD.x0 + PAD.x1) / 2, cz = (PAD.z0 + PAD.z1) / 2, dx = Math.abs(x - cx) - (PAD.x1 - PAD.x0) / 2, dz = Math.abs(z - cz) - (PAD.z1 - PAD.z0) / 2; const w = z > PAD.z1 && dx < 2 ? ss(.2, 1.4, Math.max(dz, 0)) : ss(0, 14, Math.hypot(Math.max(dx, 0), Math.max(dz, 0))); let y = PAD.y + (h - PAD.y) * w; for (const q of HOLES) if (x > q[0] && x < q[1] && z > q[2] && z < q[3]) y = -4; { const qx = (x - 30) / 10.5, qz = (z + 37) / 7.5, a = Math.atan2(qz, qx), k = Math.hypot(qx, qz) * (1 + .10 * Math.sin(a * 3 + 1) + .06 * Math.sin(a * 5)); y -= 1.35 * ss(0, 1, (1 - k) / .55); } const e = T.uPoolExt.value; if (e > .5 && Math.abs(x + 1) < 17.5 && z > 27 && z < 27 + e) y = Math.min(y, -3.4); return y; }
   normal(x, z, e = 1) { const a = this.h(x - e, z) - this.h(x + e, z), b = this.h(x, z - e) - this.h(x, z + e), l = Math.hypot(a, 2 * e, b); return [a / l, 2 * e / l, b / l]; }
   maskAt(x, z, c) { const n = this.maskN, i = Math.floor((x + this.ext) / (2 * this.ext) * n), j = Math.floor((z + this.ext) / (2 * this.ext) * n); return i < 0 || j < 0 || i >= n || j >= n ? 0 : this.mask[(j * n + i) * 4 + c] / 255; }
   build(q) {
@@ -49,14 +50,14 @@ void lay2(float l,vec2 u,float w,float mixv,inout vec3 c,inout vec3 n,inout floa
  vec2 pc=abs(P-vec2(${(PAD.x0 + PAD.x1) / 2}.,${(PAD.z0 + PAD.z1) / 2}))-vec2(${(PAD.x1 - PAD.x0) / 2}.,${(PAD.z1 - PAD.z0) / 2});float pad=smoothstep(1.5,-1.,max(pc.x,pc.y)+3.*(texture(uNoise,P*.05).g-.5));N=normalize(mix(N,vec3(0.,1.,0.),pad));
  float n1=texture(uNoise,P*.0043).r,n2=texture(uNoise,P*.031).g,n3=texture(uNoise,P*.17).g;float slope=1.-N.y;
  float rk=clamp(mk.r*1.25*smoothstep(.02,.16,slope+(n2-.5)*.16)+smoothstep(.22,.40,slope+(n2-.5)*.1)*step(.02,mk.r),0.,1.)*(1.-pad);
- float sn=smoothstep(560.,760.,vWP.y+(n1-.5)*420.+(n2-.5)*160.)*smoothstep(.52,.30,slope+(n3-.5)*.12);
+ float sn=smoothstep(470.,640.,vWP.y+(n1-.5)*340.+(n2-.5)*150.)*smoothstep(.60,.40,slope+(n3-.5)*.12);
  float veg=mk.b*smoothstep(.42,.2,slope+(n2-.5)*.2)*smoothstep(.25,.6,mk.b+n2*.55-.1)*(1.-sn);float mud=mk.g*(1.-pad);float pth=nA.w*(1.-pad);
- float grav=smoothstep(.50,.66,n1*.6+n2*.4+mk.r*.35)*(1.-mk.r*.3)*smoothstep(.12,.03,slope)*.85;
+ float grav=smoothstep(.57,.76,n1*.6+n2*.4+mk.r*.35)*(1.-mk.r*.3)*smoothstep(.12,.03,slope)*.85;
  vec3 c=vec3(0.),n=vec3(0.);float r=0.;float far=smoothstep(25.,140.,dist);
  float wr=rk*(1.-sn)*(1.-veg*.7),ws=sn,wv=veg*(1.-sn),wm=mud*(1.-wr),wl=pad,wp=pth*(1.-ws),wsd=max(0.,1.-wr-ws-wv-wm-wl);wsd*=1.-wp*.9;
  // sand: wind ripples + grains + macro tone
  float rf=smoothstep(170.,30.,dist);vec2 wd=vec2(P.x*.58+P.y*.81,-P.x*.81+P.y*.58);{vec3 sc=vec3(0.),snm=vec3(0.);float sr=0.;lay2(1.,P*.42,1.-rf*.55*(1.-grav),.35,sc,snm,sr);lay2(0.,wd.yx*.115,rf*.55*(1.-grav),.25,sc,snm,sr);snm*=mix(1.25,.5,far);float gl2=dot(sc,vec3(.3,.6,.1));sc=mix(vec3(.60,.415,.255),vec3(.70,.52,.345),smoothstep(.35,.65,n1))*(.52+gl2*1.25);
-  if(grav>.02){vec3 gc=vec3(0.),gn=vec3(0.);float gr=0.;lay2(6.,P*.31,1.,.4,gc,gn,gr);float gw=clamp(grav*1.2-.1+(gr-.6)*.4,0.,1.);sc=mix(sc,gc*vec3(1.02,.94,.86)*1.15,gw);snm=mix(snm,gn,gw);sr=mix(sr,gr,gw);}
+  if(grav>.02){vec3 gc=vec3(0.),gn=vec3(0.);float gr=0.;lay2(6.,P*.31,1.,.4,gc,gn,gr);float gw=clamp(grav*1.2-.1+(gr-.6)*.4,0.,1.);gc=mix(vec3(dot(gc,vec3(.35,.5,.15))),gc,.42)*vec3(1.32,1.12,.92)*1.25;sc=mix(sc,gc,gw*.85);snm=mix(snm,gn,gw);sr=mix(sr,gr,gw);}
   c+=sc*wsd;n+=snm*wsd;r+=max(sr,.62)*wsd;}
  if(wr>.01){vec3 bw=pow(abs(N),vec3(3.));bw/=bw.x+bw.y+bw.z;vec3 rc=vec3(0.),rn=vec3(0.);float rr=0.;float s=.075;vec2 ux=vec2(vWP.z,-vWP.y)*s,uz=vec2(vWP.x,-vWP.y)*s;vec3 cx=vec3(0.),nx=vec3(0.),cz=vec3(0.),nz=vec3(0.),cy=vec3(0.),ny=vec3(0.);float q=0.;lay2(2.,ux,1.,.55,cx,nx,q);rr+=q*bw.x;q=0.;lay2(2.,uz,1.,.55,cz,nz,q);rr+=q*bw.z;q=0.;lay2(3.,P*.09,1.,.4,cy,ny,q);rr+=q*bw.y;rc=cx*bw.x+cz*bw.z+cy*bw.y;rn=vec3(nz.x*bw.z+ny.x*bw.y,-(nx.y*bw.x+nz.y*bw.z)*.0,nx.x*bw.x+ny.y*bw.y);
   float st=texture(uNoise,vec2(vWP.y*.011+n1*.35,.2+n1*.1)).r;float al=smoothstep(180.,520.,vWP.y);vec3 warm=mix(vec3(.86,.62,.46),vec3(1.12,.80,.60),smoothstep(.35,.65,st)),cool=mix(vec3(.62,.60,.60),vec3(.98,.93,.88),smoothstep(.3,.7,st));float lum=dot(rc,vec3(.33));rc=mix(rc,vec3(lum)*1.35,.45*al+.18)*mix(warm,cool,al)*1.55;c+=rc*wr;n+=vec3(rn.x,rn.z,0.)*wr*1.6;r+=max(rr,.55)*wr;}
