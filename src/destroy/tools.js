@@ -64,7 +64,10 @@ export class Tools {
   }
   get tool() { return LIST[this.i]; }
   // ---------------------------------------------------------------- choosing
-  pick(i, quiet) { i = ((i % LIST.length) + LIST.length) % LIST.length; if (i === this.want) return; this.want = i; this.down = false; if (!quiet) this.o.onPick?.(LIST[i]); this.D.snd?.draw?.(LIST[i].id); }
+  // a quick tap may begin and end between two pictures: it still counts, for a moment
+  get down() { return this.dn; }
+  set down(v) { this.dn = v; if (v) this.tap = 0.4; }
+  pick(i, quiet) { i = ((i % LIST.length) + LIST.length) % LIST.length; if (i === this.want) return; this.want = i; this.down = false; this.tap = 0; if (!quiet) this.o.onPick?.(LIST[i]); this.D.snd?.draw?.(LIST[i].id); }
   next(d) { this.pick(this.want + d); }
   held(k) { // the model in the hand, made when it is first taken up
     let s = this.set[k.id]; if (s) return s; const E = this.E, st = new Struct(E, [0, 0, 0], { name: k.id, loose: true, cap: 2048 }); s = this.set[k.id] = { st, P: {} }; for (const [n, m] of Object.entries(k.parts)) { const p = st.piece(k.id === 'bottle' && n === 'rag' ? 'fabric' : 'metal', model(m, K), I16(), { mass: 1 }); p.ws = E.newSlot(); E.rest(p.ws, [0, 0, 0]); s.P[n] = p; E.markPiece(p); } return s;
@@ -73,9 +76,9 @@ export class Tools {
   basis(cam) { const q = qe(cam.pitch, -cam.yaw, 0); this.q = q; this.cam = cam; return q; }
   out(v) { return add(this.cam.pos, qr(this.q, v)); }
   update(dt, cam, ok = true) {
-    const E = this.E, q0 = this.q, o0 = this.lq || q0; this.basis(cam); this.time += dt; if (!ok) { this.down = false; } const want = ok ? this.want : 0; if (this.i !== want) { this.up -= dt * 4.6; if (this.up <= 0 || this.i === 0) { this.up = 0; this.i = want; this.act = null; } } else this.up = Math.min(1, this.up + dt * 3.6); void o0;
-    const k = this.tool; this.cool = Math.max(0, this.cool - dt); if (this.act) { this.t += dt; this.act(this.t); } if (this.down && this.up > 0.9 && !this.cool && !this.act) this.fire(k); this.pump += dt;
-    const spray = k.id === 'ext' && this.down && this.up > 0.9; this.jets += ((spray ? 1 : 0) - this.jets) * (1 - Math.exp(-dt * 14)); if (this.jets > 0.05) this.spray(dt * this.jets); this.D.snd?.spray?.(this.jets);
+    const E = this.E, q0 = this.q, o0 = this.lq || q0; this.basis(cam); this.time += dt; if (!ok) { this.down = false; this.tap = 0; } const want = ok ? this.want : 0; if (this.i !== want) { this.up -= dt * 4.6; if (this.up <= 0 || this.i === 0) { this.up = 0; this.i = want; this.act = null; } } else this.up = Math.min(1, this.up + dt * 3.6); void o0;
+    const k = this.tool; this.cool = Math.max(0, this.cool - dt); if (this.act) { this.t += dt; this.act(this.t); } if ((this.down || this.tap > 0) && this.up > 0.9 && !this.cool && !this.act) { this.fire(k); if (k.id !== 'ext') this.tap = 0; } this.pump += dt;
+    const spray = k.id === 'ext' && (this.down || this.tap > 0) && this.up > 0.9; this.jets += ((spray ? 1 : 0) - this.jets) * (1 - Math.exp(-dt * 14)); if (this.jets > 0.05) this.spray(dt * this.jets); this.tap = Math.max(0, (this.tap || 0) - dt); this.D.snd?.spray?.(this.jets);
     this.pose(dt, k); this.fly(dt); for (const c of this.placed) this.tend(c, dt); this.look(dt, k);
   }
   pose(dt, k) {

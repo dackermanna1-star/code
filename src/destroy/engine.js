@@ -8,6 +8,8 @@ import { Rng } from '../core/rand.js';
 import { clamp, sat, lerp } from '../core/math.js';
 const KIND = { wood: 1, ply: 1, stucco: 2, drywall: 2, brick: 2, concrete: 2, cmu: 2, tile: 2, ceramic: 2, glass: 2, roof: 0 }; // how cracks look on it
 const BRITTLE = new Set(['ceramic', 'tile', 'brick', 'cmu', 'concrete', 'plastic']);
+// stands in for a body that has been taken out of the solver: asking the solver about it would bring the whole thing down
+const GONE = new Proxy({}, { get: (_, k) => k === 'isSleeping' ? () => true : k === 'numColliders' ? () => 0 : () => { if (DEV) console.error('asked a removed body for ' + String(k) + new Error().stack.split('\n').slice(2, 5).join(' <')); return { x: 0, y: 0, z: 0, w: 1 }; } });
 const SLOTS = 8192, PW = 512, PH = 256, NP = PW * PH, len = Math.hypot;
 // ---------------------------------------------------------------- blast physics: free-air charge of W kg TNT at R metres (Kinney & Graham fits)
 export function shock(W, R) { const c = Math.cbrt(W), Z = Math.max(0.12, R / c), q = (a) => 1 + (Z / a) ** 2, ps = (101325 * 808 * q(4.5)) / Math.sqrt(q(0.048) * q(0.32) * q(1.35)), td = ((c * 0.98 * (1 + (Z / 0.54) ** 10)) / ((1 + (Z / 0.02) ** 3) * (1 + (Z / 0.74) ** 6) * Math.sqrt(q(6.9)))) , t = clamp(td, 0.0004, 0.05 * c); return { ps, td: t, is: Math.min(ps * t * 0.42, 330 * c / Math.max(0.35, Z)), Z }; }
@@ -68,7 +70,7 @@ export class Engine {
   part(c) {
     c.dirty = false; const st = (Struct.stamp = (Struct.stamp || 0) + 1), G = []; for (const p of c.ps) { if (!p.on || p.x2 === st) continue; const C = [p]; p.x2 = st; for (let i = 0; i < C.length; i++) for (const b of C[i].bonds) { const o = b.a === C[i] ? b.b : b.a; if (o.x2 !== st && o.on && o.body === c) { o.x2 = st; C.push(o); } } G.push(C); } if (!G.length) { this.drop(c); return; } G.sort((a, b) => b.length - a.length); if (c.car) { const i = G.findIndex((g) => g.includes(c.car.P.body)); if (i > 0) G.unshift(...G.splice(i, 1)); c.car.stale = 1; } c.ps = G[0]; for (let i = 1; i < G.length; i++) this.release(G[i]); c.m = c.ps.reduce((a, p) => a + p.m, 0); if (G.length > 1) for (const p of c.ps) if (p.col) p.col.setContactForceEventThreshold(Math.max(120, c.m * 45));
   }
-  drop(c) { if (c.lite) { this.lites.drop(c); return; } this.still?.delete(c); this.phys.kill(c.b); this.chunks.delete(c); this.moving.delete(c); this.bfree.push(c.slot); }
+  drop(c) { if (c.lite) { this.lites.drop(c); return; } if (c.dead) return; c.dead = true; this.still?.delete(c); this.phys.kill(c.b); c.b = GONE; this.chunks.delete(c); this.moving.delete(c); this.bfree.push(c.slot); }
   // too many bodies: the smallest, longest settled ones out of sight are frozen where they lie (they stay visible and solid, only their physics ends)
   thin() { let n = Math.ceil(this.lim.bodies * 0.08); const L = [...this.chunks].filter((c) => c.ps.length === 1 && c.m < 120).sort((a, b) => a.m * (1 + a.sp) - b.m * (1 + b.sp)); for (const c of L) { if (n-- <= 0) return; if (c.sp < 0.3) this.freeze(c); else this.demote(c); } for (const c of [...this.chunks].sort((a, b) => a.sp - b.sp)) { if (n-- <= 0 || c.sp > 0.6) return; this.freeze(c); } }
   // solver body -> ballistic one
