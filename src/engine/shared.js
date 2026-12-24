@@ -1,11 +1,13 @@
 // Values every shader shares. One object, mutated in place, spread into each program's uniforms.
 import * as THREE from 'three'
+// buildings have ids 0 to 30; 31 marks geometry that belongs to none
+export const NOH=31
 export const WORLD={x0:-72,z0:-56,w:144,d:112}            // metres covered by the light field / blood map
 export const U={
   uTime:{value:0},uLF0:{value:null},uLF1:{value:null},uOcc:{value:null},uPaint:{value:null},uScar:{value:null},uStone:{value:null},uMask:{value:null},uNoise:{value:null},
   uWorld:{value:new THREE.Vector4(WORLD.x0,WORLD.z0,1/WORLD.w,1/WORLD.d)},
   uPlayer:{value:new THREE.Vector3()},uCam:{value:new THREE.Vector3()},uCamF:{value:new THREE.Vector2(0,-1)},
-  uCut:{value:new Float32Array(10)},uWet:{value:0},uNow:{value:0},uIndoor:{value:.22},uLightning:{value:0},
+  uCut:{value:new Float32Array(32)},uCutTop:{value:9}/*above the tallest roof*/,uPower:{value:1},uWet:{value:0},uNow:{value:0},uIndoor:{value:.22},uLightning:{value:0},
   uPrevC:{value:null},uPrevD:{value:null},uPrevVP:{value:new THREE.Matrix4()},uSSR:{value:1},uSkyCol:{value:new THREE.Color(.02,.03,.05)},
   uWind:{value:new THREE.Vector3(.8,.3,.5)},uShk:{value:[...Array(3)].map(()=>new THREE.Vector4(0,0,-1,0))}/*blast waves crossing the street: x,z,radius,push*/,uBend:{value:[...Array(12)].map(()=>new THREE.Vector4(0,-99,0,0))}
 }

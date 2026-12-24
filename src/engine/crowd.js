@@ -49,6 +49,7 @@ export class Crowd{
   wound(r,i,x,y,z,type,rad){this.data.set([x,y,z,type+Math.min(.95,rad)],(r*TW+60+i)*4);this.dirty.add(r)}
   flags(r,a,blood,burn,dead){this.data.set([a,blood,burn,dead],(r*TW+68)*4);this.dirty.add(r)}
   tint(r,top,legs,skin){this.data.set([...top,0,...legs,0,...skin,0],(r*TW+69)*4);this.dirty.add(r)}
+  clear(){this.data.fill(0);this.free=[];for(let i=this.rows-1;i>=0;i--){this.free.push(i);this.dirty.add(i)}}
   begin(){for(const k in this.types){const t=this.types[k];t.n[0]=t.n[1]=0}}
   draw(name,row,lod){const t=this.types[name];if(t.n[lod]>=t.max)return;t.ms[lod].geometry.attributes.aRow.array[t.n[lod]++]=row}
   end(renderer){this.tris=0;for(const k in this.types){const t=this.types[k];for(let l=0;l<2;l++){const m=t.ms[l],n=t.n[l];m.visible=n>0;m.geometry.instanceCount=n;if(n){const a=m.geometry.attributes.aRow;a.clearUpdateRanges();a.addUpdateRange(0,n);a.needsUpdate=true;this.tris+=n*t.ch.tris[l]}}}

@@ -12,7 +12,8 @@ const packs=new Map();export const progress={got:0,on:null}
 const group=g=>PACKS?Object.keys(PACKS.sizes).filter(k=>k.startsWith(g+'-')):[]
 function pack(p){if(!packs.has(p))packs.set(p,(async()=>{const r=await fetch(BASE+'packs/'+p+'.json');if(!r.ok)throw new Error(p+' '+r.status);const out=new Uint8Array(PACKS.sizes[p]),rd=r.body.getReader();let o=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,o);o+=value.length;progress.got+=value.length;progress.on?.(progress.got)}if(o!==out.length)throw new Error(p+' incomplete');return JSON.parse(new TextDecoder().decode(out))})());return packs.get(p)}
 export const prefetch=g=>Promise.all(group(g).map(pack))
-export const CORE=['core','props','cars'].flatMap(group).reduce((n,k)=>n+PACKS.sizes[k],0)
+// how much has to arrive before a map can open
+export const need=map=>['core','props','cars',...(map.packs||[])].flatMap(group).reduce((n,k)=>n+PACKS.sizes[k],0)
 const packed=async u=>(await pack(PACKS.files[u]))[u]
 const has=u=>!!PACKS?.files[u]
 const bytes=uri=>{const t=uri.slice(uri.indexOf(',')+1);if(Uint8Array.fromBase64)return Uint8Array.fromBase64(t).buffer;const s=atob(t),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return b.buffer}
@@ -48,7 +49,7 @@ export async function character(name){
 export async function clips(){const [m,b]=await Promise.all([json('anim/clips.json'),(has('anim/clips.bin')?packed:buf)('anim/clips.bin')]);const d=new Int16Array(b);for(const k in m){m[k].name=k;m[k].data=d;m[k].dur=m[k].frames/m[k].fps;m[k].speed=Math.hypot(m[k].vx,m[k].vz)}return m}
 
 const cache=new Map()
-export function glb(path){if(!cache.has(path))cache.set(path,(has('models/'+path+'.glb')?packed:buf)('models/'+path+'.glb').then(b=>gltf.parseAsync(b,'')).then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;const t=m.material;for(const k of['map','normalMap','roughnessMap','metalnessMap'])if(t[k])t[k].anisotropy=2}});return g.scene}));return cache.get(path)}
+export function glb(path){if(!cache.has(path))cache.set(path,(has('models/'+path+'.glb')?packed:buf)('models/'+path+'.glb').then(b=>gltf.parseAsync(b,'')).then(g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(m=>{if(m.isMesh){m.geometry.userData.shared=m.material.userData.shared=1;m.castShadow=true;m.receiveShadow=true;const t=m.material;for(const k of['map','normalMap','roughnessMap','metalnessMap'])if(t[k])t[k].anisotropy=2}});return g.scene}));return cache.get(path)}
 
 const sky=async u=>{if(!has(u))return loose(u);const h=await packed(u),t=new TextEncoder().encode(h.head),b=new Uint8Array(t.length+h.rgbe.length);b.set(t);b.set(h.rgbe,t.length);return b.buffer}
 export async function environments(renderer,names){const p=new THREE.PMREMGenerator(renderer);const out={};const L=new HDRLoader();await Promise.all(names.map(async n=>{const d=L.parse(await sky(`tex/${n}.hdr`)),t=new THREE.DataTexture(d.data,d.width,d.height,THREE.RGBAFormat,d.type);t.colorSpace=THREE.LinearSRGBColorSpace;t.minFilter=t.magFilter=THREE.LinearFilter;t.flipY=true;t.needsUpdate=true;t.mapping=THREE.EquirectangularReflectionMapping;out[n]={eq:t}}));

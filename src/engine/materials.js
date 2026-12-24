@@ -6,7 +6,7 @@ import {U,GLSL_WORLD,GLSL_STONES} from './shared.js'
 const FRAG_HEAD=GLSL_WORLD+/*glsl*/`
 varying vec3 vWP;
 #ifdef G_HOUSE
-uniform float uCut[10];varying float vHouse;
+uniform float uCut[32],uCutTop;varying float vHouse;
 #endif
 #ifdef G_LAYERS
 uniform mediump sampler2DArray uAlb,uNrm;varying vec3 vLay;varying vec2 vTUv;
@@ -28,7 +28,7 @@ float gWet=0.,gPud=0.,gSpec=1.;
 void occlusionCut(){
 #ifdef G_HOUSE
   float c=uCut[int(vHouse+.5)];
-  if(c>.001){vec2 d=vWP.xz-uPlayer.xz;float back=max(0.,dot(d,uCamF));float h=mix(9.,min(2.72,uPlayer.y+1.02+back*.62),c);if(vWP.y>h)discard;}
+  if(c>.001){vec2 d=vWP.xz-uPlayer.xz;float back=max(0.,dot(d,uCamF));float h=mix(uCutTop,min(2.72,uPlayer.y+1.02+back*.62),c);if(vWP.y>h)discard;}
 #endif
 #ifdef G_TALL
   { // see-through hole around the player whenever something tall stands between them and the camera
@@ -65,7 +65,7 @@ const SURFACE=/*glsl*/`
     #ifdef G_SCAR
     {vec2 q=vWP.xz;vec4 sc=texture2D(uScar,pu);
      #ifdef G_HOUSE
-     if(sc.r>.062&&vHouse<8.5&&vWP.y<.3)discard;
+     if(sc.r>.062&&vHouse<30.5&&vWP.y<.3)discard;
      #endif
      if(sc.g+sc.b+sc.a>.03){vec4 m1=texture2D(uNoise,q*1.9),m2=texture2D(uNoise,vec2(q.x*.36-q.y*.93,q.x*.93+q.y*.36)*.8+.3);sc=texture2D(uScar,wuv(q+(vec2(m1.b,m2.b)-.5)*.11));float hard=gL>1.5&&gL<4.5||gL>18.5&&gL<19.5?0.:1.;
       vec3 dc=mix(vec3(.128,.088,.055),gL<1.5?vec3(.215,.205,.188):vec3(.33,.315,.29),hard);

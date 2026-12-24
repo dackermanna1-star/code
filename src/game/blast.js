@@ -1,7 +1,7 @@
 // Explosions. One detonation is a chain of things with their own clocks: light, a pressure front, a fireball that rolls over into
 // soot, a skirt of dust along the ground, burning fragments that trail smoke, and whatever the ground was made of coming down again.
 import * as THREE from 'three'
-import {U,GLSL_WORLD} from '../engine/shared.js'
+import {U,GLSL_WORLD,NOH} from '../engine/shared.js'
 import {patch} from '../engine/materials.js'
 import {Geo} from '../world/geo.js'
 import {Pool} from '../world/props.js'
@@ -47,7 +47,7 @@ export class Blast{
     G.shake(R*(.15+big*.05),x,z);G.jolt?.(x,z,q*(1+big*.5)*pw);const a_=G.audio;a_?.boom(x,y,z,k,big)
     if(water){for(let i=0;i<90;i++){const a=A(),v=Math.pow(rnd(),.7)*3.4*q;F.add(x,0,z,Math.cos(a)*v,rnd(5,13)*q,Math.sin(a)*v,{size:rnd(.03,.09),stretch:.03,life:2,grav:9.8,tile:6,lit:2,col:[.6,.8,.9],a:.7})}for(let i=0;i<16;i++)F.add(x,.2,z,rnd(-1.4,1.4),rnd(4,9),rnd(-1.4,1.4),{size:.5,grow:1.2,life:rnd(.8,1.5),drag:1.4,grav:5,tile:5,lit:1.5,col:[.6,.72,.78],a:.5});return}
     // smoke marks and shrapnel on whatever is still standing
-    G.after(.14,()=>{for(let i=0;i<16;i++){const a=(i+rnd(.6))/16*6.283,dx=Math.cos(a),dz=Math.sin(a),r=G.phys.ray(x,1.1,z,dx,0,dz,R*.95,b=>b.shot&&b.mat!=='glass'&&b.mat!=='plant');if(!r||Math.abs(r.ny||0)>.5)continue;const u=1-r.t/(R*.95),X=x+dx*r.t+r.nx*.012,Z=z+dz*r.t+r.nz*.012;if(r.b.y1>1.4&&u>.25)F.decal(X,cl(y+rnd(.1,.9),.5,1.9),Z,r.nx,0,r.nz,(.5+u*1.1)*Math.min(1.3,k),13,2,r.b.house??9,.35+u*.6);for(let j=0;j<3;j++){const c=rnd(-.7,.7);F.decal(X-r.nz*c,rnd(.3,Math.min(2.1,r.b.y1)),Z+r.nx*c,r.nx,0,r.nz,rnd(.02,.055),15,1,r.b.house??9,1)}}})
+    G.after(.14,()=>{for(let i=0;i<16;i++){const a=(i+rnd(.6))/16*6.283,dx=Math.cos(a),dz=Math.sin(a),r=G.phys.ray(x,1.1,z,dx,0,dz,R*.95,b=>b.shot&&b.mat!=='glass'&&b.mat!=='plant');if(!r||Math.abs(r.ny||0)>.5)continue;const u=1-r.t/(R*.95),X=x+dx*r.t+r.nx*.012,Z=z+dz*r.t+r.nz*.012;if(r.b.y1>1.4&&u>.25)F.decal(X,cl(y+rnd(.1,.9),.5,1.9),Z,r.nx,0,r.nz,(.5+u*1.1)*Math.min(1.3,k),13,2,r.b.house??NOH,.35+u*.6);for(let j=0;j<3;j++){const c=rnd(-.7,.7);F.decal(X-r.nz*c,rnd(.3,Math.min(2.1,r.b.y1)),Z+r.nx*c,r.nx,0,r.nz,rnd(.02,.055),15,1,r.b.house??NOH,1)}}})
     // ---- fire and soot, as volumes that fill space
     const V=(dx,dy,dz,r,d,a,life,o)=>D.cloud(x+dx,y+dy,z+dz,r,d,a,life,{in:60,sd:rnd(40)|0,...o});const H=1.62+big*.10
     V(0,.55*k,0,R*(.60+big*.03),3.6,.055,2.5+big*1.4,{H,tau:.30+big*.24,g:12-big*3,vy:3.4+big*.9,dr:1.7,roll:1.5});if(!big)for(let i=0;i<2;i++){const a=A();V(Math.cos(a)*R*.16,rnd(.1,.5),Math.sin(a)*R*.16,R*rnd(.30,.42),3.4,.05,rnd(1.6,2.4),{H:H*.92,tau:rnd(.24,.34),g:11,vx:Math.cos(a)*3.8,vz:Math.sin(a)*3.8,vy:rnd(1.4,3),dr:2.4,roll:1.7})}else for(let i=0;i<3;i++){const a=i*2.1+rnd(.7);V(Math.cos(a)*R*.22,rnd(.2,.8),Math.sin(a)*R*.22,R*rnd(.34,.44),3.4,.05,rnd(2,3),{H:H*.95,tau:rnd(.36,.52),g:8,vx:Math.cos(a)*3.6,vz:Math.sin(a)*3.6,vy:rnd(1.4,3.2),dr:2,roll:1.8})}

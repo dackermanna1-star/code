@@ -2,6 +2,9 @@
 import * as THREE from 'three'
 export const LAY=Object.fromEntries('road asphalt grass leaflitter ground sidewalk drive woodfloor carpet checker bathtile plaster siding shingles brick deck fence trim garage dirt bark flesh'.split(' ').map((n,i)=>[n,i]))
 export const TILE={road:4,asphalt:3,grass:2.6,leaflitter:2,ground:2.6,sidewalk:2,drive:3,woodfloor:2,carpet:1.2,checker:1.7,bathtile:1.3,plaster:2.6,siding:1.6,shingles:2.4,brick:1.5,deck:1.8,fence:1.15,trim:1.4,garage:1.2,dirt:2,bark:1.2,flesh:1}
+// a map may bring its own materials: extra names that point at a slot of its texture list, with their own scale
+const LAY0={...LAY},TILE0={...TILE}
+export function setLayers(names={},tiles={}){for(const k in LAY)if(!(k in LAY0))delete LAY[k];Object.assign(LAY,LAY0,names);Object.assign(TILE,TILE0,tiles)}
 export class Geo{
   constructor(house=0){this.p=[];this.n=[];this.u=[];this.c=[];this.l=[];this.h=[];this.i=[];this.house=house;this.tx=0;this.tz=0;this.ty=0;this.co=1;this.si=0;this.k=0}
   at(x,z,rot=0,y=0){this.tx=x;this.tz=z;this.ty=y;this.co=Math.cos(rot);this.si=Math.sin(rot);return this}
