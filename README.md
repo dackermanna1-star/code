@@ -8,7 +8,7 @@ A first-person house you can walk through in the browser. Twenty-four furnished 
 npm start
 ```
 
-Then open <http://localhost:8123>. There is nothing to install or build. Any static file server works too, but the page has to be served over HTTP rather than opened as a file.
+Then open <http://localhost:8080>. There is nothing to install or build. Any static file server works too, but the page has to be served over HTTP rather than opened as a file.
 
 Chrome or Edge is the best choice on a Mac. Safari works if it supports WebGL2.
 
@@ -61,7 +61,9 @@ Plain ES modules and [three.js](https://threejs.org) r180, vendored in `vendor/`
 - `src/engine/audio.js` synthesises every sound. There are no audio files.
 - `src/worlds/` has one file per universe, plus `house.js`.
 
-`tools/` rebuilds the assets from source: download, model and texture packing, the villa's geometry, and its light, path-traced in Blender Cycles. You only need it to change the house itself.
+`node tools/pack_web.mjs` writes `dist/`, a copy for static hosting with the assets gathered into one pack per universe.
+
+`tools/` also rebuilds the assets from source: download, model and texture packing, the villa's geometry, and its light, path-traced in Blender Cycles. You only need it to change the house itself.
 
 ## Credits
 

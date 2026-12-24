@@ -1,5 +1,5 @@
 // The House of Infinite Universes: boot, streaming of universes, input, interaction and the frame loop.
-import { THREE, shared, V3, clamp, damp, loading, streamTextures, textureBytes } from './engine/core.js';
+import { THREE, shared, V3, clamp, damp, loading, transfer, prefetch, streamTextures, textureBytes } from './engine/core.js';
 import { View } from './engine/view.js';
 import { Player } from './engine/player.js';
 import { Audio } from './engine/audio.js';
@@ -48,7 +48,12 @@ class Game {
     addEventListener('resize', () => this.resize());
     this.input();
     this.ui.progress('Unlocking the house', 0);
-    const t = setInterval(() => this.ui.progress(null, loading.done / (loading.done + loading.n + (this.worlds.house ? 0 : 40))), 120);
+    prefetch('house').catch(() => {});
+    canvas.addEventListener('webglcontextlost', () => setTimeout(() => location.reload(), 400)); // textures are not kept in memory once uploaded, so start again
+    const t = setInterval(() => {
+      const decoded = loading.done / (loading.done + loading.n + (this.worlds.house ? 0 : 40));
+      this.ui.progress(null, transfer.need ? (0.75 * transfer.got) / transfer.need + 0.25 * decoded : decoded);
+    }, 120);
     const { create } = await import('./worlds/house.js');
     const h = (this.worlds.house = await create(this));
     h.last = 1e12;
@@ -117,6 +122,7 @@ class Game {
       const t0 = performance.now();
       try {
         this.evict(name);
+        prefetch(name).catch(() => {});
         const m = await import(`./worlds/${MODULE[name] || name}.js`);
         const w = await m.create(this);
         w.ready = false;

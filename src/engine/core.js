@@ -57,7 +57,59 @@ export const shared = {
   res: new THREE.Vector2(1, 1),
   base: new URL('../../', import.meta.url).href,
 };
-export const asset = p => shared.base + 'assets/' + p;
+// Assets are loose files while developing. A published build (tools/pack_web.mjs) gathers them into one pack per universe and lists them in packs.json.
+let packs = null;
+const packed = document.querySelector('meta[name=assets]')?.content === 'packed',
+  blobs = new Map();
+const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', json: 'application/json' };
+export const transfer = { got: 0, need: 0 }; // bytes of packs, for the progress bar
+const index = () => (packs ||= fetch(shared.base + 'packs.json').then(r => r.json()));
+async function download(name, tries = 3) {
+  let got = 0;
+  try {
+    const r = await fetch(shared.base + name);
+    if (!r.ok) throw new Error(name + ' ' + r.status);
+    const rd = r.body.getReader(),
+      parts = [];
+    for (let c; !(c = await rd.read()).done; ) {
+      parts.push(c.value);
+      got += c.value.length;
+      transfer.got += c.value.length;
+    }
+    return new Blob(parts);
+  } catch (e) {
+    transfer.got -= got;
+    if (tries < 2) throw e;
+    await new Promise(f => setTimeout(f, 700));
+    return download(name, tries - 1);
+  }
+}
+const pack = name => {
+  if (!blobs.has(name)) {
+    const b = download(name);
+    b.catch(() => blobs.delete(name));
+    blobs.set(name, b);
+  }
+  return blobs.get(name);
+};
+export async function prefetch(group) {
+  // start every pack of a universe at once rather than when its first file is asked for
+  if (!packed) return;
+  const sizes = {};
+  for (const [name, at, size] of Object.values(await index())) sizes[name] = Math.max(sizes[name] || 0, at + size);
+  for (const name in sizes)
+    if (!blobs.has(name) && (name.startsWith(`packs/${group}`) || (group !== 'house' && name.startsWith('packs/shared')))) {
+      transfer.need += sizes[name];
+      pack(name).catch(() => {});
+    }
+}
+export async function fetchAsset(p) {
+  if (!packed) return fetch(shared.base + 'assets/' + p);
+  const e = (await index())[p];
+  if (!e) return new Response(null, { status: 404 });
+  const [name, at, size] = e;
+  return new Response((await pack(name)).slice(at, at + size, TYPES[p.split('.').pop()] || ''));
+}
 
 // ---- textures: decoded off the main thread, cached, reference counted per world so distant universes can be evicted
 const texCache = new Map();
@@ -70,7 +122,7 @@ export const loading = {
 };
 async function decode(url, res = 0) {
   // never enlarges; res only ever trims an image down
-  const r = await fetch(asset(url));
+  const r = await fetchAsset(url);
   if (!r.ok) throw new Error(url + ' ' + r.status);
   const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'none' },
     b = await createImageBitmap(await r.blob(), o);
@@ -221,7 +273,7 @@ export function releaseOwner(owner) {
   }
 }
 export const fetchJson = p =>
-  fetch(asset(p)).then(r => {
+  fetchAsset(p).then(r => {
     if (!r.ok) throw new Error(p + ' ' + r.status);
     return r.json();
   });
@@ -231,7 +283,7 @@ export const fetchBuf = p => {
     bufCache.set(
       p,
       enqueue(() =>
-        fetch(asset(p)).then(r => {
+        fetchAsset(p).then(r => {
           if (!r.ok) throw new Error(p + ' ' + r.status);
           return r.arrayBuffer();
         })
