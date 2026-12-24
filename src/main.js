@@ -6,7 +6,7 @@ import { Player } from './player.js';
 import { Audio } from './audio.js';
 import { UI, store } from './ui.js';
 
-const BASE = 'assets/', TOTAL = 27.1e6, qs = new URLSearchParams(location.search), canvas = document.getElementById('view');
+const BASE = 'assets/', TOTAL = 27.6e6, qs = new URLSearchParams(location.search), canvas = document.getElementById('view');
 
 const App = {
   canvas, comfort: { volume: .8, sens: 1, shake: 1, ...store.get('comfort', {}) }, muted: false, entered: false, time: 40, cap: 60, soft: false, fms: 16, cpu: 0,

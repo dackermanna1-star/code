@@ -19,7 +19,7 @@ export class Player {
     el.addEventListener('wheel', e => { if (!this.enabled) return; e.preventDefault(); this.tFov = cl(this.tFov * Math.exp(cl(e.deltaY, -60, 60) * .0035), 9, 58); }, { passive: false });
   }
   spawn() { this.pos.set(0, this.hf.height(0, 0) + EYE, 0); this.tYaw = this.yaw = 12 * Math.PI / 180; this.tPitch = this.pitch = .045; this.vel.set(0, 0, 0); this.fly = false; this.tFov = 58; }
-  async lock() { try { await this.el.requestPointerLock?.({ unadjustedMovement: false }); } catch { this.noLock = true; } }
+  async lock() { if (matchMedia('(pointer:coarse)').matches) return; try { await this.el.requestPointerLock?.({ unadjustedMovement: false }); } catch { this.noLock = true; } }
   release() { if (document.pointerLockElement) document.exitPointerLock(); }
   toggleFly() { this.fly = !this.fly; this.onFly?.(this.fly); }
   update(dt, sim, ground, collide) {

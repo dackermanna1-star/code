@@ -72,3 +72,4 @@ h3{font-size:16px;font-weight:600;margin:24px 0 6px}
 @media(max-width:640px){#keys b{margin-left:6px}#ticks span{font-size:13px}#ticks span.minor{display:none}#time{grid-template-columns:minmax(0,1fr);gap:4px}#cap{bottom:250px;font-size:16px}button,select{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(pointer:coarse){input[type=range]{height:44px}}
+@media(max-height:480px){h1{font-size:clamp(30px,11vh,48px);max-width:none;margin-bottom:8px}#start{padding-bottom:18px}#start p{font-size:16px;margin-bottom:14px}#start .fine{font-size:14px;margin-top:12px}}
