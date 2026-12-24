@@ -53,7 +53,7 @@ export function makeMaterial(world, o = {}) {
       #ifdef KIND_LM\n varying vec2 vL; uniform sampler2D uLmDay, uLmLamp; \n#endif\n#ifdef KIND_VL\n varying vec3 vDay, vLamp; \n#endif
       #if defined(KIND_LM) || defined(KIND_VL)\n uniform vec3 uLK; uniform float uFade; \n#endif
       #ifdef BOXENV\n uniform vec3 uB0, uB1, uBP; \n#endif
-      ${NOISE} ${world.fogPars || ''} ${world.fogGlsl ? FOG.replace('vec3 v = d/max(L,1e-4);', 'vec3 v = d/max(L,1e-4); vec3 fc_ = uFogC; ' + world.fogGlsl).replace('mix(c, uFogC +', 'mix(c, fc_ +') : FOG}
+      ${NOISE} ${world.fogPars || ''} ${world.dual ? 'uniform float uFlip;' : ''} ${world.fogGlsl ? FOG.replace('vec3 v = d/max(L,1e-4);', 'vec3 v = d/max(L,1e-4); vec3 fc_ = uFogC; ' + world.fogGlsl).replace('mix(c, uFogC +', 'mix(c, fc_ +') : FOG}
       vec4 T_(sampler2D t, vec2 u){ return texture2D(t,u); }
       #ifdef TRI\n vec4 triS(sampler2D t, vec3 p, vec3 w){ return texture2D(t,p.zy)*w.x + texture2D(t,p.xz)*w.y + texture2D(t,p.xy)*w.z; } \n#endif
       vec3 bump(vec3 N, vec2 nxy, vec2 u, float s){ vec3 q0=dFdx(vViewPosition), q1=dFdy(vViewPosition); vec2 a=dFdx(u), b=dFdy(u); vec3 q1p=cross(q1,N), q0p=cross(N,q0); vec3 Tt=q1p*a.x+q0p*b.x, B=q1p*a.y+q0p*b.y; float d=max(dot(Tt,Tt),dot(B,B)); float k = d==0.?0.:inversesqrt(d); return normalize(N - (Tt*nxy.x + B*nxy.y)*k*s); }
@@ -81,14 +81,14 @@ export function makeMaterial(world, o = {}) {
       .replace('#include <lights_fragment_begin>', `
         vec3 geometryPosition = -vViewPosition, geometryNormal = normal, geometryViewDir = normalize(vViewPosition), geometryClearcoatNormal = vec3(0.); IncidentLight directLight; float sunVis = 1.; vec3 sunC = vec3(0.);
         #if NUM_DIR_LIGHTS > 0
-          DirectionalLight dl = directionalLights[0]; directLight.direction = dl.direction; directLight.visible = true; sunC = dl.color;
+          DirectionalLight dl = directionalLights[0]; ${world.dual ? `float up_ = step(${world.dual.toFixed(1)}, vWP.y); dl.direction = normalize((viewMatrix*vec4(uSunDir.x, abs(uSunDir.y)*(1.-2.*up_), uSunDir.z, 0.)).xyz);` : ''} directLight.direction = dl.direction; directLight.visible = true; sunC = dl.color;
           #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
           { DirectionalLightShadow ds = directionalLightShadows[0]; vec4 sc = vDirectionalShadowCoord[0]; vec3 c = abs(sc.xyz/sc.w*2.-1.); float e = max(c.x,c.y);
             float s0 = e < 1. && receiveShadow ? getShadow(directionalShadowMap[0], ds.shadowMapSize, 1., ds.shadowBias, ds.shadowRadius, sc) : 1.;
             #if NUM_DIR_LIGHT_SHADOWS > 1
               DirectionalLightShadow d2 = directionalLightShadows[1]; vec4 s2 = vDirectionalShadowCoord[1]; float sf = receiveShadow && e > .82 ? getShadow(directionalShadowMap[1], d2.shadowMapSize, 1., d2.shadowBias, d2.shadowRadius, s2) : 1.; s0 = mix(s0, sf, smoothstep(.84,.98,e));
             #endif
-            sunVis = s0; }
+            sunVis = s0; ${world.dual ? `{ float nv = step(abs(up_-uFlip),.5), fr_ = receiveShadow ? getShadow(directionalShadowMap[1], directionalLightShadows[1].shadowMapSize, 1., directionalLightShadows[1].shadowBias, directionalLightShadows[1].shadowRadius, vDirectionalShadowCoord[1]) : 1.; sunVis = mix(mix(1., fr_, up_), sunVis, nv*(1.-smoothstep(.84,.98,e)*(1.-up_))); }` : ''} }
           #endif
           ${F.shadow || ''} ${world.sunGlsl || ''}
           directLight.color = sunC*sunVis; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
