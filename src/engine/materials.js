@@ -169,8 +169,8 @@ U.uRain={value:0}
 // the one material nearly all static world geometry uses: texture-array layers chosen per vertex, tinted per vertex
 export function worldMaterial(alb,nrm,o={}){
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:o.house?THREE.DoubleSide:THREE.FrontSide})
-  return patch(m,{layers:true,paint:true,scar:!!(o.ground||o.house),ssr:!!o.ground,house:o.house,tall:o.tall,uniforms:{uAlb:{value:alb},uNrm:{value:nrm}},key:(o.house?'H':'')+(o.ground?'G':'')+(o.tall?'T':''),
-  fragHead:`float gL;vec2 gUv;float gNs=1.,gRk=1.;`,
+  return patch(m,{layers:true,paint:true,scar:!!(o.ground||o.house),ssr:!!o.ground,house:o.house,tall:o.tall,uniforms:{uAlb:{value:alb},uNrm:{value:nrm},uPower:U.uPower},key:(o.house?'H':'')+(o.ground?'G':'')+(o.tall?'T':'')+(o.sign?'S'+o.sign:''),
+  fragHead:`float gL;vec2 gUv;float gNs=1.,gRk=1.;${o.sign?'uniform float uPower;':''}`,
   fragMap:/*glsl*/`
   gL=floor(vLay.x+.5);gUv=vTUv;vec4 tx=texture(uAlb,vec3(gUv,gL));
   vec4 mac=texture2D(uNoise,vWP.xz*.031);
@@ -183,8 +183,10 @@ export function worldMaterial(alb,nrm,o={}){
     float lit=smoothstep(.25,.7,mk.r+(n-.5)*.6);tx.rgb=mix(tx.rgb,texture(uAlb,vec3(gUv*.7,3.)).rgb*1.15,lit);gHard=.12+.6*wear;gSpec=.16+.4*wear;gNs=.55;gRk=1.7-.6*wear;tx.rgb*=1.5;
   }else{tx.rgb*=.74+.52*mac.g;gHard=.8;}
   `:`tx.rgb*=.86+.28*mac.g;`}
+  ${o.sign?`if(gL>${o.sign-.5}&&tx.a<.5)discard;`:''}
   ${o.house?`if(!gl_FrontFacing){tx.rgb=vec3(.012,.012,.014);gNs=0.;}`:''}
   diffuseColor*=vec4(tx.rgb,1.);`,
+  fragSurface:o.sign?`if(gL>${o.sign-.5}){float gl=max(0.,vColor.r-1.);diffuseColor.rgb/=max(1.,vColor.r)*(1.+.9*smoothstep(1.1,2.2,gl));totalEmissiveRadiance+=tx.rgb*tx.rgb*gl*uPower;}`:'',
   fragOut:o.house?`if(!gl_FrontFacing)outgoingLight=vec3(.0035,.004,.005);`:''})
 }
 // props loaded from GLB files

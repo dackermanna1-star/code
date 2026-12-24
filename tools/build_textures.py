@@ -66,7 +66,7 @@ L=[('road',lambda:ac('Road012C'),dict(lum=.20,sat=.7)),('asphalt',lambda:ph('asp
  ('deck',lambda:ph('old_wood_floor'),dict(lum=.25)),('fence',lambda:ph('wood_planks_grey'),dict(lum=.33)),('trim',trim,{}),('garage',garage,{}),('dirt',lambda:ph('dirt'),dict(lum=.17)),('bark',lambda:ph('bark_brown_02'),dict(lum=.17)),('flesh',flesh,{})]
 # Brooklyn swaps a few of the suburb's surfaces for its own and adds more (src/world/brooklyn.js lists them)
 CITY=[('brownstone',lambda:ph('sandstone_blocks_08'),dict(lum=.50,sat=.45)),('tarroof',lambda:ph('tarred_gravel'),dict(lum=.13,sat=.5)),('shutter',lambda:ph('painted_metal_shutter'),dict(lum=.50,sat=.5)),('brickb',lambda:ph('red_brick_03'),dict(lum=.23)),('brickc',lambda:ph('painted_worn_brick'),dict(lum=.50,sat=.4)),
- ('subway',lambda:ph('long_white_tiles'),dict(lum=.60,sat=.7)),('steel',lambda:ph('rusty_painted_metal'),dict(lum=.42,sat=.45)),('pave',lambda:ph('concrete_pavement_02'),dict(lum=.40,sat=.6)),('terrazzo',lambda:ph('terrazzo_tiles'),dict(lum=.45,sat=.7))]
+ ('subway',lambda:ph('long_white_tiles'),dict(lum=.60,sat=.7)),('steel',lambda:ph('green_metal_rust'),dict(lum=.40,sat=.25)),('pave',lambda:ph('concrete_pavement_02'),dict(lum=.40,sat=.6)),('terrazzo',lambda:ph('terrazzo_tiles'),dict(lum=.45,sat=.7))]
 def one(l):
     try:r=l[1]();save(l[0],r[0],r[1],r[2],r[3] if len(r)>3 else None,**l[2])
     except Exception as e:print('FAIL',l[0],repr(e))

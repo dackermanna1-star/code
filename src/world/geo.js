@@ -12,7 +12,7 @@ export class Geo{
   // four corners counter-clockwise seen from the front; uv given or planar from the edge lengths
   quad(a,b,c,d,lay,col,uv){const e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],f=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];let n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];const L=Math.hypot(...n)||1;n=n.map(x=>x/L);const T=TILE[lay],l=LAY[lay];if(!uv){const w=Math.hypot(...e)/T,h=Math.hypot(...f)/T;uv=[0,0,w,0,w,h,0,h]}
     const q=[a,b,c,d].map((p,i)=>this.v(p[0],p[1],p[2],n[0],n[1],n[2],uv[i*2],uv[i*2+1],l,col));this.i.push(q[0],q[1],q[2],q[0],q[2],q[3]);return q[0]}
-  tri(a,b,c,lay,col,uv){const e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],f=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];const L=Math.hypot(...n)||1;n=n.map(x=>x/L);const l=LAY[lay],q=[a,b,c].map((p,i)=>this.v(p[0],p[1],p[2],n[0],n[1],n[2],uv[i*2],uv[i*2+1],l,col));this.i.push(...q)}
+  tri(a,b,c,lay,col,uv=[0,0,1,0,.5,-1]){const e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],f=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];const L=Math.hypot(...n)||1;n=n.map(x=>x/L);const l=LAY[lay],q=[a,b,c].map((p,i)=>this.v(p[0],p[1],p[2],n[0],n[1],n[2],uv[i*2],uv[i*2+1],l,col));this.i.push(...q)}
   // box with world-planar uvs. faces: string of px nx py ny pz nz to include (default all but bottom)
   box(x0,y0,z0,x1,y1,z1,lay,col,o={}){const T=o.tile||TILE[lay],f=o.f||'px nx py pz nz',g=o.g||{};const F=(k,a,b,c,d,ua,va,ub,vb)=>{if(!f.includes(k))return;const q=g[k]||{},L=q.lay||lay,t=q.lay?TILE[L]:T,C=q.col||col;const s=o.rotUV?[va/t,ua/t,va/t,ub/t,vb/t,ub/t,vb/t,ua/t]:[ua/t,va/t,ub/t,va/t,ub/t,vb/t,ua/t,vb/t];this.quad(a,b,c,d,L,C,s)}
     const ox=o.ox||0

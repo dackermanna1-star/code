@@ -1,2 +1,3 @@
 import {maple} from './maple.js'
-export const MAPS={maple}
+import {brooklyn} from './brooklyn.js'
+export const MAPS={maple,brooklyn}
