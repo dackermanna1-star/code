@@ -69,7 +69,7 @@ float groundH(vec2 p){ float m,s; float h=baseH(p); if(uHitN>0) h+=hitDepth(p,s)
 
 export const LIGHT = /* glsl */`
 uniform vec3 uSunDir,uSunCol,uImpDir,uImpCol,uAmbS,uAmbG;
-uniform sampler2DShadow tShadow; uniform mat4 uSM[3]; uniform vec4 uSC[3]; uniform vec2 uShFor; uniform float uShOn;
+uniform sampler2DShadow tShadow; uniform mat4 uSM[3]; uniform vec4 uSC[3]; uniform vec2 uShFor; uniform float uShOn; uniform vec3 uHitDir,uHitCol; // flash of the strikes near the viewer
 uniform sampler2D tSky; uniform vec4 uAsh;   // rgb: smoke/ash in-scatter, w: extinction per metre
 uniform vec3 uDay;                            // how much of the clear-sky light is left
 uniform float uFire;                          // flickering ambient from burning surroundings
@@ -88,6 +88,7 @@ vec3 oneLight(vec3 L, vec3 E, vec3 n, vec3 V, vec3 alb, float rough, float spec,
 vec3 lit(vec3 n, vec3 V, vec3 alb, float rough, float spec, float ao, float wrap, vec3 trans, float sh, float sunVis){
   vec3 c=alb*ambient(n)*ao;
   c+=oneLight(uSunDir,uSunCol*sunVis*mix(1.,sh,uShFor.x),n,V,alb,rough,spec,wrap,trans)*mix(.55,1.,ao);
+  if(uHitCol.x>.002) c+=oneLight(uHitDir,uHitCol,n,V,alb,rough,spec,wrap,trans)*ao;
   if(uImpCol.x+uImpCol.y>.001) c+=oneLight(uImpDir,uImpCol*mix(1.,sh,uShFor.y),n,V,alb,rough,spec,wrap,trans)*mix(.55,1.,ao);
   return c; }
 // aerial perspective: exponential Rayleigh + Mie + event smoke, inscatter looked up from the sky model

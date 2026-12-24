@@ -28,7 +28,7 @@ Then open <http://localhost:8000>. The assets are about 28 MB.
 | `O` `H` `M` | Settings, hide interface, mute |
 
 The timeline can be dragged to any moment. The settings panel sets impact distance (25–150 km), time until impact
-(15–240 s), asteroid diameter (10–15 km), entry speed and entry angle, along with picture quality, sound and camera shake.
+(15–240 s), asteroid diameter (10–15 km), entry speed and entry angle, along with picture quality, sound and camera shake. *Let the blast knock me down* can be switched off if the fall is uncomfortable.
 
 ## What is real and what is not
 
@@ -45,7 +45,7 @@ Changed so that it can be watched:
   speed used for the energy.
 - **The crater is smaller than the real one.** Chicxulub is about 180 km across, so anywhere this close would be inside
   it. Here the crater is limited to stay short of where you stand.
-- **You survive.** Nobody would.
+- **You survive.** The blast throws you about 10 m, and you get up after some twelve seconds. Nobody really would.
 
 ## Performance
 
@@ -76,7 +76,8 @@ A base M1 starts on *Medium*. If it runs hot or slow, choose *Low*.
 | `src/pipeline.js` | Shadows, HDR passes, temporal upscaling, exposure, governor |
 | `src/sky.js`, `src/fx.js` | Sky, clouds, asteroid, fireball, plume, dust, fire, debris |
 | `src/terrain.js`, `src/trees.js`, `src/ground.js` | Terrain, forest, grass and props |
-| `src/player.js`, `src/audio.js`, `src/ui.js`, `src/main.js` | Movement, sound, interface, start-up |
+| `src/audio.js` | Forest recordings, and explosions synthesised while the page loads |
+| `src/player.js`, `src/ui.js`, `src/main.js` | Movement, the fall, interface, start-up |
 | `tools/` | Scripts that baked `assets/`. Not needed to run |
 
 ## Credits
@@ -86,4 +87,4 @@ A base M1 starts on *Medium*. If it runs hot or slow, choose *Low*.
 - [three.js](https://threejs.org), MIT (`vendor/THREE-LICENSE`)
 - Barlow typeface by Jeremy Tribby, SIL Open Font License (`fonts/OFL.txt`)
 
-The event includes very bright flashes and sudden loud sound.
+The event includes very bright flashes and sudden, extremely loud sound. Set a moderate volume before you start.

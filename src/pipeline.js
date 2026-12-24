@@ -23,15 +23,17 @@ void main(){ vec3 e=g(vec2(0)), a=g(vec2(-1,-1)),b=g(vec2(1,-1)),c=g(vec2(-1,1))
 const UP_FS = /* glsl */`${H} uniform sampler2D tA,tB; uniform vec2 uTx; uniform float uW; void main(){ vec3 s=vec3(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ float w=(x==0?2.:1.)*(y==0?2.:1.)/16.; s+=textureLod(tA,vUv+vec2(x,y)*uTx,0.).rgb*w; } o=vec4(texture(tB,vUv).rgb+s*uW,1.); }`;
 const EXPO_FS = /* glsl */`${H} uniform sampler2D tA,tPrev; uniform float uDt,uReset; void main(){ float s=0.,w=0.; for(int y=0;y<9;y++) for(int x=0;x<12;x++){ vec2 u=(vec2(x,y)+.5)/vec2(12.,9.); vec2 c=(u-vec2(.5,.45))*vec2(1.,1.15); float k=exp(-dot(c,c)*3.2); float l=dot(textureLod(tA,u,0.).rgb,vec3(.2126,.7152,.0722)); s+=log2(max(l,1e-4))*k; w+=k; }
   float L=exp2(s/w); float p=texelFetch(tPrev,ivec2(0),0).r; if(uReset>.5||!(p>0.)) p=L; float t=L>p?.55:1.5; float a=exp2(mix(log2(L),log2(p),exp(-uDt/t))); o=vec4(a,L,0.,1.); }`;
-const FINAL_FS = /* glsl */`${H} uniform sampler2D tA,tBloom,tExp; uniform vec2 uResO; uniform float uTime,uShock,uFade,uEV; 
+const FINAL_FS = /* glsl */`${H} uniform sampler2D tA,tBloom,tExp; uniform vec2 uResO; uniform float uTime,uShock,uFade,uEV; uniform vec2 uDaze; 
 vec3 aces(vec3 c){ c=vec3(dot(c,vec3(.59719,.35458,.04823)),dot(c,vec3(.076,.90834,.01566)),dot(c,vec3(.0284,.13383,.83777))); c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081); return clamp(vec3(dot(c,vec3(1.60475,-.53108,-.07367)),dot(c,vec3(-.10208,1.10813,-.00605)),dot(c,vec3(-.00327,-.07276,1.07602))),0.,1.); }
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 tm(vec3 c){ return c/(1.+dot(c,vec3(.33))); }
 void main(){ vec2 t=1./uResO, c=vUv-.5; vec3 e=texture(tA,vUv).rgb; if(uShock>.01){ vec2 k=c*uShock*.012; e.r=texture(tA,vUv+k).r; e.b=texture(tA,vUv-k).b; }
   float L=texelFetch(tExp,ivec2(0),0).r; float ex=.190/max(L,.0016)*pow(clamp(L/.55,.01,6.),L<.55?.34:.22)*uEV; 
   vec3 n=texture(tA,vUv+vec2(0.,t.y)).rgb,s=texture(tA,vUv-vec2(0.,t.y)).rgb,w=texture(tA,vUv-vec2(t.x,0.)).rgb,r=texture(tA,vUv+vec2(t.x,0.)).rgb; vec3 a=tm(e*ex), bl=(tm(n*ex)+tm(s*ex)+tm(w*ex)+tm(r*ex))*.25; vec3 lo=min(a,min(tm(n*ex),min(tm(s*ex),min(tm(w*ex),tm(r*ex))))), hi=max(a,max(tm(n*ex),max(tm(s*ex),max(tm(w*ex),tm(r*ex))))); a=clamp(a+(a-bl)*.55,lo*.9,hi*1.06); a=a/max(1.-dot(a,vec3(.33)),.01);
-  vec3 b=texture(tBloom,vUv).rgb*ex; vec3 col=mix(a,b,.045)+b*.012; col*=1.-dot(c,c)*.42; col=aces(col*1.05);
-  float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,1.06); col=pow(col,vec3(1./2.2)); col+=(h(gl_FragCoord.xy+fract(uTime)*311.)-.5)*(.012+.010*(1.-l)); o=vec4(col*uFade,1.); }`;
+  vec3 b=texture(tBloom,vUv).rgb*ex; float dz=uDaze.x, beat=pow(.5+.5*sin(uTime*6.9),6.);
+  if(dz>.01){ vec2 k=vec2(sin(uTime*1.7)*.020+.010,cos(uTime*1.1)*.007)*dz; vec3 g=texture(tA,vUv+k).rgb*ex, g2=texture(tA,vUv-k*.7).rgb*ex; a=mix(a,mix(g,g2,.5),.62*min(1.,dz*1.3)); a=mix(a,b,.34*dz*smoothstep(.05,.55,length(c))+.10*dz); } // eyes that no longer agree
+  vec3 col=mix(a,b,.045)+b*.012; col*=1.-dot(c,c)*(.42+dz*(1.5+.7*beat)); col=aces(col*1.05);
+  float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,1.06-.42*dz); col=pow(col,vec3(1./2.2)); col+=(h(gl_FragCoord.xy+fract(uTime)*311.)-.5)*(.012+.010*(1.-l)); if(uDaze.y>.005){ float w=(1.-uDaze.y)*.62; float y=abs(c.y+.05*c.x*c.x*sign(c.y)); col*=smoothstep(w+.10,w-.06,y)*(1.-.35*uDaze.y); } o=vec4(col*uFade,1.); }`;
 
 export class Frustum { // camera-relative, no far plane
   constructor() { this.p = new Float64Array(20); }
@@ -51,7 +53,7 @@ export class Pipeline {
       comp: pass(COMPOSITE_FS, { ...shared, tScene: V(null), tNear: V(null), uResV: V(new THREE.Vector2()) }),
       taa: pass(TAA_FS, { tCur: V(null), tHist: V(null), tDepth: shared.tDepth, uInvR: shared.uInvR, uPrevVPu: V(new THREE.Matrix4()), uCamDelta: V(new THREE.Vector3()), uResI: shared.uResI, uResO: V(new THREE.Vector2()), uJit: V(new THREE.Vector2()), uLogC: shared.uLogC, uReset: V(1), uAlpha: V(.10) }),
       down: pass(DOWN_FS, { tA: V(null), uTx: V(new THREE.Vector2()), uFirst: V(0) }), up: pass(UP_FS, { tA: V(null), tB: V(null), uTx: V(new THREE.Vector2()), uW: V(1) }),
-      expo: pass(EXPO_FS, { tA: V(null), tPrev: V(null), uDt: V(.016), uReset: V(1) }), final: pass(FINAL_FS, { tA: V(null), tBloom: V(null), tExp: V(null), uResO: V(new THREE.Vector2()), uTime: shared.uTime, uShock: V(0), uFade: V(0), uEV: V(1) }),
+      expo: pass(EXPO_FS, { tA: V(null), tPrev: V(null), uDt: V(.016), uReset: V(1) }), final: pass(FINAL_FS, { tA: V(null), tBloom: V(null), tExp: V(null), uResO: V(new THREE.Vector2()), uTime: shared.uTime, uShock: V(0), uFade: V(0), uEV: V(1), uDaze: V(new THREE.Vector2()) }),
     };
     this.lut = new THREE.WebGLRenderTarget(256, 128, { ...F16, wrapS: THREE.RepeatWrapping }); shared.tSky.value = this.lut.texture; this.quad(this.m.lut, this.lut);
     this.exp = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { ...F16, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
@@ -98,7 +100,7 @@ export class Pipeline {
     // bloom and eye adaptation
     let src = this.hist[i0]; const d = M.down.uniforms; this.bloom.forEach((b, i) => { d.tA.value = src.texture; d.uTx.value.set(1 / src.width, 1 / src.height); d.uFirst.value = i ? 0 : 1; this.quad(M.down, b); src = b; }); const u = M.up.uniforms; let up = this.bloom[5]; for (let i = 4; i >= 0; i--) { u.tA.value = up.texture; u.tB.value = this.bloom[i].texture; u.uTx.value.set(1 / up.width, 1 / up.height); u.uW.value = 1.0; this.quad(M.up, this.ups[i]); up = this.ups[i]; }
     const e = M.expo.uniforms; e.tA.value = this.bloom[4].texture; e.tPrev.value = this.exp[i1].texture; e.uDt.value = Math.min(dt, .1); e.uReset.value = this.reset > 0 ? 1 : 0; this.quad(M.expo, this.exp[i0]);
-    const z = M.final.uniforms; z.tA.value = this.hist[i0].texture; z.tBloom.value = up.texture; z.tExp.value = this.exp[i0].texture; z.uResO.value.set(this.W, this.H); z.uShock.value = opt.shock || 0; z.uFade.value = opt.fade ?? 1; z.uEV.value = opt.ev ?? 1; this.quad(M.final, null);
+    const z = M.final.uniforms; z.tA.value = this.hist[i0].texture; z.tBloom.value = up.texture; z.tExp.value = this.exp[i0].texture; z.uResO.value.set(this.W, this.H); z.uShock.value = opt.shock || 0; z.uDaze.value.set(opt.daze || 0, opt.lid || 0); z.uFade.value = opt.fade ?? 1; z.uEV.value = opt.ev ?? 1; this.quad(M.final, null);
     this.prevVP.copy(this.vp); this.prevCam.copy(this.camPos); this.frame++; if (this.reset) this.reset--; if (this.volReset) this.volReset--;
   }
 }

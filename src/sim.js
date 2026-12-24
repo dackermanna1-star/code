@@ -18,9 +18,15 @@ export class Sim {
   }
   start(px, pz) { this.configure(); this.running = true; this.paused = false; this.t = -this.p.approach; this.origin = [px, pz]; this.makeHits(px, pz); }
   reset() { this.running = false; this.paused = false; this.t = -1e9; this.hits = []; }
-  makeHits(px, pz) { // deterministic ejecta strikes: 12 crater-forming ones close by, the rest farther out
-    this.hits = []; for (let i = 0; i < 64; i++) { const near = i < 12, a = rnd(i, 1) * 6.283, d = near ? 26 + 190 * rnd(i, 2) ** .8 : 240 + 2300 * rnd(i, 2), x = px + Math.sin(a) * d, z = pz + Math.cos(a) * d; this.hits.push({ x, z, y: this.hf.height(x, z), r: near ? 2.6 + 7.5 * rnd(i, 3) ** 2 * Math.min(1, d / 70) : 8 + 34 * rnd(i, 3) ** 2, t: this.tE - 7 + (near ? 10 + 48 * rnd(i, 4) : 62 * rnd(i, 4)), near, az: rnd(i, 5) * .8 - .4 }); }
+  // Deterministic ejecta strikes around the player: 12 that dig craters close by, 52 on the horizon, and a hail of small shrapnel.
+  makeHits(px, pz) {
+    this.origin = [px, pz]; this.hits = []; const add = (a, d, r, t, az, near, small) => { const x = px + Math.sin(a) * d, z = pz - Math.cos(a) * d; this.hits.push({ x, z, y: this.hf.height(x, z), r, t, az, near, small }); };
+    const D = [74, 19, 130, 40, 96, 24, 205, 56, 34, 160, 82, 47]; for (let i = 0; i < 12; i++) { const d = D[i] * (.93 + .14 * rnd(i, 2)); add(i % 3 < 2 ? IMPACT_AZ + (rnd(i, 1) - .5) * 1.7 : rnd(i, 1) * 6.283, d, Math.min(1.9 + d * .055 + 3.4 * rnd(i, 3), d * .18), this.tE - 1.5 + 50 * (i / 12) ** 1.1 + 2 * rnd(i, 4), rnd(i, 5) * .8 - .4, true, false); }
+    for (let i = 12; i < 64; i++) add(rnd(i, 1) * 6.283, 240 + 2300 * rnd(i, 2), 8 + 34 * rnd(i, 3) ** 2, this.tE - 7 + 66 * rnd(i, 4), rnd(i, 5) * .8 - .4, false, false);
+    for (let i = 64; i < 180; i++) add(rnd(i, 1) * 6.283, 6 + 74 * rnd(i, 2) ** .9, .2 + .6 * rnd(i, 3) ** 2, this.tE - 5 + 68 * rnd(i, 4) ** 1.35, rnd(i, 5) * .8 - .4, false, true);
   }
+  // until the first one is on its way, the barrage follows the player
+  aim(x, z) { if (!this.running || this.t > this.tE - 8.5 || Math.hypot(x - this.origin[0], z - this.origin[1]) < 6) return false; this.makeHits(x, z); return true; }
   arrival(x, z) { return this.Tb * Math.pow(Math.hypot(x - this.imp.x, z - this.imp.z) / this.D, 2.5); }
   hitDepth(x, z) { let h = 0; for (const q of this.hits) { if (!q.near) continue; const age = this.t - q.t; if (age < 0) continue; const dx = x - q.x, dz = z - q.z; let r = Math.hypot(dx, dz) / q.r; if (r > 3.5) continue; const g = cl(age * 3), a = Math.atan2(dz, dx); r *= 1 + .13 * Math.sin(a * 5 + q.x) + .08 * Math.sin(a * 11 + q.z); h += g * q.r * (r < 1 ? -.42 + .59 * r * r : .17 * E(-(r - 1) * 3.2)); } return h; }
   // position of the asteroid centre along its path; the last instants are eased so its size can be read
@@ -51,8 +57,10 @@ export class Sim {
     const drop = .5 * this.gE * t * t, cr = 14 * K * (1 - E(-Math.max(t, 0) / 2.6)); v.p1 = [ballR + .01, ballY, 1.6 + 3.2 * ss(0, 30, t), run ? this.p.distance * Math.pow(t / Tb, .4) : 0]; v.p2 = [7.5 * K * (1 - E(-Math.max(t, 0) / 3.5)) + .01, cr, drop, run ? ss(.6, 5, t) * (1 - ss(tE - 6, tE + 22, t)) : 0]; v.p3 = [run ? 2.05 * E(-t / 34) + .62 : 0, run ? 1 + 90 * E(-t / .55) + 7 * E(-t / 4.5) : 1, 1 + .9 * ss(12, 60, t), Math.min(64, 2.5 * Math.max(t, 0)) * K];
     v.crater = run ? 1 - E(-t / 5) : 0; v.cut = this.running ? Math.max(ss(-this.p.approach, -this.p.approach * .35, t), ss(0, .1, t)) : 0; v.cloud = run ? 1 - ss(4, 26, age) : 1;
     // --- ground motion felt at the player
-    const ts = t - .29 * Tb; let q = run ? ss(-.4, 1.2, ts) * (.35 + .65 * E(-Math.max(ts - 2, 0) / 4)) : t > -4 && t < 0 && this.running ? .05 * ss(-4, 0, t) : 0; if (run) { q = q * (1 - .75 * ss(2, 22, age)) + 1.7 * ss(0, .12, age) * E(-Math.max(age, 0) / 2.2) + .0; if (age > 30) q *= E(-(age - 30) / 25); }
-    this.hitFlash = 0; for (const h of this.hits) { const a = t - h.t; if (a > 0 && a < 4) { const d = Math.hypot(h.x - cam.x, h.z - cam.z); q += E(-a * 2.2) * Math.min(1.3, h.r * 9 / (d + 25)); } } this.quake = q; this.gust = run && age > 0 ? E(-age / 5) : 0; this.age = age;
+    const ts = t - .29 * Tb; let q = run ? ss(-.4, 1.2, ts) * (.35 + .65 * E(-Math.max(ts - 2, 0) / 4)) : t > -4 && t < 0 && this.running ? .05 * ss(-4, 0, t) : 0; if (run) { q = q * (1 - .75 * ss(2, 22, age)) + 2.1 * ss(0, .06, age) * E(-Math.max(age, 0) / 2.4); if (age > 30) q *= E(-(age - 30) / 25); }
+    let hI = 0, jolt = 0; const hd = [0, 1e-3, 0]; if (run && t > tE - 8) for (const h of this.hits) { const a = t - h.t; if (a < 0 || a > 9) continue; const dx = h.x - cam.x, dz = h.z - cam.z, d = Math.hypot(dx, dz), k = h.r * 16 / (d + 16), b = a - d / 1500, s = a - d / 343;
+      if (b > 0) q += E(-b * 2) * Math.min(1.5, k); if (s > 0) jolt += E(-s * 6.5) * Math.min(1.5, k); if (a < 2) { const i = 3.4 * E(-a * 3.4) * Math.min(1.2, (h.r * 9 / (d + 12)) ** 1.3); hI += i; hd[0] += dx / d * i; hd[1] += Math.min(1.2, (h.r * 4 + h.y - cam.y) / d) * i; hd[2] += dz / d * i; } }
+    if (age > 0) jolt += 1.6 * E(-age * 4); if (ts > 0) jolt += .7 * E(-ts * 3); const hl = Math.hypot(...hd); v.hitDir = hd.map(x => x / hl); v.hitCol = [hI, hI * .43, hI * .13]; this.jolt = jolt; this.quake = q; this.gust = run && age > 0 ? E(-age / 5) : 0; this.age = age;
     return v;
   }
   activeHits() { const o = []; for (const h of this.hits) if (h.near && this.t > h.t) o.push(h); return o; }

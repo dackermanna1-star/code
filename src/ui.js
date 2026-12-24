@@ -10,8 +10,8 @@ const CAPS = {
   approach: ['The birds have stopped. Nothing has been heard yet, and nothing will be: it is moving about {mach} times faster than sound.'],
   flash: ['The light arrives first. At this distance the fireball ignites leaves and grass within seconds.'],
   seismic: ['The ground wave travels through rock at several kilometres per second, well ahead of the sound.'],
-  blast: ['The air blast. Pressure and wind flatten the forest away from ground zero.'],
-  ejecta: ['Rock thrown out of the crater falls back, glowing, over a wide area.'],
+  blast: ['The air blast. It outruns its own sound, so nothing warns you.'],
+  ejecta: ['Rock thrown out of the crater falls back, glowing. The nearest strikes can knock you down.'],
   aftermath: ['Dust and soot close the sky. At global scale it stayed dark for months.'],
 };
 
@@ -24,7 +24,7 @@ export class UI {
     $('keylist').innerHTML = KEYS.map(([k, t]) => `<li><b>${k}</b><span>${t}</span></li>`).join('');
     $('b-go').onclick = () => A.begin(); $('b-pause').onclick = () => A.pause(); $('b-fly').onclick = () => A.player.toggleFly(); $('b-mute').onclick = () => this.mute(); $('b-set').onclick = () => this.panel(); $('b-close').onclick = () => this.panel(false); $('b-rate').onchange = e => A.rate(+e.target.value);
     const sc = $('scrub'); sc.oninput = () => A.seek(+sc.value); sc.onpointerdown = () => this.drag = true; addEventListener('pointerup', () => this.drag = false);
-    $('s-tier').value = A.tier; $('s-tier').onchange = e => A.setTier(e.target.value, true); const ad = $('s-adapt'); ad.checked = store.get('adapt', true); ad.onchange = () => { store.set('adapt', ad.checked); A.adapt(ad.checked); }; const cap = $('s-cap'); cap.value = store.get('cap', 60); cap.onchange = () => { store.set('cap', +cap.value); A.cap = +cap.value; }; A.cap = +cap.value; $('s-perf').onchange = e => $('perf').hidden = !e.target.checked; const fl = $('s-flash'); fl.checked = A.soft = store.get('soft', false); fl.onchange = () => { A.soft = fl.checked; store.set('soft', fl.checked); };
+    $('s-tier').value = A.tier; $('s-tier').onchange = e => A.setTier(e.target.value, true); const ad = $('s-adapt'); ad.checked = store.get('adapt', true); ad.onchange = () => { store.set('adapt', ad.checked); A.adapt(ad.checked); }; const cap = $('s-cap'); cap.value = store.get('cap', 60); cap.onchange = () => { store.set('cap', +cap.value); A.cap = +cap.value; }; A.cap = +cap.value; $('s-perf').onchange = e => $('perf').hidden = !e.target.checked; const fl = $('s-flash'); fl.checked = A.soft = store.get('soft', false); fl.onchange = () => { A.soft = fl.checked; store.set('soft', fl.checked); }; const kd = $('s-fall'); kd.checked = A.comfort.falls !== false; kd.onchange = () => { A.comfort.falls = kd.checked; store.set('comfort', A.comfort); A.applyComfort('falls'); };
     addEventListener('keydown', e => { if (!A.entered || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; const typing = /INPUT|SELECT/.test(e.target.tagName), c = e.code; if (typing && !['KeyP', 'KeyO', 'KeyH', 'KeyR', 'KeyM'].includes(c)) return; if (c === 'Enter' && e.target.tagName !== 'BUTTON') A.begin(); else if (c === 'KeyP') A.pause(); else if (c === 'KeyR') A.reset(); else if (c === 'KeyO') { A.player.release(); this.panel(); } else if (c === 'KeyH') this.hide(); else if (c === 'KeyM') this.mute(); else if (c === 'Comma' || c === 'Period') { const s = $('b-rate'), i = Math.min(s.options.length - 1, Math.max(0, s.selectedIndex + (c === 'Comma' ? -1 : 1))); s.selectedIndex = i; A.rate(+s.value); this.say(`Speed ${s.options[i].text}`, 1.6); } });
     this.live(true); this.derived(); this.ticks();
   }
