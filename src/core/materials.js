@@ -71,7 +71,13 @@ const SURF = /* glsl */`
 if(uWet>.002){vec3 wn=inverseTransformDirection(normal,viewMatrix);float op=rainOpen(vWP)*uWet;float up=smoothstep(.75,.97,wn.y);vec2 pq=vWP.xz;
  float pn=texture(uNoise,pq*.11).r*.65+texture(uNoise,pq*.37).g*.35;float pud=WETTABLE*up*smoothstep(.62-.22*uWet,.74-.22*uWet,pn)*op;float wt=op*(up*.55+.45);
  float run=(1.-up)*op*smoothstep(.55,.75,texture(uNoise,vec2(dot(vWP.xz,vec2(1.,1.))*.55,vWP.y*.06+uTime*.02)).g);
- diffuseColor.rgb*=mix(1.,.52,wt);roughnessFactor=mix(roughnessFactor,.22,wt*.85);roughnessFactor=mix(roughnessFactor,.12,run*.7);
+ diffuseColor.rgb*=mix(1.,.52,wt);
+#ifdef TERRAIN
+ roughnessFactor=mix(roughnessFactor,.66,wt); /* sand drains: darker, hardly shinier */
+#else
+ roughnessFactor=mix(roughnessFactor,.22,wt*.85);
+#endif
+ roughnessFactor=mix(roughnessFactor,.12,run*.7);
  if(pud>.01){roughnessFactor=mix(roughnessFactor,.035,pud);vec3 rn=normalize(vec3(0.,1.,0.)+rippleN(pq,uRain).xzy*uRain);normal=normalize(mix(normal,(viewMatrix*vec4(rn,0.)).xyz,pud));}
  else if(uRain>.05&&up>.5){vec3 rn=rippleN(pq,uRain)*.35*op;normal=normalize(normal+(viewMatrix*vec4(rn.x,0.,rn.y,0.)).xyz);}}
 #endif

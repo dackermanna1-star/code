@@ -29,7 +29,7 @@ export function glassMat(o = {}) {
  if(dr.z>0.){vec3 X=normalize(cross(vec3(0.,1.,0.),N));vec3 dn=normalize(N*sign(dot(N,V))+(X*dr.x+vec3(0.,1.,0.)*dr.y)*.75);vec3 rr=refract(-V,dn,1./1.33);rr=normalize(mix(-V,rr,2.4));vec3 th=rr.y>-.05?skyRefl(rr,.12):mix(uPrPos[${EXT}].w>.5?atlas(${EXT},rr,.2):giv.rgb*.2,skyRefl(vec3(rr.x,.02,rr.z),.2),.35);float rim=smoothstep(.55,1.,length(dr.xy));c=mix(c,th*(1.-.55*rim)+rf*.05,dr.z*.86);T=mix(T,.10,dr.z*.86);}
  T*=1.-dr.w*.10;c+=giv.rgb*dr.w*.012;
  ${o.frost ? 'c+=giv.rgb*.115;T*=.10;' : ''}
- outgoingLight=c;diffuseColor.a=T;}`, compile: sh => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor.rgb=applyAtmos(min(gl_FragColor.rgb,vec3(400.)),vWP);', '{vec3 d=vWP-cameraPosition;float L=length(d);d/=L;float w=waterPath(cameraPosition,d,L);gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(200.))*exp(-L*uFog.x*1.2-L*uFog.z)*exp(-w*.09);}'); } } });
+ outgoingLight=c;diffuseColor.a=T;}`, compile: sh => { sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor.rgb=applyAtmos(min(gl_FragColor.rgb,vec3(400.)),vWP);', '{vec3 d=vWP-cameraPosition;float L=length(d);d/=L;float w=waterPath(cameraPosition,d,L);gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(200.))*exp(-L*uFog.x*1.2-L*uFog.z)*exp(-w*.09);if(w<=0.&&L>6.)gl_FragColor.rgb+=airFog(vec3(0.),cameraPosition,d,L)*(1.-gl_FragColor.a);}'); } } });
   m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.SrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; m.depthWrite = false; m.forceSinglePass = true; return m;
 }
 export const uvPane = (g, s = 1) => g;

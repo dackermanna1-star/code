@@ -1,4 +1,5 @@
 // Loader for the compact scan format written by tools/process_models.mjs, with instancing helpers.
+import { loadBin } from './bin.js';
 import * as THREE from 'three';
 import { mat, streamTex } from './materials.js';
 let MAN = null, BASE = './'; const cache = new Map(), mats = new Map(); export const loaded = { bytes: 0 };
@@ -17,7 +18,7 @@ export function modelMat(id, i, o = {}) {
 }
 export function load(id) { // -> {lods:[[{name,pivot,box,prims:[{geo,m}]}]]}
   if (cache.has(id)) return cache.get(id); const p = (async () => {
-    const res = await fetch(BASE + `assets/models/${id}.bin`); if (!res.ok) throw new Error(id + ' ' + res.status); const comp = await res.arrayBuffer(); loaded.bytes += comp.byteLength; const buf = await new Response(new Response(comp).body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); const hl = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), S = new Uint8Array(buf, 4 + hl);
+    const comp = await loadBin(BASE + `assets/models/${id}.bin`); loaded.bytes += comp.byteLength; const buf = await new Response(new Response(comp).body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); const hl = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), S = new Uint8Array(buf, 4 + hl);
     const dec = (o, n, st) => { const m = n * st, a = new Uint16Array(m); for (let i = 0; i < m; i++) { const d = S[o + i] | S[o + m + i] << 8; a[i] = (d + (i >= st ? a[i - st] : 0)) & 65535; } return a; };
     const out = { id, lods: H.lods.map(L => L.map(nd => { const box = new THREE.Box3(); const prims = nd.prims.map(q => {
       const g = new THREE.BufferGeometry(), P = dec(q.p, q.nv, 3), pos = new Float32Array(q.nv * 3); for (let i = 0; i < q.nv; i++)for (let k = 0; k < 3; k++)pos[i * 3 + k] = q.mn[k] + P[i * 3 + k] / 65535 * (q.mx[k] - q.mn[k]);

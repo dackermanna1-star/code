@@ -84,6 +84,10 @@ node tools/check.mjs
 
 Loads the world without drawing it, uses every interactive thing twice, walks a route through every room, swims, dives, rides the lift, climbs the cloud stair, steps through both portals and runs the mountain path. `node tools/check.mjs tools/sound.js` plays every sound and checks the level; `Q=mid node tools/check.mjs tools/budget.js` prints the table above. All of these need Playwright with Chromium.
 
+`node tools/play.mjs out_ 1000x625` opens the page the way a visitor does, steps inside and photographs it; `KEYS='w:2500,Shift+w:1500'` holds real keys for that many milliseconds.
+
+Some hosts refuse `.bin` files. `python3 tools/hosted.py out_dir` makes a copy with the same data as text.
+
 ## Screenshots without a screen
 
 ```bash
