@@ -13,7 +13,7 @@ export const loadPhys = () => (ready ||= (async () => { if (!hasAsset('phys/rapi
 export const DT = 1 / 60;
 export class Phys {
   constructor() {
-    const W = (this.W = new RP.World(V3(0, -9.81, 0))); W.timestep = DT; W.numSolverIterations = 4; W.integrationParameters.maxCcdSubsteps = 1; this.q = new RP.EventQueue(true); this.of = new Map(); /* collider handle -> owner */ this.acc = 0; this.ms = 0; this.steps = 0; this.root = W.createRigidBody(RP.RigidBodyDesc.fixed()); this.t = V3(0, 0, 0); this.r = { x: 0, y: 0, z: 0, w: 1 }; this.ray = new RP.Ray(V3(0, 0, 0), V3(0, 0, 1)); this.hits = [];
+    const W = (this.W = new RP.World(V3(0, -9.81, 0))); W.timestep = DT; W.numSolverIterations = 4; W.integrationParameters.maxCcdSubsteps = 1; /* after every step the library compares its lists of all bodies and colliders with the solver's. Everything here comes and goes through its own add and remove, which keep the lists right */ W.mapNewSoftBodies = () => {}; W.colliders.unmapRemovedColliders = () => {}; this.q = new RP.EventQueue(true); this.of = new Map(); /* collider handle -> owner */ this.acc = 0; this.ms = 0; this.steps = 0; this.root = W.createRigidBody(RP.RigidBodyDesc.fixed()); this.t = V3(0, 0, 0); this.r = { x: 0, y: 0, z: 0, w: 1 }; this.ray = new RP.Ray(V3(0, 0, 0), V3(0, 0, 1)); this.hits = [];
   }
   // ---------------------------------------------------------------- shapes. pts: flat xyz array
   hull(pts) { return RP.ColliderDesc.convexHull(pts instanceof Float32Array ? pts : new Float32Array(pts)); }
