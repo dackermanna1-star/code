@@ -1,4 +1,20 @@
 {
+ "action_heavy": {
+  "files": [
+   "action_heavy_1.mp3",
+   "action_heavy_2.mp3",
+   "action_heavy_3.mp3"
+  ],
+  "gain": 0.36
+ },
+ "action_light": {
+  "files": [
+   "action_light_1.mp3",
+   "action_light_2.mp3",
+   "action_light_3.mp3"
+  ],
+  "gain": 0.32
+ },
  "amb_indoor": {
   "files": [
    "amb_indoor_1.mp3"
@@ -64,9 +80,10 @@
    "body_fall_1.mp3",
    "body_fall_2.mp3",
    "body_fall_3.mp3",
-   "body_fall_4.mp3"
+   "body_fall_4.mp3",
+   "body_fall_5.mp3"
   ],
-  "gain": 0.5
+  "gain": 0.72
  },
  "bolt_rifle": {
   "files": [
@@ -79,9 +96,10 @@
   "files": [
    "bone_crack_1.mp3",
    "bone_crack_2.mp3",
-   "bone_crack_3.mp3"
+   "bone_crack_3.mp3",
+   "bone_crack_4.mp3"
   ],
-  "gain": 0.5
+  "gain": 0.55
  },
  "car_alarm": {
   "files": [
@@ -113,7 +131,7 @@
    "dismember_2.mp3",
    "dismember_3.mp3"
   ],
-  "gain": 0.62
+  "gain": 0.74
  },
  "dog_bark_far": {
   "files": [
@@ -211,9 +229,10 @@
  "gib": {
   "files": [
    "gib_1.mp3",
-   "gib_2.mp3"
+   "gib_2.mp3",
+   "gib_3.mp3"
   ],
-  "gain": 0.8
+  "gain": 0.95
  },
  "glass_shatter": {
   "files": [
@@ -234,9 +253,10 @@
   "files": [
    "headshot_1.mp3",
    "headshot_2.mp3",
-   "headshot_3.mp3"
+   "headshot_3.mp3",
+   "headshot_4.mp3"
   ],
-  "gain": 0.68
+  "gain": 0.86
  },
  "headshot_ding": {
   "files": [
@@ -284,9 +304,10 @@
    "hit_flesh_2.mp3",
    "hit_flesh_3.mp3",
    "hit_flesh_4.mp3",
-   "hit_flesh_5.mp3"
+   "hit_flesh_5.mp3",
+   "hit_flesh_6.mp3"
   ],
-  "gain": 0.5
+  "gain": 0.62
  },
  "horde_loop": {
   "files": [
@@ -302,9 +323,10 @@
   "files": [
    "impact_concrete_1.mp3",
    "impact_concrete_2.mp3",
-   "impact_concrete_3.mp3"
+   "impact_concrete_3.mp3",
+   "impact_concrete_4.mp3"
   ],
-  "gain": 0.42
+  "gain": 0.5
  },
  "impact_dirt": {
   "files": [
@@ -312,7 +334,7 @@
    "impact_dirt_2.mp3",
    "impact_dirt_3.mp3"
   ],
-  "gain": 0.38
+  "gain": 0.46
  },
  "impact_glass": {
   "files": [
@@ -325,23 +347,35 @@
   "files": [
    "impact_metal_1.mp3",
    "impact_metal_2.mp3",
-   "impact_metal_3.mp3"
+   "impact_metal_3.mp3",
+   "impact_metal_4.mp3"
   ],
-  "gain": 0.45
+  "gain": 0.52
  },
  "impact_wood": {
   "files": [
    "impact_wood_1.mp3",
    "impact_wood_2.mp3",
-   "impact_wood_3.mp3"
+   "impact_wood_3.mp3",
+   "impact_wood_4.mp3"
   ],
-  "gain": 0.42
+  "gain": 0.5
  },
  "level_up": {
   "files": [
    "level_up_1.mp3"
   ],
   "gain": 0.5
+ },
+ "limb_fall": {
+  "files": [
+   "limb_fall_1.mp3",
+   "limb_fall_2.mp3",
+   "limb_fall_3.mp3",
+   "limb_fall_4.mp3",
+   "limb_fall_5.mp3"
+  ],
+  "gain": 0.42
  },
  "mag_in": {
   "files": [
@@ -549,31 +583,37 @@
   "files": [
    "shot_ak_1.mp3",
    "shot_ak_2.mp3",
-   "shot_ak_3.mp3"
+   "shot_ak_3.mp3",
+   "shot_ak_4.mp3",
+   "shot_ak_5.mp3"
   ],
-  "gain": 0.92
+  "gain": 0.96
  },
  "shot_ar": {
   "files": [
    "shot_ar_1.mp3",
    "shot_ar_2.mp3",
-   "shot_ar_3.mp3"
+   "shot_ar_3.mp3",
+   "shot_ar_4.mp3",
+   "shot_ar_5.mp3"
   ],
-  "gain": 0.88
+  "gain": 0.92
  },
  "shot_dbl": {
   "files": [
    "shot_dbl_1.mp3",
-   "shot_dbl_2.mp3"
+   "shot_dbl_2.mp3",
+   "shot_dbl_3.mp3"
   ],
-  "gain": 1.0
+  "gain": 1.1
  },
  "shot_dmr": {
   "files": [
    "shot_dmr_1.mp3",
-   "shot_dmr_2.mp3"
+   "shot_dmr_2.mp3",
+   "shot_dmr_3.mp3"
   ],
-  "gain": 0.95
+  "gain": 1.0
  },
  "shot_gl": {
   "files": [
@@ -586,61 +626,73 @@
   "files": [
    "shot_lmg_1.mp3",
    "shot_lmg_2.mp3",
-   "shot_lmg_3.mp3"
+   "shot_lmg_3.mp3",
+   "shot_lmg_4.mp3",
+   "shot_lmg_5.mp3"
   ],
-  "gain": 0.92
+  "gain": 0.96
  },
  "shot_minigun": {
   "files": [
-   "shot_minigun_1.mp3"
+   "shot_minigun_1.mp3",
+   "shot_minigun_2.mp3",
+   "shot_minigun_3.mp3",
+   "shot_minigun_4.mp3"
   ],
-  "gain": 0.62
+  "gain": 0.72
  },
  "shot_pistol": {
   "files": [
    "shot_pistol_1.mp3",
    "shot_pistol_2.mp3",
-   "shot_pistol_3.mp3"
+   "shot_pistol_3.mp3",
+   "shot_pistol_4.mp3"
   ],
-  "gain": 0.8
+  "gain": 0.86
  },
  "shot_revolver": {
   "files": [
    "shot_revolver_1.mp3",
-   "shot_revolver_2.mp3"
+   "shot_revolver_2.mp3",
+   "shot_revolver_3.mp3"
   ],
-  "gain": 0.92
+  "gain": 1.0
  },
  "shot_shotgun": {
   "files": [
    "shot_shotgun_1.mp3",
    "shot_shotgun_2.mp3",
-   "shot_shotgun_3.mp3"
+   "shot_shotgun_3.mp3",
+   "shot_shotgun_4.mp3"
   ],
-  "gain": 0.98
+  "gain": 1.05
  },
  "shot_smg": {
   "files": [
    "shot_smg_1.mp3",
    "shot_smg_2.mp3",
-   "shot_smg_3.mp3"
+   "shot_smg_3.mp3",
+   "shot_smg_4.mp3",
+   "shot_smg_5.mp3"
   ],
-  "gain": 0.72
+  "gain": 0.76
  },
  "shot_sniper": {
   "files": [
    "shot_sniper_1.mp3",
-   "shot_sniper_2.mp3"
+   "shot_sniper_2.mp3",
+   "shot_sniper_3.mp3"
   ],
-  "gain": 1.0
+  "gain": 1.12
  },
  "shot_suppressed": {
   "files": [
    "shot_suppressed_1.mp3",
    "shot_suppressed_2.mp3",
-   "shot_suppressed_3.mp3"
+   "shot_suppressed_3.mp3",
+   "shot_suppressed_4.mp3"
   ],
-  "gain": 0.45
+  "gain": 0.55
  },
  "siren_far": {
   "files": [
@@ -654,6 +706,24 @@
    "slide_rack_2.mp3"
   ],
   "gain": 0.42
+ },
+ "splat": {
+  "files": [
+   "splat_1.mp3",
+   "splat_2.mp3",
+   "splat_3.mp3",
+   "splat_4.mp3",
+   "splat_5.mp3"
+  ],
+  "gain": 0.46
+ },
+ "spray": {
+  "files": [
+   "spray_1.mp3",
+   "spray_2.mp3",
+   "spray_3.mp3"
+  ],
+  "gain": 0.34
  },
  "step_asphalt": {
   "files": [
@@ -742,12 +812,49 @@
   ],
   "gain": 0.35
  },
- "tail_far": {
+ "tail_big": {
   "files": [
-   "tail_far_1.mp3",
-   "tail_far_2.mp3"
+   "tail_big_1.mp3",
+   "tail_big_2.mp3",
+   "tail_big_3.mp3"
   ],
-  "gain": 0.5
+  "gain": 0.75,
+  "stereo": true
+ },
+ "tail_in_big": {
+  "files": [
+   "tail_in_big_1.mp3",
+   "tail_in_big_2.mp3"
+  ],
+  "gain": 0.8,
+  "stereo": true
+ },
+ "tail_in_small": {
+  "files": [
+   "tail_in_small_1.mp3",
+   "tail_in_small_2.mp3",
+   "tail_in_small_3.mp3"
+  ],
+  "gain": 0.6,
+  "stereo": true
+ },
+ "tail_rifle": {
+  "files": [
+   "tail_rifle_1.mp3",
+   "tail_rifle_2.mp3",
+   "tail_rifle_3.mp3"
+  ],
+  "gain": 0.6,
+  "stereo": true
+ },
+ "tail_small": {
+  "files": [
+   "tail_small_1.mp3",
+   "tail_small_2.mp3",
+   "tail_small_3.mp3"
+  ],
+  "gain": 0.5,
+  "stereo": true
  },
  "thunder": {
   "files": [
