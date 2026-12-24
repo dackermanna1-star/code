@@ -36,7 +36,7 @@ void main(){
   if(dist<270.){ vec2 u=p*.42; float mv=n3.g;
     Lay g=layer(0.,u,mv), ms=layer(1.,u*.8,mv), lf=layer(2.,u*.9,mv);
     float wl=smoothstep(.25,.6,fe+(lf.h-.5)*.35), wm=smoothstep(.45,.7,n2.g+(ms.h-.5)*.3)*(.35+.65*wl);
-    cn=g.c*vec3(.32,.60,.18); nd=g.n; hgt=g.h; vec3 mo=ms.c*vec3(.55,.78,.42); vec3 li=lf.c*vec3(.72,.70,.62);
+    cn=g.c*vec3(.30,.56,.16)*mix(.46,1.,smoothstep(12.,90.,dist)); nd=g.n; hgt=g.h; vec3 mo=ms.c*vec3(.55,.78,.42); vec3 li=lf.c*vec3(.72,.70,.62);
     cn=mix(cn,li,wl); nd=mix(nd,lf.n,wl); hgt=mix(hgt,lf.h,wl); cn=mix(cn,mo,wm*.8); nd=mix(nd,ms.n,wm*.8);
     if(rock>.02){ vec3 an=pow(abs(N),vec3(4.)); an/=an.x+an.y+an.z; Lay r1=layer(3.,vW.xz*.22,mv); vec3 c1=texture(tGC,vec3(vW.zy*.22,3.)).rgb, c2=texture(tGC,vec3(vW.xy*.22,3.)).rgb;
       vec3 rc=(r1.c*an.y+c1*c1*an.x+c2*c2*an.z)*vec3(.74,.90,1.10); float wr=smoothstep(.25,.6,rock+(r1.h-.5)*.4); cn=mix(cn,rc*.95,wr); nd=mix(nd,r1.n,wr); } }

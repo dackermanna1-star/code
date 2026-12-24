@@ -21,7 +21,7 @@ void main(){ vec2 ch=hash22(iC.xy*.173+3.1); vec2 p=iC.xy+fract(aB.xy+ch)*iC.z; 
   float h=(.13+.17*n1.r+.12*n2.g)*(.62+.75*r2)*uG.y; h*=mix(1.,1.75,smoothstep(.60,.74,textureLod(tNoise,p/31.+.5,0.).a)); h*=mix(.55,1.,smoothstep(.2,.8,m.g)); h*=edge*(1.-.62*ch0*smoothstep(0.,.8,max(age,ch0*.6))); if(ch0>.5&&r3<.55*ch0) KILL
   float t=aB.z, a=r3*6.2832; vec2 f=vec2(cos(a),sin(a)), sd=vec2(-f.y,f.x); float lean=.22+.62*r1; vec3 w=windAt(p); vec2 bend=f*lean*h+w.xy*(.10+.35*w.z)*h*(.8+.5*sin(uTime*(3.+2.*r2)+r1*30.)); if(age>0.) bend+=blastDir(p)*h*(1.7*exp(-age*.25)+.9);
   float bl=length(bend); bend*=min(1.,h*1.05/max(bl,1e-4)); float up=sqrt(max(h*h-dot(bend,bend)*.8,h*h*.05));
-  float wd=(.0042+.0045*r2)*uG.y*(1.+.7*iC.w); wd=max(wd,d*.00078*(1.+.25*iC.w)); wd*=(1.-t*t*.92); float gy=baseH(p); float sc; if(uHitN>0) gy+=hitDepth(p,sc); gy+=groundWave(p);
+  float wd=(.0046+.0050*r2)*uG.y*(1.+.7*iC.w); wd=max(wd,d*.00078*(1.+.25*iC.w)); wd*=(1.-t*t*.92); float gy=baseH(p); float sc; if(uHitN>0) gy+=hitDepth(p,sc); gy+=groundWave(p);
   vec2 q=p+bend*t*t+sd*wd*aB.w; vW=vec3(q.x,gy-.012+up*(t*1.25-.25*t*t),q.y); 
   vec3 gn=vec3(0.,1.,0.); vec3 fn=normalize(vec3(f.x*up,bl*.8*t+.15,f.y*up)); if(dot(fn,uCam-vW)<0.) fn=-fn; vN=normalize(gn*mix(.9,2.5,smoothstep(8.,40.,d))+fn*.75+vec3(sd.x,0.,sd.y)*aB.w*.5);
   vec3 c=mix(vec3(.066,.132,.018),vec3(.108,.190,.027),n1.r+.4*(r2-.5)); c=mix(c,vec3(.205,.205,.070),smoothstep(.86,1.,r3+n2.b*.25-.1)*.6+smoothstep(.55,.8,n1.b)*.18); c=mix(c,vec3(.030,.060,.012),(1.-smoothstep(.15,.6,m.g))*.7);
@@ -49,15 +49,19 @@ in vec4 aB; in vec2 aQ; in float aR; in vec4 iC; uniform vec4 uG; uniform float 
 #define KILL { gl_Position=vec4(2.,2.,2.,1.); return; }
 void main(){ vec2 ch=hash22(iC.xy*.311+1.7); vec2 p=iC.xy+fract(aB.xy+ch)*iC.z; float r1=fract(aR+ch.x), r2=fract(aR*5.31+ch.y), r3=fract(aR*11.7+ch.x*3.); float d=length(p-uCam.xz); float edge=1.-smoothstep(uG.x*.75,uG.x,d); if(edge<=0.) KILL
   vec4 m=baseMlod(p), n1=textureLod(tNoise,p/83.,0.), n2=textureLod(tNoise,p/11.,0.), n3=textureLod(tNoise,p/37.+.2,0.); float k; float s=1.; float mead=smoothstep(.25,.7,m.g);
+  #ifdef TURF
+  if(r1>mead*(.55+.75*smoothstep(.32,.62,n2.b*.6+n3.g*.45))||r2<edge*-1.) KILL k=r3<.30?14.:r3<.58?15.:r3<.80?3.:r3<.92?2.:1.; s=(1.05+.75*n3.g)*mix(1.,1.35,smoothstep(.5,.62,n3.r*.7+n2.g*.35));
+  #else
   if(r1<mead){ float tall=smoothstep(.50,.62,n3.r*.7+n2.g*.35); if(r2<tall*.95) { k=r3<.3?14.:r3<.48?2.:r3<.62?1.:r3<.8?3.:15.; s=1.9+1.2*n3.g; } else if(r2<.10+tall) { k=10.+floor(r3*1.99); s=1.5; } else KILL }
   else { float f=smoothstep(.40,.60,n3.b*.6+n2.r*.5); if(m.b>.3) KILL if(r2<f*.75){ k=r3<.55?5.:r3<.8?4.:r3<.9?6.:7.; s=k<5.5?1.15:2.9; } else if(r2<f*.75+.16){ k=12.+floor(r3*1.99); s=1.7; } else if(r2<.30+f*.5&&n1.g>.42){ k=r3<.5?15.:3.; s=1.7; } else KILL }
+  #endif
   float age,c0=charAt(p,n2,age); float S=uSz[int(k)]*s*(.7+.6*r2)*edge*(1.-.65*c0); if(c0>.6&&r3<.6) KILL
   float a=r3*6.2832+aB.w*1.5708+.4*aB.w; vec3 X=vec3(cos(a),0.,sin(a)); float gy=baseH(p); float sc; if(uHitN>0) gy+=hitDepth(p,sc); gy+=groundWave(p); vec3 w=windAt(p); vec2 bd=w.xy*(.10+.25*w.z)*(1.+.3*sin(uTime*2.7+r1*40.)); if(age>0.) bd+=blastDir(p)*(1.2*exp(-age*.3)+.6);
   float t=aQ.y; vW=vec3(p.x,gy-.03*S,p.y)+X*(aQ.x-.5)*S+vec3(0.,t*S,0.); vW.xz+=bd*t*t*S; vW.y-=dot(bd,bd)*t*t*S*.3; vN=normalize(vec3(0.,1.,0.)+cross(X,vec3(0.,1.,0.))*(aQ.x-.5)*.0+X*(aQ.x-.5)*.9);
   vUv=(vec2(mod(k,4.),3.-floor(k/4.))+vec2(aQ.x,t)*.985+.0075)/4.; vI=vec3(c0,r2,k); gl_Position=project(vW); }`;
 const CARD_FS = /* glsl */`${HEAD}${EVENT}${LIGHT}
 uniform sampler2D tUC,tUN; in vec3 vW,vN; in vec2 vUv; flat in vec3 vI; out vec4 o;
-void main(){ vec4 c=texture(tUC,vUv); vec2 dx=dFdx(vUv*2048.), dy=dFdy(vUv*2048.); float l=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); if(c.a*(1.+l*.35)<.42) discard; vec3 nm=texture(tUN,vUv).xyz; vec3 a=c.rgb*c.rgb; float k=vI.z; if(k<3.5||k>13.5) a*=vec3(1.75,2.25,1.25); else if(k<8.) a*=vec3(.85,1.05,.8); else a*=1.1;
+void main(){ vec4 c=texture(tUC,vUv); vec2 dx=dFdx(vUv*2048.), dy=dFdy(vUv*2048.); float l=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); if(c.a*(1.+l*.35)<.42) discard; vec3 nm=texture(tUN,vUv).xyz; vec3 a=c.rgb*c.rgb; float k=vI.z; if(k<3.5||k>13.5) a*=vec3(1.05,1.62,.72)*mix(.42,1.12,smoothstep(.0,.65,fract(vUv.y*4.))); else if(k<8.) a*=vec3(.85,1.05,.8); else a*=1.1;
   a=mix(a,vec3(.015,.013,.011),smoothstep(.1,.7,vI.x)); a*=.8+.4*vI.y; float yy=fract(vUv.y*4.); vec3 V=normalize(uCam-vW); vec3 N=normalize(vN+vec3(nm.x-.5,nm.y-.3,0.)*.8); float sh=shadowAt(vW,vec3(0.,1.,0.),GTAPS,gl_FragCoord.xy); float ao=mix(.35,1.,smoothstep(0.,.45,yy))*mix(.6,1.,nm.z);
   o=vec4(fog(lit(N,V,a,.55,.25,ao,.25,a*vec3(1.1,1.25,.4)*ao*.8,sh,1.),vW),1.); }`;
 
@@ -88,12 +92,13 @@ export class GroundCover {
     // [geometry, material, cell size, inner radius, outer radius, instance lod, max cells, test]
     const add = (geo, mat, cell, r0, r1, lod, order, test) => { const cap = Math.ceil(Math.PI * (r1 + cell * 1.5) ** 2 / cell ** 2 * .62) + 24, arr = new Float32Array(cap * 4), at = new THREE.InstancedBufferAttribute(arr, 4).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iC', at); geo.instanceCount = 0; const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; scene.add(m); this.layers.push({ geo, mat, cell, r0, r1, lod, at, arr, cap, test, tri: geo.index.count / 3 }); };
     const g = r => ({ uG: { value: new THREE.Vector4(r, bs, 0, 0) } }), any = (x, z, c) => this.rough(x, z, c) > .04;
-    add(bladeGeo(Math.round(1750 * D), 3, 1), RM(BLADE_VS, BLADE_FS, g(17)), 3.5, 0, 15.5, 0, 50, any);
+    add(bladeGeo(Math.round(2350 * D), 3, 1), RM(BLADE_VS, BLADE_FS, g(17)), 3.5, 0, 15.5, 0, 50, any);
     add(bladeGeo(Math.round(1000 * D), 2, 2), RM(BLADE_VS, BLADE_FS, g(42)), 5, 11, 41, 1, 51, any);
     add(bladeGeo(Math.round(1150 * D), 1, 3), RM(BLADE_VS, BLADE_FS, g(110)), 10, 34, 108, 2.4, 52, any);
     const fl = (x, z, c) => this.flowers(x, z, c), fg = (r, stem) => ({ uG: { value: new THREE.Vector4(r, 1.15, 0, stem) } });
     add(quadGeo(Math.round(560 * Math.min(1, D + .2)), 5), RM(FLOWER_VS, FLOWER_FS, fg(150, 0)), 8, 0, 150, 0, 48, fl); add(quadGeo(Math.round(560 * Math.min(1, D + .2)), 5), RM(FLOWER_VS, FLOWER_FS, fg(16, 1)), 8, 0, 16, 0, 49, fl);
-    const sz = under.meta.map(m => m.size); add(cardGeo(Math.round(20 * D), 7), RM(CARD_VS, CARD_FS, { ...g(62), uSz: { value: sz }, tUC: { value: under.c }, tUN: { value: under.n } }), 4, 0, 60, 0, 47, null);
+    const sz = under.meta.map(m => m.size); add(cardGeo(Math.round(84 * D), 9), RM(CARD_VS, CARD_FS, { ...g(24), uSz: { value: sz }, tUC: { value: under.c }, tUN: { value: under.n } }, { TURF: 1 }), 3.5, 0, 23, 0, 49, any);
+    add(cardGeo(Math.round(20 * D), 7), RM(CARD_VS, CARD_FS, { ...g(62), uSz: { value: sz }, tUC: { value: under.c }, tUN: { value: under.n } }), 4, 0, 60, 0, 47, null);
   }
   rough(x, z, c) { let m = 0; for (const [a, b] of [[0, 0], [c, 0], [0, c], [c, c], [c / 2, c / 2]]) m = Math.max(m, this.hf.mask(x + a, z + b, 1)); return m + .06; }
   smp(u, v, c) { const n = this.noise.n, d = this.noise.data; u = (u - Math.floor(u)) * n - .5; v = (v - Math.floor(v)) * n - .5; const x = Math.floor(u), y = Math.floor(v), f = u - x, g = v - y, w = (a, b) => d[(((b + n) % n) * n + (a + n) % n) * 4 + c] / 255; return (w(x, y) * (1 - f) + w(x + 1, y) * f) * (1 - g) + (w(x, y + 1) * (1 - f) + w(x + 1, y + 1) * f) * g; }

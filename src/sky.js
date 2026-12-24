@@ -18,13 +18,13 @@ void main(){ float az=(vUv.x-.5)*6.2831853, y=vUv.y*2.-1.; float el=sign(y)*y*y*
 
 // ---------------------------------------------------------------- volumes seen against the sky: cumulus, plume, ejecta curtain
 export const VOL = /* glsl */`
-uniform sampler3D tVol; uniform vec4 uP1,uP2,uP3; uniform float uCloud;
+uniform sampler3D tVol; uniform vec4 uP1,uP2,uP3; uniform float uCloud, uCut;
 float gPx, gD;   // pixel angle, distance of the current sample (same unit as the noise scale)
 vec2 vn(vec3 p, float s, float o){ return textureLod(tVol,p/s+o,max(0.,log2(gD*gPx*64./s)-.3)).rg; }
 float hg(float mu,float g){ return .0795775*(1.-g*g)/pow(1.+g*g-2.*g*mu,1.5); }
 float frontR(float t){ return t<=0.?0.:uD*pow(t/uTb,.4); }
 float cloudD(vec3 p, bool fine){ float h=(p.y-1500.)/1250.; if(h<0.||h>1.) return 0.; vec2 w=vec2(uTime*7.,uTime*2.);
-  float cov=texture(tNoise,(p.xz+w)/31000.+vec2(.137,.605)).r*.75+texture(tNoise,(p.xz+w)/9300.+.31).g*.45; vec2 kd=normalize(uImp.xz); cov-=.30*smoothstep(.72,.96,dot(p.xz/(length(p.xz)+1.),kd))*smoothstep(1500.,6000.,length(p.xz)); cov=smoothstep(.555,.80,cov)*uCloud; if(cov<=0.) return 0.;
+  float cov=texture(tNoise,(p.xz+w)/31000.+vec2(.137,.605)).r*.75+texture(tNoise,(p.xz+w)/9300.+.31).g*.45; vec2 kd=normalize(uImp.xz); cov-=.34*uCut*smoothstep(.72,.96,dot(p.xz/(length(p.xz)+1.),kd))*smoothstep(1500.,6000.,length(p.xz)); cov=smoothstep(.555,.80,cov)*uCloud; if(cov<=0.) return 0.;
   float prof=smoothstep(0.,.09,h)*(1.-smoothstep(.25+.55*cov,.5+.5*cov,h)); float b=vn(vec3(p.xz+w,p.y*1.15),4700.,0.).r; float d=sat((b*prof-(1.-cov*.92))/(cov*.92+.02)); d=max(d,sat(cov*1.45-.62)*prof*sat(b*1.9-.35));
   if(fine&&d>0.){ float e=vn(vec3(p.xz+w*1.6,p.y),1150.,0.).g*.65+vn(p,390.,0.).g*.35; d=sat(d-(1.-e)*.34*(1.-d*.6)); }
   if(uT>0.){ float R=frontR(uT), r=length(p.xz-uImp.xz); d*=smoothstep(R-1500.,R+500.,r); }

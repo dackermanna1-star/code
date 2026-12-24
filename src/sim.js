@@ -49,7 +49,7 @@ export class Sim {
     v.glow = run ? bb(1.35 + .9 * E(-t / 14)).map(k => k * (6 * E(-t / 9) + 2.4 * E(-t / 60) + .16)) : [0, 0, 0]; v.smoke = smoke;
     // --- volumes seen in the sky [km]
     const drop = .5 * this.gE * t * t, cr = 14 * K * (1 - E(-Math.max(t, 0) / 2.6)); v.p1 = [ballR + .01, ballY, 1.6 + 3.2 * ss(0, 30, t), run ? this.p.distance * Math.pow(t / Tb, .4) : 0]; v.p2 = [7.5 * K * (1 - E(-Math.max(t, 0) / 3.5)) + .01, cr, drop, run ? ss(.6, 5, t) * (1 - ss(tE - 6, tE + 22, t)) : 0]; v.p3 = [run ? 2.05 * E(-t / 34) + .62 : 0, run ? 1 + 90 * E(-t / .55) + 7 * E(-t / 4.5) : 1, 1 + .9 * ss(12, 60, t), Math.min(64, 2.5 * Math.max(t, 0)) * K];
-    v.crater = run ? 1 - E(-t / 5) : 0; v.cloud = run ? 1 - ss(4, 26, age) : 1;
+    v.crater = run ? 1 - E(-t / 5) : 0; v.cut = this.running ? Math.max(ss(-this.p.approach, -this.p.approach * .35, t), ss(0, .1, t)) : 0; v.cloud = run ? 1 - ss(4, 26, age) : 1;
     // --- ground motion felt at the player
     const ts = t - .29 * Tb; let q = run ? ss(-.4, 1.2, ts) * (.35 + .65 * E(-Math.max(ts - 2, 0) / 4)) : t > -4 && t < 0 && this.running ? .05 * ss(-4, 0, t) : 0; if (run) { q = q * (1 - .75 * ss(2, 22, age)) + 1.7 * ss(0, .12, age) * E(-Math.max(age, 0) / 2.2) + .0; if (age > 30) q *= E(-(age - 30) / 25); }
     this.hitFlash = 0; for (const h of this.hits) { const a = t - h.t; if (a > 0 && a < 4) { const d = Math.hypot(h.x - cam.x, h.z - cam.z); q += E(-a * 2.2) * Math.min(1.3, h.r * 9 / (d + 25)); } } this.quake = q; this.gust = run && age > 0 ? E(-age / 5) : 0; this.age = age;

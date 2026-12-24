@@ -163,7 +163,7 @@ export class Forest {
     const hf = this.hf, A = [], N = this.meta.map(m => m.name), V = n => N.indexOf(n);
     const add = (x, z, v, s, tint, r) => A.push(x, hf.height(x, z) - .05 * s, z, s, r * 6.2832, v, (r * 7919) % 1, tint);
     // hand-placed specimens in the start meadow
-    this.solo = [[58, -92, 'oak_open', .82], [128, -128, 'oak_open', .98], [-96, -52, 'beech_b', .72], [176, -64, 'oak_open', .9], [-150, -112, 'young', 1.1], [92, 34, 'oak_open', 1.05], [-128, 30, 'young', 1.2], [214, -150, 'young', 1.0], [-28, 62, 'beech_b', .8]];
+    this.solo = [[17, -39, 'oak_open', .50], [-37, -74, 'beech_b', .55], [58, -92, 'oak_open', .82], [128, -128, 'oak_open', .98], [-96, -52, 'beech_b', .72], [176, -64, 'oak_open', .9], [-150, -112, 'young', 1.1], [92, 34, 'oak_open', 1.05], [-128, 30, 'young', 1.2], [214, -150, 'young', 1.0], [-28, 62, 'beech_b', .8]];
     for (const [x, z, n, s] of this.solo) add(x, z, V(n), s, .15, rnd(x | 0, z | 0, 5));
     const near = (x, z, d) => this.solo.some(o => Math.hypot(o[0] - x, o[1] - z) < d);
     const G = 9.1, W = 2040, n = Math.floor(W * 2 / G);
