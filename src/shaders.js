@@ -137,6 +137,14 @@ vec3 env(vec3 p, vec3 r, float rough){ vec3 a = (uEHi - p) / r, b = (uELo - p) /
 #ifdef PROP
 vec4 T2(sampler2D t, vec3 p, vec3 w, float s){ vec4 c = vec4(0.); if (w.x > .02) c += texture(t, p.yz * s) * w.x; if (w.y > .02) c += texture(t, p.xz * s + .37) * w.y; if (w.z > .02) c += texture(t, p.xy * s + .71) * w.z; return c; }
 #endif
+#ifndef LITE
+uniform highp sampler2DShadow tSh; uniform mat4 uShM; uniform vec3 uShD; uniform vec4 uHer[9];   // [0] = where she stands, reach, on; then spheres that stand in for her when shading contact
+vec2 herShade(vec3 p, vec3 n){
+  vec2 d0 = p.xy - uHer[0].xy; float far = dot(d0, d0); if (uHer[0].w < .5 || far > uHer[0].z) return vec2(1.); float fade = 1. - smoothstep(.55, 1., far / uHer[0].z), o = 1.;
+  for (int i = 1; i < 9; i++) { vec3 v = uHer[i].xyz - p; float l2 = dot(v, v), r2 = uHer[i].w * uHer[i].w, il = inversesqrt(l2 + 1e-6); o *= 1. - clamp((dot(n, v) * il * .8 + .2) * r2 / max(l2, r2), 0., .92); }
+  float k = 0., nl = dot(n, uShD); if (nl > .02) { vec3 s = (uShM * vec4(p + n * .006, 1.)).xyz * .5 + .5; vec2 e = min(s.xy, 1. - s.xy); float in_ = smoothstep(0., .06, min(e.x, e.y)); if (in_ > 0.) { float z = min(s.z - .0012, .9999), r = .0016 + .013 * smoothstep(.05, 1.3, sqrt(far)), h = hash(gl_FragCoord.xy) * 6.283, sh = 0.; for (int i = 0; i < 8; i++) { float a = h + float(i) * 2.39996, q = r * sqrt((float(i) + .5) / 8.); sh += texture(tSh, vec3(s.xy + vec2(cos(a), sin(a)) * q, z)); } k = (1. - sh / 8.) * in_ * smoothstep(.02, .30, nl); } }
+  return vec2(mix(1., o, fade), 1. - k * fade); }
+#endif
 void main(){
   vec3 lp = vL, ln = normalize(vLN), an = abs(ln); vec3 ng = normalize(vN); vec3 V = cameraPosition - vP; float dist = length(V); V /= dist; float px = dist * uDark;   // metres per pixel
 #ifdef PROP
@@ -305,9 +313,10 @@ void main(){
   float g0 = clamp(La.z / max(La.x, 1e-3), 0., 2.6), g1 = clamp(La.w / max(La.y, 1e-3), 0., 2.6); if (La.x < 1e-3) g0 = 1.; if (La.y < 1e-3) g1 = 1.;
   float hemi = .82 + .18 * (.5 + .5 * n.z) / (.5 + .5 * ng.z + .05);
   vec3 E = e0.rgb * mix(min(hemi, 1.1), g0, e0.a) + e1.rgb * mix(min(hemi, 1.1), g1, e1.a) * uFl;
+  vec2 hs = herShade(vP, ng); E *= hs.x * mix(.42, 1., hs.y); S0 *= hs.y; S1 *= hs.y;
   float nv = clamp(dot(n, V), .001, 1.); vec4 r4 = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a4 = min(r4.x * r4.x, exp2(-9.28 * nv)) * r4.x + r4.y; vec2 ab = vec2(-1.04, 1.04) * a4 + r4.zw; vec3 Fr = F0 * ab.x + ab.y;
   vec3 R = reflect(-V, n); float so = clamp(pow(nv + ao, exp2(-16. * rough - 1.)) - 1. + ao, 0., 1.); so *= smoothstep(-.12, .12, dot(R, ng));
-  vec3 Et = e0.rgb + e1.rgb * uFl; float lum = dot(Et, vec3(.3, .5, .2)); vec3 ev = env(vP, R, rough); float loc = mix(1., clamp(lum / uEnvE, .05, 1.6), .35 + .5 * rough); vec3 spec = ev * uEnv * loc;
+  so *= mix(.3, 1., hs.x); vec3 Et = e0.rgb + e1.rgb * uFl; float lum = dot(Et, vec3(.3, .5, .2)); vec3 ev = env(vP, R, rough); float loc = mix(1., clamp(lum / uEnvE, .05, 1.6), .35 + .5 * rough); vec3 spec = ev * uEnv * loc;
 #ifdef FLOOR
   if (uReflOn > .5) { vec4 q = uReflM * vec4(vP, 1.); vec2 s = q.xy / q.w; s += (n.xy - ng.xy) * vec2(.35, .35); float sp = rough * .055; vec3 rf = vec3(0.); float h = hash(gl_FragCoord.xy) * 6.283; vec2 a = vec2(cos(h), sin(h)) * sp; if (rough < .07) rf = texture(tRefl, s).rgb; else rf = (texture(tRefl, s + a).rgb + texture(tRefl, s - a).rgb + texture(tRefl, s + a.yx * vec2(-.6, .6)).rgb + texture(tRefl, s + a.yx * vec2(.6, -.6)).rgb) * .25; spec = mix(rf, spec, smoothstep(.30, .55, rough)); so = max(so, .75); }
 #endif
@@ -348,7 +357,7 @@ void main(){
 MIRROR.f = MIRROR.f.replace('//TONE', FRAG.slice(FRAG.indexOf('vec3 tone('), FRAG.indexOf('#ifndef LITE\nvec3 env(')));
 const hashS = 'float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\n';
 export const TONE = 'uniform float uExp; uniform vec2 uRes;\n' + hashS + FRAG.slice(FRAG.indexOf('vec3 tone('), FRAG.indexOf('#ifndef LITE\nvec3 env('));
-export const COMMON = common, VOLUME = volume;
+export const COMMON = common, VOLUME = volume, LIGHTS = lights, CARRIED = carried;
 export const TUBE = { v: /* glsl */`${common}
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 uLo; uniform float uS; in vec4 pos; in vec2 nrm; out vec3 vP; void main(){ vP = pos.xyz * (uS / 65535.) + uLo; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
 f: /* glsl */`${common}
