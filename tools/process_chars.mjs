@@ -14,7 +14,8 @@ const fbm=(x,y,z,s=0,o=4)=>{let a=.5,r=0,n=0;for(let i=0;i<o;i++){r+=a*vn(x,y,z,
 const LOOK={ // skin tint, top/legs target luminance (null = keep texture)
  dad:{skin:[.60,.66,.52],top:.34,legs:.20},mom:{skin:[.66,.62,.60],top:.30,legs:.22},teen:{skin:[.42,.42,.36],top:.26,legs:.24},grandpa:{skin:[.68,.68,.58],top:.22,legs:.24},
  office:{skin:[.63,.62,.54],top:.42,legs:.14},jogger:{skin:[.62,.60,.62],top:.32,legs:.16},mechanic:{skin:[.40,.37,.34],top:null},nightgown:{skin:[.72,.74,.72],top:.55},
- suit:{skin:[.60,.60,.54],top:.10},bloater:{skin:[.57,.58,.47],top:.45,legs:.16},brute:{skin:[.46,.42,.42],legs:.16},spitter:{skin:[.50,.55,.42],legs:.16}}
+ suit:{skin:[.60,.60,.54],top:.10},bloater:{skin:[.57,.58,.47],top:.45,legs:.16},brute:{skin:[.46,.42,.42],legs:.16},spitter:{skin:[.50,.55,.42],legs:.16},
+ raider_a:{top:.17,legs:.21,under:[.055,.055,.06]},raider_b:{legs:.20,skin:.30,under:0},raider_c:{top:.17,legs:.17,under:[.05,.052,.042],dye:{top:[1.02,1.0,.80]}},raider_d:{top:.20,legs:.19,under:[.05,.062,.05],dye:{top:[.86,1.02,.84]}}}
 const AS={player_m:2048,player_f:2048}
 const J2T={upperarm_l:['lowerarm_l',[1,0,0]],lowerarm_l:['hand_l',[1,0,0]],hand_l:['*',[1,0,0]],upperarm_r:['lowerarm_r',[-1,0,0]],lowerarm_r:['hand_r',[-1,0,0]],hand_r:['*',[-1,0,0]],thigh_l:['calf_l',[0,-1,0]],calf_l:['foot_l',[0,-1,0]],thigh_r:['calf_r',[0,-1,0]],calf_r:['foot_r',[0,-1,0]]}
 const nrmz=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)}
@@ -23,11 +24,11 @@ async function img(p,s,alpha=true){const r=await sharp(p).resize(s[0],s[1],{fit:
 async function run(name){
  const j=JSON.parse(fs.readFileSync(path.join(RAW,name+'.json'))); const rd=(k,T)=>{const b=fs.readFileSync(path.join(RAW,name+'.'+k+'.raw'));return new T(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))}
  const P=rd('P',Float32Array),N=rd('N',Float32Array),U=rd('U',Float32Array),W=rd('W',Float32Array),I=rd('I',Uint32Array),K=rd('K',Uint8Array)
- const nv=P.length/3, zombie=!name.startsWith('player'), look=LOOK[name]||{}, seed=[...name].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)
- const Sz=AS[name]||1024, Z2=1024
+ const nv=P.length/3, zombie=!/^(player|raider)/.test(name), look=LOOK[name]||{}, seed=[...name].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)
+ const Sz=AS[name]||j.size||1024,tileOf=p=>p.tile||TILE[p.kind], Z2=1024
  // --- remap uv to atlas
  const UV=new Float32Array(nv*2); const partKind=j.parts.map(p=>p.kind)
- for(let i=0;i<nv;i++){const t=TILE[partKind[K[i]]],pad=2/1024;let u=cl(U[i*2]),v=1-cl(U[i*2+1]);UV[i*2]=t[0]+pad+u*(t[2]-2*pad);UV[i*2+1]=t[1]+pad+v*(t[3]-2*pad)}
+ for(let i=0;i<nv;i++){const t=tileOf(j.parts[K[i]]),pad=2/1024;let u=cl(U[i*2]),v=1-cl(U[i*2+1]);UV[i*2]=t[0]+pad+u*(t[2]-2*pad);UV[i*2+1]=t[1]+pad+v*(t[3]-2*pad)}
  // --- raster bind position / normal into atlas
  const PM=new Float32Array(Sz*Sz*3),NMp=new Float32Array(Sz*Sz*3),MK=new Uint8Array(Sz*Sz),HB=new Float32Array(Sz*Sz)
  const hand=[9,13],fore=[8,12]
@@ -46,14 +47,14 @@ async function run(name){
  const col=Buffer.alloc(Sz*Sz*4),aux=Buffer.alloc(Z2*Z2*3,128)
  const stains=[];for(let i=0;i<4;i++){const r=k=>H(i,k,3,seed);stains.push([(r(1)-.5)*.34,ey-.25-r(2)*.75,(r(3)>.3?1:-1)*.12,.05+r(4)*.11])}
  const hgt=new Float32Array(Z2*Z2),rgh=new Float32Array(Z2*Z2).fill(.8),nx=new Float32Array(Z2*Z2),ny=new Float32Array(Z2*Z2)
- for(let pi=0;pi<j.parts.length;pi++){const p=j.parts[pi],t=TILE[p.kind],w=Math.round(t[2]*Sz),h=Math.round(t[3]*Sz),X0=Math.round(t[0]*Sz),Y0=Math.round(t[1]*Sz)
-  const src=p.tex?await img(p.tex,[w,h]):Buffer.alloc(w*h*4,180); let ml=0,mc=0
+ for(let pi=0;pi<j.parts.length;pi++){const p=j.parts[pi],t=tileOf(p),w=Math.round(t[2]*Sz),h=Math.round(t[3]*Sz),X0=Math.round(t[0]*Sz),Y0=Math.round(t[1]*Sz)
+  const src=p.tex?await img(p.tex,[w,h]):p.flat?Buffer.from(Array.from({length:w*h},()=>[...p.flat,255]).flat()):Buffer.alloc(w*h*4,180); let ml=0,mc=0
   for(let i=0;i<w*h;i++)if(src[i*4+3]>128){ml+=(src[i*4]*.3+src[i*4+1]*.59+src[i*4+2]*.11)/255;mc++}ml/=mc||1
   const tgt=typeof look[p.kind]=='number'?look[p.kind]:0,lin=tgt?Math.pow(tgt/Math.max(ml,.02),1):1
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const s=(y*w+x)*4,o=(Y0+y)*Sz+X0+x;let r=src[s]/255,g=src[s+1]/255,b=src[s+2]/255,a=src[s+3];const has=MK[o]==pi+1
    let L=r*.3+g*.59+b*.11,rough=p.kind=='skin'?.55:p.kind=='hair'?.6:p.kind=='shoes'?.5:p.kind=='eyes'?.12:.88
    let px=PM[o*3],py=PM[o*3+1],pz=PM[o*3+2],nz=NMp[o*3+2],blood=0
-   if(tgt){const k=lin,sat=.55;const l2=Math.pow(L*k,.92);r=mix(l2,r*k,sat);g=mix(l2,g*k,sat);b=mix(l2,b*k,sat)}
+   if(tgt){const k=lin,sat=.55;const l2=Math.pow(L*k,.92);const D=look.dye?.[p.kind];if(D){r=l2*D[0];g=l2*D[1];b=l2*D[2]}else{r=mix(l2,r*k,sat);g=mix(l2,g*k,sat);b=mix(l2,b*k,sat)}}
    if(zombie&&has){
     if(p.kind=='skin'){const T=look.skin||[.6,.64,.5];const l=.18+L*.95;r=mix(r,l*T[0]*1.15,.72);g=mix(g,l*T[1]*1.15,.72);b=mix(b,l*T[2]*1.15,.72)
      const m=ss(.5,.72,fbm(px*13,py*13,pz*13,seed));r=mix(r,.30,m*.5);g=mix(g,.19,m*.5);b=mix(b,.25,m*.5)
@@ -74,7 +75,8 @@ async function run(name){
      blood=Math.max(blood,ss(.79,.83,vn(px*60,py*60,pz*60,seed+55))*ss(.45,.6,fbm(px*4,py*4,pz*4,seed+56)))}
     if(p.kind=='hair')blood*=.5
     if(blood>0){const f=.55+.75*n1;const dry=ss(.3,.8,fbm(px*9,py*9,pz*9,seed+70));const R=mix(.34,.20,dry)*f,G=mix(.022,.045,dry)*f,B=mix(.018,.030,dry)*f;const k=blood*.93;r=mix(r,R,k);g=mix(g,G,k);b=mix(b,B,k);rough=mix(rough,mix(.22,.6,dry),k)}
-   }else if(!zombie&&has){ // the survivor: grime and a little blood spatter
+   }else if(!zombie&&has){ // the living: grime and a little blood spatter
+    if(look.under!==undefined&&p.kind=='skin'){const nk=j.rest.neck_01[0][1],pv=j.rest.pelvis[0][1],c=py<pv?[.045,.045,.05]:look.under,k=c?(py<pv?1:ss(nk-.004,nk-.012,py)*(1-ss(.5,.9,HB[o]))):0;if(k>0){r=mix(r,c[0],k);g=mix(g,c[1],k);b=mix(b,c[2],k);rough=mix(rough,.9,k)}} // an undershirt and long johns, where the outer clothes gape{ // the survivor: grime and a little blood spatter
     const d=fbm(px*6,py*6,pz*6,seed+20),lo=ss(.45,.05,py)*.5;const k=p.kind=='skin'||p.kind=='eyes'?.18*ss(.5,.75,d):cl(.45*ss(.45,.75,d)+lo*.7);r=mix(r,r*.5+.05,k);g=mix(g,g*.47+.038,k);b=mix(b,b*.42+.024,k)
     const sp=p.kind=='skin'?0:.7*ss(.86,.9,vn(px*55,py*55,pz*55,seed+55))*ss(.5,.62,fbm(px*4,py*4,pz*4,seed+56));if(p.kind!='eyes'){r=mix(r,.2,sp);g=mix(g,.02,sp);b=mix(b,.02,sp);rough=mix(rough,.35,sp)}}
    if(name=='player_m'&&p.kind=='hair'){r*=.34;g*=.27;b*=.21}
@@ -95,7 +97,7 @@ async function run(name){
  await sharp(aux,{raw:{width:Z2,height:Z2,channels:3}}).webp({quality:82}).toFile(path.join(OUT,name+'_n.webp'))
  // --- LODs
  const BUD=zombie?[{skin:2300,eyes:64,teeth:120,hair:700,top:1200,legs:850,shoes:460,extra:300},{skin:620,eyes:24,teeth:24,hair:220,top:380,legs:260,shoes:120,extra:80}]:[{skin:3000,eyes:172,hair:1400,top:2600,legs:1300,shoes:900,extra:700},{skin:700,eyes:24,hair:300,top:500,legs:300,shoes:140,extra:90}]
- const lods=BUD.map(B=>{const out=[];j.parts.forEach((p,pi)=>{const id=[];for(let t=0;t<I.length;t+=3)if(K[I[t]]==pi)id.push(I[t],I[t+1],I[t+2]);const src=new Uint32Array(id),tg=Math.min(B[p.kind]*3,src.length)
+ const lods=BUD.map((B,li)=>{const out=[];j.parts.forEach((p,pi)=>{const id=[];for(let t=0;t<I.length;t+=3)if(K[I[t]]==pi)id.push(I[t],I[t+1],I[t+2]);const src=new Uint32Array(id),tg=Math.min((p.bud?p.bud[li]:B[p.kind])*3,src.length)
    // extra budget on the head: weight attributes with UV + a head flag
    const at=new Float32Array(nv*3);for(let i=0;i<nv;i++){at[i*3]=UV[i*2];at[i*3+1]=UV[i*2+1];at[i*3+2]=W[i*20+5]}
    let r=MS.simplifyWithAttributes(src,P,3,at,3,[.4,.4,.2],null,tg,1,['Prune'])[0]

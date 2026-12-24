@@ -119,7 +119,7 @@ def build(name):
         ev.to_mesh_clear()
     conv=lambda v:[v[0],v[2],-v[1]]
     np.savez(os.path.join(OUT,name+'.npz'),P=np.array(P,np.float32),N=np.array(N,np.float32),U=np.array(U,np.float32),W=np.array(W,np.float32),I=np.array(I,np.uint32),K=np.array(K,np.uint8))
-    json.dump(dict(name=name,parts=meta,bones=BONES,rest={k:[conv(a),conv(b)] for k,(a,b) in rest.items()},cast={k:v for k,v in c.items() if k in('grip','jaw','bloat')}),open(os.path.join(OUT,name+'.json'),'w'),indent=1)
+    json.dump(dict(name=name,parts=meta,bones=BONES,rest={k:[conv(a),conv(b)] for k,(a,b) in rest.items()},cast={k:v for k,v in c.items() if k in('grip','jaw','bloat','gear')}),open(os.path.join(OUT,name+'.json'),'w'),indent=1)
     print('BUILT',name,[(m['kind'],m['tris'],os.path.basename(str(m['tex']))) for m in meta],'h=',max(p[1] for p in P))
 for n in names:
     try: build(n)

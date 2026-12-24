@@ -35,6 +35,16 @@ export class Phys{
     if(bd>=1e8){out[0]=out[1]=0;out[2]=1e9;return out}
     // look two cells further for smoother paths
     const l=Math.hypot(bx,bz)||1;out[0]=bx/l;out[1]=bz/l;out[2]=d0;return out}
+  spotOf(k){return[(k%NW+.5)*NS+X0,((k/NW|0)+.5)*NS+Z0]}
+  // the nearest cell somebody can stand in
+  free(x,z,r=3){const s=this.cell(x,z);if(s<0)return-1;if(!this.block[s])return s;let bd=1e9,b=-1;const si=s%NW,sj=(s/NW)|0;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const a=si+i,c=sj+j,k=c*NW+a,d=i*i+j*j;if(a>=0&&c>=0&&a<NW&&c<ND&&!this.block[k]&&d<bd){bd=d;b=k}}return b}
+  // can somebody walk straight from one cell to another without touching anything or going through a door
+  walk(a,b){const ax=a%NW,az=(a/NW)|0,dx=b%NW-ax,dz=((b/NW)|0)-az,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)*2.2));for(let i=1;i<n;i++){const k=Math.round(az+dz*i/n)*NW+Math.round(ax+dx*i/n);if(this.block[k]||this.cost[k])return false}return true}
+  // the shortest walk between two places, as corners [[x,z],...] with the far end last; null when there is none within reach. Doors can be passed, at a price
+  path(ax,az,bx,bz,most=9000){const s=this.free(ax,az),e=this.free(bx,bz);if(s<0||e<0)return null;const{block,cost}=this,N=NW*ND,g=this.pg||(this.pg=new Float32Array(N)),fr=this.pf||(this.pf=new Int32Array(N)),st=this.pst||(this.pst=new Uint32Array(N)),id=this.pid=(this.pid||0)+1,K=[],F=[],ei=e%NW,ej=(e/NW)|0;
+    const h=k=>{const a=Math.abs(k%NW-ei),b=Math.abs(((k/NW)|0)-ej);return a>b?a+.41*b:b+.41*a},push=(k,f)=>{let i=K.length;K.push(k);F.push(f);while(i){const p=(i-1)>>1;if(F[p]<=f)break;K[i]=K[p];F[i]=F[p];i=p}K[i]=k;F[i]=f},pop=()=>{const r=K[0],k=K.pop(),f=F.pop(),n=K.length;if(n){let i=0;for(;;){let c=i*2+1;if(c>=n)break;if(c+1<n&&F[c+1]<F[c])c++;if(F[c]>=f)break;K[i]=K[c];F[i]=F[c];i=c}K[i]=k;F[i]=f}return r}
+    st[s]=id;g[s]=0;fr[s]=-1;push(s,h(s));let n=0,ok=false;while(K.length&&n++<most){const f0=F[0],k=pop();if(k===e){ok=true;break}if(f0>g[k]+h(k)+.01)continue;const i=k%NW,j=(k/NW)|0;for(let q=0;q<8;q++){const u=DX[q],v=DZ[q],I=i+u,J=j+v;if(I<0||J<0||I>=NW||J>=ND)continue;const m=J*NW+I;if(block[m]||u&&v&&(block[j*NW+I]||block[J*NW+i]))continue;const d=g[k]+(u&&v?1.41:1)+cost[m];if(st[m]!==id||d<g[m]-.001){st[m]=id;g[m]=d;fr[m]=k;push(m,d+h(m))}}}
+    if(!ok)return null;const C=[];for(let k=e;k>=0;k=fr[k])C.push(k);C.reverse();const out=[];let i=0;while(i<C.length-1){let b=i+1,miss=0;for(let j=i+2;j<C.length&&miss<5;j++)if(this.walk(C[i],C[j])){b=j;miss=0}else miss++;i=b;out.push([(C[b]%NW+.5)*NS+X0,(((C[b]/NW)|0)+.5)*NS+Z0])}if(!out.length)out.push([bx,bz]);out.cells=g[e];return out}
 }
 // ---------------------------------------------------------------- tumbling debris (casings, planks, gibs, bins)
 // Corner-contact rigid boxes with impulses against the ground and cylinder pushes against walls. Sleeps when still.

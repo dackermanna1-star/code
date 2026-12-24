@@ -34,4 +34,13 @@ CAST={
     clothes=[('pants02/clothes/mindfront_male_trousers_2','legs'),('shoes03/clothes/mindfront_shoes_biker_boots_male','shoes')]),
  'spitter':dict(macro=m(1,.7,.35,.05,.7),skin='old_caucasian_male',hair=None,jaw=1.0,
     clothes=[('pants03/clothes/elvs_male_trouser_short_1','legs')]),
+ # --- the raiders: masks, vests and packs are added by tools/raid_gear.py
+ 'raider_a':dict(macro=m(1,.5,.68,.48,.6),skin='middleage_caucasian_male',hair=None,grip=True,gear=dict(mask='balaclava',vest='rig',col='black'),
+    clothes=[('shirts02/clothes/elvs_hooded_sweat_jacket1','top'),('pants01/clothes/cortu_cargo_pants','legs'),('shoes03/clothes/mindfront_shoes_biker_boots_male','shoes'),('gloves01/clothes/toigo_gloves_short','gloves')]),
+ 'raider_b':dict(macro=m(1,.56,.6,.58,.52,'african'),skin='middleage_african_male',hair=None,grip=True,gear=dict(mask='bandana',pack=True,vest='belt',col='olive'),
+    clothes=[('shirts03/clothes/drednicolson_short-tail_camo_tee','top'),('pants02/clothes/elvs_jeans_straight_leg','legs'),('shoes03/clothes/mindfront_shoes_biker_boots_male','shoes'),('gloves01/clothes/toigo_gloves_short','gloves'),('hats01/clothes/toigo_maga_hat','hat')]),
+ 'raider_c':dict(macro=m(1,.52,.90,.62,.64),skin='middleage_caucasian_male',hair=None,grip=True,gear=dict(mask='balaclava',vest='plate',helmet=True,col='olive'),
+    clothes=[('shirts02/clothes/mindfront_knitted_sweater_01','top'),('pants01/clothes/cortu_cargo_pants','legs'),('shoes03/clothes/mindfront_shoes_biker_boots_male','shoes'),('gloves01/clothes/toigo_gloves_short','gloves')]),
+ 'raider_d':dict(macro=m(0,.5,.62,.46,.55),skin='young_caucasian_female',hair=SYS+'/hair/ponytail01',grip=True,gear=dict(mask='bandana',vest='rig',pack=True,col='tan'),
+    clothes=[('shirts01/clothes/toigo_fisherman_sweater','top'),('pants02/clothes/mindfront_male_trousers_1','legs'),('shoes03/clothes/mindfront_shoes_biker_boots_female','shoes'),('gloves01/clothes/toigo_gloves_short','gloves')]),
 }

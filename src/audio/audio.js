@@ -3,8 +3,9 @@ import {buf,json} from '../engine/assets.js'
 const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),cl=(x,a,b)=>x<a?a:x>b?b:x
 const ALIAS={impact_flesh:'hit_flesh',impact_plant:'step_leaves',impact_water:'step_water',impact_cloth:'impact_dirt'}
 const LIM={shot_minigun:12,shot_smg:9,shot_lmg:9,shot_ar:9,shot_ak:9,shot_suppressed:9,hit_flesh:5,impact_concrete:4,impact_wood:4,impact_metal:4,impact_dirt:4,shell_drop_brass:3,shell_drop_shotgun:3,body_fall:5,z_attack:4,z_pain:4,z_death:4,ricochet:2,plank_break:3,dismember:3,headshot:3,gib:3,step_asphalt:7,step_grass:7,step_wood:7,step_concrete:7}
+Object.assign(LIM,{whiz:4,b_radio:1,b_spot:1,b_go:1,b_look:2,b_taunt:1,b_reload:1,b_cover:1,b_supp:1,b_nade:1,b_back:1,b_medic:1,b_pain0:2,b_pain1:2,b_pain2:2,b_pain3:2,p_groan:1});
 Object.assign(LIM,{collapse:3,rubble:4,timber:3,crash:5,debris:3,sub:4,beep:4,wood_break:6,explosion:5})
-const GAP={glass_fall:.12,crash:.05,rubble:.12,timber:.2,collapse:.25,wood_break:.02,hit_flesh:.03,shell_drop_brass:.05,headshot_ding:.05,z_pain:.12,door_bang:.09,impact_metal:.03,electric_spark:.2}
+const GAP={whiz:.045,glass_fall:.12,crash:.05,rubble:.12,timber:.2,collapse:.25,wood_break:.02,hit_flesh:.03,shell_drop_brass:.05,headshot_ding:.05,z_pain:.12,door_bang:.09,impact_metal:.03,electric_spark:.2}
 Object.assign(LIM,{limb_fall:4,splat:5,spray:3,bone_crack:3,action_light:4,action_heavy:4});Object.assign(GAP,{limb_fall:.035,splat:.03,spray:.05,body_fall:.03})
 // what every gun leaves hanging in the street, and in a room; how hard it leans on everything else; how much its working parts are heard
 const GUN={shot_pistol:['small',.5,.8],shot_smg:['small',.42,.62],shot_revolver:['big',.62,1],shot_ar:['rifle',.62,.85],shot_ak:['rifle',.68,.95],shot_lmg:['rifle',.66,.9],shot_dmr:['big',.62,1],shot_sniper:['big',1,1.2],shot_shotgun:['big',.85,1.15],shot_dbl:['big',1.05,1.25],shot_minigun:['rifle',.42,.6]}

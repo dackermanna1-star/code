@@ -13,14 +13,18 @@ const FRAG=/*glsl*/`
   int R=vRow.x;vec4 fl=texelFetch(uBones,ivec2(68,R),0);int kd=int(vKind+.5);
   vec4 tx0=texture2D(map,vMapUv);if(kd==4&&tx0.a<.35)discard;{float mr=max(tx0.g,tx0.b),q=smoothstep(.84,.95,(tx0.r-mr)/max(tx0.r,1e-3))*smoothstep(.02,.08,tx0.r);tx0.rgb=mix(tx0.rgb,vec3(.10,.10,.09)*tx0.r+vec3(tx0.r*.10,0.,0.),q);}diffuseColor=vec4(tx0.rgb,1.);
   if(kd==1)diffuseColor.rgb*=texelFetch(uBones,ivec2(69,R),0).rgb;else if(kd==2)diffuseColor.rgb*=texelFetch(uBones,ivec2(70,R),0).rgb;else if(kd==0)diffuseColor.rgb*=texelFetch(uBones,ivec2(71,R),0).rgb;
-  float gGore=0.,gWetB=0.,gHole=0.;vec3 gBN=vec3(0.);
+  float gGore=0.,gWetB=0.,gHole=0.,gBan=0.,gSeep=0.,gSoak=0.;vec3 gBN=vec3(0.);
   float nz=texture2D(uNoise,vBP.xy*2.7+vBP.z*1.9).r,nf=texture2D(uNoise,vBP.zy*9.+vBP.x*7.).b;
   for(int i=0;i<8;i++){vec4 w=texelFetch(uBones,ivec2(60+i,R),0);if(w.w<=0.)break;float ty=floor(w.w);float rad=(w.w-ty);vec3 d=vBP-w.xyz;float l=length(d);
+    // 2: blood soaking through cloth, 3: a bandage wound round an arm, a leg or the waist
+    if(ty>1.5&&ty<2.5){float a=l+(nz-.5)*rad*.75+(nf-.5)*rad*.28,s=smoothstep(rad,rad*.55,a);float dr=w.y-vBP.y,hx=length(d.xz)+(nz-.5)*rad*.6;s=max(s,step(0.,dr)*smoothstep(rad*.55,rad*.2,hx)*smoothstep(rad*2.4,rad*.6,dr)*.85);gWetB=max(gWetB,s);gSoak=max(gSoak,s);gSeep=max(gSeep,smoothstep(.10,.02,l+(nz-.5)*.05));continue;}
+    if(ty>2.5){bool arm=rad<.09;float hw=rad>.165?.070:arm?rad:.062,y=arm?l+(nz-.5)*.008:max(abs(d.y+(nz-.5)*.012),(length(d.xz)-rad*1.2)*2.);if(!arm&&rad<.165&&vBP.x*w.x<0.||rad>.165&&vBP.z-w.z<-.165)y=9.;float b=1.-smoothstep(hw-.004,hw+.002,y);gBan=max(gBan,b);continue;}
     float e=l+(nz-.5)*rad*.9+(nf-.5)*rad*.35;gGore=max(gGore,1.-smoothstep(rad*.62,rad*.8,e));float hl=1.-smoothstep(rad*.18,rad*.42,e);gHole=max(gHole,hl);gBN+=d/max(l,1e-3)*(1.-smoothstep(rad*.3,rad,e));
     float st=smoothstep(rad*2.1,rad*.8,l+(nz-.5)*rad*2.4);float dr=w.y-vBP.y;float hx=length(d.xz)+(texture2D(uNoise,vec2(vBP.x*6.+vBP.z*6.,vBP.y*.35)).b-.45)*rad*1.5;float run=step(0.,dr)*smoothstep(rad*.8,rad*.2,hx)*smoothstep(fl.y*.9+.06,0.,dr);gWetB=max(gWetB,max(st,run));}
   float drench=smoothstep(1.04-fl.y*.27,1.13-fl.y*.27,nz*.68+nf*.42+.12);gWetB=max(gWetB,drench*.9);
-  gGore=max(gGore,smoothstep(.02,.12,vSev+(nz-.5)*.05));
-  {float d=gWetB*(.55+.75*nf);vec3 tr=exp(-d*vec3(2.5,5.6,6.2));diffuseColor.rgb=diffuseColor.rgb*tr+vec3(.0135,.0016,.0012)*(1.-tr.g);}
+  gGore=max(gGore,smoothstep(.02,.12,vSev+(nz-.5)*.05));gGore*=1.-gBan;gWetB*=1.-gBan;gSoak*=1.-gBan;
+  if(gBan>0.){float q=vBP.y*78.+vBP.x*17.+vBP.z*11.,ed=smoothstep(.0,.16,fract(q*.32))*smoothstep(1.,.80,fract(q*.32)),wv=.86+.14*sin(vBP.y*2300.)*sin((vBP.x+vBP.z)*2300.);vec3 gz=vec3(.46,.43,.37)*(.60+.40*ed)*wv*(.72+.5*nf);gz=mix(gz,vec3(.17,.017,.012),gSeep*smoothstep(.25,.62,nf+nz*.4)*.88);diffuseColor.rgb=mix(diffuseColor.rgb,gz,gBan);gBN+=vec3(0.,(ed-.6)*.5,0.)*gBan;}
+  {float d=gWetB*(.55+.75*nf);vec3 tr=exp(-d*vec3(2.5,5.6,6.2));diffuseColor.rgb=diffuseColor.rgb*tr+(vec3(.0135,.0016,.0012)+vec3(.034,.0018,.0012)*gSoak*(.4+.9*nf))*(1.-tr.g);}
   vec3 meat=mix(vec3(.040,.0042,.0034),vec3(.105,.017,.012),smoothstep(.42,.85,nf));meat=mix(meat,vec3(.24,.17,.11),smoothstep(.84,.93,nf)*.55);meat=mix(meat,vec3(.007,.0009,.0008),gHole);
   diffuseColor.rgb=mix(diffuseColor.rgb,meat,gGore);
   float burn=clamp(fl.z*1.4-.4*nz,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.013,.011,.010)+vec3(.05,.012,.008)*step(.62,nf)*.8,burn);

@@ -1,6 +1,6 @@
 # No Outlet
 
-A top-down zombie survival shooter on Halloween night. Hold out for twelve waves until sunrise, then keep going for as long as you can.
+A top-down zombie survival shooter on Halloween night. Hold out for twelve waves until sunrise, then keep going for as long as you can. After every second wave armed raiders turn up as well, and they use cover.
 
 Pick where on the title screen:
 
@@ -33,7 +33,8 @@ On a Mac you can also double-click `play.command`, which starts the server and o
 | R, V | Reload, quick melee |
 | 1 2 3, Q | Switch weapon |
 | G, H | Throw, switch grenade type |
-| E | Doors, boards, searching, breaker boxes, pickups |
+| E | Doors, boards, searching, breaker boxes, picking up guns |
+| 4 | Wrap a bandage: takes a few seconds, stops bleeding, eases a limp |
 | B | Workbench, anywhere between waves, in your garage (or Halsey Hardware in Brooklyn) during one |
 | X, Z | Set down a sentry gun or a boombox |
 | T, wheel, Esc | Flashlight, zoom, pause |
@@ -48,7 +49,7 @@ The game picks its render resolution on the fly to hold 60 frames a second. If a
 
 - `src/engine` renderer, light field, skinned crowd, asset loading
 - `src/world` the street: houses, props, foliage, physics and navigation
-- `src/game` player, weapons, zombies, ragdolls, waves, perks
+- `src/game` player, injuries, weapons, zombies, raiders, ragdolls, waves, perks
 - `src/audio`, `src/ui` sound, menus, HUD, input
 - `assets` models, textures, animation, audio
 - `tools` the scripts that built the assets, plus a headless playtest harness in `tools/dev`

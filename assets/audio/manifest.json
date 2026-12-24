@@ -54,6 +54,197 @@
   "loopEnd": 20.1,
   "stereo": true
  },
+ "b_back": {
+  "files": [
+   "b_back_1.mp3",
+   "b_back_2.mp3",
+   "b_back_3.mp3",
+   "b_back_4.mp3"
+  ],
+  "gain": 0.9
+ },
+ "b_cover": {
+  "files": [
+   "b_cover_1.mp3",
+   "b_cover_2.mp3",
+   "b_cover_3.mp3",
+   "b_cover_4.mp3"
+  ],
+  "gain": 0.9
+ },
+ "b_death0": {
+  "files": [
+   "b_death0_1.mp3",
+   "b_death0_2.mp3",
+   "b_death0_3.mp3",
+   "b_death0_4.mp3"
+  ],
+  "gain": 0.85
+ },
+ "b_death1": {
+  "files": [
+   "b_death1_1.mp3",
+   "b_death1_2.mp3",
+   "b_death1_3.mp3",
+   "b_death1_4.mp3"
+  ],
+  "gain": 0.85
+ },
+ "b_death2": {
+  "files": [
+   "b_death2_1.mp3",
+   "b_death2_2.mp3",
+   "b_death2_3.mp3",
+   "b_death2_4.mp3"
+  ],
+  "gain": 0.85
+ },
+ "b_death3": {
+  "files": [
+   "b_death3_1.mp3",
+   "b_death3_2.mp3",
+   "b_death3_3.mp3"
+  ],
+  "gain": 0.7
+ },
+ "b_go": {
+  "files": [
+   "b_go_1.mp3",
+   "b_go_2.mp3",
+   "b_go_3.mp3",
+   "b_go_4.mp3",
+   "b_go_5.mp3",
+   "b_go_6.mp3",
+   "b_go_7.mp3",
+   "b_go_8.mp3"
+  ],
+  "gain": 0.9
+ },
+ "b_look": {
+  "files": [
+   "b_look_1.mp3",
+   "b_look_2.mp3",
+   "b_look_3.mp3",
+   "b_look_4.mp3",
+   "b_look_5.mp3",
+   "b_look_6.mp3",
+   "b_look_7.mp3",
+   "b_look_8.mp3"
+  ],
+  "gain": 0.9
+ },
+ "b_medic": {
+  "files": [
+   "b_medic_1.mp3",
+   "b_medic_2.mp3",
+   "b_medic_3.mp3",
+   "b_medic_4.mp3"
+  ],
+  "gain": 0.9
+ },
+ "b_nade": {
+  "files": [
+   "b_nade_1.mp3",
+   "b_nade_2.mp3",
+   "b_nade_3.mp3",
+   "b_nade_4.mp3"
+  ],
+  "gain": 0.9
+ },
+ "b_pain0": {
+  "files": [
+   "b_pain0_1.mp3",
+   "b_pain0_2.mp3",
+   "b_pain0_3.mp3",
+   "b_pain0_4.mp3",
+   "b_pain0_5.mp3"
+  ],
+  "gain": 0.8
+ },
+ "b_pain1": {
+  "files": [
+   "b_pain1_1.mp3",
+   "b_pain1_2.mp3",
+   "b_pain1_3.mp3",
+   "b_pain1_4.mp3",
+   "b_pain1_5.mp3"
+  ],
+  "gain": 0.8
+ },
+ "b_pain2": {
+  "files": [
+   "b_pain2_1.mp3",
+   "b_pain2_2.mp3",
+   "b_pain2_3.mp3",
+   "b_pain2_4.mp3",
+   "b_pain2_5.mp3"
+  ],
+  "gain": 0.8
+ },
+ "b_pain3": {
+  "files": [
+   "b_pain3_1.mp3",
+   "b_pain3_2.mp3",
+   "b_pain3_3.mp3",
+   "b_pain3_4.mp3"
+  ],
+  "gain": 0.75
+ },
+ "b_radio": {
+  "files": [
+   "b_radio_1.mp3",
+   "b_radio_2.mp3",
+   "b_radio_3.mp3",
+   "b_radio_4.mp3",
+   "b_radio_5.mp3",
+   "b_radio_6.mp3"
+  ],
+  "gain": 0.5
+ },
+ "b_reload": {
+  "files": [
+   "b_reload_1.mp3",
+   "b_reload_2.mp3",
+   "b_reload_3.mp3",
+   "b_reload_4.mp3"
+  ],
+  "gain": 0.9
+ },
+ "b_spot": {
+  "files": [
+   "b_spot_1.mp3",
+   "b_spot_2.mp3",
+   "b_spot_3.mp3",
+   "b_spot_4.mp3",
+   "b_spot_5.mp3",
+   "b_spot_6.mp3",
+   "b_spot_7.mp3",
+   "b_spot_8.mp3"
+  ],
+  "gain": 0.9
+ },
+ "b_supp": {
+  "files": [
+   "b_supp_1.mp3",
+   "b_supp_2.mp3",
+   "b_supp_3.mp3",
+   "b_supp_4.mp3"
+  ],
+  "gain": 0.9
+ },
+ "b_taunt": {
+  "files": [
+   "b_taunt_1.mp3",
+   "b_taunt_2.mp3",
+   "b_taunt_3.mp3",
+   "b_taunt_4.mp3",
+   "b_taunt_5.mp3",
+   "b_taunt_6.mp3",
+   "b_taunt_7.mp3",
+   "b_taunt_8.mp3"
+  ],
+  "gain": 0.9
+ },
  "belt_load": {
   "files": [
    "belt_load_1.mp3"
@@ -603,6 +794,15 @@
   ],
   "gain": 0.24
  },
+ "kit": {
+  "files": [
+   "kit_1.mp3",
+   "kit_2.mp3",
+   "kit_3.mp3",
+   "kit_4.mp3"
+  ],
+  "gain": 0.3
+ },
  "level_up": {
   "files": [
    "level_up_1.mp3"
@@ -638,6 +838,39 @@
    "mag_out_2.mp3"
   ],
   "gain": 0.4
+ },
+ "med_pouch": {
+  "files": [
+   "med_pouch_1.mp3",
+   "med_pouch_2.mp3",
+   "med_pouch_3.mp3"
+  ],
+  "gain": 0.55
+ },
+ "med_rip": {
+  "files": [
+   "med_rip_1.mp3",
+   "med_rip_2.mp3",
+   "med_rip_3.mp3"
+  ],
+  "gain": 0.55
+ },
+ "med_tie": {
+  "files": [
+   "med_tie_1.mp3",
+   "med_tie_2.mp3"
+  ],
+  "gain": 0.6
+ },
+ "med_wrap": {
+  "files": [
+   "med_wrap_1.mp3",
+   "med_wrap_2.mp3",
+   "med_wrap_3.mp3",
+   "med_wrap_4.mp3",
+   "med_wrap_5.mp3"
+  ],
+  "gain": 0.5
  },
  "metal_clang": {
   "files": [
@@ -711,6 +944,17 @@
    "p_death_1.mp3"
   ],
   "gain": 0.7
+ },
+ "p_groan": {
+  "files": [
+   "p_groan_1.mp3",
+   "p_groan_2.mp3",
+   "p_groan_3.mp3",
+   "p_groan_4.mp3",
+   "p_groan_5.mp3",
+   "p_groan_6.mp3"
+  ],
+  "gain": 0.42
  },
  "p_hurt": {
   "files": [
@@ -1274,6 +1518,17 @@
    "weapon_switch_2.mp3"
   ],
   "gain": 0.32
+ },
+ "whiz": {
+  "files": [
+   "whiz_1.mp3",
+   "whiz_2.mp3",
+   "whiz_3.mp3",
+   "whiz_4.mp3",
+   "whiz_5.mp3",
+   "whiz_6.mp3"
+  ],
+  "gain": 0.75
  },
  "windchime": {
   "files": [

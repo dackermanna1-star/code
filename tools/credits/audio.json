@@ -3750,5 +3750,791 @@
   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://freesound.org/s/97167/",
   "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "kit_1.mp3",
+   "kit_2.mp3",
+   "kit_3.mp3",
+   "kit_4.mp3"
+  ],
+  "title": "1.wav",
+  "author": "adcbicycle",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/13842/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "med_wrap_1.mp3",
+   "med_wrap_2.mp3",
+   "med_wrap_3.mp3",
+   "med_wrap_4.mp3",
+   "med_wrap_5.mp3"
+  ],
+  "title": "38.wav",
+  "author": "adcbicycle",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/14186/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_pain3_1.mp3",
+   "b_pain3_2.mp3",
+   "b_pain3_3.mp3",
+   "b_pain3_4.mp3"
+  ],
+  "title": "quick female scream",
+  "author": "11linda",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/168725/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "med_rip_1.mp3",
+   "med_rip_2.mp3",
+   "med_rip_3.mp3"
+  ],
+  "title": "RippingCloth2.wav",
+  "author": "FrogPrince79",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/172624/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "med_rip_1.mp3",
+   "med_rip_2.mp3",
+   "med_rip_3.mp3"
+  ],
+  "title": "RippingCloth1.wav",
+  "author": "FrogPrince79",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/172625/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_go_1.mp3",
+   "b_go_2.mp3",
+   "b_go_3.mp3",
+   "b_go_4.mp3",
+   "b_go_5.mp3",
+   "b_go_6.mp3",
+   "b_go_7.mp3",
+   "b_go_8.mp3"
+  ],
+  "title": "Scream: let's go!",
+  "author": "unfa",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/188488/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_taunt_1.mp3",
+   "b_taunt_2.mp3",
+   "b_taunt_3.mp3",
+   "b_taunt_4.mp3",
+   "b_taunt_5.mp3",
+   "b_taunt_6.mp3",
+   "b_taunt_7.mp3",
+   "b_taunt_8.mp3"
+  ],
+  "title": "Scream: come on!",
+  "author": "unfa",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/188489/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "p_groan_1.mp3",
+   "p_groan_2.mp3",
+   "p_groan_3.mp3",
+   "p_groan_4.mp3",
+   "p_groan_5.mp3",
+   "p_groan_6.mp3"
+  ],
+  "title": "human grunts 3",
+  "author": "Halgrimm",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/218895/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "med_rip_1.mp3",
+   "med_rip_2.mp3",
+   "med_rip_3.mp3"
+  ],
+  "title": "Ripping Clothing",
+  "author": "CraigSnedeker",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/221678/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_spot_1.mp3",
+   "b_spot_2.mp3",
+   "b_spot_3.mp3",
+   "b_spot_4.mp3",
+   "b_spot_5.mp3",
+   "b_spot_6.mp3",
+   "b_spot_7.mp3",
+   "b_spot_8.mp3"
+  ],
+  "title": "angry: what",
+  "author": "11linda",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/234041/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "whiz_1.mp3",
+   "whiz_2.mp3",
+   "whiz_3.mp3",
+   "whiz_4.mp3",
+   "whiz_5.mp3",
+   "whiz_6.mp3"
+  ],
+  "title": "fuzzsound-bullet.wav",
+  "author": "jtragaudio",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/238159/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_death3_1.mp3",
+   "b_death3_2.mp3",
+   "b_death3_3.mp3"
+  ],
+  "title": "pandoramachineannalisaloefflerscreams_03.flac",
+  "author": "pushkin",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/241591/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_pain3_1.mp3",
+   "b_pain3_2.mp3",
+   "b_pain3_3.mp3",
+   "b_pain3_4.mp3"
+  ],
+  "title": "grunt2.wav",
+  "author": "Reitanna",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/242622/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_pain3_1.mp3",
+   "b_pain3_2.mp3",
+   "b_pain3_3.mp3",
+   "b_pain3_4.mp3"
+  ],
+  "title": "grunt.wav",
+  "author": "Reitanna",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/242623/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_spot_1.mp3",
+   "b_spot_2.mp3",
+   "b_spot_3.mp3",
+   "b_spot_4.mp3",
+   "b_spot_5.mp3",
+   "b_spot_6.mp3",
+   "b_spot_7.mp3",
+   "b_spot_8.mp3"
+  ],
+  "title": "Ey - shouting",
+  "author": "vikuserro",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/246304/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_radio_1.mp3",
+   "b_radio_2.mp3",
+   "b_radio_3.mp3",
+   "b_radio_4.mp3",
+   "b_radio_5.mp3",
+   "b_radio_6.mp3"
+  ],
+  "title": "Hold_on_I'm_almost_there.wav",
+  "author": "AlienXXX",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/274866/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_radio_1.mp3",
+   "b_radio_2.mp3",
+   "b_radio_3.mp3",
+   "b_radio_4.mp3",
+   "b_radio_5.mp3",
+   "b_radio_6.mp3",
+   "b_taunt_1.mp3",
+   "b_taunt_2.mp3",
+   "b_taunt_3.mp3",
+   "b_taunt_4.mp3",
+   "b_taunt_5.mp3",
+   "b_taunt_6.mp3",
+   "b_taunt_7.mp3",
+   "b_taunt_8.mp3"
+  ],
+  "title": "Come_on_is_that_all_you_got.wav",
+  "author": "AlienXXX",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/274869/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_radio_1.mp3",
+   "b_radio_2.mp3",
+   "b_radio_3.mp3",
+   "b_radio_4.mp3",
+   "b_radio_5.mp3",
+   "b_radio_6.mp3"
+  ],
+  "title": "Somebody_get_this_guy.wav",
+  "author": "AlienXXX",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/274871/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_radio_1.mp3",
+   "b_radio_2.mp3",
+   "b_radio_3.mp3",
+   "b_radio_4.mp3",
+   "b_radio_5.mp3",
+   "b_radio_6.mp3"
+  ],
+  "title": "He's_right_on_top_of_you.wav",
+  "author": "AlienXXX",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/274889/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_radio_1.mp3",
+   "b_radio_2.mp3",
+   "b_radio_3.mp3",
+   "b_radio_4.mp3",
+   "b_radio_5.mp3",
+   "b_radio_6.mp3"
+  ],
+  "title": "We_are_being_chewed_up.wav",
+  "author": "AlienXXX",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/274978/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_radio_1.mp3",
+   "b_radio_2.mp3",
+   "b_radio_3.mp3",
+   "b_radio_4.mp3",
+   "b_radio_5.mp3",
+   "b_radio_6.mp3"
+  ],
+  "title": "I'm_hit!_I'm_hit!3.wav",
+  "author": "AlienXXX",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/275009/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_taunt_1.mp3",
+   "b_taunt_2.mp3",
+   "b_taunt_3.mp3",
+   "b_taunt_4.mp3",
+   "b_taunt_5.mp3",
+   "b_taunt_6.mp3",
+   "b_taunt_7.mp3",
+   "b_taunt_8.mp3"
+  ],
+  "title": "Battle Cry 1",
+  "author": "LiamG_SFX",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/323079/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_taunt_1.mp3",
+   "b_taunt_2.mp3",
+   "b_taunt_3.mp3",
+   "b_taunt_4.mp3",
+   "b_taunt_5.mp3",
+   "b_taunt_6.mp3",
+   "b_taunt_7.mp3",
+   "b_taunt_8.mp3"
+  ],
+  "title": "Battle Cry 3",
+  "author": "LiamG_SFX",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/323081/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_taunt_1.mp3",
+   "b_taunt_2.mp3",
+   "b_taunt_3.mp3",
+   "b_taunt_4.mp3",
+   "b_taunt_5.mp3",
+   "b_taunt_6.mp3",
+   "b_taunt_7.mp3",
+   "b_taunt_8.mp3"
+  ],
+  "title": "Battle Cry 4",
+  "author": "LiamG_SFX",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/323082/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_taunt_1.mp3",
+   "b_taunt_2.mp3",
+   "b_taunt_3.mp3",
+   "b_taunt_4.mp3",
+   "b_taunt_5.mp3",
+   "b_taunt_6.mp3",
+   "b_taunt_7.mp3",
+   "b_taunt_8.mp3"
+  ],
+  "title": "scared/horror/angry: Why wont you die",
+  "author": "11linda",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/326539/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_death1_1.mp3",
+   "b_death1_2.mp3",
+   "b_death1_3.mp3",
+   "b_death1_4.mp3"
+  ],
+  "title": "Male_Death_03",
+  "author": "Artmasterrich",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/345450/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_death3_1.mp3",
+   "b_death3_2.mp3",
+   "b_death3_3.mp3"
+  ],
+  "title": "Woman Scream 4",
+  "author": "J.Zazvurek",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/353291/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_death3_1.mp3",
+   "b_death3_2.mp3",
+   "b_death3_3.mp3"
+  ],
+  "title": "Woman Scream 1",
+  "author": "J.Zazvurek",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/353296/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_spot_1.mp3",
+   "b_spot_2.mp3",
+   "b_spot_3.mp3",
+   "b_spot_4.mp3",
+   "b_spot_5.mp3",
+   "b_spot_6.mp3",
+   "b_spot_7.mp3",
+   "b_spot_8.mp3"
+  ],
+  "title": "man screaming HEY breaking voice.wav",
+  "author": "klankbeeld",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/368824/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_spot_1.mp3",
+   "b_spot_2.mp3",
+   "b_spot_3.mp3",
+   "b_spot_4.mp3",
+   "b_spot_5.mp3",
+   "b_spot_6.mp3",
+   "b_spot_7.mp3",
+   "b_spot_8.mp3"
+  ],
+  "title": "Enemy Spotted!/Over There! Voice Lines (Mixed)",
+  "author": "EFlexTheSoundDesigner",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/376638/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_medic_1.mp3",
+   "b_medic_2.mp3",
+   "b_medic_3.mp3",
+   "b_medic_4.mp3"
+  ],
+  "title": "medic medic voice",
+  "author": "CosmicEmbers",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/387829/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "med_pouch_1.mp3",
+   "med_pouch_2.mp3",
+   "med_pouch_3.mp3"
+  ],
+  "title": "VELCRO.wav",
+  "author": "nathaliacv",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/391503/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "whiz_1.mp3",
+   "whiz_2.mp3",
+   "whiz_3.mp3",
+   "whiz_4.mp3",
+   "whiz_5.mp3",
+   "whiz_6.mp3"
+  ],
+  "title": "Whip Crack Swish",
+  "author": "deleted_user_6479820",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/394099/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "med_tie_1.mp3",
+   "med_tie_2.mp3"
+  ],
+  "title": "ClothingEquip.mp3",
+  "author": "SoundEffEcks",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/396429/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_death0_1.mp3",
+   "b_death0_2.mp3",
+   "b_death0_3.mp3",
+   "b_death0_4.mp3"
+  ],
+  "title": "Male Death 2",
+  "author": "scorpion67890",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/396799/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_taunt_1.mp3",
+   "b_taunt_2.mp3",
+   "b_taunt_3.mp3",
+   "b_taunt_4.mp3",
+   "b_taunt_5.mp3",
+   "b_taunt_6.mp3",
+   "b_taunt_7.mp3",
+   "b_taunt_8.mp3"
+  ],
+  "title": "Kill them all",
+  "author": "theuncertainman",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/397299/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_go_1.mp3",
+   "b_go_2.mp3",
+   "b_go_3.mp3",
+   "b_go_4.mp3",
+   "b_go_5.mp3",
+   "b_go_6.mp3",
+   "b_go_7.mp3",
+   "b_go_8.mp3"
+  ],
+  "title": "Go Go Go - (Version 1) Northern British Soldier",
+  "author": "theuncertainman",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/402642/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_go_1.mp3",
+   "b_go_2.mp3",
+   "b_go_3.mp3",
+   "b_go_4.mp3",
+   "b_go_5.mp3",
+   "b_go_6.mp3",
+   "b_go_7.mp3",
+   "b_go_8.mp3"
+  ],
+  "title": "Go Go Go - (Version 2) Northern British Soldier",
+  "author": "theuncertainman",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/402643/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_go_1.mp3",
+   "b_go_2.mp3",
+   "b_go_3.mp3",
+   "b_go_4.mp3",
+   "b_go_5.mp3",
+   "b_go_6.mp3",
+   "b_go_7.mp3",
+   "b_go_8.mp3"
+  ],
+  "title": "Go Go Go - (Version 3) Northern British Soldier",
+  "author": "theuncertainman",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/402644/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "med_tie_1.mp3",
+   "med_tie_2.mp3"
+  ],
+  "title": "found teippi 3.wav",
+  "author": "apinasaundi",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/405662/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_go_1.mp3",
+   "b_go_2.mp3",
+   "b_go_3.mp3",
+   "b_go_4.mp3",
+   "b_go_5.mp3",
+   "b_go_6.mp3",
+   "b_go_7.mp3",
+   "b_go_8.mp3"
+  ],
+  "title": "Advance! - British Male",
+  "author": "theuncertainman",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/421874/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "med_tie_1.mp3",
+   "med_tie_2.mp3"
+  ],
+  "title": "Duct Tape",
+  "author": "dersuperanton",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/434470/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "med_wrap_1.mp3",
+   "med_wrap_2.mp3",
+   "med_wrap_3.mp3",
+   "med_wrap_4.mp3",
+   "med_wrap_5.mp3"
+  ],
+  "title": "clothes into rucksack and zip up 002.WAV",
+  "author": "uwesoundboiz",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/60381/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_pain3_1.mp3",
+   "b_pain3_2.mp3",
+   "b_pain3_3.mp3",
+   "b_pain3_4.mp3"
+  ],
+  "title": "woman_Yvonne_screams_painfully.aiff",
+  "author": "thanvannispen",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/9435/",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_back_1.mp3",
+   "b_back_2.mp3",
+   "b_back_3.mp3",
+   "b_back_4.mp3",
+   "b_cover_1.mp3",
+   "b_cover_2.mp3",
+   "b_cover_3.mp3",
+   "b_cover_4.mp3",
+   "b_go_1.mp3",
+   "b_go_2.mp3",
+   "b_go_3.mp3",
+   "b_go_4.mp3",
+   "b_go_5.mp3",
+   "b_go_6.mp3",
+   "b_go_7.mp3",
+   "b_go_8.mp3",
+   "b_look_1.mp3",
+   "b_look_2.mp3",
+   "b_look_3.mp3",
+   "b_look_4.mp3",
+   "b_look_5.mp3",
+   "b_look_6.mp3",
+   "b_look_7.mp3",
+   "b_look_8.mp3",
+   "b_medic_1.mp3",
+   "b_medic_2.mp3",
+   "b_medic_3.mp3",
+   "b_medic_4.mp3",
+   "b_nade_1.mp3",
+   "b_nade_2.mp3",
+   "b_nade_3.mp3",
+   "b_nade_4.mp3",
+   "b_reload_1.mp3",
+   "b_reload_2.mp3",
+   "b_reload_3.mp3",
+   "b_reload_4.mp3",
+   "b_spot_1.mp3",
+   "b_spot_2.mp3",
+   "b_spot_3.mp3",
+   "b_spot_4.mp3",
+   "b_spot_5.mp3",
+   "b_spot_6.mp3",
+   "b_spot_7.mp3",
+   "b_spot_8.mp3",
+   "b_supp_1.mp3",
+   "b_supp_2.mp3",
+   "b_supp_3.mp3",
+   "b_supp_4.mp3"
+  ],
+  "title": "Voiceover Pack (40+ lines)",
+  "author": "Kenney (www.kenney.nl)",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://opengameart.org/content/voiceover-pack-40-lines",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
+ },
+ {
+  "files": [
+   "b_death0_1.mp3",
+   "b_death0_2.mp3",
+   "b_death0_3.mp3",
+   "b_death0_4.mp3",
+   "b_death1_1.mp3",
+   "b_death1_2.mp3",
+   "b_death1_3.mp3",
+   "b_death1_4.mp3",
+   "b_death2_1.mp3",
+   "b_death2_2.mp3",
+   "b_death2_3.mp3",
+   "b_death2_4.mp3",
+   "b_pain0_1.mp3",
+   "b_pain0_2.mp3",
+   "b_pain0_3.mp3",
+   "b_pain0_4.mp3",
+   "b_pain0_5.mp3",
+   "b_pain1_1.mp3",
+   "b_pain1_2.mp3",
+   "b_pain1_3.mp3",
+   "b_pain1_4.mp3",
+   "b_pain1_5.mp3",
+   "b_pain2_1.mp3",
+   "b_pain2_2.mp3",
+   "b_pain2_3.mp3",
+   "b_pain2_4.mp3",
+   "b_pain2_5.mp3"
+  ],
+  "title": "Male Grunt/Yelling sounds",
+  "author": "HaelDB",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://opengameart.org/content/male-gruntyelling-sounds",
+  "changes": "trimmed, pitched, filtered and/or layered with other sources"
  }
 ]
