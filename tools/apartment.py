@@ -105,7 +105,7 @@ def shelfwall(x0,x1,y,zt=2.78,d=.34):
     for z in zs+[zt-t]: S.box((x0+t,y-d+.004,z),(x1-t,y-.012,z+t),'walnut')
     for k in range(n):
         with S.node(f'shelfdoor_{k}',(x0+k*w+(.02 if k%2==0 else w-.02),y-d,0),t='door',ang=-105 if k%2==0 else 105,label='Cabinet',snd='cup'): S.box((x0+k*w+.018,y-d-.018,.036),(x0+(k+1)*w-.018,y-d,.418),'walnut',bev=.0015,sub=.3)
-    for z in zs[2:]: S.light('AREA',((x0+x1)/2,y-d+.04,z-.006),2.2,(1,.74,.47),size=x1-x0-.1,size2=.015,dir=(0,.5,-1)); 
+    for z in zs[2:]: S.light('AREA',((x0+x1)/2,y-d+.04,z-.006),.9,(1,.74,.47),size=x1-x0-.1,size2=.015,dir=(0,.5,-1)); 
     S.col((x0,y-d,0),(x1,y,zt)); return [[(x0+k*w+t/2+.01,x0+(k+1)*w-t/2-.01,z+t) for k in range(n)] for z in zs]
 SH=shelfwall(4.2,8.35,6.0); yb=5.72
 plan={1:'bbob',2:'obBb',3:'bBob',4:'oboB',5:'bobo'}
@@ -343,8 +343,8 @@ S.tube([(1.7,10.2,2.99),(1.7,10.2,2.35)],.002,'cable_b',6) if False else None
 shell(S,'storage',3.55,5.6,7.8,10.4,hS=[dST],hN=[dUP],floor='concrete_floor',h=2.7)
 S.tube([(4.57,8.55,2.69),(4.57,8.55,2.38)],.003,'cable_b',6); S.lathe([(0,0),(.018,-.005),(.02,-.03),(.03,-.07),(.02,-.10),(0,-.108)],(4.57,8.55,2.38),'bulb',22); S.light('POINT',(4.57,8.55,2.31),30,(1,.72,.42),size=.05)
 D('inverted_door',4.1,10.475,0,portal='inverted',ang=105,label='Door',snd='creak',swing=-1); S.mark('inverted',(4.55,10.475,0),0,w=.9,h=2.3)
-S.model('steel_frame_shelves_01',3.85,9.15,0,90,1.0,ground=True); B=np.vstack([p.P for p in S.parts if p.mat.startswith('m:steel_frame_shelves_01')]); 
-S.model('steel_frame_shelves_01',5.32,9.15,0,-90,1.0,ground=True)
+S.model('steel_frame_shelves_01',3.85,9.15,0,90,.1,ground=True); B=np.vstack([p.P for p in S.parts if p.mat.startswith('m:steel_frame_shelves_01')]); 
+S.model('steel_frame_shelves_01',5.32,9.15,0,-90,.1,ground=True)
 zsh=[z for z in (.13,.55,.97,1.39,1.80)]
 S.model('cardboard_box_01',3.85,8.85,.02,8,.75,ground=True,maxt=5000); S.model('metal_tool_chest',5.3,8.85,.02,-90,.75,ground=True); S.model('vintage_suitcase',5.28,8.12,0,-82,.95,only=['_01_'],ground=True); S.model('wooden_ladder',3.72,10.05,.02,82,.62,ground=True)
 S.pick('Drill','Drill_01',4.95,8.2,.0,30,ground=True,mass=1); S.model('plastic_broom',5.5,10.12,0,0,.9,ground=True); S.model('football',5.0,10.15,0,0,1,only='inflated'); S.pick('Spray can','spray_paint_bottles',3.75,8.05,0,0,only='bottles',mass=.3); S.model('power_box_01',3.55,8.35,1.5,90,.8,ground=True)
@@ -459,7 +459,7 @@ with S.node('phone',(17.93,1.45,.545),t='pick',label='Phone',mass=.2): S.box((17
 S.tube([(17.93,1.38,.549),(17.95,1.30,.552),(18.02,1.27,.548),(18.075,1.27,.52),(18.07,1.26,.2),(18.0,1.2,.02),(17.75,1.12,.01),(17.63,1.1,.28)],.0018,'cable_w',6,smooth=6); socket(S,(17.602,1.1,.3),90,plug=True)
 rug(S,18.6,1.2,21.2,4.9,'rug_cream',z=.0)
 S.pillow(.46,1.5,.12,'boucle',(20.25,3.0,.36),flat=1,pw=8,wr=.004,n=30); S.box((20.04,2.27,.32),(20.46,3.73,.37),'walnut',lm='v'); [S.tube([(a,b,.32),(a,b,0)],.013,'brass',10) for a in (20.08,20.42) for b in (2.35,3.65)]; S.col((20.02,2.25,0),(20.48,3.75,.48))
-S.model('mid_century_lounge_chair',22.1,1.25,0,-140,1.0,ground=True); S.model('pachira_aquatica_01',22.75,.55,.30,0,.85,only=['bark_d','leaves_b'],ground=True,maxt=16000); planter(22.75,.55,.2,.36)
+S.model('mid_century_lounge_chair',22.1,1.25,0,-140,1.0,ground=True); S.model('pachira_aquatica_01',22.75,.55,.30,0,.85,only=['bark_d','leaves_d'],ground=True,maxt=16000); planter(22.75,.55,.2,.36)
 cab(S,'dresser',22.68,2.0,-90+0,2.0,.47,.70,0,[('D',.667,3),('D',.667,3),('D',.666,3)],mat='walnut') if False else cab(S,'dresser',22.68,4.05,-90,2.0,.47,.70,0,[('D',.667,3),('D',.667,3),('D',.666,3)],mat='walnut')
 S.box((22.66,2.04,.80),(23.15,4.07,.825),'marble_dk',bev=.003); S.col((22.66,2.04,0),(23.15,4.07,.825))
 with S.at(23.12,3.05,.825,-90): 

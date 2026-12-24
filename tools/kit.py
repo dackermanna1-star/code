@@ -8,14 +8,14 @@ def cloth(S,name,mat,x=0,y=0,z=0,rz=0,thick=.006,sc=1,**fl):
     P2=np.r_[P+N*thick/2,P-N*thick/2]; T2=np.r_[T,T[:,::-1]+len(P)]; b=[k for k in range(nx+1)]+[(j+1)*(nx+1)-1 for j in range(1,ny+1)]+[ny*(nx+1)+k for k in range(nx-1,-1,-1)]+[j*(nx+1) for j in range(ny-1,0,-1)]
     b=np.array(b); c=np.roll(b,-1); n=len(P); T2=np.r_[T2,np.c_[b,b+n,c+n],np.c_[b,c+n,c]]
     with S.at(x,y,z,rz,sc): return S.add(Part(P2,smooth_normals(P2,T2),np.r_[uv,uv],T2,mat),**fl)
-def shell(S,name,x0,x1,y0,y1,h=H,floor='oak_floor',wall='wall',ceil='ceiling',hS=(),hN=(),hW=(),hE=(),skirt='skirt',wS=None,wN=None,wW=None,wE=None,hF=(),hC=(),no='',floorrot=0):
+def shell(S,name,x0,x1,y0,y1,h=H,floor='oak_floor',wall='wall',ceil='ceiling',hS=(),hN=(),hW=(),hE=(),skirt='skirt',wS=None,wN=None,wW=None,wE=None,hF=(),hC=(),no='',floorrot=0,cuts=0):
     S.room(name,box=(x0,x1,y0,y1,0,h)); X,Y,Z=np.eye(3); zz=[0,0,0]
-    S.panel((x0,y0,0),X,Y,x1-x0,y1-y0,floor,holes=[(a-x0,b-x0,c-y0,d-y0) for a,b,c,d in hF],uvo=(x0,y0),uvrot=floorrot)
-    if 'C' not in no: S.panel((x0,y1,h),X,-Y,x1-x0,y1-y0,ceil,holes=[(a-x0,b-x0,y1-d,y1-c) for a,b,c,d in hC])
-    if 'S' not in no: S.panel((x1,y0,0),-X,Z,x1-x0,h,wS or wall,holes=[(x1-b,x1-a,c,d) for a,b,c,d in hS],uvo=(R(0,3),0))
-    if 'N' not in no: S.panel((x0,y1,0),X,Z,x1-x0,h,wN or wall,holes=[(a-x0,b-x0,c,d) for a,b,c,d in hN],uvo=(R(0,3),0))
-    if 'W' not in no: S.panel((x0,y0,0),Y,Z,y1-y0,h,wW or wall,holes=[(a-y0,b-y0,c,d) for a,b,c,d in hW],uvo=(R(0,3),0))
-    if 'E' not in no: S.panel((x1,y1,0),-Y,Z,y1-y0,h,wE or wall,holes=[(y1-b,y1-a,c,d) for a,b,c,d in hE],uvo=(R(0,3),0))
+    S.panel((x0,y0,0),X,Y,x1-x0,y1-y0,floor,holes=[(a-x0,b-x0,c-y0,d-y0) for a,b,c,d in hF],uvo=(x0,y0),uvrot=floorrot,cuts=cuts)
+    if 'C' not in no: S.panel((x0,y1,h),X,-Y,x1-x0,y1-y0,ceil,holes=[(a-x0,b-x0,y1-d,y1-c) for a,b,c,d in hC],cuts=cuts)
+    if 'S' not in no: S.panel((x1,y0,0),-X,Z,x1-x0,h,wS or wall,holes=[(x1-b,x1-a,c,d) for a,b,c,d in hS],uvo=(R(0,3),0),cuts=cuts)
+    if 'N' not in no: S.panel((x0,y1,0),X,Z,x1-x0,h,wN or wall,holes=[(a-x0,b-x0,c,d) for a,b,c,d in hN],uvo=(R(0,3),0),cuts=cuts)
+    if 'W' not in no: S.panel((x0,y0,0),Y,Z,y1-y0,h,wW or wall,holes=[(a-y0,b-y0,c,d) for a,b,c,d in hW],uvo=(R(0,3),0),cuts=cuts)
+    if 'E' not in no: S.panel((x1,y1,0),-Y,Z,y1-y0,h,wE or wall,holes=[(y1-b,y1-a,c,d) for a,b,c,d in hE],uvo=(R(0,3),0),cuts=cuts)
     if skirt:
         def run(a,b,holes,f):
             e=sorted([(p-.06,q+.06) for p,q,c,d in holes if c<.08]); s=a
@@ -23,8 +23,8 @@ def shell(S,name,x0,x1,y0,y1,h=H,floor='oak_floor',wall='wall',ceil='ceiling',hS
                 if p-s>.05: f(s,p)
                 s=max(s,q)
         t,k=.013,.09
-        if 'S' not in no: run(x0,x1,hS,lambda a,b:S.box((a,y0,0),(b,y0+t,k),skirt,skip='yz'))
-        if 'N' not in no: run(x0,x1,hN,lambda a,b:S.box((a,y1-t,0),(b,y1,k),skirt,skip='Yz'))
+        if 'S' not in no: run(x0,x1,hS,lambda a,b:S.box((a,y0,0),(b,y0+t,k),skirt,skip='yz',sub=cuts))
+        if 'N' not in no: run(x0,x1,hN,lambda a,b:S.box((a,y1-t,0),(b,y1,k),skirt,skip='Yz',sub=cuts))
         if 'W' not in no: run(y0,y1,hW,lambda a,b:S.box((x0,a,0),(x0+t,b,k),skirt,skip='xz'))
         if 'E' not in no: run(y0,y1,hE,lambda a,b:S.box((x1-t,a,0),(x1,b,k),skirt,skip='Xz'))
 def lever(S,x,z,side,mat='brass'):

@@ -1,6 +1,6 @@
 // The simulation shell: boot, worlds and the doors between them, main loop, input, light state, notes.
 import * as THREE from 'three';
-import { Engine, Portal, quadFrame } from './engine.js';
+import { Engine, Portal, quadFrame, link } from './engine.js';
 import { TexLib, G } from './materials.js';
 import { World } from './world.js';
 import { Phys, initPhysics } from './physics.js';
@@ -15,7 +15,7 @@ class Sim {
   listen(ev, f) { (this.on[ev] ||= []).push(f); } emit(ev, ...a) { for (const f of this.on[ev] || []) f(...a); this.world?.on?.[ev]?.(...a); }
   async boot() {
     this.ui = new UI(this); const e = this.engine = new Engine($('#view')); this.tex = await new TexLib(e.r, this.base).init(); await Promise.all([loadSkies(this.base), initPhysics()]); this.player = new Player(this); this.hands = new Hands(this); this.resize(); addEventListener('resize', () => this.resize());
-    this.quality(Q.get('q') || 'auto'); const ap = this.worlds.apartment = await buildApartment(this); const only = Q.get('only'); this.ap = ap; const m = ap.marks.spawn; this.player.place(ap, new THREE.Vector3(...m.pos), 0, 'foyer'); ap.shadow(this.shSize); this.input(); this.ready = true;
+    this.quality(Q.get('q') || 'auto'); const ap = this.worlds.apartment = await buildApartment(this); const only = Q.get('only'); this.ap = ap; const m = ap.marks.spawn; this.player.place(ap, new THREE.Vector3(...m.pos), 0, 'foyer'); ap.shadow(this.shSize); this.input(); this.manual = Q.has('manual'); this.ready = true;
     const wait = async () => { let n = -1; for (; ;) { this.ui.progress(this.tex.done / Math.max(1, this.tex.total)); if (this.tex.done >= this.tex.total && this.tex.total === n) break; n = this.tex.total; await new Promise(r => setTimeout(r, 120)); } }; this.last = performance.now(); this.engine.r.setAnimationLoop(t => this.loop(t)); await wait(); this.reprobe(ap, true); this.ui.ready(); this.loaded = true;
     if (Q.get('worlds') !== '0') this.loadRest(only);
   }
@@ -50,4 +50,4 @@ class Sim {
   teleport(world, x, y, z, yaw = 0, pitch = 0) { const w = this.worlds[world] || this.world; this.player.place(w, new THREE.Vector3(x, y, z), yaw); this.player.pitch = pitch * Math.PI / 180; this.player._cam(0); this.player.room = w.roomAt(this.player.head)?.name; w.shadowDirty = 2; }
   node(n) { return this.world.nodes[n]; }
 }
-const sim = window.__sim = new Sim(); Object.assign(sim, { THREE, Portal, quadFrame }); sim.boot().catch(e => { console.error(e); sim.ui.fail(e); });
+const sim = window.__sim = new Sim(); Object.assign(sim, { THREE, Portal, quadFrame, link }); sim.boot().catch(e => { console.error(e); sim.ui.fail(e); });

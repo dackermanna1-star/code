@@ -119,6 +119,10 @@ export class Engine {
   blit(mat, rt) { this.fsq.material = mat; this.r.setRenderTarget(rt); this.r.render(this.fsScene, fsCam); }
 }
 
+/** two-way opening. a,b: {world, frame, room}; both frames face into their own room */
+export function link(a, b, o = {}) {
+  const p = new Portal({ src: a, dst: b, ...o }), q = new Portal({ src: b, dst: a, ...o, ...(o.back || {}) }); p.twin = q; q.twin = p; a.world.portals.push(p); if (!o.oneWay) b.world.portals.push(q); return [p, q];
+}
 class Post {
   constructor(e) {
     this.e = e; const T = { value: null }; this.bl = [];

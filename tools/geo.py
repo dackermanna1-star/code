@@ -158,10 +158,10 @@ class Scene:
         if lm=='a' and bev>0 and not skip: p.flags['weldch']=1
         if col: s.col(a0,b0)
         return s.add(p, **{**p.flags, **fl})
-    def panel(s, o, u, v, w, h, mat, holes=(), uvo=(0,0), uvrot=0, col=True, lm='a', **fl):
+    def panel(s, o, u, v, w, h, mat, holes=(), uvo=(0,0), uvrot=0, col=True, lm='a', cuts=0, **fl):
         """flat rectangle at origin o spanned by unit u,v with rectangular holes (u0,u1,v0,v1); normal = u x v"""
         o,u,v = (np.asarray(q,'f8') for q in (o,u,v)); n = np.cross(u,v)
-        us = sorted({0,w,*[max(0,min(w,q)) for H in holes for q in H[:2]]}); vs = sorted({0,h,*[max(0,min(h,q)) for H in holes for q in H[2:]]})
+        us = sorted({0,w,*([float(q) for q in np.arange(cuts,w-.01,cuts)] if cuts else []),*[max(0,min(w,q)) for H in holes for q in H[:2]]}); vs = sorted({0,h,*[max(0,min(h,q)) for H in holes for q in H[2:]]})
         P=[];UV=[];U2=[];T=[]
         for vv in vs:
             for uu in us: P.append(o+u*uu+v*vv); U2.append((uu,vv)); UV.append((vv+uvo[0],uu+uvo[1]) if uvrot else (uu+uvo[0],vv+uvo[1]))

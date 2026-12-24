@@ -13,8 +13,10 @@ for key,ps in (('V',V),('D',DY)):
 enc=lambda a,s: (np.clip(np.sqrt(np.maximum(a.astype('f8'),0)/s),0,1)*255+.5).astype('u1')
 rooms={}
 for r,i in S.rooms.items():
+    if r.startswith('_'): continue
     b=i.get('box'); rooms[r]=dict(box=None if b is None else [b[0],b[4],-b[3],b[1],b[5],-b[2]])
 for r in A:
+    if r.startswith('_'): continue
     lm={}
     for l in LAY:
         k=f'A_{r}_{l}'
@@ -27,6 +29,7 @@ def put(a):
     o=len(buf); buf.extend(a.tobytes()); return o
 groups={}
 for p in S.parts:
+    if p.room.startswith('_'): continue
     split=p.flags.get('split'); groups.setdefault((p.room,-1 if p.node is None else p.node,p.mat,p.lm,bool(p.flags.get('shell')),split),[]).append(p)
 for (room,node,mat,lm,shell,split),ps in groups.items():
     P=np.vstack([p.P for p in ps]); N=np.vstack([p.N for p in ps]); UV=np.vstack([p.UV for p in ps]); n=np.cumsum([0]+[len(p.P) for p in ps]); T=np.vstack([p.T+o for p,o in zip(ps,n)])
@@ -48,6 +51,7 @@ def yq(R3): Q=C@R3@C.T; return [round(float(x),6) for x in Q.T.ravel()]
 nodes=[dict(name=n['name'],room=n['room'],pos=[round(float(x),5) for x in C@n['pos']],rot=yq(n['rot']),ia=n['ia']) for n in S.nodes]
 cols=[]
 for c in S.cols:
+    if c['room'].startswith('_'): continue
     pos,R3=c['c'],c['rot']
     if c['node'] is not None: nd=S.nodes[c['node']]; pos=(pos-nd['pos'])@nd['rot']; R3=nd['rot'].T@R3
     cols.append(dict(r=c['room'],n=-1 if c['node'] is None else c['node'],c=[round(float(x),4) for x in C@pos],h=[round(float(x),4) for x in (c['h'][0],c['h'][2],c['h'][1])],q=yq(R3),**({'t':c['tag']} if c['tag'] else {})))

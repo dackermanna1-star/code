@@ -4,6 +4,7 @@ import sys, os, time, importlib, numpy as np
 sys.path.insert(0, os.path.dirname(__file__)); from geo import *; from materials import MATS, NEUTRAL; from PIL import Image
 MOD, SPP = sys.argv[1], int(sys.argv[2]); LS=float(sys.argv[3]) if len(sys.argv)>3 else 1; LAYERS=(sys.argv[4] if len(sys.argv)>4 else 'sky,sun,lamp').split(',')
 t0=time.time(); mod=importlib.import_module(MOD); S=mod.S; OUT=f'{RAW}/baked'; os.makedirs(OUT,exist_ok=True); CFG=getattr(mod,'BAKE',{})
+if CFG.get('nosky'): LAYERS=[l for l in LAYERS if l=='lamp']
 _avg={}
 def avg(path):
     if path not in _avg:
