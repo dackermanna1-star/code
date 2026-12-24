@@ -76,14 +76,15 @@ A base M1 starts on *Medium*. If it runs hot or slow, choose *Low*.
 | `src/pipeline.js` | Shadows, HDR passes, temporal upscaling, exposure, governor |
 | `src/sky.js`, `src/fx.js` | Sky, clouds, asteroid, fireball, plume, dust, fire, debris |
 | `src/terrain.js`, `src/trees.js`, `src/ground.js` | Terrain, forest, grass and props |
-| `src/audio.js` | Forest recordings, and explosions synthesised while the page loads |
+| `src/audio.js` | Mixes the recordings: distance, delay, hearing loss. Nothing is synthesised |
 | `src/player.js`, `src/ui.js`, `src/main.js` | Movement, the fall, interface, start-up |
 | `tools/` | Scripts that baked `assets/`. Not needed to run |
 
 ## Credits
 
 - Textures and scanned plants: [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0
-- Forest recordings: National Park Service, public domain
+- Forest, wind and fire recordings: National Park Service, public domain
+- Impact sounds: real cannon, mortar, blasting, thunder, landslide and tree-fall recordings, CC0 or public domain, listed in `tools/pack_events.py`
 - [three.js](https://threejs.org), MIT (`vendor/THREE-LICENSE`)
 - Barlow typeface by Jeremy Tribby, SIL Open Font License (`fonts/OFL.txt`)
 
