@@ -81,7 +81,7 @@ export async function create(ctx) {
 
   // ---- where a body can be: the hall under gravity, the station without it
   const nearB = p => p.distanceToSquared(B0) < 45 * 45, eye = V3();
-  w.ground = (x, z) => Math.hypot(x - B0.x, z - B0.z) < 45 ? -1e8 : 0; w.surface = (x, z) => Math.abs(x) > 6.9 ? 'metal' : z > -6.2 && z < -2 && Math.abs(x) < 3.4 ? 'carpet' : 'stone'; w.zone = p => nearB(p) ? { swim: true, g: 0, sink: 0, speed: .8 } : null; w.gAt = p => nearB(p) ? 0 : 9.8;
+  w.ground = (x, z) => Math.hypot(x - B0.x, z - B0.z) < 45 ? -1e8 : 0; w.surface = (x, z) => Math.abs(x) > 6.9 ? 'metal' : z > -6.2 && z < -2 && Math.abs(x) < 3.4 ? 'carpet' : 'stone'; w.zone = p => nearB(p) ? { swim: true, g: 0, sink: 0, speed: .8, h: .45 } : null; w.gAt = p => nearB(p) ? 0 : 9.8;
   const HC = [[-7.55, -19.6, 7.5, -.22], [6.9, -9.55, 12.35, -7.95], ...['space', 'galley'].map(id => { const d = ctx.doors.get(id), x = id === 'space' ? 0 : -5; return [x - d.w / 2 + .1, -.9, x + d.w / 2 - .1, 1.2]; })];
   const nearest = (p, list, n) => { let best = 1e9, bi = null; for (const c of list) { let d = 0; for (let i = 0; i < n; i++) { const v = i === 0 ? p.x : n === 2 ? p.z : i === 1 ? p.y : p.z; d += (v - clamp(v, c[i], c[i + n])) ** 2; } if (d < best) { best = d; bi = c; } } return best > 1e-9 ? bi : null; };
   w.clampPlayer = p => {

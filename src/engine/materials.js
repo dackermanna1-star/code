@@ -53,7 +53,7 @@ export function makeMaterial(world, o = {}) {
       #ifdef KIND_LM\n varying vec2 vL; uniform sampler2D uLmDay, uLmLamp; \n#endif\n#ifdef KIND_VL\n varying vec3 vDay, vLamp; \n#endif
       #if defined(KIND_LM) || defined(KIND_VL)\n uniform vec3 uLK; uniform float uFade; \n#endif
       #ifdef BOXENV\n uniform vec3 uB0, uB1, uBP; \n#endif
-      ${NOISE} ${FOG}
+      ${NOISE} ${world.fogPars || ''} ${world.fogGlsl ? FOG.replace('vec3 v = d/max(L,1e-4);', 'vec3 v = d/max(L,1e-4); vec3 fc_ = uFogC; ' + world.fogGlsl).replace('mix(c, uFogC +', 'mix(c, fc_ +') : FOG}
       vec4 T_(sampler2D t, vec2 u){ return texture2D(t,u); }
       #ifdef TRI\n vec4 triS(sampler2D t, vec3 p, vec3 w){ return texture2D(t,p.zy)*w.x + texture2D(t,p.xz)*w.y + texture2D(t,p.xy)*w.z; } \n#endif
       vec3 bump(vec3 N, vec2 nxy, vec2 u, float s){ vec3 q0=dFdx(vViewPosition), q1=dFdy(vViewPosition); vec2 a=dFdx(u), b=dFdy(u); vec3 q1p=cross(q1,N), q0p=cross(N,q0); vec3 Tt=q1p*a.x+q0p*b.x, B=q1p*a.y+q0p*b.y; float d=max(dot(Tt,Tt),dot(B,B)); float k = d==0.?0.:inversesqrt(d); return normalize(N - (Tt*nxy.x + B*nxy.y)*k*s); }
