@@ -82,7 +82,7 @@ export class Stuff {
   }
   hooks(e, st, P, N) {
     const D = this.D, on = (p, f) => p && this.watch.push({ st, p, f }), W = (p, l) => this.E.at(p, l), F = this.frame(e)[0], loc = (x, y, z) => { const p = [F[0] * x + F[4] * y + F[8] * z + F[12] - st.O[0], F[1] * x + F[5] * y + F[9] * z + F[13] - st.O[1], F[2] * x + F[6] * y + F[10] * z + F[14] - st.O[2]]; return p; };
-    if (P.water !== undefined) on(N[P.water], () => D.jet?.([e.x, e.y + 0.1, e.z], 75));
+    if (P.water !== undefined) on(N[P.water], (p) => { D.jet?.([e.x, e.y + 0.1, e.z], 75); /* the water throws the stump aside */ for (let i = 1; i < 9; i++) D.fx.after(i * 0.05, () => { const b = p?.body; if (!b || b.lite || b.frozen || b.dead) return; const m = p.m, a = e.x * 7.3 + e.z; D.E.kick(p, [Math.cos(a) * m * 0.35, m * 0.75, Math.sin(a) * m * 0.35]); }); });
     if (P.dark) { let done = false; for (const i of P.dark) on(N[i], () => { if (done) return; done = true; const L = e.light; if (L) L.off = true; const q = N[P.off]; if (q?.on) this.E.rematter(q, (m) => (((m >> 8) & 255) === 4 ? mat4b(0, 1, 0.3, 0) : m)); this.D.fx.sparks?.(W(N[P.off] || N[i], (N[P.off] || N[i]).c), [0, -1, 0], 3); }); }
     if (P.arms) { e.st = st; e.hang = (l) => { const y = l[1]; return N[P.arms[y > 10.6 ? 0 : y > 9.4 ? 1 : 2]]; }; for (const i of P.arms) on(N[i], () => D.ropes?.loosen(e)); if (P.tr >= 0) on(N[P.tr], () => { const w = W(N[P.tr], N[P.tr].c); D.zap?.(w, 1); }); }
   }

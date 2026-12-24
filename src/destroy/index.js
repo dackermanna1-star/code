@@ -22,7 +22,7 @@ const LIM = { low: { bodies: 110, frag: 4500 }, medium: { bodies: 190, frag: 750
 export class Destroy {
   // drv: the Driver, owner of all cars that have left their place
   static async make(R, W, q, drv) { if (!(await loadPhys())) return null; return new Destroy(R, W, q, drv); }
-  constructor(R, W, q, drv) {
+  constructor(R, W, q, drv) { this.bad = 0;
     this.R = R; this.W = W; this.q = q; const X = W.dx; this.X = X; this.fxs = {}; const lim = LIM[q.air || 'medium']; this.E = new Engine({ height: (x, z) => this.height(x, z), lim }); this.most = lim.bodies; this.cost = 0;  this.layer = new PieceLayer(this.E, X.mats.std); R.layers.splice(R.layers.indexOf(X.SL) + 1, 0, this.layer); const E = this.E; R.air = new Air(R, AIR[q.air || 'medium']); this.fx = new Fx(this, R.air); E.fx = new Proxy(this.fx, { get: (t, k) => (typeof t[k] === 'function' ? t[k].bind(t) : t[k] || (() => 0)) });
     const bq = { low: [900, 6000, 500], medium: [2000, 12000, 900], high: [3200, 20000, 1300], ultra: [4200, 28000, 1600] }[q.air || 'medium']; const B = (this.fx.bits = new BitLayer({ fly: bq[0], lie: bq[1], sprites: bq[2], height: (x, z) => this.height(x, z), cast: (o, d, L) => E.phys.cast(o, d, L, GR.ray) })); B.near = (x, y, z) => { for (const s of E.structs) { const b = s.bb, O = s.O; if (x > b[0] + O[0] - 1 && x < b[3] + O[0] + 1 && z > b[2] + O[2] - 1 && z < b[5] + O[2] + 1 && y < b[4] + O[1] + 1) return true; } return false; }; R.layers.push(B);
     for (const [F, chunk] of X.fences) for (const e of F.log) fenceThing(E, F, e, (e) => { this.blank(chunk, e.i[0], e.i[1]); const d = chunk.g.range('detail')[0]; this.blank(chunk, d + e.j[0], d + e.j[1]); });
