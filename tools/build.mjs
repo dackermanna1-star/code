@@ -23,6 +23,6 @@ if (!pick || new RegExp(pick).test('phys/')) files.push(['phys/rapier.wasm.gz', 
 let raw = 0; const tags = files.map(([n, f]) => { let b = fs.readFileSync(f); if (f.endsWith('.wasm')) b = zlib.gzipSync(b, { level: 9 }); raw += b.length; return `<script type="text/plain" data-a="${n}">${b.toString('base64')}</script>`; });
 
 const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8'), tpl = rd('src/app/index.html').replace('/*CSS*/', () => rd('src/app/style.css')).replace('<!--UI-->', () => rd('src/app/ui.html')).replace(/%B64:([^%]+)%/g, (_, f) => fs.readFileSync(path.join(ROOT, f)).toString('base64'));
-const html = tpl.replace('<!--ASSETS-->', () => tags.join('\n')).replace('<!--APP-->', () => `<script>${code}</script>`);
+const html = tpl.replace('<!--ASSETS-->', () => tags.join('\n')).replace('<!--APP-->', () => `<script>${code}</script>`) + `<!--\nThis page contains Rapier (rapier3d-simd-compat) by Dimforge, https://rapier.rs, under the following license.\n\n${rd('node_modules/@dimforge/rapier3d-simd-compat/LICENSE').replace(/--+/g, '-')}\n-->\n`;
 fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html);
 console.log(`${path.relative(ROOT, out)}  ${(html.length / 1048576).toFixed(2)} MB  (code ${(code.length / 1024).toFixed(0)} KB, ${files.length} assets ${(raw / 1048576).toFixed(2)} MB raw)`);

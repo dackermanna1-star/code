@@ -3,11 +3,14 @@
 A first-person walk through a photorealistic Los Angeles suburb. The whole thing is one HTML file: no server, no
 downloads, no plug-ins. Open `dist/la-suburb.html` in a current desktop browser and press **Start walking**.
 
-There is no body, no goal and no score. You walk along two blocks of Camphor Avenue, with W 68th Street crossing in between, and look at things:
+You have no body, no goal and no score. You walk along two blocks of Camphor Avenue, with W 68th Street crossing in between, and look at things:
 Spanish, craftsman, ranch, post-war and modern houses on the straight block, a 1980s stucco tract around the bend,
 jacarandas and palms, cracked asphalt, parked cars, bins, hoses, newspapers and leaves. The weather is yours to choose:
 clear, overcast, drizzle, rain, thunderstorm, or the hour after the rain. Now and then a car comes by. And any parked car is
 yours to take: walk up to it, press **F** and drive.
+
+And everything can be broken. Six tools, from a sledgehammer to a demolition charge, take apart houses, fences, cars, trees and
+street furniture, down to the studs in the walls and the chairs in the kitchen. What falls stays where it fell.
 
 ## Controls
 
@@ -17,8 +20,11 @@ yours to take: walk up to it, press **F** and drive.
 | Mouse | look around |
 | Shift | jog |
 | F | get in the car next to you |
+| 1 to 6, wheel | sledgehammer, shotgun, launcher, demolition charge, fire bottle, extinguisher; 0 puts them away |
+| Click or E | use the tool |
+| G or right click | set off the charges |
 | R | next weather |
-| Esc | settings: time of day, weather, traffic, haze, picture quality, field of view, sound |
+| Esc | settings: time of day, rebuild the neighborhood, weather, traffic, haze, picture quality, field of view, sound |
 | H | hide all text |
 | P | save a photo |
 | M | sound on or off |
@@ -45,10 +51,12 @@ Behind the wheel:
 | Mouse | look around the cabin |
 | F | get out (once you have stopped) |
 
-A game controller works too: the sticks walk and look, Y gets you in and out. In the seat, triggers are gas and brake, the left
+A game controller works too: the sticks walk and look, the shoulder buttons change tools, the right trigger uses them, B sets off
+the charges, and Y gets you in and out. In the seat, triggers are gas and brake, the left
 stick steers, A is the handbrake, B the horn, the shoulder buttons shift, and the D-pad works signals and lights.
 
-On a phone or tablet the left thumb walks and the right thumb looks around. In a car the left thumb steers, gas and brake are
+On a phone or tablet the left thumb walks and the right thumb looks around; tools are along the top edge, with a large button to
+use them. In a car the left thumb steers, gas and brake are
 on the right, and the most used switches are along the top edge.
 
 ## What it needs
@@ -89,6 +97,22 @@ Everything is drawn by a renderer written for this scene (`src/render`, `src/sha
   dashboard, seats, door cards, headliner, pedals, a wheel that turns. Speedometer, tachometer, fuel, clock, warning lamps and
   the map screen are live. The three mirrors are real reflections. Rain runs down the windshield until the wipers clear it.
   The radio has four stations; their music is composed on the fly.
+- **Destruction**: nothing is a prepared animation (`src/destroy`). A house sleeps as one cheap model until something hits it or is
+  about to; then it is replaced by what it is made of: studs, plates, joists, rafters, sheathing, stucco, drywall, glass, tiles,
+  a brick chimney, cabinets, beds, a refrigerator. Two to three thousand pieces are held by up to fifteen thousand joints, each with
+  its own strength. A solver follows the loads down to the foundation; take away enough studs and the wall above creaks, sags
+  and gives way. Pieces break by material: timber splinters along the grain, glass shatters from the point of impact, stucco and
+  drywall crack and crumble, brick and concrete split into blocks. Every break is computed anew.
+- **Blasts**: pressure and duration follow measured curves for explosives. The front travels at its real speed, is weakened by
+  walls in its way, breaks windows far off, throws what is loose, and digs a crater in soil, asphalt or concrete.
+- **Fire and smoke**: heat spreads from piece to piece by contact, by flames rising and by radiation. Wood chars and loses strength until
+  it fails; rain, the extinguisher and a broken hydrant put it out. Smoke, dust and heat live in a fluid simulation on the
+  graphics card that knows the walls: it fills rooms, pours out of windows, drifts with the wind and casts shadows.
+- **Vehicles in pieces**: panels dent where they were hit, doors, hoods and bumpers come loose, glass breaks, tires go flat,
+  engines die and catch fire. This holds for parked cars, for traffic and for the one you are driving.
+- **Keeping up**: only what moves is simulated in full. Small fragments follow simpler rules, settled rubble costs nothing but its
+  drawing, and a governor lowers the number of loose bodies when the processor falls behind. Broken rooms are lit anew, so
+  daylight enters through a missing wall.
 - **Speed**: GPU instancing, three detail levels per object with dithered transitions, occlusion culling against the
   previous depth buffer, streaming of light volumes and probes over many frames, texture compression on the graphics
   card, and adaptive resolution.
@@ -117,6 +141,8 @@ steering wheels of the car models and writes `src/drive/rig.json`.
 - By Comrade1280: [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5)
 
 **Surfaces, leaves and yard objects**: scans from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), both CC0.
+
+**Rigid-body physics**: [Rapier](https://rapier.rs) by Dimforge, Apache License 2.0.
 
 **Lettering**: [Overpass](https://github.com/RedHatOfficial/Overpass) by The Overpass Project Authors, [SIL Open Font License 1.1](src/app/fonts/OFL.txt).
 
