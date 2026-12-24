@@ -14,11 +14,16 @@ def rs(a,n): return a if a.shape[0]==n and a.shape[1]==n else np.asarray(Image.f
 def u8(a): return Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8))
 def lin(c): return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 def pack(nor,rough): return np.stack([nor[...,0],nor[...,1],rough],-1)
+# photographic grade: (saturation kept, target mean albedo) so scans shot under different light sit in one palette and match the albedo used by the light bake
+GRADE={'mosaic':(.30,[.30,.52,.58]),'plaster':(.35,[.74,.715,.67]),'linen':(0,[.66,.62,.55]),'paving':(.55,[.50,.445,.365]),'oak':(.75,[.40,.28,.175]),'oakfloor':(.7,[.40,.295,.205]),'walnut':(.85,[.17,.098,.06]),'wool':(.5,[.42,.40,.37]),'concrete':(.4,[.42,.405,.37]),'boardconcrete':(.6,[.34,.325,.295]),'stackstone':(.55,[.25,.20,.155]),'terry':(0,[.70,.67,.62]),'teddy':(.6,[.58,.52,.44]),'carpet':(.6,[.06,.055,.055]),'velvet':(1,[.20,.028,.035]),'deck':(.5,[.24,.145,.085]),'leather':(.8,[.10,.05,.025]),'roofgravel':(.5,[.36,.33,.28])}
+def grade(n,d):
+    if n not in GRADE: return d
+    sat,t=GRADE[n]; c=lin(np.clip(d,0,1)); l=(c@np.array([.2126,.7152,.0722],np.float32))[...,None]; c=l+(c-l)*sat; c=np.clip(c*(np.array(t,np.float32)/np.maximum(c.reshape(-1,3).mean(0),1e-4)),0,.97); return np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)
 def tex(n):
     p=f'{C}/tex/{n}_'; d=L(p+'diff.jpg'); nor=L(p+'nor.jpg')
     if os.path.exists(p+'arm.jpg'): a=L(p+'arm.jpg'); ao,ro=a[...,0],a[...,1]
     else: ao=L(p+'ao.jpg','L') if os.path.exists(p+'ao.jpg') else np.ones(d.shape[:2],np.float32); ro=L(p+'rough.jpg','L')
-    d=rs(d,1024)*(rs(ao,1024)[...,None]**.55)
+    d=grade(n,rs(d,1024)*(rs(ao,1024)[...,None]**.55))
     u8(d).save(f'{OUT}/tex/{n}_d.webp',quality=84,method=6)
     u8(pack(rs(nor,1024),rs(ro,1024))).save(f'{OUT}/tex/{n}_n.jpg',quality=86,subsampling=0,optimize=True)
     m=lin(d).reshape(-1,3).mean(0); return n,{'mean':[round(float(x),4) for x in m],'rough':round(float(ro.mean()),3)}

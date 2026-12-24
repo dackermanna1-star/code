@@ -34,7 +34,7 @@ export class Environment {
   apply() {
     const c = this.c, t = c.tod, el = 56 * D2R * Math.sin(Math.PI * (t - 6) / 12), u = ((t - 6 + 24) % 24) / 12, az = (u <= 1 ? 120 + u * 102 : 222 + (u - 1) * 258) * D2R; this.sky.sunAt(el, az, this.sun); this.sunEl = el / D2R;
     const mt = cl(((t - 17.5 + 24) % 24) / 13, 0, 1), mel = (6 + 44 * Math.sin(Math.PI * mt)) * D2R * (mt >= 1 ? 0 : 1); this.sky.sunAt(mel, (118 + mt * 105) * D2R, this.moon); const nightK = ss(-1, -7, this.sunEl);
-    const tr = transmittance(.05, Math.sin(el)), up = ss(-1.1, .9, this.sunEl), occ = 1 - ss(.62, .93, c.cover) * .985, E0 = this.sky.E0; const sun = new THREE.Vector3(tr[0], tr[1], tr[2]).multiplyScalar(E0 * up * occ); const moonE = .11 * nightK * occ;
+    const tr = transmittance(.05, Math.sin(el)), up = ss(-1.1, .9, this.sunEl), occ = 1 - ss(.62, .93, c.cover) * .985, E0 = this.sky.E0; const sun = new THREE.Vector3(tr[0], tr[1], tr[2]).multiplyScalar(E0 * up * occ); const moonE = .045 * nightK * occ;
     this.isMoon = sun.y < .004 && nightK > .02; if (this.isMoon) { this.keyDir.copy(this.moon); this.keyCol.set(.62, .78, 1).multiplyScalar(moonE); } else { this.keyDir.copy(this.sun); if (this.keyDir.y < .012) { this.keyDir.y = .012; this.keyDir.normalize(); } this.keyCol.copy(sun); }
     G.uSunDir.value.copy(this.keyDir); G.uSunCol.value.copy(this.keyCol); this.sunK = t;
     const tc = transmittance(2.6, Math.max(-.02, Math.sin(el) + .018)), cE = new THREE.Vector3(tc[0], tc[1], tc[2]).multiplyScalar(E0 * ss(-3.4, .2, this.sunEl)); if (this.isMoon) cE.set(.6, .78, 1).multiplyScalar(moonE * 1.1); this.cloudE = cE;
@@ -50,7 +50,7 @@ export class Environment {
   }
   // refresh sky, clouds, environment slot and ambient SH. `full` renders everything now.
   sky_(full) {
-    const c = this.c, S = this.sky; this.bodies(); const tr = transmittance(.05, Math.sin(this.sunEl * D2R)); S.update({ sunDir: this.sun, moonDir: this.moon, moonE: .11 * ss(-1, -7, this.sunEl), cover: c.cover, dens: c.dens, base: c.base, top: c.top, mega: c.mega, cirrus: c.cirrus, wx: this.wx * 100 % 1000, wz: this.wz * 100 % 1000, t: this.time, keyIsMoon: this.isMoon, cloudE: this.cloudE, bodyLight: this.sun, stars: c.stars * .55 * ss(-2, -11, this.sunEl - 3 * c.planets), starRot: this.starRot, sunVis: new THREE.Vector3(...tr).multiplyScalar(this.sunEl > -1.5 ? 1 : 0), ground: this.ground });
+    const c = this.c, S = this.sky; this.bodies(); const tr = transmittance(.05, Math.sin(this.sunEl * D2R)); S.update({ sunDir: this.sun, moonDir: this.moon, moonE: .045 * ss(-1, -7, this.sunEl), cover: c.cover, dens: c.dens, base: c.base, top: c.top, mega: c.mega, cirrus: c.cirrus, wx: this.wx * 100 % 1000, wz: this.wz * 100 % 1000, t: this.time, keyIsMoon: this.isMoon, cloudE: this.cloudE, bodyLight: this.sun, stars: c.stars * .55 * ss(-2, -11, this.sunEl - 3 * c.planets), starRot: this.starRot, sunVis: new THREE.Vector3(...tr).multiplyScalar(this.sunEl > -1.5 ? 1 : 0), ground: this.ground });
     if (full) { S.clouds(true); S.acc = .5; S.clouds(2); S.clouds(2); S.clouds(2); this.env(true); } else S.clouds(false);
   }
   env(sync) { this.probes.sky(this.sky.mEnv); this.probes.readSH(({ sh, patch }) => { for (let k = 0; k < 9; k++)G.uSH.value[k].set(...sh[k]); this.patch = patch; const f = k => sh[0][k] * .886227 + sh[1][k] * 1.023328 + sh[6][k] * -.247708; this.skyIrr.set(f(0), f(1), f(2)); this.sky.amb.top.copy(patch.top).multiplyScalar(1); this.sky.amb.gr.copy(patch.gr); this.sky.amb.ho.copy(patch.ho); this.version++; this.giDirty = true; }, sync); }
