@@ -1,6 +1,13 @@
 # No Outlet
 
-A top-down zombie survival shooter set on Maple Hollow Court, a suburban dead end, on Halloween night. Hold out for twelve waves until sunrise, then keep going for as long as you can.
+A top-down zombie survival shooter on Halloween night. Hold out for twelve waves until sunrise, then keep going for as long as you can.
+
+Pick where on the title screen:
+
+- **Maple Hollow**: a suburban dead end of wooden houses, yards and garages.
+- **Brooklyn**: Knickerbocker Avenue under the elevated line. Brick tenements over shops, brownstones, a diner, a gas station and a ball court.
+
+Every building on both maps can be shot, burnt and blown apart.
 
 It runs in the browser on WebGL 2 with no build step and no dependencies to install.
 
@@ -27,7 +34,7 @@ On a Mac you can also double-click `play.command`, which starts the server and o
 | 1 2 3, Q | Switch weapon |
 | G, H | Throw, switch grenade type |
 | E | Doors, boards, searching, breaker boxes, pickups |
-| B | Workbench, anywhere between waves, in your garage during one |
+| B | Workbench, anywhere between waves, in your garage (or Halsey Hardware in Brooklyn) during one |
 | X, Z | Set down a sentry gun or a boombox |
 | T, wheel, Esc | Flashlight, zoom, pause |
 

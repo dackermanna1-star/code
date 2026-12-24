@@ -7,11 +7,11 @@ S=[('Characters',[f'{a}: {w} ({l}). Restyled, bloodied, simplified' for a,l,w in
 def fmt(rows,md):
     seen={}
     for r in rows:
-        if r['license']=='Original work':continue
+        if r['license']=='Original work'or r['author'].startswith('Original work'):continue
         k=(r['title'],r['author'],r['license']);seen.setdefault(k,r)
     return [f"{'['+t.replace('[','(').replace(']',')')+']('+r['url']+')' if md else t}, {a} ({l})" for (t,a,l),r in sorted(seen.items(),key=lambda x:(x[0][2]=='CC0 1.0',x[0][1].lower(),x[0][0]))]
 G=[('Weapons and vehicles','guns_cars','Re-oriented, rescaled, split into parts, simplified, textures recompressed.'),('Props','props','Simplified, rescaled, re-oriented, textures downsized.'),('Sound','audio','Trimmed, pitched, filtered and layered with other sources. From Freesound unless noted.')]
-E=[('Surfaces and skies',['Poly Haven (CC0): asphalt, concrete, wood, roofing and other surfaces, skies','ambientCG (CC0): road, grass and other surfaces, maple and oak leaves'],'https://polyhaven.com, https://ambientcg.com'),('Software and type',['three.js (MIT)','meshoptimizer decoder by Arseny Kapoulkine (MIT)','Overpass and Overpass Mono by Delve Withrington, Dave Bailey and Thomas Jockin (SIL OFL 1.1)'],'')]
+E=[('Surfaces and skies',['Poly Haven (CC0): asphalt, concrete, wood, roofing and other surfaces, skies','ambientCG (CC0): road, grass and other surfaces, maple and oak leaves','Shop signs, murals and posters were drawn for the game with open fonts (SIL OFL 1.1 and Apache 2.0) from Google Fonts by way of Fontsource'],'https://polyhaven.com, https://ambientcg.com'),('Software and type',['three.js (MIT)','meshoptimizer decoder by Arseny Kapoulkine (MIT)','Overpass and Overpass Mono by Delve Withrington, Dave Bailey and Thomas Jockin (SIL OFL 1.1)'],'')]
 js=[{'title':t,'items':i} for t,i,_ in S]+[{'title':t,'items':fmt(J(k),False)} for t,k,_ in G]+[{'title':t,'items':i} for t,i,_ in E]
 json.dump(js,open(f'{R}/assets/credits.json','w'),ensure_ascii=False,separators=(',',':'))
 md=['# Credits','','No Outlet is built on work that other people shared freely. Everything below was modified for the game.','','CC BY licences: https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/licenses/by/3.0/','']

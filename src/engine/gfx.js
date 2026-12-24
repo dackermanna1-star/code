@@ -63,9 +63,13 @@ export class GroundPaint{
     const m=this.m=new THREE.ShaderMaterial({uniforms:{uAtlas:{value:null},uWorld:U.uWorld,uNow:U.uNow},depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
       vertexShader:/*glsl*/`attribute vec4 aA,aB;uniform vec4 uWorld;varying vec2 vU;varying float vI,vM;void main(){float c=cos(aA.w),s=sin(aA.w);vec2 q=position.xy*vec2(aA.z,aB.x);vec2 p=aA.xy+vec2(q.x*c+q.y*s,-q.x*s+q.y*c);float t=aB.y;vU=(vec2(mod(t,4.),floor(t/4.))+(position.xy*.5+.5)*.98+.01)/4.;vI=aB.z;vM=aB.w;gl_Position=vec4((p-uWorld.xy)*uWorld.zw*2.-1.,0.,1.);}`,
       fragmentShader:/*glsl*/`uniform sampler2D uAtlas;uniform float uNow;varying vec2 vU;varying float vI,vM;void main(){float a=texture2D(uAtlas,vU).r*vI;if(a<.02)discard;gl_FragColor=vM<.5?vec4(a,a>.1?uNow:0.,0.,0.):vM<1.5?vec4(0.,0.,a,0.):vec4(0.,0.,0.,a);}`})
-    this.scene=new THREE.Scene();const q=new THREE.Mesh(g,m);q.frustumCulled=false;this.scene.add(q);this.cam=new THREE.Camera();this.n=0;this.cleared=false}
+    this.scene=new THREE.Scene();const q=new THREE.Mesh(g,m);q.frustumCulled=false;this.scene.add(q);this.cam=new THREE.Camera();this.n=0;this.cleared=false
+    this.wq=[];this.wm=new THREE.ShaderMaterial({uniforms:{uWorld:U.uWorld,uB:{value:new THREE.Vector4()},uA:{value:0}},depthTest:false,depthWrite:false,blending:THREE.NoBlending,vertexShader:'uniform vec4 uWorld,uB;uniform float uA;void main(){float c=cos(uA),s=sin(uA);vec2 q=position.xy*uB.zw,p=uB.xy+vec2(q.x*c+q.y*s,-q.x*s+q.y*c);gl_Position=vec4((p-uWorld.xy)*uWorld.zw*2.-1.,0.,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.);}'});this.ws=new THREE.Scene();const w=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.wm);w.frustumCulled=false;this.wm.side=THREE.DoubleSide;this.ws.add(w)}
+  // a clean floor again, for a building that has been put back up
+  wipe(x,z,hx,hz,rot){this.wq.push([x,z,hx,hz,rot])}
   splat(x,z,rx,rz,rot,tile,i=1,mode=0){if(this.n>=this.max)return;this.a.setXYZW(this.n,x,z,rx,rot);this.b.setXYZW(this.n,rz,tile,i,mode);this.n++}
   flush(){const r=this.r,ac=r.autoClear;r.autoClear=false;if(!this.cleared){r.setRenderTarget(this.rt);r.setClearColor(0,0);r.clear(true,false,false);this.cleared=true}
+    if(this.wq.length){r.setRenderTarget(this.rt);for(const w of this.wq){this.wm.uniforms.uB.value.set(w[0],w[1],w[2],w[3]);this.wm.uniforms.uA.value=w[4];this.wm.uniformsNeedUpdate=true;r.render(this.ws,this.cam)}this.wq.length=0}
     if(this.n){this.g.instanceCount=this.n;this.a.needsUpdate=this.b.needsUpdate=true;r.setRenderTarget(this.rt);r.render(this.scene,this.cam);this.n=0}r.autoClear=ac}
 }
 
