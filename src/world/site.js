@@ -12,10 +12,11 @@ export class Site {
   pole(L, x, z, r = 0.15, h = 3) { const [X, Z] = L ? L.toW(x, z) : [x, z], o = { x: X, z: Z, r, y1: (L ? L.pad : P.heightAt(X, Z)) + h }; this.put(this.obs, o, r + 0.4); this.put(this.keep, o, r + 0.4); return o; }
   box(x, z, ry, hx, hz, h = 1.5) { const o = { x, z, hx, hz, c: Math.cos(ry), s: Math.sin(ry), y1: P.heightAt(x, z) + h }; this.put(this.obs, o, Math.hypot(hx, hz) + 0.4); this.put(this.keep, o, Math.hypot(hx, hz) + 0.5); return o; }
   drop(o) { for (const m of [this.obs, this.keep]) for (const a of m.values()) { const i = a.indexOf(o); if (i >= 0) a.splice(i, 1); } }
+  unstep(L) { for (const a of this.plat.values()) for (let i = a.length - 1; i >= 0; i--) if (a[i].L === L) a.splice(i, 1); } // porch and steps are now pieces of a broken house
   at(x, z) { return this.obs.get(key(x, z)); }
   tall(x, z, m, y) { const a = this.obs.get(key(x, z)); if (a) for (const o of a) if (o.y1 > y && Site.inside(o, x, z, m)) return true; return false; }
   // platforms the walker can stand on
-  step(L, x0, z0, x1, z1, y) { const o = this.obb(L, x0, z0, x1, z1); o.y = L.pad + y; this.put(this.plat, o, Math.hypot(o.hx, o.hz) + 0.2); this.put(this.keep, o, Math.hypot(o.hx, o.hz) + 1); }
+  step(L, x0, z0, x1, z1, y) { const o = this.obb(L, x0, z0, x1, z1); o.y = L.pad + y; o.L = L; this.put(this.plat, o, Math.hypot(o.hx, o.hz) + 0.2); this.put(this.keep, o, Math.hypot(o.hx, o.hz) + 1); }
   // no-planting areas (drives, paths, beds of gravel)
   hard(L, x0, z0, x1, z1) { this.put(this.keep, this.obb(L, x0, z0, x1, z1), Math.hypot(x1 - x0, z1 - z0) / 2 + 1); }
   static inside(o, x, z, m = 0) { const dx = x - o.x, dz = z - o.z; if (o.r != null) return dx * dx + dz * dz < (o.r + m) ** 2; return Math.abs(dx * o.c - dz * o.s) < o.hx + m && Math.abs(dx * o.s + dz * o.c) < o.hz + m; }

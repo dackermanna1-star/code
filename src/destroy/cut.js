@@ -89,7 +89,7 @@ export function boxPolys(x0, y0, z0, x1, y1, z1, t, o = {}) {
 export class Geo {
   constructor(cap = 8192, ci = cap * 3) { this.nv = 0; this.ni = [0, 0, 0]; this.alloc(cap); this.ix = [new Uint32Array(ci), new Uint32Array(ci), new Uint32Array(256)]; this.up = null; }
   alloc(cap) { const b = new ArrayBuffer(cap * 36), p = new Uint32Array(cap); if (this.buf) { new Uint8Array(b).set(new Uint8Array(this.buf, 0, this.nv * 36)); p.set(this.pid.subarray(0, this.nv)); } this.buf = b; this.pid = p; this.f = new Float32Array(b); this.s = new Int16Array(b); this.u = new Uint8Array(b); this.w = new Uint32Array(b); this.cap = cap; }
-  room(nv, ni) { return this.nv + nv <= this.cap && this.ni[0] + ni <= this.ix[0].length && this.ni[1] + ni <= this.ix[1].length && this.ni[2] + ni <= this.ix[2].length; }
+  room(nv, ni) { return this.nv + nv <= this.cap && this.ni[0] + ni <= this.ix[0].length && this.ni[1] + ni <= this.ix[1].length; } // the third list (window panes) is short and grows by itself
   tri(c, i, j, k) { let A = this.ix[c], n = this.ni[c]; if (n + 3 > A.length) { const a = new Uint32Array(A.length * 2 + 3); a.set(A); A = this.ix[c] = a; } A[n] = i; A[n + 1] = j; A[n + 2] = k; this.ni[c] = n + 3; }
   // polygons in frame F -> triangles of piece id. cls: class of its outer faces; backs and cut faces always go to 1. The front sheet comes first, its size is returned
   emit(polys, F, id, cls = 0) {
