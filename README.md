@@ -35,7 +35,7 @@ Dimensions follow published figures where they exist (51 ft cars, three doors a 
 
 ## The people
 
-Forty different people, each with their own body, face, height, clothes and way of walking, and around a hundred and twenty in the station at once, riders included. When the same face turns up twice, it is in a different coat, scarf and trousers. They come down from the street, tap through the turnstiles, pick a spot on the platform, wait, stand aside for others getting off, board, find a seat or a pole, ride away and get off somewhere else.
+Forty different people, each with their own body, face, height, clothes and way of walking, and around a hundred and twenty in the station at once, riders included. With that many, faces repeat; a repeat wears the same clothes, usually in other colours. They come down from the street, tap through the turnstiles, pick a spot on the platform, wait, stand aside for others getting off, board, find a seat or a pole, ride away and get off somewhere else.
 
 - **Movement** is motion capture. A motion matcher searches about 33,600 captured poses several times a second for the one that best continues the current stride towards where that person is about to be. Feet lock to the floor and to stair treads, and hands reach real things: a phone, a cup, a pole, a cart handle.
 - **Getting about**: routes are planned over the whole station, stairs keep right, and people steer round each other and round you by looking a couple of seconds ahead.
