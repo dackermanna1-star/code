@@ -14,6 +14,15 @@ export const wrap = a => {
 };
 export const angLerp = (a, b, t) => a + wrap(b - a) * t;
 export const damp = (hl, dt) => 1 - Math.pow(2, -dt / Math.max(hl, 1e-4));
+// critically damped spring on o[k] with speed o[v]: starts and ends gently, closes half the gap in about hl seconds
+export const spring = (o, k, v, to, hl, dt) => {
+  const y = (2 * Math.LN2) / hl,
+    e = Math.exp(-y * dt),
+    a = o[k] - to,
+    j = o[v] + a * y;
+  o[k] = to + e * (a + j * dt);
+  o[v] = e * (o[v] - j * y * dt);
+};
 export const approach = (a, b, d) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
 export class RNG {
   constructor(s = 1) {
@@ -45,13 +54,3 @@ export class RNG {
   }
 }
 export const rng = new RNG(0x9e3779b1);
-// critically damped spring (position, velocity) toward goal
-export function spring(o, goal, hl, dt) {
-  const y = (4 * 0.69314718) / (hl + 1e-5) / 2,
-    j0 = o.x - goal,
-    j1 = o.v + j0 * y,
-    e = Math.exp(-y * dt);
-  o.x = e * (j0 + j1 * dt) + goal;
-  o.v = e * (o.v - j1 * y * dt);
-  return o.x;
-}

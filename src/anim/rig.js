@@ -1,6 +1,6 @@
 // Per-character skeleton: forward kinematics in world space, limb IK, and skinning matrices for the bone texture.
 import { NB, LEG, B } from './clips.js';
-import { qmul, qrot, qirot, qbetween, qnorm, axis } from './quat.js';
+import { qmul, qmulInvA, qrot, qirot, qbetween, qnorm, axis } from './quat.js';
 export class RigDef {
   constructor(j) {
     Object.assign(this, {
@@ -19,6 +19,13 @@ export class RigDef {
     const len = i => Math.hypot(this.off[i * 3], this.off[i * 3 + 1], this.off[i * 3 + 2]);
     this.leg = len(B.lcalf) + len(B.lfoot) + this.J[B.lfoot * 3 + 1];
     this.scale = this.leg / LEG;
+    this.reach = (len(B.lcalf) + len(B.lfoot)) * 0.997;
+    // the foot's sideways axis in its own frame: stays level while the heel lifts, so it tells the heading
+    this.across = [B.lfoot, B.rfoot].map(i => {
+      const v = [0, 0, 0];
+      qirot(v, 0, this.align, i * 4, 1, 0, 0);
+      return v;
+    });
     this.ankle = this.J[B.lfoot * 3 + 1];
     this.toeH = this.J[B.ltoe * 3 + 1];
     this.armLen = len(B.lfore) + len(B.lhand);
@@ -160,9 +167,11 @@ export class Rig {
     P[c * 3 + 1] = ty;
     P[c * 3 + 2] = tz;
   }
-  // rotate joint i globally by q (quat array) and refresh a descendant list whose locals stay fixed
+  // rotate joint i globally by q (quat array) and refresh a descendant list; the local rotation is kept too, so turns of different joints add up
   turn(i, q, below) {
     this.pre(i, q);
+    const p = this.d.parents[i];
+    if (p >= 0) qmulInvA(this.L, i * 4, this.G, p * 4, this.G, i * 4);
     this.fkSub(below);
   }
   extras() {

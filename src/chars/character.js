@@ -1,13 +1,20 @@
 // Shared body for everyone in the mall: pose pipeline (animation → hit reactions → aiming/IK → foot placement → skin), hit volumes and ground contact.
 import { NB, B } from '../anim/clips.js';
 import { Animator } from '../anim/animator.js';
+import { Loco } from '../anim/loco.js';
 import { CharMesh } from './charmesh.js';
 import { BELOW } from '../anim/rig.js';
 import { qrot, fromSAA, axis } from '../anim/quat.js';
-import { clamp, damp, wrap, rng } from '../core/math.js';
+import { clamp, damp, wrap, smooth, spring, rng } from '../core/math.js';
 
 const Q = new Float32Array(4),
-  T = new Float32Array(4);
+  T = new Float32Array(4),
+  Y2 = 2 * Math.LN2,
+  FADE = [
+    ['ox', 'vx'],
+    ['oz', 'vz'],
+    ['oy', 'vy'],
+  ];
 // joints that can be knocked about, stiffness, damping, and which body region drives them
 const FLINCH = [
   { j: B.spine, k: 95, c: 11, b: BELOW.spine },
@@ -44,7 +51,7 @@ export class Character {
     this.mesh = new CharMesh(g.charLib, id, g.scene, g.dynShadow, o);
     this.rig = this.mesh.rig;
     this.def = this.rig.d;
-    this.anim = new Animator(g.clips, db, o.anim || {});
+    this.anim = new Animator(g.clips, db, { ...o.anim, loco: o.cycles && new Loco(g.loops, this.def.scale) });
     this.x = o.x || 0;
     this.y = o.y || 0;
     this.z = o.z || 0;
@@ -61,17 +68,27 @@ export class Character {
       th: i ? B.rthigh : B.lthigh,
       kn: i ? B.rcalf : B.lcalf,
       toe: i ? B.rtoe : B.ltoe,
-      px: 0,
-      py: 0,
-      pz: 0,
+      // where ankle and toe ended up last frame, and which way the foot points
+      ax: 0,
+      az: 0,
+      tx: 0,
+      tz: 0,
+      yaw: 0,
+      // correction from the animated foot to the planted one, and its speed while it fades
       ox: 0,
       oz: 0,
-      dy: 0,
-      lx: 0,
-      lz: 0,
-      lock: false,
+      oy: 0,
+      vx: 0,
+      vz: 0,
+      vy: 0,
+      dy: 0, // floor under the foot, relative to the body
+      sole: 0,
       down: false,
+      roll: 0, // 1 once the weight is on the ball
+      step: 0, // seconds left of a small corrective step
     }));
+    this.settle = 0;
+    this.bend = this.bendV = 0;
     this.drop = 0;
     this.extraDrop = 0;
     this.ik = 1;
@@ -169,11 +186,13 @@ export class Character {
     this.prevP.set(P.subarray(0, NB * 3));
     this.velT = dt;
     R.hipDrop = 0;
+    if (this.jump !== false) this.resetFeet();
     R.fkBody(this.anim.pos, this.anim.rot, this.x, this.y, this.z, this.yaw);
     hooks.upper?.(dt);
     this.applyFlinch(dt);
     hooks.arms?.(dt);
     if (this.ik > 0) this.plantFeet(dt, W);
+    else this.resetFeet();
     hooks.late?.(dt);
     R.extras();
     hooks.fingers?.(dt);
@@ -183,61 +202,176 @@ export class Character {
       this.prevP.set(P.subarray(0, NB * 3));
     } // no usable previous pose: joint speeds start at zero
   }
+  // Keeps planted feet where they are. The animation says when a foot carries weight; from then until it lifts, heel or ball stays on its spot and the
+  // foot keeps its heading whatever the body above does. The difference fades out while the foot swings. Standing still, a foot that ends up too
+  // far from under the body takes a small step.
   plantFeet(dt, W) {
     const R = this.rig,
       P = R.P,
       d = this.def,
-      rest = d.ankle;
+      an = this.anim,
+      still = an.standing,
+      long = an.stride - 1,
+      way = this.yaw + (an.loco?.dir || 0),
+      wx = Math.sin(way),
+      wz = Math.cos(way),
+      hx = P[0],
+      hz = P[2],
+      fade = Y2 / 0.075,
+      ease = Math.exp(-fade * dt),
+      inv = 1 / Math.max(dt, 1e-3),
+      sp = Math.hypot(this.x - (this.bx ?? this.x), this.z - (this.bz ?? this.z)) * inv,
+      far = still ? 0.36 : 0.2,
+      twist = still ? 1 : 0.7;
+    this.bx = this.x;
+    this.bz = this.z;
+    if (still) this.pickStep(dt);
     let lo = 0;
-    const inv = 1 / Math.max(dt, 1e-3);
     for (const f of this.feet) {
       const j = f.j * 3,
-        ax = P[j],
-        ay = P[j + 1],
+        t = f.toe * 3;
+      let ax = P[j],
         az = P[j + 2],
-        sp = Math.hypot(ax - f.px, az - f.pz) * inv,
-        h = ay - this.y - rest;
-      f.px = ax;
-      f.py = ay;
-      f.pz = az;
-      const down = h < (f.down ? 0.055 : 0.035) && sp < (f.down ? 0.85 : 0.5);
-      if (down && !f.down) this.onStep?.(f, ax, az);
-      f.down = down;
-      if (down) {
-        if (!f.lock) {
-          f.lock = true;
-          f.lx = ax + f.ox;
-          f.lz = az + f.oz;
-        }
-        f.ox = f.lx - ax;
-        f.oz = f.lz - az;
-        if (Math.hypot(f.ox, f.oz) > 0.2) f.lock = false;
-      } else f.lock = false;
-      if (!f.lock) {
-        const k = Math.exp(-dt * 9);
-        f.ox *= k;
-        f.oz *= k;
+        lift = P[j + 1] - this.y - d.ankle;
+      const toe = P[t + 1] - this.y - d.toeH,
+        hi = Math.min(lift, toe);
+      f.x0 = ax;
+      f.z0 = az;
+      if (long) {
+        const e = ((ax - hx) * wx + (az - hz) * wz) * long;
+        ax += e * wx;
+        az += e * wz;
       }
-      f.tx = ax + f.ox * this.ik;
-      f.tz = az + f.oz * this.ik;
-      const gr = W.ground(f.tx, this.y + 0.05, f.tz, 0.5),
+      const dx = P[t] - P[j],
+        dz = P[t + 2] - P[j + 2];
+      qrot(T, 0, R.G, f.j * 4, ...d.across[f.i]);
+      const yaw = Math.atan2(-T[2], T[0]);
+      // a foot only lands once it has stopped travelling, so a blend between two moves cannot nail it to the floor in mid-air
+      const slow =
+        this.jump !== false || Math.hypot(ax - f.rx, az - f.rz) * inv < 1 + 0.25 * sp || Math.hypot(ax + dx - f.rtx, az + dz - f.rtz) * inv < 1 + 0.25 * sp;
+      f.rx = ax;
+      f.rz = az;
+      f.rtx = ax + dx;
+      f.rtz = az + dz;
+      const c = an.contact[f.i],
+        was = f.down;
+      let arc = 0;
+      f.down = was ? c > 0.4 : c > 0.6 && slow && hi < 0.08;
+      if (f.step > 0) {
+        f.step -= dt;
+        const k = clamp(1 - f.step / f.dur, 0, 1),
+          u = 1 - smooth(0, 1, k);
+        f.ox = f.sx * u;
+        f.oz = f.sz * u;
+        f.oy = f.sy * u;
+        arc = Math.sin(Math.PI * k) * f.high;
+        f.down = f.step <= 0 && c > 0.4;
+        if (c < 0.4) f.step = 0; // it is swinging anyway
+      }
+      if (f.down && was) {
+        f.oy = clamp(wrap(f.yaw - yaw), -twist, twist);
+        // weight rolls from the heel to the ball of the foot
+        const c = Math.cos(f.oy),
+          s = Math.sin(f.oy),
+          k = (f.roll = smooth(0.004, 0.04, lift - toe));
+        f.ox = f.ax + (f.tx - (dx * c + dz * s) - f.ax) * k - ax;
+        f.oz = f.az + (f.tz - (dz * c - dx * s) - f.az) * k - az;
+        f.vx = f.vz = f.vy = 0;
+        // left behind: catch up with a quick step instead of dragging along the floor
+        if (Math.hypot(f.ox, f.oz) > far) this.startStep(f, 0.16, 0.045);
+      } else if (!f.down && f.step <= 0)
+        for (const [o, v] of FADE) {
+          const q = f[v] + f[o] * fade;
+          f[o] = ease * (f[o] + q * dt);
+          f[v] = ease * (f[v] - q * fade * dt);
+        }
+      if (f.down && !was && this.jump === false) this.onStep?.(f, ax + f.ox, az + f.oz);
+      const cy = Math.cos(f.oy),
+        sy = Math.sin(f.oy);
+      f.ax = ax + f.ox;
+      f.az = az + f.oz;
+      f.tx = f.ax + dx * cy + dz * sy;
+      f.tz = f.az + dz * cy - dx * sy;
+      f.yaw = yaw + f.oy;
+      const gr = W.ground(f.ax, this.y + 0.05, f.az, 0.5),
         gy = gr.y < this.y - 0.55 ? this.y : gr.y;
       f.surf = gr.surf;
       f.dy += (clamp(gy - this.y, -0.42, 0.42) - f.dy) * damp(0.045, dt);
-      f.ty = ay + f.dy;
+      f.sole += ((f.down ? -hi : Math.max(0, -hi)) - f.sole) * damp(0.03, dt);
+      f.ty = P[j + 1] + f.dy + clamp(f.sole, -0.09, 0.09) + arc;
       lo = Math.min(lo, f.dy);
     }
     this.drop += (lo - this.extraDrop - this.drop) * damp(0.07, dt);
-    const dr = this.drop;
+    // bend the knees when a planted foot would otherwise be out of reach
+    let need = 0;
+    for (const f of this.feet)
+      if (f.down) {
+        const a = f.th * 3,
+          h = Math.hypot(f.ax - P[a], f.az - P[a + 2]);
+        // once the heel has come up the leg may trail: the foot peels off instead of pulling the hips down
+        need = Math.max(need, (P[a + 1] + this.drop - f.ty - Math.sqrt(Math.max(0.04, d.reach * d.reach - h * h))) * (1 - f.roll));
+      }
+    spring(this, 'bend', 'bendV', Math.min(need, 0.14), 0.05, dt);
+    const dr = (this.drop - this.bend) * this.ik;
     if (Math.abs(dr) > 1e-4) for (let i = 0; i < NB; i++) P[i * 3 + 1] += dr;
     for (const f of this.feet) {
-      qrot(T, 0, R.G, f.th * 4, 0, 0, 1);
       const k = f.kn * 3,
-        a = f.th * 3;
-      const mx = P[k] - (P[a] + f.tx) / 2,
-        mz = P[k + 2] - (P[a + 2] + f.tz) / 2;
-      R.limb(f.th, f.kn, f.j, f.tx, Math.max(f.ty, this.y - 0.5), f.tz, mx + T[0] * 0.35, 0, mz + T[2] * 0.35, this.ik);
+        a = f.th * 3,
+        c = Math.cos(f.oy * 0.5),
+        s = Math.sin(f.oy * 0.5);
+      qrot(T, 0, R.G, f.th * 4, 0, 0, 1);
+      const tx = f.x0 + (f.ax - f.x0) * this.ik,
+        tz = f.z0 + (f.az - f.z0) * this.ik,
+        mx = P[k] - (P[a] + tx) / 2 + T[0] * 0.35,
+        mz = P[k + 2] - (P[a + 2] + tz) / 2 + T[2] * 0.35;
+      R.limb(f.th, f.kn, f.j, tx, Math.max(f.ty, this.y - 0.5), tz, mx * c + mz * s, 0, mz * c - mx * s, this.ik);
+      if (Math.abs(f.oy) > 1e-3) R.pre(f.j, axis(0, 1, 0, f.oy * this.ik));
       R.fkSub([f.toe]);
+    }
+  }
+  // Standing: when a foot has been left behind or twisted, lift it back under the body. One foot at a time; the other follows if it needs to.
+  pickStep(dt) {
+    this.settle -= dt;
+    const [l, r] = this.feet;
+    if (l.step > 0 || r.step > 0) return;
+    const off = f => Math.hypot(f.ox, f.oz) / 0.1 + Math.abs(f.oy) / 0.42,
+      a = off(l),
+      b = off(r),
+      f = a > b ? l : r,
+      e = Math.max(a, b);
+    if (!f.down || e < (this.settle > 0 ? 0.35 : 1)) return;
+    this.startStep(f, clamp(0.34 - 0.07 * e, 0.17, 0.3), clamp(0.02 + 0.02 * e, 0.025, 0.06));
+    this.settle = 0.6;
+  }
+  startStep(f, time, high) {
+    f.step = f.dur = time;
+    f.high = high;
+    f.sx = f.ox;
+    f.sz = f.oz;
+    f.sy = f.oy;
+    f.vx = f.vz = f.vy = 0;
+  }
+  resetFeet() {
+    for (const f of this.feet) {
+      f.ox = f.oz = f.oy = f.vx = f.vz = f.vy = f.step = 0;
+      f.down = false;
+    }
+    this.bx = this.bz = undefined;
+  }
+  // tip the whole body around the point it stands on; x and z are the angles toward +x and +z
+  tilt(x, z) {
+    const a = Math.hypot(x, z);
+    if (a < 1e-3) return;
+    const R = this.rig,
+      P = R.P,
+      q = axis(z / a, 0, -x / a, a);
+    for (let i = 0; i < NB; i++) {
+      const k = i * 3;
+      qrot(T, 0, q, 0, P[k] - this.x, P[k + 1] - this.y, P[k + 2] - this.z);
+      P[k] = this.x + T[0];
+      P[k + 1] = this.y + T[1];
+      P[k + 2] = this.z + T[2];
+      R.pre(i, q);
     }
   }
   jointVel(b, out) {

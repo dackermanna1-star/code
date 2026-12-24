@@ -85,6 +85,15 @@ export class World {
     G.room = room;
     return G;
   }
+  // standing on a flight of stairs rather than beneath it
+  onRamp(p) {
+    for (const r of this.ramps) {
+      if (p.x < r.x0 || p.x > r.x1 || p.z < r.z0 || p.z > r.z1) continue;
+      const t = r.axis === 'x' ? (p.x - r.x0) / (r.x1 - r.x0) : (p.z - r.z0) / (r.z1 - r.z0);
+      if (p.y > r.ya + (r.yb - r.ya) * t - 0.55) return true;
+    }
+    return false;
+  }
   // push a vertical capsule out of colliders; p = {x,y,z}
   resolve(p, r, h, o = {}) {
     let hit = null;
@@ -103,6 +112,7 @@ export class World {
             if (this.stamp[c.i] === m) continue;
             this.stamp[c.i] = m;
             if (c.off || c.slab || c.y1 <= p.y + 0.42 || c.y0 >= p.y + h || (o.ignore && o.ignore(c))) continue;
+            if (c.under && this.onRamp(p)) continue;
             const dx = p.x - c.x,
               dz = p.z - c.z,
               lx = dx * c.c - dz * c.s,

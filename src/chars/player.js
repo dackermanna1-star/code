@@ -3,13 +3,13 @@ import { Character } from './character.js';
 import { B } from '../anim/clips.js';
 import { BELOW } from '../anim/rig.js';
 import { qbasis, qmul, qrot, qnlerp, axis } from '../anim/quat.js';
-import { clamp, damp, lerp, wrap, smooth, rng } from '../core/math.js';
+import { clamp, damp, lerp, wrap, smooth, spring, rng } from '../core/math.js';
 import { PistolModel, MeleeModel, MELEE, PISTOL } from '../combat/arms.js';
 
 const T = new Float32Array(4),
   HQ = new Float32Array(4),
   Y2 = (4 * 0.69314718) / 2;
-const SPEED = { walk: 1.45, jog: 2.9, sprint: 4.6, crouch: 1.15, aim: 1.3 };
+const SPEED = { walk: 1.45, jog: 2.9, sprint: 4.6, crouch: 1.15, aim: 1.3, creep: 0.85 };
 // melee moves: clip, first and last frame, contact frame, mirrored, playback rate
 const MOVES = {
   two1: { clip: 'bat_swing', a: 11, b: 47, hit: 26, rate: 1.45, dir: 1 },
@@ -24,7 +24,7 @@ const MOVES = {
 
 export class Player extends Character {
   constructor(g, o) {
-    super(g, 'player', g.db.player, { ...o, anim: { hl: 0.11, every: 0.1 }, radius: 0.27 });
+    super(g, 'player', g.db.player, { ...o, anim: { hl: 0.11, every: 0.1 }, cycles: true, radius: 0.27 });
     Object.assign(this, {
       isPlayer: true,
       hp: 100,
@@ -37,6 +37,11 @@ export class Player extends Character {
       sx: this.x,
       sz: this.z,
       syaw: this.yaw,
+      wyaw: 0,
+      leanX: 0,
+      leanXv: 0,
+      leanZ: 0,
+      leanZv: 0,
       state: 'move',
       aimW: 0,
       aimT: 0,
@@ -81,6 +86,11 @@ export class Player extends Character {
       sz: s.z,
       yaw: s.yaw,
       syaw: s.yaw,
+      wyaw: 0,
+      leanX: 0,
+      leanXv: 0,
+      leanZ: 0,
+      leanZv: 0,
       vx: 0,
       vz: 0,
       ax: 0,
@@ -113,7 +123,7 @@ export class Player extends Character {
     this.anim.act = null;
     this.anim.layers.length = 0;
     this.anim.idx = -1;
-    this.anim.force = true;
+    this.anim.force = this.jump = true;
     this.mesh.first = true;
     const u = this.mesh.mat.uniforms;
     u.uBloody.value = 0;
@@ -188,7 +198,17 @@ export class Player extends Character {
       this.exert = Math.max(0, this.exert - dt * 0.07);
     }
     this.stam = clamp(this.stam, 0, 100);
-    let sp = aiming ? SPEED.aim : this.crouch ? SPEED.crouch : this.sprinting ? SPEED.sprint : inp.held('walk') || this.healT >= 0 ? SPEED.walk : SPEED.jog;
+    let sp = aiming
+      ? this.crouch
+        ? SPEED.creep
+        : SPEED.aim
+      : this.crouch
+        ? SPEED.crouch
+        : this.sprinting
+          ? SPEED.sprint
+          : inp.held('walk') || this.healT >= 0
+            ? SPEED.walk
+            : SPEED.jog;
     if (this.reloadT >= 0) sp = Math.min(sp, 2);
     if (this.state === 'melee') sp = this.lunge || 0.5;
     if (this.hp < 30) sp *= 0.86;
@@ -208,13 +228,6 @@ export class Player extends Character {
       this.dodgeT -= dt;
       if (this.dodgeT <= 0) this.state = 'move';
     }
-    const hl = this.state === 'dodge' ? 0.045 : mag > 0.05 ? (this.sprinting ? 0.2 : 0.15) : 0.12;
-    if (this.state !== 'vault') {
-      const o = springMove(this, gx, gz, hl, dt);
-      this.sx = o.x;
-      this.sz = o.z;
-      this.collide(dt);
-    }
     // facing
     let want = this.syaw;
     if (this.state === 'melee') want = this.meleeYaw;
@@ -223,35 +236,51 @@ export class Player extends Character {
     else if (this.state === 'dodge') want = this.syaw;
     else if (mag > 0.1) want = Math.atan2(wx, wz);
     else if (this.lookYaw !== undefined) want = this.lookYaw;
-    const yh = face ? 0.07 : this.state === 'melee' ? 0.05 : this.sprinting ? 0.16 : 0.12;
-    this.syaw += wrap(want - this.syaw) * damp(yh, dt);
-    // trajectory for motion matching, in the visual root's frame
-    const tr = this.tr,
-      c = Math.cos(this.yaw),
-      s = Math.sin(this.yaw);
-    [1 / 3, 2 / 3, 1].forEach((t, k) => {
-      const o = springMove(this, gx, gz, hl, t, true),
-        dx = o.x - this.x,
-        dz = o.z - this.z,
-        y = this.syaw + wrap(want - this.syaw) * (1 - Math.pow(2, -t / yh));
-      tr[k * 2] = dx * c - dz * s;
-      tr[k * 2 + 1] = dx * s + dz * c;
-      const a = y - this.yaw;
-      tr[6 + k * 2] = Math.sin(a);
-      tr[7 + k * 2] = Math.cos(a);
-    });
-    const db = this.crouch && this.state === 'move' ? g.db.crouch : g.db.player;
-    if (db !== this.anim.db && !this.anim.act) {
-      this.anim.db = db;
-      this.anim.idx = -1;
-      this.anim.force = true;
-      this.anim.chl = 0.2;
+    // turning back on himself costs speed: brake, come round, drive off again
+    if (!face && this.state === 'move') {
+      const k = 1 - 0.6 * smooth(1, 2.4, Math.abs(wrap(want - this.syaw)));
+      gx *= k;
+      gz *= k;
     }
+    const hl = this.state === 'dodge' ? 0.045 : mag > 0.05 ? (this.sprinting ? 0.2 : 0.15) : 0.12,
+      px = this.sx,
+      pz = this.sz,
+      pvx = this.vx,
+      pvz = this.vz,
+      pyaw = this.syaw;
+    if (this.state !== 'vault') {
+      const o = springMove(this, gx, gz, hl, dt);
+      this.sx = o.x;
+      this.sz = o.z;
+      this.collide(dt);
+    }
+    const yh = face ? 0.07 : this.state === 'melee' ? 0.05 : this.sprinting ? 0.17 : 0.13;
+    this.steer(want, yh, face ? 16 : this.state === 'melee' ? 20 : 8.5, dt);
+    const an = this.anim,
+      lc = an.loco,
+      c = Math.cos(this.yaw),
+      s = Math.sin(this.yaw),
+      [fl, fr] = this.feet;
     this.crouchW += ((this.crouch ? 1 : 0) - this.crouchW) * damp(0.1, dt);
-    this.anim.update(dt * (this.hitstop > 0 ? 0.06 : 1), tr);
+    lc.vx = this.vx * c - this.vz * s;
+    lc.vz = this.vx * s + this.vz * c;
+    lc.crouch = this.crouchW;
+    lc.down[0] = fl.down;
+    lc.down[1] = fr.down;
+    lc.trail = Math.sign((fr.ax - fl.ax) * this.vx + (fr.az - fl.az) * this.vz);
+    // a sidestep is one burst, better served by the recorded quick steps than by a cycle
+    const cycles = this.state !== 'dodge';
+    if (cycles !== an.cycles) {
+      an.cycles = cycles;
+      an.idx = -1;
+      an.force = true;
+    }
+    if (!cycles) this.trajectory(gx, gz, hl, want, yh);
+    an.update(dt * (this.hitstop > 0 ? 0.06 : 1), this.tr);
     this.hitstop = Math.max(0, (this.hitstop || 0) - dt);
     if (this.state === 'vault') this.updateVault(dt);
-    else this.follow(dt, face);
+    else this.follow(dt, face, this.sx - px, this.sz - pz, wrap(this.syaw - pyaw));
+    this.balance(dt, pvx, pvz);
     this.updateGround(dt);
     this.updateTimers(dt);
     this.aimAt(cam);
@@ -266,32 +295,65 @@ export class Player extends Character {
   maxStam() {
     return 100 - (this.hp < 40 ? 25 : 0);
   }
-  // root motion carries the body; the simulated position gently corrects it so control stays exact
-  follow(dt, face) {
-    const rm = this.anim.rm,
+  // turns the body with weight: it has to get going and slow down again
+  steer(want, hl, max, dt) {
+    const y = Y2 / hl,
+      e = Math.exp(-y * dt),
+      a = wrap(this.syaw - want),
+      j = this.wyaw + a * y,
+      was = this.wyaw,
+      gain = max * 11 * dt; // turning speeds up over a few frames; slowing down is left to the spring
+    let w = clamp(e * (was - j * y * dt), -max, max);
+    if (Math.abs(w) > Math.abs(was)) w = clamp(w, was - gain, was + gain);
+    this.syaw += Math.abs(w - was) < 1e-5 && Math.abs(a) < 1e-4 ? -a : ((w + was) / 2) * dt;
+    this.wyaw = w;
+  }
+  // where the body is about to be, for motion matching, in the body's own frame
+  trajectory(gx, gz, hl, want, yh) {
+    const tr = this.tr,
       c = Math.cos(this.yaw),
       s = Math.sin(this.yaw);
-    this.x += rm[0] * c + rm[1] * s;
-    this.z += -rm[0] * s + rm[1] * c;
-    this.yaw += rm[2];
-    let dx = this.sx - this.x,
-      dz = this.sz - this.z;
-    const k = damp(0.09, dt);
-    this.x += dx * k;
-    this.z += dz * k;
-    dx = this.x - this.sx;
-    dz = this.z - this.sz;
-    const d = Math.hypot(dx, dz),
-      m = 0.14;
-    if (d > m) {
-      this.x = this.sx + (dx / d) * m;
-      this.z = this.sz + (dz / d) * m;
+    for (let k = 0; k < 3; k++) {
+      const t = (k + 1) / 3,
+        o = springMove(this, gx, gz, hl, t, true),
+        dx = o.x - this.x,
+        dz = o.z - this.z,
+        a = this.syaw + wrap(want - this.syaw) * (1 - Math.pow(2, -t / yh)) - this.yaw;
+      tr[k * 2] = dx * c - dz * s;
+      tr[k * 2 + 1] = dx * s + dz * c;
+      tr[6 + k * 2] = Math.sin(a);
+      tr[7 + k * 2] = Math.cos(a);
     }
-    let a = wrap(this.syaw - this.yaw);
-    this.yaw += a * damp(face ? 0.05 : 0.08, dt);
-    a = wrap(this.yaw - this.syaw);
+  }
+  // The body goes where the simulation goes (sx, sz moved by mx, mz; syaw by my). Only during one-shot moves does the recording carry it, and what
+  // difference that leaves is worked off gently.
+  follow(dt, face, mx, mz, my) {
+    const rm = this.anim.rm,
+      c = Math.cos(this.yaw),
+      s = Math.sin(this.yaw),
+      free = this.anim.onLoco;
+    this.x += free ? mx : rm[0] * c + rm[1] * s;
+    this.z += free ? mz : rm[1] * c - rm[0] * s;
+    this.yaw += free ? my : rm[2];
+    const k = damp(0.09, dt);
+    let dx = (this.x - this.sx) * (1 - k),
+      dz = (this.z - this.sz) * (1 - k);
+    const m = Math.min(1, 0.14 / (Math.hypot(dx, dz) || 1));
+    dx *= m;
+    dz *= m;
+    this.x = this.sx + dx;
+    this.z = this.sz + dz;
     const ym = face ? 0.22 : 0.5;
-    if (Math.abs(a) > ym) this.yaw = this.syaw + Math.sign(a) * ym;
+    this.yaw = this.syaw + clamp(wrap(this.yaw - this.syaw) * (1 - damp(face ? 0.05 : 0.08, dt)), -ym, ym);
+  }
+  // lean into speeding up, braking and cornering
+  balance(dt, pvx, pvz) {
+    const k = this.state === 'move' ? 0.042 / Math.max(dt, 1e-3) : 0,
+      ax = (this.vx - pvx) * k,
+      az = (this.vz - pvz) * k,
+      m = Math.min(1, 0.2 / (Math.hypot(ax, az) || 1)) * (1 - 0.6 * this.aimW);
+    spring(this, 'leanX', 'leanXv', ax * m, 0.11, dt);
+    spring(this, 'leanZ', 'leanZv', az * m, 0.11, dt);
   }
   collide(dt) {
     const W = this.g.world,
@@ -1058,7 +1120,7 @@ export class Player extends Character {
     const up = Math.max(this.aimW, this.relW * 0.55), // how far the torso squares up
       hold = Math.max(this.aimW, this.relW), // how far the arms follow the weapon
       gunOut = this.armed && !this.useClub;
-    this.extraDrop = this.crouchW * 0.1 + (this.landT > 0 ? (0.18 * this.landT) / 0.4 : 0);
+    this.extraDrop = this.crouchW * 0.17 + (this.landT > 0 ? (0.18 * this.landT) / 0.4 : 0);
     this.landT = Math.max(0, (this.landT || 0) - dt);
     if (this.state !== 'vault') this.lift = 0;
     this.ik = this.state === 'vault' ? 0 : 1;
@@ -1087,7 +1149,10 @@ export class Player extends Character {
     };
     this.pose(dt, {
       upper: () => {
-        R.turn(B.spine1, axis(Math.cos(this.yaw), 0, -Math.sin(this.yaw), -br), BELOW.spine1);
+        this.tilt(this.leanX, this.leanZ);
+        const flat = -0.2 * this.crouchW; // low through the knees rather than bent over
+        R.turn(B.spine, axis(Math.cos(this.yaw), 0, -Math.sin(this.yaw), flat), BELOW.spine);
+        R.turn(B.spine1, axis(Math.cos(this.yaw), 0, -Math.sin(this.yaw), flat * 0.6 - br), BELOW.spine1);
         if (this.state === 'vault') this.vaultLean();
         basis();
         if (up > 0.01) {
@@ -1247,7 +1312,13 @@ export class Player extends Character {
   reach(a, b, c, pt, q, palm, hint, w) {
     const R = this.rig;
     qrot(T, 0, q, 0, palm[0], palm[1], palm[2]);
-    R.limb(a, b, c, pt[0] - T[0], pt[1] - T[1], pt[2] - T[2], hint[0], hint[1], hint[2], w);
+    // the elbow leaves its animated direction as gradually as the hand does
+    const P = R.P,
+      e = [0, 1, 2].map(i => P[b * 3 + i] - (P[a * 3 + i] + P[c * 3 + i]) / 2),
+      k = Math.min(1, w) / Math.hypot(...hint),
+      m = (1 - Math.min(1, w)) / (Math.hypot(...e) || 1),
+      [hx, hy, hz] = hint.map((v, i) => v * k + e[i] * m);
+    R.limb(a, b, c, pt[0] - T[0], pt[1] - T[1], pt[2] - T[2], hx, hy, hz, w);
     qnlerp(R.G, c * 4, R.G, c * 4, q, 0, Math.min(1, w));
   }
   // turn whatever is in hand over in front of the chest: one side, then the other

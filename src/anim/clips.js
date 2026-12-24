@@ -28,6 +28,7 @@ export const NB = 22,
   };
 const MIR = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17];
 export const LEG = 0.88;
+export const SOLE = { ankle: 0.1016, toe: 0.0024 }; // joint heights when the reference body stands flat
 const S = 94; // int16 values per frame
 export class ClipLib {
   async load() {
@@ -40,18 +41,47 @@ export class ClipLib {
     this.by = Object.fromEntries(this.clips.map(c => [c.name, c]));
     this.groups = {};
     for (const c of this.clips) (this.groups[c.group] ||= []).push(c);
-    this.ta = new Float32Array(4);
-    this.tb = new Float32Array(4);
   }
   // Pose at fractional frame f of clip c. pos: hips xyz in leg units; rot: 22 local quats.
   sample(c, f, mir, pos, rot) {
     const m = c.n - 1;
     f = f < 0 ? 0 : f > m ? m : f;
     const i = Math.min(m - 1, f | 0),
-      t = f - i,
-      d = this.d,
-      a = (c.start + i) * S,
-      b = a + S;
+      a = (c.start + i) * S;
+    this.curve(this.d, i ? a - S : a, a, a + S, i < m - 1 ? a + 2 * S : a + S, f - i, mir, pos, rot);
+  }
+  // Pose between frames b and c of four frames in a row. The recordings run at 30 frames a second, the game at 60 or more: straight lines
+  // between frames would show as a faint judder, a curve does not.
+  curve(d, a, b, c, e, t, mir, pos, rot) {
+    const u = 1 - t,
+      wa = (u * u * u) / 6,
+      wb = (3 * t * t * t - 6 * t * t + 4) / 6,
+      we = (t * t * t) / 6,
+      wc = 1 - wa - wb - we,
+      sum = i => d[a + i] * wa + d[b + i] * wb + d[c + i] * wc + d[e + i] * we;
+    pos[0] = ((mir ? -1 : 1) * sum(0)) / 16000;
+    pos[1] = sum(1) / 16000;
+    pos[2] = sum(2) / 16000;
+    for (let k = 0; k < NB; k++) {
+      const s = (mir ? MIR[k] : k) * 4 + 6,
+        o = k * 4,
+        i = b + s,
+        near = j => (d[i] * d[j] + d[i + 1] * d[j + 1] + d[i + 2] * d[j + 2] + d[i + 3] * d[j + 3] < 0 ? -1 : 1),
+        qa = wa * near(a + s),
+        qc = wc * near(c + s),
+        qe = we * near(e + s);
+      let l = 0;
+      for (let n = 0; n < 4; n++) {
+        const v = d[a + s + n] * qa + d[i + n] * wb + d[c + s + n] * qc + d[e + s + n] * qe;
+        rot[o + n] = mir && n > 1 ? -v : v;
+        l += v * v;
+      }
+      l = 1 / Math.sqrt(l);
+      for (let n = 0; n < 4; n++) rot[o + n] *= l;
+    }
+  }
+  // blend of two stored poses at offsets a and b of d
+  pose(d, a, b, t, mir, pos, rot) {
     const u = 1 - t;
     pos[0] = (d[a] * u + d[b] * t) / 16000;
     pos[1] = (d[a + 1] * u + d[b + 1] * t) / 16000;
@@ -60,12 +90,65 @@ export class ClipLib {
     for (let k = 0; k < NB; k++) {
       const s = (mir ? MIR[k] : k) * 4 + 6,
         o = k * 4;
-      qnlerp(rot, o, d, a + s - 0, d, b + s - 0, t);
+      qnlerp(rot, o, d, a + s, d, b + s, t);
       if (mir) {
         rot[o + 2] = -rot[o + 2];
         rot[o + 3] = -rot[o + 3];
       }
     }
+  }
+  // When each foot stands on the floor: bit 1 left, bit 2 right, per frame. Worked out once per clip from how high and how fast heel and toe move.
+  contacts(c) {
+    if (c.con) return c.con;
+    const n = c.n,
+      con = (c.con = new Uint8Array(n)),
+      pos = new Float32Array(3),
+      rot = new Float32Array(NB * 4),
+      P = new Float32Array(NB * 3),
+      G = new Float32Array(NB * 4),
+      W = new Float32Array(n * 12), // left ankle, left toe, right ankle, right toe in the clip's own space
+      r = [0, 0, 0];
+    let x = 0,
+      z = 0,
+      y = 0,
+      way = 0;
+    for (let f = 0; f < n; f++) {
+      if (f) {
+        this.root(c, f - 1, f, 0, r);
+        x += r[0] * Math.cos(y) + r[1] * Math.sin(y);
+        z += r[1] * Math.cos(y) - r[0] * Math.sin(y);
+        y += r[2];
+        way += Math.hypot(r[0], r[1]);
+      }
+      this.sample(c, f, 0, pos, rot);
+      fk(this, pos, rot, P, G);
+      const cy = Math.cos(y),
+        sy = Math.sin(y);
+      [B.lfoot, B.ltoe, B.rfoot, B.rtoe].forEach((b, i) => {
+        const a = P[b * 3],
+          d = P[b * 3 + 2],
+          o = f * 12 + i * 3;
+        W[o] = x + a * cy + d * sy;
+        W[o + 1] = P[b * 3 + 1] - (i & 1 ? SOLE.toe : SOLE.ankle);
+        W[o + 2] = z - a * sy + d * cy;
+      });
+    }
+    const lim = 0.3 + 0.24 * ((way / n) * 30);
+    for (let q = 0; q < 2; q++) {
+      const on = new Uint8Array(n);
+      for (let f = 0; f < n; f++) {
+        const a = Math.max(0, f - 1),
+          b = Math.min(n - 1, f + 1);
+        for (const i of [q * 6, q * 6 + 3]) {
+          const v = (Math.hypot(W[b * 12 + i] - W[a * 12 + i], W[b * 12 + i + 2] - W[a * 12 + i + 2]) * 30) / (b - a);
+          if (W[f * 12 + i + 1] < 0.045 && v < lim) on[f] = 1;
+        }
+      }
+      for (let f = 1; f < n - 1; f++) if (on[f - 1] && on[f + 1]) on[f] = 1;
+      for (let f = 1; f < n - 1; f++) if (!on[f - 1] && !on[f + 1]) on[f] = 0;
+      for (let f = 0; f < n; f++) if (on[f]) con[f] |= 1 << q;
+    }
+    return con;
   }
   // Root motion between two fractional frames, in metres and radians, expressed in the starting root frame.
   root(c, f0, f1, mir, out) {
@@ -114,6 +197,7 @@ export class MotionDB {
     const step = o.step || 1;
     for (const c of clips)
       for (const mir of o.nomirror ? [0] : [0, 1]) {
+        lib.contacts(c);
         const n = c.n,
           foot = new Float32Array(n * 6),
           hip = new Float32Array(n * 3);

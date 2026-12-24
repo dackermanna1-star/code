@@ -29,7 +29,7 @@ There is no bundler: the browser loads the source files as they are.
 | `src/core` | Asset loading, input, audio, maths |
 | `src/render` | Materials, lighting, post-processing, effects, automatic quality |
 | `src/world` | Level data, collision, navigation, physics, doors |
-| `src/anim` | Motion matching, skeleton, foot and hand placement |
+| `src/anim` | Step cycles for walking and running, motion matching for the infected, skeleton, foot placement |
 | `src/chars` | Player, infected, shoulder camera |
 | `src/combat` | Pistol, melee weapons, throwables |
 | `src/systems` | Horde, inventory, looting, story and event director |
@@ -67,7 +67,7 @@ There is no bundler: the browser loads the source files as they are.
 npm test
 ```
 
-This runs unit tests in Node, then plays the real game in headless Chromium: movement, combat, infected, survival, the whole story, and three minutes of random play. It needs Playwright. To run one group, pass its name, for example `node tests/run.mjs combat`.
+This runs unit tests in Node, then plays the real game in headless Chromium: movement, walking and stairs, combat, infected, survival, the whole story, and three minutes of random play. It needs Playwright. To run one group, pass its name, for example `node tests/run.mjs combat`.
 
 ### Building for the web
 

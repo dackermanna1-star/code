@@ -17,6 +17,7 @@ import { Nav } from './world/nav.js';
 import { Physics } from './world/physics.js';
 import { Doors } from './world/doors.js';
 import { ClipLib, MotionDB } from './anim/clips.js';
+import { LoopLib } from './anim/loco.js';
 import { CharLib } from './chars/charmesh.js';
 import { Player } from './chars/player.js';
 import { ShoulderCam } from './chars/camera.js';
@@ -113,12 +114,13 @@ export class Game {
     this.view = new LevelView(r, this.scene, this.shadow);
     this.charLib = new CharLib();
     this.clips = new ClipLib();
+    this.loops = new LoopLib();
     this.physics = new Physics();
     const [atlas, blood] = await Promise.all([
       A.tex('atlas/decals', { clamp: 1 }),
       A.tex('atlas/blood', { clamp: 1 }),
       tick(this.view.load()),
-      tick(this.clips.load()),
+      tick(this.clips.load().then(() => this.loops.load(this.clips))),
       tick(this.audio.load().catch(e => console.warn('No sound:', e.message))),
       tick(this.physics.init()),
       ...CAST.map(id => tick(this.charLib.load([id]))),
@@ -136,7 +138,6 @@ export class Game {
     const G = this.clips.groups;
     this.db = {
       player: new MotionDB(this.clips, G.player),
-      crouch: new MotionDB(this.clips, G.crouch),
       crawl: new MotionDB(this.clips, [this.clips.by.crawl]),
     };
     for (const k of ['shambler', 'drunk', 'dragger', 'runner']) {
@@ -723,10 +724,8 @@ const breathe = () => new Promise(r => setTimeout(r, 0));
 import { Character } from './chars/character.js';
 class Npc extends Character {
   constructor(g, id, o) {
-    super(g, id, g.db.player, { ...o, anim: { every: 0.5 } });
+    super(g, id, g.db.player, { ...o, cycles: true });
     this.home = { ...o };
-    this.tr = new Float32Array(12);
-    for (let k = 0; k < 3; k++) this.tr[7 + k * 2] = 1;
   }
   update(dt) {
     const g = this.g,
@@ -735,7 +734,7 @@ class Npc extends Character {
       vis = g.view.vis?.[this.room];
     for (const m of this.mesh.parts) m.visible = !!vis;
     if (!vis && d > 8) return;
-    this.anim.update(dt, this.tr);
+    this.anim.update(dt, null);
     this.x += (this.home.x - this.x) * damp(0.4, dt);
     this.z += (this.home.z - this.z) * damp(0.4, dt);
     this.yaw = lerp(this.yaw, this.home.yaw, damp(0.4, dt));

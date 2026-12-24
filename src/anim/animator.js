@@ -1,4 +1,5 @@
-// Motion-matched, inertialized locomotion plus one-shot clips and upper-body layers. Produces a local pose (22 joints) every frame.
+// Locomotion (step cycles or motion matching), one-shot clips and upper-body layers, joined by inertialized transitions.
+// Produces a local pose (22 joints) every frame, and says which feet stand on the floor.
 import { NB, NF, LEG, B, fk } from './clips.js';
 import { qmul, qnlerp, qnorm, toSAA, fromSAA } from './quat.js';
 const q0 = new Float32Array(4),
@@ -45,15 +46,26 @@ export class Animator {
     lib.sample(this.c, this.f, this.mir, this.pos, this.rot);
     this.lr.set(this.rot);
     this.lp.set(this.pos);
-    this.contact = [0, 0];
+    this.contact = [1, 1]; // how surely each foot is planted
     this.transitions = 0;
+    this.loco = o.loco || null; // step cycles, used instead of motion matching while cycles is on
+    this.cycles = !!o.loco;
+    this.onLoco = false;
+    this.strideW = 0;
   }
   // jump to another clip/frame while keeping the visible pose and its velocity continuous
   transition(c, f, mir, hl) {
-    const L = this.lib,
-      dt = Math.max(this.ldt, 1 / 120);
-    L.sample(c, f, mir, this.sp, this.sr);
-    L.sample(c, f + 1, mir, this.np, this.nr);
+    this.lib.sample(c, f, mir, this.sp, this.sr);
+    this.lib.sample(c, f + 1, mir, this.np, this.nr);
+    this.join(hl);
+    this.c = c;
+    this.f = f;
+    this.mir = mir;
+    this.onLoco = false;
+  }
+  // blend from the visible pose into a source given by its pose now (sp, sr) and a thirtieth of a second later (np, nr)
+  join(hl) {
+    const dt = Math.max(this.ldt, 1 / 120);
     for (let i = 0; i < NB; i++) {
       const o = i * 4;
       qmul3(q0, this.rot, o, this.sr, o);
@@ -82,11 +94,32 @@ export class Animator {
       this.op[k] = this.pos[k] - this.sp[k];
       this.opv[k] = Math.max(-3, Math.min(3, (this.pos[k] - this.lp[k]) / dt - (this.np[k] - this.sp[k]) * 30));
     }
-    this.c = c;
-    this.f = f;
-    this.mir = mir;
     this.chl = hl || this.hl;
     this.transitions++;
+  }
+  updateLoco(dt) {
+    const o = this.loco,
+      turned = o.advance(dt);
+    if (!this.onLoco || turned || this.force) {
+      fk(this.lib, this.pos, this.rot, this.fkP, this.fkG);
+      if (!this.onLoco || turned) o.match(this.fkP);
+      o.sample(this.sp, this.sr);
+      o.sample(this.np, this.nr, 1 / 30);
+      this.join(Math.max(this.force ? this.chl || 0 : 0, turned ? 0.13 : this.hl));
+      this.onLoco = true;
+      this.force = false;
+      this.idx = -1;
+    } else o.sample(this.sp, this.sr);
+    this.contact[0] = o.contact[0];
+    this.contact[1] = o.contact[1];
+  }
+  // feet still, nothing asks them to move
+  get standing() {
+    return this.onLoco && this.loco.move < 0.12;
+  }
+  // step length relative to the recording, faded in after a one-shot move
+  get stride() {
+    return this.onLoco ? 1 + (this.loco.stride - 1) * this.loco.move * this.strideW : 1;
   }
   // o: {from,to,rate,mir,hl,onEnd,events:[[frame,fn]]}
   play(name, o = {}) {
@@ -152,7 +185,8 @@ export class Animator {
       this.f = f1;
       while (a.ev.length && f1 >= a.ev[0][0]) a.ev.shift()[1]();
       if (this.act === a && f1 >= a.to - 1e-3 && !a.hold) this.stop();
-    } else {
+    } else if (this.cycles) this.updateLoco(dt);
+    else {
       this.timer -= dt;
       const f1 = this.f + dt * 30 * this.rate;
       const limit = this.c.n - 32;
@@ -183,7 +217,13 @@ export class Animator {
       L.root(this.c, this.f, f2, this.mir, this.rm);
       this.f = f2;
     }
-    L.sample(this.c, this.f, this.mir, this.sp, this.sr);
+    this.strideW = this.onLoco ? Math.min(1, this.strideW + dt / 0.2) : 0;
+    if (!this.onLoco) {
+      L.sample(this.c, this.f, this.mir, this.sp, this.sr);
+      const con = L.contacts(this.c)[Math.round(this.f)];
+      this.contact[0] = con & (this.mir ? 2 : 1) ? 1 : 0;
+      this.contact[1] = con & (this.mir ? 1 : 2) ? 1 : 0;
+    }
     const y = (4 * 0.6931472) / (this.chl || this.hl) / 2,
       e = Math.exp(-y * dt);
     for (let i = 0; i < NB * 3; i++) {
