@@ -67,8 +67,10 @@ uniform sampler2D uAtlas,uRainMap,uCaustic,uNoise,uWaveN;uniform vec4 uPrMin[NP]
 `;
 export const LIB = HASH + SKYMAP + DRYBOX + ATMOS + /* glsl */`
 vec3 shIrr(vec3 n){vec3 r=uSH[0]*.886227+uSH[1]*1.023328*n.y+uSH[2]*1.023328*n.z+uSH[3]*1.023328*n.x+uSH[4]*.858086*n.x*n.y+uSH[5]*.858086*n.y*n.z+uSH[6]*(.743125*n.z*n.z-.247708)+uSH[7]*.858086*n.x*n.z+uSH[8]*.429043*(n.x*n.x-n.y*n.y);return max(r,vec3(0.))+uFlash*(.55+.45*n.y);}
+// lattice points inside a floor slab (s to s+.5) mix the room below with whatever is above, so nothing is looked up there
+float slabY(float y,float s){return y<s-.25||y>s+.75?y:y<s?s-.25:y>s+.5?s+.75:mix(s-.25,s+.75,(y-s)*2.);}
 vec4 gi(vec3 p,vec3 n){ // rgb irradiance, a = how much open sky this point sees
-  vec3 q=(p+n*.26-uVolMin)*uVolInv,m=min(q,1.-q)*uVolDim;float w=clamp(min(m.x,min(m.y,m.z))*.5,0.,1.);vec3 o=shIrr(n);if(w<=0.)return vec4(o,1.);
+  vec3 pq=p+n*.26;pq.y=slabY(slabY(pq.y,3.5),7.5);vec3 q=(pq-uVolMin)*uVolInv,m=min(q,1.-q)*uVolDim;m.y=(1.-q.y)*uVolDim.y; /* the floor lies on the lower face: no fade there */float w=clamp(min(m.x,min(m.y,m.z))*.5,0.,1.);vec3 o=shIrr(n);if(w<=0.)return vec4(o,1.);
   vec4 a=texture(uVolA,q);vec3 b=texture(uVolB,q).xyz*4.-2.;float bl=length(b)+1e-4,m1=min(bl*.5,.98),aa=(1.-m1)/(1.+m1);vec3 g=a.rgb*(aa+(1.-aa)*(2.+2.*m1)*pow(clamp(.5+.5*dot(b,n)/bl,0.,1.),1.+2.*m1))+uFlash*a.a*.5;return vec4(mix(o,g,w),mix(1.,a.a,w));}
 int roomAt(vec3 p){vec3 q=(p-uVolMin)*uVolInv;if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return -1;return int(texelFetch(uRoomTex,ivec3(q*uVolDim),0).r*255.+.5)-1;}
 vec3 atlasLvl(int i,vec2 o,int l){float s=l==0?256.:l==1?128.:l==2?64.:32.;vec2 c=vec2(float(i%${ATLAS.cols}),float(i/${ATLAS.cols}))*vec2(${ATLAS.cw}.,${ATLAS.ch}.)+(l==0?vec2(0.):vec2(256.,l==1?0.:l==2?128.:192.));
@@ -76,7 +78,8 @@ vec3 atlasLvl(int i,vec2 o,int l){float s=l==0?256.:l==1?128.:l==2?64.:32.;vec2 
 vec3 atlas(int i,vec3 d,float r){vec2 o=octE(d);float l=clamp(sqrt(r)*3.6-.55,0.,3.);int a=int(l);vec3 x=atlasLvl(i,o,a);float fr=l-float(a);return fr>.01?mix(x,atlasLvl(i,o,min(a+1,3)),fr):x;}
 vec3 skyRefl(vec3 r,float ro){return atlas(0,r,ro)+uFlash*(.3+.7*max(r.y,0.));}
 vec3 specEnv(vec3 p,vec3 r,float ro,float sky,vec3 irr){ // parallax corrected room probe, else sky
-  int i=roomAt(p+vec3(ign(gl_FragCoord.xy)-.5,0.,ign(gl_FragCoord.yx+7.)-.5)*.6*smoothstep(.12,.5,ro));
+  vec3 nn=normalize(r+normalize(cameraPosition-p)+1e-5); /* step off the surface: floors and walls lie on lattice faces */
+  int i=roomAt(p+nn*.14+vec3(ign(gl_FragCoord.xy)-.5,0.,ign(gl_FragCoord.yx+7.)-.5)*.6*smoothstep(.12,.5,ro));
   if(i>=1&&uPrPos[i].w>.5){vec3 a=(uPrMin[i].xyz-p)/r,b=(uPrMax[i].xyz-p)/r,m=max(a,b);float t=max(0.,min(m.x,min(m.y,m.z)));vec3 d=p+r*t-uPrPos[i].xyz;return atlas(i,normalize(mix(d,r,ro*ro*.6)),ro);}
   float up=smoothstep(-.12,.10,r.y);return mix(irr*.30,skyRefl(r,ro),mix(up,1.,ro*.2)*mix(1.,smoothstep(.0,.65,sky),.9));}
 float rainOpen(vec3 p){vec2 u=(p.xz-vec2(-64.))/128.;if(any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.))))return 1.;return smoothstep(-.12,.10,p.y+.05-(texture(uRainMap,u).r*20.-6.));}

@@ -2,11 +2,20 @@
 
 A first-person walk through a large glass mansion that stands between a desert, a mountain and an ocean that comes and goes. It runs in the browser with WebGL 2. There is no build step.
 
+![The terrace late in the day](docs/terrace.jpg)
+
 ```bash
 npm start
 ```
 
 Then open <http://localhost:8000>. Any static file server works; the page only needs to be served over HTTP.
+
+| | |
+| --- | --- |
+| ![The sea standing against the living room glass](docs/sea-at-the-glass.jpg) | ![The living room at night](docs/living-room-at-night.jpg) |
+| ![The impossible sky](docs/impossible-sky.jpg) | ![The forest behind the garden gate](docs/forest.jpg) |
+
+All pictures are straight from the renderer.
 
 ## Controls
 
@@ -48,14 +57,32 @@ Light inside the house is path traced offline into a small volume with separate 
 
 The target is an Apple M1 MacBook Air. **It has not been measured on one**: development happened on a machine with no GPU, so the numbers below are a budget to compare against, not a benchmark.
 
-| Per frame | Budget |
-| --- | --- |
-| Draw calls, shadows and mirror included | under 1,500 |
-| Triangles, shadows and mirror included | under 4 million |
-| Textures sampled by any one material | 16 or fewer (the limit on Apple GPUs) |
-| Download | about 61 MB |
+Average per frame at the `mid` tier, shadows and mirror included, from `tools/budget.js`:
+
+| Spot | Draw calls | Triangles |
+| --- | --- | --- |
+| Terrace, along the house | 871 | 3.1 M |
+| Living room, looking out | 560 | 2.7 M |
+| Kitchen | 849 | 2.9 M |
+| Library | 683 | 3.2 M |
+| Garden, looking at the house | 1,152 | 3.3 M |
+| Desert, looking back | 1,236 | 3.4 M |
+| Living room at night | 840 | 3.1 M |
+| Garden at night | 1,444 | 3.8 M |
+
+Target: under 1,500 calls and 4 million triangles everywhere, at most 16 textures in any one material (the limit on Apple GPUs), and about 61 MB to download.
+
+What keeps it there: three levels of detail plus photographed billboards for plants, instancing, rooms skipped when a few rays per frame say no part of them can be seen, near shadows redrawn every frame but far ones every 4th and 18th, one mirror at a time at reduced size, clouds and room reflections refreshed in slices, and textures that stream in by importance.
 
 The app picks a tier from the graphics chip (`low`, `mid`, `high`, `ultra`; an M1 gets `mid`) and then trades render resolution to hold 60 frames a second. The settings menu shows live frame rate, resolution, draw calls and triangles, and lets you force a tier. `?q=low` in the address does the same.
+
+## Checks
+
+```bash
+node tools/check.mjs
+```
+
+Loads the world without drawing it, uses every interactive thing twice, walks a route through every room, swims, dives, rides the lift, climbs the cloud stair, steps through both portals and runs the mountain path. `node tools/check.mjs tools/sound.js` plays every sound and checks the level; `Q=mid node tools/check.mjs tools/budget.js` prints the table above. All of these need Playwright with Chromium.
 
 ## Screenshots without a screen
 

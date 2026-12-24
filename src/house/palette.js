@@ -10,8 +10,8 @@ const D = {
   white: { color: 0xe9e5dd, rough: .38, wet: false, dust: .4 }, lacquer: { color: 0xf2efe8, rough: .32, wet: false, dust: .3 }, sagelac: { color: 0x59635a, rough: .42, wet: false, dust: .4 }, ceramic: { color: 0xf4f2ec, rough: .12, wet: false, dust: .15 }, black: { color: 0x0a0a0b, rough: .35, wet: false, dust: .5 }, gloss: { color: 0x050506, rough: .06, wet: false, dust: .35 }, rubber: { color: 0x17171a, rough: .82, dust: .6 }, plasticw: { color: 0xeceae4, rough: .45, wet: false }, paper: { color: 0xf3ead9, rough: .9, wet: false }, soil: { tex: 'mud', wet: false, color: 0x6b5a4c }, clay: { color: 0xb98a68, rough: .8, dust: .5 }, greystone: { color: 0x8b8781, rough: .75, dust: .6, puddle: .1 }, plinth: { tex: 'concrete', color: 0xf4efe6, dust: .5 },
   mirror: { color: 0xf0f3f2, rough: .02, metal: 1, wet: false, dust: .04 }, book: { rough: .72, vertexColors: false, wet: false }, bark: { tex: 'bark' }, gravel: { tex: 'gravel', puddle: .5 }, pebbles: { tex: 'pebbles', puddle: .4 }, lawn: { tex: 'lawn' }, copper: { color: 0xb8693d, rough: .3, metal: 1 },
 };
-const cache = {};
-export function M(k) { if (cache[k]) return cache[k]; const d = D[k]; if (!d) { console.warn('palette', k); return cache[k] = mat({ color: 0xff00ff }); } const m = cache[k] = mat({ ...d }); m.name = k; return m; }
+const cache = {}, OUTER = new Set(['concrete', 'boardconcrete', 'plaster', 'ceiling', 'stackstone', 'roofgravel']); // solid shell: shadows start at the lit face, so no sun slips through the joints
+export function M(k) { if (cache[k]) return cache[k]; const d = D[k]; if (!d) { console.warn('palette', k); return cache[k] = mat({ color: 0xff00ff }); } const m = cache[k] = mat({ ...d }); m.name = k; if (OUTER.has(k)) m.shadowSide = THREE.FrontSide; return m; }
 export const setM = (k, m) => (cache[k] = m, m);
 // Slatted timber soffit: analytic gaps (a ray dropped between battens), so 500 m² of slats cost one quad each.
 export function initPalette() {
