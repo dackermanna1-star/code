@@ -30,7 +30,7 @@ export const doorAngle = 1.75;
 export class Door { // one physical door shared by two universes
   constructor(spec) { Object.assign(this, { spec, id: spec.id, open: 0, target: 0, sides: {}, w: spec.w - .044, h: spec.h - .022, label: spec.label }); }
   toggle(v = this.target ? 0 : 1) { this.target = v; }
-  update(dt) { const was = this.open; if (this.target === this.open) return false; const v = (this.target - this.open), sp = clamp(Math.abs(v) * 3.2 + .12, .12, 1.35) * dt; this.open = Math.abs(v) <= sp ? this.target : this.open + Math.sign(v) * sp; for (const s of Object.values(this.sides)) { s.open = this.open; s.apply?.(); } return was !== this.open; }
+  update(dt) { const was = this.open; if (this.target === this.open) return false; const v = (this.target - this.open), sp = clamp(Math.abs(v) * 3.2 + .12, .12, this.rate || 1.35) * dt; this.open = Math.abs(v) <= sp ? this.target : this.open + Math.sign(v) * sp; for (const s of Object.values(this.sides)) { s.open = this.open; s.apply?.(); } return was !== this.open; }
 }
 export function tableMaterial(world, mats, name, x = {}) { // named architectural finishes from assets/materials.json
   const d = mats[name], sp = d.special; if (sp === 'glass') return makeMaterial(world, { glass: 1, transparent: true, op: .035, tint: d.tint, r: [0, .015], two: true, ...x }); if (sp === 'frost') return makeMaterial(world, { glass: 1, transparent: true, op: .82, tint: d.tint, r: [0, .5], two: true, ...x });
