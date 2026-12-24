@@ -70,4 +70,5 @@ The tests cover the solver, every strike (it lands, and the striker stays up), s
 - `tests/power.probe.ts` measures every strike over a range of distances.
 - `tests/league.probe.ts` runs a round robin to check that the fighters are balanced.
 - `tools/play.mjs` drives the built game in headless Chromium and takes screenshots.
+- `tools/listen.mjs` plays the built game with live audio at a given device rate and fails if nothing comes out.
 - `tools/mix.mjs` renders the sound of a fight to a WAV file.

@@ -16,6 +16,8 @@ const vid = (f: Fighter) => ROSTER.findIndex(b => b.name === f.build.name);
 const layer = (r: Region) => L[r.replace(/[LR]$/, '')] ?? L.arm, pick = <T>(a: T[]) => a[Math.random() * a.length | 0];
 export interface Volumes { master: number; voice: number; ambience: number }
 
+/** A ConvolverNode only takes a response at the device's own rate (44.1 or 48 kHz), unlike ordinary buffers, which the browser resamples. */
+const toRate = (x: Buf, rate: number): Buf => { const q = SR / rate; if (q === 1) return x; const n = Math.ceil(x.length / q), o = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i * q, k = Math.floor(t), f = t - k, a = x[k] ?? 0; o[i] = (a + ((x[k + 1] ?? 0) - a) * f) * q; } return o; };
 export class Sound {
   ctx: AudioContext | null = null; private raw: Bank | null = null; private rawVoice: Voice[] = []; private buf: Record<string, AudioBuffer[]> = {}; private vbuf: Record<string, AudioBuffer[]>[] = [];
   private out!: GainNode; private fx!: GainNode; private vox!: GainNode; private amb!: GainNode; private muffle!: BiquadFilterNode; private wet!: GainNode; private conv!: ConvolverNode; private ring!: GainNode; private master!: GainNode; private ambSrc: AudioBufferSourceNode | null = null; private clinch!: GainNode; private rate = 1;
@@ -24,8 +26,8 @@ export class Sound {
   *prepare(): Generator<number> { const g = buildBank(); for (; ;) { const r = g.next(); if (r.done) { this.raw = r.value; break; } yield r.value * .6; } for (let i = 0; i < ROSTER.length; i++) { this.rawVoice.push(makeVoice(ROSTER[i].mass, ROSTER[i].height, i)); yield .6 + .4 * (i + 1) / ROSTER.length; } }
   private toBuf(c: BaseAudioContext, x: Buf) { const b = c.createBuffer(1, x.length, SR); b.copyToChannel(x as Float32Array<ArrayBuffer>, 0); return b; }
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); return; } if (!this.raw) return; const C = (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext ?? window.AudioContext; if (!C) return;
-    try { this.wire(new C({ latencyHint: 'interactive' })); this.ctx!.resume().catch(() => { }); } catch { this.ctx = null; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { }); return; } if (!this.raw) return; const C = (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext ?? window.AudioContext; if (!C) return;
+    try { this.wire(new C({ latencyHint: 'interactive' })); this.ctx!.resume().catch(() => { }); } catch (e) { console.warn('Rawbone: sound could not start', e); this.ctx = null; }
   }
   wire(c: AudioContext) {
     this.ctx = c; for (const k in this.raw!) this.buf[k] = this.raw![k].map(x => this.toBuf(c, x)); this.vbuf = this.rawVoice.map(v => Object.fromEntries(Object.entries(v).map(([k, l]) => [k, (l as Buf[]).map(x => this.toBuf(c, x))])));
@@ -37,7 +39,7 @@ export class Sound {
   setVolume(v: Volumes) { this.vol = v; if (!this.ctx) return; const t = this.ctx.currentTime; this.master.gain.setTargetAtTime(v.master * v.master * 1.15, t, .03); this.vox.gain.setTargetAtTime(v.voice, t, .03); this.amb.gain.setTargetAtTime(v.ambience, t, .05); }
   private rv = { time: 1, wet: .2, damp: .5, pre: .01 };
   enter(id: string, floor: string, rv: { time: number; wet: number; damp: number; pre: number }) {
-    this.arena = id; this.floor = floor; this.rv = rv; const c = this.ctx; if (!c) return; let ir = this.irs.get(id); if (!ir) { const [l, r] = impulse(rv.time, rv.damp, rv.pre, id); ir = c.createBuffer(2, l.length, SR); ir.copyToChannel(l as Float32Array<ArrayBuffer>, 0); ir.copyToChannel(r as Float32Array<ArrayBuffer>, 1); this.irs.set(id, ir); } this.conv.normalize = false; this.conv.buffer = ir; this.wet.gain.value = rv.wet * .5;
+    this.arena = id; this.floor = floor; this.rv = rv; const c = this.ctx; if (!c) return; let ir = this.irs.get(id); if (!ir) { const [l, r] = impulse(rv.time, rv.damp, rv.pre, id).map(x => toRate(x, c.sampleRate)); ir = c.createBuffer(2, l.length, c.sampleRate); ir.copyToChannel(l as Float32Array<ArrayBuffer>, 0); ir.copyToChannel(r as Float32Array<ArrayBuffer>, 1); this.irs.set(id, ir); } try { this.conv.normalize = false; this.conv.buffer = ir; } catch (e) { console.warn('Rawbone: no room echo', e); } this.wet.gain.value = rv.wet * .5;
     if (this.ambSrc) { try { this.ambSrc.stop(); } catch { /* already stopped */ } } const s = c.createBufferSource(); s.buffer = this.toBuf(c, ambience(id)); s.loop = true; const g = c.createGain(); g.gain.value = id === 'drydock' ? .13 : .075; s.connect(g); g.connect(this.amb); s.start(); this.ambSrc = s;
   }
   listener(right: V3, eye: V3) { this.right = right; this.eye = eye; }
