@@ -43,7 +43,7 @@ const App = {
     const age = sim.age, run = sim.running && sim.t > 0; world.frame(sim, player, this.time, dt * (sim.paused ? 1 : 1), { fade: this.fade = Math.min(1, (this.fade ?? 0) + dt * 1.2), shock: run ? 2.2 * Math.exp(-Math.max(0, sim.t) * 2.2) + (age > 0 ? 3 * Math.exp(-age * 1.3) : 0) : 0, ev: this.soft && run ? 1 - .72 * Math.exp(-sim.t / 5) : 1 });
   },
   loop: now => {
-    const A = App; requestAnimationFrame(A.loop); if (A.dead || A.busy || document.hidden) return; if (!A.last) { A.last = now; return; } const ms = now - A.last; if (A.cap && ms < 1000 / A.cap - 3.5) return; A.last = now; const dt = Math.min(ms, 60) / 1000;
+    const A = App; requestAnimationFrame(A.loop); if (A.dead || A.busy || document.hidden) return; if (!A.last) { A.last = now; return; } const ms = now - A.last; if (A.cap && ms < 1000 / A.cap - 3.5) return; A.last = now; const dt = Math.min(ms, 100) / 1000;
     const t0 = performance.now(); if (!A.entered) { const a = now * .00006; A.player.tYaw = .21 + Math.sin(a) * .10; A.player.tPitch = .045; } A.step(dt); A.audio.update(dt, A.sim, A.player.cam, A.player.yaw, A.world.inForest || 0); A.cpu = (A.cpu || 0) * .92 + (performance.now() - t0) * .08; A.fms = (A.fms || 16) * .92 + ms * .08; A.gov.target = A.cap ? Math.max(1000 / A.cap, 16.7) : 16.7; A.gov.frame(ms); A.relief(ms); A.ui.frame(A.sim, now, A.player, A.perf);
   },
   // second line of defence once resolution is already at its floor: fewer blades and shorter mesh range

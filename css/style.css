@@ -37,7 +37,7 @@ h1{font:600 clamp(40px,7.2vw,92px)/.98 "Barlow Condensed",Barlow,sans-serif;marg
 #cap{position:absolute;left:50%;bottom:168px;transform:translateX(-50%);width:min(620px,92vw);text-align:center;font-size:18px;opacity:0;transition:opacity .8s}
 #cap.on{opacity:1}
 #keys{position:absolute;left:50%;top:max(20px,3vh);transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;transition:opacity 1s;line-height:1.9}
-#keys b{margin-left:14px;padding:2px 8px;border-radius:3px;background:rgba(17,21,14,.62);font-weight:500}
+#keys b{white-space:nowrap;margin-left:14px;padding:2px 8px;border-radius:3px;background:rgba(17,21,14,.62);font-weight:500}
 #dock{position:absolute;left:max(16px,2vw);right:max(16px,2vw);bottom:max(14px,2vh);transition:opacity .5s}
 #btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;text-shadow:none}
 #btns button,#btns .sel{background-color:var(--pane)}#btns .go{background:var(--ink)}#btns .go.danger{background:var(--hot);border-color:var(--hot);color:#1b0d05}
@@ -71,3 +71,4 @@ h3{font-size:16px;font-weight:600;margin:24px 0 6px}
 #perf{position:fixed;right:12px;top:12px;margin:0;padding:8px 12px;background:rgba(17,21,14,.8);font:13px/1.45 ui-monospace,Menlo,monospace;pointer-events:none}
 @media(max-width:640px){#keys b{margin-left:6px}#ticks span{font-size:13px}#ticks span.minor{display:none}#time{grid-template-columns:minmax(0,1fr);gap:4px}#cap{bottom:250px;font-size:16px}button,select{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(pointer:coarse){input[type=range]{height:44px}}

@@ -25,6 +25,9 @@ void main(){
 #else
   float s=iA.w, part=iC.y, bh=iC.z; vI=vec4(iC.x,iD.x,iD.y,part);
   #ifdef LEAF
+  #ifdef ORTHO
+  if(aX.z>.66){ gl_Position=vec4(2.,2.,2.,1.); return; }   // cards are solid at shadow-map scale; thin them so light reaches the floor
+  #endif
   if(aX.z<iC.w){ gl_Position=vec4(2.,2.,2.,1.); return; }
   if(part>1.5&&p.y<bh||part>.5&&part<1.5&&p.y>bh){ gl_Position=vec4(2.,2.,2.,1.); return; }
   #else
@@ -90,7 +93,7 @@ void main(){
 #endif
   if(al<.42) discard;
   vec3 nm=texture(tLN,vUv).xyz; vec3 a=c.rgb*c.rgb; float row=floor((1.-vUv.y)*4.); 
-  a*=vec3(.158,.172,.215)*(row>1.5&&row<2.5?1.25:1.)*mix(.78,1.22,vA.y); a=mix(a,a*vec3(1.35,1.02,.62),smoothstep(.55,1.,fract(vI.x*7.3))*.55); a*=mix(.86,1.12,fract(vI.x*13.7)); 
+  a*=vec3(.158,.172,.215)*(row>1.5&&row<2.5?vec3(1.42,1.12,.80):vec3(1.))*mix(.78,1.22,vA.y); a=mix(a,a*vec3(1.35,1.02,.62),smoothstep(.55,1.,fract(vI.x*7.3))*.55); a*=mix(.86,1.12,fract(vI.x*13.7)); 
   vec3 N=normalize(vN), T=normalize(vT); vec3 S=normalize(cross(T,N)); N=normalize(N+(S*(nm.x*2.-1.)+T*(nm.y*2.-1.))*.75);
   float ao=(.10+.90*smoothstep(.0,.70,vA.x))*mix(.42,1.,nm.z);
 #ifdef BAKE
@@ -102,7 +105,7 @@ void main(){
 #endif
 }`;
 const SH_BARK_FS = `precision mediump float; out vec4 o; void main(){ o=vec4(1.); }`;
-const SH_LEAF_FS = /* glsl */`precision highp float; uniform sampler2D tLC; in vec2 vUv; out vec4 o; void main(){ if(texture(tLC,vUv,-1.).a<.4) discard; o=vec4(1.); }`;
+const SH_LEAF_FS = /* glsl */`precision highp float; uniform sampler2D tLC; in vec2 vUv; out vec4 o; void main(){ if(texture(tLC,vUv,-1.).a<.6) discard; o=vec4(1.); }`;
 
 // ---------------------------------------------------------------- distant trees
 const IMP_VS = /* glsl */`${HEAD}${EVENT}${WIND}
@@ -114,7 +117,7 @@ uniform vec3 uLDir;
 void main(){ vec3 c=iA.xyz; vec3 rel=c-uCam; float d=length(rel.xz); float seed=iB.z; int v=int(iB.y+.5); vec4 F=uFrame3[v]; float S=F.x*iA.w; float cy=F.y*iA.w;
   vFade=1.;
 #ifdef SHADOW
-  if(d<uNear) { gl_Position=vec4(2.,2.,2.,1.); return; } vec3 tc=uLDir;
+  vec3 tc=uLDir;   // every tree casts here, also those drawn as full meshes: the far cascade has no other casters
 #else
   float k=(d-uNear)/5.; if(k<0.||S/d<.0016){ gl_Position=vec4(2.,2.,2.,1.); return; } vFade=min(k,1.); vec3 tc=-normalize(rel+vec3(0.,cy,0.));
 #endif
@@ -161,7 +164,7 @@ export class Forest {
 
   scatter() {
     const hf = this.hf, A = [], N = this.meta.map(m => m.name), V = n => N.indexOf(n);
-    const add = (x, z, v, s, tint, r) => A.push(x, hf.height(x, z) - .05 * s, z, s, r * 6.2832, v, (r * 7919) % 1, tint);
+    const add = (x, z, v, s, tint, r) => A.push(x, hf.height(x, z) - (N[v] === 'shrub' ? .32 : .05) * s, z, s, r * 6.2832, v, (r * 7919) % 1, tint);
     // hand-placed specimens in the start meadow
     this.solo = [[17, -39, 'oak_open', .50], [-37, -74, 'beech_b', .55], [58, -92, 'oak_open', .82], [128, -128, 'oak_open', .98], [-96, -52, 'beech_b', .72], [176, -64, 'oak_open', .9], [-150, -112, 'young', 1.1], [92, 34, 'oak_open', 1.05], [-128, 30, 'young', 1.2], [214, -150, 'young', 1.0], [-28, 62, 'beech_b', .8]];
     for (const [x, z, n, s] of this.solo) add(x, z, V(n), s, .15, rnd(x | 0, z | 0, 5));
