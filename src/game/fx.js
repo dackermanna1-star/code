@@ -53,6 +53,7 @@ class Flash{
   add(x,y,z,dx,dy,dz,size,style,life=.05,k=1){if(this.L.length>=this.N)this.L.shift();this.L.push({x,y,z,dx,dy,dz,size,style,life,k,t:0,s:Math.random()})}
   step(dt){const L=this.L,[a,b,c]=this.A.map(q=>q.array);for(let i=L.length-1;i>=0;i--)if(L[i].t>=L[i].life)L.splice(i,1);L.forEach((f,i)=>{const j=i*4;a[j]=f.x;a[j+1]=f.y;a[j+2]=f.z;a[j+3]=f.s;b[j]=f.dx;b[j+1]=f.dy;b[j+2]=f.dz;b[j+3]=f.t/f.life;c[j]=f.size;c[j+1]=f.style;c[j+2]=f.k;f.t+=Math.max(dt,.004)});this.g.instanceCount=L.length;this.mesh.visible=L.length>0;if(L.length)for(const q of this.A){q.clearUpdateRanges();q.addUpdateRange(0,L.length*4);q.needsUpdate=true}}
 }
+const LOOSE=['brass','brassL','hull','gibs','bones','skull','guts','planks','mags','bits','shards']
 export class FX{
   constructor(G){this.G=G;const sc=this.scene=G.gfx.scene,N=this.N=5200;this.n=0;const F=k=>new Float32Array(N*k)
     this.p=F(3);this.v=F(3);this.c=F(4);this.s=F(4)/*size,grow,rot,spin*/;this.l=F(4)/*life,max,drag,grav*/;this.t=F(4)/*tile,stretch,lit,fade*/;this.cb=new Array(N);this.wl=new Array(N)
@@ -103,11 +104,13 @@ export class FX{
     this.n=n;for(let i=0;i<n;i++){const a=i*3,b=i*4,f=l[b]/l[b+1],q=t[b+3];const al=c[b+3]*(q===1?f:q===2?Math.min(1,(1-f)*6)*f:q===3?(f>.5?1:f*2):1);A0[b]=p[a];A0[b+1]=p[a+1];A0[b+2]=p[a+2];A0[b+3]=t[b];A1[b]=c[b];A1[b+1]=c[b+1];A1[b+2]=c[b+2];A1[b+3]=al;A2[b]=s[b];A2[b+1]=s[b+2];A2[b+2]=t[b+1];A2[b+3]=t[b+2];A3[b]=v[a];A3[b+1]=v[a+1];A3[b+2]=v[a+2]}
     this.fl.flush();this.fsh.step(dt);this.unstick(dt);this.g.instanceCount=n;for(const a of this.A){a.clearUpdateRanges();if(n)a.addUpdateRange(0,n*4);a.needsUpdate=n>0}
     this.deb.step(Math.min(dt,.033));for(const b of this.deb.b)if(!b.dead&&(b.awake||!b.placed)){b.placed=!b.awake;if(b.pool)b.pool.set(b.i,b.x,b.y,b.z,b.q,b.sx||1,b.sy||b.sx||1,b.sz||b.sx||1);else if(b.move)b.move(b)}
-    for(const k of['brass','brassL','hull','gibs','bones','skull','guts','planks','mags','bits','shards'])this[k].flush()
+    for(const k of LOOSE)this[k].flush()
     this.rg.instanceCount=(U.uRain.value*this.RN)|0;this.rain.visible=U.uRain.value>.02
     if(U.uRain.value>.1){this.splash+=dt*U.uRain.value*90;while(this.splash>1){this.splash--;const x=G.cam.x+rnd(-14,14),z=G.cam.z+rnd(-11,11);if(G.town.surfAt(x,z)<3)this.add(x,.05,z,0,.3,0,{size:.03,grow:.35,life:.16,tile:SPR.ring,lit:1.4,col:[.7,.75,.85],a:.32,rot:0})}}
     this.leafT-=dt;if(this.leafT<0){this.leafT=rnd(.15,.6)/Math.max(.3,U.uWind.value.z);const x=G.cam.x+rnd(-13,13),z=G.cam.z+rnd(-10,10);if(G.town.surfAt(x,z)<3)this.add(x,rnd(4,7),z,rnd(.3,1.4)*U.uWind.value.z,-.8,rnd(-.4,.4),{size:.055,life:7,tile:SPR.leaf,lit:.9,col:[.62,.24,.06],spin:rnd(-3,3),fade:3,grav:.02,cb:()=>{}})}}
   decal(x,y,z,nx,ny,nz,size,tile,mode,house=NOH,k=1,rot){const i=this.dn++%this.DN,j=i*4;this.dI[0].array.set([x,y,z,rot??(mode===0&&tile<4||mode===3?0:Math.random()*6.28)],j);this.dI[1].array.set([nx,ny,nz,size],j);this.dI[2].array.set([tile,mode,k,U.uTime.value],j);this.dH.array[i]=house??NOH;for(const a of this.dI){a.addUpdateRange(j,4);a.needsUpdate=true}this.dH.addUpdateRange(i,1);this.dH.needsUpdate=true;this.dg.instanceCount=Math.min(this.DN,this.dn)}
+  // nothing left lying about, stuck to a wall or hanging in the air
+  fresh(){this.n=this.dn=this.dg.instanceCount=0;this.fsh.L.length=this.stuck.length=this.deb.b.length=0;for(const k of LOOSE){const p=this[k];p.im.count=p.next=0;if(p.own)p.own.length=0}}
   // the first thing a line meets, kept flat and simple enough to test every flying drop against it
   wallAt(x,y,z,dx,dy,dz,max){const r=this.G.phys.ray(x,y,z,dx,dy,dz,max,b=>b.shot&&b.mat!=='glass'&&b.mat!=='plant'&&b.mat!=='water');if(!r||Math.abs(r.ny)>.5)return null;return this.wallOf(r.b,x+dx*r.t,y+dy*r.t,z+dz*r.t,r.nx,r.nz,r.t)}
   wallOf(b,x,y,z,nx,nz,t=0){const tx=-nz,tz=nx,u=Math.abs(nx*b.c-nz*b.s)>.7;return{x,y,z,nx,nz,tx,tz,o:(b.x-x)*tx+(b.z-z)*tz,w:u?b.hz:b.hx,y0:b.y0,y1:b.y1,house:b.house,t,n:0}}

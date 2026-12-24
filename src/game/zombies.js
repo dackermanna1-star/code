@@ -35,7 +35,8 @@ export class Zombies{
     this.list.push(e);return e}
   fl(e){this.G.crowd.flags(e.row,0,Math.min(1,e.blood),e.burn,e.dead||e.T.human?1:0)}
   // nobody stays lying on rubble that is about to go, or in a building that is about to be whole again
-  tidy(){const G=this.G,T=G.town,off=(x,z)=>T.rubOn&&T.rubAt(x,z)>.03||T.houses.some(h=>{if(!h.st.hurt)return false;const c=Math.cos(h.rot),s=Math.sin(h.rot),a=x-h.x,b=z-h.z;return Math.abs(a*c-b*s)<h.hx+.3&&Math.abs(a*s+b*c)<h.hz+.3});for(let i=this.corpses.length-1;i>=0;i--){const c=this.corpses[i];if(off(c.x,c.z)){this.corpses.splice(i,1);this.pile.wake(c.rag);G.crowd.release(c.row)}}for(let i=this.pieces.length-1;i>=0;i--){const p=this.pieces[i];if(off(p.x,p.z)){this.pieces.splice(i,1);G.crowd.release(p.row);const k=G.fx.deb.b.indexOf(p.b);if(k>=0)G.fx.deb.b.splice(k,1)}}}
+  // nobody left, standing or lying
+  clear(){const G=this.G;for(const e of this.list){if(e.pump){e.pump.vis=false;e.pump=null}if(e.light)G.gfx.lf.remove(e.light);G.crowd.release(e.row)}for(const c of this.corpses)G.crowd.release(c.row);for(const p of this.pieces)G.crowd.release(p.row);this.list.length=this.corpses.length=this.pieces.length=this.spits.length=this.acid.length=0;this.pile.h.clear();this.pile.dyn.clear()}
   recycle(){const c=this.G.cam;let bi=-1;for(let i=0;i<this.corpses.length;i++){const q=this.corpses[i];if(Math.hypot(q.x-c.x,q.z-c.z)>24){bi=i;break}}if(bi<0)bi=0;const q=this.corpses.splice(bi,1)[0];if(q){this.pile.wake(q.rag);this.G.crowd.release(q.row)}}
   // ------------------------------------------------------------ update
   update(dt){const G=this.G,pl=G.player;this.env.tick++;this.alert=Math.max(0,this.alert-dt);const H=this.hash;H.clear();let act=0,many=0;for(const e of this.list){if(e.rag&&!e.rag.done){many++;if(e.visible&&e.rag.nv&&e.rag.nv.awake)act++}if(!this.up(e))continue;const k=((e.x+80)|0)*256+((e.z+60)|0);const a=H.get(k);a?a.push(e):H.set(k,[e])}
