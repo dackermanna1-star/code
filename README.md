@@ -109,9 +109,10 @@ Everything is drawn by a renderer written for this scene (`src/render`, `src/sha
   it fails; rain, the extinguisher and a broken hydrant put it out. Smoke, dust and heat live in a fluid simulation on the
   graphics card that knows the walls: it fills rooms, pours out of windows, drifts with the wind and casts shadows.
 - **Vehicles in pieces**: panels dent where they were hit, doors, hoods and bumpers come loose, glass breaks, tires go flat,
-  engines die and catch fire. This holds for parked cars, for traffic and for the one you are driving.
+  engines die and catch fire, and a fire that reaches the tank sets it off. This holds for parked cars, for traffic and for the one you are driving.
 - **Keeping up**: only what moves is simulated in full. Small fragments follow simpler rules, settled rubble costs nothing but its
-  drawing, and a governor lowers the number of loose bodies when the processor falls behind. A broken house
+  drawing, and a governor lowers the number of loose bodies when the processor falls behind. When a whole street lies in pieces, the oldest
+  small debris out of reach is cleared away. A broken house
   keeps its geometry on the graphics card and gives back the copy in main memory once it is left alone. Broken rooms are lit anew, so
   daylight enters through a missing wall.
 - **Speed**: GPU instancing, three detail levels per object with dithered transitions, occlusion culling against the

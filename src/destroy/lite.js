@@ -20,6 +20,11 @@ export class Lites {
     const E = this.E, B = E.bt, o = c.slot * 32, q = c.q, l = c.ps[0].c, x = q[0], y = q[1], z = q[2], w = q[3]; if (!still) B.copyWithin(o + 12, o, o + 12); const a = 1 - 2 * (y * y + z * z), b = 2 * (x * y - z * w), d = 2 * (x * z + y * w), e = 2 * (x * y + z * w), f = 1 - 2 * (x * x + z * z), g = 2 * (y * z - x * w), h = 2 * (x * z - y * w), i = 2 * (y * z + x * w), j = 1 - 2 * (x * x + y * y); B[o] = a; B[o + 1] = b; B[o + 2] = d; B[o + 3] = c.x[0] - (a * l[0] + b * l[1] + d * l[2]); B[o + 4] = e; B[o + 5] = f; B[o + 6] = g; B[o + 7] = c.x[1] - (e * l[0] + f * l[1] + g * l[2]); B[o + 8] = h; B[o + 9] = i; B[o + 10] = j; B[o + 11] = c.x[2] - (h * l[0] + i * l[1] + j * l[2]); if (still) B.copyWithin(o + 12, o, o + 12); if (c.slot < E.bd[0]) E.bd[0] = c.slot; if (c.slot > E.bd[1]) E.bd[1] = c.slot;
   }
   drop(c) { const E = this.E, p = c.ps[0]; if (p?.col) { E.phys.drop(p.col); p.col = null; } this.fly.delete(c); this.lie.delete(c); E.bfree.push(c.slot); }
+  // a whole street in pieces fills the table: the oldest crumbs go first, those lying at your feet last
+  purge(n, force) {
+    const E = this.E, C = E.cam, go = (L, near) => { for (const c of L) { if (n <= 0) return; if (!near && Math.hypot(c.x[0] - C[0], c.x[2] - C[2]) < 14) continue; const p = c.ps[0]; if (p) { p.on = false; E.markPiece(p); } this.drop(c); n--; } };
+    go(this.lie, false); if (force) { go(this.lie, true); go(this.fly, true); }
+  }
   kick(c, J) { for (let k = 0; k < 3; k++) c.v[k] += J[k] / c.m; const s = len(...c.v); if (s > 60) for (let k = 0; k < 3; k++) c.v[k] *= 60 / s; c.T = -1; if (c.rest) this.launch(c); const R = this.E.r, w = Math.min(14, s / Math.max(0.1, c.ps[0].size)); for (let k = 0; k < 3; k++) c.w[k] += (R.f() - 0.5) * w; }
   launch(c) { const p = c.ps[0]; if (p.col) { this.E.phys.drop(p.col); p.col = null; } this.lie.delete(c); this.fly.add(c); c.rest = 0; c.T = -1; c.n = Math.min(c.n, 2); c.goal = null; c.x[1] += 0.004; this.E.idle = false; }
   step(dt) {
