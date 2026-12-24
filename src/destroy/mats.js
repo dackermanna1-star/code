@@ -18,6 +18,9 @@ export const MT = {
   insul: { rho: 16, gc: 25, st: 4e4, fr: 0.9, re: 0, ig: 0, fuel: 0, dust: 0.1, bit: 'fluff', snd: 'soft', frag: 'none' },
   ceramic: { rho: 2200, gc: 110, st: 0.8e6, fr: 0.4, re: 0.12, ig: 0, fuel: 0, dust: 0.15, bit: 'chip', snd: 'tile', frag: 'solid' },
   paper: { rho: 420, gc: 60, st: 2e5, fr: 0.7, re: 0.03, ig: 230, fuel: 60, dust: 0.05, bit: 'paper', snd: 'soft', frag: 'none' },
+  green: { rho: 880, gc: 3000, st: 4e7, fr: 0.8, re: 0.04, ig: 420, fuel: 120, dust: 0.03, bit: 'splinter', snd: 'tree', frag: 'none' }, // living trunk
+  limb: { rho: 880, gc: 2400, st: 4e7, fr: 0.85, re: 0.03, ig: 330, fuel: 95, dust: 0.02, bit: 'leaf', snd: 'leaves', frag: 'none' }, // branch with its leaves
+  frond: { rho: 300, gc: 1200, st: 9e6, fr: 0.85, re: 0.02, ig: 270, fuel: 60, dust: 0.03, bit: 'leaf', snd: 'leaves', frag: 'none' },
   soil: { rho: 1400, gc: 30, st: 5e4, fr: 0.9, re: 0, ig: 0, fuel: 0, dust: 0.8, bit: 'soil', snd: 'soft', frag: 'none' },
 };
 for (const [k, m] of Object.entries(MT)) m.k = k;

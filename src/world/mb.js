@@ -89,6 +89,6 @@ export class MB {
     this.nv += o.nv; while (this.ni + o.ni > this.idx.length) { const n = new Uint32Array(this.idx.length * 2); n.set(this.idx); this.idx = n; } for (let i = 0; i < o.ni; i++) this.idx[this.ni++] = o.idx[i] + base; return this;
   }
   mark(name) { this.marks.push([name, this.ni]); return this; } // splits the index buffer into LOD ranges
-  done() { const ib = this.nv < 65536 ? new Uint16Array(this.idx.subarray(0, this.ni)) : this.idx.slice(0, this.ni); return { vb: new Uint8Array(this.buf, 0, this.nv * 36), ib, bb: this.bb, marks: this.marks, nv: this.nv, ni: this.ni }; }
+  done() { const ib = this.nv < 65536 ? new Uint16Array(this.idx.subarray(0, this.ni)) : this.idx.slice(0, this.ni); return { vb: new Uint8Array(this.buf, 0, this.nv * 36), ib, bb: this.bb, marks: this.marks, nv: this.nv, ni: this.ni, rec: this.rec }; }
 }
 export function unoct(u, v) { let y = 1 - Math.abs(u) - Math.abs(v), x = u, z = v; if (y < 0) { x = (1 - Math.abs(v)) * (u >= 0 ? 1 : -1); z = (1 - Math.abs(u)) * (v >= 0 ? 1 : -1); } const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }
