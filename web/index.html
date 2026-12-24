@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kinlaw's, 2:00 AM</title>
+<meta name="claude:search" content="A first-person, walkable night scene of a run-down gas station in a rough neighborhood of Jacksonville, Florida at 2 AM. Explore the lot, fuel pumps, store, back rooms and the surrounding block; open doors and coolers, handle products and pumps, and listen to passing traffic.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="First-person view of a gas station at night"></canvas>
+<div id="hud" hidden>
+  <div id="dot"></div>
+  <div id="tip"></div>
+  <div id="note"></div>
+  <pre id="perf" hidden></pre>
+</div>
+<div id="cover">
+  <div class="card">
+    <p class="where">Cutler Canal Rd &amp; Eloise St · Northside, Jacksonville</p>
+    <h1>Kinlaw&rsquo;s</h1>
+    <p class="when">Tuesday, 2:00 AM. 78&deg;F, rain moved out around midnight.</p>
+    <div id="load"><i></i></div>
+    <p id="status">Loading</p>
+    <button id="go" disabled>Walk in</button>
+    <div class="keys">
+      <p><b>WASD</b> or arrows walk, <b>Shift</b> brisk, <b>C</b> crouch, <b>mouse</b> look</p>
+      <p><b>E</b> or click use / pick up, <b>Q</b> or right-click set down, <b>hold click</b> to toss</p>
+      <p><b>F</b> flashlight, <b>R</b> rain, <b>M</b> mute, <b>P</b> performance, <b>Esc</b> pause</p>
+    </div>
+    <fieldset id="opts">
+      <label>Detail <select id="q"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Balanced (M1 Air)</option><option value="high">High</option></select></label>
+      <label>Ground <select id="wet"><option value="damp">Damp, puddles</option><option value="dry">Mostly dry</option><option value="rain">Light rain</option></select></label>
+      <label>Look speed <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+      <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.9"></label>
+      <label>Head movement <select id="bob"><option value="1">On</option><option value="0">Off</option></select></label>
+    </fieldset>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
