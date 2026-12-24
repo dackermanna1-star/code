@@ -7,11 +7,11 @@ void main(){float t,al=1.;if(uT0>=0.){t=(uTime-uT0)*(.8+.4*seed.w);al=step(t,uLi
  vec3 r=seed.xyz*2.-1.;float ds=sqrt(seed.y),da=seed.x*6.2831*5.;vec3 o=uO+vec3(cos(da)*ds*uS.x,r.z*uS.y,sin(da)*ds*uS.z);vec3 v=uV+vec3(fract(seed.x*31.7)*2.-1.,fract(seed.y*17.3)*2.-1.,fract(seed.z*23.1)*2.-1.)*uSV;
  float td=uDrag>0.?(1.-exp(-t*uDrag))/uDrag:t;vec3 p=o+v*td+vec3(0.,-.5*uGrav*t*t,0.)+vec3(uWind.x,0.,uWind.y)*uWind.z*uWindK*t;vec3 vel=v*exp(-t*uDrag)+vec3(0.,-uGrav*t,0.);
  float s=mix(uSize.x,uSize.y,pow(u,uGrow))*(.6+.8*seed.z);vA=al*uOn*smoothstep(0.,uFade,u)*smoothstep(1.,1.-uFade*2.,u);vQ=position.xy*2.;vSd=seed.w;
- vec4 c=viewMatrix*vec4(p,1.);if(uStretch>0.){vec3 vv=(viewMatrix*vec4(vel,0.)).xyz;vec2 d=length(vv.xy)>1e-3?normalize(vv.xy):vec2(0.,1.);c.xy+=d*position.y*(s+length(vv.xy)*uStretch)+vec2(-d.y,d.x)*position.x*s;}else{float a=seed.x*6.28+t*(seed.y-.5)*.6;c.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy*s;}
+ vec4 c=modelViewMatrix*vec4(p,1.);if(uStretch>0.){vec3 vv=(viewMatrix*vec4(vel,0.)).xyz;vec2 d=length(vv.xy)>1e-3?normalize(vv.xy):vec2(0.,1.);c.xy+=d*position.y*(s+length(vv.xy)*uStretch)+vec2(-d.y,d.x)*position.x*s;}else{float a=seed.x*6.28+t*(seed.y-.5)*.6;c.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy*s;}
  vWP=(inverse(viewMatrix)*c).xyz;gl_Position=projectionMatrix*c;}`;
 const FS = 'precision highp sampler3D;' + LIB_U + LIB + /* glsl */`
 uniform vec4 uCol;uniform float uSoft,uEmit;varying vec2 vQ;varying float vA;varying vec3 vWP;varying float vSd;
-void main(){float r=length(vQ);if(r>1.||vA<.004)discard;float a;if(uSoft>.5){float n=texture(uNoise,vQ*.16+vSd*3.).r;a=smoothstep(1.,.1,r+(n-.5)*.7);}else a=smoothstep(1.,.5,r);a*=vA*uCol.a;
+void main(){float r=length(vQ);if(r>1.||vA<.004)discard;if(uSea.w>.5&&((vWP.y<uSea.x&&!isDry(vWP))||(cameraPosition.y<uSea.x&&vWP.y>uSea.x&&!isDry(cameraPosition))))discard;float a;if(uSoft>.5){float n=texture(uNoise,vQ*.16+vSd*3.).r;a=smoothstep(1.,.1,r+(n-.5)*.7);}else a=smoothstep(1.,.5,r);a*=vA*uCol.a;
  vec3 V=normalize(vWP-cameraPosition);vec3 li=gi(vWP,vec3(0.,1.,0.)).rgb*.32+uSunCol*(.06+.35*pow(max(0.,dot(V,uSunDir)),10.))*(isDry(vWP)?.12:1.);vec3 c=mix(li,vec3(1.),uEmit)*uCol.rgb;vec3 d=vWP-cameraPosition;float L=length(d);c=airFog(c,cameraPosition,d/L,L);gl_FragColor=vec4(c,a);}`;
 export class Puffs {
   constructor(o) { // o: n,pos,vel,spread,spreadV,life,size:[a,b],grav,stretch,color,alpha,soft,add,wind
