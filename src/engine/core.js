@@ -47,6 +47,13 @@ export function decodePack(ab) {
   };
   return { h, geo };
 }
+// Remove everything inside an axis-aligned box from a mesh, splitting triangles on its faces and interpolating every attribute.
+export function carve(g, b0, b1) {
+  const P = g.attributes.position, I = g.index, names = Object.keys(g.attributes), A = names.map(n => g.attributes[n]), keep = [], add = [], get = i => A.map(a => Array.from({ length: a.itemSize }, (_, k) => a.array[i * a.itemSize + k])), pi = names.indexOf('position'), mix = (u, v, t) => u.map((x, i) => x.map((y, k) => y + (v[i][k] - y) * t));
+  const split = (poly, ax, c, s) => { const inn = [], out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], da = (a[pi][ax] - c) * s, db = (b[pi][ax] - c) * s; (da > 0 ? inn : out).push(a); if (da > 0 !== db > 0) { const m = mix(a, b, da / (da - db)); inn.push(m); out.push(m); } } return [inn, out]; };
+  for (let t = 0; t < I.count; t += 3) { const q = [I.getX(t), I.getX(t + 1), I.getX(t + 2)]; let off = false; for (let k = 0; k < 3; k++) { const v = q.map(i => P.array[i * 3 + k]); if (Math.max(...v) <= b0[k] || Math.min(...v) >= b1[k]) { off = true; break; } } if (off) { keep.push(...q); continue; } let poly = q.map(get); for (let k = 0; k < 3 && poly.length > 2; k++) for (const [c, s] of [[b0[k], 1], [b1[k], -1]]) { const [i, o] = split(poly, k, c, s); if (o.length > 2) add.push(o); poly = i; if (poly.length < 3) break; } }
+  if (keep.length === I.count) return false; const nv = P.count, extra = add.reduce((n, p) => n + p.length, 0); names.forEach((n, j) => { const a = A[j], arr = new a.array.constructor((nv + extra) * a.itemSize); arr.set(a.array.subarray(0, nv * a.itemSize)); let o = nv * a.itemSize; for (const p of add) for (const v of p) for (const x of v[j]) arr[o++] = a.array instanceof Float32Array ? x : Math.round(x); g.setAttribute(n, new THREE.BufferAttribute(arr, a.itemSize, a.normalized)); }); let b = nv; for (const p of add) { for (let i = 2; i < p.length; i++) keep.push(b, b + i - 1, b + i); b += p.length; } g.setIndex(new THREE.BufferAttribute(new Uint32Array(keep), 1)); return true;
+}
 const modelCache = new Map();
 export function loadModel(name) {
   if (!modelCache.has(name)) modelCache.set(name, fetchBuf(`models/${name}.bin`).then(ab => { bufCache.delete(`models/${name}.bin`); const { h, geo } = decodePack(ab); return { name, variants: h.variants.map(v => ({ name: v.name, prims: v.prims.map(e => { let g; return { get geo() { return g ||= geo(e); }, info: h.mats[e.mat], mn: e.mn, mx: e.mx }; }) })) }; }));
