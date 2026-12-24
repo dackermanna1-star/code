@@ -54,7 +54,7 @@ vec3 airFog(vec3 c,vec3 ro,vec3 rd,float L){
   float k=uFog.y,h0=max(ro.y,0.),dh=rd.y*L*k;float I=L*exp(-h0*k)*(abs(dh)>1e-4?(1.-exp(-dh))/dh:1.);
   vec3 tau=I*uFog.x*vec3(.72,.92,1.28);
   float lf=0.;if(uFog.z>0.){float a=uFog.w;lf=uFog.z*L*exp(-max(0.,h0)/a)*(abs(rd.y*L/a)>1e-3?(1.-exp(-rd.y*L/a))/(rd.y*L/a):1.);}
-  vec3 T=exp(-tau-lf);vec3 hd=normalize(vec3(rd.x,max(rd.y,.012)*.6+.01,rd.z));vec3 S=skyLut(uSkyView,hd)*uFogTint+uFlash*.25;
+  vec3 T=exp(-tau-lf);vec3 hd=normalize(vec3(rd.x,max(rd.y,.012)*.6+.01,rd.z));vec3 S=skyLut(uSkyView,hd)*uFogTint;S=mix(S,vec3(1.04,1.,.95)*dot(S,vec3(.25,.6,.15)),max(1.-exp(-lf*1.6),smoothstep(1.5,5.,uFog.x*17000.)*.55)); /* droplets scatter every colour alike */ S+=uFlash*.25;
   return c*T+S*(1.-T);}
 vec3 applyAtmos(vec3 c,vec3 p){vec3 ro=cameraPosition,d=p-ro;float L=length(d);d/=max(L,1e-4);
   float w=waterPath(ro,d,L);if(w>0.)return waterFog(c,ro,d,L);return airFog(c,ro,d,L);}
@@ -71,6 +71,7 @@ vec3 shIrr(vec3 n){vec3 r=uSH[0]*.886227+uSH[1]*1.023328*n.y+uSH[2]*1.023328*n.z
 float slabY(float y,float s){return y<s-.25||y>s+.75?y:y<s?s-.25:y>s+.5?s+.75:mix(s-.25,s+.75,(y-s)*2.);}
 vec4 gi(vec3 p,vec3 n){ // rgb irradiance, a = how much open sky this point sees
   vec3 pq=p+n*.26;pq.y=slabY(slabY(pq.y,3.5),7.5);vec3 q=(pq-uVolMin)*uVolInv,m=min(q,1.-q)*uVolDim;m.y=(1.-q.y)*uVolDim.y; /* the floor lies on the lower face: no fade there */float w=clamp(min(m.x,min(m.y,m.z))*.5,0.,1.);vec3 o=shIrr(n);if(w<=0.)return vec4(o,1.);
+  {vec3 c=q*uVolDim;ivec3 ic=clamp(ivec3(c),ivec3(0),ivec3(uVolDim)-1);int wl=int(texelFetch(uRoomTex,ic,0).g*255.+.5);if(wl>0){vec3 f=c-vec3(ic)-.5;if((wl&1)!=0)f.x=min(f.x,0.);if((wl&2)!=0)f.x=max(f.x,0.);if((wl&4)!=0)f.z=min(f.z,0.);if((wl&8)!=0)f.z=max(f.z,0.);q=(vec3(ic)+.5+f)/uVolDim;}}
   vec4 a=texture(uVolA,q);vec3 b=texture(uVolB,q).xyz*4.-2.;float bl=length(b)+1e-4,m1=min(bl*.5,.98),aa=(1.-m1)/(1.+m1);vec3 g=a.rgb*(aa+(1.-aa)*(2.+2.*m1)*pow(clamp(.5+.5*dot(b,n)/bl,0.,1.),1.+2.*m1))+uFlash*a.a*.5;return vec4(mix(o,g,w),mix(1.,a.a,w));}
 int roomAt(vec3 p){vec3 q=(p-uVolMin)*uVolInv;if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return -1;return int(texelFetch(uRoomTex,ivec3(q*uVolDim),0).r*255.+.5)-1;}
 vec3 atlasLvl(int i,vec2 o,int l){float s=l==0?256.:l==1?128.:l==2?64.:32.;vec2 c=vec2(float(i%${ATLAS.cols}),float(i/${ATLAS.cols}))*vec2(${ATLAS.cw}.,${ATLAS.ch}.)+(l==0?vec2(0.):vec2(256.,l==1?0.:l==2?128.:192.));

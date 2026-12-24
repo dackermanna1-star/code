@@ -11,7 +11,7 @@ export const STATES = {
   storm: { ...base, tod: 15.6, cover: .97, dens: 1.7, base: .85, top: 5.6, cirrus: 0, haze: 5, fog: .0022, fogTop: 90, wind: 1.5, rain: 1, bolt: 1, dim: 1, heat: 0, name: 'Massive storm' },
   impossible: { ...base, tod: 18.03, cover: .30, mega: 1, cirrus: .8, haze: 1.1, planets: 1, dayMoon: 1, stars: 2.2, heat: 0, name: 'Impossible sky' },
   endless: { ...base, tod: 17.66, cover: .42, cirrus: 1, haze: 1.7, heat: .2, wind: .3, name: 'Endless sunset' },
-  fog: { ...base, tod: 8.2, cover: .55, haze: 3, fog: .016, fogTop: 16, wind: .15, heat: 0, name: 'Morning fog' },
+  fog: { ...base, tod: 8.2, cover: .78, haze: 3, fog: .016, fogTop: 16, wind: .15, heat: 0, name: 'Morning fog' },
   rain: { ...base, tod: 14, cover: .88, dens: 1.2, base: 1.1, top: 3.6, cirrus: 0, haze: 3, fog: .0008, fogTop: 60, wind: .5, rain: .4, dim: .55, heat: 0, name: 'Soft rain' },
 };
 export class Environment {
