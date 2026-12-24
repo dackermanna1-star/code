@@ -105,4 +105,4 @@ Object.assign(TYPES, {
     H.vol({ x: [-2.6, 0.9], z: [-8.4, -7.0], y: [-0.4, 2.85], skip: 'zX', open: 0.28, solid: false, roof: { type: 'shed', side: 'Z', pitch: 0.4, ov: 0.35, rk: 0.1 }, f: { Z: [O(-0.8, fl, 2.1, 2.4, { arch: 0.9, rv: 0.28 })], x: [O(-7.75, 0.9, 0.7, 1.4, { arch: 0.35, rv: 0.28 })] } }); H.deck(-2.6, 0.9, -8.4, -7.0, fl, { m: M.terracotta, c: '#b48a6c' }); H.door0 = [-0.8, -6.7]; H.chimney(-7.65, -13, 0.65, 1.5, -0.4, 6.8, H.pal.wall); H.downspout(7.5, -6.5, 5.0, [1, 0]); H.meter(7.5, -8.4, 'X'); H.pipeVent(2.4, 6.6, -15);
   },
 });
-export function makeHouse(L, site) { const H = new House(L, site); TYPES[L.type](H); return H; }
+export function makeHouse(L, site, K = House) { const H = new K(L, site); TYPES[L.type](H); return H; }

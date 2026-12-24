@@ -30,7 +30,7 @@ export class StaticLayer {
     if (v.pass === 'glass') return; const sh = v.pass === 'shadow', V = this.vis; V.length = 0;
     if (!sh && !v.probe) { for (const c of this.chunks) c.o = Math.hypot(c.g.c[0] - v.cam[0], c.g.c[2] - v.cam[2]); this.chunks.sort((a, b) => a.o - b.o); }
     for (const c of this.chunks) {
-      if (sh && !c.shadow) continue; if (!boxVisible(v.fr, c.bb, v.skipNear)) continue; const b = c.bb, dx = Math.max(b[0] - v.cam[0], 0, v.cam[0] - b[3]), dz = Math.max(b[2] - v.cam[2], 0, v.cam[2] - b[5]), d = Math.hypot(dx, dz); if (d > c.far || d < c.near || (v.probe && d > (v.mirror ? 170 : 80))) continue; if (sh && c.g.r * 2 < (v.cascade === 3 ? 0.8 : 0)) continue; if (v.occ && v.occ.box(b)) continue;
+      if (c.off || (sh && !c.shadow)) continue; if (!boxVisible(v.fr, c.bb, v.skipNear)) continue; const b = c.bb, dx = Math.max(b[0] - v.cam[0], 0, v.cam[0] - b[3]), dz = Math.max(b[2] - v.cam[2], 0, v.cam[2] - b[5]), d = Math.hypot(dx, dz); if (d > c.far || d < c.near || (v.probe && d > (v.mirror ? 170 : 80))) continue; if (sh && c.g.r * 2 < (v.cascade === 3 ? 0.8 : 0)) continue; if (v.occ && v.occ.box(b)) continue;
       V.push(c, c.detail && !v.probe && d < c.dd * v.lod && !(sh && v.cascade > 1));
     }
     if (!V.length) return; identityInstance(); if (sh) { this.ps.use().set('uSVP', v.vp).set('uFade', 1); state({ cull: null, offset: [v.cascade === 3 ? 2 : 1.4, 2] }); for (let i = 0; i < V.length; i += 2) { const c = V[i], m = c.main; gl.bindVertexArray(c.g.vao); this.go(c, m[0][0], m[0][1] + m[1][1], v); if (V[i + 1]) this.go(c, c.detail[0][0], c.detail[0][1] + c.detail[1][1], v); } return; }

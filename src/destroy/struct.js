@@ -11,7 +11,7 @@ export const joint = (a, b) => JO[a + b] || [Math.min(MT[a].gc, MT[b].gc) * 0.8,
 const CRACK = { wood: 15000, ply: 5200, stucco: 700, drywall: 210, brick: 500, concrete: 1500, cmu: 600, roof: 3600, plastic: 4000, tile: 90, ceramic: 160, glass: 14 }; // J per m2 of new crack through the material itself
 let UID = 1;
 export class Struct {
-  constructor(E, O, o = {}) { this.E = E; this.O = O; this.id = UID++; this.name = o.name || ''; this.P = []; this.B = []; this.geo = new Geo(o.cap || 4096); this.slot = E.newSlot(); E.setSlot(this.slot, O, null, true); this.live = false; this.dirty = false; this.ax = null; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; this.seed = o.seed || UID * 7; this.opened = 0; this.k = o.k || 1; this.soft = 0; this.meta = o; }
+  constructor(E, O, o = {}) { this.E = E; this.O = O; this.id = UID++; this.name = o.name || ''; this.P = []; this.B = []; this.geo = new Geo(o.cap || 4096); this.slot = E.newSlot(); E.rest?.(this.slot, O); E.setSlot(this.slot, O, null, true); this.live = false; this.dirty = false; this.ax = null; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; this.seed = o.seed || UID * 7; this.opened = 0; this.k = o.k || 1; this.soft = 0; this.meta = o; }
   local(F) { const L = new Float32Array(F); L[12] -= this.O[0]; L[13] -= this.O[1]; L[14] -= this.O[2]; return L; }
   // o: {kind: panel | solid | grain | whole | glass, th, core, cls, fix, mass, box: [lo, hi] in F, field, seed, name, axis}
   piece(mt, polys, F, o = {}) {

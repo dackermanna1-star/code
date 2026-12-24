@@ -26,7 +26,7 @@ layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(loc
 #ifdef DRIVE
 uniform mat4 uPM[8], uPM0[8], uWI[4]; uniform vec4 uSpin, uSmear; out vec3 vLp; flat out float vShut;
 #elif defined(PIECE)
-layout(location = 11) in uint aPid; uniform sampler2D tPB, tPT; out vec3 vRest; out vec3 vRn; flat out vec4 vDm; // poses of bodies, table of pieces
+layout(location = 11) in uint aPid; uniform sampler2D tPB, tPT; out vec3 vRest; out vec3 vRn; flat out vec4 vDm; flat out float vKd; // poses of bodies, table of pieces
 #else
 layout(location = 6) in vec4 iR0; layout(location = 7) in vec4 iR1; layout(location = 8) in vec4 iR2; layout(location = 9) in vec4 iCol; layout(location = 10) in vec4 iPar;
 #endif
@@ -47,7 +47,7 @@ void main() {
 }
 #elif defined(PIECE)
 void main() { // every piece looks up the body that carries it
-  vec4 t = texelFetch(tPT, ivec2(int(aPid & 511u), int(aPid >> 9u)), 0); vUv = aUv; vMat = aMat; vIPar = vec4(1.0, 0.12, 0.55, fract(float(aPid) * 0.618034)); vDm = vec4(t.yzw, vIPar.w);
+  vec4 t = texelFetch(tPT, ivec2(int(aPid & 511u), int(aPid >> 9u)), 0); vUv = aUv; vMat = aMat; vIPar = vec4(1.0, 0.12, 0.55, fract(float(aPid) * 0.618034)); vKd = floor(t.w * 0.5 + 1e-4); vDm = vec4(t.yz, t.w - vKd * 2.0, vIPar.w);
   if (t.x < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   int s = int(t.x) * 8; ivec2 b = ivec2(s & 511, s >> 9); vec4 p = vec4(aPos, 1.0), r0 = texelFetch(tPB, b, 0), r1 = texelFetch(tPB, b + ivec2(1, 0), 0), r2 = texelFetch(tPB, b + ivec2(2, 0), 0); vec3 w = vec3(dot(r0, p), dot(r1, p), dot(r2, p));
 #ifdef SHADOW
@@ -93,7 +93,7 @@ uniform sampler2DArray tA, tB; uniform vec4 uMatI[48]; uniform vec4 uMatP[48]; /
 uniform float uBias;
 in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vCol; in vec4 vExt; in vec4 vC; in vec4 vQ; flat in uvec4 vMat; flat in vec4 vICol; flat in vec4 vIPar;
 #ifdef PIECE
-in vec3 vRest; in vec3 vRn; flat in vec4 vDm;
+in vec3 vRest; in vec3 vRn; flat in vec4 vDm; flat in float vKd;
 #define REST vRest
 #else
 #define REST vP
@@ -188,7 +188,7 @@ void main() {
     rough = sat(rough + base * 0.1);
 #endif
 #ifdef PIECE
-    em = wear(alb, n, rough, ao, metal, vDm.xyz, vRest, vRn, R, step(3.5, float(l)) * step(float(l), 7.5) + step(12.5, float(l)) * step(float(l), 14.5), vDm.w);
+    em = wear(alb, n, rough, ao, metal, vDm.xyz, vRest, vRn, R, vKd, l == 8 ? vec2(-vUv.y, vUv.x) : vUv, vDm.w);
 #endif
 #ifndef ARCH
     if (leaf) { writeG(alb * 1.15, mix(0.4, 1.0, ao), n, vel, max(0.42, rough), 0.0, 0.5, 2, em); return; }
@@ -204,7 +204,7 @@ void main() {
     if (uWet.x > 0.001) { float o = uDry > 0.5 ? 0.0 : uWet.x; writeG(alb * (1.0 - 0.2 * o), vCol.a, N, vel, max(0.05, mix(rough, min(rough, 0.22), o * 0.8)), metal, 0.0, 10, em); return; }
 #endif
 #ifdef PIECE
-    { float pao = vCol.a; vec3 pn = N; em = wear(alb, pn, rough, pao, metal, vDm.xyz, vRest, vRn, R, 1.0, vDm.w); }
+    { float pao = vCol.a; vec3 pn = N; em = wear(alb, pn, rough, pao, metal, vDm.xyz, vRest, vRn, R, vKd, planar(vRest, vRn).yx, vDm.w); }
 #endif
     writeG(alb, vCol.a, N, vel, max(0.05, rough), metal, 0.0, ty == T_FLAG ? 6 : 1, em);
   } else if (ty == T_PAINT || ty == T_PTEX) { // vExt.x height, instance: colour, iPar.y dust, iPar.z metallic flake amount
@@ -222,7 +222,7 @@ void main() {
       writeG(c, vCol.a, normalize(N + (T * b.x + U * b.y) * 0.6), vel, mix(ro, 0.35, wl * 0.6), vIPar.z * pm * (1.0 - d), mix(mix(mix(0.30, 0.03, pm) + d * 0.42, 0.035 + 0.10 * fz, wl), 0.02, b.z), 9, em); return; }
 #endif
 #ifdef PIECE
-    if (vDm.x > 0.004) { float pr = mix(ro, 0.6, d), pao = vCol.a, pme = 0.5; vec3 pn = N; em = wear(c, pn, pr, pao, pme, vDm.xyz, vRest, vRn, R, 0.0, vDm.w); writeG(c, vCol.a, N, vel, pr, 0.0, 0.0, 1, em); return; }
+    if (vDm.x > 0.004) { float pr = mix(ro, 0.6, d), pao = vCol.a, pme = 0.5; vec3 pn = N; em = wear(c, pn, pr, pao, pme, vDm.xyz, vRest, vRn, R, 0.0, vec2(0.0), vDm.w); writeG(c, vCol.a, N, vel, pr, 0.0, 0.0, 1, em); return; }
 #endif
     writeG(c, vCol.a, N, vel, mix(ro, 0.6, d), vIPar.z * pm * (1.0 - d), mix(0.30, 0.03, pm) + d * 0.42, 3, em);
   } else if (ty == T_LAMP) {
