@@ -29,7 +29,7 @@ def recolour(im, tint, keep=0., con=.9, gain=1.):
 # ---------------------------------------------------------------- layering: remove what is covered, tuck in what pokes through
 def layer(parts, skin, yc, ny):
     from mathutils.bvhtree import BVHTree
-    gar = [p for p in parts if p.kind in ('cloth', 'denim', 'leather', 'nylon', 'hivis') and not p.k.get('bag')]
+    gar = [p for p in parts if p.kind in ('cloth', 'denim', 'leather', 'nylon', 'hivis') and not p.k.get('bag')]; low = lambda p: p.V[:, 1].min() < .35 and p.V[:, 1].max() < yc - .28 and not p.k.get('shoe'); tee = lambda p: 'tucked' in p.name; tight = any('tight' in p.name for p in gar if low(p)); [q.k.__setitem__('tuck', True) for q in gar if q.k.get('shoe') and tight]; gar.sort(key=lambda p: 0 if tee(p) else 1 if low(p) else .5 if p.k.get('shoe') and not p.k.get('tuck') else 2)
     for i, p in enumerate([skin] + gar):
         out = gar if p is skin else gar[i:]
         if not out: continue
@@ -50,6 +50,7 @@ def layer(parts, skin, yc, ny):
                 c, n, f, d = t.find_nearest(p.V[v].tolist(), .10)
                 if c is None: continue
                 c = np.array(c); fn = on[[a for a, _ in q.F[f]]].mean(0); fn /= max(np.linalg.norm(fn), 1e-6); s = (p.V[v] - c) @ fn; e = bk.query(c)[0] if bk is not None else 1.
+                if d * d - s * s > (.012 if sk else .03) ** 2: continue                              # nearest point is an edge, not the cloth in front
                 if fn @ nr[v] < (.15 if sk else -.6) or e < .012 or s > (.024 if sk else .085) or sk and d > .05 and fn @ nr[v] < .5: continue
                 dp = .010 if sk or e < .04 else .014
                 if s > -dp: p.V[v] = c - fn * dp
@@ -58,7 +59,13 @@ def layer(parts, skin, yc, ny):
                 for v in np.where(used & ~hid & (p.V[:, 1] < yc + .01) & ((p.V > lo - .1) & (p.V < hi + .1)).all(1))[0]:
                     r = t.ray_cast((p.V[v] + nr[v] * .001).tolist(), nr[v].tolist(), .16)
                     if r[0] is not None and (bk is None or bk.query(np.array(r[0]))[0] > .022): hid[v] = True
-            if p is not skin and 'hem' in q.k and p.V[:, 1].max() > yc: hid |= (p.V[:, 1] < q.k['hem'] + .015) & (np.abs(p.V[:, 0]) < .27)
+            if p is not skin and tee(p) and low(q): hid |= (p.V[:, 1] < q.V[:, 1].max() - .035) & (np.abs(p.V[:, 0]) < .27)
+            if low(p) and q.k.get('tuck'): hid |= p.V[:, 1] < q.V[:, 1].max() - .016
+            if p is not skin and not low(q) and not q.k.get('shoe') and any(w in q.name for w in ('coat', 'cardigan', 'suit')):      # no scraps of sweater sticking out of a coat's cuffs
+                for sg in (1, -1):
+                    ax = np.array([sg * .62, -.76, .12]); ax /= np.linalg.norm(ax); far = lambda V: (V[:, 0] * sg > .30); 
+                    if far(q.V).any() and far(p.V).any(): to = np.percentile((q.V[far(q.V)] @ ax), 99.5); pt = p.V @ ax; hid |= far(p.V) & (pt > to - .006) & (pt < to + .06)
+            if p is not skin and 'hem' in q.k and p.V[:, 1].max() > yc - .14: hid |= (p.V[:, 1] < q.k['hem'] + .015) & (np.abs(p.V[:, 0]) < .27)
         p.F = [f for f in p.F if not all(hid[v] for v, _ in f)]
     for p in [skin] + gar:
         if p.F: p.F = p.F
@@ -135,13 +142,23 @@ def pack(sz):
         fr = np.unique(np.vstack(n), axis=0); a, b = fr[:, None], fr[None]; ins = (a[..., 0] >= b[..., 0]) & (a[..., 1] >= b[..., 1]) & (a[..., 0] + a[..., 2] <= b[..., 0] + b[..., 2]) & (a[..., 1] + a[..., 3] <= b[..., 1] + b[..., 3]); np.fill_diagonal(ins, False); fr = fr[~ins.any(1)]
         if not len(fr): fr = np.array([[0, 0, 0, 0]])
     return P
+def gapfill(im, p, fl):
+    """extend each texture island outward, so simplified triangles that cut a corner never show the blank between islands"""
+    h_, w_ = im.shape[:2]; k = min(1., 1024 / max(h_, w_)); h, w = max(8, int(h_ * k)), max(8, int(w_ * k)); m = np.ones((h, w), np.uint8)
+    for f in p.F:
+        t = p.T[[b for _, b in f]]; o = np.floor(t.mean(0)); t = t - o
+        if (t < -.01).any() or (t > 1.01).any(): return im
+        t = t.copy(); t[:, 1] = t[:, 1] if fl else 1 - t[:, 1]; cv2.fillPoly(m, [np.int32(np.round(t * [w, h] * 16))], 0, cv2.LINE_8, 4)
+    if (m.mean() < .02 or m.mean() > .98) and not p.k.get('gaps'): return im
+    if p.k.get('gaps'): m |= cv2.resize(np.uint8(im[..., :3].max(2) < 40), (w, h), interpolation=cv2.INTER_NEAREST)
+    m = cv2.dilate(m, np.ones((3, 3), np.uint8)) if m.mean() < .9 else m; _, lab = cv2.distanceTransformWithLabels(m, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); y, x = np.where(m == 0); L = np.zeros((lab.max() + 1, 2), np.float32); L[lab[y, x]] = np.c_[x, y]; q = L[lab]; q = cv2.resize(q, (w_, h_), interpolation=cv2.INTER_NEAREST); M = cv2.resize(m, (w_, h_), interpolation=cv2.INTER_NEAREST) > 0; o = im.copy(); ys, xs = np.int32(np.clip((q[..., 1] + .5) * h_ / h, 0, h_ - 1)), np.int32(np.clip((q[..., 0] + .5) * w_ / w, 0, w_ - 1)); o[M] = im[ys[M], xs[M]]; return o
 def atlas(parts, imp):
     """bake all part textures into one square; writes p.AT (per face corner atlas uv)"""
     C = np.zeros((A, A, 4), np.uint8); C[..., :3] = 90; C[..., 3] = 255; N = np.zeros((NA, NA, 3), np.uint8); N[:] = (128, 128, 255); R = []
     for p in parts:
         p.AT = {}
         if p.kind == 'fur': continue
-        I = islands(p); src = load(p.tex) if p.tex is not None else np.full((16, 16, 3), 128, np.uint8); H_, W_ = src.shape[:2]
+        I = islands(p); src = load(p.tex) if p.tex is not None else np.full((16, 16, 3), 128, np.uint8); src = gapfill(src, p, p.k.get('flip')) if p.kind in ('cloth', 'denim', 'leather', 'nylon', 'hivis') and min(src.shape[:2]) > 32 else src; H_, W_ = src.shape[:2]
         for lo, hi, ix in I:
             a3 = a2 = 0.
             for i in ix:
@@ -274,7 +291,7 @@ def build(sp, out, mopt):
 def pals(ctx):
     """palm normals and finger hinge axes in rest pose"""
     H, J = ctx['H'], ctx['J']; o = {}
-    for s in 'lr': a = H[J[f'index_01_{s}']] - H[J[f'hand_{s}']]; b = H[J[f'pinky_01_{s}']] - H[J[f'hand_{s}']]; n = np.cross(a, b) * (1 if s == 'l' else -1); o[s] = (n / np.linalg.norm(n)).round(4).tolist()
+    for s in 'lr': a = H[J[f'index_01_{s}']] - H[J[f'hand_{s}']]; b = H[J[f'pinky_01_{s}']] - H[J[f'hand_{s}']]; n = np.cross(a, b) * (-1 if s == 'l' else 1); o[s] = (n / np.linalg.norm(n)).round(4).tolist()
     return o
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); want = sys.argv[2:]

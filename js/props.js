@@ -4,6 +4,7 @@ import { screenMat, unmirror } from './world.js';
 const FX = 21.336, YM = 4.42, TS = Array.from({ length: 7 }, (_, k) => 1.95 + .86 * k), M4 = THREE.Matrix4, V3 = THREE.Vector3, Qt = THREE.Quaternion, rnd = (a, b) => a + Math.random() * (b - a), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const AX = new V3(0, -Math.SQRT2, -1).normalize(), UP = new V3(0, 1, 0);
 
+const LZ = g => (g < 7 ? 1 : -1) * (1.95 + .86 * (g % 7) - .43);
 export class Props {
   constructor(scene, W, J, snd, geo) {
     this.snd = snd; this.scene = scene; this.W = W; const G = this.G = Object.fromEntries(geo.map(e => [e.n, e])); this.n = 0; this.tm = new M4(); this.tq = new Qt(); this.floorIndex(W.st);
@@ -30,15 +31,16 @@ export class Props {
   lm(x, y, z) { const F = y < -7; z = Math.abs(z); if (F) x = Math.abs(x); let b = null, bd = .8; for (const t of this.tri.get((F ? 'F' : 'S') + Math.floor((F ? z : x) / 4)) || []) { const [A, B, C] = t, dy = Math.abs(A[1] - y); if (dy > bd) continue; const d = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]); if (Math.abs(d) < 1e-9) continue; const u = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / d, v = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / d, w = 1 - u - v; if (u < -.01 || v < -.01 || w < -.01) continue; b = [u * A[3] + v * B[3] + w * C[3], u * A[4] + v * B[4] + w * C[4], t.pg]; bd = dy; } return b; }
   light(m, x, y, z, any) { let l = this.lm(x, y, z); if (!l && any) for (const o of [.4, -.4, .9, -.9, 1.4]) if ((l = this.lm(x + o, y, z))) break; if (l) m.material.uniforms.uLmc.value.set(...l); }
   arm(L) { this.set(L.m, L.sz > 0 ? L.pos : L.pos.clone().setZ(-L.pos.z), this.tq.setFromAxisAngle(AX, L.a), L.sz); }
+  pass(g, dir, who) { const z = LZ(g), L = this.lanes.reduce((a, b) => Math.abs(b.z - z) < Math.abs(a.z - z) ? b : a); L.who = who; }
   gate() { for (const l of this.leaf) this.set(l.m, new V3(FX, YM, l.sz > 0 ? 0 : 0).setZ(1.17), this.tq.setFromAxisAngle(UP, Math.PI - l.a), l.sz, 1.24); }
   lite() { }
   update(dt, T, pl, trains, cam) {
     const p = pl.p, up = p.y > 4 && p.y < 5;
     // turnstiles
     for (const L of this.lanes) {
-      const dx = p.x - FX, dz = Math.abs(p.z - L.z), near = up && dz < .34 && Math.abs(dx) < .62; const want = up && dz < .5 && dx > 0 && dx < 1.15 && !L.d ? 1 : 0; if (want !== L.on && !(L.on && near)) { L.on = want; L.scr.material = want ? this.ok : this.idle; if (want) this.snd.at('tap', L.pos.x, L.pos.y, p.z, .5); }
+      const me = up && Math.abs(p.z - L.z) < .5, q = L.who && !L.who.dead ? L.who.p : me ? p : null; if (L.who && (L.who.dead || L.who.p.y < 4 || Math.abs(L.who.p.x - FX) > 2.4)) L.who = null; const dx = q ? q.x - FX : 9, dz = q ? Math.abs(q.z - L.z) : 9, near = dz < .34 && Math.abs(dx) < .62, zz = q ? q.z : 0; const want = dz < .5 && dx > 0 && dx < 1.15 && !L.d ? 1 : 0; if (want !== L.on && !(L.on && near)) { L.on = want; L.scr.material = want ? this.ok : this.idle; if (want) this.snd.at('tap', L.pos.x, L.pos.y, zz, .5); }
       if (near && !L.d && Math.abs(dx) > .3) { L.d = dx > 0 ? -1 : 1; L.p = 0; }
-      if (L.d) { const k = near ? Math.min(1, Math.max(L.p, (dx * L.d + .40) / .62)) : L.p > .45 ? 1 : 0; const v = near ? k : damp(L.p, k, 9, dt); if (L.p < .3 && v >= .3) this.snd.at('turn', L.pos.x, L.pos.y, p.z, .9); L.p = v; if (!near) { if (k === 1 && v > .985) { L.base = (L.base || 0) + L.d; L.p = 0; L.d = 0; } else if (k === 0 && v < .02) { L.p = 0; L.d = 0; } } L.a = ((L.base || 0) + L.p * L.d) * Math.PI * 2 / 3; this.arm(L); }
+      if (L.d) { const k = near ? Math.min(1, Math.max(L.p, (dx * L.d + .40) / .62)) : L.p > .45 ? 1 : 0; const v = near ? k : damp(L.p, k, 9, dt); if (L.p < .3 && v >= .3) this.snd.at('turn', L.pos.x, L.pos.y, zz, .9); L.p = v; if (!near) { if (k === 1 && v > .985) { L.base = (L.base || 0) + L.d; L.p = 0; L.d = 0; } else if (k === 0 && v < .02) { L.p = 0; L.d = 0; } } L.a = ((L.base || 0) + L.p * L.d) * Math.PI * 2 / 3; this.arm(L); }
     }
     // exit gate leaves give way and swing back
     { const dx = p.x - FX, inz = up && Math.abs(p.z) < 1.12; let mv = false; for (const l of this.leaf) { const c = inz && p.z * l.sz > -.28 && Math.abs(dx) < 1.05; if (c && !l.d) { l.d = dx > 0 ? 1 : -1; if (Math.abs(dx) < .9) this.snd.at('gate', FX, YM + 1, p.z, .5); } const tg = c ? l.d * 1.5 * Math.min(1, Math.max(0, (1.08 - Math.abs(dx)) / .72)) : 0, o = l.a; if (c && Math.abs(tg) > Math.abs(l.a)) l.a = damp(l.a, tg, 16, dt); else l.a = damp(l.a, tg, 1.6, dt); if (!c && Math.abs(l.a) < .012 && l.d) { l.a = 0; l.d = 0; this.snd.at('clang', FX, YM + 1, l.sz * .5, .5); } mv ||= o !== l.a; } if (mv) this.gate(); }

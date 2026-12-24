@@ -329,7 +329,7 @@ vec3 irr(vec3 P, vec3 N) {
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = vec4(h32(i).x, h32(i + vec2(1., 0.)).x, h32(i + vec2(0., 1.)).x, h32(i + vec2(1., 1.)).x); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 float vn3(vec3 p) { float z = floor(p.z), f = p.z - z; f = f * f * (3. - 2. * f); return mix(vn(p.xy + z * 37.7), vn(p.xy + (z + 1.) * 37.7), f); }
 // folds: ridged noise in the garment's own rest space, stretched downwards, returned as a rest-space gradient
-float fold(vec3 p) { float a = 2. * vn3(p * vec3(15., 6., 15.)) - 1., b = 2. * vn3(p * vec3(34., 19., 34.) + 9.) - 1.; return (1. - a * a) * .64 + (1. - b * b) * .36; }
+float fold(vec3 p) { float a = 2. * vn3(p * vec3(15., 6., 15.)) - 1., b = 2. * vn3(p * vec3(34., 19., 34.) + 9.) - 1.; return (1. - a * a) * .84 + (1. - b * b) * .16; }
 void main() {
   if (uLite > .5 && vW.y < uClipY) discard;
   int code = int(vK.x + .5), K = code & 15, slot = code >> 4; float ao = vK.y; vec3 Vv = uEye - vW; float dist = length(Vv); vec3 V = Vv / dist, Ng = normalize(vN), n; bool fur = K == 10, hair = K == 5, cloth = K == 1 || K == 2 || K == 4 || K == 9; if (dot(Ng, V) < 0. && K != 0) Ng = -Ng;
@@ -360,7 +360,7 @@ void main() {
       if (K == 0) { float e = .0012; vec2 q = vUv * 460.; float h0 = vn(q) * .6 + vn(q * 2.3) * .4; b += (vec2(vn(q + vec2(.35, 0.)), vn(q + vec2(0., .35))) * .6 + vec2(vn(q * 2.3 + vec2(.35, 0.)), vn(q * 2.3 + vec2(0., .35))) * .4 - h0) * .55 * near; alb *= 1. + near * .18 * (h0 - .5); rough += near * .16 * (h0 - .5); }
     }
     n = normalize(Tu * b.x + Tv * b.y + Ng * sqrt(max(1. - dot(b, b), .05)));
-    if (cloth && dist < 9.) { float h = fold(vR), k = (K == 4 ? .013 : K == 2 ? .010 : .015) * sat(1.6 - dist * .18); vec3 R1 = cross(py, n), R2 = cross(n, px); float det = dot(px, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2) * k; n = normalize(abs(det) * n - g); ao *= .82 + .24 * h; }
+    if (cloth && dist < 9.) { float h = fold(vR), k = (K == 4 ? .013 : K == 2 ? .0048 : .0115) * sat(1.6 - dist * .18); vec3 R1 = cross(py, n), R2 = cross(n, px); float det = dot(px, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2) * k; n = normalize(abs(det) * n - g); ao *= .82 + .24 * h; }
   }
   if (K == 0) { float gl = vn(vUv * 34.); rough = clamp(rough - .10 * gl, .3, .7); }
   // ---- light

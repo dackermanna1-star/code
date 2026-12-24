@@ -60,7 +60,7 @@ export class Anim {
   get clip() { return this.lib.clips[this.lib.co[floor(this.f)]]; }
   // jump the playhead; the difference decays as a critically damped spring, so there is never a pop
   go(f, hl = HL) {
-    const L = this.lib, g = clamp(floor(f), 0, L.T - 1); this.hl = hl; if (this.fresh) { this.f = f; this.fresh = false; this.x.fill(0); this.v.fill(0); this.hx.fill(0); this.hv.fill(0); this.sample(); this.s.set(this.q); this.s1.set(this.q); this.hs.set(this.h); this.h1.set(this.h); return; }
+    const L = this.lib, g = clamp(floor(f), 0, L.T - 1); this.hl = hl; this.jumps = (this.jumps || 0) + 1; if (this.fresh) { this.f = f; this.fresh = false; this.x.fill(0); this.v.fill(0); this.hx.fill(0); this.hv.fill(0); this.sample(); this.s.set(this.q); this.s1.set(this.q); this.hs.set(this.h); this.h1.set(this.h); return; }
     const c = L.clips[L.co[g]], n = min(g + 1, c.b), dt = this.dt || 1 / 60, dr = FPS * this.rate; for (let b = 0; b < NB; b++) {
       const i = b * 4, j = g * 88 + i, k = n * 88 + i, o = b * 3; qinvR(tq, 0, this.s, i, L.Q, j); logq(tv, 0, tq[0], tq[1], tq[2], tq[3]); qinvR(tq, 0, this.s, i, this.s1, i); logq(tv, 3, tq[0], tq[1], tq[2], tq[3]); qinvR(tq, 0, L.Q, k, L.Q, j); logq(tv, 6, tq[0], tq[1], tq[2], tq[3]);
       for (let a = 0; a < 3; a++) { this.x[o + a] = tv[a]; this.v[o + a] = clamp(tv[3 + a] / dt - tv[6 + a] * dr, -7, 7); }

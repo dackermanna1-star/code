@@ -7,6 +7,7 @@ import { Player } from './player.js';
 import { Props } from './props.js';
 import { Sound } from './audio.js';
 import { Cast, Body } from './people.js';
+import { Crowd } from './crowd.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), num = (k, d) => Q.has(k) ? parseFloat(Q.get(k)) : d;
 const touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches, lowmem = touch || Q.has('low');
@@ -17,10 +18,10 @@ async function boot() {
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }); } catch (e) { return fail('This needs WebGL 2. Try a current version of Chrome or Safari with hardware acceleration on.'); }
   renderer.info.autoReset = false; renderer.setPixelRatio(1); renderer.sortObjects = true; const gl = renderer.getContext(); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return fail('This browser cannot render to HDR buffers, which the lighting depends on.'); gl.getExtension('OES_texture_float_linear');
   const scene = new THREE.Scene(); scene.matrixAutoUpdate = false; const bar = $('bar'), W = await loadWorld(renderer, scene, { lowmem }, p => { bar.style.transform = `scaleX(${p * .9})`; }); const { U, J, groups } = W;
-  const cast = new Cast(W, renderer, scene); await cast.load();
+  const cast = new Cast(W, renderer, scene); await cast.load(); let crowd = null;
   const pipe = new Pipeline(renderer, scene, U, { msaa: num('msaa', touch ? 2 : 4), reflect: num('refl', touch ? .3 : .5), probe: num('probe', touch ? 128 : 256), exposure: num('ev', 2.35), scale: 1 });
   const snd = new Sound('assets/audio/', W.M), nav = W.nav = new Nav(J); for (const s of [1, -1]) nav.B.push([21.30, 21.37, 4.42, 6.4, s > 0 ? 1.16 : -1.24, s > 0 ? 1.24 : -1.16]); let props, player;
-  const onTrain = (e, tr) => { snd.train(e, tr, player); if (e === 'stop' || e === 'gone') clocks(true); };
+  const onTrain = (e, tr) => { snd.train(e, tr, player); crowd?.event(e, tr, player); if (e === 'stop' || e === 'gone') clocks(true); };
   const trains = TRACKS.map(T => new Train(T, W.cars, W.mk, scene, onTrain)), by = Object.fromEntries(trains.map(t => [t.T.id, t]));
   props = new Props(scene, W, J, snd, await W.L.bin('geo/dyn.txt', W.M['geo/dyn.txt'] || 1));
   player = new Player(nav, trains, { step: (k, st, side) => snd.step(k, surface(), side), board: tr => snd.board(tr), alight: tr => snd.alight(tr) }); const cam = player.cam;
@@ -53,7 +54,7 @@ async function boot() {
   PL.forEach((p, i) => { if (p) U.uPP.value[i].set(...p.pos, 1); });
   const all = trains.map(t => [t.state, t.s, t.open]);
   await pipe.probes(PL, p => { for (const t of trains) { t.state = 'gone'; if (p.car === t.T.id) { t.state = 'dwell'; t.s = 0; t.open = 0; } t.place(); } setVis(new THREE.Vector3(...p.pos)); lights(); U.uCE.value.set(1e4, 1e4, 1e4, 1e4); U.uCL.value.set(1e4, 1e4, 1e4, 1e4); U.uCF.value.set(1e4, 1e4, 1e4, 1e4); }, p => { bar.style.transform = `scaleX(${.9 + p * .1})`; });
-  trains.forEach((t, i) => { [t.state, t.s, t.open] = all[i]; t.place(); }); by.u2.standing(); by.u2.place(); clocks(true);
+  trains.forEach((t, i) => { [t.state, t.s, t.open] = all[i]; t.place(); }); by.u2.standing(); by.u2.place(); clocks(true); if (!Q.has('empty')) { crowd = new Crowd(cast, W, nav, trains, props, snd, J, scene); crowd.start(lowmem); }
 
   // ---- size and adaptive resolution
   const gov = new Governor(); const fit = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2), budget = num('mp', touch ? .9 : 2.1) * 1e6, cap = Math.min(1, Math.sqrt(budget / (w * h * d * d))); pipe.scale = num('scale', cap); gov.reset(cap); renderer.setSize(Math.round(w * d), Math.round(h * d), false); cam.aspect = w / h; player.fov = w < h ? 78 : 66; pipe.resize(w, h, d); }; addEventListener('resize', fit); fit();
@@ -78,7 +79,7 @@ async function boot() {
   const step = (dt, draw = true) => {
     T += dt; U.uT.value = T; flicker(dt, T); for (const t of trains) t.update(dt, player.train === t ? player.lx : 0); if (started || Q.has('auto')) player.update(dt, T); else { player.update(0, T); player.cam.position.x += Math.sin(T * .11) * .05; }
     const pt = player.train, wp = player.p; if (pt && pt.T.zone === 'S') { for (const e of [1, -1]) W.tunnels('S', e, Math.max(0, Math.floor((wp.x * e - HALF) / MOD) - 2)); } else for (const e of [1, -1]) W.tunnels('S', e, 0); if (pt && pt.T.zone === 'F') { for (const e of [1, -1]) W.tunnels('F', e, Math.max(0, Math.floor((wp.z * e - HALF) / MOD) - 2)); } else for (const e of [1, -1]) W.tunnels('F', e, 0);
-    props.update(dt, T, player, trains, cam); U.uEye.value.copy(cam.position); setVis(cam.position); lights(); ct -= dt; if (ct < 0) { ct = 1; clocks(); }
+    props.update(dt, T, player, trains, cam); crowd?.update(dt, T, player, cam); U.uEye.value.copy(cam.position); setVis(cam.position); lights(); ct -= dt; if (ct < 0) { ct = 1; clocks(); }
     const F = cam.position.y < -5.6, out = pt ? clamp((Math.abs(F ? wp.z : wp.x) - 76) / 24, 0, 1) : 0; U.uHz.value.set(.052, .053, .048).multiplyScalar(F ? .8 : cam.position.y > 4.6 ? .55 : 1); if (pt) U.uHz.value.multiplyScalar(.6); snd.update(dt, T, cam, player, trains, out);
     hot = find(); dot.classList.toggle('on', !!hot && live && !player.focus); if (hint > 0 && live) hint -= dt; cap_.classList.toggle('on', !!player.focus || hint > 0); if (!draw) return;
     const fy = pt ? null : [0, 4.42, 8.84, -4.6, -9.1].reduce((a, b) => Math.abs(b - player.y) < Math.abs(a - player.y) ? b : a), near = fy === null ? 1 : Math.abs(player.y - fy); U.uPl.value.y = fy === null ? 0 : clamp(1.35 - near * 1.1, 0, 1) * num('pk', 1); renderer.info.reset(); if (U.uPl.value.y > 0 && pipe.opt.reflect > 0) pipe.reflection(cam, fy, hideR); pipe.render(cam, dt, T, fade);
@@ -86,7 +87,7 @@ async function boot() {
   const loop = now => { requestAnimationFrame(loop); let dt = Math.min(.05, (now - last) / 1000); const raw = now - last; last = now; fade = Math.min(1, fade + dt * .5); if (!live && started) dt *= .0; step(dt); frame++; if (!document.hidden && !Q.has('scale')) { const k = gov.tick(raw, pipe.scale); if (k !== pipe.scale) { pipe.scale = k; pipe.resize(...pipe.css); } } };
   // keep your place when a new version of the page is published while you are in it
   window.claude?.hot?.snapshot?.(() => ({ p: player.train ? null : player.p.toArray(), a: [player.yaw, player.pitch] })); window.claude?.hot?.ready?.(d => { if (Array.isArray(d?.p) && d.p.length === 3 && d.p.every(Number.isFinite)) { player.p.fromArray(d.p); player.y = d.p[1]; [player.yaw, player.pitch] = d.a; } });
-  window.__ts = { cast, Body, THREE, W, U, pipe, trains, by, player, props, snd, nav, step, renderer, scene, cam, setLive, J, setVis, clocks, set fade(v) { fade = v; }, get hot() { return hot; } };
+  window.__ts = { get crowd() { return crowd; }, cast, Body, THREE, W, U, pipe, trains, by, player, props, snd, nav, step, renderer, scene, cam, setLive, J, setVis, clocks, set fade(v) { fade = v; }, get hot() { return hot; } };
   $('load').classList.add('off'); $('go').classList.add('on'); menu.classList.add('ready'); document.body.classList.add('ready'); if (!Q.has('manual')) requestAnimationFrame(n => { last = n; loop(n); }); else window.__ready = true;
 }
 function fail(m) { $('load').textContent = m; document.body.classList.add('failed'); }
