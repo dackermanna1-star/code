@@ -86,12 +86,12 @@ export const MUSCLE: Record<string, [number, number, number]> = {
 export const muscleOf = (name: string) => MUSCLE[name] ?? MUSCLE[name.slice(0, -1)];
 
 export const ROSTER: Build[] = [
-  { name: 'Marek Voss', from: 'Gdynia shipyards', height: 1.86, mass: 88, power: 1.06, speed: 0.97, chin: 1.05, engine: 0.96, southpaw: false, blurb: 'Heavy right hand, patient feet.',
+  { name: 'Marek Voss', from: 'Gdynia shipyards', height: 1.86, mass: 88, power: 1.0, speed: 0.95, chin: 0.98, engine: 0.96, southpaw: false, blurb: 'Heavy right hand, patient feet.',
     look: { skin: [.80, .585, .47], hair: [.17, .11, .07], hairStyle: 'crop', beard: .55, shorts: [.075, .085, .10], trim: [.62, .09, .07], tape: [.80, .77, .70], bulk: 1.05, fat: .25, jaw: 1.08, nose: 1.05, brow: 1.1, eyes: [.25, .38, .45], tattoo: 0 } },
   { name: 'Idris Okonjo', from: 'Port Harcourt', height: 1.83, mass: 82, power: 1.0, speed: 1.06, chin: 1.0, engine: 1.05, southpaw: false, blurb: 'Fast hands, better legs.',
     look: { skin: [.40, .245, .175], hair: [.03, .025, .025], hairStyle: 'curls', beard: .12, shorts: [.42, .27, .06], trim: [.86, .80, .66], tape: [.82, .78, .70], bulk: 1.0, fat: .08, jaw: 1.0, nose: 1.12, brow: 1.0, eyes: [.13, .07, .04], tattoo: 0 } },
-  { name: 'Tane Rauhina', from: 'Whanganui', height: 1.80, mass: 97, power: 1.12, speed: 0.9, chin: 1.15, engine: 0.88, southpaw: false, blurb: 'Clinches, throws, walks through shots.',
+  { name: 'Tane Rauhina', from: 'Whanganui', height: 1.80, mass: 97, power: 1.0, speed: 0.9, chin: 1.03, engine: 0.88, southpaw: false, blurb: 'Clinches, throws, walks through shots.',
     look: { skin: [.55, .345, .235], hair: [.03, .025, .02], hairStyle: 'bald', beard: .9, shorts: [.055, .16, .135], trim: [.72, .62, .42], tape: [.16, .15, .15], bulk: 1.18, fat: .75, jaw: 1.15, nose: 1.1, brow: 1.15, eyes: [.16, .09, .05], tattoo: 0 } },
-  { name: 'Sean Quill', from: 'Limerick', height: 1.78, mass: 76, power: 0.93, speed: 1.1, chin: 0.93, engine: 1.12, southpaw: true, blurb: 'Southpaw. Never stops moving.',
+  { name: 'Sean Quill', from: 'Limerick', height: 1.78, mass: 76, power: 1.1, speed: 1.12, chin: 1.14, engine: 1.12, southpaw: true, blurb: 'Southpaw. Never stops moving.',
     look: { skin: [.86, .645, .56], hair: [.42, .16, .06], hairStyle: 'crop', beard: .3, shorts: [.06, .16, .30], trim: [.84, .82, .78], tape: [.85, .82, .76], bulk: .93, fat: .05, jaw: .95, nose: .95, brow: .95, eyes: [.22, .42, .30], tattoo: 0 } }
 ];

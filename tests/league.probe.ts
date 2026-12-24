@@ -1,0 +1,4 @@
+// Round robin between AI fighters: node ... tests/league.probe.ts <part> <of> [fights per pairing]
+import { Match, DT } from '../src/sim/match.ts'; import { Brain, STYLES } from '../src/sim/brain.ts'; import { Rng } from '../src/core/math.ts';
+const part = +process.argv[2], of = +process.argv[3], reps = +(process.argv[4] ?? 2); let n = 0;
+for (let r = 0; r < reps; r++) for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) if (a !== b && n++ % of === part) { const seed = 100 + n, m = new Match({ a, b, arena: (['cistern', 'drydock', 'barn'] as const)[n % 3], seed }), br = m.f.map((f, i) => new Brain(f, 2, STYLES[i ? b : a], new Rng(seed * 7 + i))); while (m.phase !== 'over' && m.time < 260) { m.step([br[0].think(DT), br[1].think(DT)]); m.events.length = 0; } console.log(a, b, m.winner === 0 ? a : m.winner === 1 ? b : -1, m.time.toFixed(0), m.how); }

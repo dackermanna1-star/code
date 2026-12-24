@@ -112,7 +112,7 @@ export class Fighter {
       if (this.mode === 'down' || this.mode === 'rise') { this.riseT += .05; continue; }
       if (this.clinch && !this.clinch.holder) { this.struggle += .16 * (.6 + .4 * this.stamina / 100); continue; }
       if (p === 'taunt' || !can) continue;
-      if (p === 'dodge') this.tryDodge(pad); else if (p === 'grab') { if (this.clinch?.holder) this.startThrow(pad); else if (!this.attack && this.reach <= 0) { this.reach = .42; this.spend(4); this.emit({ type: 'effort', k: .3 }); } }
+      if (p === 'dodge') this.tryDodge(pad); else if (p === 'grab') { if (this.clinch?.holder) this.startThrow(pad); else if (!this.attack && this.reach <= 0) { this.reach = .5; this.spend(4); this.emit({ type: 'effort', k: .3 }); } }
       else this.queue = { id: resolve(p, dir, this.gap, !!this.clinch), age: 0 };
     }
     // footwork
@@ -120,7 +120,7 @@ export class Fighter {
     let vf = pad.fwd * (pad.fwd > 0 ? 1.75 : 1.5) * sp, vl = pad.lat * 1.35 * sp; const g = this.gap;
     if (vf > 0) vf *= sat((g - (this.clinch || this.reach > 0 ? .34 : .56)) / .12); if (this.foe.mode !== 'stand' && vf > 0) vf *= sat((g - .8) / .2);
     const A = this.attack; if (A && A.t < A.m.t[0] + A.m.t[1]) { const need = g - A.m.range * this.k; vf += clamp(need / .1, -.35, 1) * (1.1 + A.m.lunge * .9); }
-    if (this.reach > 0) vf += 2.2 * sat((g - .42) / .2);
+    if (this.reach > 0) vf += 2.9 * sat((g - .42) / .2);
     if (this.dodge) {
       const D = this.dodge, e = smooth(D.t / .05) * (1 - smooth((D.t - .2) / .12));
       if (D.type === 'dash') vf += 3.0 * e; if (D.type === 'back') vf -= 3.0 * e; if (D.type === 'pull') vf -= .9 * e; if (D.type === 'stepL') vl += 2.7 * e; if (D.type === 'stepR') vl -= 2.7 * e; if (D.type === 'slipL') vl += .5 * e; if (D.type === 'slipR') vl -= .5 * e;
@@ -405,8 +405,8 @@ export class Fighter {
     const o = this.foe;
     if (this.reach > 0) {
       this.reach -= dt; if (this.mode !== 'stand' || this.stagger > .5) this.reach = 0;
-      if (!this.clinch && o.mode === 'stand' && this.gap < .74) {
-        let n = 0; for (const i of [0, 1]) { const h = this.b[P.haL + i * 3].p; if (dist(h, o.b[P.neck].p) < .27 || dist(h, o.b[P.chest].p) < .32) n++; }
+      if (!this.clinch && this.reach < .4 && o.mode === 'stand' && this.gap < 1.02) {
+        let n = 0; for (const i of [0, 1]) { const h = this.b[P.haL + i * 3].p; if (dist(h, o.b[P.neck].p) < .29 || dist(h, o.b[P.chest].p) < .33 || dist(h, o.shoulder(0)) < .22 || dist(h, o.shoulder(1)) < .22 || dist(h, o.b[P.uaL].p) < .17 || dist(h, o.b[P.uaR].p) < .17) n++; }
         if (n && !(o.dodge && o.dodge.t < .25)) { this.reach = 0; const hold = .55 + .45 * this.stamina / 100; this.clinch = { t: 0, holder: true, hold }; o.clinch = { t: 0, holder: false, hold }; o.attack = null; o.struggle = 0; this.attack = null; this.emit({ type: 'grab', p: o.b[P.chest].p, k: .7 });
           for (const i of [0, 1]) { const g = this.grip[i], tg = i === this.lead ? o.b[P.neck] : o.b[P.chest]; g.on = true; g.anchor = tg; g.la = i === this.lead ? [0, .0, -.05 * this.k] : [(i ? -1 : 1) * -.155 * this.k, -.03, .0]; g.maxF = 700; } }
       }

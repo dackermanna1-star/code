@@ -44,7 +44,7 @@ class Game {
   }
   private showPause() { if ($('pausebtn')) return; const b = document.createElement('button'); b.id = 'pausebtn'; b.type = 'button'; b.textContent = 'Pause'; b.onclick = () => { b.blur(); if (this.state === 'fight') this.pause(true); }; document.body.append(b); }
   private showTouch(v: boolean) { $('touch').hidden = !v; document.body.classList.toggle('touching', v); }
-  pause(v: boolean) { if (this.state !== 'fight' || v === this.paused) return; this.paused = v; this.input.clear(); this.input.enabled = !v && S.mode !== 'watch'; if (v) this.menu.pause(); else { this.menu.closePanel(); this.last = performance.now(); } }
+  pause(v: boolean) { if (this.state !== 'fight' || v === this.paused) return; this.paused = v; this.input.clear(); this.input.enabled = !v && S.mode !== 'watch'; $('pausebtn')?.toggleAttribute('hidden', v); if (v) this.menu.pause(); else { this.menu.closePanel(); this.last = performance.now(); } }
 
   // ------------------------------------------------------------------ one simulation tick
   private sim(raw: [Raw, Raw]) {
