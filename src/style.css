@@ -1,0 +1,27 @@
+:root { color-scheme: dark; --ink: #f3efe8; --dim: rgba(243, 239, 232, .66); --line: rgba(243, 239, 232, .2); --glass: rgba(18, 17, 15, .56); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #0d0c0b; color: var(--ink); font: 400 15px/1.5 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", sans-serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+#dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; mix-blend-mode: difference; opacity: 0; transition: transform .16s, opacity .2s; pointer-events: none; }
+.playing #dot { opacity: .6; } .playing.aim #dot { transform: scale(2); opacity: .95; }
+#prompt { position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); padding: 4px 12px; border-radius: 3px; background: rgba(12, 11, 10, .5); font-size: 14px; opacity: 0; transition: opacity .16s; pointer-events: none; white-space: nowrap; }
+.playing.aim #prompt { opacity: 1; }
+#stats { position: fixed; left: 12px; bottom: 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--dim); }
+#menu { position: fixed; inset: 0; display: none; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); overflow: auto; }
+.menu #menu { display: grid; }
+#menu::before { content: ""; position: fixed; inset: 0; background: linear-gradient(90deg, rgba(13, 12, 11, .82), rgba(13, 12, 11, .25) 62%, rgba(13, 12, 11, .0)); z-index: -1; }
+#intro { padding: clamp(24px, 6vw, 88px); align-self: end; max-width: 760px; }
+h1 { font: 400 clamp(38px, 6.2vw, 84px)/1.02 "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: -.02em; text-wrap: balance; }
+#lede { margin: 22px 0 30px; max-width: 46ch; color: var(--dim); font-size: 17px; }
+button { font: inherit; color: inherit; cursor: pointer; } button:focus-visible, input:focus-visible { outline: 2px solid #e9c58a; outline-offset: 2px; }
+#enter { padding: 13px 30px; border: 0; border-radius: 3px; background: #f3efe8; color: #171513; font-weight: 600; transition: background .15s; } #enter:hover:not(:disabled) { background: #e9c58a; } #enter:disabled { background: rgba(243, 239, 232, .3); cursor: default; }
+#status { min-height: 1.5em; margin-top: 14px; color: var(--dim); font-size: 13px; }
+#track { height: 1px; width: 240px; max-width: 100%; background: var(--line); overflow: hidden; } #bar { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: 0 0; transition: transform .3s; } .ready #track { visibility: hidden; }
+#keys { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 26px; font-size: 13px; } #keys div { display: flex; gap: 8px; } dt { font-weight: 600; } dd { color: var(--dim); }
+#side { padding: 32px 26px; background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); min-height: 100%; }
+h2 { font-size: 15px; font-weight: 600; margin: 26px 0 4px; } h2:first-child { margin-top: 0; } .note { color: var(--dim); font-size: 13px; margin-bottom: 10px; }
+.door { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; width: 100%; padding: 8px 2px; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; } .door:hover b { color: #e9c58a; } .door b { font-weight: 500; white-space: nowrap; } .door span { color: var(--dim); font-size: 13px; text-align: right; }
+.row { display: flex; margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 3px; } .row button { flex: 1; padding: 7px 4px; background: none; border: 0; font-size: 13px; color: var(--dim); } .row button[aria-pressed=true] { background: rgba(243, 239, 232, .16); color: var(--ink); }
+label { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: 13px; color: var(--dim); } input[type=range] { width: 170px; accent-color: #e9c58a; }
+@media (max-width: 860px) { #menu { grid-template-columns: 1fr; } #intro { align-self: start; padding-top: 14vh; } #side { min-height: 0; } #menu::before { background: rgba(13, 12, 11, .6); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

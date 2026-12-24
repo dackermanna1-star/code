@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The House of Infinite Universes</title>
+<meta name="claude:search" content="A photorealistic first-person 3D house you can walk through in the browser. Ordinary doors, cupboards and closets open directly onto other universes: a beach, snowy mountains, a rainforest, a desert, orbit, an underwater house, an upside-down world, a giant flower garden and an endless city.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+</head>
+<body class="menu">
+<canvas id="view" tabindex="0" aria-label="First-person view of the house"></canvas>
+<div id="dot" aria-hidden="true"></div>
+<p id="prompt" role="status"></p>
+<p id="stats" hidden></p>
+<main id="menu">
+  <section id="intro">
+    <h1>The House of<br>Infinite Universes</h1>
+    <p id="lede">A quiet modern villa. Twenty-four rooms, thirty-three doors. Eleven of them do not lead where the floor plan says they should.</p>
+    <button id="enter" disabled>Opening</button>
+    <p id="status">Unlocking the house</p>
+    <div id="track"><i id="bar"></i></div>
+    <dl id="keys"><div><dt>W A S D</dt><dd>walk</dd></div><div><dt>Shift</dt><dd>run</dd></div><div><dt>Space</dt><dd>jump, swim up</dd></div><div><dt>C</dt><dd>crouch, dive</dd></div><div><dt>E or click</dt><dd>open, use, pick up</dd></div><div><dt>Esc</dt><dd>this page</dd></div></dl>
+  </section>
+  <section id="side">
+    <h2>Doors worth trying</h2>
+    <p class="note">Find them on foot, or go straight to one.</p>
+    <div id="doors"></div>
+    <button id="home" class="door"><b>Foyer</b><span>Back to where you came in</span></button>
+    <h2>Picture and sound</h2>
+    <div class="row" role="group" aria-label="Picture quality"><button data-q="smooth">Smooth</button><button data-q="balanced">Balanced</button><button data-q="maximum">Maximum</button></div>
+    <label>Look speed<input id="sens" type="range" min=".3" max="2.5" step=".05"></label>
+    <label>Volume<input id="vol" type="range" min="0" max="1" step=".02"></label>
+  </section>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
