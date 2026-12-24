@@ -19,7 +19,7 @@ export interface Volumes { master: number; voice: number; ambience: number }
 export class Sound {
   ctx: AudioContext | null = null; private raw: Bank | null = null; private rawVoice: Voice[] = []; private buf: Record<string, AudioBuffer[]> = {}; private vbuf: Record<string, AudioBuffer[]>[] = [];
   private out!: GainNode; private fx!: GainNode; private vox!: GainNode; private amb!: GainNode; private muffle!: BiquadFilterNode; private wet!: GainNode; private conv!: ConvolverNode; private ring!: GainNode; private master!: GainNode; private ambSrc: AudioBufferSourceNode | null = null; private clinch!: GainNode; private rate = 1;
-  vol: Volumes = { master: .8, voice: .8, ambience: .6 }; private arena = ''; private floor = 'stone'; private irs = new Map<string, AudioBuffer>(); private right: V3 = [1, 0, 0]; private eye: V3 = [0, 1, 4]; private slideT = [0, 0]; private talk = [0, 0]; private heartT = 0; private oneShot = 3; private lastVox: (AudioBufferSourceNode | null)[] = [null, null]; voices = 0;
+  vol: Volumes = { master: .8, voice: .8, ambience: .6 }; private arena = ''; private floor = 'stone'; private irs = new Map<string, AudioBuffer>(); private right: V3 = [1, 0, 0]; private eye: V3 = [0, 1, 4]; private slideT = [0, 0]; private stepT = [0, 0]; private blow = [{ t: -1, J: 0 }, { t: -1, J: 0 }]; private talk = [0, 0]; private heartT = 0; private oneShot = 3; private lastVox: (AudioBufferSourceNode | null)[] = [null, null]; voices = 0;
   /** Synthesis happens before any gesture; only playback has to wait for one. */
   *prepare(): Generator<number> { const g = buildBank(); for (; ;) { const r = g.next(); if (r.done) { this.raw = r.value; break; } yield r.value * .6; } for (let i = 0; i < ROSTER.length; i++) { this.rawVoice.push(makeVoice(ROSTER[i].mass, ROSTER[i].height, i)); yield .6 + .4 * (i + 1) / ROSTER.length; } }
   private toBuf(c: BaseAudioContext, x: Buf) { const b = c.createBuffer(1, x.length, SR); b.copyToChannel(x as Float32Array<ArrayBuffer>, 0); return b; }
@@ -52,9 +52,10 @@ export class Sound {
 
   /** One solid contact between two people. */
   hit(h: Hit, m: Match) {
-    if (h.J < 2.5) return;
-    const a = layer(h.region), J = h.J, k = sat(J / 34), kick = /round|high|low|calf|teep|knee/.test(h.move), v = sat(h.v / 10), to = m.f[h.to], by = m.f[h.by], g = Math.pow(k, .62) * (h.blocked ? .7 : 1), wet = sat(to.sweat * .7 + (to.hurt[h.region] ?? 0) / 70), p = h.p, elbow = /elbow/.test(h.move);
-    this.play('thump', p, 1.25 * a[0] * g * (kick ? 1.25 : 1), lerp(1.3, .82, k) * (kick ? .85 : 1), lerp(500, 3000, k)); this.play('slap', p, .95 * a[1] * Math.pow(k, .5) * (.35 + .65 * v) * (kick ? 1.2 : 1), lerp(.8, 1.2, v) * (kick ? .82 : 1), lerp(1500, 13000, Math.max(k, v * .8)));
+    // one strike often touches several body parts within a few milliseconds: the ear hears a single blow
+    const now = this.ctx?.currentTime ?? 0, last = this.blow[h.by & 1]; if (h.J < 3 || now - last.t < .14 && h.J < last.J * 1.4) return; this.blow[h.by & 1] = { t: now, J: h.J };
+    const a = layer(h.region), J = h.J, k = sat(J / 34), kick = /round|high|low|calf|teep|knee/.test(h.move), v = sat(h.v / 10), to = m.f[h.to], by = m.f[h.by], g = 1.15 * Math.pow(k, 1.05) * (h.blocked ? .7 : 1), wet = sat(to.sweat * .7 + (to.hurt[h.region] ?? 0) / 70), p = h.p, elbow = /elbow/.test(h.move);
+    this.play('thump', p, 1.25 * a[0] * g * (kick ? 1.25 : 1), lerp(1.3, .82, k) * (kick ? .85 : 1), lerp(500, 3000, k)); this.play('slap', p, .95 * a[1] * 1.1 * Math.pow(k, .85) * (.35 + .65 * v) * (kick ? 1.2 : 1), lerp(.8, 1.2, v) * (kick ? .82 : 1), lerp(1500, 13000, Math.max(k, v * .8)));
     this.play('knock', p, .8 * a[2] * g * (.3 + .7 * v) * (elbow ? 1.5 : 1), (elbow ? 1.35 : kick ? .72 : 1) * lerp(1.12, .94, k), lerp(1500, 9000, k)); if (a[4]) this.play(a[3], p, 1.0 * a[4] * g, lerp(1.12, .9, to.build.mass / 100), lerp(400, 2600, k)); if (a[5] && J > 6) this.play('teeth', p, .55 * a[5] * k * (.4 + .6 * to.jaw + .3), 1, 0);
     if (wet > .25 && J > 5) this.play('squish', p, .4 * wet * k, .9 + .3 * v, 5000); if (J > 20 && !h.blocked) this.play('crack', p, .22 * a[2] * k, 1.2, 5000); void by;
     // the voice answers the body, not the script
@@ -63,7 +64,7 @@ export class Sound {
   event(e: FightEvent, m: Match) {
     const p = e.p ?? null, k = e.k, f = e.who === 0 || e.who === 1 ? m.f[e.who] : null, wood = this.floor === 'wood', wetFloor = this.arena !== 'barn';
     switch (e.type) {
-      case 'step': this.play('step_' + this.floor, p, .5 * k, 1.12 - .22 * (f!.build.mass - 76) / 21, 2500 + 6000 * k); if (wetFloor && k > .5) this.play('splash', p, .12 * k, 1.1); break;
+      case 'step': { const now = this.ctx?.currentTime ?? 0; if (now < this.stepT[e.who] || k < .12) break; this.stepT[e.who] = now + .13; this.play('step_' + this.floor, p, .34 * Math.pow(k, 1.2), 1.12 - .22 * (f!.build.mass - 76) / 21, 2500 + 6000 * k); if (wetFloor && k > .5) this.play('splash', p, .1 * k, 1.1); break; }
       case 'whoosh': { const foot = f!.attack?.m.limb === 'foot'; this.play(foot ? 'swing' : 'whoosh', p, (foot ? .5 : .34) * k, .8 + .4 * k); if (Math.random() < .8) this.say(e.who, f!, foot || k > .8 ? 'effort' : 'hiss', .2 + .28 * k, .5, foot ? .95 : 1.05); break; }
       case 'dodge': this.play('cloth', p, .22, 1.3); this.play('scuff_' + (wood ? 'wood' : 'stone'), [p![0], 0, p![2]], .3, 1.1); this.say(e.who, f!, 'hiss', .16, .3); break;
       case 'effort': this.say(e.who, f!, 'effort', .35, .8); this.play('cloth', p, .3, 1); break; case 'grunt': this.say(e.who, f!, 'strain', .75, 2); break;
@@ -90,7 +91,7 @@ export class Sound {
   /** Continuous sound: sliding soles, straining in the clinch, a ringing head, the room itself. */
   update(m: Match, dt: number, listener: number) {
     const c = this.ctx; if (!c) return; const t = c.currentTime, wood = this.floor === 'wood';
-    for (const i of [0, 1]) { const f = m.f[i], s = Math.max(f.feet[0].slide, f.feet[1].slide); if ((this.slideT[i] -= dt) < 0 && s > .55 && f.mode === 'stand') { const q = f.feet[0].slide > f.feet[1].slide ? 0 : 1; this.play('scuff_' + (wood ? 'wood' : 'stone'), f.b[P.ftL + q * 3].p, clamp(s * .16, .05, .4), clamp(.75 + s * .16, .7, 1.5)); this.slideT[i] = .19; } if (f.clinch && Math.random() < dt * (.5 + f.struggle * 2.2)) this.say(i, f, 'strain', .3 + .3 * sat(f.struggle), .9); if (f.mode === 'down' && Math.random() < dt * .5) this.say(i, f, 'groan', .45, .9); }
+    for (const i of [0, 1]) { const f = m.f[i], s = Math.max(f.feet[0].slide, f.feet[1].slide); if ((this.slideT[i] -= dt) < 0 && s > .55 && f.mode === 'stand') { const q = f.feet[0].slide > f.feet[1].slide ? 0 : 1; this.play('scuff_' + (wood ? 'wood' : 'stone'), f.b[P.ftL + q * 3].p, clamp((s - .4) * .12, .03, .26), clamp(.75 + s * .16, .7, 1.5)); this.slideT[i] = .26; } if (f.clinch && Math.random() < dt * (.5 + f.struggle * 2.2)) this.say(i, f, 'strain', .3 + .3 * sat(f.struggle), .9); if (f.mode === 'down' && Math.random() < dt * .5) this.say(i, f, 'groan', .45, .9); }
     const grip = m.f[0].clinch ? .12 + .2 * sat(m.f[0].struggle + m.f[1].struggle) : 0; this.clinch.gain.setTargetAtTime(grip, t, .08); const me = listener >= 0 ? m.f[listener] : null, z = me ? sat(me.stun * 1.15 + (me.mode === 'out' ? .8 : 0)) : 0; this.muffle.frequency.setTargetAtTime(18000 * Math.pow(.028, z), t, z > .1 ? .03 : .35); this.ring.gain.setTargetAtTime(.035 * z * z, t, z > .3 ? .02 : .9);
     if (me && me.vital < 30 && me.vital > 0) { if ((this.heartT -= dt) < 0) { this.heartT = lerp(.5, .85, me.vital / 30); this.play('heart', null, .5 * (1 - me.vital / 34)); } }
     if ((this.oneShot -= dt) < 0) { this.oneShot = 2.5 + Math.random() * 6; const q: V3 = [(Math.random() - .5) * 8, 2, -5]; if (this.arena === 'cistern') this.play('drip', q, .5, .8 + Math.random() * .5, 0, 'fx'); else if (this.arena === 'barn') this.play('creak', q, .22, .8 + Math.random() * .4, 2500, 'amb'); else if (Math.random() < .3) this.play('horn', q, .35, .9 + Math.random() * .2, 500, 'amb'); else this.play('metal', q, .12, .5, 700, 'amb'); }

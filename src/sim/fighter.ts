@@ -50,7 +50,7 @@ export class Fighter {
   breath = 0; breathRate = 0.3; effort = 0; blink = 0; blinkT = 2; jaw = 0; gaze: V3 = [0, 0, 1]; flail = 0; winded = 0; lastGrunt = -9; tension = 0;
   time = 0; com: V3 = [0, 0, 0]; vc: V3 = [0, 0, 0]; support = 1; bal = 1; legPower = 1; lowT = 0; hitsLanded = 0; thrownCount = 0; dealt = 0; best = 0; safeT = 0;
   private prevRel: Record<string, Q4> = {}; private prevGoal: V3[] = [[0, 0, 0], [0, 0, 0]]; private goal: V3[] = [[0, 0, 0], [0, 0, 0]]; private sway = 0; private riseFrom: { p: V3; q: Q4; c: Q4 } | null = null;
-  private fallDir: V3 = [0, 0, 1]; tiltT = 0; private wobble = 0;
+  private fallDir: V3 = [0, 0, 1]; tiltT = 0; private slip = 0; private wobble = 0; private steady = 0;
 
   constructor(public idx: number, public world: World, public build: Build, public rng: Rng) {
     this.rig = buildRig(world, build, idx); this.b = this.rig.bodies; this.J = this.rig.j; this.k = this.rig.k; this.side = build.southpaw ? -1 : 1;
@@ -242,7 +242,7 @@ export class Fighter {
     const ab = flat2(sub(b, a)), L2 = dot(ab, ab) + 1e-6, t = clamp(dot(flat2(sub(xi, a)), ab) / L2, 0, 1), c: V3 = [a[0] + ab[0] * t, 0, a[2] + ab[2] * t], out = sub(xi, c), over = Math.max(0, len(out) - .1), sp = len(this.vT);
     this.flail = damp(this.flail, sat((over - .1) * 3 + Math.max(0, this.stagger - .45)), 9, dt);
     for (const i of [0, 1]) if (F[i].planted && !F[i].grounded && i !== busy) { const q = this.fp[i], p = i ? b : a; q.on = true; q.kp = 3000; q.kd = 190; q.maxF = 700; q.gv = [0, -.6, 0]; q.goal = [p[0], .078 * this.k, p[2]]; }
-    const swinging = !F[0].planted || !F[1].planted;
+    this.slip = over; const swinging = !F[0].planted || !F[1].planted;
     for (const i of [0, 1]) {
       const f = F[i]; if (f.planted || i === busy) continue; f.t += dt; const s = f.t / f.dur;
       if (s < .75) { const h = this.home(i), tgt = over > .07 ? add(this.stepSpot(i, xi), mul(this.vT, .05)) : add(h, mul(this.vT, .1)); f.to = [damp(f.to[0], tgt[0], 14, dt), f.to[1], damp(f.to[2], tgt[2], 14, dt)]; }
@@ -250,8 +250,8 @@ export class Fighter {
       const pl = this.fp[i], pg = pl.goal; pl.on = true; pl.kp = 2600; pl.kd = 170; pl.maxF = 750 * this.legPower * (1 - .5 * this.stagger); pl.gv = clampLen(mul(sub(g, pg), 1 / dt), 7); pl.goal = g;
       if (s > .95 && (f.grounded || s > 2.6)) { f.planted = true; f.yaw = this.footYaw(i); }
     }
-    if (swinging && !(over > .16 && F.every((f, i) => f.planted || f.t / f.dur > .7 || i === busy))) return;
-    if (busy >= 0 && over < .22) return;
+    if (busy >= 0) return; // the standing foot stays put; if balance goes, the kicking leg comes down early (see kickLeg)
+    if (swinging && !(over > .16 && F.every((f, i) => f.planted || f.t / f.dur > .7))) return;
     let pick = -1, best = 0; const urgent = over > .035;
     for (const i of [0, 1]) {
       if (i === busy || !F[i].planted) continue; const p = i ? b : a, h = add(this.home(i), mul(this.vT, .11)), e = Math.hypot(h[0] - p[0], h[2] - p[2]), dirGain = dot(norm(flat2(urgent ? out : this.vT), [0, 0, 0]), flat2(sub(p, this.com))) * (urgent ? 1.6 : sp > .2 ? .5 : 0), ye = Math.abs(wrapPi(this.footYaw(i) - f_yaw(this.b[P.ftL + i * 3])));
@@ -315,7 +315,7 @@ export class Fighter {
     }
     if (kick >= 0) this.kickLeg(dt, A!); this.arms(dt, T, strikeT);
     // --- did we lose it?
-    const low = pel.p[1] < .56 * k || (kick >= 0 ? pel.p[1] < .66 * k && chUp < .1 : chUp < .22 || tilt > 1.15); this.tiltT = low ? this.tiltT + dt : 0; if (this.tiltT > .09 || this.thrown > 0 && this.thrown < .02) this.goDown();
+    this.steady = kick >= 0 ? .8 : Math.max(0, this.steady - dt); const low = pel.p[1] < .56 * k || (this.steady > 0 && st < .6 ? pel.p[1] < .66 * k && chUp < .1 : chUp < .22 || tilt > 1.15); this.tiltT = low ? this.tiltT + dt : 0; if (this.tiltT > .09 || this.thrown > 0 && this.thrown < .02) this.goDown();
     if (this.thrown > 0) this.thrown = Math.max(0, this.thrown - dt);
   }
   private lookQ(T: ReturnType<Fighter['threat']>, st: number): Q4 {
@@ -351,7 +351,7 @@ export class Fighter {
         if (me) {
           const S = this.shoulder(i); if (A.m.path === 'elbow') { const e = this.elbowPath(A, i, strikeT); if (e) { el = e.p; const q = this.ep[i], bd = this.arm_frc(A); if (strikeT > w * .5 && strikeT < w + h + .03) { q.on = true; q.kp = 3400; q.kd = 150; q.maxF = bd; q.goal = e.p; q.gv = e.v; } g = add(C, add(mul(f, .2 * k), add(mul(lat, -.02), [0, .16 * k, 0]))); tone = 1.1; F = 120; } }
           else if (strikeT < w + h + .035) {
-            const q = this.handPath(A, i, strikeT, g); const e2 = this.handPath(A, i, strikeT + dt, g); g = q.p; pole = q.pole; const striking = strikeT > w; kp = striking ? 4200 : 1800; kd = striking ? 175 : 110; F = striking ? this.arm_frc(A) : 330; tone = striking ? 1.15 : .9; roll = A.m.path === 'upper' ? -1.2 : A.m.path === 'hook' ? .4 : lerp(.3, 1.45, sat((strikeT - w) / h)); this.gvOverride = mul(sub(e2.p, q.p), 1 / dt);
+            const q = this.handPath(A, i, strikeT, g); const e2 = this.handPath(A, i, strikeT + dt, g); g = q.p; pole = q.pole; const striking = strikeT > w; kp = striking ? 4200 : 1800; kd = striking ? 175 : 110; F = striking ? this.arm_frc(A) : 330; tone = striking ? 1.15 * A.m.firm : .9; roll = A.m.path === 'upper' ? -1.2 : A.m.path === 'hook' ? .4 : lerp(.3, 1.45, sat((strikeT - w) / h)); this.gvOverride = mul(sub(e2.p, q.p), 1 / dt);
             if (striking && !A.whooshed && strikeT > w + h * .45) { A.whooshed = true; this.emit({ type: 'whoosh', p: this.b[P.haL + i * 3].p, k: sat(A.m.force / 720) * (.6 + .4 * this.stamina / 100) }); }
             // cannot reach past a straight arm
             const d = sub(g, S), L = len(d), mx = (this.rig.upper + this.rig.fore + .05 * k) * .995; if (L > mx) { g = mad(S, d, mx / L); this.gvOverride = clampLen(this.gvOverride, 11); }
@@ -373,15 +373,14 @@ export class Fighter {
       case 'hook': load = add(C, add(mul(lat, .3 * k), add(mul(f, .16 * k), [0, (A.m.aim === 'liver' ? -.12 : .13) * k, 0]))); ctl = add(aim, add(mul(lat, .36 * k), mul(f, -.1 * k))); end = add(aim, add(mul(lat, -th), mul(f, .03))); pole = add(mul(lat, 1), [0, A.m.aim === 'liver' ? -.5 : .35, 0]); if (A.m.aim === 'liver') pole = mad(pole, f, -.3); break;
       case 'upper': load = add(C, add(mul(lat, .14 * k), add(mul(f, .17 * k), [0, -.16 * k, 0]))); ctl = add(aim, add(mul(f, -.08 * k), [0, -.38 * k, 0])); end = add(aim, add(mul(f, .05), [0, th, 0])); pole = add([0, -1, 0], add(mul(f, -.6), mul(lat, .2))); break;
       case 'over': load = add(this.head.p, add(mul(lat, .24 * k), add(mul(f, .04), [0, .02 * k, 0]))); ctl = add(aim, add(mul(lat, .24 * k), add(mul(f, -.16 * k), [0, .24 * k, 0]))); end = add(aim, add(mul(f, th * .8), add(mul(lat, -.05), [0, -.09 * k, 0]))); pole = add(mul(lat, 1), [0, .55, 0]); break;
-      default: load = add(guard, mul(dir, -.07 * k)); end = mad(aim, dir, th); pole = add([0, -1, 0], mul(lat, .55));
+      default: load = add(guard, mul(dir, -.07 * k)); end = mad(aim, dir, th); pole = add([0, -1, 0], mul(lat, .55)); if (A.m.side === 'rear' && A.m.aim !== 'body') ctl = add(lerp3(load, end, .5), add(mul(lat, .07 * k), [0, .06 * k, 0])); // over and outside the lead hand
     }
     if (t < w) { const e = smooth(t / w); return { p: lerp3(A.from, load, e), pole }; }
-    if (A.dir !== load) { /* start the strike from where the hand really is */ }
     const x = sat((t - w) / h), e = Math.pow(x, 1.55), a = load; if (!ctl) return { p: lerp3(a, end, e), pole };
     const u = 1 - e; return { p: [0, 1, 2].map(n => u * u * a[n] + 2 * u * e * ctl![n] + e * e * end[n]) as V3, pole };
   }
   private elbowPath(A: Attack, i: number, t: number): { p: V3; v: V3 } | null {
-    const { f, l, k } = this, s = i ? -1 : 1, lat = mul(l, s), [w, h] = A.m.t; if (t > w + h + .1) return null; const S = this.shoulder(i), load = add(S, add(mul(lat, .26 * k), add(mul(f, .02), [0, .02, 0]))), ctl = add(A.aim, add(mul(lat, .26 * k), mul(f, -.16 * k))), end = add(A.aim, add(mul(lat, -A.m.through), mul(f, .02)));
+    const { f, l, k } = this, s = i ? -1 : 1, lat = mul(l, s), [w, h] = A.m.t; if (t > w + h + .1) return null; const S = this.shoulder(i), load = add(S, add(mul(lat, .26 * k), add(mul(f, .02), [0, .1 * k, 0]))), ctl = add(A.aim, add(mul(lat, .27 * k), add(mul(f, -.12 * k), [0, .17 * k, 0]))), end = add(A.aim, add(mul(lat, -A.m.through), mul(f, .05)));
     const at = (t: number): V3 => { if (t < w) return lerp3(this.b[P.faL + i * 3].toWorld(this.ep[i].lb), load, smooth(t / w)); const e = Math.pow(sat((t - w) / h), 1.4), u = 1 - e; return [0, 1, 2].map(n => u * u * load[n] + 2 * u * e * ctl[n] + e * e * end[n]) as V3; }; const p = at(t), q = at(t + .008); return { p, v: clampLen(mul(sub(q, p), 125), 9) };
   }
   private kickLeg(dt: number, A: Attack) {
@@ -394,7 +393,7 @@ export class Fighter {
       const hd = A.m.aim === 'head' ? .09 * k : 0, hi = aim[1] + hd, ch: V3 = add(H, add(mul(lat, .36 * k), add(mul(f, -.02), [0, clamp((hi - H[1]) * .5 - .22 + hd, -.62, .22) * k, 0]))); if (t < w) return lerp3(A.from, ch, smooth(t / w));
       const c = add(aim, add(mul(lat, .55 * k), add(mul(f, -.1 * k), [0, hd, 0]))), e = add(aim, add(mul(lat, -th), add(mul(f, .06), [0, hd * .3, 0]))), q = Math.pow(x, 1.45), u = 1 - q; return [0, 1, 2].map(n => u * u * ch[n] + 2 * u * q * c[n] + q * q * e[n]) as V3;
     };
-    if (t < end) { g = at(t); v = clampLen(mul(sub(at(t + dt), g), 1 / dt), 15); } else { const e = smooth((t - end) / (r * .62)), hm = this.home(i), fold = add(H, add(mul(lat, .26 * k), add(mul(f, .16 * k), [0, -.42 * k, 0]))), back = lerp3(fold, [hm[0], .09 * k, hm[2]], smooth((e - .35) / .65)); g = lerp3(A.m.path === 'knee' ? this.b[P.shL + i * 3].toWorld(this.kp[i].lb) : this.ankle(i), back, .4 + .5 * e); if (t > end + r * .3 && A.m.path === 'knee') g = [hm[0], .09 * k, hm[2]]; if (t > end + r * .72) { this.attack = null; const a = this.ankle(i); F.from = a; F.to = [hm[0], a[1], hm[2]]; F.t = .02; F.dur = .22; F.lift = .0; F.fromYaw = f_yaw(this.b[P.ftL + i * 3]); this.fp[i].goal = a; } }
+    if (t < end) { g = at(t); v = clampLen(mul(sub(at(t + dt), g), 1 / dt), 15); } else { const e = smooth((t - end) / (r * .62)), hm = this.home(i), fold = add(H, add(mul(lat, .26 * k), add(mul(f, .16 * k), [0, -.42 * k, 0]))), back = lerp3(fold, [hm[0], .09 * k, hm[2]], smooth((e - .35) / .65)); g = lerp3(A.m.path === 'knee' ? this.b[P.shL + i * 3].toWorld(this.kp[i].lb) : this.ankle(i), back, .4 + .5 * e); if (t > end + r * .3 && A.m.path === 'knee') g = [hm[0], .09 * k, hm[2]]; const late = t > end + r * .72; if (late || t > end + .04 && this.slip > .2) { this.attack = null; const a = this.ankle(i); F.from = a; F.to = [hm[0], a[1], hm[2]]; F.t = .02; F.dur = late ? .22 : .17; F.lift = .0; F.fromYaw = f_yaw(this.b[P.ftL + i * 3]); this.fp[i].goal = a; } }
     const isKnee = A.m.path === 'knee' && t < end + r * .3, P_ = isKnee ? this.kp[i] : this.fp[i], strike = t > w * .75; P_.on = true; P_.goal = g; P_.gv = v; P_.kp = strike ? 3600 : 2400; P_.kd = strike ? 230 : 160; P_.maxF = (t < end ? (strike ? A.m.force : 620) : 420) * power;
     const sw = sat((t - w * .6) / h); pole = A.m.path === 'round' ? norm(add(mul(f, .75), add(mul(lat, lerp(.55, -.85, sw)), [0, .35, 0]))) : norm(add(f, [0, .45, 0])); if (isKnee) knee = g;
     if (strike && !A.whooshed && t > w + h * .4) { A.whooshed = true; this.emit({ type: 'whoosh', p: this.b[P.ftL + i * 3].p, k: .75 + .25 * sat(A.m.force / 1100) }); } A.hand = this.b[P.ftL + i * 3].p;
