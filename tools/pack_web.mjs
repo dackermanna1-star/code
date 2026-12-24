@@ -48,5 +48,6 @@ for (const [name, files] of Object.entries(sets)) {
 }
 fs.writeFileSync(path.join(out, 'packs.json'), JSON.stringify(index));
 for (const d of ['src', 'vendor']) fs.cpSync(path.join(root, d), path.join(out, d), { recursive: true });
+fs.renameSync(path.join(out, 'vendor/three/LICENSE'), path.join(out, 'vendor/three/LICENSE.txt'));
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 fs.writeFileSync(path.join(out, 'index.html'), html.replace('<meta name="viewport"', '<meta name="assets" content="packed">\n<meta name="viewport"'));
