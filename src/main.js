@@ -1,5 +1,5 @@
 // The House of Infinite Universes: boot, streaming of universes, input, interaction and the frame loop.
-import { THREE, shared, V3, clamp, damp, loading } from './engine/core.js';
+import { THREE, shared, V3, clamp, damp, loading, streamTextures, textureBytes } from './engine/core.js';
 import { View } from './engine/view.js';
 import { Player } from './engine/player.js';
 import { Audio } from './engine/audio.js';
@@ -16,6 +16,7 @@ class Game {
   }
   resize() { const w = innerWidth, h = innerHeight; this.cam.aspect = w / h; this.cam.fov = w / h < 1 ? 82 : 66; this.cam.updateProjectionMatrix(); this.view.resize(w, h); }
   async warm(w) { try { await this.view.r.compileAsync(w.scene, this.cam); } catch (e) { console.warn(e); } const seen = new Set(); let n = 0; for (const o of [...w.scene.children]) { const list = []; o.traverse(c => { if (c.material) list.push(c.material); }); for (const m of list) { const U = m.userData?.u || m.uniforms; if (!U) continue; for (const k in U) { const t = U[k]?.value; if (t?.isTexture && t.image && !t.isRenderTargetTexture && !seen.has(t)) { seen.add(t); this.view.r.initTexture(t); if (++n % 6 === 0 && this.ready && !this.manual) await new Promise(r => setTimeout(r, 12)); } } } } }
+  textureBytes() { return textureBytes(); }
   // ---- universes come and go around the player
   load(name) { if (this.worlds[name]?.ready) return Promise.resolve(this.worlds[name]); return this.loadingW[name] ||= (async () => { const t0 = performance.now(); try { this.evict(name); const m = await import(`./worlds/${MODULE[name] || name}.js`); const w = await m.create(this); w.ready = false; w.uname = name; await w.waitTextures(); await this.warm(w); if (w.envAt) w.captureEnv(w.envAt, w.envRes); w.ready = true; w.last = this.time; this.worlds[name] = w; w.loadMs = performance.now() - t0; return w; } catch (e) { console.error('universe failed', name, e); throw e; } finally { delete this.loadingW[name]; } })(); }
   evict(keep) { const l = Object.entries(this.worlds).filter(([n, w]) => n !== 'house' && n !== keep && w !== this.player.world && w.ready && ![...w.portals].some(s => s.open > 0)).sort((a, b) => a[1].last - b[1].last); while (l.length >= this.maxWorlds) { const [n, w] = l.shift(); for (const it of [...w.items]) { it.leave(); } w.dispose(); w.scene.clear(); delete this.worlds[n]; } }
@@ -45,7 +46,7 @@ class Game {
     const p = this.player, h = this.worlds.house; this.held && this.drop(.1); this.drag = null; const d = this.doors.get(name); if (d) { const s = d.sides.house, q = V3(0, 0, 1.7).applyMatrix4(s.mat); p.spawn(h, q.x, h.ground(q.x, q.z, q.y + .3), q.z, 0); p.yaw = d.spec.ry; } else p.spawn(h, 15, 0, 5.1, Math.PI); this.stream(); this.play(); }
   // ---- one frame
   tick(dt) {
-    dt = Math.min(dt, .05); this.time += dt; shared.time.value += dt; shared.dt.value = dt; const p = this.player; p.update(dt, this.hooks); const w = p.world; if (this.drag) { const v = w.drag?.(this.drag, p, dt) || 0; if (v > .2 && (this.scr || 0) < this.time) { this.scr = this.time + .22; this.audio.burst && this.audio.ctx && this.audio.burst(this.audio.at(this.drag.pos), this.audio.pink, 'bandpass', 420 + Math.random() * 200, 2, .16, .04, .22); } }
+    dt = Math.min(dt, .05); this.time += dt; streamTextures(); shared.time.value += dt; shared.dt.value = dt; const p = this.player; p.update(dt, this.hooks); const w = p.world; if (this.drag) { const v = w.drag?.(this.drag, p, dt) || 0; if (v > .2 && (this.scr || 0) < this.time) { this.scr = this.time + .22; this.audio.burst && this.audio.ctx && this.audio.burst(this.audio.at(this.drag.pos), this.audio.pink, 'bandpass', 420 + Math.random() * 200, 2, .16, .04, .22); } }
     for (const d of this.doors.values()) if (d.update(dt) && d.open === 0 && d.near) this.audio.play('doorclose', d.near);
     const live = Object.values(this.worlds).filter(x => x.ready && (x === w || x.seen || x === this.worlds.house && x.items.some(i => !i.sleep))); const eyes = new Map(); E.setFromMatrixPosition(this.cam.matrixWorld); D.set(0, 0, -1).transformDirection(this.cam.matrixWorld); eyes.set(w, E.clone()); w.viewDir = (w.viewDir || V3()).copy(D); for (const s of w.portals) if (s.open > 0 && s.other?.world?.ready) { const o = s.other.world; if (!live.includes(o)) live.push(o); if (!eyes.has(o)) { const c = V3().setFromMatrixPosition(s.other.mat); eyes.set(o, c); o.viewDir = (o.viewDir || V3()).copy(D).transformDirection(s.inv).transformDirection(s.other.mat); } }
     for (const x of live) { x.eyeP = eyes.get(x); x.player = x === w ? p.p : null; x.step(dt, { eye: eyes.get(x), player: p, game: this, here: x === w }); for (const it of x.items) it.step(dt, this.hooks); x.seen = false; }

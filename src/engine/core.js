@@ -14,22 +14,35 @@ export const asset = p => shared.base + 'assets/' + p;
 
 // ---- textures: decoded off the main thread, cached, reference counted per world so distant universes can be evicted
 const texCache = new Map(); let pending = 0; export const loading = { get n() { return pending; }, done: 0 };
-const bmLoader = new THREE.ImageBitmapLoader(); bmLoader.setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'none' });
+async function decode(url, res = 0) { // never enlarges; res only ever trims an image down
+  const r = await fetch(asset(url)); if (!r.ok) throw new Error(url + ' ' + r.status); const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'none' }, b = await createImageBitmap(await r.blob(), o); if (!res || b.width <= res) return b;
+  const c = await createImageBitmap(b, { ...o, resizeWidth: res, resizeHeight: Math.max(1, Math.round(b.height * res / b.width)), resizeQuality: 'high' }); c.full = b.width; b.close(); return c;
+}
+export const bitmap = url => decode(url); // pixels for drawing with, as opposed to a texture whose pixels are handed to the GPU and let go
 const queue = []; let active = 0; const MAXJ = 8;
 function pump() { while (active < MAXJ && queue.length) { active++; queue.shift()().finally(() => { active--; pump(); }); } }
 const enqueue = fn => new Promise((res, rej) => { pending++; queue.push(() => fn().then(res, rej).finally(() => { pending--; loading.done++; })); pump(); });
 const px = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
 export const flatNormal = px(128, 128, 190), white = px(255, 255, 255), black = px(0, 0, 0);
-export function texture(url, { srgb = false, wrap = true, mip = true, owner = null, aniso } = {}) {
+// res: decode at this width, for things too small to need more. stream: start at this width and sharpen only while somebody is close (see sharpen).
+export function texture(url, { srgb = false, wrap = true, mip = true, owner = null, aniso, res = 0, stream = 0 } = {}) {
   let e = texCache.get(url);
   if (!e) {
-    const t = new THREE.Texture(); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = aniso ?? shared.aniso;
-    e = { t, owners: new Set(), ready: null }; e.ready = enqueue(() => bmLoader.loadAsync(asset(url))).then(b => { t.image = b; t.needsUpdate = true; return t; }, err => { console.warn('texture failed', url, err); const c = document.createElement('canvas'); c.width = c.height = 1; t.image = c; t.needsUpdate = true; return t; }); texCache.set(url, e);
+    const t = new THREE.Texture(); t.name = url; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = aniso ?? shared.aniso;
+    e = { t, url, owners: new Set(), pins: new Set(), ready: null, lo: stream, max: res, w: 0, h: 0, busy: false }; t.onUpdate = () => t.image?.close?.();
+    e.ready = enqueue(() => decode(url, res || stream)).then(b => { setImage(e, b); return t; }, err => { console.warn('texture failed', url, err); const c = document.createElement('canvas'); c.width = c.height = 1; t.image = c; t.needsUpdate = true; return t; }); texCache.set(url, e);
   }
-  if (owner) { e.owners.add(owner); owner.pending?.add(e.ready); e.ready.then(() => owner.pending?.delete(e.ready)); }
+  if (owner) { e.owners.add(owner); if (!stream) { e.pins.add(owner); if (e.lo && !e.max) refine(e, true); } owner.pending?.add(e.ready); e.ready.then(() => owner.pending?.delete(e.ready)); }
   return e.t;
 }
-export function releaseOwner(owner) { for (const [u, e] of texCache) if (e.owners.delete(owner) && !e.owners.size) { e.t.dispose(); e.t.image?.close?.(); texCache.delete(u); } }
+function setImage(e, b) { e.w = b.width; e.h = b.height; e.full = b.full || b.width; e.t.image = b; e.t.needsUpdate = true; }
+// ---- texture streaming: rooms keep a half size copy of everything, and full detail only where someone is standing
+const swaps = [];
+function refine(e, hi) { if (e.busy || e.hi === hi) return; e.busy = true; e.ready.then(() => { if (hi && e.full <= e.w) { e.busy = false; e.hi = hi; return; } return decode(e.url, hi ? 0 : e.lo).then(b => swaps.push([e, b, hi])); }).catch(() => { e.busy = false; }); }
+export function sharpen(want, owner) { for (const e of texCache.values()) if (e.lo && !e.max && e.owners.has(owner)) refine(e, e.pins.size > 0 || want.has(e.t)); }
+export function streamTextures() { const s = swaps.shift(); if (!s) return; const [e, b, hi] = s; e.busy = false; if (texCache.get(e.url) !== e) { b.close(); return; } e.hi = hi; e.t.dispose(); setImage(e, b); shared.renderer?.initTexture(e.t); }
+export const textureBytes = () => { let n = 0; for (const e of texCache.values()) n += e.w * e.h * 4 * (e.t.generateMipmaps ? 4 / 3 : 1); return n; };
+export function releaseOwner(owner) { for (const [u, e] of texCache) { e.pins.delete(owner); if (e.owners.delete(owner) && !e.owners.size) { e.t.dispose(); e.t.image?.close?.(); texCache.delete(u); } } }
 export const fetchJson = p => fetch(asset(p)).then(r => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
 const bufCache = new Map(); export const fetchBuf = p => { if (!bufCache.has(p)) bufCache.set(p, enqueue(() => fetch(asset(p)).then(r => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer(); }))); return bufCache.get(p); };
 
@@ -56,7 +69,7 @@ export function carve(g, b0, b1) {
 }
 const modelCache = new Map();
 export function loadModel(name) {
-  if (!modelCache.has(name)) modelCache.set(name, fetchBuf(`models/${name}.bin`).then(ab => { bufCache.delete(`models/${name}.bin`); const { h, geo } = decodePack(ab); return { name, variants: h.variants.map(v => ({ name: v.name, prims: v.prims.map(e => { let g; return { get geo() { return g ||= geo(e); }, info: h.mats[e.mat], mn: e.mn, mx: e.mx }; }) })) }; }));
+  if (!modelCache.has(name)) modelCache.set(name, fetchBuf(`models/${name}.bin`).then(ab => { bufCache.delete(`models/${name}.bin`); const { h, geo } = decodePack(ab); for (const v of h.variants) { let s = 0; for (let a = 0; a < 3; a++) s = Math.max(s, Math.max(...v.prims.map(e => e.mx[a])) - Math.min(...v.prims.map(e => e.mn[a]))); for (const e of v.prims) { const m = h.mats[e.mat]; m.size = Math.max(m.size || 0, s); } } return { name, variants: h.variants.map(v => ({ name: v.name, prims: v.prims.map(e => { let g; return { get geo() { return g ||= geo(e); }, info: h.mats[e.mat], mn: e.mn, mx: e.mx }; }) })) }; }));
   return modelCache.get(name);
 }
 export function mergeGeos(list) { // list of {geo, m?:Matrix4, tint?}
