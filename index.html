@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outer Peel</title>
+<meta name="claude:search" content="Outer Peel is a first-person 3D exploration game. You start in an inventor aunt's suburban garage, hold a citrus-powered gadget that peels open walk-through portals, and visit thirty handmade cartoon worlds to collect a glowing pip from each. Flat cartoon colours and ink outlines; keyboard and mouse, gamepad or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="boot">
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="ret"><i></i></div>
+  <div id="prompt" hidden><kbd>E</kbd><span></span></div>
+  <div id="dial"><b></b><span></span></div>
+  <div id="pips"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c9 7 11 13 11 20a11 13 0 0 1-22 0C9 16 11 10 20 3z"/></svg><b>0</b><span>of 30 pips</span></div>
+  <div id="card"><h2></h2><p></p></div>
+  <div id="say" hidden><b></b><p></p></div>
+  <div id="toast"></div>
+</div>
+<div id="touch" hidden><div id="stick"><i></i></div><button id="tFire">Peel</button><button id="tJump">Jump</button><button id="tUse">Use</button><button id="tPrev" aria-label="Previous segment">&lsaquo;</button><button id="tNext" aria-label="Next segment">&rsaquo;</button><button id="tMap">Map</button></div>
+<main id="title">
+  <div class="lock">
+    <h1>Outer Peel</h1>
+    <p class="sub">The universe has a rind. You have a peeler.</p>
+    <div class="row"><button id="go" class="big" disabled><span>Warming up</span></button></div>
+    <p class="how" id="how"></p>
+  </div>
+</main>
+<section id="book" hidden aria-label="Segment map">
+  <header><h2>Everywhere, sliced</h2><p id="bookp"></p><button id="bookx">Back to it</button></header>
+  <div id="grid"></div>
+  <footer>
+    <label>Look speed <input type="range" id="sSens" min="0.2" max="2.5" step="0.05"></label>
+    <label>Volume <input type="range" id="sVol" min="0" max="1" step="0.02"></label>
+    <label>Music <input type="range" id="sMus" min="0" max="1" step="0.02"></label>
+    <label>View <input type="range" id="sFov" min="60" max="100" step="1"></label>
+    <label>Detail <select id="sQ"><option value="auto">Automatic</option><option value="high">High</option><option value="mid">Medium</option><option value="low">Low</option></select></label>
+    <label class="ck"><input type="checkbox" id="sInv"> Invert look</label>
+    <button id="sReset">Start over</button>
+  </footer>
+</section>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

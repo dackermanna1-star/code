@@ -1,0 +1,8 @@
+// Dev helper: list standing spots in a box of one world.  node tools/probe.mjs <id> x0 x1 z0 z1 step
+import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); const { chromium } = require('playwright');
+const [id, x0, x1, z0, z1, st] = process.argv.slice(2).map(Number); process.argv[2] = 7100 + Math.floor(Math.random() * 2800); const port = process.argv[2]; const { server } = await import('./serve.mjs');
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 320, height: 180 } }); p.on('pageerror', (e) => console.log('[pageerror]', e.message));
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.__ready', null, { timeout: 40000 });
+console.log(await p.evaluate(async ([id, x0, x1, z0, z1, st]) => { window.__quiet = 1; const g = window.__game; g.draw = () => {}; g.persist = () => {}; const d = g.world(id); while (!d.ready) { g.work(50); await new Promise((r) => setTimeout(r)); } const V = g.pl.p.constructor, dn = new V(0, -1, 0); const out = [];
+  for (let z = z0; z <= z1 + 1e-6; z += st) for (let x = x0; x <= x1 + 1e-6; x += st) { const l = []; let y = 60; for (let n = 0; n < 16; n++) { const h = d.col.ray(new V(x, y, z), dn, 130); if (!h) break; const hy = y - h.t; const ok = [0.75, 1.12, 1.5].map((e) => (d.col.free(x, hy + e, z, 0.3) ? '' : 'x')).join(''); l.push(hy.toFixed(2) + (h.n.y > 0.5 ? '' : 's') + (h.s.bounce ? 'b' + h.s.bounce : '') + (h.s.delta ? 'm' : '') + ok); y = hy - 0.02; } out.push(`${x.toFixed(1)},${z.toFixed(1)}: ${l.join(' ')}`); } return out.join('\n'); }, [id, x0, x1, z0, z1, st]));
+await b.close(); server.close(); process.exit(0);

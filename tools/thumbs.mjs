@@ -1,0 +1,6 @@
+// Renders the map pictures from the game itself.  node tools/thumbs.mjs 0 1 2 ...  (no ids = all)
+import { mkdirSync, writeFileSync } from 'node:fs'; import { open } from './lib.mjs'; const ids = process.argv.slice(2).map(Number); const list = ids.length ? ids : Array.from({ length: 31 }, (_, i) => i); process.argv.length = 2; mkdirSync('thumbs', { recursive: true });
+const POSE = { 0: [4.6, 0, 15, 0.32, 0.06] };
+const { p, errs, done } = await open({ w: 480, h: 270 }); await p.addStyleTag({ content: '#hud,#title,#touch{display:none!important}' });
+for (const id of list) { await p.evaluate(async ([id, pose]) => { const g = window.__game, d = await window.load(id); g.noVm = true; if (pose) { g.pl.p.set(pose[0], pose[1], pose[2]); g.pl.yaw = pose[3]; g.pl.pitch = pose[4]; } g.keys.clear(); for (let i = 0; i < 70; i++) g.step(1 / 60); if (pose) { g.pl.p.set(pose[0], pose[1], pose[2]); } g.pipe.fx.warp = 0; g.pipe.fx.flash = 0; g.opt.q = 'high'; g.scale = 1; Object.getPrototypeOf(g).draw.call(g); Object.getPrototypeOf(g).draw.call(g); }, [id, POSE[id] || null]); writeFileSync(`thumbs/${String(id).padStart(2, '0')}.jpg`, await p.screenshot({ type: 'jpeg', quality: 78 })); }
+if (errs.length) console.log(errs.filter((e) => !/404/.test(e)).slice(0, 4)); await done(0);
