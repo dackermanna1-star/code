@@ -64,6 +64,7 @@ export class Body{
 
 // ---------------------------------------------------------------- the driver, everything a car runs into, and the noise it makes
 import {Ride} from './ride.js'
+import {Breach} from './breach.js'
 const V8=[['eng_v8_idle',906],['eng_v8_low',1223],['eng_v8_a',2455],['eng_v8_b',3064],['eng_v8_c',3906],['eng_v8_d',4636]],I4=[['eng_i4_idle',826],['eng_i4_a',2578],['eng_i4_b',3738],['eng_i4_c',4414]]
 const NB=[],PTS=[]
 export class Drive extends Ride{
@@ -116,18 +117,16 @@ export class Drive extends Ride{
     return any}
   // things that give way. Returns true when nothing solid is left in front of the car
   strike(c,b,v,C){const G=this.G,B=c.B,r=b.ref,T=r?.type,A=G.audio,hx=-C.nx,hz=-C.nz,at={x:C.x,y:.6,z:C.z,dx:hx,dy:.12,dz:hz},slow=(dv)=>{const k=Math.max(0,1-dv/Math.max(.1,B.sp));B.vx*=k;B.vz*=k};if(!r)return false
-    if(T==='fence'){if(v<1.6)return false;G.breakHit(r,999,null,at);slow(r.look==='link'?.9:.45);this.bump(c,C,Math.min(3,v*.3),b);return true}
+    if(T==='fence'){if(v<1.6)return false;G.breakHit(r,999,null,at);slow(r.look==='link'?.9:r.look?.25:.45);this.bump(c,C,Math.min(3,v*.3),b);return true}
+    if((T==='door'||T==='slide'||T==='garage')&&r.node&&!r.open&&v>2.5){for(let i=0;i<5&&r.boards>0;i++)G.breakHit(r,999,null,at);if(this.breach(c,b,r,v,C))return true}
     if(T==='door'||T==='slide'||T==='garage'){if(r.open)return true;if(v<2.5)return false;for(let i=0;i<5&&r.boards>0;i++)G.breakHit(r,999,null,at);G.breakHit(r,9999,null,at);slow(T==='garage'?1.3:.7);this.bump(c,C,Math.min(5,v*.45),b);return true}
-    if(T==='window'||T==='wall'||T==='post'){if(T==='window'&&!r.broken&&v>1.6)G.breakHit(r,99,null,at);if(v<4.2)return false;return this.ram(c,b,r,v,C,at,slow)}
+    if(T==='window'||T==='wall'||T==='post'){if(v<1.9){if(T==='window'&&!r.broken&&v>1.4)G.breakHit(r,99,null,at);return false}return this.breach(c,b,r,v,C)}
     if(T==='sentry'){G.breakHit(r,999,null,at);return false}
     if(T==='prop'){if(!r.vis)return true;const inf=r.t.inf,m=inf.mass||30,n=r.name;if(/propane|jerrycan|generator|gas_pump/.test(n)){if(v>3){G.breakHit(r,v*14,null,at);slow(.6)}return!r.vis}
       if(inf.material==='plant'){G.destroy.shred(r,hx,hz);slow(.35);return true}
       if(v<1.1&&m>25)return false;const pole=/light|pole|sign|signal|hydrant|meter|mailbox|bus/.test(n)&&m>=60;if(m>900||/city_bus|barrier|concrete/.test(n)&&m>500)return false;if(pole&&v<5.5&&m>120)return false
       const f=m/(m+B.S.m),dv=v*f*1.1;if(inf.breakable&&v>3)G.breakHit(r,999,null,at);if(r.vis){const k=1-f*.5,up=cl(v*.16,.3,3.2);G.loosen(r,(B.vx*.9+hx*v*.25)*k,up*Math.min(1,40/m+.25),(B.vz*.9+hz*v*.25)*k);if(r.body){r.body.wx+=hz*v*.5;r.body.wz-=hx*v*.5}}slow(dv);this.bump(c,C,Math.min(6,dv*2.2+(m>40?v*.12:v*.04)),b);if(inf.material==='metal')A?.play(/trash|bin/.test(n)?'trash_can':'metal_clang',C.x,.6,C.z,{vol:cl(v*.1,.2,1)});return true}
     return false}
-  // through a wall, if it is timber and there is enough speed; brick only gives to something really quick
-  ram(c,b,r,v,C,at,slow){const G=this.G,D=G.destroy,S=r.s||D.S?.[r.house]||G.town.houses.find(h=>h.id===r.house)?.st;if(!S||(c.ramT||0)>G.time)return false;c.ramT=G.time+.05;D.active=true;S.wake();const P=v*v*c.B.S.m/1650,h=at;let n0=0,brick=false;for(const n of S.nodes){if(n.st===2||n.w[1]>2.5||n.k===undefined)continue;const d=Math.hypot(n.w[0]-C.x,n.w[2]-C.z);if(d>1.5)continue;if(n.brick)brick=true;if(D.hurt(S,n,P*(n.brick?1.1:4.6)*(d<1.05?1:.45),h.dx,.10,h.dz,'blast'))n0++}
-    if(n0){D.check(S,C.x,C.z,.12);S.colliders();G.fx.puff(C.x,.8,C.z,h.dx,.2,h.dz,brick?[.36,.22,.17]:[.42,.40,.36],12,1.7);this.crash(c,C,brick?v*.45:Math.min(v*.3,4),b,0);slow(brick?v*.5:1.6)}return n0>0&&!b.on}
   bump(c,C,dv,b){this.crash(c,C,dv,b,0)}
   // what a knock does to the car: sound, sheet metal, glass, lamps, engine, and whoever sits in it
   crash(c,C,dv,b,vt=0,soft){const G=this.G,A=G.audio,F=G.fx,t=G.time,[lx,lz]=c.L(C.x,C.z),nl=[C.nx*Math.cos(c.rot)-C.nz*Math.sin(c.rot),C.nx*Math.sin(c.rot)+C.nz*Math.cos(c.rot)],ly=b?cl(((b.y0||0)+Math.min(b.y1,1.3))/2,.35,.8):.55
@@ -194,3 +193,4 @@ export class Drive extends Ride{
   silence(){const A=this.G.audio;for(const k of['eng0','eng1','eng2','eng3','eng4','eng5','tsq','tbu','tgr','trl','scr','horn','siren'])if(A?.loops?.[k])A.stopLoop(k)}
 }
 const C_={}
+Object.assign(Drive.prototype,Breach)

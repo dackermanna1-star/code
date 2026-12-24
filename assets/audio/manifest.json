@@ -108,6 +108,14 @@
   ],
   "gain": 0.55
  },
+ "brick_smash": {
+  "files": [
+   "brick_smash_1.mp3",
+   "brick_smash_2.mp3",
+   "brick_smash_3.mp3"
+  ],
+  "gain": 1.2
+ },
  "car_alarm": {
   "files": [
    "car_alarm_1.mp3"
@@ -405,6 +413,13 @@
   "loopStart": 0.1,
   "loopEnd": 4.1
  },
+ "frame_crunch": {
+  "files": [
+   "frame_crunch_1.mp3",
+   "frame_crunch_2.mp3"
+  ],
+  "gain": 1.0
+ },
  "gear_lever": {
   "files": [
    "gear_lever_1.mp3",
@@ -419,6 +434,14 @@
    "gib_3.mp3"
   ],
   "gain": 0.95
+ },
+ "glass_fall": {
+  "files": [
+   "glass_fall_1.mp3",
+   "glass_fall_2.mp3",
+   "glass_fall_3.mp3"
+  ],
+  "gain": 0.8
  },
  "glass_shatter": {
   "files": [
@@ -571,6 +594,14 @@
    "impact_wood_4.mp3"
   ],
   "gain": 0.5
+ },
+ "jacket": {
+  "files": [
+   "jacket_1.mp3",
+   "jacket_2.mp3",
+   "jacket_3.mp3"
+  ],
+  "gain": 0.24
  },
  "level_up": {
   "files": [
@@ -766,6 +797,21 @@
   ],
   "gain": 0.32
  },
+ "seat_down": {
+  "files": [
+   "seat_down_1.mp3",
+   "seat_down_2.mp3"
+  ],
+  "gain": 0.34
+ },
+ "shelf_crash": {
+  "files": [
+   "shelf_crash_1.mp3",
+   "shelf_crash_2.mp3",
+   "shelf_crash_3.mp3"
+  ],
+  "gain": 1.0
+ },
  "shell_drop_brass": {
   "files": [
    "shell_drop_brass_1.mp3",
@@ -789,6 +835,15 @@
    "shell_insert_3.mp3"
   ],
   "gain": 0.4
+ },
+ "shop_alarm": {
+  "files": [
+   "shop_alarm_1.mp3"
+  ],
+  "gain": 0.62,
+  "loop": true,
+  "loopStart": 0.12,
+  "loopEnd": 4.12998
  },
  "shot_ak": {
   "files": [
@@ -1017,6 +1072,14 @@
   ],
   "gain": 0.7
  },
+ "store_glass": {
+  "files": [
+   "store_glass_1.mp3",
+   "store_glass_2.mp3",
+   "store_glass_3.mp3"
+  ],
+  "gain": 1.15
+ },
  "swing_heavy": {
   "files": [
    "swing_heavy_1.mp3",
@@ -1084,6 +1147,13 @@
   ],
   "gain": 0.8,
   "stereo": true
+ },
+ "timber_smash": {
+  "files": [
+   "timber_smash_1.mp3",
+   "timber_smash_2.mp3"
+  ],
+  "gain": 1.0
  },
  "transformer_blow": {
   "files": [

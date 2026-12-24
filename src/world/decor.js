@@ -51,8 +51,6 @@ export function decor(G,M,props,R){
     const w=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0).rotateX(-PI/2),m);w.position.set((x0+x1)/2,.03,(z0+z1)/2);w.receiveShadow=true;this.scene.add(w);lf.add({x:(x0+x1)/2-2.5,y:1.5,z:(z0+z1)/2,r:.12,g:.75,b:.85,i:5.5,range:9,kind:'pool'});lf.add({x:(x0+x1)/2+2.5,y:1.5,z:(z0+z1)/2,r:.12,g:.75,b:.85,i:5.5,range:9,kind:'pool'})
     // hole in the lawn for the water: dark basin just under it
     this.poolRect=[x0,z0,x1,z1];P('lawn_chair',18.4,27,PI);P('lawn_chair',20.6,27.1,PI-.2);P('lawn_chair',25.6,26.8,PI+.2,{rz:0});P('patio_set',30.6,30,.2)}
-  // ---- 3: picket fence
-  {const z=-9.1,xs=[[14.6,18.9],[21.1,27]];for(const[a,b]of xs){for(let x=a;x<b;x+=.15)M.box(x,.1,z-.012,x+.085,.98+.03*Math.sin(x*3),z+.012,'trim',[.72,.71,.68]);for(const y of[.35,.75])M.box(a,y,z-.05,b,y+.07,z-.012,'trim',[.66,.65,.62]);phys.add({x:(a+b)/2,z,hx:(b-a)/2,hz:.06,y1:.95,mat:'wood',shot:false,thin:.03})}}
   // ---- backyard sheds
   for(const[x,z,c,r]of[[-57.6,-36,0x7a4a3c,0],[-10.6,35.8,0x5d6f5e,0],[29.6,-36.6,0x80786a,0],[-34.8,36.4,0x4a5b6b,0]]){const w=1.5,d=1.25,C=hex(c),t=[.6,.58,.54];M.box(x-w,.05,z-d,x+w,2.1,z+d,'siding',C,{f:'px nx pz nz'});M.box(x-.6,.1,z+d,x+.6,1.95,z+d+.04,'deck',[1,.95,.9]);for(const s of[-1,1])M.quad(s>0?[x-w-.2,1.98,z+d+.25]:[x+w+.2,1.98,z-d-.25],s>0?[x+w+.2,1.98,z+d+.25]:[x-w-.2,1.98,z-d-.25],s>0?[x+w+.2,2.85,z]:[x-w-.2,2.85,z],s>0?[x-w-.2,2.85,z]:[x+w+.2,2.85,z],'shingles',[.42,.4,.38]);for(const s of[-1,1])M.tri(s>0?[x+w,2.1,z+d]:[x-w,2.1,z-d],s>0?[x+w,2.1,z-d]:[x-w,2.1,z+d],[x+s*w,2.8,z],'siding',C,[0,0,1.5,0,.7,-.5]);phys.add({x,z,hx:w,hz:d,y1:2.6,mat:'wood',thin:.3});lf.box(x,z,w,d,0,2.6)}
   // ---- things the game spawns later

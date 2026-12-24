@@ -108,6 +108,9 @@
  },
  {
   "files": [
+   "brick_smash_1.mp3",
+   "brick_smash_2.mp3",
+   "brick_smash_3.mp3",
    "explosion_1.mp3",
    "explosion_2.mp3",
    "explosion_3.mp3"
@@ -3242,7 +3245,9 @@
  {
   "files": [
    "car_crunch_1.mp3",
-   "car_crunch_2.mp3"
+   "car_crunch_2.mp3",
+   "frame_crunch_1.mp3",
+   "frame_crunch_2.mp3"
   ],
   "title": "Powerful Crush",
   "author": "CosmicEmbers",
@@ -3432,6 +3437,318 @@
   "license": "CC-BY 3.0",
   "license_url": "http://creativecommons.org/licenses/by/3.0/",
   "url": "https://freesound.org/s/9674/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "shelf_crash_1.mp3",
+   "shelf_crash_2.mp3",
+   "shelf_crash_3.mp3"
+  ],
+  "title": "Tins and Bottles being thrown into box_onto floor.aif",
+  "author": "DJ Burnham",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/141680/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "seat_down_1.mp3",
+   "seat_down_2.mp3"
+  ],
+  "title": "Sitting down in chair.aif",
+  "author": "carroll27",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/151892/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "seat_down_1.mp3",
+   "seat_down_2.mp3"
+  ],
+  "title": "Car Seat Movement.wav",
+  "author": "jpkweli",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/154757/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "store_glass_1.mp3",
+   "store_glass_2.mp3",
+   "store_glass_3.mp3"
+  ],
+  "title": "001.wav",
+  "author": "gevaroy",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/173560/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "store_glass_1.mp3",
+   "store_glass_2.mp3",
+   "store_glass_3.mp3"
+  ],
+  "title": "021.wav",
+  "author": "gevaroy",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/173601/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "glass_fall_1.mp3",
+   "glass_fall_2.mp3",
+   "glass_fall_3.mp3",
+   "store_glass_1.mp3",
+   "store_glass_2.mp3",
+   "store_glass_3.mp3"
+  ],
+  "title": "028.wav",
+  "author": "gevaroy",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/173621/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "store_glass_1.mp3",
+   "store_glass_2.mp3",
+   "store_glass_3.mp3"
+  ],
+  "title": "030.wav",
+  "author": "gevaroy",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/173622/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "glass_fall_1.mp3",
+   "glass_fall_2.mp3",
+   "glass_fall_3.mp3"
+  ],
+  "title": "030-01.wav",
+  "author": "gevaroy",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/173623/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "store_glass_1.mp3",
+   "store_glass_2.mp3",
+   "store_glass_3.mp3"
+  ],
+  "title": "Kicking in a glass door",
+  "author": "jorickhoofd",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/178582/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "shop_alarm_1.mp3"
+  ],
+  "title": "Alarm_01.wav",
+  "author": "Ryding",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/205951/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "shelf_crash_1.mp3",
+   "shelf_crash_2.mp3",
+   "shelf_crash_3.mp3"
+  ],
+  "title": "tableware_crash1.mp3",
+  "author": "Taira Komori",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/212638/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "brick_smash_1.mp3",
+   "brick_smash_2.mp3",
+   "brick_smash_3.mp3"
+  ],
+  "title": "destruction01.mp3",
+  "author": "Taira Komori",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/215593/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "store_glass_1.mp3",
+   "store_glass_2.mp3",
+   "store_glass_3.mp3"
+  ],
+  "title": "breaking window 001 141113_0451.wav",
+  "author": "klankbeeld",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/254721/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "store_glass_1.mp3",
+   "store_glass_2.mp3",
+   "store_glass_3.mp3"
+  ],
+  "title": "breaking window 003 141113_0451.wav",
+  "author": "klankbeeld",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/255114/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "store_glass_1.mp3",
+   "store_glass_2.mp3",
+   "store_glass_3.mp3"
+  ],
+  "title": "Concrete and Glass breaking in dumpster",
+  "author": "rodincoil",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/321143/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "frame_crunch_1.mp3",
+   "frame_crunch_2.mp3"
+  ],
+  "title": "big-gate-close.wav",
+  "author": "newagesoup",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/339369/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "frame_crunch_1.mp3",
+   "frame_crunch_2.mp3"
+  ],
+  "title": "Steel_Sheet_Hitting.wav",
+  "author": "mickyman5000",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/340494/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "glass_fall_1.mp3",
+   "glass_fall_2.mp3",
+   "glass_fall_3.mp3"
+  ],
+  "title": "Lasia rikki, ikkunalasi / Glass break, window panes break on the floor one after another, edit",
+  "author": "YleArkisto",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/348106/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "shelf_crash_1.mp3",
+   "shelf_crash_2.mp3",
+   "shelf_crash_3.mp3",
+   "timber_smash_1.mp3",
+   "timber_smash_2.mp3"
+  ],
+  "title": "Clatter wood_01.wav",
+  "author": "Adam_N",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/349266/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "shelf_crash_1.mp3",
+   "shelf_crash_2.mp3",
+   "shelf_crash_3.mp3",
+   "timber_smash_1.mp3",
+   "timber_smash_2.mp3"
+  ],
+  "title": "Clatter wood_07.wav",
+  "author": "Adam_N",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/349268/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "timber_smash_1.mp3",
+   "timber_smash_2.mp3"
+  ],
+  "title": "Crunching, Wooden Fence, A.wav",
+  "author": "InspectorJ",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/352207/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "shelf_crash_1.mp3",
+   "shelf_crash_2.mp3",
+   "shelf_crash_3.mp3"
+  ],
+  "title": "Sounds For Earthquakes - Kitchen Utilery 2 Metal.wav",
+  "author": "RutgerMuller",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/51105/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "brick_smash_1.mp3",
+   "brick_smash_2.mp3",
+   "brick_smash_3.mp3"
+  ],
+  "title": "Concrete block hitting the ground.flac",
+  "author": "CGEffex",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/93959/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "jacket_1.mp3",
+   "jacket_2.mp3",
+   "jacket_3.mp3"
+  ],
+  "title": "Skinnjacka.wav",
+  "author": "Ryding",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/97167/",
   "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
  }
 ]
