@@ -18,7 +18,7 @@ const Q={low:{dpr:1,msaa:0,ao:false,ssr:false,shadow:1024,spot:512,fog:3,scale:.
 const store={get(k,d){try{return{...d,...JSON.parse(localStorage.getItem(k)||'{}')}}catch{return{...d}}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}}
 const params=new URLSearchParams(location.search)
 class App{
-  constructor(){this.cfg=store.get('nooutlet.cfg',{q:'high',vol:.9,music:.6,bright:1,shake:1,fps:false});if(!Q[this.cfg.q])this.cfg.q='high';if(params.get('q'))this.cfg.q=params.get('q');this.save=store.get('nooutlet.save',{who:'player_m',merits:0,own:[],best:0,kills:0});this.state='load';this.ft=[];this.dyn=1}
+  constructor(){this.cfg=store.get('nooutlet.cfg',{q:'high',vol:.9,music:.6,bright:1,shake:1,flash:1,fps:false});this.cfg.flash??=1;if(!Q[this.cfg.q])this.cfg.q='high';if(params.get('q'))this.cfg.q=params.get('q');this.save=store.get('nooutlet.save',{who:'player_m',merits:0,own:[],best:0,kills:0});this.state='load';this.ft=[];this.dyn=1}
   saveCfg(){store.set('nooutlet.cfg',this.cfg)}
   saveGame(){store.set('nooutlet.save',this.save)}
   async boot(){const bar=document.getElementById('lb'),lt=document.getElementById('lt');let n=0;const total=64,tick=()=>{n++;bar.style.transform=`scaleX(${Math.min(1,n/total)})`};const q=Q[this.cfg.q];const mb=v=>(v/1048576).toFixed(0);A.progress.on=v=>{if(this.state==='load')lt.textContent=v<A.CORE?`Loading the neighborhood, ${mb(v)} of ${mb(A.CORE)} MB`:'Loading the neighborhood'};

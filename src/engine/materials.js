@@ -1,7 +1,7 @@
 // MeshStandardMaterial + the game's own lighting/surface layers:
 //  light field (all lamps, fires, muzzle flashes), sky occlusion indoors, cut-away walls, blood/scorch paint, wetness + puddles + SSR
 import * as THREE from 'three'
-import {U,GLSL_WORLD} from './shared.js'
+import {U,GLSL_WORLD,GLSL_STONES} from './shared.js'
 
 const FRAG_HEAD=GLSL_WORLD+/*glsl*/`
 varying vec3 vWP;
@@ -17,6 +17,12 @@ flat varying ivec2 vRow;varying vec3 vBP;varying float vSev;flat varying float v
 #endif
 #ifdef G_SSR
 uniform sampler2D uPrevC;uniform highp sampler2D uPrevD;uniform mat4 uPrevVP;
+#endif
+#ifdef G_PAINT
+uniform sampler2D uScar;
+#endif
+#ifdef G_SCAR
+${GLSL_STONES}
 #endif
 float gWet=0.,gPud=0.,gSpec=1.;
 void occlusionCut(){
@@ -53,6 +59,25 @@ const SURFACE=/*glsl*/`
   #ifdef G_PAINT
   float grd=up*(1.-smoothstep(.55,.75,vWP.y));
   if(grd>0.){vec2 pu=wuv(vWP.xz);vec4 pt=texture2D(uPaint,pu);float n=texture2D(uNoise,vWP.xz*.9).r;
+    #ifndef G_SCAR
+    {float sa=texture2D(uScar,pu).a;diffuseColor.rgb*=1.-.82*smoothstep(.25,.85,sa+(n-.5)*.4)*grd;}
+    #endif
+    #ifdef G_SCAR
+    {vec2 q=vWP.xz;vec4 sc=texture2D(uScar,pu);
+     #ifdef G_HOUSE
+     if(sc.r>.062&&vHouse<8.5&&vWP.y<.3)discard;
+     #endif
+     if(sc.g+sc.b+sc.a>.03){vec4 m1=texture2D(uNoise,q*1.9),m2=texture2D(uNoise,vec2(q.x*.36-q.y*.93,q.x*.93+q.y*.36)*.8+.3);sc=texture2D(uScar,wuv(q+(vec2(m1.b,m2.b)-.5)*.11));float hard=gL>1.5&&gL<4.5||gL>18.5&&gL<19.5?0.:1.;
+      vec3 dc=mix(vec3(.128,.088,.055),gL<1.5?vec3(.215,.205,.188):vec3(.33,.315,.29),hard);
+      // powder over everything near the hole, then crumbs and lumps, each with a shadow side
+      float du=smoothstep(.02,.62,sc.g+(m1.r*.5+m2.r*.5-.5)*.34);diffuseColor.rgb=mix(diffuseColor.rgb,dc*(.55+.75*m2.b),du*mix(.86,.66,hard)*grd);vec2 tl=vec2(.5);float cv=du*.5;
+      if(sc.g>.035){vec2 r1=vec2(q.x*.8+q.y*.6,q.y*.8-q.x*.6);vec3 B=stones(r1*11.+m1.rg),A=stones(q*4.6+m2.rg*.8);float g=sc.g;vec3 st=mix(vec3(.115,.077,.048),gL<1.5?vec3(.058,.056,.054):vec3(.17,.163,.15),hard);
+        if(B.y<g*.72-.05){float e=smoothstep(.03,.17,B.x);diffuseColor.rgb=mix(diffuseColor.rgb*.5,mix(st,dc,.22)*(.55+.7*B.z),e*grd);tl=mix(tl,vec2(B.z,B.y/(g*.72)),e);cv=max(cv,e);}
+        if(A.y<g*.55-.12){float e=smoothstep(.03,.11,A.x);diffuseColor.rgb=mix(diffuseColor.rgb*.32,st*(.6+.9*A.z),e*grd);tl=mix(tl,vec2(A.z,A.y/(g*.62)),e);cv=max(cv,e);}}
+      float ck=smoothstep(.62,.84,sc.b+(m1.b-.5)*.30)*hard,lp=smoothstep(.40,.62,sc.b+(m1.b-.5)*.30)*(1.-ck)*hard;diffuseColor.rgb=mix(diffuseColor.rgb*(1.+.35*lp),vec3(.006),ck*.93*grd);
+      float ch=smoothstep(.10,.62,sc.a+(m1.r*.5+m2.b*.5-.5)*.42*(1.-sc.a*.6))*grd;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0092,.0080,.0073)*(.6+.9*m2.r),ch*.95);
+      cv=max(cv,ch)*grd;roughnessFactor=mix(roughnessFactor,.96,cv);gHard*=1.-.6*cv;gSpec*=1.-.6*cv;normal=normalize(normal+(viewMatrix*vec4((tl.x-.5)*.8,0.,(tl.y-.5)*.8,0.)).xyz*grd);}}
+    #endif
     if(pt.a>.02){vec4 q1=texture2D(uNoise,vec2(vWP.x*.8+vWP.z*.6,vWP.z*.8-vWP.x*.6)*.43),q2=texture2D(uNoise,vec2(vWP.x*.36-vWP.z*.93,vWP.x*.93+vWP.z*.36)*.29+.4);float g=q1.r*.6+q2.r*.4,cv=smoothstep(.62,.26,g-pt.a*.5+.16)*pt.a,gr=smoothstep(.60,.70,q1.b*.55+q2.b*.45+pt.a*.06)*pt.a;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.285,.26)*(.62+.6*q1.b),cv*grd*.78);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.39,.35)*(.5+q2.r),gr*grd*.8);roughnessFactor=mix(roughnessFactor,.96,max(cv,gr)*grd);}
     float sc=pt.b*grd;diffuseColor.rgb*=1.-.9*sc;roughnessFactor=mix(roughnessFactor,.95,sc*.7);
     // blood is a film that absorbs light: thin smears stain the ground dark red-brown, anything deep reads almost black
@@ -89,7 +114,7 @@ if(gPud>.15&&uSSR>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix),V=nor
 // opts: {layers,house,tall,paint,ssr,crowd,wind,wear,nowet,fragSurface,vertHead,vertMain}
 export function patch(mat,o={}){
   const d=mat.defines=mat.defines||{}
-  if(o.layers)d.G_LAYERS=1;if(o.house)d.G_HOUSE=1;if(o.tall)d.G_TALL=1;if(o.paint)d.G_PAINT=1;if(o.ssr)d.G_SSR=1;if(o.crowd)d.G_CROWD=1;if(o.nowet)d.G_NOWET=1;if(o.wind)d.G_WIND=1
+  if(o.layers)d.G_LAYERS=1;if(o.house)d.G_HOUSE=1;if(o.tall)d.G_TALL=1;if(o.paint)d.G_PAINT=1;if(o.ssr)d.G_SSR=1;if(o.crowd)d.G_CROWD=1;if(o.nowet)d.G_NOWET=1;if(o.wind)d.G_WIND=1;if(o.scar)d.G_SCAR=1
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,U,o.uniforms||{})
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
@@ -131,9 +156,9 @@ irradiance*=irrK;iblIrradiance*=irrK;
 radiance*=irrK;
 #endif
 #include <lights_fragment_end>`)
-    .replace('#include <opaque_fragment>',SSR+'\n'+(o.fragOut||'')+'\n#include <opaque_fragment>')
+    .replace('#include <opaque_fragment>',SSR+'\n'+(o.fragOut||'')+'\noutgoingLight=dot(outgoingLight,vec3(1.))<1e6?min(outgoingLight,vec3(30.)):vec3(0.);\n#include <opaque_fragment>')
     if(o.layers)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{vec3 nn=texture(uNrm,vec3(gUv*(gL<.5?.83:1.),max(gL,1.))).xyz;vec2 nxy=(nn.xy*2.-1.)*gNs;normal=normalize(tframe(-vViewPosition,normal,gUv)*vec3(nxy,sqrt(max(.05,1.-dot(nxy,nxy)))));roughnessFactor=clamp(nn.z*gRk,.04,1.);}`)
+{vec3 nn=texture(uNrm,vec3(gUv*(gL<.5?.83:1.),max(gL,1.))).xyz;vec2 nxy=(nn.xy*2.-1.)*gNs;normal=normalize(tframe(-vViewPosition,normal,gUv)*vec3(nxy,sqrt(max(.05,1.-dot(nxy,nxy)))));if(!(dot(normal,normal)>.5))normal=nonPerturbedNormal;roughnessFactor=clamp(nn.z*gRk,.04,1.);}`)
     if(o.post)o.post(s)
   }
   mat.customProgramCacheKey=()=>JSON.stringify(d)+(o.key||'')
@@ -144,7 +169,7 @@ U.uRain={value:0}
 // the one material nearly all static world geometry uses: texture-array layers chosen per vertex, tinted per vertex
 export function worldMaterial(alb,nrm,o={}){
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:o.house?THREE.DoubleSide:THREE.FrontSide})
-  return patch(m,{layers:true,paint:true,ssr:!!o.ground,house:o.house,tall:o.tall,uniforms:{uAlb:{value:alb},uNrm:{value:nrm}},key:(o.house?'H':'')+(o.ground?'G':'')+(o.tall?'T':''),
+  return patch(m,{layers:true,paint:true,scar:!!(o.ground||o.house),ssr:!!o.ground,house:o.house,tall:o.tall,uniforms:{uAlb:{value:alb},uNrm:{value:nrm}},key:(o.house?'H':'')+(o.ground?'G':'')+(o.tall?'T':''),
   fragHead:`float gL;vec2 gUv;float gNs=1.,gRk=1.;`,
   fragMap:/*glsl*/`
   gL=floor(vLay.x+.5);gUv=vTUv;vec4 tx=texture(uAlb,vec3(gUv,gL));
