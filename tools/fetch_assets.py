@@ -2,7 +2,7 @@
 """Download the raw CC0 source assets (Poly Haven, ambientCG) into a cache dir.
 
 usage: fetch_assets.py <cache_dir>
-Only raw downloads live here; build_assets.py turns them into the packed files under assets/.
+Only raw downloads live here; build_models.mjs, build_sky.py and pack_house.py turn them into the packed files under assets/.
 """
 import json, os, sys, io, zipfile, time
 import urllib.request
@@ -139,7 +139,21 @@ def run(fn, items):
     print(fn.__name__, len(items) - len(bad), 'ok', 'FAILED:' if bad else '', bad, flush=True)
 
 
+def alpha(name):
+    """Cut-out foliage keeps its mask in a separate map that the glTF download does not include."""
+    path = f'{CACHE}/models/{name}/{name}.gltf'
+    if not os.path.exists(path):
+        return
+    if not any(m.get('alphaMode') in ('MASK', 'BLEND') for m in json.load(open(path)).get('materials', [])):
+        return
+    files = json.loads(get(f'{API}/files/{name}'))
+    for k in files:
+        if k.lower().endswith('alpha'):
+            save(files[k]['1k']['jpg']['url'], f'{CACHE}/models/{name}/textures/ALPHA_{k}.jpg')
+
+
 run(texture, TEXTURES)
 run(acg, ACG)
 run(model, MODELS)
+run(alpha, MODELS)
 run(hdri, HDRIS)

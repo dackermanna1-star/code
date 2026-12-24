@@ -173,6 +173,11 @@ class House extends World {
       this.scene.add(m);
     } // closes hairline gaps above the ceilings
     this.parts = {};
+    if (H.parts.screenbtn) {
+      H.parts.screenbtn.pivot = [27.62, 1.25, 14.89]; // beside the screen, not on it: the screen opens
+      H.parts.screenbtn.box = [0.22, 0.26, 0.06];
+      this.partPrims.screenbtn = [];
+    }
     for (const [id, P] of Object.entries(H.parts)) this.addPart(id, P);
     const inDoor = (c, m) => {
       for (const d of H.doors)
@@ -598,7 +603,7 @@ class House extends World {
         two: true,
         frag: {
           albedo:
-            '{ vec2 q = fract(vU*vec2(560.,260.))-.5; alb *= .97+.05*fbm(vU*9.); alb *= 1.-.5*smoothstep(.20,.10,length(q))*(1.-smoothstep(1.,3.,length(vWP-cameraPosition))); }',
+            '{ vec2 q = fract(vU*vec2(560.,260.))-.5; alb *= .97+.05*fbm(vU*9.); alb *= 1.-.5*smoothstep(.20,.10,length(q))*(1.-smoothstep(.45,.95,length(vWP-cameraPosition))); }',
         },
       }),
       bar = makeMaterial(this, { ...x, tint: [0.02, 0.02, 0.022], r: [0, 0.4] }),
@@ -622,6 +627,23 @@ class House extends World {
       g.updateMatrixWorld(true);
     };
     s.apply();
+    // wall plate, and the closed screen itself as a much larger button
+    const plate = new THREE.Group();
+    const part = (w, h, d, z, mt) => {
+      const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt);
+      o.position.set(27.62, 1.25, 14.9 - z);
+      plate.add(o);
+    };
+    part(0.086, 0.13, 0.008, 0.004, makeMaterial(this, { ...x, tint: [0.42, 0.4, 0.37], m: 1, r: [0, 0.34] }));
+    part(0.05, 0.05, 0.007, 0.01, makeMaterial(this, { ...x, tint: [0.03, 0.03, 0.032], r: [0, 0.4] }));
+    rm.group.add(plate);
+    plate.updateMatrixWorld(true);
+    this.inter.push({
+      type: 'spot',
+      label: () => 'Start the film',
+      hit: (o, d) => (door.target ? 1e9 : rayBox(o, d, e.p[0], e.p[1] + e.h / 2, e.p[2], e.w / 2, e.h / 2, 0.06, 1, 0)),
+      use: () => this.usePart(this.parts.screenbtn),
+    });
     this.cinema = on => {
       const rmT = this.rooms.theater;
       if (on && rmT.lampT) rmT.lampT = 0;
@@ -709,7 +731,7 @@ class House extends World {
         fire: p.on ? 'Put out ' : 'Light ',
         coffee: 'Start ',
         tv: p.on ? 'Turn off ' : 'Turn on ',
-        cinema: p.on ? 'Turn off ' : 'Start ',
+        cinema: p.on ? 'Lower ' : 'Start ',
       }[p.act] || 'Use ') + p.label.toLowerCase()
     );
   }

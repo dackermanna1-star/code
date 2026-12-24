@@ -507,7 +507,7 @@ class Game {
     const d = this.doors.get(name);
     if (d) {
       const s = d.sides.house,
-        q = V3(0, 0, 1.7).applyMatrix4(s.mat);
+        q = V3(0, 0, d.spec.w > 3 ? 2.1 : 1.7).applyMatrix4(s.mat);
       p.spawn(h, q.x, h.ground(q.x, q.z, q.y + 0.3), q.z, 0);
       p.yaw = d.spec.ry;
     } else p.spawn(h, 15, 0, 5.1, Math.PI);
