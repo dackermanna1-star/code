@@ -208,20 +208,12 @@
   "changes": "lengthened; re-oriented, rescaled, split into parts, simplified, textures recompressed"
  },
  {
-  "asset": "assets/models/cars/police.glb",
-  "title": "2001 Crown Victoria Police Interceptor Game Prop",
-  "author": "haoliu95",
-  "license": "CC BY 4.0",
-  "url": "https://sketchfab.com/3d-models/9f30d360cee343efb5a441978ddb57bd",
-  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with added grime"
- },
- {
   "asset": "assets/models/cars/ambulance.glb",
   "title": "Old Ambulance van - Low Poly model",
   "author": "DanielZhabotinsky",
   "license": "CC BY 4.0",
   "url": "https://sketchfab.com/3d-models/2856dd3c61f940909dced9a5c0379484",
-  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with added grime"
+  "changes": "split into wheels, doors, bonnet, boot, bumpers, lamps and steering wheel, hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with added grime"
  },
  {
   "asset": "assets/models/cars/sedan.glb",
@@ -229,7 +221,7 @@
   "author": "DanielZhabotinsky",
   "license": "CC BY 4.0",
   "url": "https://sketchfab.com/3d-models/892b2684fb37442299bfad9222cf331c",
-  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+  "changes": "split into wheels, doors, bonnet, boot, bumpers, lamps and steering wheel, hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
  },
  {
   "asset": "assets/models/cars/coupe.glb",
@@ -237,15 +229,7 @@
   "author": "DanielZhabotinsky",
   "license": "CC BY 4.0",
   "url": "https://sketchfab.com/3d-models/955edc733c6d44fabc0ad7c246a15896",
-  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
- },
- {
-  "asset": "assets/models/cars/pickup.glb",
-  "title": "Low Poly Car - Chevrolet C10 Pickup 1963",
-  "author": "roh3d",
-  "license": "CC BY 4.0",
-  "url": "https://sketchfab.com/3d-models/679354c151984747bb74310ec5af8995",
-  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with added grime"
+  "changes": "split into wheels, doors, bonnet, boot, bumpers, lamps and steering wheel, hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
  },
  {
   "asset": "assets/models/cars/suv.glb",
@@ -253,7 +237,7 @@
   "author": "DanielZhabotinsky",
   "license": "CC BY 4.0",
   "url": "https://sketchfab.com/3d-models/22015d1863d6455aa31cfd738b972c50",
-  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+  "changes": "split into wheels, doors, bonnet, boot, bumpers, lamps and steering wheel, hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
  },
  {
   "asset": "assets/models/cars/wagon.glb",
@@ -261,7 +245,7 @@
   "author": "DanielZhabotinsky",
   "license": "CC BY 4.0",
   "url": "https://sketchfab.com/3d-models/aa0becb6e854422596cac6b21bf79787",
-  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+  "changes": "split into wheels, doors, bonnet, boot, bumpers, lamps and steering wheel, hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
  },
  {
   "asset": "assets/models/cars/van.glb",
@@ -269,7 +253,7 @@
   "author": "DanielZhabotinsky",
   "license": "CC BY 4.0",
   "url": "https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f",
-  "changes": "hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+  "changes": "split into wheels, doors, bonnet, boot, bumpers, lamps and steering wheel, hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
  },
  {
   "asset": "assets/models/cars/wreck.glb",
@@ -326,5 +310,29 @@
   "license": "CC0 1.0",
   "url": "https://polyhaven.com/a/antique_katana_01",
   "changes": "re-oriented, rescaled, simplified, textures recompressed"
+ },
+ {
+  "asset": "assets/models/cars/police.glb",
+  "title": "80s Generic police car - Low poly model",
+  "author": "DanielZhabotinsky",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/61766c1e6e1e4b2b803c174f33433a74",
+  "changes": "split into wheels, doors, bonnet, boot, bumpers, lamps and steering wheel, hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with added grime"
+ },
+ {
+  "asset": "assets/models/cars/pickup.glb",
+  "title": "Lightbody Pickup '85 - Low poly model",
+  "author": "DanielZhabotinsky",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/67beae18c3d24be68f9c8f0ec382d8e3",
+  "changes": "split into wheels, doors, bonnet, boot, bumpers, lamps and steering wheel, hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with new paint colour and grime"
+ },
+ {
+  "asset": "assets/models/cars/taxi.glb",
+  "title": "Old Taxicab - Low poly model",
+  "author": "DanielZhabotinsky",
+  "license": "CC BY 4.0",
+  "url": "https://sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4",
+  "changes": "split into wheels, doors, bonnet, boot, bumpers, lamps and steering wheel, hidden parts removed, simplified, re-unwrapped, textures baked to one atlas with added grime"
  }
 ]

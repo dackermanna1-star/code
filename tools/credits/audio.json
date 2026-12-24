@@ -3006,5 +3006,432 @@
   "author": "Generated for this project",
   "license": "Original work",
   "url": ""
+ },
+ {
+  "files": [
+   "siren_wail_1.mp3"
+  ],
+  "title": "MISC_Police_Siren_Wailer_Static_001.wav",
+  "author": "conleec",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/159753/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "eng_i4_idle_1.mp3"
+  ],
+  "title": "23_StartISmall_D6.wav",
+  "author": "Chippy569",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/162528/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "blinker_1.mp3",
+   "blinker_2.mp3"
+  ],
+  "title": "Henkilöauto, suuntavilkku, suuntamerkki / A car, indicator, turn signal, interior, Citroen 2 CV, a 1981 model",
+  "author": "YleArkisto",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/249645/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "gear_lever_1.mp3",
+   "gear_lever_2.mp3",
+   "handbrake_1.mp3",
+   "handbrake_2.mp3"
+  ],
+  "title": "car hand brake slow and fast",
+  "author": "hintringer",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/250008/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "tyre_gravel_1.mp3"
+  ],
+  "title": "Henkilöauto, tulo soralla, jarrutus / A car approaching, braking on gravel, shutting down, Ford Mustang",
+  "author": "YleArkisto",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/253286/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "eng_crank_1.mp3",
+   "eng_crank_2.mp3"
+  ],
+  "title": "VHCL - Engine Turning Over v8.wav",
+  "author": "conleec",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/274460/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_door_open_1.mp3",
+   "car_door_open_2.mp3",
+   "car_door_open_3.mp3"
+  ],
+  "title": "20150712_car.door.opens.02.wav",
+  "author": "dobroide",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/315729/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "handbrake_1.mp3",
+   "handbrake_2.mp3"
+  ],
+  "title": "Käsijarru, vanha henkilöauto / Handbrake, old car, clicks, crackles and creaks, interior, close sound, Pobeda, a 1957 model",
+  "author": "YleArkisto",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/316886/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_door_close_1.mp3",
+   "car_door_close_2.mp3",
+   "car_door_close_3.mp3"
+  ],
+  "title": "1950 Ford Mercury exterior door slam",
+  "author": "peridactyloptrix",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/319688/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "eng_v8_a_1.mp3",
+   "eng_v8_b_1.mp3",
+   "eng_v8_c_1.mp3",
+   "eng_v8_d_1.mp3"
+  ],
+  "title": "Henkilöauto, lähtö, ulko / A car, door, start, pulling away with tyres screeching, exterior, Dodge Charger 471 V8",
+  "author": "YleArkisto",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/325098/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "eng_start_1.mp3",
+   "eng_start_2.mp3",
+   "eng_start_3.mp3"
+  ],
+  "title": "Truck starting.wav",
+  "author": "danshousestudio",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/328224/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "horn_a_1.mp3"
+  ],
+  "title": "2013 Dodge Charger Car Horn .wav",
+  "author": "jmpeeples",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/331542/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "truck_door_close_1.mp3",
+   "truck_door_close_2.mp3"
+  ],
+  "title": "Pickup_Ford_62__DoorClose.wav",
+  "author": "rambler52",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/332498/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "truck_door_open_1.mp3",
+   "truck_door_open_2.mp3"
+  ],
+  "title": "Pickup_Ford_62__DoorOpen.wav",
+  "author": "rambler52",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/332504/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_bump_1.mp3",
+   "car_bump_2.mp3",
+   "car_bump_3.mp3",
+   "car_crash_1.mp3",
+   "car_crash_2.mp3",
+   "car_crash_3.mp3"
+  ],
+  "title": "Car Crash_EXT.wav",
+  "author": "PauliusI",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/346299/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_bump_1.mp3",
+   "car_bump_2.mp3",
+   "car_bump_3.mp3",
+   "car_crash_1.mp3",
+   "car_crash_2.mp3",
+   "car_crash_3.mp3",
+   "car_thump_1.mp3",
+   "car_thump_2.mp3"
+  ],
+  "title": "Car Crash_INT.wav",
+  "author": "PauliusI",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/346300/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "eng_i4_a_1.mp3",
+   "eng_i4_b_1.mp3",
+   "eng_i4_c_1.mp3"
+  ],
+  "title": "2012 Camry Engine Revving 2.wav",
+  "author": "DomainHunter",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/370319/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "truck_door_close_1.mp3",
+   "truck_door_close_2.mp3",
+   "truck_door_open_1.mp3",
+   "truck_door_open_2.mp3"
+  ],
+  "title": "Open & Close Car Door in Large Shed.wav",
+  "author": "theneedle.tv",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/379916/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_crunch_1.mp3",
+   "car_crunch_2.mp3"
+  ],
+  "title": "Powerful Crush",
+  "author": "CosmicEmbers",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/387349/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "eng_stop_1.mp3"
+  ],
+  "title": "Car engine stopping",
+  "author": "Jagadamba",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/387675/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_door_open_1.mp3",
+   "car_door_open_2.mp3",
+   "car_door_open_3.mp3"
+  ],
+  "title": "Car Door Opening and Closing 03.wav",
+  "author": "DCPoke",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/387981/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_door_close_1.mp3",
+   "car_door_close_2.mp3",
+   "car_door_close_3.mp3"
+  ],
+  "title": "Car Door Open and Close 01.wav",
+  "author": "DCPoke",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/387983/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_scrape_1.mp3"
+  ],
+  "title": "METAL SFX & FOLEY, Metal scrapes on sand paper .wav",
+  "author": "Alexbuk",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/391752/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_door_close_1.mp3",
+   "car_door_close_2.mp3",
+   "car_door_close_3.mp3",
+   "car_door_open_1.mp3",
+   "car_door_open_2.mp3",
+   "car_door_open_3.mp3"
+  ],
+  "title": "car door outside.wav",
+  "author": "NicoTech",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/404300/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "tyre_roll_1.mp3"
+  ],
+  "title": "auto truck van ride int driving high speed highway engine purr.flac",
+  "author": "kyles",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/404975/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "eng_start_1.mp3",
+   "eng_start_2.mp3",
+   "eng_start_3.mp3"
+  ],
+  "title": "Starting a 2001 Grand Marquis.mp3",
+  "author": "DigPro120",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/432637/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "eng_start_1.mp3",
+   "eng_start_2.mp3",
+   "eng_start_3.mp3",
+   "eng_v8_low_1.mp3"
+  ],
+  "title": "Starting and revving a 74 Corvette.mp3",
+  "author": "DigPro120",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/432638/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "eng_v8_idle_1.mp3"
+  ],
+  "title": "68 Galaxie tailpipe idle.wav",
+  "author": "acousticmirror",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/49643/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "car_handle_1.mp3"
+  ],
+  "title": "Car Door Handle.wav",
+  "author": "RutgerMuller",
+  "license": "CC0 1.0",
+  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://freesound.org/s/50697/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "tyre_chirp_1.mp3",
+   "tyre_chirp_2.mp3",
+   "tyre_chirp_3.mp3"
+  ],
+  "title": "Chrysler LHS tire squeal 02 (04-25-2009).wav",
+  "author": "audible-edge",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/71737/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "tyre_squeal_1.mp3"
+  ],
+  "title": "Chrysler LHS tire squeal 04 (04-25-2009).wav",
+  "author": "audible-edge",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/71739/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "tyre_burn_1.mp3"
+  ],
+  "title": "Nissan Maxima burnout (04-25-2009).wav",
+  "author": "audible-edge",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/71740/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "tyre_chirp_1.mp3",
+   "tyre_chirp_2.mp3",
+   "tyre_chirp_3.mp3"
+  ],
+  "title": "Nissan Maxima handbrake turn (04-25-2009).wav",
+  "author": "audible-edge",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/71741/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
+ },
+ {
+  "files": [
+   "horn_b_1.mp3"
+  ],
+  "title": "car.horn.flac",
+  "author": "dobroide",
+  "license": "CC-BY 3.0",
+  "license_url": "http://creativecommons.org/licenses/by/3.0/",
+  "url": "https://freesound.org/s/9674/",
+  "changes": "trimmed, pitched, filtered, looped and/or layered with other sources"
  }
 ]

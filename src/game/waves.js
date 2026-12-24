@@ -44,7 +44,7 @@ export class Waves{
       // anybody lost or stuck far away gets moved back into the fight
       this.stuck-=dt;if(this.stuck<0){this.stuck=2.5;for(const e of Z.list)if(!e.dead&&!e.rag&&e.state!=='climb'&&!e.T.boss){const d=Math.hypot(e.x-p.x,e.z-p.z);e.far=d>34||e.mv<.06&&e.atk<=0&&d>4&&!e.visible?(e.far||0)+1:0;if(e.far>4&&!this.onScreen(e.x,e.z)){const s=this.spot();if(s){e.x=s[0];e.z=s[1];e.far=0;e.lx=undefined}}}}
       if(!this.left&&!p.dead)this.clear()}
-    this.crateStep(dt);G.updateCars(dt)}
+    this.crateStep(dt)}
   clear(){const G=this.G,p=G.player,b=Math.round((90+this.n*55)*p.perk('bonus',1));this.fighting=false;this.state='rest';this.t=G.cfg.rest||28;G.gain(b);p.hp=Math.min(p.maxhp,p.hp+25);this.nextInfo();G.hud?.cleared(this.n,b);G.audio?.ui('wave_end',{vol:.8});G.audio?.setMusic('tension');if(G.blackout&&rnd()<.0)G.setPower(true);this.setSky(this.next.sky);if(this.n===12){this.won=true;G.after(2.2,()=>G.onWin?.())}else G.after(1.6,()=>G.onCleared?.(this.n))}
   killed(e){if(e.T.boss)this.G.hud?.toast('BRUTE DOWN','+$'+e.T.cash)}
   onScream(e){let n=0;for(let i=0;i<3+(this.n>>2)&&this.G.zombies.alive<this.cap+8;i++){const s=this.spot();if(s){this.G.zombies.spawn(rnd()<.5?'runner':'rusher',s[0],s[1],{hpk:this.hpk*.8});n++}}if(n)this.G.hud?.toast('','She called them.')}

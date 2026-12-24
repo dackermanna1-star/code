@@ -1,7 +1,9 @@
 // MeshStandardMaterial + the game's own lighting/surface layers:
 //  light field (all lamps, fires, muzzle flashes), sky occlusion indoors, cut-away walls, blood/scorch paint, wetness + puddles + SSR
 import * as THREE from 'three'
-import {U,GLSL_WORLD,GLSL_STONES} from './shared.js'
+import {U,GLSL_WORLD,GLSL_STONES,GLSL_BEAM} from './shared.js'
+// the one shadow-casting lamp is either the flashlight or, with a falloff above 2, a car's headlights: 2+height of the lamps, +2 more if only one still works
+{const C=THREE.ShaderChunk,k='lights_pars_begin',a='light.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );';if(!C[k].includes(a))console.warn('spot chunk');else C[k]=C[k].replace('void getSpotLightInfo',GLSL_BEAM+'void getSpotLightInfo').replace(a,`if(spotLight.decay>2.){float one=step(3.9,spotLight.decay),h=spotLight.decay-2.-one*2.;vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);float sl=-dot(spotLight.direction,up);vec3 f=-spotLight.direction-up*sl;float hl=length(f);f/=hl;vec3 p=vec3(dot(-lVector,cross(up,f)),dot(-lVector,up),dot(-lVector,f));light.color*=carBeam(p,(1.-one)*.6,sl/hl+.09)*(1.+11.*smoothstep(-h+.34,-h+.05,p.y))*getDistanceAttenuation(lightDistance,spotLight.distance,1.35);}else light.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );`)}
 
 const FRAG_HEAD=GLSL_WORLD+/*glsl*/`
 varying vec3 vWP;
@@ -24,6 +26,9 @@ uniform sampler2D uScar;
 #ifdef G_SCAR
 ${GLSL_STONES}
 #endif
+#ifdef G_CAR
+uniform float uOwn;
+#endif
 float gWet=0.,gPud=0.,gSpec=1.;
 void occlusionCut(){
 #ifdef G_HOUSE
@@ -31,6 +36,9 @@ void occlusionCut(){
   if(c>.001){vec2 d=vWP.xz-uPlayer.xz;float back=max(0.,dot(d,uCamF));float h=mix(uCutTop,min(2.72,uPlayer.y+1.02+back*.62),c);if(vWP.y>h)discard;}
 #endif
 #ifdef G_TALL
+#ifdef G_CAR
+  if(uOwn<.5)
+#endif
   { // see-through hole around the player whenever something tall stands between them and the camera
     vec3 P=uPlayer+vec3(0,1.,0),r=P-uCam;float L=length(r);r/=L;float t=dot(vWP-uCam,r);
     if(t<L-1.2&&vWP.y>1.5){float dd=length(vWP-uCam-r*t);float a=smoothstep(1.5,3.4,dd);if(a<ign(gl_FragCoord.xy)*.98+.01)discard;}
@@ -114,7 +122,7 @@ if(gPud>.15&&uSSR>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix),V=nor
 // opts: {layers,house,tall,paint,ssr,crowd,wind,wear,nowet,fragSurface,vertHead,vertMain}
 export function patch(mat,o={}){
   const d=mat.defines=mat.defines||{}
-  if(o.layers)d.G_LAYERS=1;if(o.house)d.G_HOUSE=1;if(o.tall)d.G_TALL=1;if(o.paint)d.G_PAINT=1;if(o.ssr)d.G_SSR=1;if(o.crowd)d.G_CROWD=1;if(o.nowet)d.G_NOWET=1;if(o.wind)d.G_WIND=1;if(o.scar)d.G_SCAR=1
+  if(o.layers)d.G_LAYERS=1;if(o.house)d.G_HOUSE=1;if(o.tall)d.G_TALL=1;if(o.car)d.G_CAR=1;if(o.paint)d.G_PAINT=1;if(o.ssr)d.G_SSR=1;if(o.crowd)d.G_CROWD=1;if(o.nowet)d.G_NOWET=1;if(o.wind)d.G_WIND=1;if(o.scar)d.G_SCAR=1
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,U,o.uniforms||{})
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>

@@ -44,6 +44,8 @@ kbd{font:700 14px/1 Overpass,sans-serif;display:inline-grid;place-items:center;m
 body:not(.play) #hud{opacity:0}
 #fps{position:absolute;left:50%;top:6px;transform:translateX(-50%);font:500 13px/1.3 "Overpass Mono",ui-monospace,monospace;color:#cfe8c6;white-space:pre}
 
+#drv{position:absolute;right:26px;bottom:20px;width:200px;text-align:center}#drv[hidden]{display:none}#drv svg{display:block;width:200px;height:118px;overflow:visible}#drv path{fill:none;stroke-width:7;stroke:rgba(5,8,8,.62)}#drv #dt1{stroke:var(--white);stroke-dasharray:0 200;transition:none}#drv #dt2{stroke:rgba(197,40,28,.6);stroke-width:3}
+#dsp{position:absolute;left:0;right:0;top:36px;font-size:56px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}#drv small{position:absolute;left:0;right:0;top:90px}#dgr{position:absolute;right:16px;top:112px;font-weight:800;font-size:20px;width:26px;text-align:center}#drv .ic{display:flex;gap:9px;justify-content:center;align-items:center;font-style:normal;margin-top:8px;height:18px;padding-right:22px}#drv .ic u{text-decoration:none;font-weight:700;font-size:13px;line-height:1;opacity:.22}#drv .ic u.on{opacity:1}#dtl.on,#dtr.on{color:#5fd08a}#dhd.on{color:#9cc8ee}#den.on{color:#ff6a55}#dk{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px 12px;margin:9px 0 0 -260px;font-size:14px;font-weight:600}#dk kbd{height:20px;min-width:20px;font-size:12px;padding:2px 5px 0;margin-right:5px;opacity:.85}
 /* ---- signs and screens */
 #ui{position:fixed;inset:0;display:grid;overflow:auto;-webkit-user-select:none}#ui:empty{display:none}
 #ui>section{min-height:100%;padding:max(3.2vh,18px) max(3.4vw,18px)}

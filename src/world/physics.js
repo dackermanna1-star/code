@@ -9,6 +9,7 @@ export class Phys{
   add(b){b={rot:0,y0:0,y1:2.7,mat:'wood',solid:true,shot:true,nav:0,on:true,...b};b.c=Math.cos(b.rot);b.s=Math.sin(b.rot);b.R=Math.hypot(b.hx,b.hz);this.boxes.push(b);this._ins(b);this.navDirty=true;return b}
   _ins(b){const ex=Math.abs(b.hx*b.c)+Math.abs(b.hz*b.s),ez=Math.abs(b.hx*b.s)+Math.abs(b.hz*b.c);b.cs=[];for(let j=((b.z-ez-Z0)/C)|0;j<=((b.z+ez-Z0)/C)|0;j++)for(let i=((b.x-ex-X0)/C)|0;i<=((b.x+ex-X0)/C)|0;i++)if(i>=0&&j>=0&&i<CW&&j<CH){this.cells[j*CW+i].push(b);b.cs.push(j*CW+i)}}
   move(b,x,z,rot){for(const c of b.cs){const a=this.cells[c],i=a.indexOf(b);if(i>=0)a.splice(i,1)}b.x=x;b.z=z;if(rot!==undefined){b.rot=rot;b.c=Math.cos(rot);b.s=Math.sin(rot)}this._ins(b);this.navDirty=true}
+  slide(b,x,z,rot){if(b.x===x&&b.z===z&&b.rot===rot)return;const d=this.navDirty;this.move(b,x,z,rot);const n=b.nv||(b.nv=[x,z]);if((x-n[0])**2+(z-n[1])**2>9){n[0]=x;n[1]=z}else this.navDirty=d}
   remove(b){if(!b||!b.on)return;b.on=false;for(const c of b.cs){const a=this.cells[c],i=a.indexOf(b);if(i>=0)a.splice(i,1)}this.navDirty=true}
   near(x,z,r,f){const s=++this.stamp;for(let j=((z-r-Z0)/C)|0;j<=((z+r-Z0)/C)|0;j++)for(let i=((x-r-X0)/C)|0;i<=((x+r-X0)/C)|0;i++){if(i<0||j<0||i>=CW||j>=CH)continue;const a=this.cells[j*CW+i];for(let k=a.length-1;k>=0;k--){const b=a[k];if(b.st!==s){b.st=s;f(b)}}}}
   // push a circle out of everything solid; o.y foot height, o.climb = max step, o.pass(b) skip predicate

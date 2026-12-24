@@ -11,6 +11,10 @@ export const U={
   uPrevC:{value:null},uPrevD:{value:null},uPrevVP:{value:new THREE.Matrix4()},uSSR:{value:1},uSkyCol:{value:new THREE.Color(.02,.03,.05)},
   uWind:{value:new THREE.Vector3(.8,.3,.5)},uShk:{value:[...Array(3)].map(()=>new THREE.Vector4(0,0,-1,0))}/*blast waves crossing the street: x,z,radius,push*/,uBend:{value:[...Array(12)].map(()=>new THREE.Vector4(0,-99,0,0))}
 }
+// two low beams: d = where the point is seen from the middle of the car (left, up, ahead), s = half the distance between the lamps.
+// A hot band just under the cut-off that reaches far down the road, a wide soft skirt, hardly anything above
+export const GLSL_BEAM=/*glsl*/`float carBeam(vec3 d,float s,float dip){float I=0.;for(int i=0;i<2;i++){float o=i==0?s:-s,z=max(d.z,.05),a=(d.x-o)/z,e=d.y/z-dip;a-=.03*sign(-o);float k=smoothstep(.02,-.012,e+.012*smoothstep(.0,-.25,a));float hot=exp(-a*a/.035)*exp(-(e+.03)*(e+.03)/.0028),wide=.26*exp(-a*a/.34)/(1.+e*e/.007);I+=(hot+wide)*k+.012*exp(-a*a/.3)*exp(-max(e,0.)*9.);if(s<.01)break;}return I*step(0.,d.z);}
+`
 export const GLSL_WORLD=/*glsl*/`
 uniform sampler2D uLF0,uLF1,uOcc,uPaint,uMask,uNoise;uniform vec4 uWorld;uniform vec3 uPlayer,uCam,uSkyCol,uWind;uniform vec2 uCamF;uniform float uTime,uWet,uNow,uIndoor,uLightning,uSSR;
 vec2 wuv(vec2 xz){return (xz-uWorld.xy)*uWorld.zw;}
