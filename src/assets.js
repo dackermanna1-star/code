@@ -23,13 +23,15 @@ function cutDoor(geos, [x0, x1, h]) {
 }
 export function ktxLoader(renderer) { return new KTX2Loader().setTranscoderPath(new URL('../vendor/basis/', import.meta.url).href).setWorkerLimit(Math.min(4, navigator.hardwareConcurrency || 2)).detectSupport(renderer); }
 export async function need(f) { let r; for (let i = 0; i < 3; i++) { try { r = await fetch(A + f); if (r.ok) return r; } catch (e) { r = e; } await new Promise(s => setTimeout(s, 400 * (i + 1))); } throw new Error(r?.status === 415 || r?.status === 403 ? 'this link is not allowed to load its texture files. Open it from the owner\'s account, or run it from the repository.' : 'could not load ' + f); }
-export async function image(f) { const im = await createImageBitmap(await (await need(f)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(im); t.flipY = false; t.premultiplyAlpha = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
+// once a picture is on the graphics card its copy in main memory is dead weight: some 600 MB of it all told
+export const shed = t => { t.onUpdate = () => { t.onUpdate = null; for (const m of t.mipmaps) m.data = null; t.image?.close?.(); }; return t; };
+export async function image(f) { const im = await createImageBitmap(await (await need(f)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(im); t.flipY = false; t.premultiplyAlpha = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return shed(t); }
 export async function loadAll(renderer, onProgress) {
   const files = ['paint0', 'paint1', 'paint2', 'paint3', 'grime0', 'grime1', 'grime2', 'grime3', 'base_c', 'base_n', 'det0', 'det1', 'floor', 'tex_c', 'tex_n', 'lab', 'gprops', 'her_skin', 'her_hair', 'her_det'];
   let done = 0; const total = files.length + 14, tick = x => { onProgress(++done / total); return x; };
   const ktx = ktxLoader(renderer);
   const tex = {}, aniso = renderer.capabilities.getMaxAnisotropy();
-  const jobs = files.map(async f => { const b = await (await need(f + '.ktx2')).arrayBuffer(); const t = await new Promise((ok, no) => ktx.parse(b, ok, no)); const wrap = /^(base|det|her_det)/.test(f) ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.wrapS = t.wrapT = wrap; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(aniso, /^(paint|floor|grime|her_)/.test(f) ? 8 : 4); t.needsUpdate = true; tex[f] = t; tick(); });
+  const jobs = files.map(async f => { const b = await (await need(f + '.ktx2')).arrayBuffer(); const t = await new Promise((ok, no) => ktx.parse(b, ok, no)); const wrap = /^(base|det|her_det)/.test(f) ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.wrapS = t.wrapT = wrap; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(aniso, /^(paint|floor|grime|her_)/.test(f) ? 8 : 4); t.needsUpdate = true; tex[f] = shed(t); tick(); });
   for (let p = 0; p < 5; p++) for (let g = 0; g < 2; g++) jobs.push((async () => {
     tex[`lm${p}${g}`] = await image(`lm${p}${g}.webp`); tick();
   })());
