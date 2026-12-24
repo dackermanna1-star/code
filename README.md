@@ -1,6 +1,6 @@
 # Times Square, 11 PM
 
-A first-person walk through Times Square-42 Street station late at night. There is nobody else there: just you, the 1, the 2 and the 7, and the building humming to itself. Everything is real, walkable geometry that runs in a browser.
+A first-person walk through Times Square-42 Street station late at night. People are heading home: waiting, reading, leaning out to look for headlights, standing about with friends, asleep on a bench. You are one of them. Everything is real, walkable geometry that runs in a browser.
 
 ## Run it
 
@@ -10,7 +10,7 @@ The page loads its data with `fetch`, so it needs a web server rather than a dou
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000> in Chrome, Edge, Firefox or Safari. About 27 MB is loaded once. Headphones help a lot.
+Then open <http://localhost:8000> in Chrome, Edge, Firefox or Safari. About 60 MB is loaded once. Headphones help a lot.
 
 | | |
 |---|---|
@@ -33,6 +33,18 @@ Step aboard any train while its doors are open. It runs out through the tunnel a
 
 Dimensions follow published figures where they exist (51 ft cars, three doors a side, 5 ft between the steel columns along the tracks, 15 ft between the green ones). The real complex has been rebuilt many times and is far larger. This is the core of it, simplified, not a survey.
 
+## The people
+
+Forty different people, each with their own body, face, height, clothes and way of walking, and up to about eighty on the move at once. They come down from the street, tap through the turnstiles, pick a spot on the platform, wait, stand aside for others getting off, board, find a seat or a pole, ride away and get off somewhere else.
+
+- **Movement** is motion capture. A motion matcher searches about 33,600 captured poses several times a second for the one that best continues the current stride towards where that person is about to be. Feet lock to the floor and to stair treads, and hands reach real things: a phone, a cup, a pole, a cart handle.
+- **Getting about**: routes are planned over the whole station, stairs keep right, and people steer round each other and round you by looking a couple of seconds ahead.
+- **Attention**: eyes and heads go to whoever is talking, an arriving train, the countdown clock, or you, if you stand too close or stare.
+- **Passing the time**: phones, coffee, newspapers, shopping bags that swing, cases that roll, hands in pockets, a yawn, a cough, a look down the tunnel.
+- Some people have nowhere else to be tonight. They are part of the station, and they are drawn with the same care as everyone else.
+
+People are only added or removed where you cannot see it happen. `?empty` gives you the station to yourself.
+
 ## Performance
 
 Lighting is baked, so the cost per frame is mostly one large fragment shader. Rendering resolution adapts to aim for 60 fps, within a 2.1 megapixel budget. The target is an Apple M1; it has not been measured on one yet, only on a software renderer. Useful switches, added to the address:
@@ -52,7 +64,8 @@ Lighting is baked, so the cost per frame is mostly one large fragment shader. Re
 2. `station.py`, `unique.py`, `train.py`: every wall, column, stair, sign, bench, rail and car, as geometry in metres.
 3. `bake.py`: global illumination in Blender Cycles, path traced into lightmaps. Separate layers hold the fixed lights, the failing fluorescents and the light spilling from a train at each platform, so arrivals relight the station.
 4. `lmpost.py`, `export.py`, `dyn.py`, `audio.py`, `manifest.py`: denoise, pack and write `assets/`.
+5. `roster.py`, `human.py`, `garments.py`, `people.py`, `things.py`, `mocap.py`, `pack_people.py`, `credits.py`: who is in the station, their bodies, clothes, belongings and captured movement.
 
-`js/` is the runtime, on three.js: `world` (loading, collision), `shaders` and `render` (materials, reflection probes, planar floor reflections, haze, exposure), `trains`, `player`, `props`, `audio`.
+`js/` is the runtime, on three.js: `world` (loading, collision), `shaders` and `render` (materials, reflection probes, planar floor reflections, haze, exposure), `trains`, `player`, `props`, `audio`, and for the people `motion` (motion matching), `people` (skinning, foot and hand placement, faces), `routes`, `crowd` (behaviour), `hands` and `things`.
 
 See [CREDITS.md](CREDITS.md) for sources.

@@ -67,6 +67,23 @@ def local(W):
     L = W.copy()
     for i in range(1, 22): L[:, i] = qm(qc(W[:, PAR[i]]), W[:, i])
     return np.stack([cont(L[:, i]) for i in range(22)], 1)
+def despike(L, name):
+    """bridge the single-frame snaps (gimbal flips, swapped markers) left in some old captures"""
+    L = L.copy(); n = len(L)
+    for _ in range(4):
+        w = np.stack([2 * np.arccos(np.clip(np.abs((L[1:, b] * L[:-1, b]).sum(-1)), 0, 1)) * 30 for b in range(22)], 1); hit = []
+        for b in range(22):
+            for k in np.where(w[:, b] > (7. if b < 6 else 9.))[0]:
+                near = np.r_[w[max(0, k - 5):max(0, k - 1), b], w[k + 2:k + 6, b]]
+                if len(near) and w[k, b] > 2.4 * np.median(near) + 1: hit.append((k, b))
+        if not hit: break
+        for k0 in sorted({k // 6 * 6 for k, _ in hit}):
+            H = [(k, b) for k, b in hit if k // 6 * 6 == k0]; k = int(np.mean([k for k, _ in H])); B = range(22) if any(b < 6 for _, b in H) else sorted({b for _, b in H}); i, j = max(0, k - 6), min(n - 1, k + 7)
+            for b in B:
+                q0, q1 = L[i, b].copy(), L[j, b].copy(); q1 = -q1 if q0 @ q1 < 0 else q1; th = np.arccos(np.clip(q0 @ q1, -1, 1))
+                for f in range(i + 1, j): t = (f - i) / (j - i); t = t * t * (3 - 2 * t); q = q0 * (1 - t) + q1 * t if th < 1e-3 else (q0 * np.sin((1 - t) * th) + q1 * np.sin(t * th)) / np.sin(th); L[f, b] = q / np.linalg.norm(q)
+            print('  bridged', name, 'frame', k, 'joints', sorted({b for _, b in H}))
+    return L
 def contacts(X):
     o = []
     for a, t in ((16, 17), (20, 21)): v = np.linalg.norm(np.gradient(X[:, t], axis=0), axis=1) * 30; h = X[:, t, 1]; o.append((v < .28) & (h < .09))
@@ -107,7 +124,7 @@ def marks(h, which):
 if __name__ == '__main__' and sys.argv[2] == 'pack':
     clips, blobs, C = [], [], cuts()
     def emit(n, tag, sty, W, X, a, b, still, tgt=None):
-        path, yaw, rel, R = rooted(W, X, still); R = nods(R[a:b], tgt) if tgt is not None else R[a:b]; path, yaw, rel = path[a:b] - path[a], yaw[a:b], rel[a:b]; L = local(R); L = L * np.where(L[..., 3:] < 0, -1, 1); c = contacts(X)[a:b]; N = b - a; assert np.abs(path).max() < 5.4, (n, np.abs(path).max())
+        path, yaw, rel, R = rooted(W, X, still); R = nods(R[a:b], tgt) if tgt is not None else R[a:b]; path, yaw, rel = path[a:b] - path[a], yaw[a:b], rel[a:b]; L = local(R); L = despike(L, n) if still else L; L = L * np.where(L[..., 3:] < 0, -1, 1); c = contacts(X)[a:b]; N = b - a; assert np.abs(path).max() < 5.4, (n, np.abs(path).max())
         I = np.concatenate([np.round(L[..., :3] * 8191).reshape(N, 66), np.round(rel * 8000), np.round(path * 6000), np.round(((yaw + np.pi) % (2 * np.pi) - np.pi)[:, None] * 10000)], 1).astype(np.int16); D = np.diff(np.vstack([np.zeros((1, I.shape[1]), np.int16), I]).astype(np.int32), axis=0).astype(np.int16).T; u = D.astype(np.uint16); z = ((D.astype(np.int32) << 1) ^ (D.astype(np.int32) >> 15)).astype(np.uint16)
         blobs.append((z & 255).astype(np.uint8).tobytes() + (z >> 8).astype(np.uint8).tobytes() + (c[:, 0] + 2 * c[:, 1]).astype(np.uint8).tobytes()); clips.append(dict(n=n, t=tag, s=sty, f=int(N))); print(n, tag, sty, round(N / 30, 1), 's hip', rel[:, 1].min().round(2), rel[:, 1].max().round(2), 'contact', c.mean().round(2))
     for s, k in LOCO.items():

@@ -171,15 +171,27 @@ def backpack(ctx, parts, col=(.10, .11, .13), seed=3):
 
 def scalp(ctx):
     """how far under a natural hairline each body vertex is (metres, negative = bare skin), borrowed from a fitted close-cropped cut"""
-    V = ctx['V']; R, S, *_ = h.asset('hair', 'short04'); U = h.fit(R, S, ctx['raw']); U = (U - [0, ctx['f0'], 0]) * .1; d, _ = cKDTree(U).query(V); return .011 - d
+    V = ctx['V']; R, S, *_ = h.asset('hair', 'short04'); U = h.fit(R, S, ctx['raw']); U = (U - [0, ctx['f0'], 0]) * .1; d, _ = cKDTree(U).query(V); m = .012 - d; fs = [[v for v, _ in f] for g, f in h.base()[2] if g == 'body']; e = H_ = ctx['H'][-1]; nb = {}
+    for f in fs:
+        if V[f[0]][1] > e[1] - .16:
+            for i, v in enumerate(f): nb.setdefault(v, set()).update((f[i - 1], f[(i + 1) % len(f)]))
+    K = list(nb); A = {v: list(nb[v]) for v in K}
+    for op in (max, max, max, min, min, min): m2 = m.copy(); m2[K] = [op(m[v], op(m[A[v]])) for v in K]; m = m2                    # close the gaps between locks
+    ear = np.zeros(len(V), bool)
+    for s in 'lr':
+        t = h.target(f'ears/{s}-ear-wing-incr')
+        if t is not None: q = np.linalg.norm(t[1], axis=1); ear[t[0][q > .05 * q.max()]] = True
+    zf = V[ear][:, 2].max() if ear.any() else e[2] - .085; m = np.where((V[:, 2] > zf + .013 - .35 * np.clip(e[1] - .004 - V[:, 1], 0, .05)) & (V[:, 1] < e[1] + .002), -.01, m); m = np.where((V[:, 1] < e[1] - .034) & (V[:, 2] > zf - .012), -.01, m); m[ear] = -.012
+    for _ in range(2): m2 = m.copy(); m2[K] = [.5 * m[v] + .5 * m[A[v]].mean() for v in K]; m = m2
+    m[ear] = -.012; return m
 def cap(ctx, col=(.05, .06, .09), logo=None, seed=1):
     V, W, H, J = ctx['V'], ctx['W'], ctx['H'], ctx['J']; body = [f for g, f in h.base()[2] if g == 'body']; head = W[:, J['head']] > .5; eye = H[-1]; top = V[head][:, 1].max(); zc = V[head][:, 2].mean() - .005; ln = eye[1] + .034; m = head & (V[:, 1] > ln + (.0 + (H[-1][2] - V[:, 2]) * .10)) & (np.linalg.norm(V[:, [0, 2]] - [0, zc], axis=1) < .13)
-    F = [f for f in body if all(m[v] for v, _ in f)]; ids = sorted({v for f in F for v, _ in f}); mp = {v: i for i, v in enumerate(ids)}; F = [[(mp[v], -1) for v, _ in f] for f in F]; P = smooth(V[ids].copy(), F, 14, .5, border(F, len(ids))); n = normals(P, F); P += n * .011; P[:, 1] += .010 * np.clip((P[:, 1] - ln) / .08, 0, 1); a = np.arctan2(P[:, 0], P[:, 2] - zc); r = np.linalg.norm(P[:, [0, 2]] - [0, zc], axis=1); T = np.c_[.5 + r * np.sin(a) * 3.6, .5 + r * np.cos(a) * 3.6]; F = [[(v, v) for v, _ in f] for f in F]
+    F = [f for f in body if all(m[v] for v, _ in f)]; ids = sorted({v for f in F for v, _ in f}); mp = {v: i for i, v in enumerate(ids)}; F = [[(mp[v], -1) for v, _ in f] for f in F]; P = smooth(V[ids].copy(), F, 14, .5, border(F, len(ids))); n = normals(P, F); P += n * .011; P[:, 1] += .010 * np.clip((P[:, 1] - ln) / .08, 0, 1); bo = border(F, len(P)); P[bo, 1] = ln - .002 + (eye[2] - P[bo, 2]) * .06; a = np.arctan2(P[:, 0], P[:, 2] - zc); r = np.linalg.norm(P[:, [0, 2]] - [0, zc], axis=1); T = np.c_[.5 + r * np.sin(a) * 3.6, .5 + r * np.cos(a) * 3.6]; F = [[(v, v) for v, _ in f] for f in F]
     W1 = np.zeros(W.shape[1]); W1[J['head']] = 1; N = 512; y, x = np.mgrid[0:N, 0:N] / N; tx, nm = cloth_tex(col, seed, 180, .05, N); d = tx.astype(float) / 255; an = np.arctan2(x - .5, y - .5); rr = np.hypot(x - .5, y - .5); st = np.abs(np.sin(an * 3)) * rr < .004; d[st] *= .5; d[rr < .02] *= .7
     if logo is not None: q = (np.abs(x - .5) < .085) & (np.abs(y - .84) < .045); e = (np.abs(np.abs(x - .5) - .045) < .014) | (np.abs(y - .84) < .012); d[q & e] = logo
-    dome = rigid('cap', P, T, F, W1, np.uint8(np.clip(d, 0, 1) * 255), nm, 'cloth', two=True); fr = P[border(F, len(P))]; k = []
+    dome = rigid('cap', P, T, F, W1, np.uint8(np.clip(d, 0, 1) * 255), nm, 'cloth', two=True); fr = P[bo]; fa = np.arctan2(fr[:, 0], fr[:, 2] - zc); so = np.argsort(fa); fr, fa = fr[so], fa[so]; k = []
     for u in np.linspace(-1.02, 1.02, 15):                                               # brim follows the front edge of the crown
-        q = fr[np.argmin(np.abs(np.arctan2(fr[:, 0], fr[:, 2] - zc) - u))]
+        q = [np.interp(u, fa, fr[:, k_]) for k_ in range(3)]; q[0] *= 1.02
         for t in np.linspace(0, 1, 5): L = .072 * np.cos(u * .98) ** .55; k.append([q[0] * (1 + .02 * t), q[1] + .004 - .010 * t - .035 * t * (q[0] / .075) ** 2 * .6 - .006 * t * t, q[2] + L * t])
     k = np.array(k); G = [[(i * 5 + j, i * 5 + j), (i * 5 + j + 1,) * 2, (i * 5 + 6 + j,) * 2, (i * 5 + 5 + j,) * 2] for i in range(14) for j in range(4)]; tt = np.array([[i / 14, j / 4] for i in range(15) for j in range(5)]); return [dome, rigid('brim', k, tt, G, W1, tx, nm, 'cloth', two=True)]
 def shells(ctx, mask, length, n, col, name, seed=1, curl=0., thick=1.0, droop=0., scale=1.):
@@ -190,7 +202,7 @@ def shells(ctx, mask, length, n, col, name, seed=1, curl=0., thick=1.0, droop=0.
     p = Part(name, np.vstack(VV), np.vstack(TT), FF, np.vstack(WW), None, None, 'hair', layers=n); p.k['shell'] = dict(mask=mask, n=n, col=col, seed=seed, curl=curl, thick=thick, scale=scale); return p
 def scarf(ctx, parts, col=(.35, .08, .08), seed=2):
     J, H = ctx['J'], ctx['H']; c = H[J['neck_01']] * .55 + H[J['head']] * .45; t, BV, BW = bvh(parts); C, r = [], np.random.default_rng(seed); w = np.zeros(BW.shape[1]); w[J['neck_01']] = .55; w[J['spine_03']] = .45; out = []
-    for k, (dy, rr, th) in enumerate(((-.030, .088, .034), (.006, .080, .029))):
+    for k, (dy, rr, th) in enumerate(((-.040, .088, .034), (-.007, .080, .028))):
         P = [c + [np.sin(a) * rr * 1.02, dy + .016 * np.cos(a + k) - .018 * np.cos(a), np.cos(a) * rr * 1.05 + .004] for a in np.linspace(0, 2 * np.pi, 28, endpoint=False)]; V, T, F = tube(P, [th * (1 + .12 * np.sin(5 * a + k * 2)) for a in np.linspace(0, 2 * np.pi, 28, endpoint=False)], 12, (1, 6), .82, None, True); out.append((V, T, F))
     tx, nm = cloth_tex(col, seed, 60, .22, 512); y = np.mgrid[0:512, 0:512][0] / 512; bands = (np.sin(y * 12.566) > .55)[..., None]; tx = np.uint8(np.where(bands, tx * .55 + 40, tx)); R = [rigid('scarf', V, T, F, w, tx, nm, 'cloth', wrap=True) for V, T, F in out]
     pts = []

@@ -61,7 +61,7 @@ export class Agent {
       if (this.mode !== 'walk' || this.mt < 0 || end) {
         const q = this.q ||= new Float32Array(NF), i = floor(an.f) * NF; for (let j = 0; j < 15; j++) q[j] = X[i + j]; this.future(an.rate); const F = this.fut, cy = cos(this.yaw), sy = sin(this.yaw), kk = 1 / (LL * b.stride);
         for (let t = 0; t < 3; t++) { const x = F[t * 4], z = F[t * 4 + 1], dy = F[t * 4 + 2]; q[15 + t * 2] = (x * cy - z * sy) * kk * S[15 + t * 2]; q[16 + t * 2] = (x * sy + z * cy) * kk * S[16 + t * 2]; q[21 + t * 2] = sin(dy) * S[21 + t * 2]; q[22 + t * 2] = cos(dy) * S[22 + t * 2]; }
-        const keep = this.mode === 'walk' && !end ? floor(an.f) : -1, f = L.search(q, set, keep); if (f >= 0 && f !== keep) an.go(f, this.mode === 'walk' ? .13 : .2); this.mode = 'walk'; this.mt = rnd(.16, .24);
+        const keep = this.mode === 'walk' && !end ? floor(an.f) : -1, f = L.search(q, set, keep); if (f >= 0 && f !== keep) an.go(f, this.mode === 'walk' && f >= c.a && f <= c.b ? .13 : .2); this.mode = 'walk'; this.mt = rnd(.16, .24);
       }
     } else {
       b.idle = !this.floor; if (this.mode === 'walk') { this.mode = 'idle'; const c = an.clip; if (c.t !== 'stop' || an.f > c.b - 8) this.next(); an.rate = 1; this.ax = this.p.x; this.az = this.p.z; } if (an.fresh) this.next(); an.rate += (((this.slow || 1) - an.rate)) * damp(4, dt);
@@ -141,14 +141,14 @@ export class Crowd {
   turn() { if (this.budget > 0) { this.budget--; return true; } return false; }
   benches() { const o = [], add = (x, z, yaw, y) => o.push({ x, z, yaw, fy: y, h: .465, by: null }); for (const s of [1, -1]) for (const [l, t, f] of [[-11.87, 6.05, 1], [-11.87, 7.95, 1], [40.2, 7, 1], [39.75, 7, -1], [-61.2, 7, 1], [-61.65, 7, -1], [1.1, 7, -1], [1.55, 7, 1]]) for (const k of [-1, 0, 1]) add(l + f * .13, s * (t + k * .597), f * PI / 2, 0); for (const sx of [1, -1]) for (const sz of [1, -1]) for (const l of [21.6, 48.1]) for (const [o_, f] of [[.3, 1], [-.16, -1]]) for (const k of [-1, 0, 1]) add(sx * (.95 + k * .597), sz * (l + o_ + f * .13), sz * f > 0 ? 0 : PI, -9.1); return o; }
   // ---------------------------------------------------------------- collisions
-  ground(a) { const h = this.nav.height(a.p.x, a.p.z, a.b.gy ?? a.p.y, .5, .62); a.stairs = !!this.nav.ramp; return h === null ? a.b.gy : h + (a.stairs ? .085 : 0); }
+  ground(a) { const h = this.nav.height(a.p.x, a.p.z, a.b.gy ?? a.p.y, .5, .62); a.stairs = !!this.nav.ramp; a.rz = (a.rz || 0) + ((a.stairs ? .085 : 0) - (a.rz || 0)) * damp(6, a.dt || .03); return h === null ? a.b.gy : h + a.rz; }
   solid(a) {
     const p = a.p; for (const o of this.around(a)) { const dx = p.x - o.p.x, dz = p.z - o.p.z, d = hypot(dx, dz), r = o === this.pl ? .46 : a.g && a.g === o.g ? .40 : .46; if (d < r && d > 1e-4) { const k = (r - d) / d * (a.path && !o.path ? 1 : .5) * .35; p.x += dx * k; p.z += dz * k; } }
     if (!a.on) { const l = this.R.level(this.R.zone(p.x, a.b.gy ?? p.y, p.z)); if (!a.free && !this.R.cost(l, p.x, p.z)) { const g = a.last; if (g && dist(g, p) < 1) { const q = { x: g.x, z: p.z }, r = { x: p.x, z: g.z }; if (this.R.cost(l, r.x, r.z)) { p.z = g.z; } else if (this.R.cost(l, q.x, q.z)) { p.x = g.x; } else { p.x = g.x; p.z = g.z; } } } else a.last = { x: p.x, z: p.z }; } else a.last = { x: p.x, z: p.z };
   }
   around(a) { return a.nb || []; }
   // neighbours, refreshed a few times a second
-  scan(a) { const L = [], p = a.p; for (const o of this.A) if (o !== a && !o.dead && abs(o.p.y - p.y) < 1.2 && !o.train === !a.train) { const d = dist(o.p, p); if (d < 4.2) L.push(o); } if (this.plOn && abs(this.pl.p.y - p.y) < 1.2 && dist(this.pl.p, p) < 4.5) L.push(this.pl); a.nb = L; }
+  scan(a) { const L = [], p = a.p; for (const o of this.A) if (o !== a && !o.dead && abs(o.p.y - p.y) < 1.2 && !o.train === !a.train) { const d = dist(o.p, p); if (d < 4.2) { L.push(o); if (o.ob) L.push(o.ob); } } if (this.plOn && abs(this.pl.p.y - p.y) < 1.2 && dist(this.pl.p, p) < 4.5) L.push(this.pl); a.nb = L; }
   // sampled velocity obstacles: the cheapest velocity near the one we want that hits nobody soon
   steer(a, tx, tz) {
     const N = this.around(a), v = hypot(tx, tz); if (!N.length || v < .05) { a.dodge = 0; return [tx, tz]; } if ((a.sk = (a.sk || 0) - a.dt) > 0 && a.so) { const c = cos(a.so[0]), s = sin(a.so[0]); return [(tx * c - tz * s) * a.so[1], (tx * s + tz * c) * a.so[1]]; }
@@ -164,7 +164,7 @@ export class Crowd {
   dirW(T, x, z) { const t = T.T, d = t.dir; return t.zone === 'S' ? [x * d, z * d] : d > 0 ? [-z, x] : [z, -x]; }
   // you cannot walk through anyone
   bump(pl) {
-    if (pl.focus) return; for (const a of this.A) { if (abs(a.p.y - pl.p.y) > 1.1 || a.dead) continue; const R = a.seat || a.floor ? .34 : .40; if (pl.train) { if (a.train !== pl.train) continue; const dx = pl.lx - a.lx, dz = pl.lz - a.lz, d = hypot(dx, dz), r = a.seat ? .30 : .38; if (d < r && d > 1e-3) { const k = (r - d) / d, x = pl.lx + dx * k, z = pl.lz + dz * k; if (pl.train.walk(x, z)) { pl.lx = x; pl.lz = z; } else if (pl.train.walk(x, pl.lz)) pl.lx = x; else if (pl.train.walk(pl.lx, z)) pl.lz = z; } }
+    if (pl.focus) return; for (const a of this.A) { if (abs(a.p.y - pl.p.y) > 1.1 || a.dead) continue; const R = a.seat || a.floor ? .34 : .40; if (a.ob && !pl.train) { const dx = pl.p.x - a.ob.p.x, dz = pl.p.z - a.ob.p.z, d = hypot(dx, dz); if (d < .46 && d > 1e-3) { const k = (.46 - d) / d, q = { x: pl.p.x + dx * k, y: pl.p.y, z: pl.p.z + dz * k }; this.nav.push(q, .27); if (this.nav.height(q.x, q.z, pl.p.y) !== null) { pl.p.x = q.x; pl.p.z = q.z; } } } if (pl.train) { if (a.train !== pl.train) continue; const dx = pl.lx - a.lx, dz = pl.lz - a.lz, d = hypot(dx, dz), r = a.seat ? .30 : .38; if (d < r && d > 1e-3) { const k = (r - d) / d, x = pl.lx + dx * k, z = pl.lz + dz * k; if (pl.train.walk(x, z)) { pl.lx = x; pl.lz = z; } else if (pl.train.walk(x, pl.lz)) pl.lx = x; else if (pl.train.walk(pl.lx, z)) pl.lz = z; } }
       else if (!a.train) { const dx = pl.p.x - a.p.x, dz = pl.p.z - a.p.z, d = hypot(dx, dz); if (d < R && d > 1e-3) { const k = (R - d) / d, q = { x: pl.p.x + dx * k, y: pl.p.y, z: pl.p.z + dz * k }; this.nav.push(q, .27); if (this.nav.height(q.x, q.z, pl.p.y) !== null) { pl.p.x = q.x; pl.p.z = q.z; } } } }
   }
   tap(a, g) { this.props.pass?.(g, a.p.x > 21.336 ? -1 : 1, a); }
@@ -201,7 +201,7 @@ export class Crowd {
   // ---------------------------------------------------------------- arrivals
   portal() { const L = this.P.street.filter(q => !(this.plOn && hypot(this.pl.p.x - q[0], this.pl.p.z - q[2]) < 16 && this.pl.p.y > 3.9)); return L.length ? pick(L) : null; }
   start(low) {
-    this.low = low; const n = low ? .55 : 1; this.want = { S: { S: 21, N: 11, MP: 4 }, N: { N: 21, S: 11, MP: 4 }, MP: { MP: 14, MU: 7, S: 7, N: 7 }, MU: { MU: 9, MP: 10 }, W: { W: 8, F: 8, S: 7 }, F: { F: 20, W: 3 }, A: { MU: 5 }, B: { MU: 5 } }; for (const k in this.want) for (const z in this.want[k]) this.want[k][z] = Math.ceil(this.want[k][z] * n); this.max = low ? 28 : 56;
+    this.low = low; const n = low ? .55 : 1; this.want = { S: { S: 21, N: 11, MP: 4 }, N: { N: 21, S: 11, MP: 4 }, MP: { MP: 14, MU: 7, S: 7, N: 7 }, MU: { MU: 9, MP: 10 }, W: { W: 8, F: 15, S: 9 }, F: { F: 20, W: 3 }, A: { MU: 5 }, B: { MU: 5 } }; for (const k in this.want) for (const z in this.want[k]) this.want[k][z] = Math.ceil(this.want[k][z] * n); this.max = low ? 28 : 56;
     this.scenes(); for (const [z, c] of [['S', 16], ['N', 10], ['F', 4], ['MP', 6], ['MU', 3]]) for (let i = 0; i < Math.ceil(c * n); i++) this.seed(z, true); for (const T of this.trains) if (T.state === 'dwell') this.fill(T, 2);
   }
   zoneOf(p) { return this.R.zone(p.x, p.y, p.z); }
@@ -211,7 +211,7 @@ export class Crowd {
   // one more person, already part way through whatever they are doing
   seed(z, first) {
     const T = this.trainIn(z), P = this.pl.p, X = first ? -7 : P.x, F = z === 'F'; if (z === 'S' || z === 'N' || F) {
-      if (chance(.22)) { const S = this.seats.filter(q => !q.by && (F ? q.fy < -6 : q.fy > -1 && q.z > 0 === (z === 'S')) && abs((F ? q.z - P.z : q.x - X)) < 48 && !this.seats.some(o => o.by && dist(o, q) < .7 && chance(.8)) && (first || this.hidden(q.x, q.fy, q.z))); if (S.length) { const q = pick(S), a = this.make(this.who((m, k) => (m.tags || []).includes('sit') || chance(.4))); a.common = 1; q.by = a; this.kit(a, true); a.run(commuter(a, T, null, q)); return a; } }
+      if (chance(.22)) { const S = this.seats.filter(q => !q.by && (F ? q.fy < -6 : q.fy > -1 && q.z > 0 === (z === 'S')) && abs((F ? q.z - P.z : q.x - X)) < 48 && !this.seats.some(o => o.by && dist(o, q) < .7 && chance(.8)) && (first || this.hidden(q.x, q.fy, q.z))); if (S.length) { const q = pick(S), a = this.make(this.who((m, k) => (m.tags || []).includes('sit') || chance(.4))); a.common = 1; place(a, q); this.kit(a, true); a.run(commuter(a, T, null, q)); return a; } }
       const a = this.make(this.who()); a.common = 1; const near = F ? { x: 0, z: (first ? 0 : P.z) + rnd(-34, 34) } : { x: clamp(X + rnd(-30, 30), -66, 66), z: 0 }, s = this.spot(T, near, a); if (!s || !first && !this.hidden(s.x, s.y, s.z)) { this.remove(a); return null; }
       a.p.set(s.x, s.y, s.z); a.b.gy = s.y; a.yaw = a.yT = F ? atan2(T.T.off - s.x, 0) : atan2(0, T.T.off - s.z); a.ax = s.x; a.az = s.z; this.kit(a); a.run(commuter(a, T, s)); return a;
     }
@@ -234,7 +234,7 @@ export class Crowd {
   update(dt, t, player, cam) {
     if (dt <= 0) dt = 1e-4; this.t = t; this.budget = 1; this.frame++; const P = this.pl; P.p.copy(player.p); P.vx = player.vx; P.vz = player.vz; P.train = player.train; P.lx = player.lx; P.lz = player.lz; this.eyeY = cam.position.y; this.plOn = true; this.cam = cam; const y = cam.position.y; this.plZ = y < -5.6 ? 'F' : y < -1.2 ? 'L' : y > 4.6 ? 'M' : 'S';
     cam.getWorldDirection(this.look); this.stare = null; let bd = .985; for (const a of this.A) { const dx = a.p.x - cam.position.x, dy = a.eye() - cam.position.y, dz = a.p.z - cam.position.z, d = hypot(dx, dy, dz); if (d < 4) { const c = (dx * this.look.x + dy * this.look.y + dz * this.look.z) / d; if (c > bd) { bd = c; this.stare = a; } } }
-    for (let i = this.A.length - 1; i >= 0; i--) { const a = this.A[i]; if (!a) continue; if ((this.frame + i) % 9 === 0 || !a.nb) this.scan(a); this.detail(a, cam); a.update(dt); if (!a.dead && (a.nextCough -= dt) < 0) { a.nextCough = rnd(50, 240); if (a.d2p < 22 && !a.path) this.snd.at(pick(['cough0', 'cough1', 'cough2', 'throat']), a.p.x, a.p.y + 1.5, a.p.z, .3, { ref: 1.6, wet: .6 }); } }
+    for (let i = this.A.length - 1; i >= 0; i--) { const a = this.A[i]; if (!a) continue; if ((this.frame + i) % 9 === 0 || !a.nb) this.scan(a); this.detail(a, cam); a.update(dt); if (a.item?.kind === 'cart') { const o = a.ob ||= { p: new V3(), vx: 0, vz: 0, eye: () => a.p.y + .7, cart: 1 }; o.p.set(a.p.x + sin(a.yaw) * .66, a.p.y, a.p.z + cos(a.yaw) * .66); o.vx = a.vx; o.vz = a.vz; o.path = a.path; o.g = a.g; } if (!a.dead && (a.nextCough -= dt) < 0) { a.nextCough = rnd(50, 240); if (a.d2p < 22 && !a.path) this.snd.at(pick(['cough0', 'cough1', 'cough2', 'throat']), a.p.x, a.p.y + 1.5, a.p.z, .3, { ref: 1.6, wet: .6 }); } }
     for (const G of this.groups) this.converse(G, dt); this.things.update(dt, t);
     if ((this.dir = (this.dir || 0) - dt) < 0) { this.dir = .7; this.direct(); }
     if ((this.flow -= dt) < 0) { this.flow = rnd(7, 20); const free = this.max + 6 - this.A.filter(a => !a.train).length, q = this.portal(); if (free > 0 && q && this.cast.free.length > 8) { const a = this.make(this.who((m, j) => !this.A.some(o => o.i === j)), [q[0] + rnd(-.5, .5), q[1], q[2] + rnd(-.6, .6)]); a.common = 1; a.yaw = a.yT = -PI / 2; this.kit(a); a.run(commuter(a, pick(this.trains))); } }

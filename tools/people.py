@@ -52,9 +52,14 @@ def layer(parts, skin, yc, ny):
                 c = np.array(c); fn = on[[a for a, _ in q.F[f]]].mean(0); fn /= max(np.linalg.norm(fn), 1e-6); s = (p.V[v] - c) @ fn; e = bk.query(c)[0] if bk is not None else 1.
                 if d * d - s * s > (.012 if sk else .03) ** 2: continue                              # nearest point is an edge, not the cloth in front
                 if fn @ nr[v] < (.15 if sk else -.6) or e < .012 or s > (.024 if sk else .085) or sk and d > .05 and fn @ nr[v] < .5: continue
-                dp = .010 if sk or e < .04 else .014
+                dp = .010 if sk else .013 if e < .04 else .018
                 if s > -dp: p.V[v] = c - fn * dp
                 if e > (.020 if sk else .034): hid[v] = True
+            if p is not skin and not low(q):                                                                          # anything still outside the layer above it was never meant to show
+                for v in np.where(used & ~hid & ((p.V > lo) & (p.V < hi)).all(1))[0]:
+                    if p.V[v][1] > yc and abs(p.V[v][0]) < .15: continue
+                    r = t.ray_cast((p.V[v] + nr[v] * .001).tolist(), (-nr[v]).tolist(), .035)
+                    if r[0] is not None and on[[a for a, _ in q.F[r[2]]]].mean(0) @ nr[v] > .2 and (bk is None or bk.query(np.array(r[0]))[0] > .016): hid[v] = True
             if p is skin and not q.k.get('small'):                                                                    # loose clothes: anything whose outward ray meets cloth is covered
                 for v in np.where(used & ~hid & (p.V[:, 1] < yc + .01) & ((p.V > lo - .1) & (p.V < hi + .1)).all(1))[0]:
                     r = t.ray_cast((p.V[v] + nr[v] * .001).tolist(), nr[v].tolist(), .16)
@@ -66,6 +71,10 @@ def layer(parts, skin, yc, ny):
                     ax = np.array([sg * .62, -.76, .12]); ax /= np.linalg.norm(ax); far = lambda V: (V[:, 0] * sg > .30); 
                     if far(q.V).any() and far(p.V).any(): to = np.percentile((q.V[far(q.V)] @ ax), 99.5); pt = p.V @ ax; hid |= far(p.V) & (pt > to - .006) & (pt < to + .06)
             if p is not skin and 'hem' in q.k and p.V[:, 1].max() > yc - .14: hid |= (p.V[:, 1] < q.k['hem'] + .015) & (np.abs(p.V[:, 0]) < .27)
+        if p is skin and gar:                                                              # keep whatever you could see by looking down into an open collar
+            o = np.cumsum([0] + [len(q.V) for q in gar]); t = BVHTree.FromPolygons(np.vstack([q.V for q in gar]).tolist(), [[v + k for v, _ in f] for q, k in zip(gar, o) for f in q.F]); ds = [np.array([np.sin(a) * np.cos(b), np.sin(b), np.cos(a) * np.cos(b)]) for b in (.15, .6, 1.05) for a in np.linspace(0, 2 * np.pi, 10, endpoint=False)]
+            for v in np.where(hid & (p.V[:, 1] > yc - .16) & (np.abs(p.V[:, 0]) < .20))[0]:
+                if any(d @ nr[v] > .12 and t.ray_cast((p.V[v] + nr[v] * .002).tolist(), d.tolist(), .45)[0] is None for d in ds): hid[v] = False
         p.F = [f for f in p.F if not all(hid[v] for v, _ in f)]
     for p in [skin] + gar:
         if p.F: p.F = p.F
@@ -82,7 +91,7 @@ def uvmap(ctx, val, n=512):
 def beardmask(ctx, full=1.):
     V, H, J, G = ctx['V'], ctx['H'], ctx['J'], h.groups(); m = V[523] * [0, 1, 1]; e = H[-1]; jw = (ctx['raw'][G['joint-jaw']].mean(0) - [0, ctx['f0'], 0]) * .1; d = V - m; x = np.abs(V[:, 0]); hd = ctx['W'][:, J['head']] + ctx['W'][:, J['neck_01']] > .4
     S = lambda a, b, t: np.clip((t - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((t - a) / (b - a), 0, 1)); side = np.clip((m[2] - .040 - V[:, 2]) / .060, 0, 1) ** 1.6; topl = m[1] + .013 + side * (e[1] - m[1] - .026) - .012 * np.sin(np.pi * np.clip(x / .06, 0, 1)) * (1 - side)
-    b = S(0, .016, topl - V[:, 1]) * S(e[2] - .098, e[2] - .080, V[:, 2]) * S(m[1] - .085, m[1] - .055, V[:, 1]); lip = np.hypot(d[:, 0] / .029, (d[:, 1] + .001) / .0115); b *= S(.85, 1.25, lip); mo = S(1.0, 1.3, lip) * S(.036, .024, x) * S(.0, .004, d[:, 1]) * S(.021, .014, d[:, 1]); chin = S(.034, .020, x) * S(.0, -.012, d[:, 1])
+    b = S(0, .016, topl - V[:, 1]) * S(e[2] - .098, e[2] - .080, V[:, 2]) * S(m[1] - .080 + side * .055, m[1] - .052 + side * .055, V[:, 1]); lip = np.hypot(d[:, 0] / .029, (d[:, 1] + .001) / .0115); b *= S(.85, 1.25, lip); mo = S(1.0, 1.3, lip) * S(.036, .024, x) * S(.0, .004, d[:, 1]) * S(.021, .014, d[:, 1]); chin = S(.034, .020, x) * S(.0, -.012, d[:, 1])
     f = V[:, 2] > m[2] - .12; return hd * f * b, hd * f * mo, hd * f * chin * b
 def skin(ctx, sp, part):
     r = np.random.default_rng(sp['seed'] + 7); im = load(part.tex)[..., :3].astype(np.float32) / 255; c = s2l(im); H, J, V = ctx['H'], ctx['J'], ctx['V']; e = H[-1]; G = h.groups(); m = V[523] * [0, 1, 1]; x = np.abs(V[:, 0]); male = sp['body']['gender'] > .5; old = max(0, sp['body']['age'] - .55) * 2
@@ -96,8 +105,8 @@ def skin(ctx, sp, part):
     if sp.get('frec'): f = np.clip((n3 - .60) * 7, 0, 1) * np.clip(uvmap(ctx, np.exp(-((x / .055) ** 2 + ((V[:, 1] - e[1] + .03) / .03) ** 2)) * (V[:, 2] > e[2] - .05)), 0, 1); c *= 1 - (f * sp['frec'])[..., None] * np.array([.25, .5, .6])
     hc = np.array(sp.get('hairc', (.02, .015, .012)), np.float32); st = cv2.GaussianBlur(np.random.default_rng(5).random((2048, 2048)).astype(np.float32), (0, 0), .9); st = np.clip((st - .5) * 4 + .5, 0, 1) * .55 + .45; bd = sp.get('beard'); ctx['beard'] = None
     if male or bd:
-        B, M, Ch = beardmask(ctx); k = {None: .16 * B + .16 * M, 'stubble': .62 * np.maximum(B, M), 'short': np.maximum(B, M), 'full': np.maximum(B, M), 'moustache': np.maximum(M, .2 * B), 'goatee': np.maximum(np.maximum(M, Ch), .25 * B)}[bd]; q = np.clip(uvmap(ctx, k), 0, 1); q = np.clip(q * 1.25 - .18 * n2, 0, 1); c = c * (1 - (q * (.35 + .65 * st) * .8)[..., None]) + hc * (q * (.35 + .65 * st) * .8)[..., None]; ctx['beard'] = {None: None, 'stubble': None}.get(bd, k)
-    if sp.get('crop'): s = np.clip((g.scalp(ctx) - (.0005 if sp.get('crop') else .004)) / (.010 if sp.get('crop') else .007), 0, 1); s = s * s * (3 - 2 * s); ctx['scalp'] = s; q = np.clip(uvmap(ctx, s) * 1.25 - .25 * n2, 0, 1) * (.72 if sp.get('crop') else 1.); c = c * (1 - (q * (.5 + .5 * st))[..., None]) + hc * (q * (.5 + .5 * st))[..., None]
+        B, M, Ch = beardmask(ctx); k = {None: .16 * B + .16 * M, 'stubble': .62 * np.maximum(B, M), 'short': np.maximum(B, M), 'full': np.maximum(B, M), 'moustache': np.maximum(M, .2 * B), 'goatee': np.maximum(np.maximum(M, Ch), .25 * B)}[bd]; q = np.clip(uvmap(ctx, k), 0, 1); q = np.clip(q * 1.25 - .18 * n2, 0, 1) * ((.55 + .45 * st) * .92 if bd not in (None, 'stubble') else (.35 + .65 * st) * .8); c = c * (1 - q[..., None]) + hc * q[..., None]; ctx['beard'] = {None: None, 'stubble': None}.get(bd, k)
+    if sp.get('crop'): s = np.clip((g.scalp(ctx) - (.0005 if sp.get('crop') else .004)) / (.010 if sp.get('crop') else .007), 0, 1); s = s * s * (3 - 2 * s); ctx['scalp'] = s; q = np.clip(uvmap(ctx, s) * 1.25 - .25 * n2, 0, 1) * (.86 if sp.get('crop') else 1.); c = c * (1 - (q * (.66 + .34 * st))[..., None]) + hc * (q * (.66 + .34 * st))[..., None]
     part.tex = np.uint8(np.clip(l2s(c), 0, 1) * 255)
 
 # ---------------------------------------------------------------- atlas
@@ -200,9 +209,9 @@ def build(sp, out, mopt):
         if p.k.get('mat'): p.kind = p.k['mat']
     layer(parts, sk, H[J['clavicle_l']][1] - .02, H[J['neck_01']][1] + .012)
     bd = sp.get('beard'); hc = sp.get('hairc', (.02, .015, .012)); ex = []
-    if ctx.get('beard') is not None and bd in ('short', 'full', 'moustache', 'goatee'): L = dict(short=.007, full=.030, moustache=.006, goatee=.009)[bd]; q = g.shells(ctx, ctx['beard'], L, 9 if bd == 'full' else 6, hc, 'beard', sp['seed'], droop=.35 if bd == 'full' else .1); q.kind = 'fur'; q.fs = (760. if bd == 'full' else 900., 1.); ex.append(q)
+    if ctx.get('beard') is not None and bd in ('short', 'full', 'moustache', 'goatee'): L = dict(short=.007, full=.030, moustache=.006, goatee=.009)[bd]; q = g.shells(ctx, ctx['beard'], L, 9 if bd == 'full' else 6, hc, 'beard', sp['seed'], droop=.35 if bd == 'full' else .1); q.kind = 'fur'; q.fs = (1750. if bd == 'full' else 2000., 1.); ex.append(q)
     if sp.get('crop'):
-        L, sc = sp['crop']; q = g.shells(ctx, ctx['scalp'], L, 5 if L < .012 else 11, hc, 'crop', sp['seed']); q.kind = 'fur'; q.fs = (sc, 0.); ex.append(q)
+        L, sc = sp['crop']; q = g.shells(ctx, ctx['scalp'], L, 5 if L < .012 else 11, hc, 'crop', sp['seed']); q.kind = 'fur'; q.fs = (sc * 2.6, 0.); ex.append(q)
     hat = [p for p in parts if p.k.get('hat')]
     if hat:                                                                            # hair and fur do not come through hats
         t = BVHTree.FromPolygons(np.vstack([p.V for p in hat]).tolist(), [[v + o for v, _ in f] for p, o in zip(hat, np.cumsum([0] + [len(p.V) for p in hat])) for f in p.F]); c = H[J['head']] + [0, .10, .01]; ly = min(p.V[:, 1].min() for p in hat)
@@ -217,6 +226,8 @@ def build(sp, out, mopt):
                         else: p.V[i] = c + d / l * (r - .006)
                     elif v[1] > ly + .02: hid[i] = True
             p.F = [f for f in p.F if not all(hid[v] for v, _ in f)]
+    for p in parts:
+        if p.kind == 'lash': p.F = [f for f in p.F if p.V[[v for v, _ in f]][:, 1].mean() > H[-1][1] - .0035]      # the lower lashes only ever read as eyeliner
     parts += ex; parts = [p for p in parts if p.F]
     # ---- atlas
     e = H[-1]
@@ -234,7 +245,7 @@ def build(sp, out, mopt):
     for f in face.F: v = sk.V[[a for a, _ in f]].mean(0); (fr if hd[f[0][0]] and v[2] > e[2] - .052 and v[1] < e[1] + .062 else bk).append(f)
     FP = Part('face', sk.V, sk.T, fr, sk.W, sk.tex, None, 'skin', imp=1.); FP.B = sk.B; sk.F = bk; parts.insert(0, FP); im0 = imp; imp = lambda p, lo, hi, v, ix: (.04 if inside(p, ix) else 6.) if p is FP else (2.4 if p is sk and lo[0] > .6 and hi[1] - lo[1] > .2 else im0(p, lo, hi, v, ix)); parts = [p for p in parts if p.F]; C, N, _ = atlas(parts, imp)
     # ---- flatten to indexed vertices
-    allv = [p for p in parts if p.kind != 'fur' and p.kind != 'hair']; o = np.cumsum([0] + [len(p.V) for p in allv]); occ = BVHTree.FromPolygons(np.vstack([p.V for p in allv]).tolist(), [[v + k for v, _ in f] for p, k in zip(allv, o) for f in p.F]); rng = np.random.default_rng(1); M = []; snrm = g.normals(sk.V, sk.F + FP.F)
+    allv = [p for p in parts if p.kind not in ('fur', 'hair', 'brow', 'lash') and p.name != 'scarf']; o = np.cumsum([0] + [len(p.V) for p in allv]); occ = BVHTree.FromPolygons(np.vstack([p.V for p in allv]).tolist(), [[v + k for v, _ in f] for p, k in zip(allv, o) for f in p.F]); rng = np.random.default_rng(1); M = []; snrm = g.normals(sk.V, sk.F + FP.F)
     for pi, p in enumerate(parts):
         nr = snrm if p in (sk, FP) else g.normals(p.V, p.F); key = {}
         if p.kind == 'hair':
@@ -276,6 +287,7 @@ def build(sp, out, mopt):
                 d = d if d @ nn1 > 0 else -d; c_ = d @ nn1; tot += c_; r = occ.ray_cast((x + nn1 * .004).tolist(), d.tolist(), .28)
                 if r[0] is not None: hit += c_ * (1 - r[3] / .28) ** .6
             a[j] = 1 - hit / tot
+        if p.B and m['kn'] == 'skin': k = np.clip(np.linalg.norm(p.B['blink'][v], axis=1) / .004, 0, 1); a = np.maximum(a, .74 * k)          # eyelids are folded away at rest
         AO.append(a); al = m['kn'] in ('hair', 'brow', 'lash', 'fur')
         for k in range(3): LI[k][al].append(mp[L[k]])
         base += len(us)

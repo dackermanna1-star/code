@@ -24,6 +24,12 @@ def target(rel):
     a = [l.split() for l in rd(p).splitlines() if l.strip() and l[0] != '#']
     if not a: return None
     return np.array([int(x[0]) for x in a]), np.array([[float(y) for y in x[1:4]] for x in a])
+def iris(kind, seed):
+    """the fibres of one scanned iris, coloured by eye type, a little different for everyone"""
+    from PIL import Image
+    r = np.random.default_rng(seed + 31); im = np.asarray(Image.open(f'{MH}/eyes/materials/grey_eye.png').convert('RGB')).astype(np.float32) / 255; c = np.array(dict(brown=(.150, .066, .028), hazel=(.27, .17, .07), blue=(.20, .31, .42), green=(.22, .27, .16), grey=(.30, .34, .36))[kind]) * r.uniform(.75, 1.25) * (1 + r.uniform(-.1, .1, 3)); y, x = np.mgrid[0:1024, 0:1024]; o = im.copy(); o *= [.93, .92, .90]
+    for cx, cy in ((724, 300), (300, 721)): d = np.hypot(x - cx, y - cy); k = np.clip((124 - d) / 8, 0, 1)[..., None]; L = (im ** 2.2).mean(2, keepdims=True); col = np.clip(L / .42, 0, 1.6) * c * (.55 + .6 * np.clip((116 - d) / 26, 0, 1)[..., None]); o = o * (1 - k) + np.clip(col, 0, 1) ** (1 / 2.2) * k
+    return np.uint8(np.clip(o, 0, 1) * 255)
 def put(V, rel, w):
     if abs(w) < 1e-3: return
     t = target(rel)
@@ -157,7 +163,7 @@ def person(sp):
     for c in sp['wear']: c = dict(c); n = c.pop('n'); wear('clothes', n, c.pop('k', 'cloth'), **c)
     if sp.get('hair'): h = dict(sp['hair']); wear('hair', h.pop('n'), 'hair', **h)
     wear('eyebrows', sp.get('brow', 'eyebrow001'), 'brow', tint=sp.get('browc')); wear('eyelashes', sp.get('lash', 'eyelashes02'), 'lash')
-    e = wear('eyes', 'low-poly', 'eye'); e.W[:] = 0; L = e.V[:, 0] > 0; e.W[L, -2] = 1; e.W[~L, -1] = 1; e.tex = glob.glob(f'{MH}/eyes/materials/{sp.get("eye", "brown")}*.png')[0]; e.B = None
+    e = wear('eyes', 'low-poly', 'eye'); e.W[:] = 0; L = e.V[:, 0] > 0; e.W[L, -2] = 1; e.W[~L, -1] = 1; e.tex = iris(sp.get('eye', 'brown'), sp['seed']); e.B = None
     bf = [(g, f) for g, f in F if g == 'body' and not all(v in hide for v, _ in f)]; sk = [f for f in glob.glob(f'{MH}/skins/{sp["skin"]}/*.png') if 'diff' in f.lower() or 'NRM' not in f and 'SPEC' not in f.upper()]; b = Part('skin', V, T, bf, W, sk[0], None, 'skin'); b.B = {n: X[n] - V for n in X}; parts.insert(0, b)
     s = .1; f0 = V[groups()['body']][:, 1].min()                                     # decimetres to metres, soles at y 0 (shoes may go below; caller settles)
     for p in parts:

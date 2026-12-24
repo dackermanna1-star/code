@@ -336,7 +336,7 @@ void main() {
   vec2 gx = dFdx(vUv), gy = dFdy(vUv); vec4 c = vec4(0., 0., 0., 1.); vec3 alb; float alpha = 1.;
   if (fur) {                                                                           // beards and cropped hair: layered strands
     float k = uFur[slot]; vec2 q = vUv * k; float w = max(length(gx), length(gy)) * k, h = vK.z; vec2 id = floor(q); vec3 r = h32(id); vec2 d = fract(q) - .5 - (r.xy - .5) * .6 + vec2(sin(h * 3. + r.z * 6.), cos(h * 2.6 + r.x * 6.)) * .16 * h;
-    float len = .35 + .65 * r.z, s = smoothstep(.0, .12, len * smoothstep(.05, .5, vK.w) - h * .92) * (1. - smoothstep(.22, .46, length(d) * (.7 + .8 * h))), avg = clamp(1.05 - h, 0., 1.) * smoothstep(.12, .45, vK.w) * .72; alpha = mix(s, avg, smoothstep(.5, 1.3, w)); alb = uHair.rgb * (.55 + .75 * h) * (.75 + .5 * r.x); ao *= .45 + .55 * h; if (h < .12) alpha *= .6;
+    float len = .35 + .65 * r.z, s = smoothstep(.0, .12, len * smoothstep(.05, .5, vK.w) - h * .92) * (1. - smoothstep(.30, .52, length(d) * (.62 + .8 * h))), avg = clamp(1.05 - h, 0., 1.) * smoothstep(.10, .45, vK.w) * .80; alpha = mix(s, avg * (.55 + .9 * vn(vUv * 900.)), smoothstep(.22, .62, w)); alb = uHair.rgb * (.55 + .75 * h) * (.75 + .5 * r.x); ao *= .45 + .55 * h; if (h < .12) alpha *= .6;
   } else { c = texture(uPC, vec3(vUv, uLayer)); alb = lin(c.rgb); alpha = c.a; }
   float strand = .5;
   if (hair) {                                                                          // painted hair cards get individual strands, and break up at their edges
@@ -344,7 +344,7 @@ void main() {
     float ed = abs(dot(Ng, V)); alpha *= mix(1., smoothstep(.10, .62, strand + ed * 1.5 - .12), fc);
   }
 #ifdef ALPHA
-  if (uLite > .5 || uSelf > .5) { if (alpha < .45) discard; } else { alpha = fur ? alpha : sat((alpha - .42) / max(fwidth(alpha), .08) + .5); if (alpha < .02) discard; }
+  if (uLite > .5 || uSelf > .5) { if (alpha < .45) discard; } else { alpha = fur ? alpha : K == 6 ? sat((alpha - .16) * 1.25) * .92 : sat((alpha - .42) / max(fwidth(alpha), .08) + .5); if (alpha < .02) discard; }
 #else
   alpha = 1.;
 #endif
@@ -356,7 +356,7 @@ void main() {
     vec3 px = dFdx(vW), py = dFdy(vW), q2 = cross(py, Ng), q1 = cross(Ng, px), Tu = q2 * gx.x + q1 * gy.x, Tv = q2 * gx.y + q1 * gy.y; float iv = inversesqrt(max(max(dot(Tu, Tu), dot(Tv, Tv)), 1e-20)); Tu *= iv; Tv *= iv; if (!gl_FrontFacing && K != 0) { }
     vec2 b = texture(uPN, vec3(vUv, uLayer)).xy * 2. - 1.; b.y = -b.y; if (K == 4) b *= 1.5; float near = sat(1.7 - dist * .75);
     if (near > 0.) {                                                                   // weave, pores and fibres when you stand close
-      if (cloth && K != 4) { vec2 w = vUv * (K == 2 ? 1500. : 900.); float tw = K == 2 ? sin(w.x * 1.2 + w.y * 1.2) : sin(w.x) * sin(w.y), fz = vn(vUv * 700.) - .5; b += vec2(cos(w.x), cos(w.y)) * .10 * near; alb *= 1. + near * (.10 * tw + .22 * fz); }
+      if (cloth && K != 4) { float fq = K == 2 ? 7000. : 5200., nr = near * sat(1.7 - max(length(gx), length(gy)) * fq * .8); vec2 w = vUv * fq; float tw = K == 2 ? sin(w.x + w.y) : sin(w.x) * sin(w.y), fz = vn(vUv * 1900.) * .6 + vn(vUv * 640.) * .4 - .5; b += vec2(cos(w.x), cos(w.y)) * .13 * nr; alb *= 1. + .16 * nr * tw + .20 * near * fz; }
       if (K == 0) { float e = .0012; vec2 q = vUv * 460.; float h0 = vn(q) * .6 + vn(q * 2.3) * .4; b += (vec2(vn(q + vec2(.35, 0.)), vn(q + vec2(0., .35))) * .6 + vec2(vn(q * 2.3 + vec2(.35, 0.)), vn(q * 2.3 + vec2(0., .35))) * .4 - h0) * .55 * near; alb *= 1. + near * .18 * (h0 - .5); rough += near * .16 * (h0 - .5); }
     }
     n = normalize(Tu * b.x + Tv * b.y + Ng * sqrt(max(1. - dot(b, b), .05)));
