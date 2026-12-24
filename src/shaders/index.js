@@ -1,4 +1,9 @@
 import atmo from './atmo.glsl';
+import airfn from './airfn.glsl';
+import air from './air.glsl';
+import bits from './bits.glsl';
+import sprite from './sprite.glsl';
+import airview from './airview.glsl';
 import beamfn from './beamfn.glsl';
 import puff from './puff.glsl';
 import caro from './caro.glsl';
@@ -45,4 +50,4 @@ import grain from './grain.glsl';
 import pane from './pane.glsl';
 import wire from './wire.glsl';
 import piecefn from './piecefn.glsl';
-export default { atmo, atmo_lut, bc, brdf, cloud, common, debug, decal, envmap, fog, foliage, fsq, gbuf, gi_update, gifn, glass, ground, gtao, hiz, leafpack, life, lighting, mesh, post, probefn, shadowfn, sky, skyfn, specular, ssr, taa, windfn, wire, rain, rainfn, dropfn, street, wet, beamfn, puff, caro, shellfn, wipefn, cabin, grain, pane, piecefn };
+export default { bits, sprite, airfn, air, airview, atmo, atmo_lut, bc, brdf, cloud, common, debug, decal, envmap, fog, foliage, fsq, gbuf, gi_update, gifn, glass, ground, gtao, hiz, leafpack, life, lighting, mesh, post, probefn, shadowfn, sky, skyfn, specular, ssr, taa, windfn, wire, rain, rainfn, dropfn, street, wet, beamfn, puff, caro, shellfn, wipefn, cabin, grain, pane, piecefn };
