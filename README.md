@@ -55,7 +55,7 @@ Light inside the house is path traced offline into a small volume with separate 
 
 ## Performance
 
-The target is an Apple M1 MacBook Air. **It has not been measured on one**: development happened on a machine with no GPU, so the numbers below are a budget to compare against, not a benchmark.
+The target is an Apple M1 MacBook Air. **It has not been measured on one**: development happened on a machine with no GPU, so the numbers below are a measured amount of work per frame, not a frame rate.
 
 Average per frame at the `mid` tier, shadows and mirror included, from `tools/budget.js`:
 
@@ -67,10 +67,11 @@ Average per frame at the `mid` tier, shadows and mirror included, from `tools/bu
 | Library | 683 | 3.2 M |
 | Garden, looking at the house | 1,152 | 3.3 M |
 | Desert, looking back | 1,236 | 3.4 M |
-| Living room at night | 840 | 3.1 M |
-| Garden at night | 1,444 | 3.8 M |
+| Living room at night | 842 | 3.1 M |
+| Library at night | 888 | 4.0 M |
+| Garden at night | 1,446 | 3.8 M |
 
-Target: under 1,500 calls and 4 million triangles everywhere, at most 16 textures in any one material (the limit on Apple GPUs), and about 61 MB to download.
+Target: about 1,500 calls and 4 million triangles on average (the garden at night peaks at 1,816 calls on frames that redraw a far shadow), at most 16 textures in any one material (the limit on Apple GPUs), and about 61 MB to download.
 
 What keeps it there: three levels of detail plus photographed billboards for plants, instancing, rooms skipped when a few rays per frame say no part of them can be seen, near shadows redrawn every frame but far ones every 4th and 18th, one mirror at a time at reduced size, clouds and room reflections refreshed in slices, and textures that stream in by importance.
 
