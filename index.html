@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chicxulub from the ground</title>
+<meta name="claude:search" content="A real-time 3D simulator you walk through in first person: a sunlit oak and beech forest with wind, birdsong and light shafts, then a twelve-kilometre asteroid that arrives overhead and strikes the horizon. A person walks and looks freely, sets the impact distance, size, speed and approach time, and can pause, slow or scrub the event. Dark, photographic, full screen. Also known as an asteroid impact simulator, dinosaur extinction simulator or walking simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="css/style.css">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Forest view. Click to look around, W A S D to walk."></canvas>
+
+<main id="start">
+  <h1>Chicxulub, from the ground</h1>
+  <p>It is late afternoon at the edge of an old forest. Walk wherever you like. When you are ready, a rock twelve kilometres wide comes down beyond the hills.</p>
+  <div class="row"><button id="enter" class="go" disabled><span id="load-label">Loading the forest</span><i id="bar"></i></button></div>
+  <p class="fine" id="note">Headphones recommended. The event includes very bright flashes and sudden loud sound.</p>
+</main>
+
+<section id="hud" hidden>
+  <dl id="tele"></dl>
+  <div id="cap" role="status"></div>
+  <div id="keys"><b>W A S D</b> walk <b>Shift</b> run <b>Mouse</b> look <b>Scroll</b> zoom <b>Enter</b> begin the impact <b>Esc</b> free the cursor</div>
+  <div id="dock">
+    <div id="time"><output id="clock">Calm</output>
+      <div id="track"><div id="ticks"></div><input id="scrub" type="range" min="-60" max="200" step="0.01" value="-60" aria-label="Event timeline" disabled></div></div>
+    <div id="btns">
+      <button id="b-go" class="go">Begin impact</button>
+      <button id="b-pause" disabled>Pause</button>
+      <label class="sel">Speed <select id="b-rate"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <button id="b-fly" aria-pressed="false">Fly</button>
+      <button id="b-mute" aria-pressed="false">Mute</button>
+      <button id="b-set" aria-expanded="false" aria-controls="panel">Settings</button>
+    </div>
+  </div>
+</section>
+
+<aside id="panel" hidden aria-label="Settings">
+  <header><h2>Settings</h2><button id="b-close">Close</button></header>
+  <h3>The impact</h3>
+  <div id="f-imp"></div>
+  <p class="fine" id="derived"></p>
+  <h3>Picture</h3>
+  <label class="sel wide">Quality <select id="s-tier"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+  <label class="chk"><input type="checkbox" id="s-adapt" checked> Adapt resolution to hold the frame rate</label>
+  <label class="sel wide">Frame rate limit <select id="s-cap"><option value="30">30</option><option value="60" selected>60</option><option value="0">None</option></select></label>
+  <label class="chk"><input type="checkbox" id="s-perf"> Show performance figures</label>
+  <h3>Comfort</h3>
+  <div id="f-com"></div>
+  <label class="chk"><input type="checkbox" id="s-flash"> Soften the flash</label>
+  <h3>Keys</h3>
+  <ul id="keylist"></ul>
+  <h3>How true is it?</h3>
+  <p class="fine">Sizes, distances, viewing angles, energy and the order of events follow the physics: light first, then the ground wave, then the air blast, then falling ejecta. Time is compressed. A real blast would take a few minutes to cross this distance, and the approach is slowed near the end so that you can see it. The crater is kept short of your position, because nothing closer would leave anyone to watch.</p>
+</aside>
+<pre id="perf" hidden></pre>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
