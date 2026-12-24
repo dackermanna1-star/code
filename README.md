@@ -2,7 +2,7 @@
 
 A walkable first-person simulation of one filthy, vandalised public bathroom. No objectives, no HUD, no way out.
 
-You are a 24-year-old with long ginger hair, a black leather jacket, crop top, pleated skirt, sheer tights and knee-high boots. Look down and you see yourself; stand at the mirror and you see all of it.
+You are a 24-year-old with long ginger hair, a black leather jacket, crop top, pleated skirt, sheer tights and knee-high boots. Look down and you see yourself; stand in front of the long mirror on the end wall and you see all of it.
 
 It is a static web page: three.js for the plumbing, its own shaders for everything you see, and light that was path-traced offline and baked into the room.
 
@@ -35,7 +35,7 @@ With the phone in your hand, click switches its torch on and off.
 ## How it works
 
 - **Light.** `tools/bake.py` renders global illumination with Blender Cycles into light maps, per-vertex light and an ambient-cube volume. Tubes are split into two groups so the faulty one can flicker and take its bounce light with it. Direct highlights from the tubes are evaluated analytically at runtime.
-- **Reflections.** The mirror and the wet floor are real planar reflections. Everything else samples room-shaped probes captured when the page loads.
+- **Reflections.** The mirrors over the sinks, the full-length one on the end wall and the wet floor are real planar reflections, and only the part of the view the glass covers is drawn. Everything else samples room-shaped probes captured when the page loads.
 - **Surfaces.** Scanned PBR materials under layered paint, grime, mould, rust and limescale. Most graffiti is cut out of photographs of real walls and re-applied as paint with its own thickness and wear.
 - **Her.** One skinned body (143 bones) seen from her own eyes, in the mirror, in the wet floor and as a shadow. Her head is where the camera is; `src/her.js` solves the rest of the body under it every frame.
   - *Gait:* torso, arms and foot timing come from motion capture. Each planted foot is locked to the floor until it lifts, then flies to where the next step will land, so feet do not skate. She steps to turn on the spot, side-steps, backs up, jogs and squats.

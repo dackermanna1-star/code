@@ -20,7 +20,7 @@ uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform mat4 uRest;
 uniform vec3 uLo; uniform float uS; uniform highp sampler2D tM;   // material table: one row per material
 in vec4 pos; in vec2 nrm; in vec2 uv; in vec4 aux0; in vec4 aux1;
 #ifdef ATLAS
-in vec4 tl; out vec4 vTl;
+in vec4 tl; centroid out vec4 vTl;
 #endif
 #ifdef VLIT
 in vec4 lit0, lit1, df1;
@@ -29,11 +29,11 @@ in vec4 lit0, lit1, df1;
 ${volume}
 #endif
 #if !defined(ATLAS)
-out vec4 vE0, vE1;
+centroid out vec4 vE0, vE1;
 #else
-out vec3 vR0, vR1;
+centroid out vec3 vR0, vR1;
 #endif
-out vec3 vP, vL, vN, vLN; out vec2 vUv; out vec4 vMask; out float vAo; flat out vec3 vRnd; flat out vec4 m0, m1, m2, m3; flat out int vId;
+out vec3 vP, vL, vN, vLN; out vec2 vUv; centroid out vec4 vMask; centroid out float vAo; flat out vec3 vRnd; flat out vec4 m0, m1, m2, m3; flat out int vId;
 vec3 oct(vec2 e){ vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); if (v.z < 0.) v.xy = (1. - abs(v.yx)) * vec2(v.x >= 0. ? 1. : -1., v.y >= 0. ? 1. : -1.); return normalize(v); }
 vec3 rgbe(vec4 c){ return c.rgb * exp2(c.a * 255. / 13. - 13.); }
 void main(){
@@ -99,12 +99,12 @@ ${common}
 uniform vec3 cameraPosition; uniform float uExp; uniform vec2 uRes; uniform float uDark;
 uniform sampler2DArray tBC, tBN; uniform sampler2D tD0, tD1; uniform float uGain[16];
 #ifdef ATLAS
-uniform sampler2D tPaint, tL0, tL1; uniform float uRng; in vec4 vTl; in vec3 vR0, vR1;
+uniform sampler2D tPaint, tL0, tL1; uniform float uRng; centroid in vec4 vTl; centroid in vec3 vR0, vR1;
 #ifndef FLOOR
 uniform sampler2D tGrime;
 #endif
 #else
-in vec4 vE0, vE1;
+centroid in vec4 vE0, vE1;
 #endif
 #ifdef PROP
 uniform sampler2DArray tTC, tTN, tLab;
@@ -124,7 +124,7 @@ uniform sampler2D tFilm; uniform vec4 uFilm;
 #ifdef PROP
 uniform sampler2D tScr; uniform float uScr, uEmb;
 #endif
-in vec3 vP, vL, vN, vLN; in vec2 vUv; in vec4 vMask; in float vAo; flat in vec3 vRnd; flat in vec4 m0, m1, m2, m3; flat in int vId;
+in vec3 vP, vL, vN, vLN; in vec2 vUv; centroid in vec4 vMask; centroid in float vAo; flat in vec3 vRnd; flat in vec4 m0, m1, m2, m3; flat in int vId;
 out vec4 oC;
 uniform mat4 uMdl; uniform vec4 uSwirl;
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -303,7 +303,7 @@ void main(){
   vec3 F0 = mix(vec3(.042), alb, metal), kd = alb * (1. - metal);
 #ifdef LITE
   vec3 E = e0.rgb + e1.rgb * uFl; vec3 sx; E += near_(vP, n, V, .6, sx); vec3 c = E * (kd + F0 * .9) + emit;
-  oC = vec4(c, 1.);
+  oC = vec4(clamp(c, 0., 4.), 1.);
 #ifdef DECAL
   oC.a = al;
 #endif
@@ -336,14 +336,14 @@ vec3 oct(vec2 e){ vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); if (v.z < 0.) v.xy
 void main(){ vec3 p = pos.xyz * (uS / 65535.) + uLo; vP = p; vN = oct(nrm); vR = uReflM * vec4(p, 1.); vec2 q = uAt.w > .5 ? vec2(uAt.x + (uAt2.y - p.z) * uAt.z, uAt.y + p.y * uAt.z) : vec2(uAt.x + p.y * uAt.z, uAt.y + p.z * uAt.z); vUv = vec2(q.x / 8192., 1. - q.y / 4096.); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
 f: /* glsl */`
 ${common}
-uniform vec3 cameraPosition; uniform float uExp; uniform vec2 uRes; uniform float uDark; uniform sampler2D tRefl, tD0, tD1, tPaint, tGrime, tL0, tL1; uniform float uRng; in vec3 vP, vN; in vec4 vR; in vec2 vUv; out vec4 oC;
+uniform vec3 cameraPosition; uniform float uExp; uniform vec2 uRes; uniform float uDark; uniform sampler2D tRefl, tD0, tD1, tPaint, tGrime, tL0, tL1; uniform vec2 uVp; uniform float uRng; in vec3 vP, vN; in vec4 vR; in vec2 vUv; out vec4 oC;
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 //TONE
 void main(){
   vec3 V = cameraPosition - vP; float dist = length(V); V /= dist; float px = dist * uDark; vec3 n = normalize(vN); vec2 s = vR.xy / vR.w; float edge = 0.;
   vec2 y = vec2(vP.y, vP.z); vec4 d0 = texture(tD0, y * 1.1 + .2), d1 = texture(tD0, y * 4.7), m = texture(tD1, y * 2.6), g = texture(tGrime, vUv), p = texture(tPaint, vUv);
   s += n.yz * vec2(.55, .55) + (m.rg - .5) * .0035;   // shards sit at slightly different angles, glass is not flat
-  float haze = clamp(.10 + g.r * .9 + d0.a * .35 + d1.a * .15, 0., 1.); float b = haze * .010; float h = hash(gl_FragCoord.xy) * 6.283; vec2 a = vec2(cos(h), sin(h)) * b; vec3 r = (texture(tRefl, s).rgb * 2. + texture(tRefl, s + a).rgb + texture(tRefl, s - a).rgb) * .25; r *= vec3(.80, .845, .82);
+  float haze = clamp(.10 + g.r * .9 + d0.a * .35 + d1.a * .15, 0., 1.); float b = haze * .010; float h = hash(gl_FragCoord.xy) * 6.283; vec2 a = vec2(cos(h), sin(h)) * b; vec3 r = (texture(tRefl, clamp(s, vec2(.001), uVp)).rgb * 2. + texture(tRefl, clamp(s + a, vec2(.001), uVp)).rgb + texture(tRefl, clamp(s - a, vec2(.001), uVp)).rgb) * .25; r *= vec3(.80, .845, .82);
   vec3 E = pow(texture(tL0, vUv).rgb, vec3(2.2)) + pow(texture(tL1, vUv).rgb, vec3(2.2)) * uFl; E = max(E * uRng, vec3(.10, .10, .09));
   // silver eaten away from the rims and in freckles
   float ry = min(abs(fract((vP.y - 1.) / 1.28) - .0) * 1.28, 10.); vec2 q = vec2(min(mod(vP.y - 1., 1.30), 1.24 - mod(vP.y - 1., 1.30)), min(vP.z - 1.14, 1.90 - vP.z)); float rim = max(exp(-max(q.x, 0.) / .035), exp(-max(q.y, 0.) / .05) * (vP.z < 1.4 ? 1.2 : .7)); float ds = smoothstep(.06, -.05, m.b * .7 + d0.g * .3 - rim * .60); float fr = smoothstep(.985, .998, d1.r) * smoothstep(.55, .8, d0.g);

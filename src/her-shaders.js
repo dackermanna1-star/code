@@ -11,7 +11,7 @@ export const HER_V = /* glsl */`
 ${COMMON}
 ${skinning}
 uniform mat4 viewMatrix, projectionMatrix; uniform highp sampler2D tMo; uniform float uMo[8]; uniform mat4 uShM;
-out vec3 vP, vL, vN, vLN, vSh; out vec2 vUv; out float vAo, vTone, vLay; flat out int vId;
+out vec3 vP, vL, vN, vLN, vSh; out vec2 vUv; centroid out float vAo, vTone, vLay; flat out int vId;
 void main(){
   vec3 p = pos.xyz * (uS / 65535.) + uLo, n = oct(nrm); float ao = floor(pos.w / 256.); vId = int(pos.w - ao * 256. + .5); vL = p; vLN = n; vAo = ao / 255.; vTone = aux.x / 255.; vLay = aux.y / 255.; vUv = uv;
   int mi = int(aux.z + aux.w * 256. + .5); if (mi > 0) { mi--; ivec2 o = ivec2((mi % 256) * 4, mi / 256); vec4 a = texelFetch(tMo, o, 0), b = texelFetch(tMo, o + ivec2(1, 0), 0), c = texelFetch(tMo, o + ivec2(2, 0), 0), d = texelFetch(tMo, o + ivec2(3, 0), 0);
@@ -35,7 +35,7 @@ ${LIGHTS}
 ${CARRIED}
 uniform samplerCube tEnv, tEnv2; uniform vec3 uEP, uELo, uEHi, uEP2, uELo2, uEHi2; uniform float uEnvE, uEnvE2, uEnvK;
 uniform sampler2D tSkin, tHair; uniform sampler2DArray tDet; uniform highp sampler2DShadow tSh; uniform vec4 uShS; uniform vec4 uIris[2]; uniform vec3 uShD; uniform float uFlush;
-in vec3 vP, vL, vN, vLN, vSh; in vec2 vUv; in float vAo, vTone, vLay; flat in int vId; out vec4 oC;
+in vec3 vP, vL, vN, vLN, vSh; in vec2 vUv; centroid in float vAo, vTone, vLay; flat in int vId; out vec4 oC;
 vec3 ebox(samplerCube t, vec3 P, vec3 lo, vec3 hi, vec3 p, vec3 r, float rough){ vec3 a = (hi - p) / r, b = (lo - p) / r, f = max(a, b); float d = min(min(f.x, f.y), f.z); vec3 q = p + r * max(d, 0.) - P; return textureLod(t, q.xzy * vec3(1., 1., -1.), rough * 5.6).rgb; }
 vec3 env(vec3 p, vec3 r, float rough){ vec3 c = ebox(tEnv, uEP, uELo, uEHi, p, r, rough) / uEnvE; if (uEnvK > .001) c = mix(c, ebox(tEnv2, uEP2, uELo2, uEHi2, p, r, rough) / uEnvE2, uEnvK); return c; }   // relative to the mean light around the probe
 float shade(){ vec3 s = vSh; if (any(lessThan(s, vec3(.004))) || any(greaterThan(s, vec3(.996)))) return 1.; float z = s.z - uShS.y, r = uShS.x, k = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) k += texture(tSh, vec3(s.xy + vec2(i, j) * r, z)); return k / 9.; }
@@ -92,5 +92,5 @@ uniform float uClip; void main(){ if ((vId == 11 || vId == 17) && vL.z > uClip) 
     vec4 r4 = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a4 = min(r4.x * r4.x, exp2(-9.28 * nv)) * r4.x + r4.y; vec2 ab = vec2(-1.04, 1.04) * a4 + r4.zw; vec3 Fr = F0 * ab.x + ab.y; vec3 R = reflect(-V, n); float so = clamp(pow(nv + os, exp2(-16. * rough - 1.)) - 1. + os, 0., 1.) * smoothstep(-.15, .15, dot(R, ng)); vec3 ev = env(vP, R, rough) * lum;
     float ds = .35 + .65 * sh; c = (E + Ex) * kd + emit + sx * mix(F0, vec3(1.), .03) * so + ev * Fr * so * (.75 + .25 * sh) + (S0 * v0 + S1 * v1 * uFl) * mix(F0, vec3(1.), pow(1. - nv, 5.) * (1. - rough) * .6) * ds * smoothstep(0., .3, os + .1);
     if (sheen > 0.) c += E * sheen * pow(1. - nv, 3.) * (alb * .6 + .012); }
-  oC = vec4(uLin > .5 ? c : tone(c), al);
+  oC = vec4(uLin > .5 ? clamp(c, 0., 4.) : tone(c), al);
 }`;
