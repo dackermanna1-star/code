@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { PVERT, PFRAG } from './shaders.js';
 import { J, shade } from './people.js';
-import { qrot, clamp, damp, rnd, wrap, vnorm, vsub, vcross, vdot } from './motion.js';
+import { qrot, clamp, damp, ease, rnd, wrap, vnorm, vsub, vcross, vdot } from './motion.js';
 import { hangAt, cupAt, paperAt, pushAt, pullAt } from './hands.js';
 const { sin, cos, abs, min, max, hypot, sqrt, atan2, exp, floor } = Math, V3 = THREE.Vector3, V4 = THREE.Vector4, Qt = THREE.Quaternion, UP = new V3(0, 1, 0), X = new V3(), Y = new V3(), Z = new V3(), P = new V3(), M = new THREE.Matrix4(), T4 = new THREE.Matrix4(), q1 = new Qt(), ONE = new V3(1, 1, 1), tv = new Float32Array(3);
 const TINT = { kraft: [[1, 1, 1, 0], [1.25, 1.22, 1.2, 1], [.16, .16, .17, 1], [.9, .22, .22, .9], [.25, .42, .62, .9]], plastic: [[1, 1, 1, 0], [1, 1, 1, 0], [.16, .16, .17, 1], [1, .92, .5, .9]], case: [[.5, .52, .56, 1], [.18, .22, .36, 1], [.55, .16, .18, 1], [.7, .72, .72, 1], [.22, .42, .40, 1]], drape: [[1, 1, 1, 0], [1.0, .62, .5, .9], [.62, .78, .62, .9]], tote: [[1, 1, 1, 0]] };
@@ -64,11 +64,15 @@ export class Things {
   }
 }
 // ---------------------------------------------------------------- how each thing moves
+const ca = new THREE.Vector3(), cb = new THREE.Vector3();
 function phone(b, dt) {
-  const h = palm(b, this.side), on = b.hand[this.side].w; Z.copy(h.n); Y.copy(h.f).addScaledVector(h.u, .22).addScaledVector(Z, -Y.dot(Z)).normalize(); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.crossVectors(Y, Z); P.copy(h.o).addScaledVector(Z, .021).addScaledVector(Y, .034); this.basis(P, X, Y, Z); const l = this.u.uTint.value[3]; l.x += ((on > .5 ? this.lum : 0) - l.x) * damp(6, dt); P.addScaledVector(Z, .06); b.u.uGlow.value.set(P.x, P.y, P.z, l.x * .020);
+  const h = palm(b, this.side), on = b.hand[this.side].w; Z.copy(h.n); Y.copy(h.f).addScaledVector(h.u, .22).addScaledVector(Z, -Y.dot(Z)).normalize(); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.crossVectors(Y, Z); P.copy(h.o).addScaledVector(Z, .021).addScaledVector(Y, .034);
+  // on a call it lies along the cheek, ear to mouth, screen to the face
+  if (b.call) { const k = ease((on - .55) / .4), g = this.side ? -1 : 1, cy = cos(b.yaw), sy = sin(b.yaw), hd = (o, x, y, z) => { qrot(tv, 0, b.D, 20, x, y, z); return o.set(tv[0] * cy + tv[2] * sy, tv[1], -tv[0] * sy + tv[2] * cy); }; if (k > 0) { hd(ca, g * .092, .010, .040).add(b.at('head', cb)); P.lerp(ca, k); Y.lerp(hd(ca, g * .02, .80, -.58), k).normalize(); Z.lerp(hd(ca, -g, .04, .10), k); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z); } }
+  this.basis(P, X, Y, Z); const l = this.u.uTint.value[3]; l.x += ((on > .5 && !b.call ? this.lum : 0) - l.x) * damp(6, dt); P.addScaledVector(Z, .06); b.u.uGlow.value.set(P.x, P.y, P.z, l.x * .020);
 }
 function cup(b, dt, t) {
-  this.nx -= dt; if (this.nx < 0 && !b.idle) this.nx = 2; if (this.nx < 0) { this.nx = rnd(14, 45); this.s = 0; } if (this.s !== undefined) { this.s += dt / 3; const k = this.s < .3 ? this.s / .3 : this.s < .62 ? 1 : 1 - (this.s - .62) / .38; b.sip = max(0, k * k * (3 - 2 * k)); if (this.s >= 1) { this.s = undefined; b.sip = 0; } }
+  this.nx -= dt; if (this.nx < 0 && !b.idle) this.nx = 2; if (this.nx < 0) { this.nx = rnd(14, 45); this.s = 0; } if (this.s !== undefined) { this.s += dt / 3.8; b.sip = ease(this.s < .3 ? this.s / .3 : this.s < .62 ? 1 : 1 - (this.s - .62) / .38); if (this.s >= 1) { this.s = undefined; b.sip = 0; } }
   const h = palm(b, this.side); Y.copy(h.u); Z.copy(h.n).addScaledVector(Y, -h.n.dot(Y)).normalize(); X.crossVectors(Y, Z); P.copy(h.o).addScaledVector(h.n, .044).addScaledVector(h.f, -.004).addScaledVector(Y, -.004); this.basis(P, X, Y, Z);
 }
 function paper(b) {
