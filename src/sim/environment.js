@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { G } from '../core/glsl.js';
 import { transmittance } from '../sky/atmosphere.js';
 const D2R = Math.PI / 180, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-const base = { tod: 15, cover: .40, dens: 1, base: 1.5, top: 3.3, mega: 0, cirrus: .5, haze: 1, fog: 0, fogTop: 30, wind: .45, rain: 0, bolt: 0, dim: 0, planets: 0, dayMoon: 0, stars: 1, sea: -62, curl: 0, pool: 0, island: 0, heat: 1, sunRate: 0 };
+const base = { tod: 15, cover: .30, dens: 1, base: 1.5, top: 3.3, mega: 0, cirrus: .5, haze: 1, fog: 0, fogTop: 30, wind: .45, rain: 0, bolt: 0, dim: 0, planets: 0, dayMoon: 0, stars: 1, sea: -62, curl: 0, pool: 0, island: 0, heat: 1, sunRate: 0 };
 export const STATES = {
   day: { ...base, name: 'Clear day' },
   golden: { ...base, tod: 17.12, cover: .40, cirrus: .9, haze: 1.5, heat: .4, name: 'Golden hour' },

@@ -1,6 +1,64 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>The glass house</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;height:100%;background:#0d0b09;overflow:hidden}canvas{display:block}</style>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head>
-<body><script type="module" src="./src/main.js"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The glass house</title>
+<meta name="claude:search" content="A first-person walk through a large glass mansion between a desert, a mountain and an ocean that comes and goes. Every door, tap, lamp and appliance works, the weather and sky change, and the landscape slowly stops obeying the rules. Runs live in the browser with WebGL.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--ink:#f3ece1;--dim:#b9ab98;--line:rgba(243,236,225,.18);--sheet:rgba(20,16,12,.86);--hot:#e9b36a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#14100c;color:var(--ink);overflow:hidden;font:15px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+canvas{display:block;outline:none;touch-action:none;position:fixed;inset:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+#start{position:fixed;inset:0;z-index:20;background:#14100c;display:grid;grid-template-rows:1fr auto;transition:opacity 1.6s ease;overflow:hidden}
+#start.gone{opacity:0;pointer-events:none}
+#photo{position:absolute;inset:0;background:#14100c url(assets/hero.jpg) center/cover;opacity:var(--o,.0);filter:sepia(var(--s,.9)) contrast(var(--c,.6)) brightness(var(--b,.5)) blur(var(--r,14px));transform:scale(1.03);transition:opacity .8s,filter .8s}
+#start::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(14,10,7,.88) 0,rgba(14,10,7,.35) 38%,rgba(14,10,7,0) 60%)}
+#words{position:relative;z-index:1;grid-row:2;padding:clamp(20px,4.5vw,64px);max-width:900px;padding-bottom:max(clamp(24px,5vw,64px),env(safe-area-inset-bottom))}
+h1{font:400 clamp(34px,6vw,76px)/1.02 "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance}
+#words p{margin:0 0 22px;max-width:52ch;color:#ddd0bf}
+#enter{min-height:52px;padding:0 28px;background:var(--ink);color:#1a140e;font-weight:600;border-radius:2px;font-size:17px;transition:background .2s}
+#enter:hover{background:#fff}
+#enter[disabled]{background:none;color:var(--dim);padding:0;cursor:default;font-weight:400;font-variant-numeric:tabular-nums}
+#bar{height:2px;background:var(--line);margin:0 0 12px;max-width:420px}#bar i{display:block;height:100%;width:0;background:var(--hot);transition:width .4s}
+#start.ready #bar{visibility:hidden}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity 1s}
+.live #hud{opacity:1}.menu #hud,.bare #hud{opacity:0}
+#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;opacity:.55;box-shadow:0 0 3px rgba(0,0,0,.5);transition:width .15s,height .15s,margin .15s,background .15s,box-shadow .15s}
+.aim #dot{width:22px;height:22px;margin:-11px;background:transparent;box-shadow:0 0 0 1.5px #fff,0 0 5px 1px rgba(0,0,0,.45);opacity:.95}
+#hint{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.5);opacity:0;transition:opacity .15s;white-space:nowrap}
+.aim #hint{opacity:1}
+#line{position:absolute;left:clamp(16px,3vw,40px);bottom:clamp(18px,4vw,44px);font:italic 400 clamp(19px,2.2vw,27px)/1.25 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;text-shadow:0 1px 8px rgba(0,0,0,.6);opacity:0;transition:opacity 1.4s;max-width:70vw}
+#line.on{opacity:.95}
+.scope #hud::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 0,transparent min(44vh,44vw),#000 calc(min(44vh,44vw) + 6px))}
+#stick{position:absolute;width:108px;height:108px;margin:-54px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);opacity:0;transition:opacity .2s}#stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,255,255,.4)}
+.tb{display:none;position:absolute;min-width:58px;height:58px;border-radius:29px;background:rgba(20,16,12,.45);border:1px solid rgba(255,255,255,.3);pointer-events:auto;font-size:14px;padding:0 14px}
+#open{top:max(14px,env(safe-area-inset-top));right:14px}#run{right:14px;bottom:28px}#up{right:14px;bottom:166px}#down{right:14px;bottom:97px}
+@media(pointer:coarse){#open,#run{display:block}.swim #up,.swim #down{display:block}}
+#menu{position:fixed;z-index:10;left:0;top:0;bottom:0;width:min(440px,100%);overflow:auto;background:var(--sheet);padding:22px clamp(18px,3vw,30px) 40px;transform:translateX(-102%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s;overscroll-behavior:contain}
+.menu #menu{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#menu header{margin-bottom:10px}#menu .go{min-height:48px;padding:0 20px;background:var(--ink);color:#1a140e;font-weight:600;border-radius:2px}
+#menu h2{font:400 25px/1.2 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:26px 0 10px}
+#menu h3{font-size:13px;font-weight:500;color:var(--dim);margin:12px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row button{min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:2px;font-size:14px;text-align:left}
+.row button:hover,.seg button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--hot);border-color:var(--hot)!important;color:#1a140e}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;min-height:44px;margin:4px 0;flex-wrap:wrap}
+.seg{display:flex}.seg button{min-height:44px;padding:0 12px;border:1px solid var(--line);margin-left:-1px;font-size:14px;border-radius:0}
+input[type=range]{accent-color:var(--hot);width:min(210px,50vw);height:44px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 18px;margin:0;font-size:14px}dt{color:var(--hot)}dd{margin:0}
+.perf{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#menu,#photo,#start{transition-duration:.01s!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="start"><div id="photo"></div><div id="words"><h1>The glass house at the edge of reality</h1><p id="blurb">A house with the desert on one side, a mountain on the other, and an ocean that comes and goes. Walk through it. Open things. Stay long enough and the landscape stops behaving.</p><div id="bar"><i></i></div><button id="enter" disabled>Opening the shutters</button></div></div>
+<div id="hud"><div id="dot"></div><div id="hint"></div><div id="line" role="status"></div><div id="stick"><i></i></div><button class="tb" id="open">Menu</button><button class="tb" id="run">Run</button><button class="tb" id="up">Up</button><button class="tb" id="down">Down</button></div>
+<nav id="menu" aria-label="Menu"></nav>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

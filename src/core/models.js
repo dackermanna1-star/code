@@ -4,12 +4,16 @@ import { mat, streamTex } from './materials.js';
 let MAN = null, BASE = './'; const cache = new Map(), mats = new Map(); export const loaded = { bytes: 0 };
 export async function initModels(base) { BASE = base; MAN = await (await fetch(base + 'assets/models.json')).json(); }
 export const has = id => !!MAN[id];
+// field scans come in dark; bring them up to the albedo of the bedrock they sit on
+const STONE = { key: 'stone', color: '{vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.5,.2));c=mix(vec3(l)*vec3(1.06,.99,.90),c,.60);c=c/(c+.32)*1.02;float n=texture(uNoise,vWP.xz*.11).r;diffuseColor.rgb=mix(c,c*vec3(1.08,.97,.86),n);}' };
+// geometry made at run time can take part under a model id of its own
+const own = {}; export function register(id, lods, mats) { own[id] = mats; cache.set(id, Promise.resolve({ id, lods })); }
 export function modelMat(id, i, o = {}) {
-  const key = id + '|' + i + '|' + JSON.stringify(o); if (mats.has(key)) return mats.get(key); const d = MAN[id][i], u = `assets/m/${id}_${i}`; const p = {}; const size = o.size;
+  const key = id + '|' + i + '|' + JSON.stringify(o); if (mats.has(key)) return mats.get(key); const d = MAN[id][i], u = `assets/m/${id}_${i}`; const p = {}; if (own[id]?.[i]) { const m = mat({ ...own[id][i], ...o }); m.name = id + i; mats.set(key, m); return m; } const size = o.size;
   if (d.d) { p.set = { d: streamTex(u + '_d.webp', { mean: d.mean, color: true, pri: o.pri ?? .4, size, repeat: !d.alpha }) }; if (d.n && !o.flat) p.set.n = streamTex(u + '_n.jpg', { mean: [.5, .5, .6], pri: .2, size, repeat: !d.alpha }); } else { p.color = new THREE.Color(...(d.color || d.mean || [.5, .5, .5]).slice(0, 3)); p.rough = d.rough ?? .5; }
   if (d.metal) p.metal = d.metal === 1 || d.metal === true ? 1 : d.metal; if (d.mixed) p.mixed = 1; if (d.d && !d.n) p.rough = d.rough ?? .7; if (d.alpha) { p.alphaTest = .42; p.double = true; p.leaf = .8; }
   if (d.glass) { p.transparent = true; p.opacity = .32; p.rough = .04; p.color = p.color ?? 0xffffff; p.depthWrite = false; } if (d.emit) { p.emissive = 0xffffff; p.glow = 0; }
-  const { size: _s, pri: _p, flat: _f, ...rest } = o; const m = mat({ dust: d.alpha ? 0 : .35, wet: false, ...p, ...rest }); m.name = id + i; mats.set(key, m); return m;
+  const { size: _s, pri: _p, flat: _f, stone, ...rest } = o; if (stone) p.hooks = STONE; const m = mat({ dust: d.alpha ? 0 : .35, wet: false, ...p, ...rest }); m.name = id + i; mats.set(key, m); return m;
 }
 export function load(id) { // -> {lods:[[{name,pivot,box,prims:[{geo,m}]}]]}
   if (cache.has(id)) return cache.get(id); const p = (async () => {
