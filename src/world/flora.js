@@ -39,7 +39,7 @@ export class Planter {
   // ---------------------------------------------------------------- lawns
   grass(set, areas, G0) { // areas: [[x0,z0,x1,z1]...] in world metres
     const G = new GrassLayer(set, this.q), st = 0.52, seen = new Set(); let n = 0; for (const [x0, z0, x1, z1] of areas) for (let j = Math.floor(z0 / st); j <= Math.ceil(z1 / st); j++) for (let i = Math.floor(x0 / st); i <= Math.ceil(x1 / st); i++) { const k = i * 8192 + j; if (seen.has(k)) continue; seen.add(k); const x = (i + 0.5) * st, z = (j + 0.5) * st; const e = 0.24; let inn = 0; for (const [a, b] of [[0, 0], [-e, -e], [e, -e], [-e, e], [e, e], [-e, 0], [e, 0], [0, -e], [0, e]]) if (this.mask(x + a, z + b, 3) >= 128) inn++; if (!inn) continue; const bed = this.mask(x, z, 0); if (bed > 96) continue; const dry = this.mask(x, z, 1) / 255, w = clamp((dry - 0.45) * 3, 0, 1); if (w > 0.6 && vnoise(x * 3, z * 3) < w * 0.7) continue; const y = P.heightAt(x, z), gx = clamp((P.heightAt(x + 0.3, z) - y) / 0.3, -0.7, 0.7), gz = clamp((P.heightAt(x, z + 0.3) - y) / 0.3, -0.7, 0.7), h = 0.85 + 0.5 * fbm(x * 0.4, z * 0.4, 2, 3) - 0.35 * w, sh = 1 - 0.3 * this.mask(x, z, 2) / 255; const pk = P.parkway(x, z), top = pk ? P.turfTop(pk[0], pk[1]) : 0; G.add(x, y + (pk ? top - 0.002 : 0), z, gx, gz, [lerp(1, 2.3, w) * sh, lerp(1, 1.55, w) * sh, lerp(1, 2.0, w) * sh], h, inn < 9 ? 1 + (pk ? 1 + top : 0) : 0); n++; }
-    G.yard = G0; G.bake(); this.nGrass = n; return G;
+    G.yard = G0; G.bake(); this.nGrass = n; this.GL = G; return G;
   }
   // ---------------------------------------------------------------- fallen leaves: gutters, under trees, corners of drives
   leaves(set, layer) {

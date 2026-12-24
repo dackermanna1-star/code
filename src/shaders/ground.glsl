@@ -28,7 +28,7 @@ void main() { vP = aPos; vN = octDec(aNrm); vUv = aUv; vCol = aCol; vExt = aExt;
 #ifdef SHADOW
 void main() {}
 #else
-uniform sampler2DArray tA, tB, tBA, tBB; uniform sampler2D tMapA, tMapB, tYard; uniform vec4 uMapS, uYardS; uniform vec4 uMatP[48], uMatI[48], uBigI[4]; uniform float uBias;
+uniform sampler2DArray tA, tB, tBA, tBB; uniform sampler2D tMapA, tMapB, tYard, tScar; uniform vec4 uMapS, uYardS; uniform vec4 uMatP[48], uMatI[48], uBigI[4]; uniform float uBias;
 in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vCol; in vec4 vExt; in vec4 vC; in vec4 vQ; flat in uvec4 vMat;
 const mat2 R1 = mat2(0.8, 0.6, -0.6, 0.8);
 struct Sf { vec3 a; vec3 n; float r; };
@@ -37,9 +37,24 @@ Sf tri2(sampler2DArray A, sampler2DArray B, vec2 uv, float l, float sc, float k)
   vec2 u1 = uv * sc, u2 = R1 * uv * sc * 0.83 + 0.37; float m = smoothstep(0.38, 0.62, vn(uv * k) * 0.7 + vn(uv * k * 3.7) * 0.3); vec4 a = texture(A, vec3(u1, l), uBias), b = texture(A, vec3(u2, l), uBias), c = texture(B, vec3(u1, l), uBias), d = texture(B, vec3(u2, l), uBias);
   vec2 n2 = (d.xy * 2.0 - 1.0) * R1; vec2 n = mix(c.xy * 2.0 - 1.0, n2, m); Sf s; s.a = mix(a.rgb, b.rgb, m); s.n = vec3(n, sqrt(max(0.05, 1.0 - dot(n, n)))); s.r = mix(c.b, d.b, m); return s;
 }
+#if defined(HOLE) || SURF == 4
+// craters: xy centre, z radius, w seed; second table x depth, y thickness of what lay on top. Kept in step with scars.js
+uniform vec4 uCr[12], uCd[12]; uniform int uCn;
+float tw(float x) { return abs(fract(x) - 0.5) * 4.0 - 1.0; }
+float rim(float a, float s) { float q = a * 0.15915494; return 1.0 + 0.11 * tw(q * 2.0 + s * 7.31) + 0.08 * tw(q * 3.0 + s * 3.77) + 0.07 * tw(q * 5.0 + s * 5.13) + 0.05 * tw(q * 9.0 + s * 9.71) + 0.03 * tw(q * 17.0 + s * 2.39); }
+float dig(int i, vec2 p) { vec2 d = p - uCr[i].xy; float l = length(d); if (l > uCr[i].z * 1.36) return 0.0; float r = l / (uCr[i].z * rim(atan(d.y, d.x), uCr[i].w)); if (r >= 1.0) return 0.0; float b = sat(1.0 - r * r / 0.7744); return uCd[i].y + uCd[i].x * b * (0.45 + 0.55 * b); }
+#endif
+// loose earth: rounded crumbs of very different size. xy slope, z height, w shade
+vec4 clods(vec2 p) { vec4 r = vec4(0); float k = 5.0, a = 1.0, w = 0.0; for (int i = 0; i < 4; i++) { vec2 q = p * k + float(i) * 7.3, c = floor(q), f = q - c; float best = 0.0; vec2 sl = vec2(0); float sh = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = c + vec2(x, y), o = h22(g); float h = h12(g + 3.7); if (h < 0.45) continue; vec2 d = f - vec2(x, y) - 0.15 - o * 0.7; float R = 0.18 + 0.42 * (h - 0.45) / 0.55, e = 1.0 - dot(d, d) / (R * R); if (e > 0.0) { float H = sqrt(e) * R; if (H > best) { best = H; sl = d / max(0.25 * R, H); sh = o.x; } } } r.xy += sl * step(0.001, best) * (0.75 - 0.1 * float(i)) * step(r.z, best / k * 4.0); r.z = max(r.z, best / k * 4.0); r.w += sh * a; w += a; k *= 2.3; a *= 0.7; } r.w /= w; r.xy *= inversesqrt(1.0 + dot(r.xy, r.xy)); return r; }
 float HWd(float t) { return abs(abs(t) - 5.5); }
 float aline(float x, float w, float aa) { return 1.0 - smoothstep(w - aa * 0.5, w + aa * 0.5 + 1e-4, abs(x)); }
 void main() {
+#ifdef HOLE
+  for (int i = 0; i < uCn; i++) if (dig(i, vP.xz) > 0.0) discard;
+#endif
+#if SURF == 4
+  { float me = dig(0, vP.xz); for (int i = 1; i < uCn; i++) if (dig(i, vP.xz) > me) discard; }
+#endif
   int st = int(vMat.z); vec3 N = normalize(vN), R = vP - uCam.xyz; vec2 uv = vUv, vel = velocity(vC, vQ); float dist = length(R), aa = max(length(dFdx(uv)), length(dFdy(uv)));
   vec2 mu = vec2((uv.x - uMapS.x) * uMapS.y, ((uv.y + 11.0) / 22.0 + vExt.x * 255.0) * 0.5); bool inMap = abs(uv.y) < 10.9 && vExt.x < 0.01; vec4 A = inMap ? texture(tMapA, mu) : vec4(1, 1, 0.5, 0), B = inMap ? texture(tMapB, mu) : vec4(0);
   vec4 Y = texture(tYard, (vP.xz - uYardS.xy) * uYardS.zw); vec3 alb; vec3 n = vec3(0, 0, 1), wat = vec3(0.0, 0.5, 1.0); float rough, ao = vCol.a; vec3 tint = vCol.rgb * vCol.rgb * 2.0;
@@ -89,12 +104,26 @@ void main() {
     float hue = fbm2(p * 0.35 + 60.0); vec3 ga = g.a * uMatI[17].rgb * mix(vec3(0.050, 0.080, 0.020), vec3(0.095, 0.112, 0.034), hue); dr.rgb *= uMatI[18].rgb * vec3(0.27, 0.21, 0.115); so.a *= uMatI[19].rgb * vec3(0.135, 0.092, 0.062); ga = mix(ga, dr.rgb, dry * 0.85); alb = mix(ga, so.a * tint * (0.85 + 0.3 * mid), bed); n = normalize(mix(g.n, so.n, bed)); n.xy *= 0.9; rough = mix(0.86, 0.94, bed); ao *= mix(0.92, 1.0, bed) * (1.0 - 0.35 * Y.b); alb *= 1.0 - 0.35 * Y.b;
     wat.x = 0.02 + mix(0.34, 0.60, max(bed, dry * 0.8)) * smoothstep(0.46, 0.80, fbm2(p * 0.62 + 12.0) * 0.7 + vn(p * 2.3) * 0.3); wat.y = nz;
   }
+#elif SURF == 4 // ---- inside a crater: broken pavement over gravel over earth
+  {
+    float dep = vExt.x * 1.5, T = vExt.w * 0.25, up = abs(N.y); vec2 p = up > 0.35 ? vP.xz : vec2(vUv.x, vP.y); if (up <= 0.35) p *= 1.6; Sf so = tri2(tA, tB, p + 7.0, 19.0, uMatP[19].x, 0.33), gv = tri2(tA, tB, p, 20.0, uMatP[20].x * 1.4, 0.4); float n1 = vn(p * 7.0), n2 = vn(p * 19.0), n3 = vn(p * 47.0);
+    so.a *= uMatI[19].rgb * mix(vec3(0.078, 0.052, 0.033), vec3(0.125, 0.088, 0.058), n1); gv.a *= uMatI[20].rgb * vec3(0.215, 0.185, 0.150); float pv = 1.0 - smoothstep(0.55, 0.85, vExt.y), base = pv * (1.0 - smoothstep(T + 0.10, T + 0.17, dep + (n1 - 0.5) * 0.10)) * (1.0 - vExt.z * 0.45);
+    vec4 cl = clods(p), cb = clods(p * 0.55 + 9.0); alb = mix(so.a, gv.a, base) * (0.70 + 0.5 * cl.w); n = normalize(mix(so.n, gv.n, base)); rough = 0.95; n.xy = n.xy * 0.6 + cl.xy * 0.75 + cb.xy * 0.45; float stn = smoothstep(0.10, 0.16, cb.z) * step(0.55, cb.w); alb = mix(alb, vec3(0.21, 0.19, 0.165) * (0.6 + 0.7 * n3), stn * 0.7); ao *= 0.62 + 0.38 * smoothstep(0.0, 0.12, cl.z + cb.z);
+    float wall = (1.0 - vExt.z) * (1.0 - smoothstep(T - 0.012, T + 0.006, dep + (n2 - 0.5) * 0.02)) * pv * (1.0 - smoothstep(0.5, 0.8, up)); vec3 sec = vExt.y < 0.25 ? mix(vec3(0.030, 0.029, 0.028), vec3(0.15, 0.14, 0.125), smoothstep(0.55, 0.75, n2 * 0.5 + n3 * 0.5)) : mix(vec3(0.27, 0.255, 0.225), vec3(0.40, 0.37, 0.32), n2) * (0.75 + 0.5 * n3); alb = mix(alb, sec, wall);
+    float cr = pv * smoothstep(0.62, 0.70, vn(p * 5.3 + 11.0) * 0.6 + n2 * 0.4) * (1.0 - wall); alb = mix(alb, vExt.y < 0.25 ? vec3(0.052, 0.050, 0.048) * (0.7 + 0.8 * n3) : vec3(0.31, 0.29, 0.255) * (0.7 + 0.5 * n3), cr * 0.65); wat.x = dep > 0.03 ? 0.35 + 0.65 * smoothstep(0.35, 1.0, dep * 2.2) : 0.2; wat.y = nz; ao *= mix(1.0, 0.8, n1);
+  }
 #else // ---- brick, tile, gravel
   {
     int l = int(vMat.x); vec2 q = uv * uMatP[l].x; vec4 a = texture(tA, vec3(q, float(l)), uBias), b = texture(tB, vec3(q, float(l)), uBias); alb = a.rgb * uMatI[l].rgb * tint * (0.84 + 0.32 * mid); n = unpackN(b, 1.0); rough = b.b; float dk = sat(Y.b * (0.4 + 0.9 * mid)); alb *= mix(vec3(1), vec3(0.40, 0.36, 0.31), dk * 0.8); alb *= 1.0 - 0.3 * vExt.y; wat.x = 0.05 + 0.55 * smoothstep(0.45, 0.8, fbm2(uv * 0.7 + 8.0)); wat.y = nz;
   }
 #endif
-  vec3 nn = bump(N, R, uv, n); writeG(alb, ao, nn, vel, clamp(rough, 0.08, 1.0), 0.0, 0.0, SURF == 2 ? 8 : 7, max(wat, vec3(0.0)));
+  { // what has happened here: loose earth, settled dust, soot, water
+    vec4 Sc = texture(tScar, (vP.xz - uYardS.xy) * uYardS.zw); if (Sc.r + Sc.g + Sc.b + Sc.a > 0.004) { vec2 p = vP.xz; float m1 = vn(p * 3.1 + 5.0), m2 = vn(p * 13.0), m3 = vn(p * 61.0), g = m1 * 0.35 + m2 * 0.4 + m3 * 0.25;
+#if SURF != 4
+      vec4 cl = clods(p); float ea = smoothstep(0.02, 0.20, Sc.b * 1.25 - g * 0.75 - 0.30 + cl.z * 0.55 * smoothstep(0.02, 0.4, Sc.b)); alb = mix(alb, mix(vec3(0.060, 0.041, 0.027), vec3(0.125, 0.092, 0.064), cl.w) * (0.72 + 0.5 * m3), ea * 0.95); n.xy = mix(n.xy, cl.xy * 1.15, ea * 0.85); rough = mix(rough, 0.96, ea); ao *= 1.0 - 0.35 * ea * (1.0 - cl.z);
+#endif
+      float du = sat(Sc.g * (0.75 + 0.55 * m1)); alb = mix(alb, vec3(0.40, 0.375, 0.335) * (0.82 + 0.3 * m2), du * 0.86); rough = mix(rough, 0.95, du); n.xy *= 1.0 - du * 0.45; float so = sat(Sc.r * 1.25 - g * 0.32) ; alb = mix(alb, mix(vec3(0.016, 0.014, 0.012), vec3(0.045, 0.040, 0.036), m3), so * 0.95); rough = mix(rough, 0.93, so); float we = smoothstep(0.08, 0.42, Sc.a * (0.75 + 0.5 * m1)); alb *= mix(1.0, 0.45, we); rough = mix(rough, 0.07 + 0.12 * (1.0 - smoothstep(0.4, 0.9, Sc.a)), we); n.xy *= 1.0 - 0.9 * we * smoothstep(0.35, 0.8, Sc.a); } }
+  n = normalize(n); vec3 nn = bump(N, R, uv, n); writeG(alb, ao, nn, vel, clamp(rough, 0.08, 1.0), 0.0, 0.0, SURF == 2 || SURF == 4 ? 8 : 7, max(wat, vec3(0.0)));
 }
 #endif
 #endif

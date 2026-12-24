@@ -1,5 +1,5 @@
 // Things drawn on top of finished geometry: decals blended into the G-buffer, and overhead cables.
-import { gl, buffer, vao, state } from '../core/gl.js';
+import { gl, buffer, vao, state, Tex } from '../core/gl.js';
 import { Geometry, program } from './layers.js';
 import { boxVisible, clamp } from '../core/math.js';
 import { MB, octI16, norm3 } from '../world/mb.js';
@@ -22,7 +22,7 @@ export class DecalLayer {
   bake() { this.parts.forEach((m, k) => { for (const b of m.values()) this.chunks[k].push(new Geometry(b.done())); }); this.parts = null; this.pc = program('decal'); this.pa = program('decal', { AOPASS: 1 }); return this; }
   draw(v) {
     if (v.pass !== 'gbuf') return; [[this.pc, ['SRC_ALPHA', 'ONE_MINUS_SRC_ALPHA', 'ZERO', 'ONE'], 90], [this.pa, ['ZERO', 'ONE', 'ZERO', 'SRC_ALPHA'], 120]].forEach(([p, blend, far], k) => {
-      let on = false; for (const g of this.chunks[k]) { const b = g.bb, d = Math.hypot(Math.max(b[0] - v.cam[0], 0, v.cam[0] - b[3]), Math.max(b[2] - v.cam[2], 0, v.cam[2] - b[5])); if (d > far || !boxVisible(v.fr, b)) continue; if (!on) { on = true; p.use(); this.set.bind(p, v); state({ write: false, blend, cull: null, offset: [-1, -2] }); } gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.it, 0); v.stats.draws++; v.stats.tris += g.n / 3; }
+      let on = false; for (const g of this.chunks[k]) { const b = g.bb, d = Math.hypot(Math.max(b[0] - v.cam[0], 0, v.cam[0] - b[3]), Math.max(b[2] - v.cam[2], 0, v.cam[2] - b[5])); if (d > far || !boxVisible(v.fr, b)) continue; if (!on) { on = true; p.use(); this.set.bind(p, v); p.tex('tScar', this.scar ? this.scar.tex : (this.none ||= new Tex({ w: 1, h: 1, fmt: 'rgba8', data: new Uint8Array(4) }))).set('uScarS', this.scar ? this.scar.xf : [0, 0, 1, 1]); state({ write: false, blend, cull: null, offset: [-1, -2] }); } gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.it, 0); v.stats.draws++; v.stats.tris += g.n / 3; }
     }); state({});
   }
 }

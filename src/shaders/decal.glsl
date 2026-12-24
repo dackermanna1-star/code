@@ -8,13 +8,13 @@ layout(location = 0) in vec3 aPos; layout(location = 1) in vec2 aNrm; layout(loc
 out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vCol; out vec4 vExt; out vec4 vC; out vec4 vQ; flat out uvec4 vMat;
 void main() { vP = aPos; vN = octDec(aNrm); vUv = aUv; vCol = aCol; vExt = aExt; vMat = aMat; gl_Position = uVP * vec4(aPos, 1.0); vC = uVPnj * vec4(aPos, 1.0); vQ = uPrevVP * vec4(aPos, 1.0); }
 #else
-uniform sampler2DArray tA, tB; uniform vec4 uMatP[48]; uniform float uBias;
+uniform sampler2DArray tA, tB; uniform sampler2D tScar; uniform vec4 uMatP[48], uScarS; uniform float uBias;
 in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vCol; in vec4 vExt; in vec4 vC; in vec4 vQ; flat in uvec4 vMat;
 #define HALF exp2(vExt.xy * 10.0 - 6.0)
 void main() {
-  int ty = int(vMat.y); vec2 vel = velocity(vC, vQ), p = vP.xz; vec3 N = normalize(vN);
+  int ty = int(vMat.y); vec2 vel = velocity(vC, vQ), p = vP.xz; vec3 N = normalize(vN); vec4 Sc = texture(tScar, (p - uScarS.xy) * uScarS.zw); float gone = 1.0 - smoothstep(0.30, 0.75, Sc.b + (vn(p * 9.0) - 0.5) * 0.25);
 #ifdef AOPASS
-  vec2 h = HALF, q = abs(vUv) - h + 0.28; float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.28; float o = (1.0 - smoothstep(-0.42, 0.62, sd)); o = o * o * vExt.z + exp(-max(sd, 0.0) * 5.0) * 0.16 * vExt.z; float k = sat(1.0 - o);
+  vec2 h = HALF, q = abs(vUv) - h + 0.28; float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.28; float o = (1.0 - smoothstep(-0.42, 0.62, sd)); o = o * o * vExt.z + exp(-max(sd, 0.0) * 5.0) * 0.16 * vExt.z; float k = sat(1.0 - o * gone);
   oA = vec4(0, 0, 0, k); oN = vec4(0, 0, 0, 1); oM = vec4(0, 0, 0, 1); oE = vec4(0, 0, 0, 1);
 #else
   float nz = vn(p * 41.0) * 0.6 + vn(p * 103.0) * 0.4, big = fbm2(p * 1.3 + 5.0), aa = max(length(dFdx(p)), length(dFdy(p))); nz = mix(nz, 0.5, sat(aa * 22.0)); vec3 tint = vCol.rgb * vCol.rgb * 2.0, alb = tint; float a = vCol.a, rough = 0.66, na = 0.0; vec3 n = N; float metal = 0.0;
@@ -25,7 +25,7 @@ void main() {
     vec4 t = texture(tA, vec3(vUv, float(vMat.x)), uBias), b = texture(tB, vec3(vUv, float(vMat.x)), uBias); a *= smoothstep(0.3, 0.7, t.a); alb = t.rgb * tint * (0.82 + 0.36 * big); rough = b.b; metal = (1.0 - b.a) * 2.0; n = bump(N, vP - uCam.xyz, vUv, unpackN(b, 1.4)); na = a;
     float d = smoothstep(0.45, 0.8, big + (nz - 0.5) * 0.3); alb = mix(alb, vec3(0.20, 0.17, 0.13), d * 0.35); metal *= 1.0 - d * 0.6;
   } else { vec2 h = HALF; float d = length(vUv / h); d += (vn(p * 7.0 + vExt.w * 40.0) - 0.5) * 0.55 + (big - 0.5) * 0.5; a *= 1.0 - smoothstep(0.45, 1.0, d); a *= 0.55 + 0.6 * nz; rough = float(vMat.z) / 255.0; }
-  if (a < 0.004) discard; oA = vec4(alb, a); vec2 o = octEnc(n); oN = vec4(o, vel.x, na); oM = vec4(rough, metal, 0.0, a); oE = vec4(0);
+  a *= gone; alb = mix(alb, vec3(0.022, 0.019, 0.016), sat(Sc.r * 1.15) * (ty == 1 ? 0.7 : 0.95)); alb = mix(alb, vec3(0.36, 0.335, 0.30), sat(Sc.g) * 0.8); if (a < 0.004) discard; oA = vec4(alb, a); vec2 o = octEnc(n); oN = vec4(o, vel.x, na); oM = vec4(rough, metal, 0.0, a); oE = vec4(0);
 #endif
 }
 #endif

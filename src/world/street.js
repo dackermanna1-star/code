@@ -75,7 +75,10 @@ export function yardY(x, z) { // finished grade of lots
   if (crossZone) { const d2 = Math.abs(s) - 9.4, X = lots.find((l) => l.block === 'X' && l.side === Math.sign(x) && Math.sign(z) === l.zs && Math.abs(z - l.zc) < 8.3); const far = a > 43.5; const p2 = far ? (X ? X.pad : elevX(z) + 0.35) : pad; const q = lerp(elevX(z) + SWL + 0.07, p2, smooth(0.2, 5, d2)); y = lerp(y, q, Math.max(far ? 1 : 0, 1 - smooth(0, 6, d2)) * smooth(0, 2.5, d1)); }
   return y + Math.sin(x * 0.7 + z * 0.4) * 0.012 * k;
 }
-export function heightAt(x, z) { // walkable surface
+// walkable surface; holes blown into it are subtracted
+export const DIG = { f: null };
+export const heightAt = (x, z) => (DIG.f ? baseAt(x, z) - DIG.f(x, z) : baseAt(x, z));
+export function baseAt(x, z) {
   const [s, t] = toST(x, z), a = Math.abs(t), side = t >= 0 ? 1 : -1; const e = elev(s);
   if (Math.abs(x) < 10.2 && a > HW - GUT) { // cross street corridor and corners
     const ax = Math.abs(x), E = elevX(z); if (ax < HW && (a > HW + CR || true)) { const c = lerp(-0.085, -CROWN * (ax / HW) ** 2, smooth(HW - GUT, 16, a)); return E + c; }
