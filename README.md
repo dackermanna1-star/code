@@ -1,6 +1,6 @@
 # Reality Test: Dirty Bathroom
 
-A walkable first-person simulation of one filthy, vandalised public bathroom. No objectives, no HUD, no way out.
+A walkable first-person simulation of one filthy, vandalised public bathroom and of the abandoned pump factory it belongs to. No objectives, no HUD, no map.
 
 You are a 24-year-old with long ginger hair, a black leather jacket, crop top, pleated skirt, sheer tights and knee-high boots. Look down and you see yourself; stand in front of the long mirror on the end wall and you see all of it.
 
@@ -22,7 +22,7 @@ Then open <http://localhost:8000> in Chrome, Edge or Safari and click the page. 
 | --- | --- |
 | W A S D, mouse | walk, look |
 | Shift, C | hurry, crouch |
-| Click or E | use what is in front of you: doors, taps, flushes, the hand dryer, things lying about |
+| Click or E | use what is in front of you: doors, taps, flushes, switches, machines, things lying about. Loose things can be kicked |
 | Right mouse, wheel | lean in for a close look |
 | M | black marker. Move the mouse to steer the pen, hold click to write on any surface, scroll for a thicker line |
 | G | cigarette. Hold click to inhale, let go to exhale, G again drops it |
@@ -34,7 +34,9 @@ With the phone in your hand, click switches its torch on and off.
 
 ## How it works
 
+- **The works.** The bathroom is the staff washroom of Harrow & Pike, Pumps & Valves, shut since October 1997. Its door is chained; the chain is not what it was. Behind it lie a locker corridor, the canteen, the pump hall with its crane and flooded test tank, the works office up the stairs, the stores, the switch room and a walled yard. The factory streams in after the bathroom is up, so the first view does not wait for it. What happened there is told only by what was left behind.
 - **Light.** `tools/bake.py` renders global illumination with Blender Cycles into light maps, per-vertex light and an ambient-cube volume. Tubes are split into two groups so the faulty one can flicker and take its bounce light with it. Direct highlights from the tubes are evaluated analytically at runtime.
+- **Outside the bathroom.** `src/site.js` draws only the rooms you can see through open doors and windows. Skylight, bounced sun and lamps are baked (`tools/site/bake.py`); direct sun is a shadow map with a second layer for the dirty glass, so it falls through broken panes onto the floor, the machines and her. The lamps come on for real when the breaker is thrown. Every room has its own echo.
 - **Reflections.** The mirrors over the sinks, the full-length one on the end wall and the wet floor are real planar reflections, and only the part of the view the glass covers is drawn. Everything else samples room-shaped probes captured when the page loads.
 - **Surfaces.** Scanned PBR materials under layered paint, grime, mould, rust and limescale. Most graffiti is cut out of photographs of real walls and re-applied as paint with its own thickness and wear.
 - **Her.** One skinned body (143 bones) seen from her own eyes, in the mirror, in the wet floor and as a shadow. Her head is where the camera is; `src/her.js` solves the rest of the body under it every frame.
@@ -56,11 +58,11 @@ With the phone in your hand, click switches its torch on and off.
 | `index.html`, `src/` | the page and its code |
 | `vendor/` | three.js, meshoptimizer decoder, Basis transcoder |
 | `assets/` | packed geometry, light and textures |
-| `tools/` | the offline pipeline that made `assets/` (`tools/her/` made her) |
+| `tools/` | the offline pipeline that made `assets/` (`tools/her/` made her, `tools/site/` made the factory) |
 
 ## Rebuilding the assets
 
-You only need this to change the room itself. It needs Python with `bpy`, `numpy`, `scipy` and Pillow, KTX-Software (`toktx`), Node with `meshoptimizer`, and the source material listed in [CREDITS.md](CREDITS.md). The order is `textures.py`, `build_all.py`, `trim.py`, `bake.py`, `pack.py`, `encode.mjs`. A full bake takes roughly half an hour on four cores. `tools/her/build.sh` rebuilds the protagonist on her own.
+You only need this to change the room itself. It needs Python with `bpy`, `numpy`, `scipy` and Pillow, KTX-Software (`toktx`), Node with `meshoptimizer`, and the source material listed in [CREDITS.md](CREDITS.md). The order is `textures.py`, `build_all.py`, `trim.py`, `bake.py`, `pack.py`, `encode.mjs`. A full bake takes roughly half an hour on four cores. `tools/her/build.sh` rebuilds the protagonist on her own. `tools/site/build.sh` rebuilds the factory from its ground plan, `tools/site/plan.py`.
 
 ## Credits
 

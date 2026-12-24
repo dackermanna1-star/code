@@ -28,6 +28,7 @@ void main(){ vec3 p = pos.xyz * (uS / 65535.) + uLo; vId = int(mod(pos.w, 256.) 
 precision mediump float; in vec2 vUv; flat in int vId; uniform sampler2D tHair; out vec4 oC; void main(){ if (vId == 4 && texture(tHair, vUv).a < .45) discard; oC = vec4(1.); }` };
 export const HER_F = /* glsl */`
 ${COMMON}
+#define OWNSUN
 uniform vec3 cameraPosition; uniform float uDark, uLin;
 ${TONE}
 ${VOLUME}
@@ -80,11 +81,11 @@ uniform float uClip; void main(){ if ((vId == 11 || vId == 17) && vL.z > uClip) 
   vec3 n = normalize(ng + rot(dn, ln, ng)); { vec3 fx = dFdx(n), fy = dFdy(n); float va = min(.18, .25 * (dot(fx, fx) + dot(fy, fy))); rough = clamp(rough, .03, 1.); rough = sqrt(sqrt(clamp(rough * rough * rough * rough + va * va + va * rough * rough, 0., 1.))); } if (dot(n, V) < .02) n = normalize(n + V * (.02 - dot(n, V)));
   if (metal > 0.) F0 = mix(vec3(.04), alb, metal);
   // ---- light: the room's own light volume, split into the lamps' share and the rest
-  float sh = shade(); vec4 e0 = vec4(vol(vP, n, 0.), .62), e1 = vec4(vol(vP, n, 1.), .62); vec4 La; vec3 S0, S1; lamps(vP, ng, n, V, rough, La, S0, S1); float l0 = dot(e0.rgb, vec3(.3, .5, .2)), l1 = dot(e1.rgb, vec3(.3, .5, .2));
+  float sh = shade(), shS = sh; if (uSunS > .5) sh = 1.; else shS = 1.; vec4 e0 = vec4(vol(vP, n, 0.), .62), e1 = vec4(vol(vP, n, 1.), .62); vec4 La; vec3 S0, S1; lamps(vP, ng, n, V, rough, La, S0, S1); float l0 = dot(e0.rgb, vec3(.3, .5, .2)), l1 = dot(e1.rgb, vec3(.3, .5, .2));
   float v0 = clamp(l0 * e0.a / max(La.x, 1e-4), 0., 1.15), v1 = clamp(l1 * e1.a / max(La.y, 1e-4), 0., 1.15), g0 = clamp(La.z / max(La.x, 1e-3), 0., 2.2), g1 = clamp(La.w / max(La.y, 1e-3), 0., 2.2); if (La.x < 1e-3) g0 = 1.; if (La.y < 1e-3) g1 = 1.;
   float o = ao, os = clamp(ao * 1.15, 0., 1.); vec3 aoc = pow(vec3(o), 1. - sss * .45); vec3 dir0 = vec3(g0 * sh), dir1 = vec3(g1 * sh); if (sss.r > 0.) { float t = max(dot(ng, uShD), 0.); vec3 sf = mix(vec3(sh), sqrt(vec3(sh)), sss * .7); dir0 = g0 * sf + sss * .07; dir1 = g1 * sf + sss * .07; }
   vec3 A = e0.rgb + e1.rgb * uFl; vec3 E = e0.rgb * mix(aoc, dir0 * (.45 + .55 * o), e0.a) + e1.rgb * uFl * mix(aoc, dir1 * (.45 + .55 * o), e1.a);
-  float nv = clamp(dot(n, V), .001, 1.); vec3 kd = alb * (1. - metal), sx, Ex = near_(vP, n, V, rough, sx), c; float lum = dot(A, vec3(.3, .5, .2));
+  float nv = clamp(dot(n, V), .001, 1.); vec3 kd = alb * (1. - metal), sx, Ex = near_(vP, n, V, rough, sx), c; if (uSunOn > .5) { vec3 q; vec3 e = sun_(vP, n, V, max(rough, .12), q); float wl = clamp(dot(ng, uSunD) * .5 + .5, 0., 1.); Ex += e * shS * (.6 + .4 * o) + sss * uSunC * wl * wl * .10 * shS * sunVis(vP, ng); sx += q * shS; } float lum = dot(A, vec3(.3, .5, .2));
   if (id == 4) { // two highlights per strand: a clear one towards the tip, a coloured one towards the root, plus light coming through
     vec3 sp = vec3(0.); float tv = dot(T, V), sv = sqrt(max(0., 1. - tv * tv)); vec3 thru = vec3(0.); for (int i = 0; i < NL; i++) { vec3 C = (uT0[i].xyz + uT1[i].xyz) * .5 - vP; float vis = over(vP, C + vP); if (vis < .01) continue; float d2 = dot(C, C), len = distance(uT0[i].xyz, uT1[i].xyz); vec3 l = C * inversesqrt(d2); float I = vis * len * uT1[i].w / PI / (d2 + .05) * 2. * (uT0[i].w < .5 ? v0 : v1 * uFl); float tl = dot(T, l), sl = sqrt(max(0., 1. - tl * tl)); float th = tl + tv; float wr = clamp(dot(ng, l) * .6 + .4, 0., 1.); sp += uTL[i].rgb * I * wr * (.034 * exp(-pow(th + .10, 2.) / .013) + alb * .42 * exp(-pow(th - .14, 2.) / .050)) * 1.25; thru += uTL[i].rgb * I * pow(clamp(dot(-V, l), 0., 1.), 6.) * alb * .5; }
     vec3 r = normalize(reflect(-V, normalize(ng + T * .2))); vec3 ev = env(vP, r, .55) * lum; float wrap = 1.; c = (E * 1.06 + Ex) * kd * (.55 + .45 * sv) + (sp + thru) * (.25 + .75 * sh) * ao + ev * (.035 + alb * .10) * ao + sx * .06 * ao;

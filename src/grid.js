@@ -1,0 +1,6 @@
+// Uniform grid over triangle meshes: built here or in a worker, queried in solid.js. T: [{ P, I, s, lo }], P = quantised positions (4 per vertex)
+export function build(T, lo, hi, cell) {
+  let n = 0; const base = []; for (const t of T) { base.push(n); n += t.I.length / 3; } const D = [0, 1, 2].map(k => Math.max(1, Math.ceil((hi[k] - lo[k]) / cell))), C = new Uint32Array(D[0] * D[1] * D[2] + 1);
+  const each = f => { let id = 0; for (const t of T) { const { P, I, s, lo: L } = t; for (let i = 0; i < I.length; i += 3, id++) { let x0 = 9e9, y0 = 9e9, z0 = 9e9, x1 = -9e9, y1 = -9e9, z1 = -9e9; for (let k = 0; k < 3; k++) { const v = I[i + k] * 4, x = P[v] * s + L[0], y = P[v + 1] * s + L[1], z = P[v + 2] * s + L[2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } const a = (x0 - lo[0]) / cell | 0, b = (x1 - lo[0]) / cell | 0, c = (y0 - lo[1]) / cell | 0, d = (y1 - lo[1]) / cell | 0, e = (z0 - lo[2]) / cell | 0, g = (z1 - lo[2]) / cell | 0; for (let z = e; z <= g; z++) for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) f((z * D[1] + y) * D[0] + x, id); } } };
+  each(c => { C[c + 1]++; }); for (let i = 0; i < C.length - 1; i++) C[i + 1] += C[i]; const at = C.slice(0, -1), L = new Uint32Array(C[C.length - 1]); each((c, id) => { L[at[c]++] = id; }); return { n, base, d: D, C, L };
+}

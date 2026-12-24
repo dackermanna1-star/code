@@ -11,7 +11,7 @@ float ndf(float nh, float a2){ float d = nh * nh * (a2 - 1.) + 1.; return a2 / (
 `;
 const volume = /* glsl */`
 uniform sampler3D tVol; uniform vec3 uVLo, uVHi; uniform vec3 uVG;
-vec3 volFace(vec3 q, float g, float f){ return texture(tVol, vec3((q.x + .5) / uVG.x, (q.y + .5) / uVG.y, (g * 60. + f * uVG.z + clamp(q.z, 0.02, uVG.z - 1.02) + .5) / (12. * uVG.z))).rgb; }
+vec3 volFace(vec3 q, float g, float f){ return texture(tVol, vec3((q.x + .5) / uVG.x, (q.y + .5) / uVG.y, (g * 6. * uVG.z + f * uVG.z + clamp(q.z, 0.02, uVG.z - 1.02) + .5) / (12. * uVG.z))).rgb; }
 vec3 vol(vec3 p, vec3 n, float g){ vec3 q = clamp((p - uVLo) / (uVHi - uVLo), 0., 1.) * (uVG - 1.); vec3 w = n * n; return w.x * volFace(q, g, n.x > 0. ? 0. : 1.) + w.y * volFace(q, g, n.y > 0. ? 2. : 3.) + w.z * volFace(q, g, n.z > 0. ? 4. : 5.); }
 `;
 export const VERT = /* glsl */`
@@ -83,12 +83,29 @@ void lamps(vec3 p, vec3 ng, vec3 n, vec3 v, float rough, out vec4 E, out vec3 S0
     vec3 c = uTL[i].rgb * s; float f = pow(1. - vh, 5.); if (g < .5) S0 += c * vec3(1., f, 0.).x; else S1 += c;
   }
 }`;
+const sunvs = /* glsl */`uniform highp sampler2DShadow tSun; uniform highp sampler2D tSunT; uniform mat4 uSunM; uniform vec3 uSunC; uniform float uSunOn; float sunAt(vec3 p){ if (uSunOn < .5) return 0.; vec3 s = (uSunM * vec4(p, 1.)).xyz * .5 + .5; float v = textureLod(tSun, vec3(s.xy, s.z - .0006), 0.); vec2 g = textureLod(tSunT, s.xy, 0.).rg; return v * mix(1., g.r, step(g.g, s.z)); }
+`;
 const carried = /* glsl */`
 uniform vec4 uPL0, uPL1, uTo0, uTo1;     // flame or ember: position + size, colour; phone torch: position + on, direction + spread
+uniform vec4 uFi0, uFi1;                 // the fire in the stove, once somebody lights it
+uniform highp sampler2DShadow tSun; uniform highp sampler2D tSunT; uniform mat4 uSunM; uniform vec3 uSunD, uSunC; uniform float uSunR, uSunOn, uSunS;
+float shash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float sunVis(vec3 p, vec3 ng){ vec3 s = (uSunM * vec4(p + ng * .022, 1.)).xyz * .5 + .5; if (min(min(s.x, s.y), min(1. - s.x, 1. - s.y)) < .002) return 1.; float z = s.z - .0006, v = 0.;
+#ifdef LITE
+  v = textureLod(tSun, vec3(s.xy, z), 0.);
+#else
+  float h = shash(gl_FragCoord.xy) * 6.283; for (int i = 0; i < 6; i++) { float a = h + float(i) * 2.39996, q = sqrt((float(i) + .5) / 6.); v += textureLod(tSun, vec3(s.xy + vec2(cos(a), sin(a)) * q * uSunR, z), 0.); } v /= 6.;
+#endif
+  if (v > 0.) { vec2 g = textureLod(tSunT, s.xy, 0.).rg; v *= mix(1., g.r, step(g.g, s.z)); } return v; }
+vec3 sun_(vec3 p, vec3 n, vec3 v, float rough, out vec3 sp){ sp = vec3(0.); float nl = dot(n, uSunD); if (uSunOn < .5 || nl <= 0.) return vec3(0.); vec3 E = uSunC * nl * sunVis(p, n), h = normalize(uSunD + v); sp = E * PI * min(ndf(max(dot(n, h), 0.), max(rough * rough * rough * rough, 4e-5)) * .25, 40.); return E; }
 vec3 near_(vec3 p, vec3 n, vec3 v, float rough, out vec3 sp){
   vec3 E = vec3(0.); sp = vec3(0.); float a2 = max(rough * rough * rough * rough, 1e-4);
   if (uPL1.g + uPL1.r > 1e-5) { vec3 d = uPL0.xyz - p; float d2 = dot(d, d) + uPL0.w * uPL0.w; vec3 l = d * inversesqrt(d2); float nl = clamp(dot(n, l) * .92 + .08, 0., 1.) / d2; E += uPL1.rgb * nl; vec3 h = normalize(l + v); sp += uPL1.rgb * min(ndf(max(dot(n, h), 0.), max(a2, .0004)) * .25, 30.) * nl * PI; }
   if (uTo0.w > .001) { vec3 d = uTo0.xyz - p; float d2 = dot(d, d) + .0004; vec3 l = d * inversesqrt(d2); float c = dot(-l, uTo1.xyz); float s = smoothstep(uTo1.w, uTo1.w + .30, c) * (.55 + .45 * smoothstep(.80, .97, c)); float nl = max(dot(n, l), 0.) * s * uTo0.w / d2; vec3 k = vec3(1., .97, .90); E += k * nl; vec3 h = normalize(l + v); sp += k * min(ndf(max(dot(n, h), 0.), max(a2, .0004)) * .25, 30.) * nl * PI; }
+  if (uFi1.w > .001) { vec3 d = uFi0.xyz - p; float d2 = dot(d, d) + uFi0.w * uFi0.w; vec3 l = d * inversesqrt(d2); float nl = clamp(dot(n, l) * .85 + .15, 0., 1.) / d2 * smoothstep(100., 40., d2); E += uFi1.rgb * nl; vec3 h = normalize(l + v); sp += uFi1.rgb * min(ndf(max(dot(n, h), 0.), max(a2, .004)) * .25, 8.) * nl * PI; }
+#ifndef OWNSUN
+  if (uSunOn > .5) { vec3 q; E += sun_(p, n, v, rough, q); sp += q; }
+#endif
   return E;
 }`;
 export const FRAG = /* glsl */`
@@ -378,10 +395,11 @@ uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; out ve
 f: /* glsl */`${common}
 uniform float uA; in vec2 q; out vec4 oC; void main(){ float r = length(q); oC = vec4(vec3(1. - uA * pow(max(0., 1. - r), 1.6)), 1.); }` };
 
+export const SUNVS = sunvs;
 export const INK = { v: /* glsl */`${common}
-uniform mat4 modelMatrix, viewMatrix, projectionMatrix; ${volume}
+${sunvs}uniform vec3 uSunD; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; ${volume}
 in vec3 position; in vec4 iP, iN, iC; out vec2 q; out vec3 vS, vE, vN, vW; flat out vec3 vK;
-void main(){ vec3 n = normalize(iN.xyz), t = iC.xyz - n * dot(iC.xyz, n); t = dot(t, t) > 1e-6 ? normalize(t) : normalize(cross(n, abs(n.z) < .9 ? vec3(0., 0., 1.) : vec3(1., 0., 0.))); vec3 b = cross(n, t); q = position.xy * 1.15; vec3 p = iP.xyz + (t * q.x + b * q.y) * iP.w; vS = p; vec4 W = modelMatrix * vec4(p, 1.); vW = W.xyz; vN = normalize(mat3(modelMatrix) * n); vE = vol(vW, vN, 0.) + vol(vW, vN, 1.) * uFl; vK = vec3(iN.w, iC.w, iP.w); gl_Position = projectionMatrix * viewMatrix * W; }`,
+void main(){ vec3 n = normalize(iN.xyz), t = iC.xyz - n * dot(iC.xyz, n); t = dot(t, t) > 1e-6 ? normalize(t) : normalize(cross(n, abs(n.z) < .9 ? vec3(0., 0., 1.) : vec3(1., 0., 0.))); vec3 b = cross(n, t); q = position.xy * 1.15; vec3 p = iP.xyz + (t * q.x + b * q.y) * iP.w; vS = p; vec4 W = modelMatrix * vec4(p, 1.); vW = W.xyz; vN = normalize(mat3(modelMatrix) * n); vE = vol(vW, vN, 0.) + vol(vW, vN, 1.) * uFl; if (uSunOn > .5) vE += uSunC * max(dot(vN, uSunD), 0.) * sunAt(vW + vN * .02); vK = vec3(iN.w, iC.w, iP.w); gl_Position = projectionMatrix * viewMatrix * W; }`,
 f: /* glsl */`${common}
 uniform sampler2D tD0; uniform float uLin, uDark; ${TONE}
 uniform vec3 cameraPosition; in vec2 q; in vec3 vS, vE, vN, vW; flat in vec3 vK; out vec4 oC;
@@ -431,8 +449,8 @@ float fl(vec2 d){ vec2 p = uv + d * uPx; float hn = texture(tF, p).r, bn = textu
 void main(){ h = texture(tF, uv).r; b = texture(tB, uv).r; z = nz(uv); float n = h + fl(vec2(1., 0.)) + fl(vec2(-1., 0.)) + fl(vec2(0., 1.)) + fl(vec2(0., -1.)); if (b < 40.) for (int i = 0; i < 8; i++) if (uD[i].w > 0.) { float d = distance(uv * uRm, uD[i].xy) / uD[i].z; n += uD[i].w * exp(-d * d * 2.); } o = vec4(clamp(n, 0., 9.), 0., 0., 1.); }` };
 // ---- smoke and fire
 export const SMOKE = { v: /* glsl */`${common}
-uniform mat4 viewMatrix, projectionMatrix; uniform float uDark; uniform vec4 uPL0, uPL1; ${volume} in vec4 position; out float vA, vH; out vec3 vC; flat out vec2 vO;
-void main(){ float s = floor(position.w) * 1e-4, a = fract(position.w); vec3 p = position.xyz; vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; float d = max(-v.z, .02), px = s * 2.6 / (d * uDark); gl_PointSize = clamp(px, 1.5, 380.); vA = a * min(1., px * px / 2.25) * smoothstep(.05, .22, d); vec3 E = vol(p, vec3(0., 0., 1.), 0.) + vol(p, vec3(0., 0., 1.), 1.) * uFl; E = E * .75 + .25 * (vol(p, vec3(1., 0., 0.), 0.) + vol(p, vec3(-1., 0., 0.), 0.)); vec3 L = uPL0.xyz - p; E += uPL1.rgb / (dot(L, L) + .002) * .5; vC = E; vO = fract(position.xy * 91.7 + float(gl_VertexID) * .37); vH = s; }`,
+${sunvs}uniform mat4 viewMatrix, projectionMatrix; uniform float uDark; uniform vec4 uPL0, uPL1; ${volume} in vec4 position; out float vA, vH; out vec3 vC; flat out vec2 vO;
+void main(){ float s = floor(position.w) * 1e-4, a = fract(position.w); vec3 p = position.xyz; vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; float d = max(-v.z, .02), px = s * 2.6 / (d * uDark); gl_PointSize = clamp(px, 1.5, 380.); vA = a * min(1., px * px / 2.25) * smoothstep(.05, .22, d); vec3 E = vol(p, vec3(0., 0., 1.), 0.) + vol(p, vec3(0., 0., 1.), 1.) * uFl; E = E * .75 + .25 * (vol(p, vec3(1., 0., 0.), 0.) + vol(p, vec3(-1., 0., 0.), 0.)); vec3 L = uPL0.xyz - p; E += uPL1.rgb / (dot(L, L) + .002) * .5; if (uSunOn > .5) E += uSunC * .42 * sunAt(p); vC = E; vO = fract(position.xy * 91.7 + float(gl_VertexID) * .37); vH = s; }`,
 f: /* glsl */`${common}
 uniform float uLin; uniform sampler2D tD0; ${TONE} in float vA, vH; in vec3 vC; flat in vec2 vO; out vec4 oC;
 void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r2 = dot(q, q); if (r2 > 1.) discard; float g = exp(-r2 * 3.4) * (1. - r2 * r2); float n = texture(tD0, vO + q * vH * .9).g; g *= mix(1., .35 + 1.3 * n, smoothstep(.008, .03, vH)); float a = clamp(vA * g, 0., .9); vec3 c = vC * vec3(.80, .83, .88); c = uLin > .5 ? c : tone(c); float dz = (hash(gl_FragCoord.xy + vO * 517.) - .5) / 255.; oC = vec4(max(c * a + dz, 0.), max(a + dz, 0.)); }` };
