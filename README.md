@@ -22,6 +22,7 @@ Then open <http://localhost:8000> in Chrome, Edge or Safari and click the page. 
 | --- | --- |
 | W A S D, mouse | walk, look |
 | Shift, C | hurry, crouch |
+| V | watch her over the shoulder, and back. There W A S D walk her wherever the view points, the wheel sets the distance, the right mouse button closes in and X swaps shoulders. The marker, the phone and P go back to her own eyes |
 | Click or E | use what is in front of you: doors, taps, flushes, switches, machines, things lying about. Loose things can be kicked |
 | Right mouse, wheel | lean in for a close look |
 | M | black marker. Move the mouse to steer the pen, hold click to write on any surface, scroll for a thicker line |
@@ -41,6 +42,7 @@ With the phone in your hand, click switches its torch on and off.
 - **Surfaces.** Scanned PBR materials under layered paint, grime, mould, rust and limescale. Most graffiti is cut out of photographs of real walls and re-applied as paint with its own thickness and wear.
 - **Her.** One skinned body (143 bones) seen from her own eyes, in the mirror, in the wet floor and as a shadow. Her head is where the camera is; `src/her.js` solves the rest of the body under it every frame.
   - *Gait:* torso, arms and foot timing come from motion capture. Each planted foot is locked to the floor until it lifts, then flies to where the next step will land, so feet do not skate. She steps to turn on the spot, side-steps, backs up, jogs and squats.
+  - *Over the shoulder:* `src/moves.js` does motion matching. About fifteen minutes of captured walking, turning, starting, stopping and jogging (`assets/moves.bin`, made by `tools/her/moves.py`) are searched ten times a second for the moment that best continues her current step and leads where you steer. Joins are blended with momentum, planted feet are pinned to the floor, and the camera picks the shoulder with more room and never goes through a wall.
   - *Hands:* whatever she holds is held by her own right hand. The arm reaches for the object and the fingers close in a grip solved for that object.
   - *Cloth and hair:* the skirt, hair and jacket fronts are short chains that lag, swing and rest on her legs, back and shoulders. Every turn and speed is limited, so nothing can snap.
   - *Face:* she blinks, her eyes lead her head, and her mouth closes around a cigarette.

@@ -46,7 +46,7 @@ The lathes, pumps, racking, lockers, vending machine, switchgear, time clock, cr
 ## The protagonist
 
 - Body and face start from the [MakeHuman](https://static.makehumancommunity.org) base mesh, targets, rig and skin (CC0), with CC0 eyebrows, eyelashes and nails by Mindfront from the MakeHuman community asset packs. Her features, skin painting, hair and clothes were made for this project.
-- Walking, side-stepping, jogging and idling are averaged and retargeted from the [100STYLE](https://zenodo.org/records/8127870) motion capture dataset by Ian Mason, Sebastian Starke and Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: cycles averaged, two styles blended, feet re-solved at runtime.
+- Walking, side-stepping, jogging and idling are averaged and retargeted from the [100STYLE](https://zenodo.org/records/8127870) motion capture dataset by Ian Mason, Sebastian Starke and Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: cycles averaged, two styles blended, feet re-solved at runtime. The over-the-shoulder view plays longer takes from the same dataset (Neutral, Proud, StartStop, CrowdAvoidance and Rushed: forward walks, jogs, turns and idle), resampled, retargeted to her body and with her own average stride (`tools/her/moves.py`).
 
 She is not modelled on a real person.
 

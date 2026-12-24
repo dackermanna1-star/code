@@ -17,7 +17,7 @@ export class Hands {
   }
   un(n) { return new Q().setFromAxisAngle(new V3(0, 0, 1), -(this.D[n].info.rest || 0)); }   // things on the counter are modelled already turned
   save(n) { const d = this.D[n]; d.home = { p: d.pos.clone(), q: d.q.clone() }; }
-  depthTrick(o, when) { const gl = this.w.r.getContext(); o.onBeforeRender = () => { if (!this.w.lin.value && (!when || when())) gl.depthRange(0, .06); }; o.onAfterRender = () => gl.depthRange(0, 1); }
+  depthTrick(o, when) { const gl = this.w.r.getContext(); o.onBeforeRender = () => { if (!this.w.lin.value && !this.body?.tp && (!when || when())) gl.depthRange(0, .06); }; o.onAfterRender = () => gl.depthRange(0, 1); }
   front(d) { d.meshes.forEach(m => this.depthTrick(m)); }
   show(n, on) { const d = this.D[n]; if (d && n.startsWith('held_hand')) { d.on = on; return; } if (d) { d.node.visible = on; d.hidden = !on; } }
   // ---- posing
@@ -53,7 +53,7 @@ export class Hands {
   cigPose(p, q) { const c = this.cig, x = new V3(1, 0, 0).applyQuaternion(q); this.set('held_filter', p, q); this.set('held_paper', p.clone().addScaledVector(x, .0268), q, new V3(c.L / .057, 1, 1)); const end = p.clone().addScaledVector(x, .0268 + c.L); this.set('held_ash', end, q, new V3(.45 + c.ash / .0118, 1, 1)); this.show('held_ash', c.lit > 0); this.show('held_filter', true); this.show('held_paper', true); this.end = end; this.tipNow = end.clone().addScaledVector(x, .001); this.cq = q; }
   smokeIt(dt, B) {
     const c = this.cig, a = this.t - c.st, e = ss(0, 1, this.up.cig), X = new V3(1, 0, 0), sl = this.arm.hand_cig, S = this;
-    const mouth = { p: [.004, -.060, .036], x: [.07, .29, .95] }, hand = { p: [.118 + B[0], -.135 + B[1], .270], x: [-.42, .42, .80] }, side = [.55, -.90, -.55];
+    const mouth = { p: [.004, -.060, .036], x: [.07, .29, .95] }, t3 = this.t3 = (this.t3 || 0) + ((this.body?.tp ? 1 : 0) - (this.t3 || 0)) * (1 - Math.exp(-dt * 5)), hand = { p: [mix(.118 + B[0], .175, t3), mix(-.135 + B[1], -.265, t3), mix(.270, .25, t3)], x: [mix(-.42, -.78, t3), mix(.42, .16, t3), mix(.80, .60, t3)] }, side = [.55, -.90, -.55];
     const P = (o, y = 0) => ({ p: S.at([o.p[0], o.p[1] + y, o.p[2]]), q: S.quat(X, sl, S.toWorld(o.x).normalize(), S.toWorld(side)) }), blend = (m, n, t) => { const A = P(m), C = P(n); return { p: A.p.lerp(C.p, t), q: A.q.slerp(C.q, t) }; }; let pose, handOn = 1, hy = 0, ember = c.lit ? .16 : 0;
     if (c.s === 'mouth') { // lips hold it, the right hand brings the lighter
       pose = P(mouth, -(1 - e) * .09); handOn = 0; const t = a - .55, T = c.tries * .42, up = ss(0, .45, t) * (1 - ss(T + 1.75, T + 2.25, t)), tip = this.end || pose.p, wick = tip.clone().addScaledVector(this.U, -.017).addScaledVector(this.F, .002), low = this.at([.10, -.34, .24]), lp = low.lerp(wick, up); const uprt = this.toWorld([.10, .97, .10]).normalize(), lq = this.quat(new V3(0, 0, 1), this.arm.hand_light, uprt, this.toWorld([.75, -.45, -.55])); const org = lp.clone().addScaledVector(uprt, -.0235);
