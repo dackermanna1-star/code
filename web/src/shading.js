@@ -1,14 +1,14 @@
 // Lighting model: baked radiance (lightmaps + probe volumes, one layer per electrical circuit), normalised box-projected
 // reflections, planar reflection on damp asphalt, plus a few real-time spots (car headlights, flashlight).
 import * as T from '../vendor/three.module.js';
-export const GROUPS = ['S', 'C', 'F', 'I', 'B', 'R', 'Y'];
+export const GROUPS = ['S', 'C', 'F', 'I', 'B', 'R', 'Y'], GAIN = { S: 1.12, C: 1.45, F: 1.45, I: 1, B: 1, R: 1, Y: 1 };
 export const U = {   // uniforms shared by reference across every material
   uTime: { value: 0 }, uGrp: { value: new Float32Array(7).fill(1) }, uWind: { value: 1 },
   uVEa: { value: null }, uVEb: { value: null }, uVIa: { value: null }, uVIb: { value: null },
   uVElo: { value: new T.Vector3() }, uVEhi: { value: new T.Vector3() }, uVIlo: { value: new T.Vector3() }, uVIhi: { value: new T.Vector3() },
   uSpP: { value: [0, 1, 2].map(() => new T.Vector3()) }, uSpD: { value: [0, 1, 2].map(() => new T.Vector3(1, 0, 0)) }, uSpC: { value: [0, 1, 2].map(() => new T.Vector3()) },
   uShM: { value: new T.Matrix4() }, uShT: { value: null }, uShOn: { value: 0 },
-  uGrunge: { value: null }, uFog: { value: new T.Vector4(.0125, .0112, .0100, .0085) }, uWet: { value: .55 }, uRain: { value: 0 },
+  uGrunge: { value: null }, uFog: { value: new T.Vector4(.0105, .0092, .0080, .0052) }, uWet: { value: .55 }, uRain: { value: 0 },
   uMirror: { value: null }, uMirK: { value: 0 }, uRes: { value: new T.Vector2(1, 1) }, uClip: { value: -99 }, uLod: { value: 0 },
 };
 const COMMON = /* glsl */`
@@ -157,6 +157,9 @@ void main(){
 #ifdef TINT
   alb *= vT;
 #endif
+#ifdef PLANT
+  alb = mix(vec3(lum(alb)), alb, .62)*vec3(.74, .70, .62);
+#endif
 #ifdef WORLDTINT
   { vec3 an = abs(Ng); vec2 q = an.y > .7 ? vW.xz : (an.x > .7 ? vW.zy : vW.xy); vec3 g = texture(uGrunge, q*.19).rgb, g2 = texture(uGrunge, q*.043+.3).rgb; float k = uP.z;
     float low = an.y < .6 ? exp(-max(vW.y-(vW.x>-9.&&vW.x<10.&&vW.z<-4.?.15:0.), 0.)*3.2)*(.5+g.r) : 0., run = an.y < .5 ? smoothstep(.45, .8, g.b)*.55 : 0.; float d = clamp(k*((g2.g-.38)*.9+(g.r-.55)*.55+low*.75+run*.5), 0., .85);
@@ -241,15 +244,15 @@ void main(){ vec3 c = vec3(0.); ${gs.map((g, i) => `if (uW[${i}] > .001) c += S(
     }
   }
   updateProbe(E) {
-    const w = E.layers.map(l => { let s = 0; for (const g of l.gs) s += this.w[g]; return s / l.gs.length; }), key = w.map(x => x.toFixed(2)).join(); if (key === E.last) return; E.last = key; const { lut } = E, F = T.DataUtils.toHalfFloat;
+    const w = E.layers.map(l => { let s = 0; for (const g of l.gs) s += this.w[g] * GAIN[g]; return s / l.gs.length; }), key = w.map(x => x.toFixed(2)).join(); if (key === E.last) return; E.last = key; const { lut } = E, F = T.DataUtils.toHalfFloat;
     let y = 0; for (let m = 0, s = 128; s >= 4; s >>= 1, m++) { for (let f = 0; f < 6; f++) { const d = E.faces[f].mips[m].data; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const q = ((y + j) * 768 + f * s + i) * 4; let r = 0, g = 0, b = 0; for (let l = 0; l < w.length; l++) { const p = E.layers[l].px, k = w[l]; r += lut[p[q]] * k; g += lut[p[q + 1]] * k; b += lut[p[q + 2]] * k; } const t = (j * s + i) * 4; d[t] = F(r); d[t + 1] = F(g); d[t + 2] = F(b); d[t + 3] = 15360; } } y += s; } E.tex.needsUpdate = true;
   }
   set(g, v) { if (Math.abs(this.w[g] - v) > .004 || (v === 0 && this.w[g] !== 0) || (v === 1 && this.w[g] !== 1)) { this.w[g] = v; this.dirty = true; } U.uGrp.value[GROUPS.indexOf(g)] = v; }
   update(force, probes = true) {
     if (!this.dirty && !force) return; this.dirty = false; const r = this.r, old = r.getRenderTarget(), ac = r.autoClear; r.autoClear = false;
-    for (const at in this.maps) { const m = this.maps[at], key = m.gs.map(g => this.w[g].toFixed(3)).join(); if (key === m.last && !force) continue; m.last = key; m.gs.forEach((g, i) => m.m.uniforms.uW.value[i] = this.w[g]); this.tri.material = m.m; r.setRenderTarget(m.rt); r.render(this.tri, this.cam); }
+    for (const at in this.maps) { const m = this.maps[at], key = m.gs.map(g => this.w[g].toFixed(3)).join(); if (key === m.last && !force) continue; m.last = key; m.gs.forEach((g, i) => m.m.uniforms.uW.value[i] = this.w[g] * GAIN[g]); this.tri.material = m.m; r.setRenderTarget(m.rt); r.render(this.tri, this.cam); }
     r.setRenderTarget(old); r.autoClear = ac; const F = T.DataUtils.toHalfFloat;
-    for (const nm in this.vol) { const V = this.vol[nm], A = V.a.image.data, B = V.b.image.data, W = V.v.groups.map(g => this.w[g]), key = W.map(x => x.toFixed(2)).join(); if (key === V.last) continue; V.last = key; for (let i = 0; i < V.n; i++) { let R = 0, G = 0, Bb = 0, x = 0, y = 0, z = 0, q = 1e-6; for (let k = 0; k < W.length; k++) { const w = W[k]; if (!w) continue; const s = V.src[k], o = i * 6, r_ = s[o] * w, g_ = s[o + 1] * w, b_ = s[o + 2] * w, l = r_ * .3 + g_ * .55 + b_ * .15; R += r_; G += g_; Bb += b_; x += s[o + 3] * l; y += s[o + 4] * l; z += s[o + 5] * l; q += l; } const o = i * 4; A[o] = F(R); A[o + 1] = F(G); A[o + 2] = F(Bb); A[o + 3] = 15360; B[o] = F(x / q); B[o + 1] = F(y / q); B[o + 2] = F(z / q); } V.a.needsUpdate = V.b.needsUpdate = true; }
+    for (const nm in this.vol) { const V = this.vol[nm], A = V.a.image.data, B = V.b.image.data, W = V.v.groups.map(g => this.w[g] * GAIN[g]), key = W.map(x => x.toFixed(2)).join(); if (key === V.last) continue; V.last = key; for (let i = 0; i < V.n; i++) { let R = 0, G = 0, Bb = 0, x = 0, y = 0, z = 0, q = 1e-6; for (let k = 0; k < W.length; k++) { const w = W[k]; if (!w) continue; const s = V.src[k], o = i * 6, r_ = s[o] * w, g_ = s[o + 1] * w, b_ = s[o + 2] * w, l = r_ * .3 + g_ * .55 + b_ * .15; R += r_; G += g_; Bb += b_; x += s[o + 3] * l; y += s[o + 4] * l; z += s[o + 5] * l; q += l; } const o = i * 4; A[o] = F(R); A[o + 1] = F(G); A[o + 2] = F(Bb); A[o + 3] = 15360; B[o] = F(x / q); B[o + 1] = F(y / q); B[o + 2] = F(z / q); } V.a.needsUpdate = V.b.needsUpdate = true; }
     if (probes) for (const n in this.env) this.updateProbe(this.env[n]);
   }
 }
@@ -259,7 +262,7 @@ export class Mats {
   env(name) { return this.rig.env[name] || this.rig.env.street; }
   make(def, { lm, env = 'fore', inst, tint, sway, plant, coat, grd, col, key = '', two, alphaFade, name }) {
     const id = [key || name, lm || '', env, inst ? 'i' : '', tint ? 't' : '', sway ? 's' : '', plant ? 'p' : '', coat || '', col ? col.join() : ''].join('|'); const c = this.cache.get(id); if (c) return c;
-    const D = {}, tx = this.tex, u = { ...U, uCol: { value: new T.Vector3(...(col || def.col || [1, 1, 1])) }, uP: { value: new T.Vector4((def.r ?? 1), def.metal || 0, def.grime || 0, def.nrm ?? 1) }, uEmi: { value: new T.Vector3() }, uEG: { value: -1 }, uMapD: { value: null }, uMapN: { value: null } };
+    if (def.tex === 'foliage' && !def.blend) def = { ...def, col: [.60, .56, .47] }; const D = {}, tx = this.tex, u = { ...U, uCol: { value: new T.Vector3(...(col || def.col || [1, 1, 1])) }, uP: { value: new T.Vector4((def.r ?? 1), def.metal || 0, def.grime || 0, def.nrm ?? 1) }, uEmi: { value: new T.Vector3() }, uEG: { value: -1 }, uMapD: { value: null }, uMapN: { value: null } };
     const e = this.env(env); u.uEnv = { value: e.tex }; u.uEnP = { value: e.box.p }; u.uEnL = { value: e.box.lo }; u.uEnH = { value: e.box.hi }; u.uEnBox = { value: 1 };
     if (lm) { D.LM = 1; u.uLM = { value: this.rig.maps[lm].rt.texture }; } if (inst) D.INST = 1; if (tint) D.TINT = 1; if (sway) D.SWAY = 1; if (plant) D.PLANT = 1; if (coat) D.COAT = coat.toFixed(2);
     const o = { side: T.FrontSide, transparent: false, depthWrite: true };

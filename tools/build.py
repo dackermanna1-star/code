@@ -46,11 +46,14 @@ def export(S, dens):
     for key, b in S.bufs.items():
         if key[0] != 'dyn': continue
         d = b.done(); r = add(d['P'], d['N'], d['U'], d['T']); r['mat'] = key[2]; n = key[1]; (out['lib'][n[4:]] if n.startswith('lib_') else out['dyn'][n])['meshes'].append(r)
-    for p in sorted({i['prop'] for i in S.inst}):
+    for p in sorted({i['prop'] for i in S.inst} | {'boxtruck', 'dumplidL', 'dumplidR', 'rat'}):
         J = json.load(open(f'{BUILD}/props/{p}.json')); Z = np.load(f'{BUILD}/props/{p}.npz'); e = dict(parts=[], lo=J['lo'], hi=J['hi'], tris=J['tris'], plant=J['plant'], veh=J['veh'])
         for i, q in enumerate(J['parts']):
             if len(Z[f'T{i}']) == 0: continue
-            r = add(Z[f'P{i}'], Z[f'N{i}'], Z[f'U{i}'], Z[f'T{i}']); r['mat'] = q['mat']; r['tag'] = q['tag']; r['piv'] = c3(q['piv']).round(4).tolist() if q.get('piv') else None; e['parts'].append(r)
+            P, N, U, T = (Z[f'{k}{i}'] for k in 'PNUT')
+            if (q['tag'] or '').startswith('wheel') and np.abs(P[:, :2]).max() > .6:   # source mesh kept all four wheels together: keep the one at this hub
+                c = P[T].mean(1); T = T[(np.abs(c[:, 0]) < .45) & (np.abs(c[:, 1]) < .45)]; k, T = np.unique(T, return_inverse=True); T = T.reshape(-1, 3); P, N, U = P[k], N[k], U[k]
+            r = add(P, N, U, T); r['mat'] = q['mat']; r['tag'] = q['tag']; r['piv'] = c3(q['piv']).round(4).tolist() if q.get('piv') else None; e['parts'].append(r)
         lo, hi = c3(J['lo']), c3(J['hi']); e['lo'], e['hi'] = np.minimum(lo, hi).round(3).tolist(), np.maximum(lo, hi).round(3).tolist(); out['props'][p] = e
     for i in S.inst:
         e = dict(n=i['prop'], z=i['zone'], p=c3(i['pos']).round(4).tolist(), q=quat(i['M'])); 

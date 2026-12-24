@@ -92,7 +92,7 @@ for i in range(58):
 fin('frond', im, (70, 98, 40))
 im = canvas(320, 320); d = ImageDraw.Draw(im)  # pine needle clump
 for i in range(330): a = r.uniform(0, 6.283); L = r.uniform(150, 318); b = a+r.uniform(-.25, .25); g = r.randint(70, 118); x, y = 320+math.cos(a)*14, 320+math.sin(a)*14; d.line([(x, y), (320+math.cos(a)*L*.55, 320+math.sin(a)*L*.55), (320+math.cos(b)*L, 320+math.sin(b)*L)], fill=(int(g*.66), g, int(g*.4), 255), width=4)
-fin('needles', im, (58, 88, 36))
+need = im
 im = canvas(420, 420); d = ImageDraw.Draw(im)  # live-oak leaf spray
 def twig(x, y, a, L, n):
     x2, y2 = x+math.cos(a)*L, y+math.sin(a)*L; d.line((x, y, x2, y2), fill=(70, 58, 44, 255), width=5)
@@ -100,7 +100,19 @@ def twig(x, y, a, L, n):
         t = r.random(); lx, ly = x+(x2-x)*t, y+(y2-y)*t; b = a+r.choice([-1, 1])*r.uniform(.5, 1.3); l = r.uniform(34, 58); w = l*.27; g = r.randint(58, 104); c, s = math.cos(b), math.sin(b); d.polygon([(lx+c*l*u-s*w*v, ly+s*l*u+c*w*v) for u, v in ((0, 0), (.25, .8), (.6, 1), (.9, .55), (1, 0), (.9, -.55), (.6, -1), (.25, -.8))], fill=(int(g*.7), g, int(g*.36), 255)); d.line((lx, ly, lx+c*l, ly+s*l), fill=(int(g*.9), int(g*1.15), int(g*.5), 255), width=2)
     if n:
         for _ in range(3): t = r.uniform(.3, 1); twig(x+(x2-x)*t, y+(y2-y)*t, a+r.uniform(-1, 1), L*r.uniform(.5, .72), n-1)
-twig(420, 800, -math.pi/2, 330, 2); twig(420, 790, -math.pi/2-.7, 280, 2); twig(420, 790, -math.pi/2+.7, 280, 2); fin('oakspray', im, (52, 76, 28))
+twig(420, 800, -math.pi/2, 330, 2); twig(420, 790, -math.pi/2-.7, 280, 2); twig(420, 790, -math.pi/2+.7, 280, 2)
+def cluster(im, size, n, k, lobes=7):   # ragged spray: sprigs strung along a few twigs, gaps between, darker underneath
+    W = size*SS; o = Image.new('RGBA', (W, W)); dr = ImageDraw.Draw(o); P = []
+    for j in range(lobes):
+        a = 6.283*j/lobes+r.uniform(-.35, .35); L = W*r.uniform(.24, .43); c = r.uniform(-.7, .7); x = y = W/2; pts = [(x, y)]
+        for t in range(1, 9): aa = a+c*t/8; x += math.cos(aa)*L/8; y += math.sin(aa)*L/8; pts.append((x, y)); P.append((x, y, aa, t/8))
+        dr.line(pts, fill=(62, 52, 40, 255), width=max(2, int(W*.006)))
+    r.shuffle(P); L_ = (P*4)[:n]
+    for j, (x, y, a, t) in enumerate(L_):
+        q = im.resize((int(W*k*r.uniform(.7, 1.2)*(1.15-.35*t)),)*2, Image.LANCZOS).rotate(math.degrees(-a)-90+r.uniform(-75, 75), expand=True, resample=Image.BICUBIC); m = .55+.6*j/n; f = np.asarray(q, np.float32)*np.array([m, m, m, 1], np.float32); q = Image.fromarray(np.clip(f, 0, 255).astype(np.uint8))
+        o.alpha_composite(q, (max(0, min(W-q.width, int(x+r.gauss(0, W*.02)-q.width/2))), max(0, min(W-q.height, int(y+r.gauss(0, W*.02)-q.height/2)))))
+    return o
+fin('needles', cluster(need, 320, 20, .30), (58, 88, 36)); fin('oakspray', cluster(im, 420, 56, .23, 8), (52, 76, 28))
 im = canvas(200, 520); d = ImageDraw.Draw(im)  # spanish moss
 for i in range(150):
     x = r.gauss(200, 62); y = r.uniform(0, 160); L = r.uniform(300, 860)*(1-abs(x-200)/420); g = r.randint(96, 150); p = [(x, y)]
