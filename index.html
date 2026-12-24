@@ -26,6 +26,9 @@
   #barw { height: 2px; background: var(--line); margin-top: 14px; } #bar { height: 2px; background: #f1f0ea; transform: scaleX(0); transform-origin: 0 50%; transition: transform .35s; } .ready #barw { visibility: hidden; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin-top: 20px; font-size: 14px; color: var(--dim); } dt { color: var(--ink); }
   .note { margin-top: 18px; font-size: 13px; line-height: 1.4; color: #75746f; }
+  .note a, #credits a { color: #b9b8b1; text-underline-offset: 3px; } a:focus-visible, button:focus-visible { outline: 2px solid #f1f0ea; outline-offset: 3px; }
+  #credits { margin: auto; width: min(760px, 94vw); max-height: 86vh; overflow: auto; padding: 22px 30px 30px; border: 0; border-radius: 3px; background: #0c0c0c; color: var(--dim); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; } #credits::backdrop { background: rgba(0, 0, 0, .7); }
+  #credits h2 { color: var(--ink); font-size: 22px; margin: 22px 0 8px; } #credits p, #credits li { margin: 8px 0; } #credits ul { padding-left: 18px; } #credits b { color: var(--ink); } #crx { position: sticky; top: 0; float: right; font: inherit; color: var(--ink); background: #1c1c1b; border: 0; border-radius: 3px; padding: 7px 14px; cursor: pointer; }
   #dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; opacity: 0; transition: opacity .35s; z-index: 2; pointer-events: none; } #dot.on { opacity: .5; }
   #cap { position: fixed; left: 50%; bottom: max(7vh, 40px); transform: translateX(-50%); max-width: min(560px, 86vw); text-align: center; font-size: 16px; line-height: 1.45; color: #f0efe9; text-shadow: 0 1px 10px #000, 0 0 2px #000; opacity: 0; transition: opacity .7s; z-index: 2; pointer-events: none; text-wrap: balance; } #cap.on { opacity: .92; }
   .fine { display: block; } .coarse { display: none; } @media (pointer: coarse) and (not (any-pointer: fine)) { .fine { display: none; } .coarse { display: block; } }
@@ -43,9 +46,10 @@
     <div id="barw"><div id="bar"></div></div>
     <div class="fine"><dl><dt>WASD, mouse</dt><dd>walk and look, Shift to hurry</dd><dt>Right mouse or Z</dt><dd>look closer</dd><dt>Click or E</dt><dd>lean in when something catches your eye</dd><dt>C, M</dt><dd>crouch, mute</dd><dt>Trains</dt><dd>step aboard while the doors are open. Headphones help.</dd></dl></div>
     <div class="coarse"><dl><dt>Left thumb</dt><dd>walk</dd><dt>Right thumb</dt><dd>look, tap to lean in</dd><dt>Trains</dt><dd>step aboard while the doors are open</dd></dl></div>
-    <p class="note">An unofficial fan recreation, not affiliated with the MTA. Shops and advertisers are invented.</p>
+    <p class="note">An unofficial fan recreation, not affiliated with the MTA. Shops, advertisers and people are invented. <a id="cr" href="CREDITS.md">Credits for sound, clothes and movement</a></p>
   </div>
 </main>
+<dialog id="credits" aria-label="Credits"><button id="crx">Close</button><div id="crt"></div></dialog>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
