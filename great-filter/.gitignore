@@ -1,3 +1,5 @@
 node_modules/
 build/
 native/*.node
+__pycache__/
+*.log
