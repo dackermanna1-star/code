@@ -348,7 +348,7 @@ void main() {
 #else
   alpha = 1.;
 #endif
-  if (slot > 0 && !fur && uTint[slot].w > 0.) alb = mix(alb, uTint[slot].rgb * lum(alb), uTint[slot].w);
+  if (slot > 0 && !fur && uTint[slot].w > 0.) { float l0 = lum(alb); alb = mix(alb, uTint[slot].rgb * mix(l0, .36 * sqrt(l0), .7), uTint[slot].w); }
   // ---- surface
   float rough = K == 0 ? .50 : K == 3 ? .40 : K == 4 ? .56 : K == 5 ? .46 : K == 7 ? .07 : K == 8 ? .26 : K == 9 ? .58 : K == 11 ? .3 : K == 10 ? .6 : K == 6 ? .7 : .86, F0 = K == 0 ? .030 : K == 7 ? .035 : K == 11 ? .5 : .04;
   n = Ng;

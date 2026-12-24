@@ -44,6 +44,12 @@ def ease(q, p, at, gap, reach, lim):
 def layer(parts, skin, yc, ny):
     from mathutils.bvhtree import BVHTree
     gar = [p for p in parts if p.kind in ('cloth', 'denim', 'leather', 'nylon', 'hivis') and not p.k.get('bag')]; low = lambda p: p.V[:, 1].min() < .35 and p.V[:, 1].max() < yc - .28 and not p.k.get('shoe'); tee = lambda p: 'tucked' in p.name and 'untucked' not in p.name; tight = any('tight' in p.name for p in gar if low(p)); [q.k.__setitem__('tuck', True) for q in gar if q.k.get('shoe') and tight]; gar.sort(key=lambda p: 0 if tee(p) else 1 if low(p) else .5 if p.k.get('shoe') and not p.k.get('tuck') else 2)
+    up = [q for q in gar if not low(q) and not tee(q) and not q.k.get('shoe') and not q.k.get('small') and q.kind != 'hivis']      # dyed differently when the same person turns up twice: 1 coat, 2 trousers, 3 scarf and hat
+    if up: up[-1].k['slot'] = 1
+    for q in parts:
+        if q.name == 'hoodroll' or 'hood' in q.name and q.k.get('bag'): q.k['slot'] = 1
+        elif q in gar and low(q) and q.kind != 'leather': q.k['slot'] = 2
+        elif q.k.get('small') and q.kind == 'cloth' and not q.k.get('bag'): q.k['slot'] = 3
     for q in gar:                                                                              # an untucked hem hangs over the waistband instead of cutting through it
         if low(q) or tee(q) or q.k.get('shoe') or q.k.get('small'): continue
         for p in gar:
