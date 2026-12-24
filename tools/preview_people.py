@@ -1,0 +1,11 @@
+import bpy, pickle, numpy as np, os, math, sys; from mathutils import Vector
+R = os.environ.get('RAW', '/tmp/claude-0/s/802124868758/scratchpad/raw')+'/mh'; L = pickle.load(open(R+'/prev.pkl', 'rb')); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+PAL = [(.62, .42, .32), (.10, .22, .30), (.06, .08, .13), (.05, .05, .05), (.09, .05, .03), (1, 1, 1), (.05, .05, .06), (.35, .12, .08)]
+for n, d in enumerate(L):
+    hand = 'J' not in d; me = bpy.data.meshes.new('p'); s = 1 if not hand else 3.2; P = d['P']*s; off = Vector((n*.95-3.3, 0, 0)) if not hand else Vector(((n-8)*1.3-2, -1.6, .55)); me.from_pydata([(p[0]+off.x, -p[2]+off.y, p[1]+off.z) for p in P], [], [tuple(int(q) for q in t) for t in d['I']]); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons))
+    ca = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); T = d.get('T', np.ones_like(P)); ca.data.foreach_set('color', np.c_[np.array(PAL)[d['K']]*T, np.ones(len(P))].ravel()); o = bpy.data.objects.new('p', me); sc.collection.objects.link(o)
+    m = bpy.data.materials.new('m'); m.use_nodes = True; nt = m.node_tree; a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'c'; nt.links.new(a.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); nt.nodes['Principled BSDF'].inputs['Roughness'].default_value = .7; me.materials.append(m)
+bpy.ops.mesh.primitive_plane_add(size=60); w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.7, .8, .9, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
+s = bpy.data.lights.new('s', 'SUN'); s.energy = 2.5; so = bpy.data.objects.new('s', s); so.rotation_euler = (.8, .3, .3); sc.collection.objects.link(so); sc.render.engine = 'CYCLES'; sc.cycles.samples = 12; sc.cycles.use_denoising = True; cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
+for i, (p, t, a, rx, ry) in enumerate((((0, -9, 1.5), (0, 0, .82), 48, 1400, 520), ((-2.0, -1.55, 1.62), (-2.0, 0, 1.56), 80, 1400, 460))):
+    cam.angle = math.radians(a); co.location = p; co.rotation_euler = (Vector(t)-Vector(p)).to_track_quat('-Z', 'Y').to_euler(); sc.render.resolution_x, sc.render.resolution_y = rx, ry; sc.render.filepath = f'{sys.argv[1]}_{i}.png'; bpy.ops.render.render(write_still=True)
