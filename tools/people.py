@@ -27,9 +27,28 @@ def recolour(im, tint, keep=0., con=.9, gain=1.):
     r = np.array(tint, np.float32) * (np.clip(L / max(m, .004), 0, 2.6) ** con)[..., None]; o = im.copy(); o[..., :3] = np.clip(l2s(c * keep * gain + r * (1 - keep)), 0, 1) * 255; return o
 
 # ---------------------------------------------------------------- layering: remove what is covered, tuck in what pokes through
+def ease(q, p, at, gap, reach, lim):
+    """lift the vertices of q (those in the mask at) so they lie at least gap outside p, and spread the lift so nothing creases"""
+    from mathutils.bvhtree import BVHTree
+    t = BVHTree.FromPolygons(p.V.tolist(), [[v for v, _ in f] for f in p.F]); on = g.normals(p.V, p.F); need = np.zeros(len(q.V)); dr = np.zeros((len(q.V), 3))
+    for v in np.where(at)[0]:
+        c, n, f, d = t.find_nearest(q.V[v].tolist(), reach)
+        if c is None: continue
+        c = np.array(c); fn = on[[a for a, _ in p.F[f]]].mean(0); fn /= max(np.linalg.norm(fn), 1e-6); s = (q.V[v] - c) @ fn
+        if d * d - s * s < .012 ** 2 and s > .01 - reach: need[v] = max(0, gap - s); dr[v] = fn
+    if need.max() <= 0: return
+    E = np.array([(f[a][0], f[a - 1][0]) for f in q.F for a in range(len(f))]); E = np.vstack([E, E[:, ::-1]]); n = np.bincount(E[:, 0], minlength=len(q.V)).clip(1); m = need.copy(); far = np.abs(dr).sum(1) == 0; dr[far] = g.normals(q.V, q.F)[far]
+    for _ in range(28 if q.kind == 'hair' else 10): m = np.maximum(need, np.bincount(E[:, 0], m[E[:, 1]], len(q.V)) / n * (.99 if q.kind == 'hair' else .97))
+    for _ in range(3): dr = np.stack([np.bincount(E[:, 0], dr[E[:, 1], k], len(q.V)) / n for k in range(3)], 1) * .5 + dr * .5
+    dr /= np.linalg.norm(dr, axis=1, keepdims=True).clip(1e-6); q.V = q.V + dr * m[:, None] * lim[:, None]
 def layer(parts, skin, yc, ny):
     from mathutils.bvhtree import BVHTree
-    gar = [p for p in parts if p.kind in ('cloth', 'denim', 'leather', 'nylon', 'hivis') and not p.k.get('bag')]; low = lambda p: p.V[:, 1].min() < .35 and p.V[:, 1].max() < yc - .28 and not p.k.get('shoe'); tee = lambda p: 'tucked' in p.name; tight = any('tight' in p.name for p in gar if low(p)); [q.k.__setitem__('tuck', True) for q in gar if q.k.get('shoe') and tight]; gar.sort(key=lambda p: 0 if tee(p) else 1 if low(p) else .5 if p.k.get('shoe') and not p.k.get('tuck') else 2)
+    gar = [p for p in parts if p.kind in ('cloth', 'denim', 'leather', 'nylon', 'hivis') and not p.k.get('bag')]; low = lambda p: p.V[:, 1].min() < .35 and p.V[:, 1].max() < yc - .28 and not p.k.get('shoe'); tee = lambda p: 'tucked' in p.name and 'untucked' not in p.name; tight = any('tight' in p.name for p in gar if low(p)); [q.k.__setitem__('tuck', True) for q in gar if q.k.get('shoe') and tight]; gar.sort(key=lambda p: 0 if tee(p) else 1 if low(p) else .5 if p.k.get('shoe') and not p.k.get('tuck') else 2)
+    for q in gar:                                                                              # an untucked hem hangs over the waistband instead of cutting through it
+        if low(q) or tee(q) or q.k.get('shoe') or q.k.get('small'): continue
+        for p in gar:
+            if not low(p) or p.k.get('shoe') or 'skirt' in p.name: continue
+            top = p.V[:, 1].max(); ease(q, p, (q.V[:, 1] < top + .01) & (q.V[:, 1] > top - .30) & (np.abs(q.V[:, 0]) < .30), .009, .05, (q.V[:, 1] < top + .10) & (np.abs(q.V[:, 0]) < .32))
     for i, p in enumerate([skin] + gar):
         out = gar if p is skin else gar[i:]
         if not out: continue
@@ -46,7 +65,7 @@ def layer(parts, skin, yc, ny):
             for v in np.where(used & ((p.V > lo) & (p.V < hi)).all(1))[0]:
                 sk = p is skin
                 if sk and p.V[v][1] > ny: continue
-                if not sk and p.V[v][1] > yc and abs(p.V[v][0]) < .15: continue                                        # hoods and collars stay out over the coat
+                if not sk and p.V[v][1] > yc and abs(p.V[v][0]) < (.055 if tee(p) else .085 if 'sweater' in p.name else .15): continue                                        # hoods and collars stay out over the coat
                 c, n, f, d = t.find_nearest(p.V[v].tolist(), .10)
                 if c is None: continue
                 c = np.array(c); fn = on[[a for a, _ in q.F[f]]].mean(0); fn /= max(np.linalg.norm(fn), 1e-6); s = (p.V[v] - c) @ fn; e = bk.query(c)[0] if bk is not None else 1.
@@ -57,7 +76,7 @@ def layer(parts, skin, yc, ny):
                 if e > (.020 if sk else .034): hid[v] = True
             if p is not skin and not low(q):                                                                          # anything still outside the layer above it was never meant to show
                 for v in np.where(used & ~hid & ((p.V > lo) & (p.V < hi)).all(1))[0]:
-                    if p.V[v][1] > yc and abs(p.V[v][0]) < .15: continue
+                    if p.V[v][1] > yc and abs(p.V[v][0]) < (.055 if tee(p) else .085 if 'sweater' in p.name else .15): continue
                     r = t.ray_cast((p.V[v] + nr[v] * .001).tolist(), (-nr[v]).tolist(), .035)
                     if r[0] is not None and on[[a for a, _ in q.F[r[2]]]].mean(0) @ nr[v] > .2 and (bk is None or bk.query(np.array(r[0]))[0] > .016): hid[v] = True
             if p is skin and not q.k.get('small'):                                                                    # loose clothes: anything whose outward ray meets cloth is covered
@@ -76,8 +95,12 @@ def layer(parts, skin, yc, ny):
             for v in np.where(hid & (p.V[:, 1] > yc - .16) & (np.abs(p.V[:, 0]) < .20))[0]:
                 if any(d @ nr[v] > .12 and t.ray_cast((p.V[v] + nr[v] * .002).tolist(), d.tolist(), .45)[0] is None for d in ds): hid[v] = False
         p.F = [f for f in p.F if not all(hid[v] for v, _ in f)]
-    for p in [skin] + gar:
-        if p.F: p.F = p.F
+    for q in parts:                                                                            # long hair falls over the shoulders of whatever is worn
+        if q.kind != 'hair' or not q.F or q.V[:, 1].min() > yc + .02: continue
+        for p in gar:
+            if low(p) or p.k.get('shoe') or p.k.get('small') or not p.F: continue
+            if 'hooded' in p.name: b = (q.V[:, 1] < yc + .05) & (q.V[:, 2] < p.V[:, 2].mean() + .08); q.F = [f for f in q.F if not any(b[v] for v, _ in f)]      # worn inside the hood
+            for _ in range(2): m = q.V[:, 1] < yc + .04; ease(q, p, m, .013 if p.kind == 'nylon' else .010, .07, m)
 
 # ---------------------------------------------------------------- skin
 def uvmap(ctx, val, n=512):
@@ -159,7 +182,8 @@ def gapfill(im, p, fl):
         if (t < -.01).any() or (t > 1.01).any(): return im
         t = t.copy(); t[:, 1] = t[:, 1] if fl else 1 - t[:, 1]; cv2.fillPoly(m, [np.int32(np.round(t * [w, h] * 16))], 0, cv2.LINE_8, 4)
     if (m.mean() < .02 or m.mean() > .98) and not p.k.get('gaps'): return im
-    if p.k.get('gaps'): m |= cv2.resize(np.uint8(im[..., :3].max(2) < 40), (w, h), interpolation=cv2.INTER_NEAREST)
+    if p.k.get('gaps') == 'white': m |= cv2.dilate(cv2.resize(np.uint8(im[..., :3].min(2) > 236), (w, h), interpolation=cv2.INTER_NEAREST), np.ones((3, 3), np.uint8))
+    elif p.k.get('gaps'): m |= cv2.resize(np.uint8(im[..., :3].max(2) < 40), (w, h), interpolation=cv2.INTER_NEAREST)
     m = cv2.dilate(m, np.ones((3, 3), np.uint8)) if m.mean() < .9 else m; _, lab = cv2.distanceTransformWithLabels(m, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); y, x = np.where(m == 0); L = np.zeros((lab.max() + 1, 2), np.float32); L[lab[y, x]] = np.c_[x, y]; q = L[lab]; q = cv2.resize(q, (w_, h_), interpolation=cv2.INTER_NEAREST); M = cv2.resize(m, (w_, h_), interpolation=cv2.INTER_NEAREST) > 0; o = im.copy(); ys, xs = np.int32(np.clip((q[..., 1] + .5) * h_ / h, 0, h_ - 1)), np.int32(np.clip((q[..., 0] + .5) * w_ / w, 0, w_ - 1)); o[M] = im[ys[M], xs[M]]; return o
 def atlas(parts, imp):
     """bake all part textures into one square; writes p.AT (per face corner atlas uv)"""

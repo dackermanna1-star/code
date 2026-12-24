@@ -82,7 +82,7 @@ function bag(b, dt) {
   // keep it off the leg
   { const cy = cos(b.yaw), sy = sin(b.yaw), dx = q.x - b.p.x, dz = q.z - b.p.z, lx = (dx * cy - dz * sy) * g, lim = .185 + (b.m.bulk ? .02 : 0); if (lx < lim && !this.r) { const e = (lim - lx) * g; q.x += e * cy; q.z -= e * sy; } }
   this.y += wrap(b.yaw + Math.PI / 2 - this.y) * damp(5, dt); Y.subVectors(P, q).normalize(); X.set(sin(this.y), 0, cos(this.y)); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y);
-  if (this.r > .002) { const e = this.r * this.r * (3 - 2 * this.r), cy = cos(b.yaw), sy = sin(b.yaw), x = g * .30, z = .34; P.lerp(tmp.set(b.p.x + x * cy + z * sy, b.p.y + this.len + .004, b.p.z - x * sy + z * cy), e); Y.lerp(UP, e).normalize(); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y); } this.basis(P, X, Y, Z);
+  if (this.r > .002) { const e = this.r * this.r * (3 - 2 * this.r), cy = cos(b.yaw), sy = sin(b.yaw), wide = max(.27, max(g * b.jw[46 * 3], g * b.jw[50 * 3]) + .21), x = g * (this.wx = (this.wx || wide) + (wide - (this.wx || wide)) * damp(4, dt)), z = .36; P.lerp(tmp.set(b.p.x + x * cy + z * sy, b.p.y + this.len + .004, b.p.z - x * sy + z * cy), e); Y.lerp(UP, e).normalize(); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y); } this.basis(P, X, Y, Z);
 }
 const tmp = new V3(), qa = new Qt(), qb = new Qt(), Pa = new V3(), Pb = new V3(), Hn = 1.0, tl = (o, yaw, tilt) => { qb.setFromAxisAngle(X.set(1, 0, 0), -tilt); return o.setFromAxisAngle(UP, yaw).multiply(qb); };
 // a case on wheels: towed at an angle, stood up beside you when you stop, carried on the stairs

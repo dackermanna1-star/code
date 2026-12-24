@@ -166,7 +166,13 @@ def backpack(ctx, parts, col=(.10, .11, .13), seed=3):
             if q is None or a > 2.7: continue
             l = np.linalg.norm(np.array(q) - o); pts.append(o + d3 * (min(l, .155) + .007))
         for f in np.linspace(.15, 1, 7): y = pts[14][1] if len(pts) > 14 else y1 - .2; yy = (y1 - .20) - .10 * f; x = s * (.10 + .085 * f); q = t.ray_cast((x + s * .05 * f, yy, .6 * (1 - f) + .02), (-s * .4 * f, 0, -1.))[0]; pts.append(np.array(q) + [s * .005, 0, .006] if q is not None else pts[-1] + [s * .02, -.02, -.02])
-        pts.append(np.array([s * .135, y0 + .06, -zb - .01])); C = np.array(pts); C = np.array([np.convolve(np.pad(C[:, k], 1, 'edge'), [.25, .5, .25], 'valid') for k in range(3)]).T; nr = np.array([np.array(t.find_nearest(p.tolist())[1]) for p in C]); V, T, F = tube(C, .026, 8, (1, 8), .22, nr); _, i = kd.query(V); w = BW[i].copy(); out.append(Part('strap', V, T, F, w, tx, nm, 'nylon', wrap=True))
+        pts.append(np.array([s * .135, y0 + .06, -zb - .01])); C = np.array(pts); C = np.array([np.convolve(np.pad(C[:, k], 1, 'edge'), [.25, .5, .25], 'valid') for k in range(3)]).T; ks = np.linspace(0, len(C) - 1, 2 * len(C) - 1); C = np.array([np.interp(ks, np.arange(len(C)), C[:, k]) for k in range(3)]).T
+        for it in range(3):                                                             # never closer to the cloth than its own thickness, never cutting through it
+            for i in range(1, len(C) - 2):
+                c, n, _, d = t.find_nearest(C[i].tolist()); c, n = np.array(c), np.array(n); n = -n if n @ (c - [0, c[1], .0]) < 0 else n; e = (C[i] - c) @ n
+                if e < .009 or d > .03: C[i] = c + n * .009 if e < .009 else C[i]
+            if it < 2: C[1:-1] = C[1:-1] * .5 + (C[:-2] + C[2:]) * .25
+        nr = np.array([np.array(t.find_nearest(p.tolist())[1]) for p in C]); V, T, F = tube(C, .026, 8, (1, 8), .22, nr); _, i = kd.query(V); w = BW[i].copy(); out.append(Part('strap', V, T, F, w, tx, nm, 'nylon', wrap=True))
     return out
 
 def scalp(ctx):
@@ -185,10 +191,18 @@ def scalp(ctx):
     for _ in range(2): m2 = m.copy(); m2[K] = [.5 * m[v] + .5 * m[A[v]].mean() for v in K]; m = m2
     m[ear] = -.012; return m
 def cap(ctx, col=(.05, .06, .09), logo=None, seed=1):
-    V, W, H, J = ctx['V'], ctx['W'], ctx['H'], ctx['J']; body = [f for g, f in h.base()[2] if g == 'body']; head = W[:, J['head']] > .5; eye = H[-1]; top = V[head][:, 1].max(); zc = V[head][:, 2].mean() - .005; ln = eye[1] + .034; m = head & (V[:, 1] > ln + (.0 + (H[-1][2] - V[:, 2]) * .10)) & (np.linalg.norm(V[:, [0, 2]] - [0, zc], axis=1) < .13)
-    F = [f for f in body if all(m[v] for v, _ in f)]; ids = sorted({v for f in F for v, _ in f}); mp = {v: i for i, v in enumerate(ids)}; F = [[(mp[v], -1) for v, _ in f] for f in F]; P = smooth(V[ids].copy(), F, 14, .5, border(F, len(ids))); n = normals(P, F); P += n * .011; P[:, 1] += .010 * np.clip((P[:, 1] - ln) / .08, 0, 1); bo = border(F, len(P)); P[bo, 1] = ln - .002 + (eye[2] - P[bo, 2]) * .06; a = np.arctan2(P[:, 0], P[:, 2] - zc); r = np.linalg.norm(P[:, [0, 2]] - [0, zc], axis=1); T = np.c_[.5 + r * np.sin(a) * 3.6, .5 + r * np.cos(a) * 3.6]; F = [[(v, v) for v, _ in f] for f in F]
+    V, W, H, J = ctx['V'], ctx['W'], ctx['H'], ctx['J']; body = [f for g, f in h.base()[2] if g == 'body']; head = W[:, J['head']] > .5; eye = H[-1]; top = V[head][:, 1].max(); ln = eye[1] + .034; sk = V[head & (V[:, 1] > ln + .02)][:, 2]; zc = (sk.max() + sk.min()) / 2; m = head & (V[:, 1] > ln + (.0 + (H[-1][2] - V[:, 2]) * .10)) & (np.linalg.norm(V[:, [0, 2]] - [0, zc], axis=1) < .20)
+    F = [f for f in body if all(m[v] for v, _ in f)]; ids = sorted({v for f in F for v, _ in f}); mp = {v: i for i, v in enumerate(ids)}; F = [[(mp[v], -1) for v, _ in f] for f in F]; P = smooth(V[ids].copy(), F, 14, .5, border(F, len(ids))); n = normals(P, F); P += n * .011; P[:, 1] += .010 * np.clip((P[:, 1] - ln) / .08, 0, 1); P0 = V[ids]; n0 = normals(P0, F)
+    for _ in range(4): P += n0 * np.maximum(0, .0125 - ((P - P0) * n0).sum(1))[:, None]; P = P * .6 + smooth(P.copy(), F, 1, .5, border(F, len(ids))) * .4                 # the crown clears the skull everywhere
+    P += n0 * np.maximum(0, .0115 - ((P - P0) * n0).sum(1))[:, None];  bo = border(F, len(P)); P[bo, 1] = ln - .002 + (eye[2] - P[bo, 2]) * .06
+    from mathutils.bvhtree import BVHTree
+    tb = BVHTree.FromPolygons(V.tolist(), [[v for v, _ in f] for f in body])
+    for i, v in enumerate(P):                                                          # rim included: stay a finger's width outside the skull at that height
+        d = v - [0, v[1], zc]; l = np.linalg.norm(d)
+        if l > .03: q = tb.ray_cast((v + d / l * .2).tolist(), (-d / l).tolist(), .3)[0]; P[i] = v + d / l * max(0, np.linalg.norm(np.array(q)[[0, 2]] - [0, zc]) + .0095 - l) if q is not None else v
+    a = np.arctan2(P[:, 0], P[:, 2] - zc); r = np.linalg.norm(P[:, [0, 2]] - [0, zc], axis=1); T = np.c_[.5 + r * np.sin(a) * 3.6, .5 + r * np.cos(a) * 3.6]; F = [[(v, v) for v, _ in f] for f in F]
     W1 = np.zeros(W.shape[1]); W1[J['head']] = 1; N = 512; y, x = np.mgrid[0:N, 0:N] / N; tx, nm = cloth_tex(col, seed, 180, .05, N); d = tx.astype(float) / 255; an = np.arctan2(x - .5, y - .5); rr = np.hypot(x - .5, y - .5); st = np.abs(np.sin(an * 3)) * rr < .004; d[st] *= .5; d[rr < .02] *= .7
-    if logo is not None: q = (np.abs(x - .5) < .085) & (np.abs(y - .84) < .045); e = (np.abs(np.abs(x - .5) - .045) < .014) | (np.abs(y - .84) < .012); d[q & e] = logo
+    if logo is not None: q = (np.abs(x - .5) < .085) & (np.abs(y - .20) < .045); e = (np.abs(np.abs(x - .5) - .045) < .014) | (np.abs(y - .20) < .012); d[q & e] = logo
     dome = rigid('cap', P, T, F, W1, np.uint8(np.clip(d, 0, 1) * 255), nm, 'cloth', two=True); fr = P[bo]; fa = np.arctan2(fr[:, 0], fr[:, 2] - zc); so = np.argsort(fa); fr, fa = fr[so], fa[so]; k = []
     for u in np.linspace(-1.02, 1.02, 15):                                               # brim follows the front edge of the crown
         q = [np.interp(u, fa, fr[:, k_]) for k_ in range(3)]; q[0] *= 1.02
