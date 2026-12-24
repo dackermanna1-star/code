@@ -90,7 +90,7 @@ export function makeMaterial(world, o = {}) {
             #endif
             sunVis = s0; }
           #endif
-          ${F.shadow || ''}
+          ${F.shadow || ''} ${world.sunGlsl || ''}
           directLight.color = sunC*sunVis; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
           #ifdef FOLIAGE\n { float bk = max(0., dot(-geometryNormal, dl.direction)); float fwd = pow(max(0., dot(-geometryViewDir, dl.direction)), 5.); reflectedLight.directDiffuse += sunC*sunVis*material.diffuseColor*vec3(1.15,1.2,.55)*RECIPROCAL_PI*uTrans*(bk*.8 + fwd*.9); } \n#endif
           #if NUM_DIR_LIGHTS > 2\n directLight.direction = directionalLights[2].direction; directLight.color = directionalLights[2].color; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); \n#endif
