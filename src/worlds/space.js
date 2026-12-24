@@ -64,8 +64,8 @@ export async function create(ctx) {
   const env = w.sky.env, defs = finishes(w, env);
   for (const [i, k] of ['plot', 'table', 'scope', 'orbit', 'bars'].entries()) { const t = display(k, i + 1); w.disposables.push(t); defs['s_' + k] = screenDef(t); }
   const pl = await planet(w, { dir: [.10, -.36, -1], deg: 74, seed: 2.3, tilt: .42, gain: .62 });
-  celestial(w, { dir: [.62, .34, -.72], deg: 6.2, kind: 'moon', albedo: [.62, .60, .57], gain: 1, seed: 3.1, spin: .001, low: 0, order: 50.5 });
-  celestial(w, { dir: [-.55, .30, -.80], deg: 1.7, kind: 'rock', albedo: [.62, .42, .32], gain: 1, seed: 6.4, spin: .003, low: 0, order: 50.5 });
+  await celestial(w, { dir: [.62, .34, -.72], deg: 6.2, kind: 'moon', albedo: [.62, .60, .57], gain: 1, seed: 3.1, spin: .001, low: 0, order: 50.5 });
+  await celestial(w, { dir: [-.55, .30, -.80], deg: 1.7, kind: 'rock', albedo: [.62, .42, .32], gain: 1, seed: 6.4, spin: .003, low: 0, order: 50.5 });
   await galaxy(w, { dir: [-.18, .66, -.74], deg: 9, seed: 2.4, incl: .42, roll: .6, gain: 1.5 }); await galaxy(w, { dir: [.86, .52, .1], deg: 4.6, seed: 5.2, incl: .8, roll: 1.9, gain: 1.1, col: [1, .86, .72] }); await galaxy(w, { dir: [-.92, .25, -.36], deg: 3.1, seed: 9.7, incl: .22, roll: .2, gain: 1.4 });
 
   // rooms: sunlight and planet light come through the glass, lamps do the rest
