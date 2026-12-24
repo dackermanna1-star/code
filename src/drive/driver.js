@@ -13,7 +13,7 @@ export class Driver {
   take(p) { // a parked car turns from scenery into a vehicle
     if (p.dyn) return p.dyn; const m = this.models[p.type]; m.hide(p.i); if (p.ob) this.site.drop(p.ob); const v = new Vehicle(p.type), hs = Array(5); for (let i = 0; i < 5; i++) hs[i] = (i - 2) / 2.4; const R = v.wh[0].R; v.height = (x, z) => { const s = Math.sin(v.yaw), c = Math.cos(v.yaw); let h = -1e9; for (const k of hs) { const d = k * R, y = P.heightAt(x + s * d, z + c * d) - (R - Math.sqrt(R * R - d * d)); if (y > h) h = y; } return h; }; // the tread rolls over an edge instead of dropping into it
     v.place(p.x, p.z, p.ry, 0); v.on = false; v.om = 0; v.sel = 0; v.hand = 1; v.brk = 0; v.load = 0; const c = { me: true, id: 'd' + ++this.n, T: this.T, type: p.type, look: { type: p.type, col: p.col, flake: p.flake, dust: p.dust, seed: p.seed }, veh: v, L: v.L, W: v.W, H: v.H, drl: MODERN.has(p.type), wn: p.seed * 90, bl: 0, sig: 0, haz: false, sp: 0, lights: false, wforce: 0, wp: 0, lamp: { low: 0, park: 0, brake: 0, L: 0, R: 0, rev: 0, drl: 0 }, events: [], j: 0, rest: 0, src: p, trip: 0, odo: 28000 + Math.round(p.seed * 9e4) * (MODERN.has(p.type) ? 1 : 2.1), fuel: 0.3 + 0.6 * ((p.seed * 7.7) % 1), temp: 0.05 };
-    this.layer.add(c); this.dyn.push(c); this.T.extra.push(c); p.dyn = c; this.T.left(p); this.R.recast = true; this.pose(c); this.onTake?.(p, c); return c;
+    this.layer.add(c); this.dyn.push(c); this.T.extra.push(c); p.dyn = c; if (p.shadeRef) this.shadeOff?.(p.shadeRef); this.T.left(p); this.R.recast = true; this.pose(c); this.onTake?.(p, c); return c;
   }
   pose(c) { const [x, z] = c.veh.origin; c.x = x; c.z = z; c.yaw = c.veh.yaw; c.sp = c.veh.v; }
   reach(q) { // how far the walker stands from the body of a car
@@ -27,7 +27,7 @@ export class Driver {
     const c = this.car; if (!c || this.phase) return; if (Math.abs(c.veh.v) > 0.9) { this.ui.toast('Stop the car first', 1800); return; } const [s, t] = P.toST(c.x, c.z); if (!(s > P.WALK[0] + 1 && s < P.WALK[1] - 1 && Math.abs(t) < 45) && !(Math.abs(c.x) < 11.5 && Math.abs(c.z) < 72)) { this.ui.toast('Drive back to the block before you get out', 2600); return; } this.phase = { k: 'out', t: 0, c }; c.veh.hand = 1; c.veh.sel = 0; this.gearEvent(c); if (c.veh.on) this.key(false); this.snd?.door(true);
   }
   seat(c) { if (c.cab) return c.cab.E; const b = c.body, g = b.rig, w = g.sw || [0.36, g.dim[1] * 0.62, (g.ws[1] + g.ws[3]) / 2 - 0.35, 0.19, 0.45], y = Math.min(w[1] + 0.265, g.ws[2] - 0.10); return [w[0], y, w[2] - 0.47]; }
-  key(on) { const v = this.car.veh; if (on === v.on || this.crank > 0) return; if (on) { if (v.ev) { v.on = true; this.snd?.chime(); } else { this.crank = 0.75; this.snd?.start(v); } } else { v.on = false; this.snd?.chime(0); } }
+  key(on) { const v = this.car.veh; if (on === v.on || this.crank > 0) return; if (on && this.car.sick) { if (!this.car.told) { this.car.told = 1; this.snd?.start(v); this.ui.toast('The engine is dead', 2200); } return; } if (on) { if (v.ev) { v.on = true; this.snd?.chime(); } else { this.crank = 0.75; this.snd?.start(v); } } else { v.on = false; this.snd?.chime(0); } }
   // ------------------------------------------------------------------ one frame
   update(dt, cam) {
     if (this.phase) this.change(dt, cam); const c = this.car; for (const d of this.dyn) if (d !== c) this.idle(d, dt); if (!c) { const n = (this.near = this.walk.on && !this.phase ? this.find() : null); if (n && this.cabin) { const l = n.look || n; this.cabin.prepare(n.type, RIGS[n.type], l.seed, 3); } return false; }

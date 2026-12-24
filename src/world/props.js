@@ -134,7 +134,7 @@ export class Clutter {
   }
   // ---------------------------------------------------------------- under and around the parked cars
   traffic() {
-    const { r, DL, cars } = this; for (const c of cars) DL.shade(c.x, c.z, c.ry, c.dim[0] / 2 - 0.10, c.dim[2] / 2 - 0.12, 0.86);
+    const { r, DL, cars } = this; for (const c of cars) c.shadeRef = DL.shade(c.x, c.z, c.ry, c.dim[0] / 2 - 0.10, c.dim[2] / 2 - 0.12, 0.86);
     for (let i = 0; i < 120; i++) { const s = r.r(-190, 215), sd = r.chance(0.5) ? 1 : -1, t = sd * (r.chance(0.6) ? r.r(3.7, 5.0) : r.r(1.0, 3.2)); const [x, z] = P.toWorld(s, t), w = r.r(0.15, 0.8); DL.drape(x, z, r.f() * 6, w, w * r.r(0.6, 1.8), { type: 4, rough: r.chance(0.3) ? 0.32 : 0.6, color: [0.022, 0.020, 0.019], a: r.r(0.2, 0.62), rnd: r.f(), step: 0.5, lift: 0.006 }); }
     const cov = P.lots.filter((L) => L.block === 'A' && !L.far && !/ranch|postwar2/.test(L.type)); let n = 0; for (const L of cov) { if (n > 1 || !r.chance(0.35)) continue; const [x, z] = L.toW(L.drive.x, -13.2); if ([0, -2.6, 2.6].some((d) => this.site.hits(...L.toW(L.drive.x, -13.2 + d), 0.8))) continue; this.put('covercar', x, z, L.ry, { hit: [0.9, 2.2, 1.4] }); DL.shade(x, z, L.ry, 0.8, 2.0, 0.85); n++; }
   }

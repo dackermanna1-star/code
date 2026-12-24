@@ -18,8 +18,10 @@ export class DecalLayer {
   // free quad (kerb faces, walls): four corners counter-clockwise from the lower left
   quad(p, uv, o = {}) { const b = this.part(0, p[0][0], p[0][2]); b.mat(o.layer || 0, { type: o.type || 0, rough: o.rough ?? 0.6 }); b.setColor(o.color || [1, 1, 1], o.a ?? 1); b.wind = [hs(o.half?.[0] ?? 0.2), hs(o.half?.[1] ?? 0.1), clamp(o.wear ?? 0.3, 0, 1), o.rnd ?? 0.5]; b.face(p, uv); return this; }
   // contact shade below something with the footprint 2hx x 2hz
-  shade(x, z, ry, hx, hz, k = 0.8, h) { return this.drape(x, z, ry, 2 * hx + 1.4, 2 * hz + 1.4, { type: 3, half: [hx, hz], wear: k, step: 0.9, lift: 0.004, h }); }
-  bake() { this.parts.forEach((m, k) => { for (const b of m.values()) this.chunks[k].push(new Geometry(b.done())); }); this.parts = null; this.pc = program('decal'); this.pa = program('decal', { AOPASS: 1 }); return this; }
+  shade(x, z, ry, hx, hz, k = 0.8, h) { const m = this.part(1, x, z), i0 = m.ni; this.drape(x, z, ry, 2 * hx + 1.4, 2 * hz + 1.4, { type: 3, half: [hx, hz], wear: k, step: 0.9, lift: 0.004, h }); return { b: m, i0, i1: m.ni }; }
+  // what stood there has gone, and its shade with it
+  hide(r) { const g = r?.b?.geo; if (!g || r.off) return; r.off = true; gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, r.i0 * g.is, new Uint8Array((r.i1 - r.i0) * g.is)); }
+  bake() { this.parts.forEach((m, k) => { for (const b of m.values()) { const g = new Geometry(b.done()); this.chunks[k].push(g); b.geo = g; b.buf = b.f = b.s = b.u = b.idx = null; } }); this.parts = null; this.pc = program('decal'); this.pa = program('decal', { AOPASS: 1 }); return this; }
   draw(v) {
     if (v.pass !== 'gbuf') return; [[this.pc, ['SRC_ALPHA', 'ONE_MINUS_SRC_ALPHA', 'ZERO', 'ONE'], 90], [this.pa, ['ZERO', 'ONE', 'ZERO', 'SRC_ALPHA'], 120]].forEach(([p, blend, far], k) => {
       let on = false; for (const g of this.chunks[k]) { const b = g.bb, d = Math.hypot(Math.max(b[0] - v.cam[0], 0, v.cam[0] - b[3]), Math.max(b[2] - v.cam[2], 0, v.cam[2] - b[5])); if (d > far || !boxVisible(v.fr, b)) continue; if (!on) { on = true; p.use(); this.set.bind(p, v); p.tex('tScar', this.scar ? this.scar.tex : (this.none ||= new Tex({ w: 1, h: 1, fmt: 'rgba8', data: new Uint8Array(4) }))).set('uScarS', this.scar ? this.scar.xf : [0, 0, 1, 1]); state({ write: false, blend, cull: null, offset: [-1, -2] }); } gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.it, 0); v.stats.draws++; v.stats.tris += g.n / 3; }
