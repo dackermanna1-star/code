@@ -67,6 +67,7 @@ export class Scars{
     for(const[a,k]of[[this.P,3],[this.N,4],[this.K,4],[this.D,2]]){a.addUpdateRange(o*k,VN*k);a.needsUpdate=true;this.up=true}this.cg.setDrawRange(0,this.list.length*TN*3);this.mesh.visible=true}
   // houses stand again on a new night; what was done to the street stays
   reset(){const T=this.T,keep=s=>s!==3&&s!==4&&s!==5&&s!==8;const L=this.all.filter(e=>keep(T.surfAt(e.x,e.z)));this.all.length=0;this.list.length=0;T.dig.fill(0);T.digOn=false;this.cg.setDrawRange(0,0);this.mesh.visible=false;this.q.length=0;this.clear=true;for(const e of L){this.q.push(e);this.all.push(e);if(e.r>0){e.old=true;this.crater(e)}}}
+  warm(r){r.setRenderTarget(this.rt);r.compile(this.scene,this.cam);r.setRenderTarget(null)}
   flush(){const r=this.r,ac=r.autoClear;if(!this.clear&&!this.q.length)return;r.autoClear=false;r.setRenderTarget(this.rt);if(this.clear){r.setClearColor(0,0);r.clear(true,false,false);this.clear=false}
     while(this.q.length){const L=this.q.splice(0,this.max);L.forEach((e,i)=>{this.A[0].setXYZW(i,e.x,e.z,e.h,e.s);this.A[1].setXYZW(i,e.r,e.D,e.hard,e.ck);this.A[2].setXYZW(i,e.ch[0],e.ch[1],e.ej[0],e.ej[1])});for(const a of this.A)a.needsUpdate=true;this.g.instanceCount=L.length;r.setRenderTarget(this.rt);r.render(this.scene,this.cam)}r.autoClear=ac}
 }
