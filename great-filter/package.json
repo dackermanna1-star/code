@@ -1,13 +1,13 @@
 {
   "name": "the-great-filter",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "A two-minute motion design film about the Great Filter, rendered entirely from code.",
+  "description": "A two-minute motion design film about the Great Filter, drawn from code, with a real voice, a real band and real sounds.",
   "scripts": {
     "build": "bash native/build.sh",
     "sheet": "node src/sheet.js",
     "render": "node src/render.js",
-    "score": "python3 audio/score.py"
+    "sound": "python3 audio/mix.py"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.80"

@@ -1,10 +1,13 @@
 'use strict';
-// 0:48 - 1:06. Robin Hanson's nine steps, two seconds each. Every scene ends with one of
-// its own shapes growing until it is the next scene's background.
+// 0:57 - 1:24. Robin Hanson's nine steps, each lasting as long as the narrator needs. Every
+// scene ends with one of its own shapes growing until it is the next scene's background.
 const { clamp, lerp, TAU, ease, seg, spring, hit, rng, noise1, noise2, C, lin, mix, ramp, css } = require('../lib');
 const { say, font, disc, ring, line } = require('../stage');
+const { galaxy } = require('../galaxy');
 
-const START = 48, LEN = 2, CX = 960, CY = 430;
+const CX = 960, CY = 430;
+const AT = [57.25, 59.2, 61.95, 63.65, 65.55, 67.3, 68.85, 73.35, 77.45, 84.4]; // each step's first frame
+const WIPE = 0.48, TOOL = [0, 1.12, 2.22, 3.3], LIFTOFF = 2.5, BANG = 3.6; // seconds into their step
 const eo = (u, a, d) => ease.outExpo(clamp((u - a) / d));
 
 // ---- 1. a star with a planet in the right place
@@ -28,13 +31,13 @@ function star(c, S, u) {
 ease.inOut3 = ease.ioCubic;
 
 // ---- 2. a double helix that makes a second one
-function molecule(c, S, u) {
+function molecule(c, S, u, s) {
   const split = eo(u, 0.82, 0.7), N = 27, amp0 = 150 * spring(u + 0.03, 1.7, 6);
   for (const side of split > 0 ? [-1, 1] : [0]) {
-    const y0 = CY + side * 158 * split, amp = lerp(amp0, 92, split), ph = u * 3.4 + (side > 0 ? split * 1.4 : 0);
+    const y0 = CY + side * 158 * split, amp = lerp(amp0, 92, split), ph = s * 3.0 + (side > 0 ? split * 1.4 : 0);
     const items = [];
     for (let i = -1; i < N + 1; i++) {
-      const x = -30 + (i * 1980) / (N - 1) - ((u * 60) % 76), k = eo(u, Math.abs(x - CX) / 3600, 0.5), a = ph + i * 0.46;
+      const x = -30 + (i * 1980) / (N - 1) - ((s * 60) % 76), k = eo(u, Math.abs(x - CX) / 3600, 0.5), a = ph + i * 0.46;
       const ya = Math.sin(a) * amp * k, za = Math.cos(a);
       items.push([za - 2, () => line(c, x, y0 + ya, x, y0 - ya, 6, i % 2 ? C.teal : C.cream, 0.95)]);
       items.push([za, () => disc(c, x, y0 + ya, (17 + 7 * za) * k * lerp(1, 0.78, split), mix(C.teal, C.ink, za * 0.5 + 0.5))]);
@@ -131,10 +134,10 @@ const SHAPES = [
   () => 0.98,
 ];
 const SC = [C.ink, C.vermillion, C.cobalt, C.marigold];
-function tools(c, S, u) {
-  const at = [0, 0.5, 1, 1.5], n = u < 0.5 ? 0 : u < 1 ? 1 : u < 1.5 ? 2 : 3, k = n === 0 ? 1 : ease.outExpo(clamp((u - at[n]) / 0.36)), pr = Math.max(0, n - 1), pop = 1 + 0.1 * hit(u, at[n], 9);
-  const R = 245 * spring(u + 0.04, 2, 7) * pop, spin = n === 0 ? 0.35 - 1.5 * (1 - eo(u, 0, 0.5)) : n === 1 ? u * 2.4 - 1.2 : n === 2 ? (u - 1) * 3.2 : 0;
-  for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU + 0.04, e = (u * 2 + hashI(i)) % 1, r0 = 330 + 60 * hashI(i + 9) + e * 190; line(c, CX + Math.cos(a) * r0, CY + Math.sin(a) * r0 * 0.9, CX + Math.cos(a) * (r0 + 44 * (1 - e)), CY + Math.sin(a) * (r0 + 44 * (1 - e)) * 0.9, 4, SC[n], 0.8 * Math.sin(Math.PI * e)); }
+function tools(c, S, _, u) {
+  const at = TOOL, n = u < at[1] ? 0 : u < at[2] ? 1 : u < at[3] ? 2 : 3, k = n === 0 ? 1 : ease.outExpo(clamp((u - at[n]) / 0.36)), pr = Math.max(0, n - 1), pop = 1 + 0.1 * hit(u, at[n], 9);
+  const R = 245 * spring(u + 0.04, 2, 7) * pop, spin = n === 0 ? 0.35 - 1.5 * (1 - eo(u, 0, 0.5)) + 0.12 * u : n === 1 ? (u - at[1]) * 2.2 : n === 2 ? (u - at[2]) * 2.6 : 0;
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU + 0.04, e = (u * 1.6 + hashI(i)) % 1, r0 = 330 + 60 * hashI(i + 9) + e * 190; line(c, CX + Math.cos(a) * r0, CY + Math.sin(a) * r0 * 0.9, CX + Math.cos(a) * (r0 + 44 * (1 - e)), CY + Math.sin(a) * (r0 + 44 * (1 - e)) * 0.9, 4, SC[n], 0.8 * Math.sin(Math.PI * e)); }
   c.save(); c.translate(CX, CY); c.rotate(spin); c.fillStyle = css(mix(SC[pr], SC[n], k)); c.beginPath();
   for (let i = 0; i <= 240; i++) { const a = (i / 240) * TAU, r = R * lerp(SHAPES[pr](a), SHAPES[n](a), k); i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill();
   c.lineCap = 'round'; c.lineJoin = 'round';
@@ -150,30 +153,54 @@ function tools(c, S, u) {
 
 // ---- 8. home
 const GLOBE = (() => { const p = []; const N = 1500; for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N, r = Math.sqrt(1 - y * y), a = i * 2.399963; const x = Math.cos(a) * r, z = Math.sin(a) * r; const l = noise2(x * 2.1 + 5, y * 2.3 + z * 1.9, 2) + 0.5 * noise2(x * 4.4 + z * 3, y * 4.7, 9); p.push([x, y, z, l > 0.1, hashI(i)]); } return p; })();
-function us(c, S, u) {
-  const out = seg(u, 1.42, 2, ease.ioCubic), R = 268 * spring(u + 0.05, 1.8, 7) * lerp(1, 0.045, out), cy = lerp(CY, 540, out), rot = u * 0.75 + 0.4, cs = Math.cos(rot), sn = Math.sin(rot), al = 1 - seg(u, 1.6, 1.9);
-  for (const [q, tl, sp, col] of [[1.32, 0.34, 3.4, C.rose], [1.56, -0.5, 2.4, C.sky], [1.84, 0.12, 1.8, C.marigold]]) { const k = eo(u, 0.12, 0.8); c.save(); c.translate(CX, cy); c.rotate(tl); c.strokeStyle = css(col, 0.5 * al); c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, R * q, R * q * 0.3, 0, Math.PI * 1.02, Math.PI * (1.02 + 1.96 * k)); c.stroke(); c.restore(); }
-  disc(c, CX, cy, R, C.cobalt); disc(c, CX - R * 0.1, cy - R * 0.12, R * 0.86, '#4664FF');
-  for (const [x, y, z, land, h] of GLOBE) { const X = x * cs - z * sn, Z = x * sn + z * cs; if (Z < 0.02 || !land) continue; const yy = y * 0.96 - Z * 0.12, night = X > 0.12; disc(c, CX + X * R, cy + yy * R, R * 0.03 * (0.35 + 0.65 * Z), night && h > 0.5 ? C.marigold : night ? '#1B2E8C' : C.mint, 1); }
-  c.save(); c.beginPath(); c.arc(CX, cy, R, 0, TAU); c.clip(); c.fillStyle = css(C.ink, 0.42); c.beginPath(); c.arc(CX - R * 0.5, cy - R * 0.3, R * 1.22, 0, TAU); c.rect(CX + R * 2, cy - R * 2, -R * 4, R * 4); c.fill('evenodd'); c.restore();
-  for (const [q, tl, sp, col] of [[1.32, 0.34, 3.4, C.rose], [1.56, -0.5, 2.4, C.sky], [1.84, 0.12, 1.8, C.marigold]]) { const a = u * sp + tl * 5, X = Math.cos(a) * R * q, Y = Math.sin(a) * R * q * 0.3; if (Y < 0 && Math.abs(X) < R * 0.9) continue; disc(c, CX + X * Math.cos(tl) - Y * Math.sin(tl), cy + X * Math.sin(tl) + Y * Math.cos(tl), 10 * al, col); }
-  const pk = spring(u - 0.5, 2.2, 7) * al; if (pk > 0) { line(c, CX + R * 0.52, cy - R * 0.62, CX + R * 0.52 + 150 * pk, cy - R * 0.62 - 92 * pk, 4, C.marigold, al); disc(c, CX + R * 0.52, cy - R * 0.62, 11 * pk, C.marigold); }
-  say(c, u, 'You are here', CX + 268 * 0.52 + 166, CY - 268 * 0.62 - 96, { size: 44, align: 'left', color: C.marigold, a: 0.6, b: 1.62, stagger: 0.014, dur: 0.5, out: 0.3 });
+function globe(c, x0, y0, R, rot) {
+  if (R <= 0.5) return; const cs = Math.cos(rot), sn = Math.sin(rot);
+  disc(c, x0, y0, R, C.cobalt); disc(c, x0 - R * 0.1, y0 - R * 0.12, R * 0.86, '#4664FF');
+  for (const [x, y, z, land, h] of GLOBE) { const X = x * cs - z * sn, Z = x * sn + z * cs; if (Z < 0.02 || !land) continue; const yy = y * 0.96 - Z * 0.12, night = X > 0.12; disc(c, x0 + X * R, y0 + yy * R, Math.max(R * 0.03, 2.3) * (0.35 + 0.65 * Z), night && h > 0.5 ? C.marigold : night ? '#1B2E8C' : C.mint, 1); }
+  c.save(); c.beginPath(); c.arc(x0, y0, R, 0, TAU); c.clip(); c.fillStyle = css(C.ink, 0.42); c.beginPath(); c.arc(x0 - R * 0.5, y0 - R * 0.3, R * 1.22, 0, TAU); c.rect(x0 + R * 2, y0 - R * 2, -R * 4, R * 4); c.fill('evenodd'); c.restore();
+}
+function us(c, S, _, u) {
+  const D = AT[8] - AT[7], out = seg(u, D - 0.6, D, ease.ioCubic), R = 268 * spring(u + 0.05, 1.8, 7) * lerp(1, 0.045, out), cy = lerp(CY, 540, out), al = 1 - seg(u, D - 0.45, D - 0.12), ORB = [[1.32, 0.34, 2.6, C.rose], [1.56, -0.5, 1.9, C.sky], [1.84, 0.12, 1.4, C.marigold]];
+  for (const [q, tl, , col] of ORB) { const k = eo(u, 0.12, 1.1); c.save(); c.translate(CX, cy); c.rotate(tl); c.strokeStyle = css(col, 0.5 * al); c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, R * q, R * q * 0.3, 0, Math.PI * 1.02, Math.PI * (1.02 + 1.96 * k)); c.stroke(); c.restore(); }
+  globe(c, CX, cy, R, u * 0.55 + 0.4);
+  for (const [q, tl, sp, col] of ORB) { const a = u * sp + tl * 5, X = Math.cos(a) * R * q, Y = Math.sin(a) * R * q * 0.3; if (Y < 0 && Math.abs(X) < R * 0.9) continue; disc(c, CX + X * Math.cos(tl) - Y * Math.sin(tl), cy + X * Math.sin(tl) + Y * Math.cos(tl), 10 * al, col); }
+  const pk = spring(u - 0.95, 2.2, 7) * al; if (pk > 0) { line(c, CX + R * 0.52, cy - R * 0.62, CX + R * 0.52 + 150 * pk, cy - R * 0.62 - 92 * pk, 4, C.marigold, al); disc(c, CX + R * 0.52, cy - R * 0.62, 11 * pk, C.marigold); }
+  say(c, u, 'You are here', CX + 268 * 0.52 + 166, CY - 268 * 0.62 - 96, { size: 44, align: 'left', color: C.marigold, a: 1.05, b: D - 0.42, stagger: 0.014, dur: 0.5, out: 0.3 });
+  const lf = clamp((u - LIFTOFF) / 1.25); // the potential for colonisation leaves the ground
+  if (lf > 0) {
+    const P = (k) => { const q = k * k * 0.9 + k * 0.1; return [CX - R * 0.62 - 620 * q ** 1.25, cy - R * 0.7 - 640 * Math.sin(q * 1.35) ** 1.0]; }; c.lineCap = 'round';
+    for (let i = 0; i < 26; i++) { const k0 = Math.max(0, lf - 0.42 * (i + 1) / 26), k1 = Math.max(0, lf - 0.42 * i / 26), [ax, ay] = P(k0), [bx, by] = P(k1); if (k1 > 0) line(c, ax, ay, bx, by, lerp(13, 2, i / 26), i < 7 ? C.cream : C.marigold, (1 - i / 26) * al); }
+    const [x, y] = P(lf); disc(c, x, y, 9, C.cream, al);
+  }
   return [CX, cy];
 }
 
 // ---- 9. the step nobody has been seen taking
 const REACH = (() => { const R = rng(41), p = []; for (let i = 0; i < 210; i++) { const r = 90 + 1080 * R() ** 0.72, a = R() * TAU; p.push([CX + Math.cos(a) * r, 540 + Math.sin(a) * r * 0.72, r, R(), 7 + 13 * R() ** 2]); } return p.sort((a, b) => a[2] - b[2]); })();
-function fill(c, S, u) {
-  const die = (r, h) => u > 1.3 + 0.35 * (1 - r / 1200) + h * 0.12;
-  c.lineCap = 'round';
-  for (const [x, y, r, h, s] of REACH) {
-    const k = ease.outCubic(clamp((u - (r / 1200) * 0.8) / 0.4)); if (k <= 0 || die(r, h)) continue; const fl = u > 1.12 && Math.sin(u * 60 + h * 40) > 0.4 ? 0.25 : 1;
-    c.setLineDash([3, 13]); line(c, CX, 540, lerp(CX, x, k), lerp(540, y, k), 2.4, C.sky, 0.38 * fl); c.setLineDash([]); if (k > 0.9) ring(c, x, y, s * spring(u - (r / 1200) * 0.8 - 0.34, 2.6, 9), 3.4, h < 0.35 ? C.rose : h < 0.7 ? C.mint : C.cream, fl);
+function fill(c, S, _, u) {
+  c.lineCap = 'round'; const gone = seg(u, BANG, BANG + 0.12), slow = 2.5;
+  if (gone < 1) for (const [x, y, r, h, s] of REACH) {
+    const st = 0.25 + (r / 1200) * slow, k = ease.outCubic(clamp((u - st) / 0.7)); if (k <= 0) continue; const a = 1 - gone;
+    c.setLineDash([3, 13]); line(c, CX, 540, lerp(CX, x, k), lerp(540, y, k), 2.4, C.sky, 0.38 * a); c.setLineDash([]); if (k > 0.9) ring(c, x, y, s * spring(u - st - 0.55, 2.6, 9), 3.4, h < 0.35 ? C.rose : h < 0.7 ? C.mint : C.cream, a);
   }
-  const gr = c.createLinearGradient(0, 760, 0, 1080); gr.addColorStop(0, css(C.ink, 0)); gr.addColorStop(0.45, css(C.ink, 0.85)); c.fillStyle = gr; c.fillRect(0, 760, 1920, 330);
-  disc(c, CX, 540, 12 + 6 * hit(u, 0, 6), C.marigold);
+  disc(c, CX, 540, (12 + 6 * hit(u, 0, 6)) * (1 + 1.6 * seg(u, BANG - 0.7, BANG, ease.inCubic)), C.marigold);
   return [CX, 540];
+}
+// ...and then a gigantic, galaxy-spanning explosion of life
+const HOT = Array.from({ length: 65 }, (_, i) => lin(ramp([C.cream, C.marigold, '#FFA03A', C.vermillion, C.rose, '#B08CFF'], i / 64)));
+const LIFE = (() => { const R = rng(58), cols = [C.cream, C.marigold, C.marigold, C.rose, C.mint, C.sky, C.vermillion].map(lin); return Array.from({ length: 900 }, () => ({ a: R() * TAU, v: R.range(260, 2300), r: R.range(3, 15) * (R() < 0.1 ? 2 : 1), c: cols[(R() * cols.length) | 0], w: R.range(-1.2, 1.2), l: R.range(0.8, 3.2) })); })();
+function explosion(S, e) {
+  const g = galaxy(), sz = 640 + 95 * e, spin = 0.9 - 1.5 * Math.exp(-e * 1.3) + 0.05 * e, cs = Math.cos(spin), sn = Math.sin(spin), out = ease.outQuint(clamp(e / 1.9)), flash = Math.exp(-e * 5);
+  S.glow(CX, 540, 1500, lin('#5A2AA8'), 0.32 * out); S.glow(CX, 540, 900 + 700 * flash, lin('#FF7A3A'), 0.5 + 1.2 * flash); S.glow(CX, 540, 420 + 500 * flash, lin('#FFE2B0'), 0.5 + 2.7 * flash); S.flush('add');
+  for (let i = 0; i < g.N; i++) {
+    const d = Math.hypot(g.x[i], g.y[i]), k = ease.outQuint(clamp((e - 0.1 * d) / (1.0 + 0.8 * d))); if (k <= 0.002) continue;
+    const tw = (1 - k) * 2.6, c1 = Math.cos(tw), s1 = Math.sin(tw), x0 = g.x[i] * c1 - g.y[i] * s1, y0 = g.x[i] * s1 + g.y[i] * c1, x = (x0 * cs - y0 * sn) * sz * k, y = (x0 * sn + y0 * cs) * sz * k * 0.9;
+    const h = HOT[Math.min(64, (d * 52 + 6 * (g.a[i] - 0.4)) | 0)] || HOT[0], up = 1.05 + 2 * Math.exp(-e * 2.4) + 0.35 * Math.max(0, Math.sin(e * 5 - d * 9)); S.dot(CX + x, 540 + y, g.s[i] * 1.15, [h[0] * up, h[1] * up, h[2] * up], Math.min(1, g.a[i] * 1.7));
+  }
+  S.flush('add');
+  for (const p of LIFE) { const q = 1 - Math.exp(-e * 1.5), r = p.v * q, a = p.a + p.w * q, al = clamp(1.4 - e / p.l); if (al > 0) S.dot(CX + Math.cos(a) * r, 540 + Math.sin(a) * r * 0.9, p.r * (0.6 + 0.4 * al), [p.c[0] * 1.3, p.c[1] * 1.3, p.c[2] * 1.3], al); }
+  S.flush('over');
+  S.layer((c) => { [C.cream, C.marigold, C.rose, C.mint].forEach((col, i) => { const k = clamp((e - i * 0.13) / 1.5); if (k > 0 && k < 1) ring(c, CX, 540, 40 + 1350 * ease.outCubic(k), 34 * (1 - k) ** 1.5, col, 0.9); }); });
 }
 
 const STEPS = [
@@ -188,22 +215,27 @@ const STEPS = [
   { name: 'The whole galaxy', bg: C.ink, fg: C.cream, ac: C.marigold, draw: fill },
 ];
 
+// the animations were drawn for a local clock that runs 0 to 2, with the wipe in its last
+// quarter; stretch the body to the length of the phrase and keep the wipe at full speed
+const LAST = AT.length - 2;
 function steps(S, t) {
-  const i = Math.min(8, Math.floor((t - START) / LEN)), u = t - START - i * LEN, st = STEPS[i], nx = STEPS[i + 1];
+  let i = 0; while (i < LAST && t >= AT[i + 1]) i++; const s = t - AT[i], D = AT[i + 1] - AT[i], st = STEPS[i], nx = STEPS[i + 1];
+  const u = s > D - WIPE ? 2 - (D - s) : s * ((2 - WIPE) / (D - WIPE)), e = i === 8 ? s - BANG : -1;
   const b = lin(st.bg), lift = mix(st.bg, i === 0 || i >= 7 ? C.navy : C.cream, i >= 7 ? 0.35 : 0.1);
-  S.bg(lift, b.map(Math.sqrt), CX, CY, 1200);
+  if (e >= 0) S.bg(mix('#3A1550', C.marigold, 0.75 * hit(e, 0, 7)), mix(C.wine, C.vermillion, 0.5 * hit(e, 0, 6)), CX, 540, 1200); else S.bg(lift, b.map(Math.sqrt), CX, CY, 1200);
+  if (e >= 0) { const q = 26 * hit(e, 0, 3.2) + 3; S.camera(noise1(t * 32, 1) * q, noise1(t * 32, 2) * q); explosion(S, e); }
   let at = [CX, CY];
   S.layer((c) => {
-    at = st.draw(c, S, u) || at;
+    if (e < 0.15) at = st.draw(c, S, u, s) || at;
+    if (i === 8) { const gr = c.createLinearGradient(0, 760, 0, 1080); gr.addColorStop(0, css(C.ink, 0)); gr.addColorStop(0.45, css(C.ink, e < 0 ? 0.85 : 0.2 + 0.35 * seg(e, 0.4, 1.6))); c.fillStyle = gr; c.fillRect(-60, 760, 2040, 380); }
     // caption: nine beads and the step's name
-    const end = LEN - (nx && nx.from !== undefined ? 0.12 : 0.05);
-    const bx = 126, by = 836; for (let k = 0; k < 9; k++) { const x = bx + k * 46, on = k < i, now = k === i, p = now ? spring(u, 2.6, 8) : 1; if (on || now) disc(c, x, by, (now ? 13 * p : 9), now ? st.ac : st.fg); else ring(c, x, by, 8, 3, st.fg, 0.55); }
-    say(c, u, st.name, 110, 978, { size: 124, wght: 860, wdth: 110, align: 'left', color: st.fg, a: 0.02, b: i === 7 ? 1.75 : end, stagger: 0.012, dur: 0.5, out: 0.3, rise: 1 });
-    if (nx && nx.from !== undefined) { const w = ease.inQuart(clamp((u - 1.52) / 0.48)); if (w > 0) disc(c, lerp(at[0], CX, w * 0.6), lerp(at[1], 540, w * 0.6), nx.from + 1260 * w, nx.bg); }
+    const bx = 126, by = 836; for (let k = 0; k < 9; k++) { const x = bx + k * 46, on = k < i, now = k === i, p = now ? spring(s, 2.6, 8) : 1; if (on || now) disc(c, x, by, (now ? 13 * p : 9), now ? st.ac : st.fg); else ring(c, x, by, 8, 3, st.fg, 0.55); }
+    say(c, s, st.name, 110, 978, { size: 124, wght: 860, wdth: 110, align: 'left', color: st.fg, a: 0.02, b: i === 8 ? 99 : i === 7 ? D - 0.25 : D - 0.12, stagger: 0.012, dur: 0.5, out: 0.3, rise: 1 });
+    if (nx && nx.from !== undefined) { const w = ease.inQuart(clamp((s - (D - WIPE)) / WIPE)); if (w > 0) disc(c, lerp(at[0], CX, w * 0.6), lerp(at[1], 540, w * 0.6), nx.from + 1260 * w, nx.bg); }
   });
   if (i === 0) { S.glow(CX, CY, 760 * (1 + seg(u, 1.2, 2)), lin(C.marigold), 0.5 * (1 - seg(u, 1.3, 1.8))); S.flush('add'); }
-  const k = hit(t, START + i * LEN, 9);
-  S.post.bloom = i === 0 || i >= 7 ? 0.8 : 0; S.post.split = 0.001 + 0.007 * k; S.post.vignette = i === 0 || i >= 7 ? 0.3 : 0.1; S.post.grain = i === 0 || i >= 7 ? 0.016 : 0.02;
+  const k = hit(t, AT[i], 9);
+  S.post.bloom = e >= 0 ? 1.1 : i === 0 || i >= 7 ? 0.8 : 0; S.post.split = 0.001 + 0.007 * k + (e >= 0 ? 0.02 * hit(e, 0, 4) : 0); S.post.exposure = 1 + (e >= 0 ? 0.7 * hit(e, 0, 5) : 0); S.post.vignette = i === 0 || i >= 7 ? 0.3 : 0.1; S.post.grain = i === 0 || i >= 7 ? 0.016 : 0.02;
 }
 
-module.exports = { steps, STEPS, capsule };
+module.exports = { steps, STEPS, STEP_AT: { AT, TOOL: TOOL.map((x) => AT[6] + x), LIFTOFF: AT[7] + LIFTOFF, BANG: AT[8] + BANG }, capsule, globe };

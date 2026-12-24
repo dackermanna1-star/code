@@ -1,14 +1,18 @@
 'use strict';
-// 1:06 - 1:28. The nine steps become walls; the camera flies through them with a crowd
-// that keeps getting smaller. Then the only question left: which side are we on?
-const { clamp, lerp, TAU, ease, seg, win, spring, hit, rng, noise1, C, lin, mix, css } = require('../lib');
-const { say, font, layout, disc, ring, line } = require('../stage');
+// 1:24 - 1:37. The steps become walls; the camera flies through them with a crowd that keeps
+// getting smaller. Then the only question left: which side are we on?
+const { clamp, lerp, TAU, ease, seg, hit, rng, noise1, C, lin, mix, css } = require('../lib');
+const { say, font, disc, ring } = require('../stage');
 
 const PAPER = [ // near to far
   { col: C.vermillion, fg: C.cream }, { col: C.marigold, fg: C.ink }, { col: C.cream, fg: C.ink }, { col: C.rose, fg: C.ink },
   { col: C.cobalt, fg: C.cream }, { col: C.mint, fg: C.ink }, { col: C.vermillion, fg: C.cream }, { col: C.navy, fg: C.cream },
 ];
 const NW = PAPER.length, FOC = 1000, T0 = 68;
+// the tunnel was drawn on a clock where it opens at 66 and passes one wall a second from 68
+const OPEN = 84.4, FIRST = 86.95, LAST = 91.9, SIDE = 92.72, END = 97.45;
+const clock = (t) => (t < FIRST ? 68 - ((FIRST - t) * 2) / (FIRST - OPEN) : t < LAST ? 68 + ((t - FIRST) * 7) / (LAST - FIRST) : 75 + ((t - LAST) * 1.2) / (SIDE - LAST));
+const WALLS = Array.from({ length: NW }, (_, i) => FIRST + (i * (LAST - FIRST)) / 7);
 const holeR = (i) => 0.44 - 0.022 * i;
 const wob = rng(8), HX = [], HY = []; for (let i = 0; i <= NW + 2; i++) { HX.push(i === 0 || i >= NW ? 0 : wob.range(-0.2, 0.2)); HY.push(i === 0 || i >= NW ? 0 : wob.range(-0.13, 0.13)); }
 const along = (A, z) => { const q = clamp(z, 0, NW + 1.99), i = Math.floor(q), f = ease.io(q - i); return lerp(A[i], A[i + 1], f); };
@@ -63,48 +67,43 @@ function tunnel(S, t) {
   const fg = cn === 0 ? C.cream : mix(ci(cn - 1), ci(cn), seg(flip - Math.floor(flip), 0, 0.12));
   const passed = t < T0 + 1 ? 0 : Math.min(7, Math.floor(t - T0));
   S.layer((c) => {
-    const fl = win(t, 66.5, 68.1, 0.3, 0.3); if (fl > 0) { const g = c.createLinearGradient(0, 740, 0, 900); g.addColorStop(0, css(C.vermillion, 0)); g.addColorStop(1, css(C.vermillion, 0.94 * fl)); c.fillStyle = g; c.fillRect(0, 740, 1920, 340); }
-    say(c, t, 'Every step is a wall.', 110, 978, { size: 124, wght: 860, wdth: 110, align: 'left', a: 66.7, b: 68, stagger: 0.012, dur: 0.5, out: 0.3 });
     const N = ['1,000,000,000', '40,000,000', '2,000,000', '90,000', '4,000', '200', '9', '1'];
-    if (t >= T0 && t < 76) { const i = passed, at = T0 + i; tally(c, t, N[i], at, fg); font(c, 50, 600, 108); c.fillStyle = css(fg, seg(t, 68, 68.25) * (1 - seg(t, 75.7, 76))); c.textBaseline = 'alphabetic'; c.fillText(i === 7 ? 'world left' : 'worlds still going', 118, 806); }
+    if (t >= T0 && t < 76.2) { const i = passed, at = T0 + i; tally(c, t, N[i], at, fg); font(c, 50, 600, 108); c.textAlign = 'left'; c.fillStyle = css(fg, seg(t, 68, 68.25) * (1 - seg(t, 75.85, 76.2))); c.textBaseline = 'alphabetic'; c.fillText(i === 7 ? 'world left' : 'worlds still going', 118, 806); }
   });
   S.post.bloom = 0.25; S.post.split = 0.001 + 0.007 * kick; S.post.vignette = 0.2; S.post.grain = 0.019;
 }
 function tally(c, t, str, at, col) {
-  const size = 170, cell = 0.755 * size, comma = 0.3 * size, al = 1 - seg(t, 75.7, 76); let px = 112; font(c, size, 900, 112); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = css(col, al);
+  const size = 170, cell = 0.755 * size, comma = 0.3 * size, al = 1 - seg(t, 75.85, 76.2); let px = 112; font(c, size, 900, 112); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = css(col, al);
   c.save(); c.beginPath(); c.rect(0, 978 - size * 0.86, 1920, size * 1.04); c.clip();
   for (let i = 0; i < str.length; i++) { const w = str[i] === ',' ? comma : cell, k = ease.outExpo(clamp((t - at - i * 0.012) / 0.4)); c.fillText(str[i], px + w * (str[i] === ',' ? 0.42 : 0.5), 978 - (1 - k) * size); px += w; }
   c.restore(); c.textAlign = 'left';
 }
 
-// 1:16 - 1:28
-const SWING = [[82, 1290], [83, 630], [84, 1290], [84.5, 630], [85, 1290], [85.25, 630], [85.5, 1290], [85.75, 630], [86, 1290]];
+// The thread of steps, our bead, and the wall that turns out to be behind us
+const SWING = [[93.55, 1290], [96.35, 560]];
 function wallX(t) {
-  let x = 2100; for (const [at, to] of SWING) { if (t < at) break; const d = at < 84.4 ? 0.5 : 0.24; x = lerp(x, to, ease.outExpo(clamp((t - at) / d))); }
-  if (t > 86.25) x = lerp(x, 1003, seg(t, 86.25, 87.4, ease.ioCubic)) + noise1(t * 40, 5) * 9 * seg(t, 86.6, 87.9, ease.inQuad);
-  return x;
+  let x = 2100; for (const [at, to] of SWING) { if (t < at) break; x = lerp(x, to, ease.outExpo(clamp((t - at) / 0.6))); }
+  return x - 16 * clamp(t - SWING[0][0], 0, 3) - 30 * Math.max(0, t - SWING[1][0]);
 }
 function side(S, t) {
-  const split = t >= 82, x = wallX(t), r = 26;
-  if (!split) S.bg(mix(C.ink, C.night, seg(t, 76, 80)), C.ink, 960, 540, 1100); else S.bg(C.ink);
-  const jolt = SWING.reduce((s, [a]) => s + hit(t, a + 0.06, 11), 0); S.camera(noise1(t * 30, 8) * 6 * jolt, 0);
+  const x = wallX(t), split = t >= SWING[0][0];
+  S.bg(mix(C.ink, C.night, seg(t, SIDE, SIDE + 0.6)), C.ink, 960, 540, 1100);
+  const jolt = SWING.reduce((s, [a]) => s + hit(t, a + 0.08, 9), 0); S.camera(noise1(t * 30, 8) * 9 * jolt, noise1(t * 30, 9) * 4 * jolt);
   if (split) S.layer((c) => {
     const L = c.createLinearGradient(x - 1500, 0, x, 0); L.addColorStop(0, css('#A3142A')); L.addColorStop(1, css('#E03A2A')); c.fillStyle = L; c.fillRect(-100, -100, x + 100, 1300);
     const Q = c.createLinearGradient(x, 0, x + 1500, 0); Q.addColorStop(0, css('#12B5A6')); Q.addColorStop(1, css(C.teal)); c.fillStyle = Q; c.fillRect(x, -100, 2100 - x, 1300);
   });
   S.layer((c) => {
-    const k = seg(t, 79.6, 80.6, ease.ioCubic); // the thread of nine beads returns
-    if (k > 0) { const dx = 118; c.fillStyle = css(C.cream, 0.75); c.fillRect(960 - 8 * dx * k + dx, 538.5, 8 * dx * k, 3); for (let i = 1; i < 8; i++) disc(c, 960 - i * dx * k, 540, 11 * k, C.cream); ring(c, 960 + dx * k, 540, 12 * k, 3.5, C.cream, k); if (split || k > 0) disc(c, 960 + dx * k, 540, 9.5 * k, split ? (x < 960 + dx ? '#12A79F' : '#DB382A') : C.ink, k); }
+    const k = seg(t, SIDE - 0.05, SIDE + 0.75, ease.outExpo), dx = 118; // the thread of nine returns
+    c.fillStyle = css(C.cream, 0.75); c.fillRect(960 - 7 * dx * k, 538.5, 8 * dx * k, 3); for (let i = 1; i < 8; i++) disc(c, 960 - i * dx * k, 540, 11 * k, C.cream);
+    ring(c, 960 + dx * k, 540, 12 * k, 3.5, C.cream, k); disc(c, 960 + dx * k, 540, 9.5 * k, split ? (x < 960 + dx ? '#12A79F' : '#DB382A') : C.ink, k);
     if (split) { c.fillStyle = css(C.ink); c.fillRect(x - 17, -100, 34, 1300); }
-    disc(c, 960, 540, r + 9, C.cream, seg(t, 81.8, 82.1)); disc(c, 960, 540, lerp(19, r, seg(t, 79, 80.4)), C.marigold);
-    say(c, t, 'Somewhere on this path,', 960, 330, { size: 92, wght: 760, wdth: 110, a: 76.4, b: 79.7, stagger: 0.016 });
-    say(c, t, 'almost everything dies.', 960, 810, { size: 92, wght: 760, wdth: 110, a: 77.4, b: 79.8, stagger: 0.016 });
-    say(c, t, 'Which side of it are we on?', 960, 300, { size: 104, wght: 820, wdth: 110, a: 80.15, b: 86.2, stagger: 0.014 });
-    if (split && t < 86.3) { let i = 0; SWING.forEach(([a], j) => { if (t >= a) i = j; }); const w = SWING[i][1] > 960 ? 'Ahead?' : 'Behind?', u = t - SWING[i][0]; const z = 1 + 0.12 * Math.exp(-u * 12); c.save(); c.translate(960, 880); c.scale(z, z); say(c, 5, w, 0, 0, { size: 210, wght: 900, wdth: 116, a: 0, alpha: 1 - seg(t, 86.05, 86.25) }); c.restore(); }
+    const p = 1 + 0.25 * hit(t, SWING[1][0] + 0.12, 5); disc(c, 960, 540, 35 * p, C.cream, seg(t, SIDE, SIDE + 0.3)); disc(c, 960, 540, 26 * p, C.marigold);
+    SWING.forEach(([a], i) => { const u = t - a, b = i ? 99 : SWING[1][0]; if (u < 0 || t >= b) return; const z = 1 + 0.12 * Math.exp(-u * 12); c.save(); c.translate(x + (i ? 70 : -70), 900); c.scale(z, z); say(c, 5, i ? 'Behind us' : 'Ahead?', 0, 0, { size: 190, wght: 900, wdth: 116, align: i ? 'left' : 'right', a: 0 }); c.restore(); });
   });
-  if (!split) { S.glow(960, 540, 380, lin(C.marigold), 0.55 * seg(t, 76.2, 77)); S.flush('add'); }
+  if (!split) { S.glow(960, 540, 380, lin(C.marigold), 0.55 * seg(t, SIDE, SIDE + 0.5)); S.flush('add'); }
   S.post.bloom = split ? 0 : 0.8; S.post.split = 0.001 + 0.008 * jolt; S.post.vignette = split ? 0.14 : 0.3; S.post.grain = 0.018;
 }
 
-const walls = (S, t) => (t < 76.2 ? tunnel(S, t) : side(S, t));
-module.exports = { walls, SWING };
+const walls = (S, t) => (t < SIDE ? tunnel(S, clock(t)) : side(S, t));
+module.exports = { walls, WALL_AT: { OPEN, WALLS, SIDE, SWING: SWING.map((x) => x[0]), END } };
