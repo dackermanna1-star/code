@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "casinocraft:casino_coin"
+    },
+    "title": {
+      "translate": "advancements.casinocraft.root.title"
+    },
+    "description": {
+      "translate": "advancements.casinocraft.root.description"
+    },
+    "frame": "task",
+    "hidden": false,
+    "background": "casinocraft:block/burgundy",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "casinocraft:casino_coin"
+          }
+        ]
+      }
+    }
+  }
+}

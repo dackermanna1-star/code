@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "casinocraft:casino_bill_5",
+    "casinocraft:casino_bill_5",
+    "casinocraft:casino_bill_5",
+    "casinocraft:casino_bill_5"
+  ],
+  "result": {
+    "id": "casinocraft:casino_bill_20",
+    "count": 1
+  }
+}

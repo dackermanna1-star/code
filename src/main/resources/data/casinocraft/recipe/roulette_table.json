@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "B": "minecraft:compass",
+    "W": "minecraft:green_wool",
+    "C": "minecraft:comparator",
+    "P": "#minecraft:planks",
+    "R": "minecraft:hopper"
+  },
+  "pattern": [
+    "GBG",
+    "WCW",
+    "PRP"
+  ],
+  "result": {
+    "id": "casinocraft:roulette_table",
+    "count": 1
+  }
+}

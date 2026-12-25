@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "casinocraft:coin_pusher"
+    },
+    "title": {
+      "translate": "advancements.casinocraft.treasure.title"
+    },
+    "description": {
+      "translate": "advancements.casinocraft.treasure.description"
+    },
+    "frame": "goal",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "casinocraft:first_win"
+}

@@ -1,0 +1,111 @@
+{
+  "coin_insert": {
+    "subtitle": "subtitles.casinocraft.coin_insert",
+    "sounds": [
+      "casinocraft:coin_insert"
+    ]
+  },
+  "coin_drop": {
+    "subtitle": "subtitles.casinocraft.coin_drop",
+    "sounds": [
+      "casinocraft:coin_drop_1",
+      "casinocraft:coin_drop_2",
+      "casinocraft:coin_drop_3",
+      "casinocraft:coin_drop_4"
+    ]
+  },
+  "payout": {
+    "subtitle": "subtitles.casinocraft.payout",
+    "sounds": [
+      "casinocraft:payout"
+    ]
+  },
+  "button": {
+    "subtitle": "subtitles.casinocraft.button",
+    "sounds": [
+      "casinocraft:button"
+    ]
+  },
+  "denied": {
+    "subtitle": "subtitles.casinocraft.denied",
+    "sounds": [
+      "casinocraft:denied"
+    ]
+  },
+  "lever": {
+    "subtitle": "subtitles.casinocraft.lever",
+    "sounds": [
+      "casinocraft:lever"
+    ]
+  },
+  "reel_spin": {
+    "subtitle": "subtitles.casinocraft.reel_spin",
+    "sounds": [
+      "casinocraft:reel_spin"
+    ]
+  },
+  "reel_stop": {
+    "subtitle": "subtitles.casinocraft.reel_stop",
+    "sounds": [
+      "casinocraft:reel_stop_1",
+      "casinocraft:reel_stop_2"
+    ]
+  },
+  "win_small": {
+    "subtitle": "subtitles.casinocraft.win_small",
+    "sounds": [
+      "casinocraft:win_small"
+    ]
+  },
+  "win_big": {
+    "subtitle": "subtitles.casinocraft.win_big",
+    "sounds": [
+      "casinocraft:win_big"
+    ]
+  },
+  "jackpot": {
+    "subtitle": "subtitles.casinocraft.jackpot",
+    "sounds": [
+      "casinocraft:jackpot"
+    ]
+  },
+  "chip_place": {
+    "subtitle": "subtitles.casinocraft.chip_place",
+    "sounds": [
+      "casinocraft:chip_place_1",
+      "casinocraft:chip_place_2"
+    ]
+  },
+  "no_more_bets": {
+    "subtitle": "subtitles.casinocraft.no_more_bets",
+    "sounds": [
+      "casinocraft:no_more_bets"
+    ]
+  },
+  "ball_roll": {
+    "subtitle": "subtitles.casinocraft.ball_roll",
+    "sounds": [
+      "casinocraft:ball_roll"
+    ]
+  },
+  "ball_bounce": {
+    "subtitle": "subtitles.casinocraft.ball_bounce",
+    "sounds": [
+      "casinocraft:ball_bounce_1",
+      "casinocraft:ball_bounce_2",
+      "casinocraft:ball_bounce_3"
+    ]
+  },
+  "pusher_motor": {
+    "subtitle": "subtitles.casinocraft.pusher_motor",
+    "sounds": [
+      "casinocraft:pusher_motor"
+    ]
+  },
+  "prize": {
+    "subtitle": "subtitles.casinocraft.prize",
+    "sounds": [
+      "casinocraft:prize"
+    ]
+  }
+}

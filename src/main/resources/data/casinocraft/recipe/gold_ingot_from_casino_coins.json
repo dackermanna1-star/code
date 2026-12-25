@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "casinocraft:casino_coin",
+    "casinocraft:casino_coin",
+    "casinocraft:casino_coin",
+    "casinocraft:casino_coin",
+    "casinocraft:casino_coin",
+    "casinocraft:casino_coin",
+    "casinocraft:casino_coin",
+    "casinocraft:casino_coin",
+    "casinocraft:casino_coin"
+  ],
+  "result": {
+    "id": "minecraft:gold_ingot",
+    "count": 1
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "casinocraft",
+  "version": "${version}",
+  "name": "CasinoCraft",
+  "description": "A real casino for survival Minecraft: slot machines, a roulette table and a physically simulated coin pusher, all played with coins and bills backed by gold.",
+  "authors": ["CasinoCraft contributors"],
+  "license": "MIT",
+  "icon": "assets/casinocraft/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.casinocraft.CasinoCraft"],
+    "client": ["com.casinocraft.client.CasinoCraftClient"]
+  },
+  "mixins": [
+    {
+      "config": "casinocraft.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.2",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

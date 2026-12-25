@@ -1,0 +1,538 @@
+{
+  "textures": {
+    "felt": "casinocraft:block/felt",
+    "gold": "casinocraft:block/gold",
+    "leather": "casinocraft:block/leather",
+    "neon_gold": "casinocraft:block/neon_gold",
+    "roulette_apron": "casinocraft:block/roulette_apron",
+    "walnut": "casinocraft:block/walnut",
+    "particle": "casinocraft:block/walnut"
+  },
+  "elements": [
+    {
+      "from": [
+        7.5,
+        0,
+        7
+      ],
+      "to": [
+        16,
+        1,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            15,
+            8.5,
+            16
+          ],
+          "texture": "#gold"
+        },
+        "west": {
+          "uv": [
+            7,
+            15,
+            16,
+            16
+          ],
+          "texture": "#gold"
+        },
+        "up": {
+          "uv": [
+            8.5,
+            9,
+            0,
+            0
+          ],
+          "texture": "#gold"
+        },
+        "down": {
+          "uv": [
+            8.5,
+            0,
+            0,
+            9
+          ],
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        1,
+        8.5
+      ],
+      "to": [
+        16,
+        9.5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            6.5,
+            7,
+            15
+          ],
+          "texture": "#walnut"
+        },
+        "west": {
+          "uv": [
+            8.5,
+            6.5,
+            16,
+            15
+          ],
+          "texture": "#walnut"
+        },
+        "up": {
+          "uv": [
+            7,
+            7.5,
+            0,
+            0
+          ],
+          "texture": "#walnut"
+        },
+        "down": {
+          "uv": [
+            7,
+            0,
+            0,
+            7.5
+          ],
+          "texture": "#walnut"
+        }
+      }
+    },
+    {
+      "from": [
+        8.6,
+        7.6,
+        8.1
+      ],
+      "to": [
+        16,
+        8.2,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            7.8,
+            7.4,
+            8.4
+          ],
+          "texture": "#gold"
+        },
+        "west": {
+          "uv": [
+            8.1,
+            7.8,
+            16,
+            8.4
+          ],
+          "texture": "#gold"
+        },
+        "up": {
+          "uv": [
+            7.4,
+            7.9,
+            0,
+            0
+          ],
+          "texture": "#gold"
+        },
+        "down": {
+          "uv": [
+            7.4,
+            0,
+            0,
+            7.9
+          ],
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        7
+      ],
+      "to": [
+        2.5,
+        1,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13.5,
+            15,
+            16,
+            16
+          ],
+          "texture": "#gold"
+        },
+        "east": {
+          "uv": [
+            0,
+            15,
+            9,
+            16
+          ],
+          "texture": "#gold"
+        },
+        "up": {
+          "uv": [
+            16,
+            9,
+            13.5,
+            0
+          ],
+          "texture": "#gold"
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            13.5,
+            9
+          ],
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        1,
+        8.5
+      ],
+      "to": [
+        1,
+        9.5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            6.5,
+            16,
+            15
+          ],
+          "texture": "#walnut"
+        },
+        "east": {
+          "uv": [
+            0,
+            6.5,
+            7.5,
+            15
+          ],
+          "texture": "#walnut"
+        },
+        "up": {
+          "uv": [
+            16,
+            7.5,
+            15,
+            0
+          ],
+          "texture": "#walnut"
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            15,
+            7.5
+          ],
+          "texture": "#walnut"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        7.6,
+        8.1
+      ],
+      "to": [
+        1.4,
+        8.2,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14.6,
+            7.8,
+            16,
+            8.4
+          ],
+          "texture": "#gold"
+        },
+        "east": {
+          "uv": [
+            0,
+            7.8,
+            7.9,
+            8.4
+          ],
+          "texture": "#gold"
+        },
+        "up": {
+          "uv": [
+            16,
+            7.9,
+            14.6,
+            0
+          ],
+          "texture": "#gold"
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            14.6,
+            7.9
+          ],
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        9.5,
+        1
+      ],
+      "to": [
+        16,
+        12.6,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.217,
+            0.0,
+            10.783,
+            16.0
+          ],
+          "texture": "#roulette_apron"
+        },
+        "up": {
+          "uv": [
+            16,
+            15,
+            0,
+            0
+          ],
+          "texture": "#walnut"
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            0,
+            15
+          ],
+          "texture": "#walnut"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        9.2,
+        1.2
+      ],
+      "to": [
+        16,
+        9.5,
+        16
+      ],
+      "shade": false,
+      "light_emission": 11,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            6.5,
+            16,
+            6.8
+          ],
+          "texture": "#neon_gold"
+        },
+        "up": {
+          "uv": [
+            16,
+            14.8,
+            0,
+            0
+          ],
+          "texture": "#neon_gold"
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            0,
+            14.8
+          ],
+          "texture": "#neon_gold"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        12.6,
+        1.8
+      ],
+      "to": [
+        16,
+        13.0,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            3.0,
+            16,
+            3.4
+          ],
+          "texture": "#walnut"
+        },
+        "up": {
+          "uv": [
+            16,
+            14.2,
+            0,
+            0
+          ],
+          "texture": "#felt"
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            0,
+            14.2
+          ],
+          "texture": "#walnut"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        12.2,
+        0
+      ],
+      "to": [
+        16,
+        14.0,
+        1.8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2.0,
+            16,
+            3.8
+          ],
+          "texture": "#leather"
+        },
+        "south": {
+          "uv": [
+            0,
+            2.0,
+            16,
+            3.8
+          ],
+          "texture": "#leather"
+        },
+        "up": {
+          "uv": [
+            16,
+            16,
+            0,
+            14.2
+          ],
+          "texture": "#leather"
+        },
+        "down": {
+          "uv": [
+            16,
+            14.2,
+            0,
+            16
+          ],
+          "texture": "#leather"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        13.0,
+        1.8
+      ],
+      "to": [
+        16,
+        13.4,
+        2.1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2.6,
+            16,
+            3.0
+          ],
+          "texture": "#gold"
+        },
+        "south": {
+          "uv": [
+            0,
+            2.6,
+            16,
+            3.0
+          ],
+          "texture": "#gold"
+        },
+        "up": {
+          "uv": [
+            16,
+            14.2,
+            0,
+            13.9
+          ],
+          "texture": "#gold"
+        },
+        "down": {
+          "uv": [
+            16,
+            13.9,
+            0,
+            14.2
+          ],
+          "texture": "#gold"
+        }
+      }
+    }
+  ]
+}

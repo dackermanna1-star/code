@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "casinocraft:slot_machine"
+    },
+    "title": {
+      "translate": "advancements.casinocraft.first_win.title"
+    },
+    "description": {
+      "translate": "advancements.casinocraft.first_win.description"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "casinocraft:root"
+}

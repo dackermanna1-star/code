@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.casinocraft.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "CameraMixin",
+    "GameRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

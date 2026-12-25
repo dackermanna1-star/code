@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "N": "minecraft:gold_ingot",
+    "L": "minecraft:redstone_lamp",
+    "G": "minecraft:glass",
+    "P": "minecraft:piston",
+    "I": "minecraft:iron_ingot",
+    "H": "minecraft:hopper"
+  },
+  "pattern": [
+    "NLN",
+    "GPG",
+    "IHI"
+  ],
+  "result": {
+    "id": "casinocraft:coin_pusher",
+    "count": 1
+  }
+}

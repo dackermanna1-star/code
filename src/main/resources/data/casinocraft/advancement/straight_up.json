@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "casinocraft:roulette_table"
+    },
+    "title": {
+      "translate": "advancements.casinocraft.straight_up.title"
+    },
+    "description": {
+      "translate": "advancements.casinocraft.straight_up.description"
+    },
+    "frame": "goal",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "casinocraft:first_win"
+}

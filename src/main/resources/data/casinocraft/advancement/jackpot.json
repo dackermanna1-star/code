@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "casinocraft:casino_bill_100"
+    },
+    "title": {
+      "translate": "advancements.casinocraft.jackpot.title"
+    },
+    "description": {
+      "translate": "advancements.casinocraft.jackpot.description"
+    },
+    "frame": "challenge",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "casinocraft:first_win"
+}

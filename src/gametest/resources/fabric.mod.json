@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "casinocraft-gametest",
+  "version": "1.0.0",
+  "name": "CasinoCraft tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["com.casinocraft.gametest.MachineGameTest", "com.casinocraft.gametest.SlotMachineGameTest", "com.casinocraft.gametest.RouletteGameTest", "com.casinocraft.gametest.CoinPusherGameTest"],
+    "fabric-client-gametest": ["com.casinocraft.gametest.CasinoClientTest"]
+  },
+  "depends": {
+    "casinocraft": "*"
+  }
+}
