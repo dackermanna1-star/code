@@ -24,9 +24,9 @@ public final class SpeechController {
 
 	/**
 	 * Says a line. {@code inConversation} is the player who sees it in the dialogue window instead of as a
-	 * caption, or null when she is just talking.
+	 * caption, or null when she is just talking; {@code invited} the one who may want to answer.
 	 */
-	public void say(SpeechScript script, EmotionEngine emotions, @Nullable ServerPlayer inConversation) {
+	public void say(SpeechScript script, EmotionEngine emotions, @Nullable ServerPlayer inConversation, @Nullable ServerPlayer invited) {
 		int duration = script.durationTicks();
 		this.talkingUntil = this.body.tickCount + duration;
 		this.lastSpoke = this.talkingUntil;
@@ -36,10 +36,9 @@ public final class SpeechController {
 			// What she said keeps showing on her face for a moment after the words.
 			emotions.feel(last, 0.8f, duration + 70, 1);
 		}
-		SpeechPayload payload = new SpeechPayload(this.body.getId(), script);
 		for (ServerPlayer player : PlayerLookup.tracking(this.body)) {
 			if (player != inConversation && player.distanceToSqr(this.body) < EARSHOT * EARSHOT && ServerPlayNetworking.canSend(player, SpeechPayload.TYPE)) {
-				ServerPlayNetworking.send(player, payload);
+				ServerPlayNetworking.send(player, new SpeechPayload(this.body.getId(), script, player == invited));
 			}
 		}
 	}

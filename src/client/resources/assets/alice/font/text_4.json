@@ -1,0 +1,35 @@
+{
+ "providers": [
+  {
+   "type": "space",
+   "advances": {
+    " ": 2.4,
+    "\u200c": 0
+   }
+  },
+  {
+   "type": "ttf",
+   "file": "alice:nunito_text.ttf",
+   "size": 9.0,
+   "oversample": 4.0,
+   "shift": [
+    0.0,
+    0.75
+   ]
+  },
+  {
+   "type": "ttf",
+   "file": "alice:nunito_text_ext.ttf",
+   "size": 9.0,
+   "oversample": 4.0,
+   "shift": [
+    0.0,
+    0.75
+   ]
+  },
+  {
+   "type": "reference",
+   "id": "minecraft:default"
+  }
+ ]
+}

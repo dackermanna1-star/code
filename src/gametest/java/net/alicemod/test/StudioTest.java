@@ -2,6 +2,7 @@ package net.alicemod.test;
 
 import java.util.Locale;
 import java.util.function.Consumer;
+import net.alicemod.AliceConfig;
 import net.alicemod.character.Emotion;
 import net.alicemod.character.Gesture;
 import net.alicemod.character.Posture;
@@ -34,6 +35,8 @@ public class StudioTest implements FabricClientGameTest {
 			return;
 		}
 		this.context = context;
+		// Only the puppet in front of the camera, not the real one.
+		AliceConfig.get().joinsByHerself = false;
 		// A tiny window keeps software rendering faster than the tick rate, without which the test
 		// server never finds time to load chunks. Screenshots are rendered at full size regardless.
 		context.getInput().resizeWindow(240, 240);

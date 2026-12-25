@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "net.alicemod.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractClientPlayerMixin",
+    "FontAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

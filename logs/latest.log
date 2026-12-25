@@ -1,3 +1,0 @@
-[04:47:55] [Test worker/INFO]: [STDOUT]: days to reach each level: [1, 2, 5, 12, 24]
-[04:47:56] [Test worker/INFO]: [STDOUT]: emotions in the writing: {frustrated=2, shy=10, embarrassed=45, impressed=40, happy=616, smirking=167, thinking=221, confused=15, disappointed=14, sad=27, annoyed=17, worried=86, sleepy=5, relieved=42, surprised=16, curious=136, excited=52, tired=11, neutral=7, angry=2, suspicious=27, shocked=22, nervous=82, scared=39, laughing=51}
-[04:47:56] [Test worker/INFO]: [STDOUT]: 1348 lines, 487 topics, 139 intents

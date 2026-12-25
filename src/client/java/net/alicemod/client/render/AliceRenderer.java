@@ -55,6 +55,12 @@ public class AliceRenderer extends LivingEntityRenderer<AliceEntity, AliceRender
 		this.itemModelResolver.updateForLiving(state.heldItem, entity.getMainHandItem(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, entity);
 	}
 
+	/** Her name is in the captions already. It floats above her only if somebody gave her another one. */
+	@Override
+	protected boolean shouldShowName(AliceEntity entity, double distanceSq) {
+		return super.shouldShowName(entity, distanceSq) && (entity.shouldShowName() || entity.hasCustomName() && entity == this.entityRenderDispatcher.crosshairPickEntity);
+	}
+
 	@Override
 	public Identifier getTextureLocation(AliceRenderState state) {
 		return TEXTURE;

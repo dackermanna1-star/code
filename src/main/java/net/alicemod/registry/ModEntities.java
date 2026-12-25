@@ -19,7 +19,6 @@ public final class ModEntities {
 		EntityType.Builder.of(AliceEntity::new, MobCategory.MISC)
 			.sized(0.6f, 1.75f)
 			.eyeHeight(1.55f)
-			.nameTagOffset(0.22f)
 			.clientTrackingRange(8)
 			.updateInterval(2)
 			.build(ALICE_KEY)

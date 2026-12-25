@@ -187,7 +187,7 @@ public final class EnvironmentSensor {
 		double nearest = this.hostiles.isEmpty() ? Double.MAX_VALUE : this.hostiles.getFirst().distanceTo(this.body);
 		return new Surroundings(
 			dimension(level), Names.biome(biome), land(biome, level), biome.value().getBaseTemperature(), WorldClock.phase(level), WorldClock.isNight(level),
-			precipitation && !snow, precipitation && level.isThundering(), snow, underground, overworld && pos.getY() < 0, !skyAbove && !underground && skyLight < 14 && overworld,
+			precipitation && !snow, precipitation && level.isThundering(), snow, underground, underground && pos.getY() < 0, !skyAbove && !underground && skyLight < 14 && overworld,
 			overworld && pos.getY() > 115 && skyAbove, skyAbove, level.getMaxLocalRawBrightness(pos), this.structure,
 			this.hostiles, nearest, this.animals, this.interest, this.water, this.lava, this.campfire
 		);

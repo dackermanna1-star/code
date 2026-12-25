@@ -5,6 +5,6 @@
   "name": "Alice tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-client-gametest": ["net.alicemod.test.StudioTest"]
+    "fabric-client-gametest": ["net.alicemod.test.StudioTest", "net.alicemod.test.PlayTest"]
   }
 }

@@ -278,7 +278,7 @@ public final class Conversation {
 		if (effects) {
 			this.brain.apply(response.effects(), this.player);
 		}
-		this.brain.speech().say(response.script(), this.brain.emotions(), this.player);
+		this.brain.speech().say(response.script(), this.brain.emotions(), this.player, null);
 		if (ServerPlayNetworking.canSend(this.player, DialoguePayload.TYPE)) {
 			ServerPlayNetworking.send(this.player, new DialoguePayload(
 				this.brain.body().getId(), this.sequence, response.script(), this.offers.stream().map(Offer::label).toList(), response.awaiting() != null, this.memory.level().ordinal()

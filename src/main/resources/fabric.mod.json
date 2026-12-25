@@ -11,7 +11,7 @@
     "main": ["net.alicemod.AliceMod"],
     "client": ["net.alicemod.client.AliceClient"]
   },
-  "mixins": ["alice.mixins.json"],
+  "mixins": ["alice.mixins.json", { "config": "alice.client.mixins.json", "environment": "client" }],
   "depends": {
     "fabricloader": ">=0.19.2",
     "minecraft": "1.21.11",

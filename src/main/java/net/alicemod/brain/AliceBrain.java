@@ -194,7 +194,7 @@ public final class AliceBrain {
 		if (response == null) {
 			return false;
 		}
-		this.speech.say(response.script(), this.emotions, null);
+		this.speech.say(response.script(), this.emotions, null, response.awaiting() != null || response.next() != null ? listener : null);
 		this.apply(response.effects(), listener);
 		this.initiative.invite(listener, response);
 		if (this.gaze != null) {
