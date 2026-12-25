@@ -26,6 +26,13 @@ fabricApi {
 	}
 }
 
+loom.runs.configureEach {
+	if (name == 'clientGameTest') {
+		// The lockstep between client and server sometimes stalls while a world is being joined.
+		property 'fabric.client.gametest.disableNetworkSynchronizer', 'true'
+	}
+}
+
 sourceSets {
 	test {
 		// The dev tools in the test tree draw the client's car meshes without starting the game.
@@ -61,12 +68,6 @@ test {
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
 	it.options.encoding = 'UTF-8'
-}
-
-jar {
-	from('LICENSE') {
-		rename { "${it}_crumplezone" }
-	}
 }
 
 java {

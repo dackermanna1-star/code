@@ -20,6 +20,9 @@ public class WrenchItem extends Item implements CarTool {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (level.isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
 		if (!(level instanceof ServerLevel server)) {
 			return InteractionResult.PASS;
 		}

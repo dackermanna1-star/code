@@ -5,7 +5,6 @@
   "name": "Crumple Zone",
   "description": "Soft-body cars. Every vehicle is a lattice of masses and steel beams simulated 2000 times a second: panels bend, bumpers tear off, glass shatters and wheels leave without you.",
   "authors": [],
-  "license": "MIT",
   "icon": "assets/crumplezone/icon.png",
   "environment": "*",
   "entrypoints": {

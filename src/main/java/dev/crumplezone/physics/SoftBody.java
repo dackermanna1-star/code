@@ -979,6 +979,26 @@ public final class SoftBody {
 		wake();
 	}
 
+	/** Like {@link #impulse}, but shared out by mass, so that thin panels are not torn off by it. */
+	public void shove(double x, double y, double z, double jx, double jy, double jz, double radius) {
+		double total = 0;
+		for (int i : active) {
+			if (invMass[i] > 0) {
+				total += weight(i, x, y, z, radius) / invMass[i];
+			}
+		}
+		if (total <= 0) {
+			return;
+		}
+		for (int i : active) {
+			double w = weight(i, x, y, z, radius) / total;
+			vx[i] += jx * w;
+			vy[i] += jy * w;
+			vz[i] += jz * w;
+		}
+		wake();
+	}
+
 	private double weight(int i, double x, double y, double z, double radius) {
 		double d2 = sq(px[i] - x) + sq(py[i] - y) + sq(pz[i] - z);
 		double r2 = radius * radius;

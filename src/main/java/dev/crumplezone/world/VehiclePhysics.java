@@ -443,7 +443,6 @@ public final class VehiclePhysics {
 				double heavy = Math.min(1, b.totalMass() / 350);
 				float damage = (float) (Math.max(0, hit - 2.6) * 1.35 * heavy * Config.get().pedestrianDamage);
 				LivingEntity by = c.culprit();
-				boolean first = e.invulnerableTime <= 10;
 				if (damage > 0.4f && e.invulnerableTime <= 10) {
 					e.hurtServer(level, CrumpleZone.damage(level, CrumpleZone.RUN_OVER, c, by == e ? null : by), damage);
 					c.event(CarEvent.Kind.THUMP, e.getX(), e.getY() + 0.8, e.getZ(), (float) Math.min(1, hit / 16), 1);
@@ -453,10 +452,10 @@ public final class VehiclePhysics {
 				Vec3 fling = theirs.add(rel.scale(1.12 * fly)).scale(1 / 20.0);
 				e.setDeltaMovement(fling.x, Math.max(0.12, fling.y) + Math.min(0.5, hit * 0.022 * fly), fling.z);
 				e.hurtMarked = true;
-				if (first) {
+				if (c.meets(e)) {
 					// The car feels it too, but only once: whoever is hit tends to tumble along its whole length.
 					Vec3 push = rel.normalize().scale(-Math.min(mass * hit * 0.4, 2600));
-					b.impulse(box.getCenter().x, Math.min(box.getCenter().y, b.maxY - 0.1), box.getCenter().z, push.x, push.y, push.z, 0.7);
+					b.shove(box.getCenter().x, Math.min(box.getCenter().y, b.maxY - 0.1), box.getCenter().z, push.x, push.y, push.z, 0.7);
 				}
 			} else if (!(e instanceof Player)) {
 				// Shouldered aside.

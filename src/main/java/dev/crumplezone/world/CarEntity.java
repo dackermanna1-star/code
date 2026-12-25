@@ -57,6 +57,7 @@ public class CarEntity extends Entity {
 	public String modelId = "";
 	public VehicleCatalog.Model model;
 	public int color;
+	private final java.util.Map<Integer, Integer> met = new java.util.HashMap<>();
 
 	// --- server only ---
 	@Nullable
@@ -493,8 +494,8 @@ public class CarEntity extends Entity {
 			return InteractionResult.PASS;
 		}
 		ItemStack held = player.getItemInHand(hand);
-		if (held.getItem() instanceof CarTool) {
-			// The item does its own thing when used.
+		if (held.getItem() instanceof CarTool || hand == InteractionHand.OFF_HAND && player.getMainHandItem().getItem() instanceof CarTool) {
+			// The item does its own thing when used, and the empty hand must not open the door meanwhile.
 			return InteractionResult.PASS;
 		}
 		if (level().isClientSide()) {
@@ -533,6 +534,12 @@ public class CarEntity extends Entity {
 			return InteractionResult.FAIL;
 		}
 		return player.startRiding(this) ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+	}
+
+	/** Whether running into this creature is news, rather than the same collision going on. */
+	boolean meets(LivingEntity e) {
+		met.values().removeIf(t -> tickCount - t > 30);
+		return met.put(e.getId(), (Integer) tickCount) == null;
 	}
 
 	private InteractionResult shove(Player player, Vec3 at) {

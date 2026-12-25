@@ -19,6 +19,9 @@ public class WinchItem extends Item implements CarTool {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (level.isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
 		if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer sp)) {
 			return InteractionResult.PASS;
 		}
