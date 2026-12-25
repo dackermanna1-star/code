@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "fullstop:item/run_on_spawn_egg"
+	}
+}

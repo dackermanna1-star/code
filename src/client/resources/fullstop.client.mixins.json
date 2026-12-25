@@ -1,0 +1,20 @@
+{
+	"required": true,
+	"package": "dev.fullstop.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AbstractClientPlayerMixin",
+		"AvatarRendererMixin",
+		"CameraMixin",
+		"CloudRendererMixin",
+		"GameRendererMixin",
+		"ItemInHandRendererMixin",
+		"KeyboardInputMixin",
+		"LevelRendererMixin",
+		"ParticleEngineMixin",
+		"PlayerModelMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

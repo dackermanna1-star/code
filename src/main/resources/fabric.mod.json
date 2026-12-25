@@ -1,0 +1,37 @@
+{
+	"schemaVersion": 1,
+	"id": "fullstop",
+	"version": "${version}",
+	"name": "FULL STOP",
+	"description": "Become an original hero who ends every fight with a single punch. Six punctuation-themed powers, terrain-splitting shockwaves, custom shaders, fully animated moves and hand-synthesised sound.",
+	"authors": [
+		"dackermanna1-star"
+	],
+	"contact": {
+		"sources": "https://github.com/dackermanna1-star/code"
+	},
+	"license": "All-Rights-Reserved",
+	"icon": "assets/fullstop/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.fullstop.FullStop"
+		],
+		"client": [
+			"dev.fullstop.client.FullStopClient"
+		]
+	},
+	"mixins": [
+		"fullstop.mixins.json",
+		{
+			"config": "fullstop.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.2",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

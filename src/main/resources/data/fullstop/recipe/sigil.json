@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"IQI",
+		"QDQ",
+		"IQI"
+	],
+	"key": {
+		"I": "minecraft:ink_sac",
+		"Q": "minecraft:quartz",
+		"D": "minecraft:diamond"
+	},
+	"result": {
+		"id": "fullstop:sigil"
+	}
+}

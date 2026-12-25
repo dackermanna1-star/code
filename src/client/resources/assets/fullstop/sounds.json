@@ -1,0 +1,404 @@
+{
+	"punch.light": {
+		"sounds": [
+			{
+				"name": "fullstop:punch/light1",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:punch/light2",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:punch/light3",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.punch.light"
+	},
+	"punch.heavy": {
+		"sounds": [
+			{
+				"name": "fullstop:punch/heavy1",
+				"attenuation_distance": 64,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:punch/heavy2",
+				"attenuation_distance": 64,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:punch/heavy3",
+				"attenuation_distance": 64,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.punch.heavy"
+	},
+	"period.charge": {
+		"sounds": [
+			{
+				"name": "fullstop:period/charge",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.period.charge"
+	},
+	"period.level": {
+		"sounds": [
+			{
+				"name": "fullstop:period/level1",
+				"attenuation_distance": 32,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:period/level2",
+				"attenuation_distance": 32,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:period/level3",
+				"attenuation_distance": 32,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.period.level"
+	},
+	"period.release": {
+		"sounds": [
+			{
+				"name": "fullstop:period/release",
+				"attenuation_distance": 160,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.period.release"
+	},
+	"shockwave": {
+		"sounds": [
+			{
+				"name": "fullstop:shockwave",
+				"attenuation_distance": 128,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.shockwave"
+	},
+	"crater": {
+		"sounds": [
+			{
+				"name": "fullstop:crater",
+				"attenuation_distance": 128,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.crater"
+	},
+	"whoosh": {
+		"sounds": [
+			{
+				"name": "fullstop:whoosh1",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:whoosh2",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:whoosh3",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.whoosh"
+	},
+	"ellipsis.hit": {
+		"sounds": [
+			{
+				"name": "fullstop:ellipsis/hit1",
+				"attenuation_distance": 32,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:ellipsis/hit2",
+				"attenuation_distance": 32,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:ellipsis/hit3",
+				"attenuation_distance": 32,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:ellipsis/hit4",
+				"attenuation_distance": 32,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.ellipsis.hit"
+	},
+	"ellipsis.dot1": {
+		"sounds": [
+			{
+				"name": "fullstop:ellipsis/dot1",
+				"attenuation_distance": 96,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.ellipsis.dot1"
+	},
+	"ellipsis.dot2": {
+		"sounds": [
+			{
+				"name": "fullstop:ellipsis/dot2",
+				"attenuation_distance": 112,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.ellipsis.dot2"
+	},
+	"ellipsis.dot3": {
+		"sounds": [
+			{
+				"name": "fullstop:ellipsis/dot3",
+				"attenuation_distance": 128,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.ellipsis.dot3"
+	},
+	"dash": {
+		"sounds": [
+			{
+				"name": "fullstop:dash1",
+				"attenuation_distance": 48,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:dash2",
+				"attenuation_distance": 48,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.dash"
+	},
+	"dash.cut": {
+		"sounds": [
+			{
+				"name": "fullstop:dash/cut",
+				"attenuation_distance": 48,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.dash.cut"
+	},
+	"leap": {
+		"sounds": [
+			{
+				"name": "fullstop:leap",
+				"attenuation_distance": 64,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.leap"
+	},
+	"land": {
+		"sounds": [
+			{
+				"name": "fullstop:land",
+				"attenuation_distance": 48,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.land"
+	},
+	"wind": {
+		"sounds": [
+			{
+				"name": "fullstop:wind",
+				"attenuation_distance": 16,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.wind"
+	},
+	"sonic_boom": {
+		"sounds": [
+			{
+				"name": "fullstop:sonic_boom",
+				"attenuation_distance": 160,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.sonic_boom"
+	},
+	"deflect": {
+		"sounds": [
+			{
+				"name": "fullstop:deflect1",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:deflect2",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.deflect"
+	},
+	"comma.stop": {
+		"sounds": [
+			{
+				"name": "fullstop:comma/stop",
+				"attenuation_distance": 64,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.comma.stop"
+	},
+	"comma.loop": {
+		"sounds": [
+			{
+				"name": "fullstop:comma/loop",
+				"attenuation_distance": 16,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.comma.loop"
+	},
+	"comma.resume": {
+		"sounds": [
+			{
+				"name": "fullstop:comma/resume",
+				"attenuation_distance": 64,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.comma.resume"
+	},
+	"story.windup": {
+		"sounds": [
+			{
+				"name": "fullstop:story/windup",
+				"attenuation_distance": 96,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.story.windup"
+	},
+	"story.release": {
+		"sounds": [
+			{
+				"name": "fullstop:story/release",
+				"attenuation_distance": 256,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.story.release"
+	},
+	"transform": {
+		"sounds": [
+			{
+				"name": "fullstop:transform",
+				"attenuation_distance": 32,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.transform"
+	},
+	"revert": {
+		"sounds": [
+			{
+				"name": "fullstop:revert",
+				"attenuation_distance": 24,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.revert"
+	},
+	"boss.roar": {
+		"sounds": [
+			{
+				"name": "fullstop:boss/roar1",
+				"attenuation_distance": 96,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:boss/roar2",
+				"attenuation_distance": 96,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.boss.roar"
+	},
+	"boss.step": {
+		"sounds": [
+			{
+				"name": "fullstop:boss/step1",
+				"attenuation_distance": 48,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:boss/step2",
+				"attenuation_distance": 48,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.boss.step"
+	},
+	"boss.death": {
+		"sounds": [
+			{
+				"name": "fullstop:boss/death",
+				"attenuation_distance": 160,
+				"volume": 1.0
+			}
+		],
+		"subtitle": "subtitles.fullstop.boss.death"
+	},
+	"ui.type": {
+		"sounds": [
+			{
+				"name": "fullstop:ui/type1",
+				"attenuation_distance": 16,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:ui/type2",
+				"attenuation_distance": 16,
+				"volume": 1.0
+			},
+			{
+				"name": "fullstop:ui/type3",
+				"attenuation_distance": 16,
+				"volume": 1.0
+			}
+		]
+	},
+	"ui.ready": {
+		"sounds": [
+			{
+				"name": "fullstop:ui/ready",
+				"attenuation_distance": 16,
+				"volume": 1.0
+			}
+		]
+	},
+	"ui.denied": {
+		"sounds": [
+			{
+				"name": "fullstop:ui/denied",
+				"attenuation_distance": 16,
+				"volume": 1.0
+			}
+		]
+	}
+}
