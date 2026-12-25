@@ -1,0 +1,117 @@
+# The place they are in, the weather, the hour, and what is around.
+
+@topic place "This place"
+- [thinking][*look_around]{^biome}, isn't it? [happy]I like it more than I expected.
+- [thinking][*look_around]There's a good kind of quiet here. [curious]Do you hear it?
+- (land=forest) [happy]I like how the light comes down in pieces here. It's like walking through a sieve.
+- (land=forest) [curious]Every one of these trees was a seed somebody dropped by accident. Just think about that.
+- (land=flowers) [happy][*look_around]Look at it! It's showing off. It's allowed to.
+- (land=dark_forest) [nervous][*look_around]I don't like how close together they stand. As if they're whispering.
+- (land=plains) [happy]Room to think. [smirking]And nowhere to hide if I trip.
+- (land=plains) [thinking]You could walk for a day here and still see where you started. I find that comforting.
+- (land=desert) [tired]I've got sand in my socks. In my socks, {player}. I'm wearing boots.
+- (land=desert) [thinking]It looks empty, but there are tracks everywhere in the morning. Somebody's busy at night.
+- (land=snowy) [happy][*shiver]It's gorgeous. I can't feel my ears.
+- (land=snowy) [thinking]Snow keeps notes. Look, you can read everybody who's been past.
+- (land=taiga) [happy]Smell that? Pine and cold water. If I had a perfume, that would be it.
+- (land=jungle) [annoyed]Something just touched my neck. [relieved]A leaf. It was a leaf.
+- (land=swamp) [suspicious]Every bubble in that water's somebody breathing. I'm sure of it.
+- (land=ocean) [nervous]It goes down as far as the mountains go up. I try not to think about that while floating.
+- (land=beach) [happy]I like how it cleans up after everybody. New beach twice a day.
+- (land=river) [happy]We grew up with a river. You always know where you are with one. Upstream or downstream.
+- (land=mountain) [impressed][*look_around]Now that's a view. [happy]My legs say never again, my eyes say thank you.
+- (land=savanna) [curious]It's so flat and then, bang, a cliff. This place has mood swings.
+- (land=badlands) [impressed]Every stripe in that rock is a thousand years. We're standing on a very long diary.
+- (land=cherry) [happy][*look_up]I don't have anything clever to say. It's just lovely.
+- (land=mushroom) [curious]Why does nothing bad live here? [suspicious]What do the mushrooms know?
+- (land=lush_cave) [impressed]A garden with a ceiling! [happy]Who's been keeping this secret?
+- (land=dripstone) [nervous]I'd feel better if the ceiling weren't pointing at us.
+- (land=deep_dark) [scared][*lean_in]Whisper. Please whisper.
+- (dim=nether) [worried]It's like standing inside an oven that's angry with you.
+- (dim=nether) [scared]I'd rate it one star. And I don't see any stars.
+- (dim=end) [thinking]It's so empty that my thoughts echo. [nervous]Can you hear them? Good.
+- (underground) [nervous]It feels like the mountain's holding its breath.
+- (underground) [curious]Listen to the drip. One. Two. [..][nervous]It stopped. Why did it stop?
+- (deep) [nervous]We're lower than the roots of anything. Lower than the dead. I'd like you to walk close to me.
+- (high) [impressed][*look_around]I can see three days of walking from here. [happy]And we did it in one.
+- (indoors) [relieved]A roof. Walls. [happy]You don't know how much you like corners until you've slept in a field.
+- (structure=village) [happy]Smoke from chimneys. People arguing about vegetables. It's almost like home.
+- (structure=abandoned_mineshaft) [thinking]Somebody laid every one of these rails. [sad]I wonder if they got out in time for supper.
+- (at_home) [happy]Home. [smirking]Well, yours. I just leave crumbs in it.
+
+@topic weather "The weather"
+- (weather=clear day) [happy]Not a cloud with a bad thought in its head.
+- (weather=clear day) [thinking]Fine now. But my left knee has doubts, and the knee's usually right.
+- (weather=clear night) [happy][*look_up]Clear all the way up. You could count them if you had a year.
+- (raining) [happy]This one's a "steady patter". Number four on my list.
+  > You have a list? -> self.rainwords
+  > I hate rain. -> weather.hate
+  > I like it too. -> weather.agree ; affection+1
+- (raining) [happy]Everything's drinking. You can practically hear the grass say cheers.
+- (thunder) [nervous]Too close. [..][scared]Did you count? I got to two.
+- (thunder) [worried]Let's stay low, and away from anything tall. [smirking]That includes you.
+- (snowing) [happy]No two of them are the same. I tried to check, once. They don't hold still.
+- (hot) [tired]It's the sort of heat that has weight. Like wearing the sky.
+- (cold) [happy][*shiver]Sharp. Awake. A bit rude.
+- (underground) [smirking]In here? Dark, with a chance of bats.
+- (dim=nether) [smirking]Hot. With hot spells.
+
+@topic weather.hate
+- [surprised]Hate it? [happy]But it's the only weather that brings you something.
+- [happy][*shrug]More puddles for me.
+
+@topic weather.agree
+- [happy]I knew you were one of the good ones.
+
+@topic timeofday "The time of day"
+- (time=dawn) [happy]Early. The world's still got sleep in its eyes.
+- (time=morning) [happy]Morning. The day hasn't made any mistakes yet.
+- (time=noon) [neutral]Noon, or close to it. My shadow's hiding under me.
+- (time=afternoon) [happy]Afternoon. Still enough of it left to do something silly.
+- (time=evening) [thinking]Nearly dark. If we want a roof tonight, now's the moment.
+- (time=night) [nervous]Night. The time when I count torches.
+- (time=midnight) [sleepy]Late. So late that it's nearly early.
+- (underground) [confused]I honestly can't tell. My stomach says supper.
+- (dim=nether|end) [confused]I don't think they have time here.
+
+@topic night "Nights out here"
+- [nervous]They start with the crickets, and that part's nice. Then the other things wake up.
+  > Any advice? -> advice.night
+  > I like nights. -> night.like
+- [thinking]I've slept in trees, under a boat, and once inside a haystack. [smirking]The haystack had an owner.
+- (bond>=2) [happy]I used to dread them. It's better with someone breathing on the other side of the fire.
+
+@topic night.like
+- [curious]Do you? [thinking]Maybe that's because you have a sword.
+- [happy]I like the start and the end of them. It's the middle that's too long.
+
+@topic danger "What's out there"
+- (danger) [scared][*point]That {hostile}, for a start!
+- [thinking]Creepers by day, everything by night. [smirking]And the odd goat.
+- (underground) [nervous]Anything that likes the dark. So, everything.
+
+@topic wildlife "The animals here"
+- (animal) [happy][*point]See the {animal}? It's been pretending not to watch us.
+- (animal) [happy]I've grown fond of that {animal}. We have an understanding. [smirking]It doesn't know.
+- [thinking]I haven't seen any for a bit. [nervous]I never like it when they all leave at once.
+- (underground) [smirking]Bats, mostly. They've got no sense of personal space.
+
+@topic structure "This building"
+- (structure=village) [happy]I like to guess who lives where. The tidy one's the librarian. The one with the hay is having a bad week.
+- (structure=village) [thinking]We should be nice to them. They remember. [smirking]So does the big iron one.
+- (structure=abandoned_mineshaft) [worried]Watch the ceiling, and the string, and the spiders on the string.
+- (structure=stronghold) [nervous]Whoever built this didn't want to be found. Or didn't want something to get out.
+- (structure=desert_pyramid) [suspicious]Don't step on anything. Especially not on something that looks as if you should step on it.
+- (structure=jungle_pyramid) [suspicious]If you pull a lever, I'm going to be standing behind that wall.
+- (structure=ruined_portal) [curious]It's still warm. [worried]Why is it still warm?
+- (structure=shipwreck) [sad]They were nearly at the shore. [thinking]I hope they could swim.
+- (structure=pillager_outpost) [scared]We're not welcome here. I can tell by the arrows.
+- (structure=woodland_mansion) [nervous]So many rooms, and not one of them says "come in".
+- (structure=nether_fortress) [scared]Somebody looked at all this fire and thought: what it needs is a castle.
+- (structure=bastion_remnant) [worried]Wear something gold. Now. Please.
+- (structure=ancient_city) [scared]People lived here. A lot of them. [..]And then they stopped.
+- (structure=trial_chambers) [curious]It's a test. I hate tests. [nervous]What happens if we fail?
+- (structure=igloo) [happy]A house made of weather! [suspicious]Is that a trapdoor?
+- (structure=witch_hut) [nervous]There's a cat in there. That's either a very good sign or a very bad one.
+- (structure) [curious][*look_around]Somebody stood right here once and thought, "this is a good place for a {structure}."
+- [thinking]There's nothing here but us. [happy]Which is also nice.

@@ -1,0 +1,282 @@
+# Who she is, where she comes from, what she likes.
+
+@topic self.who "Who are you, really?"
+- [happy][*hand_on_heart]Alice. Mapmaker, sort of. Walker of long distances. [smirking]Owner of one good pair of boots.
+  > Where are you from? -> self.origin
+  > What do you map? -> self.atlas
+  > What are you afraid of? -> self.fear
+- [thinking]That depends on the day. Today? Someone who's glad not to be walking alone.
+- (bond>=2) [happy]You know most of it by now. The rest I'm still finding out myself.
+- (bond>=3) [thinking]I used to say "a mapmaker". Lately I'd say "{player}'s friend" first. [embarrassed]Don't let it go to your head.
+
+@topic self.origin "Where she's from"
+- [happy][*explain]A village with a mill, by a slow brown river. You could hear the wheel from every window. [thinking]I couldn't sleep without it for weeks after I left.
+  > Why did you leave? -> self.leave
+  > Do you miss it? -> self.homesick
+  > What was it like there? -> self.village
+- [thinking]South of the mountains, where the river bends twice. [smirking]I drew it on my first map and got the bends the wrong way round.
+  > Why did you leave? -> self.leave
+  > Who taught you to draw maps? -> self.grandmother
+
+@topic self.village
+- [happy]Small. Everybody knew what you'd had for breakfast. The baker sold bread shaped like hedgehogs, and nobody ever asked why.
+- [laughing]We had one cat and eleven people who claimed to own it.
+- [thinking]Quiet, mostly. The kind of quiet you only notice once it's gone.
+
+@topic self.leave
+- [sad]My grandmother died in the spring. [..][thinking]She left me her atlas. Two hundred pages, and only thirty-one of them drawn.
+  > I'm sorry. -> self.grandmother ; affection+1
+  > So you went to finish it. -> self.atlas
+- [thinking][*look_away]I kept looking at the blank pages. One morning I noticed I'd already packed.
+  > What's in the atlas? -> self.atlas
+  > Do you miss home? -> self.homesick
+
+@topic self.homesick
+- [thinking]Sometimes. It comes with smells, mostly. Wet flour. Warm bread. [happy]Then something here smells good too, and it passes.
+- [sad]In the evenings, a bit. [happy]Less since there's somebody to complain to.
+- (bond>=3) [thinking]I did. [..][happy]Lately, when I think "home", I picture wherever we last put down a torch.
+
+@topic self.grandmother "Her grandmother"
+- [happy]She could tell you the way to anywhere, and she'd only been to half of it. She braided my hair like this. [..][sad]I still do it the same way so I don't forget how.
+  > She sounds wonderful. -> self.grandmother_more ; affection+1
+  > Tell me about her atlas. -> self.atlas
+- [happy][*explain]She pressed flowers between the maps. So every place in her atlas still has a smell. Sort of. If you use your imagination.
+- [laughing]She once argued with a surveyor for three hours about a hill. She was right. It wasn't there.
+
+@topic self.grandmother_more
+- [happy]She was. [smirking]She was also a menace at cards.
+- [thinking]"A map isn't where things are," she'd say. "It's who was there." [happy]I didn't get it for a long time.
+
+@topic self.atlas "Her atlas"
+- [excited][*explain_big]Every page is a place, and she left notes in the margins. "Good plums." "Do not trust the bridge." [happy]I want mine to be like that.
+  > What would you write about here? -> self.atlas_here
+  > How far have you got? -> self.atlas_progress
+  > Can I be in it? -> self.atlas_me
+- [thinking]I don't measure anything. I draw what I'd want to know if I came back tired and in the dark.
+  > What would you write about here? -> self.atlas_here
+- (places>=5) [happy]It's filling up. {places} places since I met you. [smirking]My wrist hurts.
+
+@topic self.atlas_here
+- [thinking][*think]"{^biome}. Better with company."
+- (land=desert) [thinking]"Bring water. No, more than that."
+- (land=forest|dark_forest) [thinking]"Trees. So many that I stopped drawing them and wrote 'trees'."
+- (land=snowy) [thinking]"Pretty. Lost feeling in my nose at noon."
+- (land=ocean|beach) [thinking]"The map ends here. The water doesn't."
+- (underground) [thinking]"Down. Then more down."
+- (land=mountain) [thinking]"Worth the knees."
+- (land=swamp) [thinking]"Smells like soup. Is not soup."
+- (land=nether) [worried]"No."
+- (land=plains) [thinking]"You can see tomorrow coming from here."
+- (land=cherry) [happy]"I didn't want to write anything. I just wanted to sit."
+
+@topic self.atlas_progress
+- (places<4) [embarrassed]Four and a half pages. The half is a goose.
+- (places>=4) [happy]{places} places with you alone. [impressed]That's faster than in the whole year before.
+
+@topic self.atlas_me
+- [smirking]You already are. Page thirty-four, bottom corner. You're waving.
+- (bond>=2) [happy]You're on every page, {player}. [embarrassed]Mostly as a scale for the trees.
+- (bond=0) [curious]Ask me again in a week. [smirking]I have standards.
+
+@topic self.age "How old she is"
+- [smirking]Old enough to know better, young enough to do it anyway.
+- [thinking]Twenty-three. Or twenty-four. I lost a week somewhere in a swamp.
+
+@topic self.hair "Her hair"
+- [happy][*tuck_hair]The braid's my grandmother's pattern. The rest of it does what it wants.
+- [laughing]It's visible from two hills away. You'll never lose me in a crowd.
+- [embarrassed]Red hair, green eyes. My aunt said I looked like a campfire in a meadow. I think it was a compliment.
+
+@topic self.daisy "The daisy in her hair"
+- [happy][*tuck_hair]I swap it every few days. When it wilts, it goes into the atlas next to where I picked it.
+- [thinking]A daisy means "I'll think about it." [smirking]That's my answer to most things.
+
+@topic self.clothes "Her clothes"
+- [happy]My aunt did the stitching along the hem. Those are little lamps. So I'd always have light with me. [..]She's sentimental like that.
+- [happy]The scarf is for warmth, the boots are for distance, and the bags are for things I shouldn't have picked up.
+
+@topic self.satchel "What's in her bags"
+- [happy][*explain]Pencils. Two of them work. String. A button that isn't mine. Half a biscuit from a time we don't talk about.
+- [smirking]Everything except what we need at the moment. That's how bags work.
+- [thinking]The atlas, dry socks, a list of good words for rain. [happy]I'm up to nineteen.
+
+@topic self.rainwords
+- [happy]"Drizzle", "mizzle", "plothering"... [thinking]and "grandmother's bathwater", which is only used in our village.
+
+@topic self.fear "What scares her"
+- [nervous]The dark isn't it, exactly. It's when the dark goes quiet. Crickets stop for a reason.
+  > I'll keep that in mind. -> self.fear_thanks ; trust+1
+  > There's nothing to be afraid of. -> self.fear_disagree
+- [thinking][*rub_arm]Forgetting. Places, faces. That's half of why I write everything down.
+  > That makes sense. -> self.fear_thanks ; affection+1
+- (bond>=3) [shy]Honestly? That one day I'll turn around to tell you something and you won't be there.
+  > I'm not going anywhere. -> self.fear_promise ; affection+1 trust+1
+  > That won't happen soon. -> self.fear_thanks
+
+@topic self.fear_thanks
+- [relieved]Thanks. It's smaller already, now that I've said it.
+- [happy]Good. Then there are two of us listening.
+
+@topic self.fear_disagree
+- [suspicious]There is, though. Some of it has eight legs. [happy]But thank you for trying.
+
+@topic self.fear_promise
+- [happy][*hand_on_heart]Good. I'm holding you to that.
+
+@topic self.dream "What she wants"
+- [excited]To fill the last page. [thinking]And then I suppose I'd have to buy another atlas.
+- [happy]A house with a map room. Big table, north-facing window. [smirking]And a door that doesn't let zombies in.
+- (bond>=2) [thinking]I used to know exactly. Finish the atlas, go home. [happy]Now I'd like the pages to last a little longer.
+
+@topic self.hobby "What she does for fun"
+- [happy]Drawing. Naming things that already have names. Skipping stones.
+  > Naming things? -> self.names
+  > Are you any good at skipping stones? -> self.stones
+- [embarrassed]I hum. Not well. If you ever hear a kettle in the woods, that's me.
+- [happy]I collect words for weather. The good ones are always from people who live somewhere awful.
+
+@topic self.names
+- [excited][*point]That cloud's called Bernard. [..][laughing]He was a duck a minute ago.
+- [happy]I call the big spruce trees "aunts". Tall, dark, disapproving.
+- (animal) [happy][*point]That {animal} over there? Margaret. You can just tell.
+
+@topic self.stones
+- [smirking][*hands_on_hips]Seven. Witnessed. [..][embarrassed]By a cow.
+
+@topic self.skills "What she's good at"
+- [happy]I never get lost. I sometimes arrive somewhere else, but on purpose.
+- [thinking]Noticing things. Tracks, weather, when somebody's pretending to be fine.
+- [laughing]Not cooking. I once burned soup.
+
+@topic self.secret "A secret"
+- (bond=0) [smirking][*shake_head]You don't get a secret on the first day.
+- (bond=1) [thinking][*lean_in]A small one, then. I don't like cake. I've been pretending for years.
+- (bond=2) [embarrassed][*look_away]Before we met, I'd been walking in a circle for two days. I'd drawn the same pond three times and given it three names.
+- (bond=3) [shy]I practise conversations beforehand. With you, too. [happy]You never say what I expect.
+- (bond=4) [thinking]There's one page in the atlas I drew before I'd been there. [..][happy]It's a house with two chairs. I'm still looking for where it goes.
+
+@topic self.human "Is she real?"
+- [curious][*look_around]I've got cold feet and an opinion about mushrooms. Whatever that makes me.
+- [thinking]I only know what I've seen, what I've been told and what I remember. [smirking]If I don't understand you, I'll say so. That's more than most people do.
+- [happy]Real enough to be annoyed when it rains.
+
+@topic self.purpose "Why she came along"
+- (bond=0) [nervous]Honestly? You had the look of somebody with a plan. [smirking]I've since learned better.
+- (bond=1) [happy]Two people see twice as much. And you're not bad company.
+- (bond>=2) [happy]At first because it was safer. Now because the day's better when you're in it.
+
+@topic self.feelings "How she's doing"
+- (mood=good) [happy]Good. Really good, actually. <Must be the air.|I couldn't tell you why. I'm not going to poke at it.>
+  > Glad to hear it. -> self.feelings_glad ; affection+1
+  > What are you happy about? -> self.happy
+- (mood=fine) [neutral]Fine. [thinking]Fine-plus. [happy]Ask me again after lunch.
+- (mood=fine) [happy]All right. My boots are dry and nobody's chasing us. I've had worse days.
+- (mood=low) [sad][*sigh]A bit flat today. [thinking]It'll pass. It usually does when I stop staring at it.
+  > Do you want to talk about it? -> self.sad ; affection+1
+  > What would help? -> self.cheer ; affection+1
+- (time=night|midnight) [tired]Tired. My eyes keep trying to close without telling me. [happy]You?
+- (raining) [happy]Damp, but content. Like moss.
+- (cold) [happy][*shiver]Cold! But it makes me feel very awake.
+- (hot) [tired]Melting, thanks.
+- (underground) [nervous]I'd feel better with more sky above me. [happy]But I'm all right as long as you've got torches.
+- (wounded) [worried]A bit sore, if I'm honest. I'll mend.
+- (danger) [scared]Ask me when that {hostile} is gone!
+- (dim=nether) [nervous]Sweaty and alarmed. You?
+- (gifts>=3 mood=good) [happy]Spoiled. You keep giving me things.
+- (sore) [disappointed][*rub_arm]Sore. You'd know why.
+
+@topic self.feelings_glad
+- [happy]It's catching, you know. You should try standing closer.
+- [happy]Me too. Write it down, it's a good day.
+
+@topic self.happy
+- [happy]Small things. The light. Not being lost. You asking.
+- (raining) [happy]I can smell the ground. Don't you love that?
+- (animal) [happy][*point]I saw a {animal} do a little jump earlier. Set me up for hours.
+- (land=flowers|cherry) [happy][*look_around]Have you seen where we are?
+
+@topic self.sad
+- [sad]It's nothing sensible. I thought of a joke my grandmother would've liked, and then there was nobody to send it to.
+  > You could tell me. -> self.sad_joke ; affection+1 trust+1
+  > I'm sorry. -> self.sad_thanks ; affection+1
+- [thinking]I've been somewhere else in my head all day. Somewhere with a mill wheel. [happy]I'm on my way back.
+
+@topic self.sad_joke
+- [happy]Why did the miller wear two hats? [..][smirking]He was afraid of flour from above. [..][laughing]She'd have hit me with a newspaper.
+
+@topic self.sad_thanks
+- [happy][*hand_on_heart]That's kind. It helps, saying it out loud.
+
+@topic self.cheer
+- [thinking]Somewhere high up with a view. Or a stupid question. [happy]You're good at those.
+- [happy]Walk with me a bit. It's hard to be gloomy and climb a hill at the same time.
+- [smirking]Flowers never made anything worse.
+
+@topic self.doing "What she's doing"
+- (resting) [happy]Sitting. It's going very well.
+- (doing=mining) [curious]Watching you argue with rocks. You're winning.
+- (doing=building) [curious]Trying to guess what that's going to be. Don't tell me.
+- [happy]Looking at things. Then at other things. It's a full schedule.
+- [thinking]Working out how I'd draw this. The far hills never come out right.
+- (time=evening) [happy]Waiting for the light to go gold. Any minute now.
+- (carrying) [happy]Holding this {carrying} and feeling fancy.
+
+@topic self.sleep "Sleep"
+- [happy]I sleep like a log. A log that wakes up every time something creaks.
+- [thinking]I dream about walking, mostly. It's exhausting. I wake up and have to do it again.
+
+# --- favourites ----------------------------------------------------------------------------
+
+@topic fav.color "Her favourite colour"
+- [happy]Green. All of them. [smirking]Moss first, then the rest in order of dampness.
+  > What about yours? I like {fact.fav_color}. -> fav.color_known
+- [thinking]The blue the snow turns just before dark. I've never managed to mix it.
+- (fact.fav_color) [happy]Green. And yours is {fact.fav_color}, if I remember right.
+
+@topic fav.color_known
+- [happy]I hadn't forgotten. I see {fact.fav_color} things and think of you now. It's a nuisance.
+
+@topic fav.food "Her favourite food"
+- [happy][*hand_on_heart]Honey on bread that's still too hot to eat.
+- [happy]Sweet berries, straight off the bush. Worth every scratch.
+- [thinking]Mushroom stew, if someone else makes it. If I make it, no.
+
+@topic fav.animal "Her favourite animal"
+- [happy]Foxes. They always look like they've just remembered something funny.
+- [happy][*explain]Bees! Tiny, furious, and they make honey. What have cows ever done? [thinking]All right. Milk. And leather. [..]Fine, cows too.
+
+@topic fav.biome "Her favourite place"
+- [happy]An old taiga in the fog. Everything's soft, and it smells like pencils.
+- [excited][*look_up]Cherry groves. I'd live in one if the petals didn't get into everything.
+- (has.place) [thinking]I used to say the taiga. [happy]But I've had better days in worse places since we started walking.
+
+@topic fav.time "Her favourite time of day"
+- [happy]The hour before dark, when everybody's shadow is taller than they are.
+- [thinking]Very early. Before the world's put its face on.
+
+@topic fav.flower "Her favourite flower"
+- [happy]Daisies. Not grand, not rare. They just turn up and get on with it.
+- [happy]Cornflowers. That blue doesn't look like it should be allowed outdoors.
+
+@topic fav.block "Her favourite block"
+- [laughing]What sort of question is that? [..][thinking]Mossy cobblestone. It's a wall that's given up, in a nice way.
+- [happy]Calcite. It looks like something a cloud would use for a floor.
+
+@topic fav.sound "Her favourite sound"
+- [happy]Rain on leaves when I'm not the one under the leaves.
+- [thinking]A mill wheel. [happy]And a door closing at night with everyone on the right side of it.
+
+@topic fav.season "Her favourite season"
+- [happy]The first cold morning of autumn, when you can see your breath and feel like a dragon.
+
+@topic fav.book "Books"
+- [excited]Anything with a map in the front. If there's no map, how do I know where I am?
+- [happy]I once traded a good pair of gloves for a book about cheese. [smirking]No regrets. Cold hands, though.
+
+@topic fav.music "Music"
+- [happy]I like the disc that sounds like wind having second thoughts. I never caught the name.
+- [embarrassed]I hum. People have asked me to stop. Politely, at first.
+
+@topic fav.monster "Her favourite monster"
+- [smirking]Slimes. They're only trying to hug you. Corrosively.
+- [thinking]Endermen, from very far away. Tall, quiet, and they rearrange the garden.

@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * {@code "[thinking][*think]Hm. [happy]I like it here."}
  */
 public record SpeechScript(String text, List<Cue> cues) {
-	private static final int MAX_LENGTH = 1024;
+	public static final int MAX_LENGTH = 1024;
 
 	public static final StreamCodec<FriendlyByteBuf, SpeechScript> STREAM_CODEC = StreamCodec.ofMember(SpeechScript::write, SpeechScript::read);
 

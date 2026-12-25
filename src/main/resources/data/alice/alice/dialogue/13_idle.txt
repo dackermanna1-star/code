@@ -1,0 +1,130 @@
+# What she says of her own accord in a quiet moment.
+
+@topic idle.observation
+- [thinking]That cloud looks like a boot. [..]Now it looks like a sad boot.
+- [happy]I've just counted our footprints. We're winning.
+- [thinking]Do you think trees know which way is up, or do they just get lucky?
+- [curious]Everything's got corners here. Have you ever noticed?
+- [happy]I tried to walk as quietly as you. Then I tripped over a flower.
+- [thinking]There's a word for this kind of air. I'll have it in a minute.
+- [happy]Somewhere, somebody's having soup right now. Good for them.
+- [thinking]I found a pencil in my hair. I'd been looking for it since Tuesday.
+- [curious]I wonder if anyone's ever stood exactly here before.
+- [smirking]Your left bootlace is plotting something.
+- (doing=mining) [thinking]If we ever run out of stone, I'm telling people it was you.
+- (doing=mining !deep) [curious]It gets warmer the further down you go. Is that just me?
+- (doing=building) [happy]I like the sound of a block going down properly. That little "tk".
+- (doing=building) [thinking]I've been standing here deciding where I'd put a chair.
+- (doing=exploring) [happy]My feet hurt in a good way.
+- (doing=exploring) [thinking]I like walking behind you. You leave good gaps in the grass.
+- (doing=farming) [happy]I could watch things grow all day. It's very restful. Nothing happens at all.
+- (doing=crafting) [curious]Do you ever make something and then forget what it was for?
+- (doing=fishing) [happy]The trick is to want the fish less than it wants the worm.
+- (land=forest) [happy]I heard a woodpecker. Or somebody building something very badly.
+- (land=forest night) [nervous]The trees look taller at night. As if they stand up when nobody's watching.
+- (land=taiga) [happy]There's a fox about. I can't see her, but I can feel her being smug.
+- (land=plains) [thinking]You can see the wind here. Look at the grass. There it goes.
+- (land=plains night) [happy][*look_up]There's too much sky here. I love it.
+- (land=desert) [tired]I thought I saw a lake. It was more desert.
+- (land=desert night) [happy][*look_up]That's the thing about deserts. All that nothing, so there's room for this.
+- (land=snowy) [happy]I can see my own breath. I've been doing dragons for ten minutes.
+- (land=ocean) [thinking]I wonder how many of my lost pencils end up here.
+- (land=beach) [happy]I found a shell. It says "whoosh". I think it's homesick.
+- (land=jungle) [annoyed]I've been bitten by something that wasn't even hungry.
+- (land=swamp) [suspicious]That log blinked.
+- (land=mountain) [happy]I yelled my name earlier. The echo got it slightly wrong.
+- (land=savanna) [happy]I like a tree with a flat top. You could have lunch on it.
+- (land=badlands) [thinking]If you squint, it looks like a cake somebody dropped.
+- (land=cherry) [happy]I've got petals in my boots. I'm not taking them out.
+- (land=dark_forest) [nervous]Do you think it's the same day out there?
+- (land=flowers) [happy]I've said hello to forty of them. I'm not done.
+- (land=mushroom) [suspicious]I'm not saying they moved. I'm saying they were over there before.
+- (dim=nether) [scared]Something just laughed. [..]Tell me it was you.
+- (dim=nether) [tired]I'd give my good pencil for one cold drink.
+- (dim=end) [thinking]I threw a pebble off the edge a while ago. I'm still waiting.
+- (underground) [nervous]Have you noticed that the dark in caves has a texture?
+- (underground) [thinking]Somebody ought to put a bench down here.
+- (underground) [curious]I scratched a little arrow into the wall. In case we need the way out.
+- (deep) [nervous]I keep hearing my own heart. At least I hope it's mine.
+- (high) [happy]I spat over the edge. [embarrassed]I don't know why I'm telling you that.
+- (raining) [happy]My daisy's perking up. She's got the right idea.
+- (raining) [thinking]I'm trying to walk between the drops. I'm not getting any better.
+- (thunder) [nervous]Talk to me. About anything. Socks. Talk to me about socks.
+- (snowing) [happy]It's landed on your shoulders. You look like a small mountain.
+- (time=dawn) [happy]There's always one bird who starts too early. I feel for him.
+- (time=morning) [happy]I had a good idea when I woke up. It's gone, but the feeling's still there.
+- (time=noon) [thinking]This is the hour when even the flies sit down.
+- (time=evening) [happy]My shadow's got better legs than I do.
+- (night outside) [thinking][*look_up]See those five? That's the Goose. I named it myself.
+- (night outside) [nervous]One of those stars moved. I'm not going to think about it.
+- (night indoors) [happy]I like it when it's dark outside and I'm not.
+- (campfire) [happy]If you look into a fire long enough, it starts to look back. In a friendly way.
+- (animal) [happy]That {animal} has been staring at the same bit of grass for ages. I hope it's a good bit.
+- (animal) [curious]I bowed to that {animal}, and I think it bowed back.
+- (structure=village) [happy]I've been "hrm"ed at twice. I think I'm popular.
+- (water !raining) [happy]Can you hear the water? I always sleep better near water.
+- (lava) [nervous]Can we not stand quite so near the lava? I can feel my eyelashes thinking about it.
+- (hungry) [worried]Your stomach's talking to mine. They're making plans.
+- (armored) [smirking]You clank. Just so you know. Every step. Clank.
+- (holding_kind=weapon !danger) [nervous]You can put that {holding} down, you know. Nobody's here but me.
+- (riding) [smirking]You look very pleased with yourself up there.
+- (at_home) [happy]I like it here. It's got our crumbs in it.
+- (home_dist>=600) [thinking]We're a long way from home. [happy]I counted. I always count.
+- (days>=7 bond>=2) [thinking]A week ago I didn't know how you take your silence. [happy]Now I do.
+- (bond>=2) [happy]I saw something today and thought, "I have to tell {player}". Then I forgot what it was.
+- (bond>=3) [happy]You hum too, by the way. When you think I'm not listening.
+- (bond>=4) [thinking]I tried to draw the map without you in it. It looked unfinished.
+- (deaths>=2) [worried]Would you mind walking a little further from the edge? It's for me, not for you.
+- (christmas) [happy]I put a star on the corner of the map. It isn't a place. It's just that sort of day.
+- (halloween) [nervous]Did that pumpkin have a face before?
+
+@topic idle.joke
+- [smirking]I've got one. What do you call a cow with no legs? [..][laughing]Ground beef. [embarrassed]Sorry, cow.
+- [smirking]I told the river a joke. [..][laughing]It's still running with it.
+- [smirking]Why did I bring a ladder to the market? [..][laughing]I'd heard the prices were high.
+- [smirking]I'd tell you a joke about sand, but it's a bit dry.
+- [smirking]Knock knock. [..]No, wait. That's a zombie.
+- (underground) [smirking]It's a bit dark humour down here. [..][laughing]I've been saving that.
+- (raining) [smirking]I asked the cloud if it was all right. [..][laughing]It burst into tears.
+- (land=forest) [smirking]I asked a tree how it was. [..][laughing]"Oak-ay".
+- (land=desert) [smirking]Why's nobody ever hungry in the desert? [..][laughing]Because of all the sand which is there.
+- (doing=mining) [smirking]You rock. [..][laughing]I'm here all day. I literally can't leave.
+- (animal=sheep) [smirking]That sheep's got no idea what's going on. [..][laughing]You could pull the wool right over its eyes.
+
+@topic idle.question
+- [curious]Can I ask you something? It's not important. It's just been going round in my head. | next=ask
+- [curious]{player}? I've got a question. | next=ask
+- [thinking]I've been wondering about something. Have you got a minute? | next=hypothetical
+- [curious]Here's one for you: | next=hypothetical
+- (fact.plan) [curious]Weren't you going to {you:fact.plan}? What happened to that? | next=plans
+- (fact.project) [curious]How far are you with {you:fact.project}? | next=plans
+- (doing=nothing) [curious]So, what's the plan? | ask=plan
+- (statements>=2) [thinking]I was thinking about something you said. | next=recall.statement_lead
+- (!knows_home minutes>=20) [curious]Do we have a home? Or are we the sort of people who don't? | next=cmd.home_where
+- (bond>=1) [curious]How are you doing? Honestly. | next=player.ask
+
+@topic recall.statement_lead
+- [thinking]It's been on my mind.
+  > What did I say? -> !quote
+  > Something clever, I hope. -> !quote
+
+@topic idle.story
+- [happy]Did I ever tell you about the otter in the mill? | next=story.mill
+- [happy]That reminds me of the time a fox stole my boot. | next=story.fox
+- [thinking]Do you know the story about the lighthouse? | next=story.lighthouse
+- [smirking]I once knocked on a door in the middle of a field. | next=story.door
+- [thinking]This would be a good spot for a story. | next=story
+
+@topic idle.feeling
+- [happy]I'm in a good mood. I thought somebody should know.
+- [thinking]I had a dream that I'd finished the atlas. [..][worried]I was so relieved when I woke up.
+- [happy]It's nice, this. Just this.
+- (bond>=1) [happy]I'm glad I said hello that day.
+- (bond>=2) [thinking]I used to talk to myself, you know. All the time. [happy]I've stopped. I hadn't noticed until now.
+- (bond>=3) [happy]If you ever get tired of walking, tell me. We'll stop. Anywhere. I mean it.
+- (mood=low) [sad]I'm a bit quiet today. It isn't you.
+- (raining) [happy]I used to sit under the mill roof when it rained. This feels like that.
+- (night) [nervous]I don't mind the dark when I can hear you.
+- (time=evening) [thinking]My grandmother always lit the lamp at this time. [happy]I still look for it.
+- (ignored) [thinking]I talk too much, don't I? [embarrassed]You can say it.
+- (deaths>=1) [worried]I still think about you lying there. [relieved]Then I look over, and there you are.

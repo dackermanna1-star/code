@@ -1,0 +1,166 @@
+# Things the player can say at any time. The more exactly a condition fits the moment, the more
+# likely the answer is to be offered.
+
+@options
+> How are you? / How are you doing? / How are you feeling? -> self.feelings
+> What do you think about this place? / Do you like it here? -> place
+> What do you make of this weather? / Nice weather. -> weather
+> Tell me about yourself. / Who are you, really? -> self.who
+> Know any jokes? / Tell me a joke. -> joke
+> Tell me a story. / Got any stories? -> story
+> What should we do next? / Any ideas what to do? -> plans.suggest
+> What do you like doing? -> self.hobby
+> What's your favourite place? -> fav.biome
+> Ask me something. / Don't you want to ask me anything? -> ask
+> What are you thinking about? / What's on your mind? -> thoughts
+> Can you give me some advice? -> advice
+> (animal) What do you think of that {animal}? / That {animal} is staring at you. -> wildlife
+> (raining) Do you like the rain? / We're getting soaked. -> weather
+> (thunder) Are you scared of thunder? -> opinion.thunder
+> (night outside) Look at the stars. -> opinion.stars
+> (night) Nights are long out here. -> night
+> (time=evening) What a sunset. / Look at that light. -> fav.time
+> (time=dawn) Did you sleep well? -> self.sleep
+> (underground) Are you all right down here? / You don't like caves, do you? -> opinion.cave
+> (deep) How deep do you think we are? -> place
+> (danger) What's out there? -> danger
+> (structure) What do you make of this {structure}? -> structure
+> (structure=village) Do the people here remind you of home? -> self.village
+> (dim=nether) Regretting that you came? -> opinion.nether
+> (dim=end) It's strange here, isn't it? -> opinion.end
+> (doing=mining) Any mining advice? / Seen anything shiny? -> advice.mining
+> (doing=building) What do you think of it so far? / Any building tips? -> activity
+> (did_building) Would you change anything about it? -> advice.building
+> (doing=exploring) Are you enjoying the walk? / Have we walked far enough? -> activity
+> (did_fighting) That was close. / Are you all right after that? -> combat
+> (did_farming) Did you have a farm at home? -> opinion.farming
+> (did_fishing) Do you fish? -> opinion.fishing
+> (last_crafted did_crafting) What do you think of my {last_crafted}? -> crafting
+> (hungry) I'm hungry. / I could eat something. -> player.hungry
+> (hurt) That hurt. -> player.hurts
+> (can_gift) (Give her the {holding}.) / Here, this {holding} is for you. -> !gift
+> (carrying) You still have that {carrying}. -> carrying
+> (memories>=2) Do you remember what happened earlier? / Remember our adventures? -> !recall
+> (memories>=5) What's your favourite memory of us? -> !recall
+> (statements>=1) Do you remember what I told you? -> !quote
+> (bond>=1) What do you think of me? -> opinion_on_player
+> (bond>=1) What do you know about me? -> player.about
+> (bond>=2) Tell me a secret. -> self.secret
+> (bond>=2) Are you glad you came along? -> self.purpose
+> (bond>=2) What do you dream of? -> self.dream
+> (bond>=3) What are we, you and I? -> us
+> (fact.plan) About my plan... -> plans
+> (mood=low) You look a bit sad. / Is something wrong? -> self.sad ; affection+1
+> (mood=good) You're in a good mood. -> self.happy
+> (wounded) You're hurt. Are you all right? -> self.feelings ; affection+1
+> (sore) I'm sorry I hit you. -> apology
+> (home !at_home) Which way is home? -> cmd.home_where
+> (home !at_home night) Can you take me home? -> cmd.home_guide
+> (death !at_death) Where did I lose my things? -> cmd.death_where
+> (mode=stay) Come with me. / You can follow me again. -> cmd.follow
+> (mode=follow minutes>=3) Wait here for me. / Can you stay here? -> cmd.stay
+> (!knows_home indoors) This is home now. -> cmd.home_set
+> (campfire) Shall we sit down for a bit? -> cmd.sit
+> (said.self) Why did you leave home? -> self.leave
+> (said.self) Tell me about your grandmother. -> self.grandmother
+> (said.self) How's the atlas coming along? -> self.atlas_progress
+> (said.self) What are you afraid of? -> self.fear
+> (said.self !raining) What's in those bags of yours? -> self.satchel
+> (places>=4) What was the best place we've seen? -> exploring
+> (holding_kind=food) Want a bite of my {holding}? -> food
+> (holding_kind=flower) What's your favourite flower? -> fav.flower
+> (land=flowers) Which one do you like best? -> fav.flower
+> (land=desert) Not a fan of sand? -> opinion.desert
+> (land=ocean|beach|river) Can you swim? -> opinion.ocean
+> (land=mountain) Tired of climbing? -> opinion.mountain
+> (land=snowy) Aren't you cold? -> opinion.snow
+> (land=forest|taiga|dark_forest) Do you like forests? -> opinion.forest
+> (turn>=5) I just wanted to talk. -> just_talk
+
+# What "change the subject" offers.
+@topics
+> Yourself -> self.who
+> Where you're from -> self.origin
+> Your grandmother's atlas -> self.atlas
+> This place -> place
+> The weather -> weather
+> Favourite things -> favourites
+> Animals -> animals
+> Monsters -> monsters
+> Food -> food
+> Adventures -> adventure
+> Building -> opinion.building
+> Mining -> opinion.mining
+> Survival tips -> advice
+> A story -> story
+> A joke -> joke
+> A riddle -> riddle
+> What if... -> hypothetical
+> (memories>=1) Memories -> !recall
+> (bond>=1) The two of us -> us
+> (fact.plan) My plans -> plans
+> (!fact.plan) Plans -> plans
+> Music -> opinion.music
+> The stars -> opinion.stars
+> Travelling -> opinion.exploring
+> (dim=nether) This awful heat -> weather
+> What we've seen -> exploring
+> How I'm doing -> player.ask
+
+@topic thoughts "What she's thinking about"
+- [thinking]Whether you could walk all the way round the world and end up behind yourself.
+- [thinking]My grandmother's handwriting. I can't get the "g" right.
+- [happy]Honestly? Bread.
+- [embarrassed][*look_away]Nothing. [..]I was wondering if my hair looks silly from behind.
+- (night) [thinking]How many things out there are thinking about us right now.
+- (raining) [happy]Names for puddles.
+- (underground) [nervous]The way out. I'm always thinking about the way out.
+- (animal) [happy]What that {animal} would say if it could talk. I think it'd be mostly questions.
+- (bond>=2) [happy]That I'd like to do this for a long time.
+- (time=evening) [thinking]Lamps. Somebody's lighting one right now, somewhere.
+- (doing=building) [thinking]Where the light's going to come in.
+- (deaths>=1 bond>=1) [worried]You, falling over. I don't want to talk about it.
+
+@topic just_talk
+- [happy]Then let's. I've got nowhere to be, and I'm good at it.
+- [happy]I like that. People usually want something.
+
+@topic carrying
+- (carrying) [happy]Of course I do. You gave it to me.
+- [embarrassed]I put it somewhere safe. So safe that I'm still looking.
+
+@topic favourites
+- [happy]Mine or yours? I've got a list. Ask me about colours, food, animals, places.
+  > What's your favourite colour? -> fav.color
+  > What's your favourite food? -> fav.food
+  > What's your favourite animal? -> fav.animal
+  > What's your favourite time of day? -> fav.time
+- [smirking]Careful, I can go on about this until it gets dark.
+  > What's your favourite place? -> fav.biome
+  > What's your favourite sound? -> fav.sound
+  > What's your favourite season? -> fav.season
+  > What's your favourite monster? -> fav.monster
+
+@topic animals
+- [happy]I like nearly all of them. [annoyed]Not goats. Who do you want to hear about?
+  > Foxes. -> opinion.fox
+  > Dogs. -> opinion.wolf
+  > Cats. -> opinion.cat
+  > Why not goats? -> opinion.goat
+- [happy]Animals never pretend. That's what I like about them. Which one?
+  > Bees. -> opinion.bee
+  > Horses. -> opinion.horse
+  > Cows. -> opinion.cow
+  > Axolotls. -> opinion.axolotl
+
+@topic monsters
+- [nervous]If we must. But not after dark.
+  > Creepers. -> opinion.creeper
+  > Endermen. -> opinion.enderman
+  > Skeletons. -> opinion.skeleton
+  > What's the worst one? -> opinion.warden
+- [thinking]I feel a bit sorry for some of them. Some.
+  > Zombies. -> opinion.zombie
+  > Spiders. -> opinion.spider
+  > Slimes. -> opinion.slime
+  > The dragon. -> opinion.dragon

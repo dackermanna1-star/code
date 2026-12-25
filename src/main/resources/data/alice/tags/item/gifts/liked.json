@@ -1,0 +1,22 @@
+{
+  "values": [
+    "#minecraft:candles",
+    "#minecraft:saplings",
+    "#minecraft:small_flowers",
+    "minecraft:compass",
+    "minecraft:clock",
+    "minecraft:lantern",
+    "minecraft:paper",
+    "minecraft:diamond",
+    "minecraft:emerald",
+    "minecraft:gold_ingot",
+    "minecraft:lapis_lazuli",
+    "minecraft:painting",
+    "minecraft:flower_pot",
+    "minecraft:writable_book",
+    "minecraft:spyglass",
+    "minecraft:green_dye",
+    "minecraft:moss_block",
+    "minecraft:slime_ball"
+  ]
+}

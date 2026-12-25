@@ -1,0 +1,20 @@
+{
+  "values": [
+    "#minecraft:flowers",
+    "minecraft:honey_bottle",
+    "minecraft:honeycomb",
+    "minecraft:sweet_berries",
+    "minecraft:glow_berries",
+    "minecraft:amethyst_shard",
+    "minecraft:amethyst_cluster",
+    "minecraft:map",
+    "minecraft:filled_map",
+    "minecraft:book",
+    "minecraft:feather",
+    "minecraft:ink_sac",
+    "minecraft:glow_ink_sac",
+    "minecraft:nautilus_shell",
+    "minecraft:music_disc_wait",
+    "minecraft:music_disc_far"
+  ]
+}

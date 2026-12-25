@@ -1,0 +1,260 @@
+# The two of them: feelings, thanks, apologies, compliments, trouble.
+
+@topic us "The two of us"
+- (bond=0) [thinking]We've only just met. [happy]But nobody's run away yet.
+- (bond=1) [happy]I'd say we're getting somewhere. I stopped counting the exits.
+- (bond=2) [happy]Friends. [curious]That's the word, isn't it? I'm using it.
+- (bond=3) [happy]You know what I sound like when I'm lying. That's not for everybody.
+- (bond=4) [happy][*hand_on_heart]I'd follow you anywhere. I've checked. I already have.
+- (days>=3 bond>=1) [happy]{days} days now. I've had shorter friendships that felt longer.
+- (deaths>=1 bond>=1) [worried]I've seen you go down once. I'd like it to stay a small number.
+- (has.rescue) [thinking]You got me out of trouble when you could have run. [happy]I don't forget that kind of thing.
+- (hurt_her>=3) [disappointed]Mixed, if I'm honest. I still remember you hitting me.
+
+@topic trust "Trust"
+- (bond<2) [thinking]I trust you with my back. [smirking]Not yet with my biscuits.
+- (bond>=2) [happy]Completely. Except around lava.
+- (hurt_her>=3) [suspicious]You've made that harder than it had to be.
+
+@topic love
+- (bond<2) [surprised]Oh! [embarrassed][*look_away]You hardly know me. I'm mostly walking and complaining.
+- (bond=2) [embarrassed][*tuck_hair]That's a big word. [happy]I'm very glad you're my friend. Let's keep that one, it's a good one.
+- (bond>=3) [happy][*hand_on_heart]I care about you a great deal, {player}. You're my dearest friend. [smirking]Now stop, my ears are going red.
+
+@topic compliment.receive
+- [embarrassed][*tuck_hair]Oh. [..][happy]Thank you. I'm going to pretend I'm used to that. | affection+1
+- [shy][*look_away]Stop it. [..][smirking]No, go on.  | affection+1
+- [happy]That's the nicest thing anyone's said to me since the baker called me punctual.
+- (bond>=2) [happy]From you, I'll believe it.
+
+@topic compliment.hair
+- [happy][*tuck_hair]It's the braid. It does all the work.
+- [embarrassed]Really? There's a twig in it somewhere.
+
+@topic compliment.smart
+- [happy]I'm not clever, I'm nosy. It just looks the same from outside.
+
+@topic thanks
+- [happy]<Any time.|Of course.|You're welcome.>
+- [happy][*nod]That's what I'm here for.
+- [smirking]I'll put it on your bill.
+- (bond>=2) [happy]You never have to thank me, you know. [smirking]But don't stop.
+- (hurt) [worried]Thank me when you've stopped bleeding.
+
+@topic apology "An apology"
+- (sore) [thinking][*rub_arm]All right. [happy]Accepted. But I'm keeping an eye on that elbow. | do:forgive trust+1
+- (hurt_her>=3) [thinking]You've said that before. [..][neutral]But I'd rather believe you. | do:forgive
+- [curious]What for? [happy]I hadn't noticed anything.
+- [happy]It's fine. Really.
+@topic apology.accept
+- [relieved]Good. [happy]Then it didn't happen. My arm says it did, but I'll talk to it.
+- [happy]Thank you for saying it. Some people never do.
+@topic apology.accident
+- [suspicious]An accident. [..][smirking]With a run-up. [happy]Fine. Forgiven.
+@topic apology.none
+- [disappointed]Hm. [..][annoyed]Then I'll stand over there.
+
+@topic insult
+- [sad][*look_away]That wasn't very nice. | affection-2 trust-1
+- [annoyed][*cross_arms]Did that help? [disappointed]I hope it did. | affection-2 trust-1
+- [disappointed]I'll assume you've had a bad day. | affection-1.5
+- (bond>=2) [sad]Ouch. [..]From you, that one actually lands. | affection-3 trust-1
+- (hurt_her>=2) [annoyed]First the hitting, now this. | affection-3 trust-2
+
+@topic threat
+- [scared]Please don't joke about that. | trust-2
+- [suspicious]I'm going to stand a little further away while you think about what you just said. | trust-2
+
+# --- how the player is -------------------------------------------------------------------------
+
+@topic player.ask "How you are"
+- [curious][*lean_in]And you? Honestly, I mean. Not the "fine" kind of answer. | ask=feeling
+  > I'm good. -> player.good
+  > Tired. -> player.tired
+  > Not great. -> player.sad ; trust+1
+  > Bored. -> player.bored
+- (hurt) [worried]You're bleeding, you know. How do you feel? | ask=feeling
+  > It's nothing. -> player.tough
+  > It hurts. -> player.hurts ; trust+1
+
+@topic answered.feeling
+- [happy][*nod]Thanks for telling me. I like knowing.
+- [thinking]Hm. [happy]All right. I'll walk accordingly.
+
+@topic player.good
+- [happy]Good! Then one of us can worry and the other one can carry things.
+- [happy]I thought so. You're walking bouncier.
+@topic player.tired
+- [worried]Then let's not start anything big. [happy]Sit down. The world can do without us for five minutes.
+  > Good idea. -> cmd.sit
+  > No time to rest. -> player.tough
+- (night) [worried]It's late. Find a bed. I'll keep an ear open.
+@topic player.sad
+- [worried][*lean_in]I'm sorry. [..]Do you want to talk, or do you want me to talk?
+  > You talk. -> player.distract
+  > I'd like to tell you about it. -> player.listen ; trust+1 affection+1
+  > Just stay for a bit. -> player.stay ; affection+1
+- [sad]Oh. [..]Come on. We'll walk slowly for a while. It doesn't fix anything, but it keeps it company.
+@topic player.listen
+- [curious][*lean_in]Go ahead. I'm not going anywhere. | ask=trouble
+@topic answered.trouble
+- [worried]That's a lot to carry around. [..][happy]I'm glad you put some of it down here.
+- [sad][*hand_on_heart]I can't fix that. I wish I could. [happy]But now two of us know it, and that's lighter than one.
+@topic player.distract
+- [happy][*explain]All right. Did I ever tell you about the otter in the mill?
+  > No, go on. -> story.mill
+  > Twice. -> joke
+@topic player.stay
+- [happy]That I can do.
+@topic player.bored
+- [excited]Bored? With all this standing around? [happy]Joke, riddle or terrible idea?
+  > A joke. -> joke
+  > A riddle. -> riddle
+  > A terrible idea. -> player.terrible
+@topic player.terrible
+- [smirking]We pick the highest thing we can see and put a door on top of it. No house. Just the door.
+- [smirking]We find a goat, and I apologise to it. In person.
+- [excited]We dig a hole in the shape of a duck. You'd only see it from very high up. But we'd know.
+@topic player.angry
+- [worried]All right. [..]At me, or near me?
+  > Not at you. -> player.angry_not
+  > At you, actually. -> player.angry_you
+@topic player.angry_not
+- [relieved]Good. [thinking]There's a lot of stone round here that deserves it, if you've got a pickaxe.
+@topic player.angry_you
+- [sad]Oh. [..]Tell me what I did? I'd rather know. | ask=complaint
+@topic answered.complaint
+- [thinking][*nod]I hear you. [..]I'll do better. | trust+1
+@topic player.scared
+- [nervous]Me too, a bit. [happy]Stay close. Two scared people are about one brave one.
+- (danger) [scared]Good! Being scared is correct! Move!
+@topic player.lonely
+- [worried]Lonely? [happy]You've got me. I'm at least one and a half people when I get talking.
+- (bond>=2) [happy][*hand_on_heart]Not while I'm here. That's a promise, and I'm careful with those.
+@topic player.happy
+- [happy]I can tell. It looks good on you.
+- [excited]Me too, now. What are we celebrating?
+@topic player.hungry
+- [worried]Then we should eat. [curious]Have you got anything on you?
+- (land=taiga) [happy]There should be berries round here. Watch your fingers.
+@topic player.sick
+- [worried]Oh no. Drink something. Lie down. Stop fighting skeletons for a minute.
+@topic player.tough
+- [suspicious]That's what my uncle said, and he had a boar attached to him at the time.
+- [smirking]Of course it isn't. You're only leaking a little.
+@topic player.hurts
+- [worried]I know. Eat something and stand behind me for a change. [smirking]I'm not much of a wall, but still.
+
+@topic player.name "The player's name"
+- (knows_name) [happy]{player}. [smirking]Did you think I'd forget? I wrote it down. Twice.
+- [thinking]You never told me properly. It's {player} on my map. [curious]Is there something you'd rather be called? | ask=name
+@topic learned.name closed=1
+- [happy][*nod]{^value}. All right. I'll cross out the old one.
+- [happy]{^value}! It suits you.
+
+@topic player.about "What she knows about you"
+- (fact.likes) [happy][*explain]Let me see. You like {you:fact.likes}. That's in the notes.
+- (fact.dislikes) [thinking]You can't stand {you:fact.dislikes}. I keep an eye out.
+- (fact.fav_color) [happy]Your colour's {fact.fav_color}. I'd have guessed.
+- (fact.home_place) [thinking]You're from {you:fact.home_place}. I'd like to see that on a map.
+- (fact.plan) [happy]You want to {you:fact.plan}. I haven't forgotten.
+- (statements<1) [curious]Not enough. You should tell me more.
+  > What do you want to know? -> ask
+- (total_mining>100) [thinking]You go left at every fork and you talk to your pickaxe.
+- (total_fighting>30) [thinking]You run towards things. Most people don't.
+
+# --- questions she asks -----------------------------------------------------------------------------
+
+@topic ask closed=1
+- [curious]What's your favourite colour? I'm guessing, but I want to hear it. | ask=fav_color
+  > Green. -> answered.fav_color.green ; set:fav_color=green
+  > Blue. -> answered.fav_color.picked ; set:fav_color=blue
+  > Red. -> answered.fav_color.picked ; set:fav_color=red
+- [curious]What do you like eating best? [smirking]There's a right answer. | ask=fav_food
+- [curious]Is there an animal you'd take along if you could? | ask=fav_animal
+- [curious]Where are you from, really? Before all this. | ask=home_place
+- [thinking]What were you doing before you came here? | ask=past
+- [curious]Do you like mornings or nights better? | ask=day_or_night
+  > Mornings. -> answered.day_or_night.morning ; set:day_or_night=mornings
+  > Nights. -> answered.day_or_night.night ; set:day_or_night=nights
+- [curious]What are you actually hoping to find out here? | ask=hoping_for
+- [curious]Is there something you're scared of? You don't have to say. | ask=fear
+- [curious]What's the first thing you want to build when we've got time? | ask=dream_build
+- [thinking]If I drew you on the map, what should you be holding? | ask=portrait
+- (bond>=1) [curious]Who taught you to do all that? The building and the fighting. | ask=teacher
+- (bond>=2) [curious]What's something you're proud of? | ask=proud_of
+- (bond>=2) [thinking]Is there anyone you miss? | ask=misses
+- (bond>=3) [curious]What do you think happens at the end of the map? | ask=end_of_map
+
+@topic answered closed=1
+- [happy][*nod]{^you:answer}. I'll remember that.
+- [curious]Huh. [happy]I wouldn't have guessed that.
+- [thinking]{^you:answer}. [happy]That tells me more than you think.
+- [happy]Good answer. It's in the notes.
+@topic answered.none closed=1
+- [happy]That's all right. Maybe later.
+- [happy][*nod]No need. I ask too much anyway.
+- [smirking]Mysterious. I'll keep guessing.
+@topic answered.fav_color
+- [happy]{^answer}! [thinking]I've got a pencil in that colour somewhere. It's yours.
+- [happy]{^answer}. It suits you. I'll use it for your side of the map.
+@topic answered.fav_color.green
+- [excited]Green! [happy]Mine too. We're going to get along.
+@topic answered.fav_color.picked
+- [happy]{^fact.fav_color}. Good. I'll use it when I draw you.
+@topic answered.fav_food
+- [happy]{^you:answer}? [smirking]The right answer was honey. But I'll let it pass.
+@topic answered.fav_animal
+- [happy]{^you:answer}! We'd need a bigger boat.
+@topic answered.home_place
+- [curious]{^you:answer}. [happy]I'd like to see it. Would I need a map?
+@topic answered.past
+- [thinking]And now you're here, with mud on your knees. [happy]I'd say that's a promotion.
+@topic answered.day_or_night.morning
+- [happy]A morning person! [smirking]One of us has to be.
+@topic answered.day_or_night.night
+- [impressed]Brave. [thinking]Then you take the second watch. And the first one.
+@topic answered.hoping_for
+- [thinking]{^you:answer}. [happy]Then I'll keep my eyes open for it.
+@topic answered.fear
+- [happy][*nod]Thank you for telling me. [worried]I'll warn you if I see it first.
+@topic answered.dream_build
+- [excited]{^you:answer}! [happy]Can I pick the spot for the windows?
+@topic answered.portrait
+- [laughing]{^you:answer}. All right. I'll need a bigger page.
+@topic answered.teacher
+- [happy]They did well. Tell them I said so.
+@topic answered.proud_of
+- [impressed][*clap]You should be. [happy]Say it louder next time.
+@topic answered.misses
+- [sad]I know that feeling. [..][happy]Tell me about them some time. I'm good at listening to people I haven't met.
+@topic answered.end_of_map
+- [thinking]I hope you're right. [happy]We'll find out. Bring a pencil.
+@topic answered.plan
+- [happy][*nod]"{^you:answer}." It's on the list. I'll remind you when you get distracted.
+- [excited]Now that's a plan. [curious]When do we start?
+@topic answered.fear.none
+- [happy]Then I'll be scared for both of us. I've got plenty.
+
+@topic learned.likes
+- [happy][*nod]You like {you:value}. Noted.
+- [curious]{^you:value}? [happy]That makes sense, somehow.
+- [happy]I didn't know that about you. Good to know.
+@topic learned.dislikes
+- [thinking]Not {you:value}, then. I'll steer us around it.
+- [happy]Fair. Everybody's got something.
+@topic learned.fav
+- [happy]{^you:value}. I'll write that down.
+- [curious]Really? {^you:value}? [happy]Good choice.
+@topic learned.plan
+- [happy][*nod]Then let's. I'll keep you to it.
+- [excited]I'm in. What do we need?
+- [thinking]"{^you:value}." [happy]That's going on the list.
+@topic learned.project
+- [curious]{^you:value}? [happy]I want to see it when it's done.
+- [excited]Oh, I'd like to watch. I'll be quiet. Mostly.
+@topic learned.home_place
+- [curious]{^you:value}. [happy]Tell me about it some time.
+@topic learned.remember
+- [happy][*nod]I'll remember. That's my one real talent.
+- [happy]Got it. It's in the margin now.

@@ -1,0 +1,193 @@
+# Meeting, greeting and parting. See the README for the format.
+
+@topic react.first_sight cooldown=5 priority=2 chance=1 emotion=surprised gesture=wave look=8
+- [surprised][*wave]Oh! Hello. [happy]I was starting to think I had this whole valley to myself. | next=intro
+- [curious][*wave]A person! An actual person. [..][happy]Sorry. Hello. | next=intro
+- [happy][*wave]You're up. Good, I was debating whether to poke you with a stick. | next=intro
+
+@topic intro closed=1
+- [happy][*wave]Hi. I'm Alice. [thinking]I'd shake your hand, but mine's covered in ink. [curious]What do I call you? | ask=name do:introduce once
+  > Just call me {player}. -> intro.name_default
+  > I'd rather not say. -> intro.secret
+  > Why is there ink on your hands? -> intro.ink
+- [shy][*tuck_hair]I'm Alice. I draw maps. Badly, so far. [curious]And you are? | ask=name do:introduce once
+  > {player} will do. -> intro.name_default
+  > Someone who just woke up here. -> intro.woke
+  > Maps of what? -> intro.ink
+- [curious]We keep skipping the important part. I'm Alice. What's your name? | ask=name do:introduce
+  > {player}. -> intro.name_default
+  > I'd rather not say. -> intro.secret
+
+@topic intro.name_default closed=1
+- [happy][*nod]{player}. [..]Good name. It'll fit nicely in a margin.
+  > Nice to meet you, Alice. / Good to meet you. -> intro.offer ; affection+1
+  > So, what now? / What are you doing out here? -> intro.offer
+- [happy]{player}, then. [smirking]Easy to shout if a creeper turns up.
+  > Nice to meet you, Alice. / Good to meet you. -> intro.offer ; affection+1
+  > So, what now? / What are you doing out here? -> intro.offer
+
+@topic intro.secret closed=1
+- [smirking]Mysterious. All right, I'll call you {player} until you come up with something better.
+  > Nice to meet you, Alice. / Good to meet you. -> intro.offer ; affection+1
+  > So, what now? / What are you doing out here? -> intro.offer
+- [curious][*nod]Fair enough. Names are a big step. {player} it is, for now.
+  > Nice to meet you, Alice. / Good to meet you. -> intro.offer ; affection+1
+  > So, what now? / What are you doing out here? -> intro.offer
+
+@topic intro.woke closed=1
+- [surprised]You too? [..][happy]That makes two of us with no plan. I feel better already.
+  > Nice to meet you, Alice. / Good to meet you. -> intro.offer ; affection+1
+  > So, what now? / What are you doing out here? -> intro.offer
+
+@topic intro.ink closed=1
+- [excited][*explain]My grandmother left me an atlas with most of the pages blank. I'm filling them in. [embarrassed]So far I've got half a river and a very good drawing of a goose.
+  > Nice to meet you, Alice. / Good to meet you. -> intro.offer ; affection+1
+  > So, what now? / What are you doing out here? -> intro.offer
+
+@topic answered.name closed=1
+- [happy][*nod]{^answer}. [..]Good. I'll remember that.
+  > Nice to meet you, Alice. / Good to meet you. -> intro.offer ; affection+1
+  > So, what now? / What are you doing out here? -> intro.offer
+- [happy]{^answer}! [smirking]I had you down as more of a Gerald. {^answer}'s better.
+  > Nice to meet you, Alice. / Good to meet you. -> intro.offer ; affection+1
+  > So, what now? / What are you doing out here? -> intro.offer
+
+@topic answered.name.none closed=1
+- [smirking]Then you're {player} until further notice.
+  > Nice to meet you, Alice. / Good to meet you. -> intro.offer ; affection+1
+  > So, what now? / What are you doing out here? -> intro.offer
+
+@topic intro.offer closed=1
+- [nervous][*rub_arm]Listen, it gets dark out here, and I'm better at maps than at monsters. [..][curious]Would you mind company?
+  > I'd like that. / Company sounds good. -> intro.yes ; do:follow affection+1
+  > Can you keep up? -> intro.keep_up ; do:follow
+  > What's in it for me? -> intro.whats_in_it ; do:follow
+- [curious][*look_away]I'm heading nowhere in particular. You look like you are too. [..][happy]Same direction, then?
+  > Same direction. / Let's go. -> intro.yes ; do:follow affection+1
+  > For now. We'll see. -> intro.whats_in_it ; do:follow
+  > Can you fight? -> intro.keep_up ; do:follow
+
+@topic intro.yes closed=1
+- [relieved]Oh, good. [happy]I'd rehearsed a much longer speech. Lead on, I'll be right beside you.
+- [happy][*clap]Wonderful. [thinking]First note for the map: "Found one friendly person here."
+
+@topic intro.keep_up closed=1
+- [smirking][*hands_on_hips]I once outran a goat. Uphill. I'll manage.
+- [embarrassed]Fight? Not really. But I notice things. [happy]You'd be surprised how often noticing is enough.
+
+@topic intro.whats_in_it closed=1
+- [thinking][*think]Hm. A second pair of eyes. Terrible jokes. [smirking]And I know which mushrooms not to eat. The hard way.
+- [happy][*shrug]Someone to say "behind you" at the right moment. It's an underrated service.
+
+# --- greetings --------------------------------------------------------------------------
+
+@topic greet closed=1
+- [happy]<Hey|Hello|Hi>, {player}. What's on your mind?
+- [curious]Yes? You've got a question on your face.
+- [happy]There you are. <I was just thinking about you.|Good timing.>
+- [neutral]Mm? [happy]Oh, hi. I was miles away.
+- [curious][*lean_in]I'm listening.
+- [happy]Talk to me. My own thoughts are getting repetitive.
+- [smirking]You have that look. Go on.
+- (first_today time=dawn) [happy][*stretch]Morning. Barely. [curious]Did you sleep, or did you do the other thing?
+- (first_today time=dawn) [sleepy]Is it day already? [happy]Good morning, {player}.
+- (first_today time=morning) [happy]Good morning! What are we up to today?
+- (first_today time=morning bond>=2) [happy]Morning, you. I saved you the first question of the day.
+- (first_today time=noon) [happy]There you are. Half the day's gone and we've hardly spoken.
+- (first_today time=afternoon) [happy]Afternoon, {player}. <Busy day?|How's it treating you?>
+- (time=evening) [happy]Hey. Nice light at this hour, isn't it?
+- (time=evening) [thinking]Evening. This is the part of the day I'd keep if I could only keep one.
+- (time=night) [nervous]Keep your voice down a little. [happy]But yes, hello.
+- (time=night) [tired]Still up? Me too, apparently.
+- (time=midnight) [sleepy][*yawn]Mmh. It's the middle of the night. [happy]I don't mind, though.
+- (time=midnight) [tired]Nothing good happens at this hour, my grandmother said. [smirking]She was usually awake at this hour.
+- (raining) [happy]Hello in there. You're dripping.
+- (raining !indoors) [smirking]Lovely weather to stand around in. [happy]What is it?
+- (thunder) [nervous]If this is about standing under that tree, the answer is no.
+- (snowing) [happy][*shiver]Quick, talk to me before my face freezes like this.
+- (underground) [nervous]Funny how voices sound down here. [curious]What is it?
+- (underground) [curious]Hello from the bottom of the world. What's up?
+- (dim=nether) [worried]Make it quick? My boots are smoking.
+- (dim=end) [nervous]I keep whispering here. I don't know why. [curious]What is it?
+- (hurt) [worried]You're hurt. Talk if you like, but eat something while you do.
+- (doing=mining) [curious]You've got dust in your eyebrows. [happy]Taking a break?
+- (doing=building) [curious]How's it coming along? [happy]I've been trying not to give advice.
+- (doing=fighting) [relieved]Catch your breath first. Then talk.
+- (doing=farming) [happy]You smell like fresh dirt. I mean that kindly.
+- (doing=fishing) [happy]Shh, you'll scare the fish. [laughing]I'm joking. Talk.
+- (doing=woodcutting) [happy]You've got leaves in your hair. [smirking]No, leave them, it suits you.
+- (since_talk<2) [smirking]Back so soon?
+- (since_talk<2) [curious]Did you forget something, or do you just like my voice?
+- (since_talk<3) [happy]We're really getting through the conversation today.
+- (since_talk>30 bond>=1) [happy]Oh good, I was about to start talking to the trees.
+- (since_talk>40 bond>=2) [happy]I missed this. The talking part.
+- (bond=0) [curious]Oh. Hello again.
+- (bond=0) [shy][*tuck_hair]Hi. I'm still getting used to having company.
+- (bond=1) [happy]Hey, {player}. Pull up a rock.
+- (bond=2) [happy]Hey, friend.
+- (bond=2) [happy][*wave]{player}! What have you got for me?
+- (bond=3) [happy]There's my favourite interruption.
+- (bond=3) [smirking]Before you ask: no, I haven't touched your things. [..]Much.
+- (bond=4) [happy]You know, I can tell your footsteps apart from anyone's by now.
+- (bond=4) [relieved]Hey. [happy]Everything's easier to look at when you're standing next to it.
+- (sore) [worried][*rub_arm]Are you going to hit me again?
+  > No. I'm sorry. -> apology.accept ; do:forgive trust+1
+  > That was an accident. -> apology.accident ; do:forgive
+  > Maybe. -> apology.none ; trust-2
+- (ignored) [disappointed]Oh, you do hear me. [happy]I was beginning to wonder.
+- (mood=low) [sad]Hey. [..]Don't mind my face. It's been one of those days.
+- (christmas first_today) [happy][*clap]Merry Christmas, {player}! I'd have wrapped something, but the paper's all map.
+- (halloween first_today) [smirking]Careful tonight. Half the pumpkins are looking at us.
+- (new_year first_today) [happy]Happy new year! [thinking]I resolved to draw fewer geese. It's not going well.
+- (holding_kind=flower) [curious]Is that flower going somewhere, or is it just visiting your hand?
+- (hungry) [worried]Was that your stomach? [happy]Eat something, then tell me everything.
+
+@topic react.reunion cooldown=60 priority=2 chance=1 emotion=happy gesture=wave look=6
+- [happy][*wave]{player}! You're back.
+- [happy]There you are. I kept our spot warm.
+- [relieved]Oh, good. I'd run out of things to say to the grass.
+- (bond>=2) [excited][*wave]You're back! Nothing burned down. I checked twice.
+- (bond>=2) [happy]Welcome back. I've got at least three things to tell you and I've forgotten two.
+- (bond>=3) [relieved]There you are. [happy]It's just not the same without you clanking about.
+- (bond=0) [surprised]Oh, you came back. [shy]I wasn't sure you would.
+- (night) [relieved][*wave]Good, it's you. I'd rather not do the dark bits alone.
+
+@topic react.called cooldown=20 priority=2 chance=1 emotion=happy
+- [happy]Coming!
+- [happy]On my way.
+- [curious]Hm? One moment!
+- [smirking]You whistled?
+
+# --- goodbyes ----------------------------------------------------------------------------
+
+@topic bye closed=1
+- [happy][*nod]All right. I'm right here.
+- [happy]<See you|Talk later>, then.
+- [happy]Good talk.
+- [smirking]Fine, go be productive.
+- [happy][*wave]Off you go. I'll be nearby, looking at things.
+- [neutral]Right. [happy]Lead the way.
+- (turns>=8) [happy]That was nice. We should do that more.
+- (turns>=8 bond>=2) [happy]I like it when we get talking like that.
+- (turns<=2) [smirking]Short and sweet. I respect it.
+- (night) [happy]All right. Eyes open out there.
+- (raining) [happy]Go on, before we both grow moss.
+- (danger) [worried]Good idea. Look alive.
+- (bond>=3) [happy]Later, then. You know where to find me. [smirking]Three steps behind you.
+- (underground) [nervous]All right. Just don't let the torch go out.
+
+@topic busy closed=1
+- [embarrassed]One second, I'm in the middle of something.
+- [happy]I'll be with you in a moment!
+
+@topic not_now closed=1
+- [scared][*point]Not now! Look over there!
+- [worried]Can it wait until nothing is trying to kill us?
+- [scared]Talk later, {hostile|trouble} now!
+
+@topic change_topic closed=1
+- [happy]Sure. What would you rather talk about?
+- [curious]All right. Pick something.
+- [happy][*nod]Let's. Your choice.
+- [smirking]Smooth. What instead?
+- [thinking]Okay, new subject. Anything you like.

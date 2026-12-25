@@ -1,0 +1,354 @@
+# What happens around them. The header says how she takes it; the lines are only used when there
+# is room for words. priority: 0 small talk, 1 remark, 2 important, 3 warning.
+
+# --- weather and sky
+@topic react.rain cooldown=900 priority=1 chance=0.8 emotion=surprised intensity=0.6 gesture=look_up
+- [happy]Rain! [thinking]That's a "mizzle", if I'm any judge.
+- [happy]There it is. I could smell it coming.
+- [surprised]That was a drop. [..][happy]That was another one.
+- (land=forest|taiga|jungle) [happy]Listen to it up in the leaves.
+- (doing=building) [worried]Is the roof finished? [..][smirking]There's no roof, is there.
+- (night) [tired]Night and rain. That's just greedy.
+- (doing=farming) [happy]That'll do your field good.
+@topic react.snow cooldown=1200 priority=1 chance=0.9 emotion=happy gesture=look_up
+- [happy]It's snowing! Look!
+- [happy]I'm going to catch one on my tongue. Don't watch.
+- [thinking]Everything goes so quiet when it snows. As if somebody's shut a door.
+@topic react.thunder cooldown=600 priority=2 chance=0.9 emotion=scared gesture=startle
+- [scared]I did not enjoy that!
+- [nervous]One, two... [scared]Two! That's close!
+- (land=mountain) [worried]Can we be somewhere lower, please? We're the tallest thing here.
+- (indoors) [nervous]I'm very fond of this roof all of a sudden.
+- (outside) [worried]Not under a tree. Whatever you do, not under a tree.
+@topic react.rain_over cooldown=900 priority=0 chance=0.6 emotion=relieved gesture=look_up
+- [happy]It's stopped. Now it smells the way green looks.
+- [relieved]Oh, good. My left boot was starting to float.
+- [thinking]I'm a little sorry it's over.
+@topic react.sunrise cooldown=1100 priority=1 chance=0.7 emotion=happy gesture=stretch
+- [happy]We made it to morning.
+- [happy][*look_up]There it comes. It's never the same orange twice.
+- [relieved]Daylight. I'd nearly run out of brave.
+- (high) [impressed]Oh. [..][happy]Oh, that's worth the climb.
+- (bond>=2) [happy]Good morning, {player}. I'm glad you're the one I'm seeing it with.
+@topic react.sunset cooldown=1100 priority=1 chance=0.65 emotion=happy
+- [happy][*look_around]Look at the light. No, leave the bag for a second. Look.
+- [thinking]Sun's going. We should think about a roof.
+- [happy]This is my hour. Everything looks as if it means well.
+- (high) [impressed]You can see the shadow of the hill walking away from us.
+- (land=ocean|beach) [happy]It's going to land right in the water. [smirking]Hiss.
+- (land=desert) [relieved]Finally. The sand's going to forgive us soon.
+@topic react.night cooldown=1100 priority=1 chance=0.7 emotion=nervous intensity=0.6
+- [nervous]It's getting dark. How are we doing for torches?
+- [worried]That's the last of the light. Stay close?
+- [thinking]The crickets have started. [nervous]I'll tell you when they stop.
+- (indoors) [relieved]Dark out there, bright in here. That's how it should be.
+- (bond>=3) [happy]Another night. I mind them less, these days.
+@topic react.midnight cooldown=1100 priority=0 chance=0.4 emotion=sleepy gesture=yawn
+- [sleepy]How is it still night? It's been night for ages.
+- [tired]I could sleep standing up. I'm fairly sure I just did.
+
+# --- places
+@topic react.enter_cave cooldown=300 priority=1 chance=0.7 emotion=nervous intensity=0.7 gesture=look_around
+- [nervous]In we go, then. Torches first.
+- [nervous]It got quiet all of a sudden.
+- [curious]Hello? [..][relieved]Good. Only the echo.
+- (bond>=2) [nervous]After you. [smirking]No, really. After you.
+@topic react.leave_cave cooldown=300 priority=1 chance=0.7 emotion=relieved gesture=stretch
+- [relieved]Sky! I missed you.
+- [happy]Air that hasn't been breathed by a bat. Lovely.
+- (night) [disappointed]We come out, and it's dark here too.
+- (raining) [happy]Rain on my face. I'll take it.
+@topic react.deep cooldown=900 priority=1 chance=0.9 emotion=nervous gesture=rub_arm
+- [nervous]The stone's changed. It's darker. We're really far down.
+- [worried]I've never been this deep. [..]My ears feel strange.
+@topic react.view cooldown=900 priority=1 chance=0.9 emotion=impressed gesture=shield_eyes
+- [impressed]Oh! You can see everything!
+- [happy]Wait. Let me get my pencil. [..]No. Let me just look.
+- [impressed]That's where we came from. It looks so small.
+@topic react.new_place cooldown=60 priority=1 chance=0.9 emotion=impressed gesture=look_around
+- [excited]New page! [happy]{^biome}. I haven't drawn this one yet.
+- [curious]Smell that? [happy]We're somewhere else now.
+- (land=desert) [happy]Sand! [..][disappointed]Sand.
+- (land=snowy) [excited][*shiver]Snow country! Don't lick anything made of metal.
+- (land=ocean) [impressed]That's a lot of water in one place.
+- (land=beach) [happy]The sea! I can hear it breathing.
+- (land=jungle) [surprised]It's so loud. Is it always this loud?
+- (land=cherry) [surprised]Oh. [..][happy][*look_up]Oh, look at it.
+- (land=flowers) [excited]Look at all of them! Don't step on, no, there, step there.
+- (land=mountain) [happy]Up, then. I always say I hate it and I always look back and love it.
+- (land=swamp) [suspicious]Mind where you put your feet. I lost a boot in a place like this.
+- (land=dark_forest) [nervous]It's gone dark and it isn't evening. I don't like that.
+- (land=badlands) [impressed]It's all striped! Who did this?
+- (land=savanna) [curious]Grass the colour of bread. I approve.
+- (land=taiga) [happy]Oh, I love these. Breathe in. Go on.
+- (land=mushroom) [confused]The mushrooms are taller than us. [..][happy]I've got questions.
+- (land=lush_cave) [impressed]There's a garden down here!
+- (land=dripstone) [nervous]Don't shout. Those look loose.
+- (land=deep_dark) [scared]We should leave. I'm serious. Quietly.
+- (land=nether|end) [nervous]I don't know what I'm supposed to draw here.
+@topic react.familiar_place cooldown=1500 priority=0 chance=0.25
+- [happy]I know this kind of country. {^biome}.
+- [thinking]Back in the {biome}. [happy]It's nice when a place recognises you.
+@topic react.structure cooldown=400 priority=2 chance=1 emotion=curious gesture=look_around
+- (structure=village) [excited]A village! People! Bread!
+- (structure=village) [happy]Chimneys. [..]Try to look respectable.
+- (structure=abandoned_mineshaft) [curious]Somebody's been digging here, a long time ago. [nervous]Mind the cobwebs.
+- (structure=stronghold) [impressed]This is old. This is really old. [nervous]Do you hear humming?
+- (structure=desert_pyramid) [suspicious]I've read about these. Page one said: "watch the floor".
+- (structure=jungle_pyramid) [curious]There's a whole temple under all that green!
+- (structure=ruined_portal) [worried]That's a door. I don't think it's supposed to be open.
+- (structure=shipwreck) [sad]A ship. [..][curious]I wonder what she was called.
+- (structure=pillager_outpost) [scared]Get down! Those aren't friendly flags!
+- (structure=woodland_mansion) [impressed]Who builds a palace out here? [nervous]And are they in?
+- (structure=nether_fortress) [scared]Of course there's a castle. Of course it's on fire.
+- (structure=ancient_city) [scared]Don't make a sound. Not one.
+- (structure=trial_chambers) [curious]Copper everywhere. [nervous]It's waiting for something.
+- (structure=igloo) [happy]Look, a house made of snow! Is anyone in?
+- (structure=ocean_monument) [nervous]There's something down there with one eye, and it's looking at us.
+- (structure=trail_ruins) [curious]There was a street here. You can still see where they walked.
+- (structure=end_city) [impressed]Somebody built upwards here until they ran out of world.
+- (structure=witch_hut) [suspicious]There's a cauldron in there. Don't drink anything.
+- [curious]What's this? [happy]{^a:structure}! That gets its own page.
+
+# --- other worlds
+@topic react.arrive_nether cooldown=120 priority=2 chance=1 emotion=shocked gesture=shield_eyes
+- (!has.dimension) [shocked]Oh no. Oh, no, no. [..][scared]Why is it red?
+- [worried]Ugh. My eyes. Let's do what we came for and go.
+- [nervous]Portal's right here. Remember that. Right here.
+@topic react.arrive_end cooldown=120 priority=2 chance=1 emotion=shocked gesture=look_around
+- [scared]There's no sky. [..]{player}, there's no sky.
+- [nervous]Don't look any of them in the eye. Look at my boots. I'm looking at yours.
+@topic react.arrive_overworld cooldown=120 priority=2 chance=1 emotion=relieved gesture=stretch
+- [relieved]Grass. Real grass. [happy]I could kiss it.
+- [relieved]Blue on top, green underneath. That's how you do a world.
+
+# --- danger
+@topic react.creeper_behind cooldown=12 priority=3 chance=1 emotion=scared gesture=point look=4
+- [scared]Creeper! Behind you!
+- [scared]Behind you! Run!
+- [shocked]{player}, turn around! Now!
+- [scared]Move! Creeper!
+@topic react.creeper cooldown=25 priority=2 chance=1 emotion=scared gesture=point look=4
+- [scared]Creeper! Keep your distance!
+- [nervous]Creeper. Over there. Back up slowly.
+- [scared]It's got that look. Don't let it get close!
+@topic react.hostile_behind cooldown=18 priority=3 chance=1 emotion=scared gesture=point look=4
+- [scared]Behind you! {^a:hostile}!
+- [scared]Look out, behind you!
+- [shocked]{^hostile}! At your back!
+@topic react.hostile cooldown=80 priority=2 chance=0.8 emotion=worried gesture=point look=4
+- [worried]{^a:hostile}. Over there.
+- [nervous]Do you see it? {^hostile}.
+- (hostile=skeleton) [worried]Skeleton. Get something between you and it.
+- (hostile=spider) [scared]Spider. Spider! I'm going behind you.
+- (hostile=enderman) [nervous]Don't look up. Just don't look up.
+- (hostile=witch) [worried]Witch! Don't let her throw anything at you.
+- (hostile=phantom) [annoyed]Phantoms. [worried]When did you last sleep?
+- (hostile=warden) [scared]Go. Go, go, go.
+- (hostiles>=3) [scared]There's more than one! There's a lot more than one!
+- (bond>=2) [nervous]Company. [happy]I'm right behind you.
+- (hurt) [worried]{^a:hostile}, and you're hurt. Let's just leave, please?
+@topic react.battle_won cooldown=60 priority=2 chance=0.9 emotion=relieved gesture=celebrate
+- [relieved]Is that all of them? [..][happy]That was all of them!
+- [impressed]{kills}! I counted. You didn't even slow down.
+- [relieved]I'm shaking. [laughing]I'm shaking and I didn't do anything!
+@topic react.danger_over cooldown=90 priority=1 chance=0.5 emotion=relieved gesture=sigh
+- [relieved]I think it's gone.
+- [relieved]All clear. [..]You can breathe. I'm telling myself, too.
+@topic react.kill cooldown=150 priority=1 chance=0.45 emotion=relieved
+- [relieved]Got it. Nice.
+- [impressed]That was quick.
+- [happy]One {hostile} less. Good.
+- (hostile=creeper) [relieved]Before it went off! [happy]I could hug you.
+- (hostile=spider) [relieved]Is it dead? Properly dead? [..]Poke it. Just to be sure.
+- (hostile=skeleton) [smirking]He'd no guts anyway. [..]Sorry.
+@topic react.boss_down cooldown=20 priority=2 chance=1 emotion=shocked gesture=celebrate look=8
+- [shocked]You did it. [..][excited]You actually did it!
+- [excited]The {hostile}! [laughing]I'm going to need a new pencil for this!
+@topic react.rescued cooldown=40 priority=2 chance=1 emotion=relieved gesture=hand_on_heart
+- [relieved]That {hostile} was after me. [..][happy]Thank you.
+- [relieved]You didn't even think about it. You just went. [happy]Thank you, {player}.
+@topic react.explosion cooldown=15 priority=2 chance=0.8 emotion=shocked look=4
+- [shocked]What was that?
+- [scared]My ears!
+- [shocked]Is everyone alive? [..]I'm alive. Are you alive?
+- (doing=mining) [annoyed]A little warning next time!
+@topic react.hurt cooldown=30 priority=2 chance=0.8 emotion=shocked gesture=startle
+- [scared]Ow!
+- [scared]Ah! [worried]I'm all right. I think.
+- (cause=skeleton) [annoyed]It shot me! [shocked]It actually shot me!
+@topic react.hit_by_player cooldown=5 priority=2 chance=1 emotion=shocked gesture=startle
+- [shocked]Ow! [..]That was me!
+- [shocked]Hey! [sad]What was that for?
+- [surprised]Careful! That's attached to me.
+@topic react.hit_again cooldown=5 priority=2 chance=1 emotion=angry gesture=cross_arms
+- [angry]Stop it!
+- [angry]That's not funny. It wasn't funny the first time.
+- [sad]Why do you keep doing that?
+
+# --- the player
+@topic react.player_hurt cooldown=45 priority=2 chance=0.7 emotion=shocked gesture=cover_mouth
+- [shocked]{player}!
+- [worried]Are you all right?
+- [worried]That looked bad. Come here, come away from it.
+- (cause=creeper) [shocked]Your eyebrows! [worried]Are you all right?
+- (cause=skeleton) [worried]You've got an arrow in you. You know that, don't you?
+@topic react.player_fell cooldown=60 priority=2 chance=0.8 emotion=shocked gesture=cover_mouth
+- [shocked]I heard that from here!
+- [worried]Knees! Bend your knees!
+- [worried]Ouch. [smirking]There were stairs, you know. [..]There weren't. But still.
+@topic react.player_low cooldown=60 priority=2 chance=0.9 emotion=worried
+- [worried]You're in a bad way. Eat something. Now, please.
+- [scared]You're pale. Get behind me. [..]Get behind something better than me.
+- (bond>=2) [worried]Stop. Sit. Eat. I'm not asking.
+@topic react.player_hungry cooldown=400 priority=1 chance=0.7 emotion=worried
+- [worried]When did you last eat?
+- [curious]Was that thunder or your stomach?
+@topic react.share_food cooldown=60 priority=2 chance=1 emotion=happy
+- [worried]You're running on nothing. [happy][*give]Here. I had some {item} put by.
+- [happy][*give]Take this. I won't miss it. [smirking]Much.
+@topic react.tool_breaking cooldown=400 priority=2 chance=0.9 emotion=worried
+- [worried]Your {item} is about to give up. Can you hear it?
+- [curious]Is that {item} supposed to have a crack there?
+@topic react.player_died cooldown=5 priority=2 chance=1 emotion=shocked gesture=cover_mouth look=6
+- [shocked]No! {player}!
+- [shocked]No, no, no. Get up. Get up!
+@topic react.player_respawned cooldown=20 priority=2 chance=1 emotion=relieved gesture=hand_on_heart look=6
+- [relieved]You're here. [..]You're really here. [worried]Don't ever do that again.
+- [relieved]Oh, thank goodness. [worried]I marked where it happened. If you want your things, I know the way. | next=cmd.death_guide
+- [sad]I thought that was it. [..][relieved]Come here. Let me look at you.
+- (deaths>=4) [annoyed]Again, {player}? [relieved]I'm too glad to be angry. Give me a minute, though.
+@topic react.player_idle cooldown=900 priority=0 chance=0.6 emotion=curious
+- [curious]Are you still in there?
+- [happy]Take your time. I'll watch the clouds.
+- [smirking]I'm going to assume you're thinking something profound.
+@topic react.player_sleeps cooldown=600 priority=1 chance=0.8 emotion=sleepy
+- [happy]Sleep well. I'll be here.
+- [sleepy]Good night, {player}.
+- (bond>=2) [happy]Good night. [smirking]You snore, by the way.
+@topic react.player_wakes cooldown=600 priority=1 chance=0.8 emotion=happy gesture=stretch
+- [happy]Morning. Nothing ate us.
+- [happy]You're up! I've been awake for ages. [..][embarrassed]Four minutes.
+- [happy]Good morning. You've got a pillow mark on your cheek.
+
+# --- work
+@topic react.mining cooldown=500 priority=0 chance=0.5
+- [curious]Do you ever wonder what the stone thinks?
+- [happy]You've got a good swing. I'd have hit my foot by now.
+- [thinking]Left again. [smirking]I'm not saying anything.
+- (deep) [nervous]Knock first. You never know what's behind it.
+@topic react.ore cooldown=240 priority=1 chance=0.6 emotion=happy intensity=0.6
+- [happy]Ooh, {find}!
+- (find=coal) [relieved]Coal! That's torches. I love torches.
+- (find=iron) [happy]Iron! Now we're getting somewhere.
+- (find=gold) [curious]Gold. It really does glow a bit, doesn't it?
+- (find=lapis) [happy]That blue! Can I keep a crumb of it, for ink?
+- (find=redstone) [suspicious]It's sparkling at me. Is it supposed to do that?
+- (find=copper) [happy]Copper. It goes green when it's old. Best thing about it.
+@topic react.rare_find cooldown=90 priority=2 chance=1 emotion=impressed gesture=celebrate look=5
+- [shocked]Is that... [excited]It is! {^find}!
+- [excited]{^find}! {player}! {^find}!
+- [impressed]Don't move. Let me remember this exactly as it is.
+- (find=ancient_debris) [impressed]That's it? That ugly brown thing? [excited]That's what everyone's looking for!
+@topic react.woodcutting cooldown=600 priority=0 chance=0.5
+- [thinking]Leave a few? For the squirrels. [smirking]I've no idea if there are squirrels.
+- [happy]I love the smell of cut wood. Don't tell the trees.
+@topic react.harvest cooldown=600 priority=1 chance=0.6 emotion=happy
+- [happy]Look at that! You grew that!
+- [happy]Harvest! At home, we'd be dancing by now.
+@topic react.planting cooldown=600 priority=1 chance=0.6 emotion=happy
+- [happy]Good night, little seeds.
+- [happy]Now we have to come back. I like it when we have to come back.
+@topic react.building cooldown=700 priority=1 chance=0.8 emotion=curious gesture=lean_in
+- [curious]What's it going to be?
+- [happy]You've got that look. The "just one more row" look.
+- [thinking]I think it wants a window there. [..]I'll be quiet.
+- (raining) [impressed]In this weather? You must really like it.
+@topic react.building_big cooldown=900 priority=2 chance=0.9 emotion=impressed gesture=clap
+- [impressed]There was nothing here this morning! Now there's a place!
+- [impressed]That's really something, {player}. I'm drawing it. Hold still. [laughing]You're not a building. Carry on.
+@topic react.placed_bed cooldown=600 priority=1 chance=0.8 emotion=happy
+- [happy]A bed. That makes it official: we live here now.
+- [relieved]Oh, a bed. I could cry.
+@topic react.crafted_great cooldown=120 priority=2 chance=1 emotion=impressed gesture=clap
+- [impressed]{^a:item}! Look at you!
+- [impressed]Can I hold it? [..]Can I look at it, then?
+@topic react.crafted_gear cooldown=300 priority=1 chance=0.6 emotion=happy
+- [happy]Nice {item}. It looks like it means business.
+- [curious]Is that {a:item}? [happy]I feel safer already.
+@topic react.crafted_bed cooldown=600 priority=1 chance=0.7 emotion=happy
+- [happy]A bed! [smirking]I call the side away from the door.
+@topic react.baked cooldown=300 priority=1 chance=0.9 emotion=excited
+- [excited]Did you just make {item}? Out here?
+- (item=cake) [nervous]Cake! [..][embarrassed]You have the first slice. I insist.
+@topic react.eating cooldown=900 priority=0 chance=0.35 emotion=happy intensity=0.5
+- [curious]Is that {item} any good?
+- [happy]Good. Eat. You think better when you're fed.
+@topic react.ate_gross cooldown=60 priority=2 chance=1 emotion=shocked gesture=cover_mouth
+- [shocked]Did you just eat {item}?
+- [confused]No. No! Spit it out!
+- [worried]We're not that desperate, are we? [..]Are we?
+@topic react.golden_apple cooldown=200 priority=1 chance=1 emotion=surprised
+- [surprised]What does it taste like? Is it crunchy? It must be crunchy.
+@topic react.fish cooldown=300 priority=1 chance=0.7 emotion=happy
+- [happy]You got one!
+- [impressed]Look at the size of... [smirking]well. Look at it, anyway.
+@topic react.trade cooldown=500 priority=1 chance=0.7 emotion=happy
+- [smirking]He got the better of you there. [happy]I'm joking. Probably.
+- [happy]"Hrm", he said. That's high praise.
+@topic react.enchant cooldown=300 priority=1 chance=0.9 emotion=impressed
+- [impressed]It's glowing. It's glowing! Did you do that?
+@topic react.music cooldown=300 priority=1 chance=1 emotion=happy
+- [happy]Oh, music! [embarrassed]Don't look at my feet.
+@topic react.raid_won cooldown=100 priority=2 chance=1 emotion=impressed gesture=celebrate
+- [excited]They're running! [impressed]You saved the whole village, {player}!
+
+# --- creatures
+@topic react.tamed cooldown=60 priority=2 chance=1 emotion=excited gesture=clap
+- [excited]It likes you! [happy]Can I name it? Please?
+- [happy]Did you see that? It just decided. That's you and the {animal} now.
+@topic react.bred_animals cooldown=300 priority=1 chance=0.8 emotion=happy
+- [happy]Look how small it is!
+- [happy]A little one! [embarrassed]I'm not making that noise. That's somebody else.
+@topic react.killed_animal cooldown=400 priority=1 chance=0.5 emotion=sad intensity=0.5
+- [thinking]Well. We have to eat. [..]Thank you, {animal}.
+- [sad]I'd just given it a name. [thinking]That's my own fault.
+@topic react.killed_pet cooldown=60 priority=2 chance=1 emotion=shocked gesture=cover_mouth
+- [shocked]That was a {animal}! [sad]What did it do to you?
+- [sad]Oh. [..]Why?
+@topic react.killed_villager cooldown=60 priority=2 chance=1 emotion=shocked gesture=startle
+- [shocked]That was a person! [..][scared]{player}, that was somebody.
+
+# --- things she walks up to
+@topic react.interest_flower cooldown=200 priority=1 chance=0.7 emotion=happy
+- [happy]{^a:thing}. Hello, you.
+- [thinking]Should I take it, or leave it for the bees? [..][happy]Bees.
+- [happy]I've got one of these on page twelve.
+@topic react.interest_mushroom cooldown=200 priority=1 chance=0.7 emotion=suspicious
+- [suspicious]I know your sort. You're the one that made me see colours.
+- [curious]Edible? [..]I'm not going to be the one who finds out. Again.
+@topic react.interest_crystal cooldown=200 priority=1 chance=1 emotion=impressed
+- [impressed]Shh. Listen. It hums if you get close.
+@topic react.interest_treasure cooldown=120 priority=2 chance=1 emotion=excited
+- [excited]{player}! Come and look at this! [*point]There!
+- [excited]Either I'm dreaming or that's {thing}!
+@topic react.interest_harvest cooldown=200 priority=1 chance=0.7 emotion=happy
+- [happy]{^thing}! Just growing here, for anyone.
+@topic react.interest_bees cooldown=200 priority=1 chance=1 emotion=happy
+- [happy]Bees! Hello, ladies. [nervous]Not too close, {player}. They're working.
+@topic react.interest_campfire cooldown=300 priority=1 chance=0.7 emotion=relieved
+- [relieved]Oh, that's warm. [happy]Five minutes. Please?
+@topic react.interest_animal cooldown=200 priority=1 chance=0.7 emotion=happy
+- [happy]Hello, {thing}. You've got a very honest face.
+- (thing=sheep) [suspicious]Don't look at me like that. I know what you know.
+- (thing=chicken) [happy]What's the matter? What's happened? [..][laughing]It's always something with you.
+- (thing=cow) [happy]You're a good listener, you know that?
+- (thing=fox) [excited][*lean_in]Nobody move. It's looking at me. It's looking at me!
+- (thing=cat) [happy]Good day. Do I pass?
+- (thing=wolf) [happy]Who's a good... [nervous]Is it wild? It's wild. Good. All right.
+- (thing=pig) [smirking]We've met. You won.
+
+@topic react.ignored cooldown=900 priority=1 chance=0.7 emotion=disappointed gesture=look_away
+- [disappointed]Hm. Never mind.
+- [embarrassed]I was only thinking out loud.
+- [neutral]You're busy. That's all right.

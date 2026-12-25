@@ -1,0 +1,169 @@
+# What the player is up to, advice, plans.
+
+@topic activity "What we're doing"
+- (doing=mining) [curious]You always go left. Have you noticed? Every fork, left.
+  > Do I? -> activity.left
+  > It's a system. -> activity.system
+- (doing=mining) [happy]There's a rhythm to it. Tock, tock, tock. I nearly fell asleep standing up.
+- (doing=building) [happy]It's got good bones already. [curious]What's it going to be?
+  > It's a house. -> activity.house ; set:project=a_house
+  > You'll see. -> activity.surprise
+  > I have no idea yet. -> activity.noidea
+- (doing=building) [thinking][*think]If it were mine, I'd put a window right there. But it's yours. [..][smirking]But a window.
+- (doing=fighting) [worried]You're good at it. I just wish you didn't have to be.
+- (doing=farming) [happy]I like watching you do that. It's the least dangerous thing you do all day.
+- (doing=fishing) [happy]Anything biting? Besides the mosquitoes.
+- (doing=woodcutting) [thinking]That's a lot of tree. [happy]I hope it's going to be something nice.
+- (doing=crafting) [impressed]You put three things on a table and take a fourth thing off. I'll never get used to it.
+- (doing=exploring) [excited]Walking! Properly walking! This is my favourite part.
+- (doing=nothing) [happy]Nothing at all, and doing it well.
+- (doing=nothing) [curious]That's what I wanted to ask you.
+  > I'm thinking about what to do next. -> plans.suggest
+  > Just resting. -> activity.resting
+
+@topic activity.left
+- [laughing]Every single time! I've been drawing it. It's one big spiral.
+@topic activity.system
+- [suspicious]Is it, though? [smirking]All right. I'll write down "system".
+@topic activity.house
+- [excited]A house! [thinking]Leave a corner for a map table. I'm not saying whose.
+@topic activity.surprise
+- [excited][*hands_together]I love surprises. I'm terrible with them, but I love them.
+@topic activity.noidea
+- [happy]The best ones start like that. My favourite map began as a coffee stain.
+@topic activity.resting
+- [happy]Good. Then I'm resting as well. [..]Together it's practically an event.
+
+@topic plans "Plans"
+- (fact.plan) [curious]You said you wanted to {you:fact.plan}. Is that still the idea?
+  > Still the plan. -> plans.still ; affection+1
+  > I've done it, actually. -> plans.done ; forget:plan affection+1
+  > I changed my mind. -> plans.changed ; forget:plan
+- (fact.project) [curious]How's {you:fact.project} coming along?
+  > Slowly. -> plans.slowly
+  > It's nearly done! -> plans.nearly ; affection+1
+  > It's finished. -> plans.done ; forget:project affection+1
+- [curious]What's the big idea, then? What do you want to do next?  | ask=plan
+- [thinking][*think]If it were up to me? A hill, a sunset and something hot to drink. [curious]But what about you? | ask=plan
+
+@topic plans.still
+- [happy][*nod]Then let's not let it get dusty. Tell me what you need.
+@topic plans.done
+- [excited][*celebrate]You did it? [happy]Why didn't you say so straight away! That calls for a note in the atlas.
+@topic plans.changed
+- [happy]That's allowed. A plan's only a guess in a nice coat.
+@topic plans.slowly
+- [happy]Slowly's a speed. We'll get there.
+@topic plans.nearly
+- [excited]I want to be there when it's done. Don't you dare finish it while I'm asleep.
+
+@topic plans.suggest "What we could do next"
+- (time=evening !indoors) [thinking]Find a roof. It'll be dark soon.
+- (night) [thinking]Sleep, if we've got beds. If not, torches. Lots of them.
+- (hungry) [happy]Eat. Then think. Always in that order.
+- (hurt) [worried]Patch yourself up first. I mean it.
+- (total_mining<20) [thinking][*explain]Some stone, a proper pickaxe, then iron. It's boring advice. It's also right.
+- (land=ocean|beach) [excited]We could take a boat and see what's on the other side.
+- (underground) [thinking]Follow the sound of water. It usually knows something we don't.
+- (has.place) [happy]Let's go somewhere neither of us has been. I'm running out of excuses to sharpen pencils.
+- (!knows_home) [thinking]We could pick a spot to call home. It's easier to wander off if there's somewhere to come back to.
+- [happy]Pick a direction. Walk until something's interesting. It's never failed me.
+- [curious]Build something useless. A tower. A tiny bridge over nothing. I'll be proud of it.
+
+@topic adventure "An adventure"
+- [excited]Always. [thinking]Something old, something high up, or something underground?
+  > Something old. -> adventure.old
+  > Something high up. -> adventure.high
+  > Something underground. -> adventure.deep
+- (has.structure) [excited]I keep thinking about the last ruin we found. I want another one.
+
+@topic adventure.old
+- [curious][*lean_in]Then we keep our eyes open for straight lines. Nature doesn't do straight lines.
+@topic adventure.high
+- [happy][*look_up]The highest thing we can see, then. We go up, we look around, we choose the next one.
+@topic adventure.deep
+- [nervous]Of course you'd say that. [..][smirking]Fine. But I'm carrying the torches.
+
+# --- advice --------------------------------------------------------------------------------
+
+@topic advice "Advice"
+- [thinking]About what? I'm good on nights, food and not getting lost.
+  > Surviving the night. -> advice.night
+  > Finding food. -> advice.food
+  > Mining. -> advice.mining
+  > Building. -> advice.building
+- [happy][*explain]One thing my grandmother swore by: never leave the house with an empty stomach or a full bag.
+
+@topic advice.night "Surviving the night"
+- [thinking][*explain]Light and walls. Monsters can't start where it's bright. A bed skips the whole thing, if they let you sleep.
+- [happy]No house? Dig into a hillside, close the door behind you, put up a torch. It isn't pretty. Neither is a creeper.
+- [thinking]Three nights without sleep and the sky starts to grow teeth. [worried]So sleep.
+
+@topic advice.food "Finding food"
+- [happy][*explain]Wheat's slow but honest. Plant it near water and forget about it. Cooked meat fills you up longer than anything raw.
+- [thinking]Two cows, a fence and some wheat. That's supper for the rest of your life.
+- (land=taiga) [happy]Berries, here. Mind the thorns.
+- (land=ocean|beach|river) [happy]Fish. A stick, some string and patience.
+- (hungry) [worried]You look like you need this answer right now. Any animal, any fire, quickly.
+
+@topic advice.mining "Mining"
+- [thinking][*explain]Iron's nearly everywhere if you go down a bit. Diamonds like it deep. The deeper, the better, right before the bedrock.
+- [worried]Never dig straight down. [..]And never straight up. [smirking]Sideways is the direction of people who live long.
+- [thinking]Keep a bucket of water on you. It turns lava into a floor and falling into a bath.
+- (deep) [nervous]We're deep enough for diamonds right now. And for everything else that likes it here.
+
+@topic advice.building "Building"
+- [happy][*explain]Mix two kinds of wall. Push some of it in, pull some of it out. Flat walls look like they're waiting for something.
+- [thinking]Build the roof bigger than you think. A house without eaves looks as if it forgot its hat.
+- [smirking]Windows. Whatever the question is, the answer's windows.
+
+@topic advice.nether "Going to the Nether"
+- [worried][*explain]Gold on your head or your feet, so the piglins stay polite. Blocks to hide behind. And write down where the portal is!
+- [worried]Don't bring water, it's gone before it lands. And don't, whatever you do, lie down for a nap.
+
+@topic advice.combat "Fighting"
+- [thinking]I'm the wrong person to ask. But I've noticed you live longer when you've got a shield up.
+- [happy]Skeletons: get round a corner and let them come to you. Creepers: hit, step back, hit. Endermen: look at your shoes.
+
+@topic advice.enchanting "Enchanting"
+- [curious]Books around the table, fifteen of them, with a gap in between. And lapis. [smirking]Then you hope.
+
+@topic advice.diamonds "Finding diamonds"
+- [thinking][*explain]As deep as you can stand it. Look for a big open cave down there first, it saves you a lot of hammering.
+- [smirking]They're always one block behind where you stopped digging. That's a law.
+
+@topic advice.farming "Farming"
+- [happy]One bucket of water does four blocks in every direction. Put a slab on it so I don't fall in again.
+
+@topic food "Food"
+- [happy]Are we talking about it or having it?
+  > What's your favourite? -> fav.food
+  > Can you cook? -> opinion.cooking
+  > Any advice on finding some? -> advice.food
+- (hungry) [worried]You should have some. You've gone a bit grey.
+- (holding_kind=food) [curious]Are you going to eat that {holding}? [..][smirking]I'm only asking.
+- (campfire) [happy]There's a fire right there. All we need is something to hold over it.
+
+@topic crafting "Making things"
+- (last_crafted) [happy]That {last_crafted} came out well. [smirking]I'd have made it crooked.
+- [thinking]I like that everything's something else first. A bed used to be a sheep and a tree.
+- [impressed]You just know how it goes together. I have to turn a chair over twice before I trust it.
+
+@topic combat "That fight"
+- (last_killed) [relieved]That {last_killed} was closer than I'd have liked. [happy]You kept your head.
+- [worried]I hate the part right before. The waiting. During it, I'm too busy.
+- (bond>=2) [thinking]When it gets loud, I look for where you are. [happy]Then I know which way is safe.
+
+@topic exploring "What we've seen"
+- (places>=3) [happy]{places} different sorts of country so far. I counted. Of course I counted.
+- (places<3) [excited]Hardly anything yet! We've got so much world left, {player}.
+- (has.place) [happy]I liked every bit of it. Well. My feet had notes.
+
+# --- questions about what she can help with ----------------------------------------------------
+
+@topic help "What she can do"
+- [happy][*explain]I follow along, watch your back and remember things. Tell me to wait, or to come, or ask me where home is.
+  > Where's home? -> cmd.home_where
+  > Wait here for a bit. -> cmd.stay
+  > I'll remember that. -> ack
+- [thinking]Say it however you like. "Stay here", "take me home", "where did I die". [smirking]I hope you don't need the last one.

@@ -1,0 +1,497 @@
+# How she recognises what somebody typed. A pattern scores by how many of its words are fixed, so
+# longer patterns win over shorter ones. "answer=1" marks phrases that may also be an answer to a
+# question she asked; "save" keeps what {value} caught.
+
+# --- names and facts
+@intent learned.name save=name statement=1
+~ my name is {value}
+~ (call|name) me {value}
+~ (you can|just) call me {value}
+~ i am called {value}
+~ i go by {value}
+@intent player.name
+~ what is my name
+~ (do|did) you (know|remember) my name
+~ who am i
+@intent learned.fav save=fav_* statement=1
+~ my favorite {thing} is {value}
+~ my favorite {thing} are {value}
+~ {value} is my favorite {thing}
+@intent learned.likes save=likes subject=like statement=1 answer=1
+~ i (really|also|just|do|absolutely)? (like|love|enjoy|adore) {value}
+~ i am (really)? into {value}
+~ {value} (is|are) (awesome|great|amazing|cool|the best|wonderful|lovely|beautiful|cute)
+@intent learned.dislikes save=dislikes subject=dislike statement=1 answer=1
+~ i (really|also|just|absolutely)? (hate|dislike|despise) {value}
+~ i (do not|can not) (like|stand) {value}
+~ {value} (is|are) (awful|terrible|boring|the worst|annoying|horrible|disgusting|ugly)
+@intent learned.plan save=plan statement=1 answer=1
+~ i (want|plan|hope|need|would like) to {value}
+~ i am going to {value}
+~ i will {value}
+~ (let us|we should|we could|we are going to) {value}
+@intent learned.project save=project statement=1 answer=1
+~ i am (building|making|working on|crafting) {value}
+~ i (built|made) {value}
+@intent learned.home_place save=home_place statement=1
+~ i (am|come) from {value}
+~ i live in {value}
+~ i grew up in {value}
+@intent learned.remember save=note statement=1 bonus=1 question=0
+~ (please)? remember (that|this) {value}
+~ (do not|never) forget (that)? {value}
+~ keep in mind (that)? {value}
+
+# --- small talk
+@intent greet
+~ = (hi|hello|hey|hiya|yo|greetings|howdy|heya|sup|good day)
+~ = (hi|hello|hey|yo) (alice|there|you|friend)
+~ = good (morning|evening|afternoon)
+@intent bye bonus=0.5
+~ = (bye|goodbye|cya|farewell|later|see you|bye bye|good night|goodnight)
+~ (see|talk to) you (later|soon|tomorrow|around)
+~ = i (have to|need to|must|should|will|am going to) (go|leave|run|get going) (now)?
+~ that is all
+@intent self.feelings
+~ how are you
+~ how (do|are) you (feel|feeling|doing)
+~ (are you|you) (ok|alright|all right|good|fine)
+~ how is it going
+~ how (have you been|was your day|is your day)
+~ what is up
+@intent self.feelings_glad
+~ (glad|happy|good) to hear (that|it)
+@intent player.good answer=1
+~ = i am (very|really|pretty|quite|doing)? (good|fine|well|ok|great|alright)
+~ = (good|fine|great|pretty good|not bad|all good|doing well)
+@intent player.happy answer=1
+~ i am (so|very|really)? (happy|excited|glad|cheerful)
+~ i feel (so|very|really)? (happy|great|good|amazing)
+@intent player.sad answer=1
+~ i am (so|very|really|a bit|feeling)? (sad|down|upset|depressed|unhappy|heartbroken|miserable)
+~ i feel (so|very|really|a bit)? (sad|down|bad|awful|terrible)
+~ (bad|terrible|awful|horrible|rough) day
+~ i (want to|could) cry
+~ not (great|good|so good)
+@intent player.tired answer=1
+~ i am (so|very|really|a bit)? (tired|exhausted|sleepy|worn out)
+~ i need (some)? (sleep|rest)
+@intent player.bored answer=1
+~ i am (so|very|really)? bored
+~ (this|it) is boring
+@intent player.angry answer=1
+~ i am (so|very|really)? (angry|mad|annoyed|furious|frustrated)
+@intent player.scared answer=1
+~ i am (so|very|really|a bit)? (scared|afraid|frightened|nervous)
+@intent player.lonely answer=1
+~ i am (so|very|really)? (lonely|alone)
+~ i feel (so|very)? (lonely|alone)
+~ i have no friends
+@intent player.hungry answer=1
+~ i am (so|very|really)? (hungry|starving)
+@intent player.sick answer=1
+~ i am (so|very|really)? (sick|ill)
+~ i do not feel (so)? (well|good)
+@intent player.ask
+~ ask me how i am
+~ how am i
+~ (do you|you) (want to)? know how i (am|feel)
+
+# --- kindness and the opposite
+@intent thanks
+~ (thanks|thank you|cheers|much appreciated)
+~ i appreciate (it|that|you)
+@intent apology bonus=0.5
+~ (i am)? (sorry|so sorry|really sorry)
+~ (forgive|pardon) me
+~ i apologize
+~ my bad
+~ i did not mean (to|it)
+@intent compliment.receive bonus=0.6
+~ you are (so|very|really|such a)? (nice|kind|sweet|cute|pretty|beautiful|awesome|great|amazing|cool|funny|lovely|wonderful|the best|good|adorable|perfect)
+~ i like you
+~ you look (nice|good|great|pretty|beautiful|lovely|amazing)
+~ (well done|good job|nice work|good work)
+~ you did (great|well|good)
+@intent compliment.hair bonus=1
+~ i (like|love) your (hair|braid)
+~ your (hair|braid) (is|looks) *
+@intent compliment.smart bonus=1
+~ you are (so|very|really)? (smart|clever|wise|brilliant)
+@intent love bonus=1
+~ i love you
+~ (do|would) you love me
+~ (will|would) you (marry|date|kiss) me
+~ be my (girlfriend|wife)
+~ i have a crush on you
+@intent insult bonus=1
+~ you are (so|very|really|such a|a|an)? (stupid|dumb|ugly|annoying|boring|useless|idiot|bad|mean|weird|the worst|fake|terrible|lame|loser)
+~ i hate you
+~ shut up
+~ (nobody|no one) likes you
+~ go away
+~ (you suck|stupid|idiot|screw you)
+@intent threat bonus=1.5
+~ i (will|am going to|want to) (kill|hurt|hit|attack|punch) you
+~ (i want you to|you should) die
+@intent swear
++ damn:1.2 hell:0.4 crap:1.2 shit:1.6 fuck:1.6 wtf:1.6
+@intent laugh
+~ = (haha|hahaha|hehe|lol|lmao|rofl|ha|hah|hihi|xd)
++ haha:1.4 lol:1.4 hahaha:1.4 funny:1.1 hilarious:1.4
+@intent wow
+~ = (wow|whoa|amazing|incredible|awesome|cool|nice|oh wow|no way)
+@intent really
+~ = (really|seriously|are you sure|are you serious|is that true|honestly)
+@intent why
+~ = (why|why not|how come|but why)
+@intent yes
+~ = (yes|yes please|sure|ok|of course|definitely|absolutely|certainly|yes of course|sounds good|alright|right|true|exactly|i agree|agreed|totally)
+@intent no
+~ = (no|no thanks|no thank you|not really|never|no way|i disagree|i do not think so|absolutely not)
+@intent maybe
+~ = (maybe|perhaps|possibly|i do not know|not sure|we will see|i guess|who knows)
+@intent filler
+~ = (hm|hmm|hmmm|um|uh|er|well|so|and|oh|ah|eh|huh)
+@intent repeat
+~ (say|repeat) that again
+~ what did you (just)? say
+~ (can|could) you repeat (that|yourself)
+~ = (what|pardon|come again|excuse me)
+
+# --- about her
+@intent self.who
+~ (who|what) are you
+~ tell me (more)? about yourself
+~ tell me about you
+~ introduce yourself
+~ what is your name
+@intent self.origin
+~ where (are|do) you (come)? from
+~ where (were you born|did you grow up|is your home|do you live)
+~ (your|the) (village|hometown|mill)
+@intent self.leave
+~ why did you leave
+~ (what|why) are you doing out here
+~ what brought you here
+@intent self.homesick
+~ do you miss (home|your home|your village|your family)
+~ are you homesick
+@intent self.grandmother
+~ your (grandmother|grandma|granny|family|parents|mother|father|mom|dad|aunt|uncle|sister|brother)
+~ do you have (any)? (a family|family|parents|siblings|brothers|sisters)
++ grandmother:2.2 grandma:2.2
+@intent self.atlas
+~ your (atlas|map|maps|drawings|book)
+~ (what|why) (are|do) you (draw|drawing)
+~ (show|can i see) (me)? your (map|atlas|maps)
++ atlas:2.3 map:1.2 maps:1.2 cartographer:2
+@intent self.age
+~ how old are you
+~ what is your age
+@intent self.hair
+~ what is your hair
+~ (is that your|why is your) * hair
+~ (red|ginger|orange) hair
+@intent self.daisy
+~ (the|that|your) (flower|daisy) in your hair
+@intent self.clothes
+~ your (clothes|outfit|dress|scarf|boots|tunic|skirt)
+~ what are you wearing
+@intent self.satchel
+~ (what is in|what do you have in|what is inside) (your|the|those) (bag|bags|satchel|pockets|pouch)
+@intent self.rainwords
+~ (words|list) (for|of) rain
+@intent self.fear
+~ what are you (afraid|scared) of
+~ what (scares|frightens) you
+~ are you (afraid|scared)
+~ do you have any fears
+@intent self.dream
+~ what (do you want|is your dream|are your dreams|is your goal|do you wish for|are your goals)
+~ what do you dream (of|about)
+@intent self.hobby
+~ what do you (like|love|enjoy) (to do|doing)
+~ (what are|do you have) (your|any) hobbies
+~ what do you do for fun
+@intent self.skills
+~ what are you good at
+~ what are your (skills|talents)
+~ can you (fight|cook|swim|sing|dance|draw)
+@intent self.secret
+~ (tell me|do you have) (a|any) (secret|secrets)
+~ tell me something (nobody|no one) knows
+@intent self.human bonus=0.8
+~ are you (a|an)? (real|human|ai|robot|bot|npc|computer|program|alive|machine|villager)
+~ you are (a|an|just a|just an|only a)? (ai|robot|bot|npc|program|computer)
+~ do you (understand|have feelings)
+~ are you (chatgpt|claude|gpt)
+@intent self.purpose
+~ why (are|do) you (follow|following|help|helping|travel|with|here)
+~ why did you come (along|with me)
+@intent self.sad
+~ (why|what makes) (are)? you sad
+~ (are|you look|you seem) (you)? sad
+~ what is wrong
+@intent self.happy
+~ what makes you happy
+~ (why|are) (are)? you (so)? happy
+@intent self.doing
+~ what are you (doing|up to)
+@intent self.sleep
+~ (did|do) you sleep (well)?
+~ (do|did) you (have)? (dreams|dream)
+~ are you (tired|sleepy)
+@intent thoughts
+~ what (are you|is) (thinking|on your mind) (about)?
+~ (penny|a penny) for your thoughts
+@intent fav.color bonus=2
+~ (what|which) * favorite color
+~ (what|which) color do you like
+@intent fav.food bonus=2
+~ (what|which) * favorite (food|meal|dish|snack)
+~ what do you like to eat
+@intent fav.animal bonus=2
+~ (what|which) * favorite (animal|pet|creature)
+@intent fav.biome bonus=2
+~ (what|which|where) * favorite (place|biome|landscape|spot)
+@intent fav.time bonus=2
+~ (what|which) * favorite time
+@intent fav.flower bonus=2
+~ (what|which) * favorite flower
+@intent fav.block bonus=2
+~ (what|which) * favorite (block|material|stone|wood)
+@intent fav.sound bonus=2
+~ (what|which) * favorite sound
+@intent fav.season bonus=2
+~ (what|which) * favorite season
+@intent fav.book bonus=2
+~ (what|which) * favorite book
+~ do you (like|read) (to read|books|reading)
+@intent fav.music bonus=2
+~ (what|which) * favorite (song|music|disc)
+@intent fav.monster bonus=2
+~ (what|which) * favorite (monster|mob)
+@intent favourites
+~ what (are your|is your|do you) favorite *
+~ what do you like
+@intent birthday
+~ when is your birthday
++ birthday:2.2
+
+# --- the two of them
+@intent opinion_on_player
+~ what do you think (of|about) me
+~ do you like me
+@intent player.about
+~ what do you know about me
+~ what have i told you
+~ do you know me
+@intent us
+~ are we friends
+~ (you are|be) my (best)? friend
+~ what are we
+~ (how|what) (is|about) our (friendship|relationship)
+@intent trust
+~ do you trust me
+~ (can i|i) trust you
+@intent player.death_talk
+~ (remember|do you remember) when i died
+~ i died
+@intent just_talk
+~ i (just)? (want|wanted) to talk
+~ (let us|can we) (talk|chat)
+
+# --- the world
+@intent place
+~ what do you think (of|about) (this place|it here|here|the view|this biome|this area)
+~ do you like (it here|this place|the view)
+~ where are we
+~ what (is|biome is) this (place|biome)?
+~ (nice|beautiful|pretty|lovely|cool) (place|view|here|spot)
+@intent weather
+~ (how|what) (is|do you think of|about) the weather
+~ do you like (this|the) weather
+~ (is it|will it) (raining|going to rain|rain|snow|snowing)
++ weather:2.2 forecast:2
+@intent timeofday
+~ what time is it
+~ is it (night|day|late|morning|evening)
+~ how late is it
+@intent danger
+~ (is it|are we) safe (here)?
+~ (are there|do you see) (any)? (monsters|enemies|mobs|creepers)
+~ is something (there|behind me|out there)
+@intent wildlife
+~ (what|which) animals (are|live) (here|around)?
+~ (look at|do you see) (that|the|this) (animal|creature)
+@intent structure
+~ what is this (building|ruin|structure|temple)
+~ who (built|lived|made) (this|here)
+@intent night
+~ (do you like|what about) (the)? (night|nights|dark)
+@intent animals
+~ (do you like|talk about|tell me about) animals
++ animals:1.6
+@intent monsters
+~ (tell me|talk) about (monsters|mobs)
++ monsters:1.6 mobs:1.6
+
+# --- doing things
+@intent activity
+~ what do you think (of|about) (my|the|this) (house|building|base|work|build|project|tower|castle)
+~ (do you like|how is) (my|the|this) (house|building|base|build|project|tower|castle)
+~ what (am i|are we) doing
+@intent plans.suggest
+~ what (should|could|can|do|shall) (we|i) (do|do now|do next)
+~ what (is|are) (next|the plan|your plan|the plans)
+~ (any|have you got any|do you have any) (ideas|suggestions|plans)
+~ what now
+~ i do not know what to do
+@intent adventure
+~ (let us|do you want to|want to|shall we|can we) (go on an adventure|explore|go exploring|have an adventure|travel)
+@intent advice
+~ (any|give me|i need|do you have any) (some)? (advice|tips|tip|help)
+~ (can|could) you help me
+~ help me
+@intent advice.night
+~ how (do|can|should) i survive (the|my|at)? (first)? night
+~ how (do|can) i (stay|be) safe
++ survive:1.4 shelter:1.8
+@intent advice.food
+~ (where|how) (do|can) i (find|get) (some)? food
+~ (what|where) (can|should) (i|we) eat
+@intent advice.mining
+~ how (do|should) i mine
+~ where (do|can|is) (i find|i get|there|the) (iron|coal|gold|ore|ores|copper|redstone|lapis)
+~ (mining) (tips|advice)
+@intent advice.diamonds bonus=0.5
+~ (where|how) (do|can|are|to) (i|we)? (find|get|the)? * (diamonds|diamond)
+@intent advice.building
+~ how (do|should|can) i build
+~ (building) (tips|advice|ideas)
+~ what (should|can|could) (i|we) build
+@intent advice.nether
+~ (how|what) * (nether|portal)
+~ (nether|portal) (tips|advice)
+@intent advice.enchanting
+~ how (do|can) i enchant
+@intent advice.farming
+~ how (do|can|should) i (farm|grow|plant)
+@intent advice.combat
+~ how (do|can|should) i (fight|beat|kill|defeat)
+@intent help
+~ what can i (say|do|ask) (here)?
+~ what can you do
+~ = help
+~ how does this work
+@intent crafting
+~ (what do you think of|look at) (my|this) (new)? (sword|pickaxe|armor|axe|tool|tools|shield|bow)
+@intent food
+~ (do you|you) want (some|something)? (food|to eat)
+~ are you hungry
+~ (let us|shall we) eat
+@intent combat
+~ (did you see|how was) (that|the) fight
+@intent exploring
+~ (where have|what have) we (been|seen)
+
+# --- fun
+@intent joke
+~ (tell|know|do you know|say|got|have you got) (me)? (a|any|another|some)? (joke|jokes)
+~ make me laugh
+@intent riddle_or_joke
+~ (entertain|amuse) me
+~ (do|say|tell me) something (fun|funny)
++ joke:2.2 jokes:2.2
+@intent joke.player
+~ i (know|have|have got) a joke
+~ why did the {rest}
+~ knock knock
+@intent story
+~ (tell|know|do you know) (me)? (a|any|another|some)? (story|stories)
++ story:2.2 stories:2.2 tale:2
+@intent tell_story.player
+~ (can|may) i tell you (something|a story)
+~ i (have|want to tell you) a story
+~ guess what
+@intent riddle
+~ (tell|know|give|ask) (me)? (a|any|another|some)? (riddle|riddles)
++ riddle:2.2
+@intent hypothetical
+~ (would you rather|what if|imagine if) {rest}
+~ ask me something (weird|strange|fun|random)
+@intent ask
+~ (ask me (something|a question|anything)|any questions)
+~ do you (want to ask|have a question for|have any questions for) me
+~ ask me something
+@intent game
+~ (is this|are we in|this is) (a|just a|only a)? (game|minecraft|video game|simulation)
++ minecraft:2.2
+@intent language
+~ (do you|can you) speak {rest}
+@intent change_topic
+~ (let us|can we) (talk about|change) (something else|the subject|the topic)
+
+# --- memory
+@intent recall.first_meeting
+~ (do you)? remember (when|how|the day) we (first)? met
+@intent !recall
+~ (do you|you)? remember (what happened|our adventures|our adventure|earlier|the good times|anything|when we first)
+~ what (do you remember|happened earlier|happened yesterday|have we done)
+~ what is your favorite memory
+@intent !quote
+~ (do you)? remember what i (said|told you)
+~ what did i (say|tell you)
+
+# --- asking her to do something
+@intent cmd.follow bonus=0.7
+~ follow me
+~ (come|walk) (with|along with) me
+~ come along
+~ (let us|we should|time to) (go|move|leave|get going|move on)
+~ = (come on|follow|let us go)
+@intent cmd.stay bonus=0.7
+~ (stay|wait|remain) (here|there|put|right here|over there)
+~ (wait|stay) (for me|a bit|a moment|a minute|a second)
+~ = (stay|wait|hold on)
+~ do not (follow|come with) me
+~ stop following (me)?
+@intent cmd.stop bonus=0.5
+~ = (stop|halt|freeze|do not move)
+@intent cmd.come bonus=0.7
+~ come (here|over here|closer|to me|over|back)
+~ get over here
+@intent cmd.sit bonus=0.7
+~ (sit|lie) (down|with me|here)
+~ = sit
+~ (let us|you can|you should) (sit|sit down|rest|take a break|relax)
+~ (have|take) a (seat|break|rest)
+@intent cmd.stand bonus=0.7
+~ (stand|get|wake) up
+~ on your feet
+@intent cmd.home_set bonus=1
+~ (this|here) is (my|our|the)? (home|house|base)
+~ this is (our|my) (new)? (home|house|base)
+~ (we|i) live here (now)?
+~ (remember|mark) this place
+@intent cmd.home_where bonus=0.7
+~ where is (my|our|the)? (home|house|base|bed)
+~ (which way|which direction) (is|to) (my|our)? (home|house|base)
+~ (how do i get|what is the way|show me the way) (home|back home)
+~ i am lost
+@intent cmd.home_guide bonus=1
+~ (take|lead|guide|bring|show) (me|us) (back)? home
+~ (take|lead|guide|bring|show) (me|us) (back)? to (my|our|the)? (home|house|base)
+~ (let us|we should|can we|i want to) go (back)? home
+@intent cmd.death_where bonus=0.7
+~ where did i (die|lose my stuff|lose my things|lose my items)
+~ where (are|is) my (things|stuff|items|grave|loot)
+@intent cmd.death_guide bonus=1
+~ (take|lead|guide|bring|show) (me|us) (back)? to (my things|my stuff|my items|where i died|my grave)
+@intent !gift bonus=0.7
+~ (this|here) is for you
+~ (i have|i got|i brought) (a gift|a present|something) for you
+~ (take|have) this
+~ here you go
+~ (do you want|would you like) this

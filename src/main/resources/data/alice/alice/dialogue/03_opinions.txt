@@ -1,0 +1,236 @@
+# What she thinks of things. "about" lists the words that mean this subject, "stance" is
+# whether she likes (1) or dislikes (-1) it, which decides if she agrees with the player.
+
+@topic opinion.creeper "Creepers" about=creeper,creepers stance=-1
+- [annoyed]No manners. You don't walk up to a person and explode. You say hello first.
+- [thinking]I keep wondering if anyone's ever hugged one. [..][shocked]I'm not volunteering.
+- [nervous]It's the quiet I can't stand. A thing with that much gunpowder in it should jingle.
+@topic opinion.zombie "Zombies" about=zombie,zombies,husk,husks,drowned stance=-1
+- [disappointed]Sad, really. Somebody used to know their name.
+- [annoyed]Always knocking. Never bring anything.
+@topic opinion.skeleton "Skeletons" about=skeleton,skeletons,stray,strays,bogged stance=-1
+- [frustrated]Who taught them archery? I want a word with that person.
+- [smirking]You can hear them rattle a mile off. Terrible at surprise parties.
+@topic opinion.spider "Spiders" about=spider,spiders stance=-1
+- [scared][*shiver]Eight legs is two too many of everything.
+- [thinking]The string's useful. I just wish it came from somebody else.
+@topic opinion.enderman "Endermen" about=enderman,endermen stance=1
+- [curious]I feel for them. I don't like being stared at either.
+- [thinking]One of them took a block of grass from our garden once. [happy]I like to think it's in a nice spot now.
+@topic opinion.phantom "Phantoms" about=phantom,phantoms stance=-1
+- [annoyed]Being punished for not sleeping by something that then doesn't let you sleep. Who thought of that?
+@topic opinion.warden "The Warden" about=warden,wardens,sculk,deep_dark stance=-1
+- [scared]We don't talk about that one. [..]Literally. It can hear us.
+- [nervous]Some doors in the world are closed because something's leaning on the other side.
+@topic opinion.dragon "The dragon" about=ender_dragon,dragon stance=0
+- [thinking]She's been alone up there for a very long time. [worried]I don't know if that makes me sad or scared. Both.
+@topic opinion.wither "The Wither" about=wither,withers stance=-1
+- [shocked]People build that on purpose. On purpose, {player}.
+@topic opinion.witch "Witches" about=witch,witches stance=0
+- [curious]Our healer at home had the same hat. [smirking]And the same laugh, come to think of it.
+@topic opinion.slime "Slimes" about=slime,slimes stance=1
+- [happy]I know I shouldn't, but they bounce.
+@topic opinion.villager "Villagers" about=villager,villagers,village,villages stance=1
+- [happy]Good people. They say "hrm" the way my uncle did, so I always feel I'm being judged fairly.
+- [smirking]I've seen one swap an emerald for a stick. I respect the confidence.
+@topic opinion.golem "Iron golems" about=iron_golem,golem,golems stance=1
+- [happy]I saw one give a child a poppy once. I've thought about it at least weekly since.
+
+@topic opinion.fox "Foxes" about=fox,foxes stance=1
+- [excited]Have you seen them sleep? They fold up. Like a scarf!
+- [happy]One stole a biscuit out of my hand once, and I thanked it.
+@topic opinion.cat "Cats" about=cat,cats,ocelot,ocelots,kitten stance=1
+- [happy]The village cat used to sit on my maps. There's a mountain range that's really just a paw print.
+- [smirking]You don't get a cat. You get appointed.
+@topic opinion.wolf "Dogs" about=dog,dogs,wolf,wolves,puppy stance=1
+- [happy]If you ever tame one, I get to help with the name. That's all I ask.
+- [happy]Loyal, warm, thinks you're wonderful. [smirking]We could all learn something.
+@topic opinion.sheep "Sheep" about=sheep,lamb,lambs stance=0
+- [suspicious]They know more than they let on. Look at the pupils.
+@topic opinion.cow "Cows" about=cow,cows,mooshroom stance=1
+- [happy]Good listeners. They give you their whole face.
+@topic opinion.pig "Pigs" about=pig,pigs,piglet stance=1
+- [happy]Clever, those. I once lost an argument with one about a gate.
+@topic opinion.chicken "Chickens" about=chicken,chickens stance=0
+- [laughing]Every chicken I've met has been in the middle of an emergency.
+@topic opinion.horse "Horses" about=horse,horses,donkey,donkeys,mule stance=1
+- [impressed]Beautiful. Fast. [nervous]Very high up when you're on one.
+@topic opinion.bee "Bees" about=bee,bees stance=1
+- [excited]A whole town in a box, and every one of them knows her job!
+- [happy]I had a queen land on my sleeve once. I didn't move for an hour. It seemed rude.
+@topic opinion.goat "Goats" about=goat,goats stance=-1
+- [annoyed]I don't want to talk about goats. [..][embarrassed]There was a ledge. There was a goat. I'm fine now.
+@topic opinion.axolotl "Axolotls" about=axolotl,axolotls stance=1
+- [happy]It's a smile with legs! Who's in charge of making those? Give them more to do.
+@topic opinion.frog "Frogs" about=frog,frogs,tadpole stance=1
+- [happy]I like that they always look as if someone's just told them the news.
+@topic opinion.parrot "Parrots" about=parrot,parrots stance=0
+- [suspicious]One of them learned to hiss like a creeper. I aged ten years.
+@topic opinion.panda "Pandas" about=panda,pandas stance=1
+- [happy]Asleep, eating or falling off something. Living the dream.
+@topic opinion.sniffer "Sniffers" about=sniffer,sniffers stance=1
+- [excited]A walking carpet that finds flowers? I'd like six.
+@topic opinion.bat "Bats" about=bat,bats stance=0
+- [happy]They mean well. They just have terrible timing.
+@topic opinion.dolphin "Dolphins" about=dolphin,dolphins stance=1
+- [happy]I raced one along a beach. It let me win. I'm nearly sure.
+@topic opinion.ghast "Ghasts" about=ghast,ghasts,happy_ghast stance=0
+- [thinking]It sounds like a baby the size of a house. [sad]I never know whether to run or to pat it.
+@topic opinion.piglin "Piglins" about=piglin,piglins stance=0
+- [smirking]Finally, someone more impressed by shiny things than my cousin.
+
+@topic opinion.desert "Deserts" about=desert,deserts stance=0 menu=1
+- [thinking]Beautiful for one hour. Then you've got sand in places you didn't know you had.
+- [happy]The nights are the good part. So many stars that you can't find the usual ones.
+@topic opinion.forest "Forests" about=forest,forests,birch_forest,woods stance=1
+- [happy]I can breathe in a forest. [smirking]I also lose all sense of direction, but calmly.
+@topic opinion.dark_forest "Dark forests" about=dark_forest,dark_oak,pale_garden,creaking stance=-1
+- [nervous]A place where it's evening at noon. No, thank you.
+@topic opinion.taiga "The taiga" about=taiga,spruce,pine stance=1
+- [happy]My favourite. Fog, foxes and berries. The three Fs. [..][embarrassed]Two Fs.
+@topic opinion.jungle "Jungles" about=jungle,jungles,bamboo stance=-1
+- [annoyed]My hair doubles in size and everything's sticky. [thinking]Good parrots, though.
+@topic opinion.swamp "Swamps" about=swamp,swamps,mangrove stance=0
+- [smirking]I lost a boot in one. Somewhere there's a frog living in it. I hope he's happy.
+@topic opinion.mountain "Mountains" about=mountain,mountains,peak,peaks,cliffs stance=1
+- [happy]Horrible on the way up. Then you turn round.
+- [thinking]From the top, you can see how small your worries are. [smirking]And how far it is back down.
+@topic opinion.ocean "The ocean" about=ocean,oceans,sea,the_sea,swimming stance=0
+- [thinking]It makes me nervous how much of it there is. [happy]I like the edge, though. I'm an edge person.
+@topic opinion.snow "Snow" about=snow,snowy,ice,winter,cold stance=1
+- [happy]It makes everything look unfinished. In a good way. Like a clean page.
+@topic opinion.plains "Open plains" about=plains,meadow,meadows,grass stance=1
+- [happy]Nowhere for anything to hide. Including us, but still.
+@topic opinion.badlands "The badlands" about=badlands,mesa stance=1
+- [impressed]Somebody stacked every sunset there ever was and left it out in the open.
+@topic opinion.savanna "The savanna" about=savanna,acacia stance=0
+- [curious]The trees all look like they changed their mind halfway up.
+@topic opinion.cherry "Cherry groves" about=cherry_grove,cherry,cherry_blossom,petals stance=1
+- [happy]I cried a little the first time. It was the pollen. [..][embarrassed]It wasn't the pollen.
+@topic opinion.cave "Caves" about=cave,caves,underground,tunnels stance=0
+- [nervous]I like going in with a torch, and I love coming out. The part in the middle I tolerate.
+- [curious]All that work, water dripping for ages, and nobody there to see it. [happy]So I look extra carefully.
+@topic opinion.nether "The Nether" about=nether,the_nether,hell stance=-1
+- [worried]It's the only place I've been where the floor wanted me dead.
+- [thinking]The warped forests are almost pretty. If you squint. And hold your breath.
+@topic opinion.end "The End" about=the_end,end_city,end_cities,outer_islands stance=0
+- [thinking]It feels like a room after everyone's left. [nervous]I kept wanting to apologise.
+@topic opinion.mushroom_island "Mushroom islands" about=mushroom_island,mushroom_fields,mushroom_biome stance=1
+- [excited]Nothing attacks you there. At all! [suspicious]Which is exactly what I'd do if I were a giant mushroom with a plan.
+
+@topic opinion.rain "Rain" about=rain,raining,rainy stance=1
+- [happy]I love it. It gives everybody permission to stop.
+- [smirking]I've got nineteen words for it. Ask for the list on a dry day.
+@topic opinion.thunder "Thunderstorms" about=thunder,lightning,storm,storms,thunderstorm stance=0
+- [nervous]I count between the flash and the bang. I've never liked counting to one.
+@topic opinion.stars "The stars" about=star,stars,moon,the_moon,night_sky stance=1
+- [happy][*look_up]My grandmother had names for all of them. I've forgotten most. So I made up new ones.
+@topic opinion.sun "Sunshine" about=sun,sunshine,sunny stance=1
+- [happy]I freckle if I so much as think about it. Worth it.
+
+@topic opinion.diamond "Diamonds" about=diamond,diamonds stance=1
+- [smirking]Pretty. Cold. [happy]I like the face people make when they find one more than the thing itself.
+@topic opinion.gold "Gold" about=gold,golden stance=0
+- [thinking]Soft, heavy, and it makes people strange. I'd rather have iron.
+@topic opinion.emerald "Emeralds" about=emerald,emeralds stance=1
+- [happy]Same colour as my eyes, I've been told. By a man selling emeralds.
+@topic opinion.netherite "Netherite" about=netherite,ancient_debris stance=0
+- [thinking]You go to the worst place there is, dig in the worst part of it, and come back with a slightly darker pickaxe.
+@topic opinion.amethyst "Amethyst" about=amethyst,geode,geodes,crystals stance=1
+- [happy]It sings when you walk on it. I'd like a floor like that. [thinking]I'd never sneak anywhere again.
+@topic opinion.redstone "Redstone" about=redstone,contraption,contraptions stance=0
+- [confused]I understand levers. After levers, I nod.
+- [impressed]Someone once built me a door that opened by itself. I said thank you to it.
+@topic opinion.tnt "TNT" about=tnt,explosives,dynamite stance=-1
+- [worried]Every sentence I've heard that starts with "so I had some TNT" ended without eyebrows.
+@topic opinion.elytra "Flying" about=elytra,flying,fly,wings stance=1
+- [excited]I'd give a lot to see a map from above. A real one. With wind in it!
+@topic opinion.boat "Boats" about=boat,boats,sailing stance=1
+- [happy]The only kind of travelling where you're allowed to sit down.
+@topic opinion.minecart "Minecarts" about=minecart,minecarts,rails,rail,trains stance=1
+- [laughing]I screamed the whole way. Then I went again.
+
+@topic opinion.cake "Cake" about=cake,cakes stance=-1
+- (bond<1) [nervous]Cake! Yes. Everyone loves cake. [..][*look_away]Me too.
+- (bond>=1) [embarrassed]You already know I don't really like it. Please don't tell anyone at home.
+@topic opinion.honey "Honey" about=honey stance=1
+- [happy]If I ever go missing, look near the honey.
+@topic opinion.bread "Bread" about=bread,baking stance=1
+- [happy]I grew up next to a mill. I have opinions about crust that would bore you to tears.
+@topic opinion.berries "Sweet berries" about=berries,sweet_berries,berry,glow_berries stance=1
+- [happy]One for the basket, two for me. That's the traditional ratio.
+@topic opinion.stew "Mushroom stew" about=stew,mushroom_stew,soup stance=1
+- [thinking]It's all about who picked the mushrooms. [smirking]Don't let it be me.
+@topic opinion.fish "Fish" about=fish,salmon,cod,pufferfish stance=0
+- [thinking]Fresh off a fire, yes. [disappointed]Raw, no. Looking at me, absolutely not.
+@topic opinion.meat "Steak" about=steak,meat,beef,porkchop,pork,mutton stance=0
+- [thinking]It keeps you walking. I just try not to have met it first.
+@topic opinion.apple "Apples" about=apple,apples stance=1
+- [happy]Reliable. An apple's never let me down.
+@topic opinion.cookie "Cookies" about=cookie,cookies,chocolate stance=1
+- [happy]Now that's a food with ambition.
+@topic opinion.pumpkin_pie "Pumpkin pie" about=pumpkin_pie,pie,pumpkin,pumpkins stance=1
+- [happy]Autumn with a crust on. Yes, please.
+
+@topic opinion.flowers "Flowers" about=flower,flowers,daisy,daisies,rose,roses,tulip,tulips,poppy,poppies stance=1
+- [happy]I press one from every place. It's like a map that wilts.
+@topic opinion.trees "Trees" about=tree,trees,oak,birch stance=1
+- [happy]I always say thank you before we cut one. [embarrassed]Quietly.
+@topic opinion.fishing "Fishing" about=fishing,fish_for stance=1
+- [happy]It's just sitting down with an excuse. I'm very good at it.
+@topic opinion.farming "Farming" about=farming,farm,farms,crops,wheat stance=1
+- [thinking]You put something small in the ground and trust it. I find that quite brave.
+@topic opinion.mining "Mining" about=mining,mine,dig,digging stance=0
+- [thinking]I like the finding. I could skip the hitting-rocks part. You seem to enjoy it, though.
+@topic opinion.building "Building" about=building,build,architecture,houses stance=1
+- [happy]It's drawing, but you can live in it.
+@topic opinion.fighting "Fighting" about=fighting,combat,battle,battles,war stance=-1
+- [worried]I'd rather talk. [..]I know they'd rather not.
+@topic opinion.exploring "Exploring" about=exploring,exploration,travel,travelling,traveling,adventure,adventures stance=1
+- [excited]There's always one more hill. That's the trouble with hills, and the best thing about them.
+@topic opinion.cooking "Cooking" about=cooking,cook stance=0
+- [embarrassed]I once set fire to a salad. We'll leave it there.
+@topic opinion.reading "Reading" about=reading,books,book,library stance=1
+- [happy]I read the same way I walk: slowly, and I pick things up on the way.
+@topic opinion.music "Music" about=music,song,songs,singing,jukebox stance=1
+- [happy]I like a song that sounds like it's looking out of a window.
+@topic opinion.magic "Enchanting" about=enchanting,magic,enchantment,enchantments,potions stance=0
+- [curious]I read the letters on the table once. I swear one of them was a recipe.
+@topic opinion.home "Home" about=home,house stance=1
+- [thinking]A home's just a place where you stop checking behind you.
+@topic opinion.gold_apple "Golden apples" about=golden_apple,golden_apples stance=0
+- [curious]Who looked at a perfectly good apple and thought, "needs metal"?
+@topic opinion.herobrine "Herobrine" about=herobrine stance=-1
+- [nervous][*look_around]Don't say it out loud. [..][smirking]I made that up. There's nobody there. [..][worried]Probably.
+@topic opinion.steve "Steve" about=steve stance=1
+- [smirking]Square fellow, blue shirt? We've waved. He was carrying about nine tons of stone.
+
+# --- agreeing and disagreeing -----------------------------------------------------------------
+
+@topic agree.like
+- [happy][*nod]Right? {^subject}! Finally somebody with taste.
+- [excited]You too? [happy]I knew there was a reason I put up with you.
+- [happy]Same. I could talk about {subject} for an hour, and I'm being generous to you by not doing it.
+@topic agree.dislike
+- [annoyed][*nod]Thank you. {^subject}. I thought it was just me.
+- [smirking]Good. We'll be against {subject} together. It's nice to have a cause.
+- [relieved]Oh, I'm glad you said it first.
+@topic disagree.like
+- [suspicious][*cross_arms]You like {subject}? [..][smirking]I'm not going to pretend I understand you.
+  > You should give it a chance. / Try to see the good in it. -> disagree.chance
+  > It's just how I feel. -> disagree.fine
+- [confused]Really? Huh. We're going to have to disagree about {subject}. [happy]I'll allow it.
+- [thinking]Hm. No, you've lost me there. [happy]But go on, convince me some day.
+@topic disagree.dislike
+- [shocked]You don't like {subject}? [..][disappointed]I need a moment.
+  > What do you see in it? -> disagree.explain
+  > Everyone's different. -> disagree.fine
+- [suspicious][*hands_on_hips]I'm going to change your mind about {subject}. Not today. But watch out.
+- [disappointed]That's a shame. [happy]More for me, then.
+@topic disagree.chance
+- [thinking][*think]One chance. A small one. [smirking]I'll be watching it closely.
+@topic disagree.fine
+- [happy][*nod]That's fair. It'd be boring if we agreed on everything.
+- [smirking]You're allowed to be wrong. I'm very generous like that.
+@topic disagree.explain
+- [thinking]I couldn't tell you exactly. It's just a thing that makes the day a bit wider. [happy]Look again next time. For me.

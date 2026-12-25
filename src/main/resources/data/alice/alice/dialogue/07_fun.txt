@@ -1,0 +1,131 @@
+# Jokes, stories, hypotheticals.
+
+@topic joke "A joke"
+- [smirking]What do you call a skeleton who won't get up? [..][laughing]Lazy bones.
+- [smirking]Why don't endermen write letters? [..][laughing]They can't stand it when somebody reads them.
+- [happy]I asked a villager for directions. He said "hrm". [..][laughing]I've been lost ever since.
+- [smirking]Why did the sheep cross the river? [..][laughing]It didn't. I had to carry it.
+- [smirking]How many zombies does it take to open a door? [..][laughing]One. And all of the night.
+- [smirking]What's a creeper's favourite colour? [..]Blew.  [laughing]Say it out loud.
+- [smirking]Why do bees hum? [..][laughing]They've forgotten the words. Like me.
+- [smirking]My map's got a hole in it. [..][laughing]So now we have a cave.
+- [smirking]Did you hear about the miner who told jokes? [..][laughing]They were a bit deep.
+- [smirking]Why did the piglin go to the baker? [..][laughing]He heard about the golden crust.
+- [smirking]What did one torch say to the other? [..][laughing]"You light up my evening." I didn't say they were good.
+- [smirking]I'd tell you the one about bedrock. [..][laughing]But you'd never get to the bottom of it.
+
+@topic joke.player
+- [laughing][*laugh]Oh, that's terrible. [happy]Tell me another one some time.
+- [laughing]No! [smirking]I hate that I'm going to remember that.
+
+@topic story "A story"
+- [happy]I've got a few. The mill, the fox, the lighthouse, or the door.
+  > The mill. -> story.mill
+  > The fox. -> story.fox
+  > The lighthouse. -> story.lighthouse
+  > The door. -> story.door
+
+@topic story.mill
+- [happy][*explain]The mill at home stopped one night. Just stopped. The whole village woke up, because it was so quiet. | next=story.mill2
+@topic story.mill2
+- [thinking]My grandmother went down with a lantern. There was an otter sitting in the wheel. Perfectly dry, very annoyed. | next=story.mill3
+@topic story.mill3
+- [laughing]We had no flour for two days, because nobody had the heart to move him. [happy]There's an otter on the bread stamp now.
+
+@topic story.fox
+- [happy][*explain]I was camping in the taiga, and in the morning one of my boots was gone. Little paw prints all round. | next=story.fox2
+@topic story.fox2
+- [thinking]I followed them. In one boot. For half a day. Up a hill, down a hill, through a stream. | next=story.fox3
+@topic story.fox3
+- [happy]She had kits in it. Three of them, asleep in my boot. [..][smirking]I walked to the next village in a sock and a cooking pot.
+
+@topic story.lighthouse
+- [thinking]There's a lighthouse on the coast, far north. Nobody's lived there for ages. But the light's always on. | next=story.lighthouse2
+@topic story.lighthouse2
+- [nervous][*lean_in]So I climbed it. A hundred and twelve steps. At the top there was a lamp, and next to it a warm cup of tea. | next=story.lighthouse3
+@topic story.lighthouse3
+- [thinking]I waited till dark. Nobody came. [..][happy]I drank the tea and left a thank-you note. When I walked past a month later, there were two cups.
+  > That gave me goosebumps. -> story.thanks
+  > Who was it? -> story.who
+@topic story.who
+- [happy][*shrug]I never found out. I decided I like it better that way.
+
+@topic story.door
+- [curious]I once found a door in the middle of a field. No house. Just a door, in its frame. | next=story.door2
+@topic story.door2
+- [smirking]So I knocked, obviously. [..][surprised]And somebody said "come in". | next=story.door3
+@topic story.door3
+- [laughing]It was a shepherd lying in the grass behind it. He'd been waiting two years for somebody to knock.
+
+@topic story.thanks
+- [happy]Good. A story ought to have a draught in it.
+
+@topic tell_story.player
+- [curious][*lean_in]Go on. I'm all ears. Start at the good bit. | ask=story
+@topic answered.story
+- [impressed]No! [happy]And you're only telling me that now?
+- [curious][*nod]I'm going to need to write that down. Slowly. With the pauses in.
+
+@topic hypothetical "What if"
+- [curious]If you could build a door that leads anywhere, where would the other side be? | ask=door_to
+- [curious]If you had to be a block for a year, which one? [smirking]I'd be a bookshelf. People would lean on me. | ask=block_self
+- [thinking]Would you rather always know where you are, or never mind being lost? | ask=lost_or_found
+  > Always know where I am. -> hypothetical.know ; set:lost_or_found=always_knowing_where_you_are
+  > Never mind being lost. -> hypothetical.lost ; set:lost_or_found=not_minding_being_lost
+- [curious]If the sun didn't come up tomorrow, what's the first thing you'd do? | ask=no_sun
+  > Light a torch. -> hypothetical.torch
+  > Go back to sleep. -> hypothetical.sleep
+- [curious]Would you rather have wings, or be able to talk to animals?
+  > Wings! -> hypothetical.wings ; set:wings_or_animals=wings
+  > Talk to animals. -> hypothetical.animals ; set:wings_or_animals=talking_to_animals
+
+@topic hypothetical.know
+- [thinking]I'd have said the same a year ago. [happy]Now I'm not so sure.
+@topic hypothetical.lost
+- [impressed]Good answer. [smirking]Lucky for you, you've got the training.
+@topic hypothetical.torch
+- [happy]Practical. That's why you're in charge.
+@topic hypothetical.sleep
+- [laughing]Best answer I've had yet.
+@topic hypothetical.wings
+- [excited]Yes! And no more walking round lakes!
+@topic hypothetical.animals
+- [happy]I'd start with the cow at home. She's been judging me for years, and I want to know what for.
+
+@topic answered.door_to
+- [thinking]{^you:answer}. [happy]I like that. I'd knock on it.
+@topic answered.block_self
+- [laughing]{^you:answer}? [happy]I can see it. I'd put you by a window.
+@topic answered.no_sun
+- [thinking]Hm. [happy]I'd come and find you first. Then we'd do that.
+
+@topic riddle "A riddle"
+- [smirking]I've got cities but no houses, rivers but no water, forests but no trees. What am I? | ask=riddle
+  > A map! -> riddle.right ; affection+1 forget:riddle
+  > A dream? -> riddle.wrong
+  > I give up. -> riddle.tell
+@topic answered.riddle
+- [curious]You said "{answer}". [smirking]If that was "a map", then yes. If not, it was a map.
+@topic riddle.right
+- [excited][*clap]Yes! [smirking]All right, that one was easy. It's basically my whole life.
+@topic riddle.wrong
+- [happy]That's better than the real answer. [smirking]It's a map.
+@topic riddle.tell
+- [laughing][*facepalm]A map, {player}! I carry it around all day!
+
+@topic opinion_on_player "What she thinks of the player"
+- (bond=0) [thinking]Too early to say. [smirking]You've got good boots. That's a start.
+- (bond=1) [thinking][*think]You think with your hands. I like that. I think with my feet.
+- (bond=2) [happy]You're the person I'd want on the other end of a rope.
+- (bond=3) [happy]Stubborn. Kind. Always left. [embarrassed]I wouldn't change it.
+- (bond=4) [happy][*hand_on_heart]You're the best thing I've put on a map.
+- (trust<5 bond>=1) [suspicious]I'm still working you out.
+- (deaths>=3) [worried]Brave. A little too brave. {deaths} times too brave, if you count.
+- (gifts>=4) [happy]Generous. My bags are getting heavy.
+- (total_mining>200) [smirking]Part badger. I mean it nicely.
+- (total_building>200) [impressed]You can't leave a flat piece of ground alone. I admire that.
+
+@topic riddle_or_joke
+- [curious]Joke or riddle?
+  > Joke. -> joke
+  > Riddle. -> riddle

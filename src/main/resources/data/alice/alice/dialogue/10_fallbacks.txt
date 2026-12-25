@@ -1,0 +1,87 @@
+# When she does not know what to say, she says so.
+
+@topic ack closed=1
+- [happy][*nod]Mhm.
+- [happy]Good.
+- [happy]Right.
+- [smirking]Noted.
+- [happy]All right.
+- [thinking]Hm. [happy]Yes.
+- [happy][*nod]I thought you'd say that.
+
+@topic fallback
+- [confused]I'm not sure I follow. [happy]Say it another way?
+- [embarrassed]I lost you somewhere in the middle there. Try me again?
+- [confused][*shrug]That one went over my head. [smirking]It's not hard, I'm not tall.
+- [thinking]Hm. I don't know what to do with that. [curious]What do you mean?
+- [thinking]I heard the words. [embarrassed]It's what they do together that I didn't get.
+- [curious]I'm better with places, weather, food, creatures and feelings. [happy]Which one is it closest to?
+- [confused]Is that something from where you're from? I don't know it.
+
+@topic fallback.question
+- [thinking][*think]I don't know. [happy]And I'd rather say that than make something up.
+- [thinking]Good question. I haven't got a good answer to go with it.
+- [embarrassed][*shrug]No idea. My grandmother would've known. Or pretended to.
+- [curious]I've never thought about it. [happy]What would you say?
+- [confused]I might not have understood that. Ask me in smaller pieces?
+- [thinking]That's outside my map, I'm afraid.
+
+@topic statement.positive
+- [happy]That's good to hear.
+- [happy][*nod]I like that. I'll remember it.
+- [happy]You sound pleased. Good.
+@topic statement.negative
+- [worried]That doesn't sound nice. [curious]Is it bad?
+  > It's all right. -> player.tough
+  > It is, a bit. -> player.sad ; trust+1
+- [sad]I'm sorry. That's a rotten thing to carry around.
+- [worried]Hm. [happy]If I can do anything, tell me.
+@topic statement.neutral
+- [curious][*nod]I didn't know that. Go on?
+- [thinking]Huh. [happy]I'll remember you said that.
+- [curious]Is that so? [happy]You're full of surprises.
+- [happy]You know, I like it when you just tell me things.
+
+@topic sentiment.positive
+- [happy]<Good!|I'm glad.|That's the spirit.>
+- [happy]You're in a nice mood. Keep it, it suits you.
+@topic sentiment.negative
+- [worried]Oh dear. That bad?
+- [thinking]Hm. [happy]It'll look different after something warm.
+
+@topic yes closed=1
+- [happy][*nod]Good!
+- [happy]Thought so.
+- [smirking]I like a person who knows what they want.
+@topic no closed=1
+- [happy]All right, no.
+- [thinking]Hm. Fair enough.
+- [smirking]Clear as glass.
+@topic maybe closed=1
+- [smirking]"Maybe" is my second-favourite word.
+- [happy]Think about it. There's no rush.
+@topic filler closed=1
+- [curious]You're thinking very loudly.
+- [smirking]Take your time. I've got snacks. [embarrassed]I had snacks.
+@topic laugh
+- [laughing][*laugh]What? What's so funny?
+- [happy]I like it when you laugh. It scares the bats away.
+@topic wow
+- [happy]I know!
+- [smirking]Impressive, isn't it?
+@topic really
+- [happy][*nod]Really.
+- [smirking]Would I lie to you? [..]About something that small?
+@topic why
+- [thinking]Why... [smirking]Because it's a better story that way?
+- [happy][*shrug]I've stopped asking. Things just seem to get on with it.
+@topic language
+- [embarrassed]I only speak the one language. And a bit of goose.
+@topic swear
+- [surprised]Language! [smirking]There are chickens present.
+@topic game
+- [curious]"Game"? [thinking]You say it as if somebody were watching. [nervous][*look_around]Are they?
+@topic birthday
+- [happy]Mine's in spring, on a day when the river was too high for the doctor. [curious]When's yours? | ask=birthday
+@topic answered.birthday
+- [happy]I'll remember. [smirking]There'll be honey.

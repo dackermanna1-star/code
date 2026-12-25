@@ -1,0 +1,124 @@
+# Talking about the past. {what}, {where}, {ago} and {times} come from the memory itself.
+
+@topic recall.nothing "Memories"
+- [thinking]We haven't got much of a past yet. [happy]Give it a day or two.
+- [happy]Nothing worth telling so far. That's what the blank pages are for.
+@topic recall.unknown
+- [thinking][*think]No. I'm sorry, that one's not in here. [curious]Remind me?
+- [confused]I don't think I was there for that. [curious]Tell me?
+- [thinking]It doesn't ring a bell. [smirking]And I've got a lot of bells.
+
+@topic recall.first_meeting
+- [happy]The day we met? I'd rehearsed a whole speech, and then I said "hello" like a door creaking.
+- [laughing]You looked as if you'd just fallen out of the sky. I nearly kept walking. [happy]I'm glad I didn't.
+@topic recall.gift
+- [happy]Remember that {what} you gave me {ago}? I still think about it.
+- [happy][*hand_on_heart]You gave me {a:what} {ago}. [embarrassed]You don't know what that did to my week.
+- (times>=3) [laughing]You've given me so many gifts of that sort that I could open a shop. The {what} shop.
+@topic recall.place
+- [happy]Remember the {what} we walked through {ago}? I'd go back just for the smell.
+- [thinking]I drew the {what} again last night. From memory. [happy]You're in it, going the wrong way.
+- [curious]Do you remember the {what}? [happy]I still think it's one of the best places I've seen.
+@topic recall.structure
+- [curious]I keep thinking about that {what} we found {ago}. Who leaves a place like that behind?
+- [excited]That {what}! [happy]I've told the story to three chickens already. They were gripped.
+@topic recall.dimension
+- [nervous]Remember when we first went to {what}? [smirking]I said I wasn't scared. I was lying.
+- [thinking]I still dream about {what} sometimes. [happy]In the dream you've brought sandwiches.
+@topic recall.battle
+- [worried]That fight in {where}, {ago}. All those {what}s. [happy]I've never seen anybody run towards a problem so fast.
+- [relieved]I think about that night in {where} sometimes. {^what}s everywhere, and you in the middle, shouting. [happy]We made it, though.
+@topic recall.boss
+- [impressed]You beat the {what}. I was there. [happy]If anyone doesn't believe you, send them to me.
+- [shocked]Sometimes I wake up and think, "we actually fought the {what}". [laughing]We!
+@topic recall.rescue
+- [happy][*hand_on_heart]You got between me and that {what} {ago}. I haven't forgotten, and I'm not going to.
+- [thinking]When that {what} came at me, I froze. You didn't. [happy]I sleep better because of it.
+@topic recall.player_death
+- [sad]I still see it, you know. In {where}, {ago}. [worried]Please don't make a habit of it.
+- [worried]Remember what happened in {where}? I do. I shouted, and you didn't hear me.
+@topic recall.rare_find
+- [excited]The {what} you found {ago}! [laughing]You made a noise like a kettle.
+- [happy]Remember the {what} in {where}? You pretended to be calm. Your ears were moving.
+@topic recall.build
+- [happy]I liked watching you put up that {what} {ago}. It went from nothing to something, and I was there.
+- [thinking]You were so quiet when you were working on that {what}. [happy]It was nice. Like watching somebody read.
+@topic recall.tamed
+- [happy]I'm still not over the {what} you tamed. The way it looked at you! [smirking]I don't get looked at like that.
+@topic recall.night
+- [happy]We slept in {where} {ago}, and nothing ate us. I count that as a good memory.
+@topic recall.storm
+- [nervous]That storm {ago}. I counted to one twice. [happy]You didn't even blink.
+@topic recall.journey
+- [happy]That long walk {ago}. I had blisters for days. [thinking]I'd do it again tomorrow.
+@topic recall.hurt_by_player
+- [sad][*rub_arm]I remember you hitting me. [..]I'd like to stop remembering it. That's partly up to you.
+@topic recall.milestone
+- [happy]I noticed something {ago}. I'd stopped calling you "the person I travel with" in my head. [embarrassed]I'd started saying "{what}".
+@topic recall.conversation
+- [thinking]We talked about {what} {ago}. [happy]I've been chewing on it since.
+@topic recall.observation
+- [thinking]I noticed something {ago}. {^what}. [happy]I just wanted to say it out loud.
+@topic recall.reunion
+- [happy]When you came back {ago}, I'd been pretending for hours that I wasn't waiting.
+@topic recall.statement
+- [thinking]You said something {ago}. "{quote}" [happy]I wrote it down.
+  > You remembered that? -> recall.statement_yes ; affection+1
+  > I still think so. -> recall.statement_still
+  > I've changed my mind. -> recall.statement_changed
+- [curious]"{quote}" You told me that {ago}. [happy]I've been thinking about it.
+  > And? -> recall.statement_and
+  > You remembered that? -> recall.statement_yes ; affection+1
+@topic recall.statement_yes
+- [happy]I remember most of what you say. [smirking]It's a small brain, but it's tidy.
+- [happy]Of course. It was yours.
+@topic recall.statement_still
+- [happy][*nod]Good. I like it when people keep things.
+@topic recall.statement_changed
+- [happy]Then I'll write a second line under it. That's what margins are for.
+@topic recall.statement_and
+- [thinking]And I think you meant it. [happy]That's all. That was the thought.
+
+@topic repeat closed=1
+- [happy]I said: {last_text}
+- [smirking]Pay attention. {last_text}
+
+@topic react.bond_acquaintance cooldown=600 priority=1 chance=1 emotion=happy
+- [happy]You know, you're not nearly as strange as you looked at first.
+- [thinking]I stopped keeping my bag packed today. [happy]I just noticed.
+@topic react.bond_friend cooldown=600 priority=2 chance=1 emotion=happy gesture=hand_on_heart
+- [happy]I was going to write "travelling companion" in the atlas. [..][shy]I wrote "friend". I hope that's all right. | next=bond.friend
+@topic bond.friend
+- [shy][*tuck_hair]I don't use that word much. It's a small list. [happy]You're on it now.
+  > You're on mine too. -> bond.friend_yes ; affection+2
+  > I'm honoured. -> bond.friend_yes ; affection+1
+@topic bond.friend_yes
+- [happy][*clap]Good! That's settled, then. [embarrassed]I'd worried about it for two hills.
+@topic react.bond_close_friend cooldown=600 priority=2 chance=1 emotion=happy gesture=hand_on_heart
+- [thinking]I had a thought back there. I went a whole day without missing home. [curious]Do you know why? | next=bond.close
+@topic bond.close
+- [happy][*hand_on_heart]Because I was too busy laughing. [..][shy]That's you. You did that.
+  > Same here. -> bond.close_yes ; affection+2
+  > You make it easy. -> bond.close_yes ; affection+1
+@topic bond.close_yes
+- [happy]Right. [embarrassed]Good. Now say something silly, before I start on the violins.
+@topic react.bond_trusted_companion cooldown=600 priority=2 chance=1 emotion=happy gesture=hand_on_heart
+- [happy][*hand_on_heart]{player}? I want to show you something. | next=bond.trusted
+@topic bond.trusted
+- [thinking]The last page of my grandmother's atlas has only one sentence on it. "Leave this one for somebody." [..][happy]I'd like it to be you. | remember:conversation=the_last_page_of_the_atlas
+  > I don't know what to say. -> bond.trusted_yes ; affection+2
+  > What should I draw on it? -> bond.trusted_draw ; affection+2
+@topic bond.trusted_yes
+- [happy]Then don't. That's how I know you mean it.
+@topic bond.trusted_draw
+- [happy]Something you'd want to find again. [smirking]Take your time. I'll hold the pencil sharpener.
+
+@topic player.death_talk "The time you died"
+- (knows_death) [worried]Don't. [..]I found your things lying there. I kept thinking you'd step out from behind a tree.
+  > I'm sorry I scared you. -> player.death_sorry ; affection+1
+  > It happens. -> player.death_happens
+- (!knows_death) [confused]Died? You look very well for it. [happy]Let's keep it like that.
+@topic player.death_sorry
+- [relieved]Just be a bit slower next time. For me.
+@topic player.death_happens
+- [annoyed]It doesn't "happen", {player}! [..][sad]It happened to me too, you know. I was the one who stayed there.

@@ -1,0 +1,31 @@
+# Being given something. {item} is the gift.
+
+@topic gift.loved closed=1
+- (gift_kind=flower) [surprised][*receive]Oh! [happy]{^a:item}! It's going straight into the atlas. After I've worn it for a day.
+- (gift_kind=flower) [shy][*receive]For me? [happy]I'm going to remember exactly where I was standing.
+- (gift_kind=flower) [happy][*receive]{^a:item}. My grandmother would've pressed it between two mountains.
+- (gift_kind=food) [excited][*receive]{^item}! [happy]Mmh. I'm not sharing. Not even with you.
+- [excited][*receive]{^a:item}! How did you know? [suspicious]Did I talk in my sleep?
+- [surprised][*receive]You're giving me {a:item}? [happy]You can't take it back now. I've got a very firm grip.
+- (bond>=2) [happy][*hand_on_heart]You remembered. Of course you remembered.
+
+@topic gift.liked closed=1
+- (gift_kind=food) [happy][*receive]Mmh, {item}! I didn't know I was hungry until just now.
+- (gift_kind=food) [happy][*receive]Thank you! I'd have cooked, but we both know how that ends.
+- [happy][*receive]{^a:item}! That's useful and nice. Like you. [embarrassed]That came out strangely.
+- [happy][*receive]Oh, thank you. I'll find a good place for it.
+
+@topic gift.neutral closed=1
+- [curious][*receive]{^a:item}. [..][happy]Thank you. I'm sure it'll come in handy.
+- [thinking][*receive]Hm. [smirking]Heavy. But it's the thought that counts.
+- [confused][*receive]Is there a story to this {item}? [happy]I'll make one up.
+
+@topic gift.disliked closed=1
+- [confused][*receive]{^item}. [..][embarrassed]Did I do something?
+- [suspicious][*receive]Is this {item}? [smirking]You're cleaning out your bags, aren't you?
+- [disappointed][*receive]Oh. [..]It's... moist.
+
+@topic gift.repeat closed=1
+- (given_before<6) [happy][*receive]Another {item}! [smirking]I'm starting a collection.
+- [laughing][*receive]More {item}? [happy]You do know there are other things in the world?
+- [happy][*receive]That's {item} number I-lost-count. Thank you. Again.

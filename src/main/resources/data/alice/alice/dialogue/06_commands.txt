@@ -1,0 +1,84 @@
+# Things she can be asked to do.
+
+@topic cmd.follow closed=1
+- [happy][*nod]Right behind you. | do:follow
+- [happy]Lead on! | do:follow
+- (mode=follow) [smirking]I already am. I'm sneaky like that. | do:follow
+- (resting) [happy][*stretch]Up we get. | do:follow
+- (bond=0) [curious]All right. Not too fast. | do:follow
+
+@topic cmd.stay closed=1
+- [happy][*nod]I'll be here. Come back in one piece. | do:stay
+- [neutral]Staying. [happy]I'll draw something. | do:stay
+- (night) [nervous]Here? [..]All right. Leave me a torch? | do:stay
+- (danger) [scared]Now? [worried]Fine. But hurry. | do:stay
+- (bond>=3) [happy]Take your time. [worried]But not too much of it. | do:stay
+- (underground) [nervous]Alone, in the dark. [..][smirking]You owe me one. | do:stay
+
+@topic cmd.come closed=1
+- [happy]Coming. | do:come
+- [happy]Yes, yes. I've got short legs. | do:come
+
+@topic cmd.sit closed=1
+- [relieved]Gladly. | do:sit
+- [happy]You don't have to ask twice. My feet were about to write a letter. | do:sit
+
+@topic cmd.stand closed=1
+- [happy][*stretch]Up. Ready. | do:stand
+- [tired]Five more... [happy]All right, all right. | do:stand
+
+@topic cmd.home_set closed=1
+- [happy][*nod]Home. Got it. I'll mark it with a little chimney. | do:set_home
+- [happy]This is it? [impressed]Good. I'll always be able to find it now. | do:set_home
+
+@topic cmd.home_where closed=1
+- (home at_home) [laughing]You're standing in it.
+- (home) [thinking][*point]That way. {^home_dir}, about {home_dist} blocks. | do:point_home
+  > Take me there. -> cmd.home_guide
+  > Thanks, I'll manage. -> ack
+- (knows_home !home) [thinking]Not in this world, that's for sure. We'd have to get back through first.
+- (!knows_home) [curious]We haven't got one yet. Stand somewhere you like and tell me "this is home".
+
+@topic cmd.home_guide closed=1
+- (home at_home) [smirking]That was quick. We're here.
+- (home) [happy]Follow me, for once. It's about {home_dist} blocks {home_dir}. | do:guide_home
+- (home) [happy][*nod]Home it is. Stay close, I don't want to lose you on my own map. | do:guide_home
+- (knows_home !home) [worried]I can't get you there from here. We need a portal first.
+- (!knows_home) [confused]I would, but nobody's told me where it is.
+
+@topic cmd.death_where closed=1
+- (death) [worried][*point]{^death_dir}, about {death_dist} blocks. I marked it. I wish I hadn't had to. | do:point_death
+  > Take me there. -> cmd.death_guide
+  > Leave it. It's only things. -> cmd.death_leave
+- (knows_death !death) [worried]It wasn't here. It was on the other side.
+- (!knows_death) [relieved]You haven't. Let's keep it that way.
+
+@topic cmd.death_guide closed=1
+- (death) [worried]It's {death_dist} blocks. If your things are still there, we'll have to be quick. | do:guide_death
+- (!death) [thinking]I wouldn't know the way from here.
+
+@topic cmd.death_leave closed=1
+- [happy]Good. You're the part I'd have gone back for.
+
+@topic cmd.give closed=1
+- (can_gift) [surprised]Is that {holding} for me?
+  > Yes, take it. -> !gift
+  > No, just showing you. -> ack
+- [curious]Give me what? [smirking]Hold it out so I can see it.
+
+@topic cmd.stop closed=1
+- [happy]Stopping. | do:stay
+- [surprised]Whoa. All right. | do:stay
+
+@topic react.guide_arrived cooldown=5 priority=2 chance=1 emotion=happy gesture=celebrate
+- [happy]And here we are! [smirking]Without a single wrong turn. That I'll admit to.
+- [happy][*explain]There. Told you I could find it.
+
+@topic react.guide_waiting cooldown=25 priority=1 chance=0.7 emotion=curious
+- [happy]Over here!
+- [curious]Are you coming?
+- [happy]This way!
+
+@topic react.guide_lost cooldown=20 priority=2 chance=1 emotion=embarrassed gesture=rub_arm
+- [embarrassed]I can't find a way through here. You'd better take over.
+- [frustrated]There's something in the way. [embarrassed]This never happens on paper.
