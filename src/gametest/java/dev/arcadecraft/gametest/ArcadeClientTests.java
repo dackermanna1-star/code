@@ -351,10 +351,11 @@ public class ArcadeClientTests implements FabricClientGameTest {
 		}, "hoops", sim -> sim.frame() > 500 && (sim.isHolding() && sim.chargeLevel() > 0.4F || sim.netShake() > 0.5F));
 		check(baskets[0] > 5, "only " + baskets[0] + " baskets with good timing");
 		checkRecorded(server, board, result);
-		context.waitTicks(100);
+		int won = result.tickets();
+		context.waitFor(minecraft -> minecraft.player.getInventory().countItem(ModItems.ARCADE_TICKET) >= won, 600);
 		close(context);
 		int tickets = server.computeOnServer(minecraft -> player(minecraft.getPlayerList().getPlayers()).getInventory().countItem(ModItems.ARCADE_TICKET));
-		check(tickets > 0, "tickets did not reach the inventory");
+		check(tickets == won, "won " + won + " tickets but received " + tickets);
 	}
 
 	private static void menus(ClientGameTestContext context, TestServerContext server) {

@@ -54,10 +54,10 @@ and take over once the machine is free.
 
 ### Owning a machine
 
-Whoever places a machine owns it. **Sneak + use with an empty hand** opens the operator panel, where the owner
-(or a server operator) sets difficulty and price, empties the coin box, reads the statistics and, on claw
-machines, arranges the prizes. With a price set, each game costs that many Arcade Tokens. Creative players
-play for free.
+Whoever places a machine owns it. **Sneak + use with an empty hand** (or holding tickets or tokens) opens the operator
+panel, where the owner (or a server operator) sets difficulty and price, empties the coin box, reads the
+statistics and, on claw machines, arranges the prizes. With a price set, each game costs that many Arcade
+Tokens. Creative players play for free.
 
 ### Recipes
 

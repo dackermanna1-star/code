@@ -228,18 +228,20 @@ public abstract class GameMachineBlockEntity extends MachineBlockEntity {
 
 	// --- tickets ---
 
-	private void payTickets(UUID player, int tickets) {
+	/** Prints tickets for a player. Tickets still hanging out of the slot are never lost. */
+	public final void payTickets(UUID player, int tickets) {
 		if (tickets <= 0) {
 			return;
 		}
-		if (payout > 0 && !player.equals(payoutOwner)) {
+		if (stripLength > 0 && !player.equals(payoutOwner)) {
 			// Somebody else's strip is still printing; tear it off for them first.
-			deliverTickets(payout);
+			deliverTickets(stripLength);
+			stripLength = 0;
 			payout = 0;
 		}
 		payoutOwner = player;
 		payout += tickets;
-		stripLength = payout;
+		stripLength += tickets;
 		countTickets(tickets);
 	}
 

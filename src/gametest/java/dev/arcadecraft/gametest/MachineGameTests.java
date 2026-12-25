@@ -114,11 +114,11 @@ public class MachineGameTests {
 			int size = ((MachineBlock) block).layout().size();
 			for (int part = 0; part < size; part++) {
 				try (Setup<MachineBlockEntity> setup = setup(helper, block, MachineBlockEntity.class)) {
-					helper.assertValueEqual(partsOf(helper, block), size, "parts of " + block);
+					helper.assertValueEqual(size, partsOf(helper, block), "parts of " + block);
 					BlockPos broken = setup.machine.layout().partPos(setup.machine.getBlockPos(), setup.machine.facing(), part);
 					helper.getLevel().destroyBlock(broken, true, setup.player);
-					helper.assertValueEqual(partsOf(helper, block), 0, "leftover parts of " + block + " after breaking part " + part);
-					helper.assertValueEqual(dropped(helper, block.asItem()), 1, "drops of " + block + " after breaking part " + part);
+					helper.assertValueEqual(0, partsOf(helper, block), "leftover parts of " + block + " after breaking part " + part);
+					helper.assertValueEqual(1, dropped(helper, block.asItem()), "drops of " + block + " after breaking part " + part);
 				}
 				helper.getEntities(EntityType.ITEM).forEach(ItemEntity::discard);
 			}
@@ -133,7 +133,7 @@ public class MachineGameTests {
 		try (TestPlayer player = TestPlayer.join(helper.getLevel(), "Builder", helper.absolutePos(FRONT))) {
 			helper.assertFalse(player.place(ModBlocks.CLAW_MACHINE, helper.absolutePos(GROUND)).consumesAction(), "placed into an occupied block");
 		}
-		helper.assertValueEqual(partsOf(helper, ModBlocks.CLAW_MACHINE), 0, "parts");
+		helper.assertValueEqual(0, partsOf(helper, ModBlocks.CLAW_MACHINE), "parts");
 		helper.succeed();
 	}
 
@@ -158,9 +158,9 @@ public class MachineGameTests {
 			helper.assertTrue(cabinet.session() == session && session.history().isEmpty(), "a bystander influenced the game");
 
 			cabinet.receiveInput(setup.player, session.id(), 0, IntArrayList.of(0, 0, 0));
-			helper.assertValueEqual(session.sim().frame(), 3, "simulated frames");
+			helper.assertValueEqual(3, session.sim().frame(), "simulated frames");
 			cabinet.receiveInput(setup.player, session.id() + 1, 3, IntArrayList.of(0));
-			helper.assertValueEqual(session.sim().frame(), 3, "frames after input for another session");
+			helper.assertValueEqual(3, session.sim().frame(), "frames after input for another session");
 			setup.player.use(cabinet.getBlockPos(), true);
 			helper.assertFalse(setup.player.containerMenu instanceof OperatorMenu, "operator panel opened during a game");
 			cabinet.leave(setup.player);
@@ -193,8 +193,8 @@ public class MachineGameTests {
 			player.containerMenu.clickMenuButton(player, OperatorMenu.BUTTON_PRICE_UP);
 			player.containerMenu.clickMenuButton(player, OperatorMenu.BUTTON_PRICE_UP);
 			player.containerMenu.clickMenuButton(player, OperatorMenu.BUTTON_DIFFICULTY_UP);
-			helper.assertValueEqual(machine.price(), 2, "price");
-			helper.assertValueEqual(machine.difficulty(), Difficulty.HARD, "difficulty");
+			helper.assertValueEqual(2, machine.price(), "price");
+			helper.assertValueEqual(Difficulty.HARD, machine.difficulty(), "difficulty");
 			player.closeContainer();
 			helper.assertTrue(machine.service() == null, "machine still in service");
 
@@ -202,21 +202,21 @@ public class MachineGameTests {
 			player.getInventory().add(new ItemStack(ModItems.ARCADE_TOKEN));
 			machine.startGame(player, 0);
 			helper.assertTrue(machine.session() == null, "started without enough tokens");
-			helper.assertValueEqual(player.count(ModItems.ARCADE_TOKEN), 1, "tokens after a refused game");
+			helper.assertValueEqual(1, player.count(ModItems.ARCADE_TOKEN), "tokens after a refused game");
 			player.getInventory().add(new ItemStack(ModItems.ARCADE_TOKEN, 4));
 			machine.startGame(player, 0);
 			helper.assertTrue(machine.session() != null, "paid game did not start");
-			helper.assertValueEqual(player.count(ModItems.ARCADE_TOKEN), 3, "tokens left");
-			helper.assertValueEqual(machine.coins(), 2, "coin box");
+			helper.assertValueEqual(3, player.count(ModItems.ARCADE_TOKEN), "tokens left");
+			helper.assertValueEqual(2, machine.coins(), "coin box");
 			machine.leave(player);
 
-			// Sneaking with an item in hand belongs to the item, so operators need an empty hand.
-			player.getInventory().setSelectedSlot(8);
+			// Tokens (and tickets) in hand must not keep the owner from the panel.
+			helper.assertTrue(player.getMainHandItem().is(ModItems.ARCADE_TOKEN), "expected to hold the tokens");
 			player.use(machine.getBlockPos(), true);
 			helper.assertTrue(player.containerMenu instanceof OperatorMenu, "operator panel did not open again");
 			player.containerMenu.clickMenuButton(player, OperatorMenu.BUTTON_COLLECT);
-			helper.assertValueEqual(player.count(ModItems.ARCADE_TOKEN), 5, "tokens after emptying the coin box");
-			helper.assertValueEqual(machine.coins(), 0, "coin box after collecting");
+			helper.assertValueEqual(5, player.count(ModItems.ARCADE_TOKEN), "tokens after emptying the coin box");
+			helper.assertValueEqual(0, machine.coins(), "coin box after collecting");
 		}
 		helper.succeed();
 	}
@@ -237,7 +237,7 @@ public class MachineGameTests {
 		Setup<ClawMachineBlockEntity> setup = setup(helper, ModBlocks.CLAW_MACHINE, ClawMachineBlockEntity.class);
 		ClawMachineBlockEntity machine = setup.machine;
 		int stocked = machine.pit().prizes().size();
-		helper.assertValueEqual(stocked, PrizePit.CAPACITY, "initial prizes");
+		helper.assertValueEqual(PrizePit.CAPACITY, stocked, "initial prizes");
 		machine.setDifficulty(Difficulty.EASY);
 		clawTurn(helper, setup, stocked, 0);
 	}
@@ -264,9 +264,9 @@ public class MachineGameTests {
 				clawTurn(helper, setup, stocked, losses + 1);
 				return;
 			}
-			helper.assertValueEqual(machine.pit().prizes().size(), stocked - machine.wins(), "prizes left behind the glass");
+			helper.assertValueEqual(stocked - machine.wins(), machine.pit().prizes().size(), "prizes left behind the glass");
 			long filled = IntStream.range(0, machine.getContainerSize()).filter(slot -> !machine.getItem(slot).isEmpty()).count();
-			helper.assertValueEqual((int) filled, stocked - machine.wins(), "stacks left in stock");
+			helper.assertValueEqual(stocked - machine.wins(), (int) filled, "stacks left in stock");
 			int delivered = helper.getEntities(EntityType.ITEM).size() + (setup.player.getInventory().isEmpty() ? 0 : 1);
 			helper.assertTrue(delivered >= 1, "the prize was not handed out");
 			setup.close();
@@ -305,10 +305,28 @@ public class MachineGameTests {
 			helper.assertTrue(data.board(board).stream().anyMatch(entry -> entry.player().equals(player.getUUID()) && entry.score() > 200), "score was not recorded");
 			int payout = machine.payout();
 			helper.assertTrue(payout > 0, "no tickets were paid");
-			helper.startSequence().thenWaitUntil(() -> helper.assertValueEqual(player.count(ModItems.ARCADE_TICKET), payout, "printed tickets in the inventory"))
+			helper.startSequence().thenWaitUntil(() -> helper.assertValueEqual(payout, player.count(ModItems.ARCADE_TICKET), "printed tickets in the inventory"))
 					.thenExecute(() -> redeem(helper, player, data, payout))
 					.thenExecute(setup::close).thenSucceed();
 		});
+	}
+
+	/** A new payout while a strip is still printing must not swallow the tickets already hanging out. */
+	@GameTest(maxTicks = 200)
+	public void overlappingPayoutsKeepEveryTicket(GameTestHelper helper) {
+		Setup<WhackBlockEntity> setup = setup(helper, ModBlocks.WHACK_A_MOLE, WhackBlockEntity.class);
+		TestPlayer rival = TestPlayer.join(helper.getLevel(), "Rival", helper.absolutePos(FRONT.east()));
+		WhackBlockEntity machine = setup.machine;
+		helper.startSequence()
+				.thenExecute(() -> machine.payTickets(setup.player.getUUID(), 20))
+				.thenExecuteAfter(10, () -> {
+					helper.assertTrue(machine.printedTickets() > 0 && machine.payout() > 0, "strip is not printing");
+					machine.payTickets(setup.player.getUUID(), 15);
+				})
+				.thenExecuteAfter(10, () -> machine.payTickets(rival.getUUID(), 5))
+				.thenWaitUntil(() -> helper.assertValueEqual(5, rival.count(ModItems.ARCADE_TICKET), "tickets of the second player"))
+				.thenExecute(() -> helper.assertValueEqual(35, setup.player.count(ModItems.ARCADE_TICKET), "tickets of the first player"))
+				.thenExecute(rival::close).thenExecute(setup::close).thenSucceed();
 	}
 
 	private static void redeem(GameTestHelper helper, TestPlayer player, ArcadeSavedData data, int tickets) {
@@ -337,10 +355,10 @@ public class MachineGameTests {
 		menu.redeem(player, expensive);
 		menu.redeem(player, menu.offers().size());
 		menu.redeem(player, -1);
-		helper.assertValueEqual(data.balance(player.getUUID()), 12, "balance after refused trades");
+		helper.assertValueEqual(12, data.balance(player.getUUID()), "balance after refused trades");
 		PrizeOffer offer = menu.offers().get(cheap);
 		menu.redeem(player, cheap);
-		helper.assertValueEqual(data.balance(player.getUUID()), 12 - offer.cost(), "balance after the trade");
+		helper.assertValueEqual(12 - offer.cost(), data.balance(player.getUUID()), "balance after the trade");
 		helper.assertTrue(dropped(helper, offer.prize().getItem()) + player.count(offer.prize().getItem()) >= offer.prize().getCount(), "prize was not dispensed");
 		player.closeContainer();
 	}
@@ -355,11 +373,11 @@ public class MachineGameTests {
 			machine.setItem(0, new ItemStack(Items.DIAMOND, 5));
 			CompoundTag saved = machine.saveWithFullMetadata(helper.getLevel().registryAccess());
 			ClawMachineBlockEntity loaded = (ClawMachineBlockEntity) BlockEntity.loadStatic(machine.getBlockPos(), machine.getBlockState(), saved, helper.getLevel().registryAccess());
-			helper.assertValueEqual(loaded.difficulty(), Difficulty.EXPERT, "difficulty");
-			helper.assertValueEqual(loaded.price(), 3, "price");
+			helper.assertValueEqual(Difficulty.EXPERT, loaded.difficulty(), "difficulty");
+			helper.assertValueEqual(3, loaded.price(), "price");
 			helper.assertFalse(loaded.autoRestock(), "auto-restock");
 			helper.assertTrue(loaded.canOperate(setup.player), "owner was forgotten");
-			helper.assertValueEqual(loaded.pit().prizes().size(), machine.pit().prizes().size(), "prizes");
+			helper.assertValueEqual(machine.pit().prizes().size(), loaded.pit().prizes().size(), "prizes");
 			for (int slot = 0; slot < machine.getContainerSize(); slot++) {
 				helper.assertTrue(ItemStack.matches(machine.getItem(slot), loaded.getItem(slot)), "stock slot " + slot);
 			}
@@ -376,7 +394,7 @@ public class MachineGameTests {
 			setup.machine.clearContent();
 			setup.machine.setItem(3, new ItemStack(Items.DIAMOND, 5));
 			helper.getLevel().destroyBlock(setup.machine.getBlockPos(), true, setup.player);
-			helper.assertValueEqual(dropped(helper, Items.DIAMOND), 5, "returned prizes");
+			helper.assertValueEqual(5, dropped(helper, Items.DIAMOND), "returned prizes");
 		}
 		helper.succeed();
 	}
@@ -388,11 +406,11 @@ public class MachineGameTests {
 		for (int i = 1; i <= 15; i++) {
 			data.submit(board, new UUID(0, i), "Player" + i, i * 10);
 		}
-		helper.assertValueEqual(data.board(board).size(), ArcadeSavedData.BOARD_SIZE, "entries");
-		helper.assertValueEqual(data.board(board).getFirst().score(), 150, "best score");
-		helper.assertValueEqual(data.submit(board, new UUID(0, 15), "Player15", 100), 0, "rank for a score below the personal best");
-		helper.assertValueEqual(data.submit(board, new UUID(0, 14), "Player14", 999), 1, "rank for a new record");
-		helper.assertValueEqual(data.clearBoards(board), 1, "cleared boards");
+		helper.assertValueEqual(ArcadeSavedData.BOARD_SIZE, data.board(board).size(), "entries");
+		helper.assertValueEqual(150, data.board(board).getFirst().score(), "best score");
+		helper.assertValueEqual(0, data.submit(board, new UUID(0, 15), "Player15", 100), "rank for a score below the personal best");
+		helper.assertValueEqual(1, data.submit(board, new UUID(0, 14), "Player14", 999), "rank for a new record");
+		helper.assertValueEqual(1, data.clearBoards(board), "cleared boards");
 		helper.succeed();
 	}
 
@@ -405,7 +423,7 @@ public class MachineGameTests {
 		CraftingInput grid = CraftingInput.of(2, 1, List.of(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.GOLD_NUGGET)));
 		ItemStack crafted = recipes.getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel()).orElseThrow().value().assemble(grid, helper.getLevel().registryAccess());
 		helper.assertTrue(crafted.is(ModItems.ARCADE_TOKEN), "copper and gold did not make tokens");
-		helper.assertValueEqual(ArcadeConfig.get().prizeOffers().size(), ArcadeConfig.get().redemption.prizes.size(), "valid redemption prizes");
+		helper.assertValueEqual(ArcadeConfig.get().redemption.prizes.size(), ArcadeConfig.get().prizeOffers().size(), "valid redemption prizes");
 		for (int i = 0; i < 100; i++) {
 			helper.assertFalse(ArcadeConfig.get().rollPrize(helper.getLevel().getRandom()).isEmpty(), "prize pool rolled nothing");
 		}
