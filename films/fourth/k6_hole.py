@@ -53,10 +53,13 @@ def heaviness(c, t):
     cam = Cam(lerp(33, 26, ln), 8 * math.sin((t - a) * .10), lerp(14, 15.5, ln), (0, lerp(.1, 1.0, ln), 0), f=1750, cy=H / 2 + 40); X = np.linspace(-9.5, 9.5, 190); rows = np.linspace(6.8, -5.2, 50); hum = .012 * np.sin(X * 3 + t * .9); kin = S(t, a, a + 1.6)
     if qy > .01: gx, gy_, _ = cam.pt(px, -dp * .75 * qy, pz)
     for zr in rows:
-        y = hum + qe * _well(X, zr, .0, .4, 4.2, 2.6) + qm * (_well(X, zr, -.6, .6, .85, .95) + _well(X, zr, .9, 1.2, .45, .6)) + qy * _well(X, zr, px, pz, dp, wd); x_, y_, _ = cam(np.stack([X, y, np.full_like(X, zr)], 1)); al = kin * clamp(1 - (zr + 5.2) / 15, .25, 1); d = np.abs(y - hum); pa = poly(np.stack([x_, y_], 1)); pf = skia.Path(pa); pf.lineTo(float(x_[-1]), H + 60); pf.lineTo(float(x_[0]), H + 60); pf.close(); c.drawPath(pf, P((.010, .012, .016))); c.drawPath(pa, P(INK, .50 * al, 1.7))
+        y = hum + qe * _well(X, zr, .0, .4, 4.2, 2.6) + qm * (_well(X, zr, -.6, .6, .85, .95) + _well(X, zr, .9, 1.2, .45, .6)) + qy * _well(X, zr, px, pz, dp, wd); x_, y_, _ = cam(np.stack([X, y, np.full_like(X, zr)], 1)); al = kin * clamp(1 - (zr + 5.2) / 15, .25, 1); d = np.abs(y - hum); pa = poly(np.stack([x_, y_], 1)); pf = skia.Path(pa); pf.lineTo(float(x_[-1]), H + 60); pf.lineTo(float(x_[0]), H + 60); pf.close(); c.drawPath(pf, P((.010, .012, .016))); c.drawPath(pa, P(INK, .62 * al, 1.8))
         if qy > .02 and abs(zr - pz) < 1.7: m = np.abs(X - px) < 1.8; hot = math.exp(-((zr - pz) / .75) ** 2) * qy; c.drawPath(poly(np.stack([x_[m], y_[m]], 1)), P(shader=rgrad((gx, gy_), 1.35 * cam.f / cam.d, [(EMBER, hot), (EMBER, 0)]), w=2.8))
     if qy > .01: glow(c, gx, gy_, 170, EMBER, .5 * qy)
     if ln > 0:
         for zr in rows[::1]: y = 3.9 + hum * 2 - ln * 2.55 / (1 + ((X - px) ** 2 + (zr - pz) ** 2) / 2.6) - .05 * ln * math.sin(t * 1.5); x_, y_, _ = cam(np.stack([X, y, np.full_like(X, zr)], 1)); c.drawPath(poly(np.stack([x_, y_], 1)), P(COLD, .42 * S(ln, 0, .4) * clamp(1 - (zr + 5.2) / 15, .25, 1), 1.5))
         X1, Y1, _ = cam.pt(px, 3.9 - ln * 2.55, pz); glow(c, X1, Y1, 260, COLD, .45 * ln)
-    text(c, "the Earth", W / 2, 970, 36, 300, INK, .8 * qe); text(c, "a mountain", W / 2, 970, 36, 300, INK, .8 * qm); q = S(t, yo + .6, yo + 1.4) * (1 - S(t, mv + 1, mv + 2)); text(c, "you", gx, gy_ + 120, 36, 300, EMBER, q) if q > 0 else None
+    def name(w, x, y, col, k_, hw):                      # a soft dark patch keeps the lines from running through the letters
+        if k_ > .01: c.drawOval(skia.Rect.MakeXYWH(x - hw, y - 34, 2 * hw, 48), P((.010, .012, .016), .95 * k_, blur=13)); text(c, w, x, y, 38, 300, col, k_)
+    name("the Earth", W / 2, 970, INK, .9 * S(t, ea + .1, ea + .8) * (1 - S(t, mo - .5, mo)), 110); name("a mountain", W / 2, 970, INK, .9 * S(t, mo + .1, mo + .7) * (1 - S(t, yo - .2, yo + .4)), 130)
+    q = S(t, yo + .6, yo + 1.4) * (1 - S(t, mv + 1, mv + 2)); name("you", gx, gy_ + 120, EMBER, q, 52) if q > 0 else None
