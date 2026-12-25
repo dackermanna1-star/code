@@ -210,7 +210,8 @@ final class CreeperCrawl extends MiniGame {
 
 	@Override
 	public int demoInput() {
-		if (stepTimer != stepInterval() - 2 || body.isEmpty()) {
+		// Held for a few frames, so that a caller looking only once per tick cannot miss a turn.
+		if (stepTimer < stepInterval() - 5 || body.isEmpty()) {
 			return 0;
 		}
 		int head = body.getFirst();
