@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "alice",
+  "version": "${version}",
+  "name": "Alice",
+  "description": "A living companion with a real face, a memory and opinions of her own.",
+  "license": "All-Rights-Reserved",
+  "icon": "assets/alice/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["net.alicemod.AliceMod"],
+    "client": ["net.alicemod.client.AliceClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.2",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "alice-gametest",
+  "version": "1.0.0",
+  "name": "Alice tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": ["net.alicemod.test.StudioTest"]
+  }
+}
