@@ -69,3 +69,40 @@ afterEvaluate {
 		jvmArgs "-Dalice.tests=${findProperty('alice.tests') ?: ''}"
 	}
 }
+
+// --- The finished jar in a normal game, without the development environment -------------------
+
+tasks.register('gametestJar', Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = 'gametest-dev'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = tasks.gametestJar.archiveFile
+	classpath.from sourceSets.gametest.compileClasspath
+	addNestedDependencies = false
+	archiveClassifier = 'gametest'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+dependencies {
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+// ./gradlew runProductionClient -Ppart=meeting
+tasks.register('runProductionClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from tasks.named('remapGametestJar')
+	useXVFB = true
+	runDir = layout.buildDirectory.dir('clients/production')
+	jvmArgs.addAll '-Dfabric.client.gametest', "-Dalice.tests=${project.findProperty('part') ?: 'meeting'}"
+}
+
+// ./gradlew runProductionServer
+tasks.register('runProductionServer', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+	installerVersion = project.fabric_installer_version
+	loaderVersion = project.loader_version
+	minecraftVersion = project.minecraft_version
+	runDir = layout.buildDirectory.dir('clients/production_server')
+	programArgs.addAll 'nogui', '--port', '25601'
+}
