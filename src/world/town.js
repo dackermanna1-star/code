@@ -22,7 +22,7 @@ export class Town{
   constructor(gfx,map){this.map=map;this.gfx=gfx;this.scene=gfx.scene;this.lf=gfx.lf;this.phys=new Phys();this.phys.gaps=()=>this.doors;this.phys.rough=(block,cost)=>{if(!this.rubOn)return;for(let j=0,k=0;j<208;j++)for(let i=0;i<280;i++,k++){if(block[k])continue;const c=((j*2+17)*SW)+i*2+9,r=this.rub[c];if(r>.22)cost[k]=Math.max(cost[k],Math.min(12,(r*11)|0))}};this.windows=[];this.doors=[];this.houses=[];this.fires=[];this.beacons=[];this.surf=new Uint8Array(SW*SD);this.fences=[];this.geos={};this.lamps=[];this.SW=SW;this.SD=SD;this.rub=new Float32Array(SW*SD);this.fill=new Float32Array(SW*SD);this.rd=null;this.plates=[null];this.roofMap=new Uint16Array(SW*SD);this.ceilMap=new Uint16Array(SW*SD);this.ceil2=new Uint16Array(SW*SD)}
   cellAt(x,z){const i=((x-WORLD.x0)*SG)|0,j=((z-WORLD.z0)*SG)|0;return i<0||j<0||i>=SW||j>=SD?0:j*SW+i}
   // would building h stand between the camera (always south of the player) and somebody at x,z?
-  hides(h,x,z){if(h.under?.(x,z))return true;const n=h.z-h.hz;return z<n+.1&&z>n-h.top*.72-2.2&&Math.abs(x-h.x)<h.hx+1.4}
+  hides(h,x,z){if(h.under?.(x,z))return true;const n=h.z-h.hz;return z<n+.1&&z>n-h.top*(this.lean||.72)-2.2&&Math.abs(x-h.x)<h.hx+1.4}
   // rubble lying at a point, smoothed between cells
   rubAt(x,z){const u=(x-WORLD.x0)*SG-.5,v=(z-WORLD.z0)*SG-.5,i=u|0,j=v|0;if(i<0||j<0||i>=SW-1||j>=SD-1)return 0;const k=j*SW+i,r=this.rub,a=r[k],b=r[k+1],c=r[k+SW],d=r[k+SW+1];if(!a&&!b&&!c&&!d)return 0;const f=u-i,g=v-j;return(a+(b-a)*f)*(1-g)+(c+(d-c)*f)*g}
   // a piece has come to rest: raise the rubble by casting down through its box

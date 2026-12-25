@@ -216,7 +216,9 @@ function decor(G,M,props,R){
   {const h=this.houses[12],b=h.bench;this.bench={x:b[0],z:b[1]};lf.add({x:b[0],y:2.2,z:b[1],r:1,g:.86,b:.6,i:4,range:6,kind:'room',house:12})}
   this.breakers=[{x:-11.2,z:9.9},{x:52.6,z:24.2}]
   // every bulb on the map in one draw
-  const im=this.bulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,6,5),new THREE.MeshBasicMaterial(),dots.length),m=new THREE.Matrix4(),c=new THREE.Color();im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(dots.length*3),3);dots.forEach((d,i)=>{im.setMatrixAt(i,m.makeScale(d[6],d[6],d[6]).setPosition(d[0],d[1],d[2]));im.instanceColor.array.set(d.slice(3,6),i*3)});im.frustumCulled=false;this.scene.add(im)
+  // (a street lamp's bulb sits under its hood: seen from above it must not shine through)
+  const bm=new THREE.MeshBasicMaterial();bm.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nif(instanceMatrix[3].y>7.5)transformed*=1.-smoothstep(-.2,.9,cameraPosition.y-instanceMatrix[3].y);\n#endif')};
+  const im=this.bulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.05,6,5),bm,dots.length),m=new THREE.Matrix4(),c=new THREE.Color();im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(dots.length*3),3);dots.forEach((d,i)=>{im.setMatrixAt(i,m.makeScale(d[6],d[6],d[6]).setPosition(d[0],d[1],d[2]));im.instanceColor.array.set(d.slice(3,6),i*3)});im.frustumCulled=false;this.scene.add(im)
 }
 
 const TINT={blk:[.018,.019,.022],wht:[.42,.42,.41],slv:[.24,.26,.28],red:[.24,.022,.018],blu:[.03,.06,.15],grn:[.05,.10,.07],tan:[.28,.23,.16],gry:[.10,.105,.11]}

@@ -160,11 +160,11 @@ export function buildBlock(w,def){
   if(shop&&!ho){const ox=xs,sw_=hw-xs,sd=hd-zb,K={
     put:(n,x,z,r=0,o={})=>add(n,ox+x,hd-T2-z,-r,{...(o.y?{phys:false}:0),...o,indoor:!(z<3.4&&!def.closed&&def.front!=='bays')}),
     // a fixture: shelf, counter, washer row. th is its depth; F and B are pictures or null
-    box:(x,z,wd,h,dp,r,o)=>{const lx=mx(ox+x),lz=hd-T2-z,q=((mir<0?r:-r)%(2*PI)+2*PI)%(2*PI),c=Math.round(Math.cos(q)),s=Math.round(Math.sin(q)),ex=[c,0,-s],ey=[0,1,0],E={lay:'trim',col:o.E||[.4,.4,.4]},Fc=nm=>{if(!nm)return{lay:o.lay||'trim',col:o.col||[.4,.3,.2]};const f=face(nm,1.7);return{f,lay:f.lay}}
+    box:(x,z,wd,h,dp,r,o)=>{const lx=mx(ox+x),lz=hd-T2-z,q=((mir<0?r:-r)%(2*PI)+2*PI)%(2*PI),c=Math.round(Math.cos(q)),s=Math.round(Math.sin(q)),ex=[c,0,-s],ey=[0,1,0],E={lay:'trim',col:o.E||[.21,.21,.215]},Fc=nm=>{if(!nm)return{lay:o.lay||'trim',col:o.col||[.4,.3,.2]};const f=face(nm,1.7);return{f,lay:f.lay}}
       const n=Math.max(1,Math.round(wd/1.7)),qw=wd/n;g.house=31/*never cut open*/;for(let i=0;i<n;i++){const t=(i+.5)*qw-wd/2,F=Fc(o.F),Bf=o.B?Fc(o.B):{lay:'trim',col:o.col||[.3,.3,.3]},pf=[];
         const nd=St.plate({k:POST,fix:true,c:[lx+ex[0]*t,FY+h/2,lz+ex[2]*t],ex,ey,p:[[-qw/2,-h/2],[qw/2,-h/2],[qw/2,h/2],[-qw/2,h/2]],th:dp/2,F:F.f?null:F,B:Bf.f?null:Bf,E,vis:[null,i===n-1?E:null,E,i===0?E:null],u:t,v:h/2,hp:o.hp||55,kg:34,flam:.7})
         own(nd,()=>{for(const[sd2,nm]of[[1,o.F],[-1,o.B]]){if(!nm)continue;const e=dp/2+.004,P=(a,b)=>[nd.c[0]+sd2*(ex[0]*a-ex[2]*e),FY+b,nd.c[2]+sd2*(ex[2]*a+ex[0]*e)];pic(g,nm,P(-qw/2,0),P(qw/2,0),P(qw/2,h),P(-qw/2,h),o.glow||0,.8)}})
-        nd.F=nd.B={lay:'trim',col:o.col||[.42,.38,.34]};const[wx,wz]=W(nd.c[0],nd.c[2]);nd.col=phys.add({x:wx,z:wz,hx:Math.abs(ex[0])*qw/2+Math.abs(ex[2])*dp/2,hz:Math.abs(ex[2])*qw/2+Math.abs(ex[0])*dp/2,rot,y0:0,y1:h+FY,mat:'wood',house:id,thin:Math.min(.4,dp),ref:{type:'post',s:St,n:nd}})}g.house=id},
+        nd.F=nd.B={lay:'trim',col:o.F?[.062,.064,.070]:o.col||[.42,.38,.34]};const[wx,wz]=W(nd.c[0],nd.c[2]);nd.col=phys.add({x:wx,z:wz,hx:Math.abs(ex[0])*qw/2+Math.abs(ex[2])*dp/2,hz:Math.abs(ex[2])*qw/2+Math.abs(ex[0])*dp/2,rot,y0:0,y1:h+FY,mat:'wood',house:id,thin:Math.min(.4,dp),ref:{type:'post',s:St,n:nd}})}g.house=id},
     // flat on the back wall
     pic:(nm,x,z,y,wd)=>{const lx=mx(ox+x),lz=zb+T2+.02,[,,,pw,ph]=SIGNS[nm],h=wd*ph/pw;let bn=null,bd=1e9;for(const wl of St.walls)if(!wl.base&&wl.hor&&Math.abs(wl.z0-zb)<.05)for(const q of wl.segs)for(const c of q.N)for(const n of c){const e=Math.hypot(n.c[0]-lx,n.c[1]-y);if(e<bd){bd=e;bn=n}}own(bn,()=>pic(g,nm,[lx-wd/2,y-h/2,lz],[lx+wd/2,y-h/2,lz],[lx+wd/2,y+h/2,lz],[lx-wd/2,y+h/2,lz],.5))},
     wall:(nm,x,y,wd)=>K.pic(nm,x,0,y,wd),bench:(x,z)=>{house.bench=W(mx(ox+x),hd-T2-z)}}
