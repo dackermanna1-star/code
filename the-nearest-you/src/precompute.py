@@ -80,21 +80,26 @@ def electrons():
         x = r.uniform(-1, 1, 200000); p = np.cos(np.pi * x * 7.5) ** 2 * np.sinc(x * 1.55) ** 2; X += list(x[r.random(x.size) < p])
     x = np.array(X[:N]); y = np.clip(r.normal(0, .42, N), -1, 1) * .999; y = r.uniform(-1, 1, N); np.save(O + 'electrons.npy', np.stack([x, y], 1).astype(np.float32))
 
-def weather(n=640, frames=560, sub=5):
-    """2-D turbulence, run twice. The second run differs from the first by one part in a million, in one place."""
+_T, _U = np.float32(1 / 3), np.float32(2 / 3)
+def weather0(): weather(only=0)
+def weather1(): weather(only=1)
+def weather(n=448, frames=440, sub=7, only=None):
+    """2-D turbulence, run twice. The second run starts with one extra eddy, too small to see, in one place."""
     import scipy.fft as F
-    k = np.fft.fftfreq(n, 1 / n); kx, ky = np.meshgrid(k[:n // 2 + 1], k); k2 = kx ** 2 + ky ** 2; k2i = np.where(k2 > 0, 1 / np.maximum(k2, 1), 0); de = (np.abs(kx) < n / 3) & (np.abs(ky) < n / 3); r = np.random.default_rng(8)
-    a = np.exp(-((np.sqrt(k2) - 7) / 3.) ** 2) * np.exp(2j * np.pi * r.random(k2.shape)); w0 = F.irfft2(a, (n, n)); w0 = w0 / w0.std() * 6.5; dt = .0042; nu = 2.0e-8; out = []; f = lambda z: F.rfft2(z, workers=2); fi = lambda z: F.irfft2(z, (n, n), workers=2)
-    yy, xx = np.mgrid[0:n, 0:n]; bump = np.exp(-((xx - n * .37) ** 2 + (yy - n * .52) ** 2) / 18.) * 6.5e-2
-    for run in range(2):
-        w = f(w0 + (bump if run else 0)); fr = np.zeros((frames, n, n), np.uint8); q0 = np.clip(.5 + .22 * w0 / 6.5 + .25 * np.sin(xx / n * 6.283 * 3) * np.sin(yy / n * 6.283 * 2), 0, 1); q = f(q0)
+    k = np.fft.fftfreq(n, 1 / n); kx, ky = np.meshgrid(k[:n // 2 + 1], k); k2 = kx ** 2 + ky ** 2; k2i = np.where(k2 > 0, 1 / np.maximum(k2, 1), 0).astype(np.float32); kx, ky, k2 = (z.astype(np.float32) for z in (kx, ky, k2)); de = (np.abs(kx) < n / 3) & (np.abs(ky) < n / 3); r = np.random.default_rng(8)
+    a = np.exp(-((np.sqrt(k2) - 7) / 3.) ** 2) * np.exp(2j * np.pi * r.random(k2.shape)); w0 = F.irfft2(a, (n, n)); w0 = w0 / w0.std() * 6.5; dt = np.float32(.0030); nu = 1.0e-7; out = []; f = lambda z: F.rfft2(z, workers=1); fi = lambda z: F.irfft2(z, (n, n), workers=1)
+    yy, xx = np.mgrid[0:n, 0:n]; bump = np.exp(-((xx - n * .37) ** 2 + (yy - n * .52) ** 2) / 30.) * 7.0
+    for run in range(2) if only is None else [only]:
+        w = f((w0 + (bump if run else 0)).astype(np.float32)); fr = np.zeros((frames, n, n), np.uint8); q0 = np.clip(.5 + .22 * w0 / 6.5 + .25 * np.sin(xx / n * 6.283 * 3) * np.sin(yy / n * 6.283 * 2), 0, 1); q = f(q0.astype(np.float32))
         def rhs(w, q):
             psi = w * k2i; u = fi(1j * ky * psi); v = fi(-1j * kx * psi); A = -f(u * fi(1j * kx * w) + v * fi(1j * ky * w)) * de; B = -f(u * fi(1j * kx * q) + v * fi(1j * ky * q)) * de; return A, B
-        damp = np.exp(-nu * k2 ** 2 * dt); damq = np.exp(-6e-9 * k2 ** 2 * dt)
+        damp = np.exp(-nu * k2 ** 2 * dt).astype(np.float32); damq = np.exp(-5e-8 * k2 ** 2 * dt).astype(np.float32)
         for i in range(frames):
-            for _ in range(sub if i else 1): a1, b1 = rhs(w, q); a2, b2 = rhs((w + dt * a1) * damp, (q + dt * b1) * damq); w = (w + dt / 2 * (a1 + a2)) * damp; q = (q + dt / 2 * (b1 + b2)) * damq
+            for _ in range(sub if i else 1):      # third-order Runge-Kutta, then a little viscosity
+                a, b = rhs(w, q); w1, q1 = w + dt * a, q + dt * b; a, b = rhs(w1, q1); w2, q2 = .75 * w + .25 * (w1 + dt * a), .75 * q + .25 * (q1 + dt * b); a, b = rhs(w2, q2); w = (w * _T + _U * (w2 + dt * a)) * damp; q = (q * _T + _U * (q2 + dt * b)) * damq
             fr[i] = np.clip(fi(q), 0, 1) * 255
         out.append(fr); print('run', run, flush=True)
+    if only is not None: np.save(O + f'weather{only}.npy', out[0]); return
     A = np.stack(out); np.save(O + 'weather.npy', A); print([round(float(np.abs(A[0, i].astype(float) - A[1, i]).mean()), 2) for i in range(0, frames, 70)])
 
 if __name__ == '__main__':

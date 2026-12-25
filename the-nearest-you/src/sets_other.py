@@ -173,19 +173,34 @@ def everett_table(day=False):
     camera((.55, -3.15, 1.52), (.20, -1.12, .84), lens=42)
 
 
+def _front(y, x0, cols, rows, mw, mh, ww, wh_, z0, wall, stone, frame, glass, lit=(), T=.32, seed=0):
+    """A street front: openings cut through the wall, stone surrounds, sashes set back, dark or lit glass."""
+    warm = mat('room', (.55, .40, .24), .9); cur = cloth_mat((.62, .55, .44), .5)
+    for r in range(rows):
+        for c in range(cols):
+            x = x0 + (c + .5) * mw; zb, zt = z0 + r * mh, z0 + (r + 1) * mh; a, b, p, q = x - ww / 2, x + ww / 2, zb + (mh - wh_) * .42, zb + (mh - wh_) * .42 + wh_
+            for k in ((x - mw / 2, a, zb, zt), (b, x + mw / 2, zb, zt), (a, b, zb, p), (a, b, q, zt)): bb(k[0], k[1], y, y + T, k[2], k[3], wall)
+            for k in ((a - .13, a, p, q), (b, b + .13, p, q)): bb(k[0], k[1], y - .035, y + .01, k[2], k[3], stone, .006)
+            bb(a - .16, b + .16, y - .05, y + .01, q, q + .17, stone, .008); bb(a - .19, b + .19, y - .11, y + .02, p - .10, p, stone, .010)
+            for k in ((a, a + .06, p, q), (b - .06, b, p, q), (x - .032, x + .032, p, q), (a, b, p, p + .07), (a, b, q - .06, q), (a, b, p + wh_ * .64, p + wh_ * .64 + .05)): bb(k[0], k[1], y + .15, y + .20, k[2], k[3], frame, .004)
+            if (c, r) in lit:
+                bb(a - .6, b + .6, y + 2.6, y + 2.65, p - .6, q + .6, warm); bb(a - .6, b + .6, y + T, y + 2.6, q + .55, q + .6, warm); point((x + .3, y + 1.3, q - .15), 95, (1, .62, .32), .08, 'win'); curtain((a - .02, y + .27), (a + ww * .26, y + .27), p, q, cur, folds=4, depth=.03, seed=seed + c); curtain((b - ww * .26, y + .27), (b + .02, y + .27), p, q, cur, folds=4, depth=.03, seed=seed + c + 9)
+            else: bb(a, b, y + .175, y + .18, p, q, glass)
+    x1 = x0 + cols * mw
+    for r in range(1, rows + 1): bb(x0 - .04, x1, y - .06, y + .01, z0 + r * mh - .10, z0 + r * mh + .04, stone, .01)
 def corner():
     """A wet corner at night. Headlights are three separate light groups, so they can sweep past."""
-    reset(); bb(-14, 14, -14, 14, -.2, 0, None)
-    m = texmat('asphalt_02', .22, tint=(.55, .57, .62), val=.45, rough_mul=.38, bump=1.2); bpy.context.scene.collection.objects[-1].data.materials.append(m)
-    pave = texmat('concrete_wall_006', .3, val=.5, rough_mul=.5); br = texmat('painted_plaster_wall', .3, tint=(.5, .5, .52), sat=.3, val=.6)
-    bb(1.6, 9, 1.8, 12, 0, .13, pave, .02); bb(3.0, 11, 3.2, 14, 0, 9, br); bb(-12, -5.5, 4.0, 14, 0, 8, br); bb(-12, -4.6, 3.0, 14, 0, .13, pave, .02); bb(-9, 12, 24, 25, 0, 11, br)
-    dk = mat('dk', (.02, .02, .025), .25, coat=.8)
-    for i in range(3):
-        for j in range(3): bb(3.7 + i * 1.7, 4.6 + i * 1.7, 3.16, 3.24, 1.2 + j * 2.7, 2.8 + j * 2.7, dk)
+    reset(); m = texmat('asphalt_02', .22, tint=(.55, .57, .62), val=.45, rough_mul=.30, bump=1.2); bb(-16, 16, -14, 30, -.2, 0, m)
+    pave = texmat('concrete_wall_006', .3, val=.5, rough_mul=.4); br = texmat('painted_plaster_wall', .3, tint=(.50, .48, .46), sat=.3, val=.6); br2 = texmat('painted_plaster_wall', .3, tint=(.36, .38, .42), sat=.3, val=.5, name='far') if False else br
+    st = texmat('concrete_wall_006', .6, tint=(.62, .60, .56), val=.6, bump=.4); fr = mat('frame', (.30, .30, .29), .45); gl = mat('dkglass', (.008, .010, .014), .06, coat=1)
+    bb(1.6, 11.5, 1.8, 14, 0, .13, pave, .02); bb(-12, -4.6, 3.0, 26, 0, .13, pave, .02); bb(-12, 12, 22.4, 27, 0, .13, pave, .02)
+    _front(3.2, 3.0, 4, 3, 2.05, 3.0, 1.02, 1.75, .55, br, st, fr, gl, lit={(1, 1)}, seed=1); bb(3.0, 11.2, 3.2, 3.52, .13, .56, st, .01); bb(2.96, 3.0, 3.16, 14, .13, .62, st, .01); bb(3.0, 3.3, 3.52, 14, 0, 9.55, br)
+    bb(-12, -5.5, 4.0, 22, 0, 9.5, br); bb(-5.5, -5.46, 3.96, 22, .13, .6, st, .01)
+    _front(24, -12.3, 11, 3, 2.2, 3.1, 1.05, 1.8, .5, br, st, fr, gl, lit={(4, 1), (6, 2)}, seed=5); bb(-12.3, 12, 24, 24.3, 0, .5, st)
     ph('street_lamp_01', (2.1, 2.5, .13), rz=200, scale=1.25); point((2.1, 2.18, 4.25), 620, (1, .58, .26), .10, 'lamp'); bpy.ops.mesh.primitive_uv_sphere_add(radius=.075, location=(2.1, 2.26, 4.42)); bpy.context.object.data.materials.append(mat('bulb', (0, 0, 0), 1, emit=(1, .62, .30), estr=40)); bpy.context.object.lightgroup = group('lamp')
     for k, (x, y, tx, ty) in enumerate(((-9, 13, -2, 3), (-4.0, 13, 1.5, 2), (-1.5, 11, 6, -4))):
         for d in (-.6, .6): spot((x + d, y, .65), (tx + d, ty, .1), 900, 52, .9, (.86, .93, 1), .08, f'h{k}')
-    area((-6, -8, 10), (0, 3, 0), 7, 620, NIGHT, 'night'); area((6.3, 4.3, 5.3), (6.0, 3.2, 5.0), .8, 30, (1, .62, .3), 'win'); camera((-1.5, -6.2, 1.05), (.9, 4, 2.25), lens=28)
+    area((-6, -8, 10), (0, 3, 0), 7, 620, NIGHT, 'night'); point((-2.0, 20.5, 4.2), 420, (1, .58, .26), .12, 'lamp'); camera((-1.5, -6.2, 1.05), (.9, 4, 2.25), lens=28)
 
 
 def coffee():

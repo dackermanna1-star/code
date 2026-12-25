@@ -1,6 +1,7 @@
 """Shot library. Every shot is a pure function (t, d, **params) -> float image (display-referred)."""
 from engine import *
 from engine import _tone, _over
+from events import electron_count, electron_times
 import json
 P = '/opt/work/pre/'
 @functools.lru_cache(None)
@@ -23,7 +24,11 @@ def motes(im, t, n=46, seed=1, k=.05, box=(0, 0, W, H), col=(1, .9, .75)):
 def still(t, d, name, light=None, push=0., pan=(0, 0), z0=1.08, dz=0., off=(0, 0), ev=0., bloom=.1, mote=0, lf=None, seed=0, sway=.003, tint=None, off1=None, mbox=None):
     """push/pan in metres over the shot. light may be a dict or (via lf) a function of time returning one."""
     k = t / d; e = k + .06 * math.sin(2 * math.pi * k) * -1; sx, sy = drift(t, sway, seed); l = lf(t, d) if lf else light; o = off if off1 is None else (mix(off[0], off1[0], e), mix(off[1], off1[1], e))
-    im = Still(name).frame(l, (pan[0] * (e - .5) + sx, pan[1] * (e - .5) + sy, push * e), z0 + dz * e, o, ev, bloom, tint=tint)
+    S = Still(name); q = S.limit(math.hypot(*pan), push); Z = S.zm; R = lambda p: Z / max(Z - p, .2 * Z)
+    G = clamp(R(push) / R(q * push), .93, 1.11); zo = (z0 + dz * e) * (1 + (G - 1) * e)      # what parallax cannot carry, a slow zoom and a slide do
+    room = .8 * (min(z0, z0 * G) - 1) * W / 2; sl = [clamp(c * S.f * S.fit / Z * (1 - q) * .5, -room, room) * 2 * (e - .5) for c in pan]; o = (o[0] + sl[0], o[1] + sl[1] * .5); p = push * e
+    j = min(1., 3.2 / max(sway * S.gap[0], 1e-6)); sx, sy = sx * j, sy * j
+    im = S.frame(l, (pan[0] * q * (e - .5) + sx, pan[1] * q * (e - .5) + sy, p * q), zo, o, ev, bloom, tint=tint)
     if mote: im = motes(im, t, 40, seed + 3, mote, mbox or (0, 0, W, H))
     return im
 
@@ -356,18 +361,15 @@ def two_windows(t, d, on=lambda t: 1., ring=99., gone=lambda t: 1., only=False):
     return L.over(im)
 
 # ============================================================ III. a branch
-def electrons(t, d, t0=1.2, first=(0, 4.6, 6.0)):
+def electrons(t, d, f):
     """Real statistics: positions are drawn one at a time from the two-slit probability."""
-    E_ = pre('electrons'); f = np.array(first, float); g = max(.5, (f[-1] - f[-2]) * .72); T_ = list(f)
-    while g > .22: T_.append(T_[-1] + g); g *= .74
-    T_ = np.array(T_)
-    tt = t - t0; n = int(np.searchsorted(T_, tt)) if tt < T_[-1] else int(len(T_) + 3 * (math.exp((tt - T_[-1]) * .92) - 1) * 4); n = min(n, 52000); w, h = 1500, 660; x0, y0 = (W - w) // 2, (H - h) // 2; P_ = E_[:n]; im = np.zeros((H, W), np.float32)
+    E_ = pre('electrons'); n = min(electron_count(t, f), len(E_)); w, h = 1500, 660; x0, y0 = (W - w) // 2, (H - h) // 2; P_ = E_[:n]; im = np.zeros((H, W), np.float32)
     if n: px = np.clip((P_[:, 0] * .5 + .5) * w + x0, 2, W - 3).astype(int); py = np.clip((P_[:, 1] * .5 + .5) * h + y0, 2, H - 3).astype(int); im = np.bincount(py * W + px, minlength=W * H).reshape(H, W).astype(np.float32)
     big = mix(3.0, 1.15, ss(20, 4000, n)); a = cv2.GaussianBlur(im, (0, 0), big) * (2 * math.pi * big * big) * mix(1., .55, ss(200, 20000, n)); a = a / (1 + a * .42); o = a[..., None] * np.array([.80, .90, 1.0], np.float32); L = Layer(); g = ss(0, 1.2, t) * (1 - ss(d - .9, d, t))
     for (a0, b0, a1, b1) in ((x0, y0, x0 + w, y0), (x0, y0 + h, x0 + w, y0 + h), (x0, y0, x0, y0 + h), (x0 + w, y0, x0 + w, y0 + h)): L.line(a0, b0, a1, b1, INK, .13, 1)
     if n: 
-        age = tt - (T_[n - 1] if n <= len(T_) else tt); 
-        if n <= len(T_): L.circle(float(px[-1]), float(py[-1]), 5 + 34 * age, (.8, .9, 1), .6 * math.exp(-age * 3), 1.3)
+        age = t - electron_times(f, max(n, 3))[n - 1]
+        if n <= 40: L.circle(float(px[-1]), float(py[-1]), 5 + 34 * age, (.8, .9, 1), .6 * math.exp(-age * 3), 1.3)
     L.text(f'{n:,}'.replace(',', ' '), x0 + w, y0 + h + 42, 22, 'Hanken-300', INK, .62, .10, 'r'); return L.over(o) * g
 @njit(cache=True, fastmath=True)
 def _waves(o, t, x0, s, lam, on):
@@ -448,9 +450,9 @@ def branches(t, d, rate=.62, t0=0., k0=1.0, one=True, fall=1.):
     L.c.restore(); return L.over(black())
 
 def weather(t, d, days=21.):
-    A = pre('weather'); f = clamp(t / d) * (A.shape[1] - 1); i = int(f); fr = f - i; j = min(i + 1, A.shape[1] - 1); s = 740; im = black(); L = Layer(); o = inout(t, d, 1.2, .9); y0 = (H - s) // 2 - 10
+    A = (pre('weather0'), pre('weather1')); f = clamp(t / d) * (len(A[0]) - 1); i = int(f); fr = f - i; j = min(i + 1, len(A[0]) - 1); s = 740; im = black(); L = Layer(); o = inout(t, d, 1.2, .9); y0 = (H - s) // 2 - 10
     for r in (0, 1):
-        q = A[r, i].astype(np.float32) * (1 - fr) + A[r, j].astype(np.float32) * fr; q = cv2.resize(q / 255, (s, s), interpolation=cv2.INTER_CUBIC); e = q - cv2.GaussianBlur(np.roll(q, (4, 4), (0, 1)), (0, 0), 2.4); c = np.clip((q - .40) * 2.6, 0, 1); c = c * c * (3 - 2 * c); v = .055 + c * .66 + e * 1.5 * c; g = np.stack([v * .97, v * .995, v * 1.02 + .012], -1); x0 = W // 2 - s - 24 if r == 0 else W // 2 + 24; im[y0:y0 + s, x0:x0 + s] = np.clip(g, 0, 1)
+        q = A[r][i].astype(np.float32) * (1 - fr) + A[r][j].astype(np.float32) * fr; q = cv2.resize(q / 255, (s, s), interpolation=cv2.INTER_CUBIC); e = q - cv2.GaussianBlur(np.roll(q, (4, 4), (0, 1)), (0, 0), 2.4); c = np.clip((q - .40) * 2.6, 0, 1); c = c * c * (3 - 2 * c); v = .055 + c * .66 + e * 1.5 * c; g = np.stack([v * .97, v * .995, v * 1.02 + .012], -1); x0 = W // 2 - s - 24 if r == 0 else W // 2 + 24; im[y0:y0 + s, x0:x0 + s] = np.clip(g, 0, 1)
     k = ss(.8, 1.8, t) * (1 - ss(5.0, 6.5, t)); X, Y = W // 2 + 24 + s * .37, y0 + s * .52; L.circle(X, Y, 15, WARMC, k, 1.6); L.circle(X, Y, 2.2, WARMC, k); L.text(f'DAY {1 + int(clamp(t / d) * (days - .01))}', W / 2, y0 + s + 46, 21, 'Hanken-400', INK, .75, .24); return L.over(im) * o
 
 # ============================================================ IV. the stranger
@@ -489,8 +491,11 @@ def train(t, d):
     if n > 0: q = cv2.GaussianBlur(rf[:n], (0, 0), sigmaX=9, sigmaY=26) * np.linspace(.34, .04, n, dtype=np.float32)[:, None, None]; o[yr:yr + n] = o[yr:yr + n] * .35 + q
     return glow(o, .13, .45) * inout(t, d, .7, .9)
 
-def closing(t, d, a0=0, a1=71):
-    f = clamp(t / d) * (a1 - a0) + a0; i = int(f); k = f - i; A = _door(i); return A if k < .02 else A * (1 - k) + _door(min(i + 1, a1)) * k
+def closing(t, d, hold, free, shut):
+    """Swings to within a hand's width, is held there, and is let go. Times are when each happens."""
+    from render_door import ANG
+    a = 58 - 43 * ss(-.8, hold, t) - .8 * math.sin(math.pi * lin(hold, free, t)); a = a - a * lin(free, shut, t) ** 1.7 if t > free else a; f = float(np.interp(-a, [-x for x in ANG], range(len(ANG)))); i = int(f); k = f - i; A = _door(i)
+    return A if k < .02 or i + 1 >= len(ANG) else A * (1 - k) + _door(i + 1) * k
 @functools.lru_cache(4)
 def _door(i): d = np.load(f'{EXR}/door/{i:03d}.npz'); im = (d['g_next'].astype(np.float32) + d['g_night'].astype(np.float32) * 1.1); return tone(glow(cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC), .12), .55)
 
@@ -553,4 +558,4 @@ def cloudmap(t, d, c0, c1, dens, labels=lambda t, d: (0, 1)):
 def log_quote(im, k, k2):
     """The strike log, set in the haze."""
     if k <= 0: return im
-    L = Layer(); L.text('\u201cat no time was the aiming point seen\u201d', W / 2, H / 2 + 290, 44, 'EBGaramond-400i', (.03, .03, .035), k * .96, 0); L.text('FLIGHT LOG, 9 AUGUST 1945', W / 2, H / 2 + 338, 18, 'Hanken-500', (.04, .04, .045), k2 * .88, .18); return L.over(im)
+    L = Layer(); L.text("\u201cat no time was the aiming point seen\u201d", W / 2, 196, 46, "EBGaramond-400i", (.02, .02, .025), k, 0); L.text("FLIGHT LOG, 9 AUGUST 1945", W / 2, 246, 18, "Hanken-500", (.03, .03, .035), k2, .18); return L.over(im)

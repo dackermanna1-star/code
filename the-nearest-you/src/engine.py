@@ -33,25 +33,68 @@ def _tone(im, ev, out):
 def tone(im, ev=0.): return _tone(im, 2.0 ** ev, np.empty_like(im))
 
 @njit(cache=True, fastmath=True)
-def _mapxy(depth, f, cx, cy, tx, ty, tz, zoom, ox, oy, w, h, sw, sh, mx, my, step):
-    """Backward warp: for each output pixel find the source pixel, given camera translation."""
-    H2, W2 = mx.shape
-    for j in range(H2):
-        for i in range(W2):
-            u = ((i * step + step * .5) - w * .5) / zoom + ox; v = ((j * step + step * .5) - h * .5) / zoom + oy
-            xs, ys = u, v
-            for _ in range(7):
-                px = xs + cx; py = ys + cy
-                ix = int(px); iy = int(py)
-                if ix < 0: ix = 0
-                if iy < 0: iy = 0
-                if ix > sw - 1: ix = sw - 1
-                if iy > sh - 1: iy = sh - 1
-                Z = depth[iy, ix]; k = (Z - tz) / Z
-                nx = u * k + f * tx / Z; ny = v * k + f * ty / Z
-                xs = .5 * xs + .5 * nx; ys = .5 * ys + .5 * ny
-            mx[j, i] = xs + cx - .5; my[j, i] = ys + cy - .5
+def _splat(depth, f, cx, cy, tx, ty, tz, zoom, ox, oy, w, h, out):
+    """Depth of the still as seen by the moved camera (nearest surface wins)."""
+    sh, sw = depth.shape; out[:] = 1e9
+    for y in range(sh):
+        for x in range(sw):
+            Z = depth[y, x]; q = Z - tz
+            if q < .02: continue
+            k = Z / q; u = ((x + .5 - cx - f * tx / Z) * k - ox) * zoom + w * .5 - .5; v = ((y + .5 - cy - f * ty / Z) * k - oy) * zoom + h * .5 - .5; r = .5 * k * zoom + .02
+            a = int(np.ceil(u - r)); b = int(np.floor(u + r)); c = int(np.ceil(v - r)); d = int(np.floor(v + r))
+            if b < 0 or d < 0 or a >= w or c >= h: continue
+            for j in range(max(c, 0), min(d, h - 1) + 1):
+                for i in range(max(a, 0), min(b, w - 1) + 1):
+                    if Z < out[j, i]: out[j, i] = Z
 
+@njit(cache=True, fastmath=True)
+def _close(z):
+    """Pin-holes only: a lone empty pixel between two filled ones."""
+    h, w = z.shape
+    for y in range(h):
+        for x in range(1, w - 1):
+            if z[y, x] > 1e8 and z[y, x - 1] < 1e8 and z[y, x + 1] < 1e8 and abs(z[y, x - 1] - z[y, x + 1]) < .04 * z[y, x - 1]: z[y, x] = z[y, x - 1]
+    for y in range(1, h - 1):
+        for x in range(w):
+            if z[y, x] > 1e8 and z[y - 1, x] < 1e8 and z[y + 1, x] < 1e8 and abs(z[y - 1, x] - z[y + 1, x]) < .04 * z[y - 1, x]: z[y, x] = z[y - 1, x]
+
+@njit(cache=True, fastmath=True)
+def _back(zt, depth, f, cx, cy, tx, ty, tz, zoom, ox, oy, mx, my):
+    """Where in the still each output pixel comes from. What the still could not see is filled from the surface behind."""
+    h, w = zt.shape; sh, sw = depth.shape
+    for j in range(h):
+        for i in range(w):
+            Z = zt[j, i]
+            if Z > 1e8: mx[j, i] = -1e9; continue
+            u = (i + .5 - w * .5) / zoom + ox; v = (j + .5 - h * .5) / zoom + oy
+            for _ in range(3):
+                k = (Z - tz) / Z; xs = u * k + f * tx / Z + cx; ys = v * k + f * ty / Z + cy; ix = min(max(int(xs), 0), sw - 1); iy = min(max(int(ys), 0), sh - 1); q = depth[iy, ix]
+                if abs(q - Z) < .02 * Z: Z = q
+                else: break
+            mx[j, i] = xs - .5; my[j, i] = ys - .5
+    for j in range(h):
+        for i in range(w):
+            if zt[j, i] < 1e8: continue
+            best = -1.; bd = 0; bi = i; bj = j; gi = 0; gj = 0; near = 1e9
+            for deep in range(2):      # 0: the first surface met in each direction. 1: if those are all the near object itself, look past it
+                if deep and best > 1.15 * near: break
+                for di, dj in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1), (-1, 1), (1, -1), (-1, -1)):
+                    a, b = i, j
+                    for n in range(1, 60 if deep else 160):
+                        a += di; b += dj
+                        if a < 0 or b < 0 or a >= w or b >= h: break
+                        q = zt[b, a]
+                        if q < 1e8 and (not deep or q > 1.15 * near):
+                            if q > best * 1.05 or (q > best * .95 and n < bd): best = q; bd = n; bi = a; bj = b; gi = di; gj = dj
+                            if q < near: near = q
+                            break
+            if best < 0: mx[j, i] = i * sw / w; my[j, i] = j * sh / h; continue
+            for n in range(bd + 4, -1, -1):      # mirror the surface behind, as far as it goes on being that surface
+                a = bi + gi * n; b = bj + gj * n
+                if 0 <= a < w and 0 <= b < h and abs(zt[b, a] - best) < .1 * best: break
+            mx[j, i] = mx[b, a]; my[j, i] = my[b, a]
+
+FLAT = {'torsion', 'sherry', 'keys', 'coffee', 'book', 'hotel_paper'}      # shallow focus: soft edges have no single depth, so these only slide and zoom
 class Still:
     """A relightable photograph. Camera offsets are in metres in camera space (x right, y down, z forward)."""
     _c = {}
@@ -63,8 +106,13 @@ class Still:
     def _load(s, name):
         d = np.load(f'{EXR}/{name}.npz'); s.g = {k[2:]: d[k].astype(np.float32) for k in d.files if k.startswith('g_')}
         K = eval(str(d['cam'][0])); s.K = K; z = d['depth']; s.h, s.w = z.shape; far = np.percentile(z[z < 1e5], 99.5) if (z < 1e5).any() else 100.
-        z = np.minimum(z, far * 3).astype(np.float32); z = cv2.erode(z, np.ones((5, 5), np.uint8)); s.z = cv2.GaussianBlur(z, (0, 0), 1.2)
-        s.f = K['lens'] / 36. * s.w; s.fit = W / s.w; s.M = np.array(K['M'])
+        z = cv2.medianBlur(np.minimum(z, far * 3).astype(np.float32), 5); s.z = cv2.erode(z, np.ones((5, 5), np.uint8)); s.f = K['lens'] / 36. * s.w; s.fit = W / s.w; s.M = np.array(K['M'])
+        q = 1 / s.z; e = (cv2.dilate(q, np.ones((3, 3))) - cv2.erode(q, np.ones((3, 3)))); e[e < .06 * q] = 0; yy, xx = np.mgrid[0:s.h, 0:s.w]; r = np.hypot(xx - s.w / 2, yy - s.h / 2).astype(np.float32); s.zm = float(np.median(z))
+        s.gap = (float(np.percentile(e, 99.85)) * s.f * s.fit, float(np.percentile(e * r, 99.85)) * s.fit)
+        if name in FLAT: s.z = np.full_like(s.z, s.zm); s.gap = (1e9, 1e9)
+    def limit(s, pan, push, px=11.):
+        """How much of a camera move the still can bear before more than px of unseen background is uncovered."""
+        return min(1., px / max(abs(pan) * .5 * s.gap[0] + abs(push) * s.gap[1], 1e-6))
     def project(s, p, cam=(0, 0, 0), zoom=1.0, off=(0, 0)):
         """Where a point of the set (in metres) lands on screen."""
         q = np.linalg.inv(s.M) @ np.array([*p, 1.]); X, Y, Z = q[0] - cam[0], -q[1] - cam[1], -q[2] - cam[2]; k = s.f * zoom * s.fit / Z; return W / 2 + X * k - off[0], H / 2 + Y * k - off[1], k
@@ -77,9 +125,8 @@ class Still:
             elif w <= 0: continue
             im = a * w if im is None else im + a * w
         if im is None: return black()
-        st = 2; mx = np.empty((H // st, W // st), np.float32); my = np.empty_like(mx); Z = zoom * s.fit
-        _mapxy(s.z, s.f, s.w * .5, s.h * .5, cam[0], cam[1], cam[2], Z, off[0] / Z, off[1] / Z, W, H, s.w, s.h, mx, my, st)
-        mx = cv2.resize(mx, (W, H), interpolation=cv2.INTER_LINEAR); my = cv2.resize(my, (W, H), interpolation=cv2.INTER_LINEAR)
+        Z = zoom * s.fit; g = (s.f, s.w * .5, s.h * .5, cam[0], cam[1], cam[2], Z, off[0] / Z, off[1] / Z); zt = np.empty((H, W), np.float32); mx = np.empty_like(zt); my = np.empty_like(zt)
+        _splat(s.z, *g, W, H, zt); _close(zt); _back(zt, s.z, *g, mx, my)
         o = cv2.remap(im, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101); o = np.maximum(o, 0)
         if bloom: o = glow(o, bloom)
         if tint is not None: o = o * np.array(tint, np.float32)
@@ -154,10 +201,10 @@ NAMES = {2: 'MEASURED', 1: 'PROPOSED', 0: 'IMAGINED'}
 def corner_mark(L, kind, a=1.):
     mark(L, kind, 104, H - 92, 10, a * .95, w=1.6); L.text(NAMES[kind], 132, H - 85.5, 18.5, 'Hanken-400', INK, a * .80, .20, 'l')
 
-def label(L, t, sub=None, a=1., x=96, y=112, reveal=None):
-    L.text(t, x, y, 25, 'Hanken-400', INK, a * .94, .20, 'l', reveal=reveal)
+def label(L, t, sub=None, a=1., x=96, y=112, reveal=None, col=INK):
+    L.text(t, x, y, 25, 'Hanken-400', col, a * .94, .20, 'l', reveal=reveal)
     if sub:
-        for i, q in enumerate(sub.split('|')): L.text(q, x, y + 37 + 32 * i, 23, 'Hanken-300', INK, a * (.70 if i == 0 else .46), .05, 'l', reveal=reveal)
+        for i, q in enumerate(sub.split('|')): L.text(q, x, y + 37 + 32 * i, 23, 'Hanken-300', col, a * (.70 if i == 0 and col is INK else .46 if col is INK else .9), .05, 'l', reveal=reveal)
 
 # ---- noise fields
 @functools.lru_cache(None)

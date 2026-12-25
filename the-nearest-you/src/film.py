@@ -73,7 +73,7 @@ S(A('t13') - .7, lambda t, d, a: two_windows(t, d, on=lambda t: 1., gone=lambda 
 S(B('t13') + 2.9, lambda t, d, a: chapter(t, d, 'III', 'A branch'), .3, 'chapter III')
 S(A('e01') - 1.0, still_('corner', light=dict(lamp=1.1, night=1.6, win=.9, h0=0., h1=0., h2=0.), push=.8, pan=(.12, 0), ev=.6), 1.3, 'a corner')
 def fire(t, d, a):
-    f = a(X('e02', 'dot')) - .25; o1, o2 = a(X('e02', 'another')) + .1, a(X('e02', 'another', 1)) + .1; return electrons(t, d, f, (0., o1 - f, o2 - f))
+    f = a(X('e02', 'dot')) - .25; o1, o2 = a(X('e02', 'another')) + .1, a(X('e02', 'another', 1)) + .1; return electrons(t, d, (f, o1, o2, a(X('e03', "that's")) + .3))
 S(A('e02') - .4, fire, 1.1, 'electrons'); M(A('e02') + 1.0, B('e05') + .7, 2)
 S(X('e03', 'only') - .8, lambda t, d, a: waves(t, d), 1.2, 'interference')
 S(A('e04') - .6, lambda t, d, a: cluster(t, d, lambda t, d: sss(a(X('e04', 'two')) - 1.4, a(X('e04', 'two')) + 1.0, t), lambda t, d: ss(a(X('e05', "it's")) - .1, a(X('e05', "it's")) + .25, t), lambda t, d: ss(a(X('e04', 'vienna')) - .2, a(X('e04', 'vienna')) + 1.2, t) * (1 - ss(a(X('e04', 'two')) - 2.2, a(X('e04', 'two')) - .9, t))), 1.1, 'seven thousand atoms')
@@ -83,7 +83,7 @@ S(A('e08') - .5, lambda t, d, a: name_card(t, d, 'Hugh Everett III', '1930 – 1
 S(A('e09') - .5, lambda t, d, a: observer(t, d, a(X('e09', 'look')) - .3, a(X('e09', 'here')) - .2, a(X('e09', 'there')) - .2, a(X('e09', 'each')) - .2), 1.0, 'observer'); M(A('e09') + .6, B('e12') + 1.2, 1)
 S(A('e10') - .7, lambda t, d, a: quote(t, d, ['\u201c\u2026all elements of a superposition', '(all \u2018branches\u2019) are \u2018actual,\u2019', 'none any more \u2018real\u2019 than the rest.\u201d'], 'Hugh Everett III, Reviews of Modern Physics, 1957', 52, [a(X('e10', 'note')) - .2, a(X('e10', 'branches')) - .4, a(X('e10', 'none')) - .3]), 1.0, 'quotation')
 S(A('e11') - .8, lambda t, d, a: branches(t, d, rate=min(.62, 8.6 / d), t0=.4, one=False), 1.2, 'branches')
-S(A('e13') - .8, lambda t, d, a: weather(t, d), 1.2, 'weather'); M(A('e13') + .8, B('e13') + 1.0, 2)
+S(A('e13') - .8, lambda t, d, a: weather(t, d), 1.2, 'weather'); LB(A('e13') + .6, 6.5, 'SIMULATION', 'the same weather, twice'); M(A('e13') + .8, B('e13') + 1.0, 2)
 S(A('e14') - .8, lambda t, d, a: bombsight(t, d, 1500, 1600, 15, -5, lambda t, d: 0., 1.02, .10, ev=1.02), 1.3, 'clear sky'); M(A('e14') + .5, B('e14') + 1.6, 1)
 S(X('e14', 'and') - .5, lambda t, d, a: cloudmap(t, d, (32.80, 129.95, 1.35, .0, .5), (32.80, 129.93, 1.22, .04, .5), lambda t, d: mix(.12, .50, ss(1.5, d - 1.5, t))) * (1 - ss(d - 2.6, d - .2, t)), 1.4, 'Nagasaki, that morning')
 
@@ -91,7 +91,7 @@ S(X('e14', 'and') - .5, lambda t, d, a: cloudmap(t, d, (32.80, 129.95, 1.35, .0,
 S(B('e14') + 4.2, lambda t, d, a: chapter(t, d, 'IV', 'The stranger'), .3, 'chapter IV')
 S(A('s01') - 1.0, still_('room0', light=dict(EVE, lamp=.9), push=.28, ev=.30), 1.3, 'let us allow it'); M(A('s01') + .8, B('s08') + 2.0, 0)
 S(A('s02') - .7, lambda t, d, a: fork(t, d, at=2., x_now=lambda t, d: .05 + .60 * t / d, ticks=False), 1.2, 'only one of you')
-S(A('s03') - .7, lambda t, d, a: closing(t, d - .4), 1.2, 'the door')
+S(A('s03') - .7, lambda t, d, a: closing(t, d, a(X('s03', 'door')) + .2, a(X('s03', 'longer', end=True)) + .1, a(X('s03', 'and', 1)) - 1.0), 1.2, 'the door')
 S(X('s03', 'and', 1) - .35, lambda t, d, a: fork(t, d, at=.22, gap1=230., x_now=lambda t, d: mix(.22, .93, clamp((t - .6) / (d - 1.0)) ** 1.05)), .7, 'two')
 S(X('s05', 'different', 1) - 1.0, still_('keys', light=dict(a=1., b=1.), push=.045, pan=(.03, 0), ev=.2), 1.1, 'keys')
 S(X('s05', 'they') - .7, still_('coffee', light=dict(day=1., fill=1.), push=.07, pan=(-.03, 0), ev=.15, mote=.03), 1.1, 'coffee')
@@ -114,7 +114,7 @@ S(A('s16') - 1.1, lambda t, d, a: still(t, d, 'room0', dict(lamp=1.08, next=1.05
 # ---------------------------------------------------------------- V
 S(B('s17') + 8.0, lambda t, d, a: chapter(t, d, 'V', 'Everett'), .3, 'chapter V')
 S(A('h01') - .8, still_('sherry', light=dict(lamp=.0, night=1.5, back=.35), push=.06, ev=.6), 1.2, 'the empty glass')
-S(A('h02') - .6, still_('hotel_desk', light=dict(day=1., fill=1.), push=.10, pan=(.05, 0), ev=.1, mote=.03), 1.2, 'the hotel'); LB(X('h02', 'copenhagen') - .3, 6.4, 'COPENHAGEN', 'March 1959')
+S(A('h02') - .6, still_('hotel_desk', light=dict(day=1., fill=1.), push=.10, pan=(.05, 0), ev=.1, mote=.03), 1.2, 'the hotel'); LB(X('h02', 'copenhagen') - .3, 6.4, 'COPENHAGEN', 'March 1959', (1440, 880))
 S(X('h02', 'stationery') - 1.4, still_('hotel_paper', light=dict(day=1., fill=1.), push=.035, pan=(-.02, 0), ev=.0), 1.2, 'the stationery')
 S(X('h03', 'pentagon') - 2.0, lambda t, d, a: field_out(t, d), 1.3, 'small lights')
 TIP = (.444, -1.432, .795)                          # the lit end of the cigarette, in the set
@@ -124,7 +124,7 @@ def table(t, d, a, lf, push=.12, ev=.2, sm=1., name='everett_table'):
     e = t / d - .06 * math.sin(2 * math.pi * t / d); x, y, k = Still(name).project(TIP, (*drift(t, .003, 0), push * e), 1.08); return smoke(im, t + 3, x, y, h=k * .42, a=.085 * sm, w=k * .42 / 520)
 S(A('h05') - .9, lambda t, d, a: table(t, d, a, lambda t, d: dict(lamp=(1 + .012 * fnoise(t * 6)) * (1 - ss(a(X('h05', 'july')) - .4, a(X('h05', 'died')) + 1.4, t)), day=.05 + .55 * ss(a(X('h05', 'died')), a(X('h05', 'died')) + 3., t), night=1., ember=(1 + .3 * fnoise(t * 2)) * (1 - ss(a(X('h05', 'july')), a(X('h05', 'july')) + 2., t))), sm=1 - ss(a(X('h05', 'july')), a(X('h05', 'july')) + 2., t)), 1.3, 'the table')
 S(A('h06') - .8, still_('room6', light=dict(day=.8, next=0., lamp=0., night=.5), push=.40, ev=.15, mote=.05), 1.4, 'an empty room')
-S(A('h09') - 1.6, still_('cabinet', light=dict(day=1., lamp=.12, night=1.), push=.30, pan=(.08, 0), ev=.35, mote=.04), 1.5, 'the filing cabinet')
+S(A('h09') - 1.6, still_('cabinet', light=dict(day=1.1, lamp=.30, night=1.), push=.30, pan=(.08, 0), ev=.95, mote=.04), 1.5, 'the filing cabinet')
 S(A('h07') - 1.2, lambda t, d, a: table(t, d, a, lambda t, d: dict(lamp=1.12 * ss(a(X('h07', 'every')) - .3, a(X('h07', 'every')) + 2.4, t) + .05, day=.40 * (1 - ss(a(X('h07', 'every')) - .3, a(X('h07', 'every')) + 2.4, t)) + .03, night=1., ember=ss(a(X('h07', 'every')), a(X('h07', 'every')) + 2., t)), .42, .35, ss(a(X('h07', 'every')) + 1.5, a(X('h07', 'every')) + 4., t), 'everett_wide'), 1.5, 'he looks up'); M(X('h07', 'if') - .4, B('h07') + 1.0, 1)
 S(A('h08') - .7, lambda t, d, a: parallel(t, d), 1.3, 'the branches do not touch')
 
@@ -135,13 +135,18 @@ S(A('z07') - 1.4, lambda t, d, a: facade(.10 + .32 * sss(0, d, t), 0., 760 * (.3
 CR = TL['end']
 S(CR, lambda t, d, a: credits(t, d, [
     (.4, 5.0, [('THE NEAREST YOU', 'Jost-300', 34, 1.)]),
-    (5.0, 11.4, [('No person appears in this film. The narrator\u2019s voice is synthetic and belongs to no one.', 'EBGaramond-400', 27, .92), ('The rooms, papers and aerial views are reconstructions.', 'EBGaramond-400', 27, .92)]),
+    (5.0, 11.4, [('No real person appears in this film. The narrator\u2019s voice is synthetic and belongs to no one.', 'EBGaramond-400', 27, .92), ('The rooms, papers and aerial views are reconstructions.', 'EBGaramond-400', 27, .92)]),
     (11.4, 18.2, [('Everett 1957  ·  Tegmark 2003  ·  Lee et al. 2020  ·  Pedalino et al. 2026', 'Hanken-300', 21, .85), ('Gilovich & Medvec 1995  ·  Judt 2018  ·  Wellerstein 2014  ·  Byrne 2010', 'Hanken-300', 21, .85), ('Hubble Ultra Deep Field: NASA, ESA, S. Beckwith (STScI) and the HUDF Team', 'Hanken-300', 21, .62), ('Cello samples: University of Iowa Electronic Music Studios', 'Hanken-300', 21, .62)])]), .2, 'credits')
 
 # ================================================================ rendering
 CUT.sort(key=lambda c: c[0])
 for i, c in enumerate(CUT):
     c.append(max(0, c[0] - c[1] / 2)); n = CUT[i + 1] if i + 1 < len(CUT) else None; c.append(n[0] + n[1] / 2 if n else DUR)
+def shade(im, x, y, w, h, k):
+    """A little of the picture's own light taken away behind small type, only where it would otherwise be hard to read."""
+    r = im[max(int(y - h), 0):int(y + h), max(int(x - w), 0):int(x + w)]; m = float(r.mean()) + float(r.std())
+    if m < .20 or k <= 0: return im
+    yy, xx = np.ogrid[0:H, 0:W]; g = np.exp(-(((xx - x) / (w * 1.5)) ** 2 + ((yy - y) / (h * 2.6)) ** 2)).astype(np.float32); return im * (1 - k * (1 - .20 / m) * g)[..., None]
 def compose(T):
     act = [c for c in CUT if c[4] <= T < c[5]]; im = None
     for c in act:
@@ -150,9 +155,9 @@ def compose(T):
         else: k = ss(0, 1, t / c[1]) if c[1] > 0 else 1.; im = im * (1 - k) + f * k
     im = black() if im is None else im; im = im.astype(np.float32); L = None
     for a, b, k in MARKS:
-        if a - .01 < T < b: L = L or Layer(); corner_mark(L, k, ss(a, a + .9, T) * (1 - ss(b - .9, b, T)))
+        if a - .01 < T < b: q = ss(a, a + .9, T) * (1 - ss(b - .9, b, T)); im = shade(im, 185, H - 92, 140, 32, q); L = L or Layer(); corner_mark(L, k, q)
     for a, b, t, s, dk in LABELS:
-        if a < T < b: L = L or Layer(); label(L, t, s, ss(a, a + 1.2, T) * (1 - ss(b - 1.2, b, T)))
+        if a < T < b: L = L or Layer(); q = ss(a, a + 1.2, T) * (1 - ss(b - 1.2, b, T)); label(L, t, s, q, *dk, col=(.03, .028, .025)) if dk else label(L, t, s, q)
     return L.over(im) if L else im
 def frame(n): T = n / FPS; return finish(compose(T), n, fade=1 - ss(DUR - .6, DUR - .05, T))
 NF = int(round(DUR * FPS))

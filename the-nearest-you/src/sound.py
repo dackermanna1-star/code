@@ -1,7 +1,7 @@
 """Score and sound for THE NEAREST YOU. One theme, D minor, first heard in fragments, whole only once.
   python sound.py <part>      render one part (see PARTS) to /opt/work/stems/<part>.npy
   python sound.py mix         duck under the voice, balance, master"""
-import json, os, sys; from instruments import *
+import json, os, sys; from instruments import *; from events import electron_times
 TL = json.load(open(os.environ.get('TL', '/opt/work/timeline.json'))); LN = TL['lines']; DUR = TL['dur']; O = '/opt/work/stems'; os.makedirs(O, exist_ok=True)
 def A(i): return LN[i]['t0']
 def B(i): return LN[i]['t1']
@@ -110,10 +110,9 @@ def distance():
 def branch():
     a, b = A('e01') - 6, A('e11') - 1; s = Bus(a, b); t = B('t13') + 3.0; s.pn(t, 'Bb1', .32, 9, wet=.9); s.pn(t + .02, 'F2', .24, 9, wet=.9)
     s.fx(A('e01') - 1.6, air(B('e01') - A('e01') + 3.5, 250, 3200, .016, 12)); s.pd(A('e01') - 1, ['D2', 'A2', 'E3'], B('e01') - A('e01') + 1, .19, 4, 4, dark=800); s.pn(X('e01', 'mother'), 'F4', .19, 7); s.pn(X('e01', 'school'), 'E4', .17, 7); s.pn(X('e01', 'different'), 'C4', .18, 7); s.pn(X('e01', 'small'), 'A5', .15, 6)
-    f = X('e02', 'dot') - .25; o1, o2 = X('e02', 'another') + .1, X('e02', 'another', 1) + .1; T_ = [f, o1, o2]; g = max(.5, (o2 - o1) * .72); r = np.random.default_rng(2); Q = [74, 81, 69, 77, 76, 86, 72, 84, 79, 65]        # one sound per electron, for as long as they can be counted
-    while g > .05: T_.append(T_[-1] + g); g *= .80 if g > .16 else .965
-    for i, t in enumerate(T_): s.pn(t, Q[r.integers(len(Q))] if i else 74, .24 if i < 3 else r.uniform(.07, .17), 2.2 if i > 2 else 5, r.uniform(-.8, .8), .8, .7)
-    e = X('e03', 'only') + .5; n0 = T_[-1] - 2.0; z = pad([74, 77, 81, 86], max(3., e - n0), .16, 2.5, 2.5, 'piano', 4200, 7); s.fx(n0, z); t = X('e03', 'only') - .8; L = A('e04') - t + 1; u = np.arange(int(L * SR)) / SR; w = sum(np.sin(2 * np.pi * h * u) for h in (146.83, 147.63, 220.0, 221.1, 293.66, 294.9)); s.fx(t, fade(st((w * .0065).astype(np.float32)), 2.2, 2.2), 1., .3)
+    f = X('e02', 'dot') - .25; o1, o2 = X('e02', 'another') + .1, X('e02', 'another', 1) + .1; T_ = electron_times((f, o1, o2, X('e03', "that's") + .3), 90); r = np.random.default_rng(2); Q = [74, 81, 69, 77, 76, 86, 72, 84, 79, 65]        # one sound per electron, for as long as they can be counted
+    for i, t in enumerate(T_): s.pn(t, Q[r.integers(len(Q))] if i else 74, .24 if i < 3 else r.uniform(.07, .17) * (1 - .6 * i / 90), 2.2 if i > 2 else 5, r.uniform(-.8, .8), .8, .7)
+    e = X('e03', 'only') + .5; n0 = T_[-1] - 1.2; z = pad([74, 77, 81, 86], max(3., e - n0), .16, 2.5, 2.5, 'piano', 4200, 7); s.fx(n0, z); t = X('e03', 'only') - .8; L = A('e04') - t + 1; u = np.arange(int(L * SR)) / SR; w = sum(np.sin(2 * np.pi * h * u) for h in (146.83, 147.63, 220.0, 221.1, 293.66, 294.9)); s.fx(t, fade(st((w * .0065).astype(np.float32)), 2.2, 2.2), 1., .3)
     s.pd(A('e04') - .5, ['D2', 'A2'], B('e05') - A('e04'), .19, 3, .4, dark=700); t = X('e04', 'two')
     for q in np.arange(t, X('e05', "it's") - .3, 1.25): s.pn(q, 'D4', .20, 3, -.95, .5); s.pn(q + .004, 'D4', .20, 3, .95, .5)      # the same note, in two places
     s.pn(X('e05', "it's") + .1, 'D4', .24, 6, -.95, .5); s.pn(B('e06') + .5, 'D4', .09, 7, .95, 1.4)

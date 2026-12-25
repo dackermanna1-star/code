@@ -40,6 +40,15 @@ def open_gaps(x, k, rng):
     put(pos + add, x[pos:], pos > 0, False); mp.append((len(x) / SR, (len(x) + add) / SR)); return out[:len(x) + add], mp
 def mapt(mp, t):
     a = np.array(mp); return float(np.interp(t, a[:, 0] + np.arange(len(a)) * 1e-7, a[:, 1]))
+def onset(W, y, t0):
+    """Recognisers stretch a word back over the silence before it. Move such starts to where the sound begins."""
+    e = env(y, 20); q = e < np.percentile(e, 95) * .09
+    for w in W:
+        a, b = int((w[1] - t0) * SR), int((w[2] - t0) * SR)
+        if b - a < .26 * SR: continue
+        ed = np.flatnonzero(np.diff(np.r_[0, q[max(a, 0):b], 0].astype(int))).reshape(-1, 2); ed = [z for z in ed if z[1] - z[0] > .12 * SR and b - max(a, 0) - z[1] > .07 * SR]
+        if ed: w[1] = round(t0 + (max(a, 0) + ed[-1][1]) / SR, 3)
+    return W
 def treat(x):
     """Clean and gently even out the voice: rumble out, a little warmth, esses held, slow compression."""
     x = sosfiltfilt(butter(2, 62, 'high', fs=SR, output='sos'), x); lo = sosfiltfilt(butter(1, 190, 'low', fs=SR, output='sos'), x); x = x + .22 * lo; mid = sosfiltfilt(butter(1, [260, 520], 'band', fs=SR, output='sos'), x); x = x - .13 * mid; hi = sosfiltfilt(butter(1, 5200, 'high', fs=SR, output='sos'), x); eh = env(hi, 6); ref = np.percentile(eh, 98) * .62; g = np.minimum(1, (ref / np.maximum(eh, 1e-9))) ** .6; g = np.convolve(g, np.ones(240) / 240, 'same'); x = x - hi * (1 - g)
@@ -50,7 +59,7 @@ def main():
         if i not in P: continue
         k = P[i]; r = R[k]; x, sr = sf.read(f'{T}/{k}.wav', dtype='float32'); assert sr == SR; x = x if x.ndim == 1 else x.mean(1); a, b = max(0, int((r['on'] - .10) * SR)), min(len(x), int((r['off'] + .22) * SR)); y = x[a:b].copy(); tp = TEMPO if r['wpm'] < 175 else TEMPO - .02; y = tempo(y, tp); y = treat(y); y, mp = open_gaps(y, GAP, rng)
         e = env(y, 50); act = e > np.percentile(e, 95) * .2; y = y / np.sqrt((y[act] ** 2).mean()); n0, n1 = int(.05 * SR), int(.16 * SR); y[:n0] *= np.linspace(0, 1, n0) ** 2; y[-n1:] *= np.linspace(1, 0, n1) ** 2
-        f = lambda t: round(cur + mapt(mp, max(0, (t - a / SR)) / tp), 3); W = [[w, f(p), f(q)] for w, p, q in r['words']]; V.append((cur, y)); L[i] = dict(t0=round(cur + .1, 3), t1=round(cur + len(y) / SR - .2, 3), text=txt, take=k, words=W); cur += len(y) / SR - .2 + pause * PS
+        f = lambda t: round(cur + mapt(mp, max(0, (t - a / SR)) / tp), 3); W = onset([[w, f(p), f(q)] for w, p, q in r['words']], y, cur); V.append((cur, y)); L[i] = dict(t0=round(cur + .1, 3), t1=round(cur + len(y) / SR - .2, 3), text=txt, take=k, words=W); cur += len(y) / SR - .2 + pause * PS
     end = L['z08']['t1'] + 11.0 if 'z08' in L else cur; dur = round(end + 18.6, 2); o = np.zeros(int(dur * SR) + SR)
     for t, y in V: n = int(t * SR); o[n:n + len(y)] += y
     o = o * 10 ** (-19 / 20); pk = np.abs(o).max(); lim = 10 ** (-3 / 20)

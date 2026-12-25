@@ -4,7 +4,7 @@ from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly, fftconvolv
 SR = 48000; S = '/opt/assets/samples/'
 NN = {'C': 0, 'Db': 1, 'C#': 1, 'D': 2, 'D#': 3, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'Gb': 6, 'G': 7, 'Ab': 8, 'G#': 8, 'A': 9, 'Bb': 10, 'A#': 10, 'B': 11}
 def m(n):
-    if isinstance(n, (int, float)): return n
+    if not isinstance(n, str): return int(n) if n == int(n) else float(n)
     q = re.match(r'([A-G][#b]?)(-?\d)', n); return NN[q[1]] + 12 * (int(q[2]) + 1)
 def hz(n): return 440. * 2 ** ((m(n) - 69) / 12)
 def lp(x, f, o=2): return sosfilt(butter(o, min(f, SR * .45), 'low', fs=SR, output='sos'), x, axis=0).astype(np.float32)
