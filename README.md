@@ -1,12 +1,16 @@
-# 3000 BC
+# Three narrated films
 
-A narrated motion-graphics film, about fifteen and a half minutes long: you are dropped into 3000 BC, alone, with no way back. Your first hour, your first day, and, if you're lucky, your first week.
+| Film | About | Length |
+|---|---|---|
+| **3000 BC** (`src/`, `audio/`) | You are dropped into 3000 BC, alone, with no way back: your first hour, first day and, if you're lucky, first week | about 15 and a half minutes |
+| **Everyone's Gone** (`films/gone/`) | You are the last person alive | about 16 minutes |
+| **The Fourth Direction** (`films/fourth/`) | Somebody has been watching from a direction we can't point to | about 10 minutes |
 
-It is inspired by the calm, minimal style of LEMMiNO's documentaries. It is not made by or connected to LEMMiNO, and it uses none of their voice, footage, music or branding.
+They are inspired by the calm, minimal style of LEMMiNO's documentaries. They are not made by or connected to LEMMiNO, and they use none of their voice, footage, music or branding.
 
 **The narrator is not a real person.** The voice is AI-generated (Qwen3-TTS), designed from a written description, and the end credits say so.
 
-Everything on screen is drawn by the Python code in `src/`, and the score and sound design are synthesised by it too.
+Everything on screen is drawn by the Python code here, and the score and sound design are synthesised by it too. Each film's own folder has a README with its sources.
 
 ## Rebuilding it
 
@@ -34,20 +38,26 @@ python tools/srt.py
 ffmpeg -i build/video_1080p30.mp4 -i build/mix.wav -c:v copy -c:a aac -b:a 320k -movflags +faststart build/3000BC.mp4
 ```
 
+These commands build 3000 BC. For another film, set `FILM=gone` or `FILM=fourth` first and use `films/<name>/score.py`; its files go to `build/<name>/`.
+
 `ffmpeg` must be installed. The render resumes where it stopped if interrupted; delete `build/v_1080p30/` after changing a scene.
 
 | Where | What |
 |---|---|
-| `src/narration.py` | the script, line by line |
+| `src/narration.py`, `films/*/narration.py` | the scripts, line by line |
+| `films/*/mood.py` | how each passage should be read |
+| `src/film.py` | picks the film from `FILM` |
 | `audio/timeline.json` | when each word is spoken; every scene takes its timing from this |
 | `src/sc1_open.py` to `src/sc7_end.py` | the scenes, in order |
 | `src/engine.py`, `world.py`, `geo.py`, `stars.py`, `icons.py` | drawing, landscapes, maps, night sky, icons |
-| `src/synth.py`, `src/score.py` | instruments and ambience, then the score itself |
+| `src/synth.py`, `src/compose.py`, `score.py` | instruments and ambience, shared music tools, then each film's score |
+| `src/kit.py`, `src/dog.py` | the modern world (street, rooms, cars, city lights) and an animated dog |
+| `films/fourth/dims.py` | four-dimensional shapes and the slices they leave in our space |
 | `tools/record.py`, `tools/mood.py` | records the narration passage by passage, with a mood note for each |
 | `tools/people/` | builds the human figures (`build.py`: bodies and clothes, `pack.py`: walks and gestures) into `assets/body/`; `src/body.py` poses and draws them |
 | `tools/voice.py`, `tools/mix.py`, `tools/srt.py` | narration edit, final mix, subtitles |
 
-## Where the facts come from
+## Where the facts in 3000 BC come from
 
 | In the film | Source |
 |---|---|
