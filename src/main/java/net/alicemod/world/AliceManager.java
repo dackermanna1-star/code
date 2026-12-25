@@ -9,6 +9,7 @@ import net.alicemod.brain.AliceBrain;
 import net.alicemod.character.Gesture;
 import net.alicemod.entity.AliceEntity;
 import net.alicemod.entity.CompanionMode;
+import net.alicemod.memory.PlayerMemory;
 import net.alicemod.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -162,7 +163,8 @@ public final class AliceManager {
 	/** Gives her a new body next to the player. */
 	public @Nullable AliceEntity arrive(ServerPlayer player) {
 		AliceSavedData data = this.data();
-		boolean firstTime = !data.player(player.getUUID()).introduced();
+		PlayerMemory memory = data.player(player.getUUID());
+		boolean firstTime = !memory.introduced() && memory.fact("met") == null;
 		Vec3 spot = findSpot(player, firstTime);
 		if (spot == null) {
 			return null;
@@ -187,6 +189,7 @@ public final class AliceManager {
 			body.playGesture(Gesture.WAVE);
 			brain.gaze().attend(player, 200, 1);
 			brain.reactions().react("first_sight", Map.of(), player);
+			memory.setFact("met", "yes");
 		}
 		return body;
 	}

@@ -23,7 +23,10 @@ public final class ReactionDirector {
 	/** Ticks of silence wanted before speaking again, by priority. */
 	private static final int[] QUIET_TIME = {1100, 460, 60, 0};
 
-	private record Pending(String id, Map<String, String> facts, @Nullable Entity entity, @Nullable BlockPos pos, int due) {
+	private record Pending(String id, Map<String, String> facts, @Nullable Entity entity, @Nullable BlockPos pos, int due, int patience) {
+		private Pending later(int ticks) {
+			return new Pending(this.id, this.facts, this.entity, this.pos, this.due + ticks, this.patience - ticks);
+		}
 	}
 
 	private final AliceBrain brain;
@@ -60,7 +63,7 @@ public final class ReactionDirector {
 		int priority = (int) topic.number("priority", 1);
 		// People need a moment to take something in. Danger is faster.
 		int delay = Math.round(topic.number("delay", priority >= 3 ? 2 : 6 + this.random.nextInt(12)));
-		this.pending.add(new Pending(id, facts, entity, pos, this.brain.body().tickCount + delay));
+		this.pending.add(new Pending(id, facts, entity, pos, this.brain.body().tickCount + delay, Math.round(topic.number("insist", 0) * 20.0f)));
 	}
 
 	public void tick() {
@@ -71,7 +74,12 @@ public final class ReactionDirector {
 		for (Pending reaction : List.copyOf(this.pending)) {
 			if (now >= reaction.due) {
 				this.pending.remove(reaction);
-				this.perform(reaction);
+				if (reaction.patience > 0 && this.brain.speech().isTalking()) {
+					// Worth finishing the sentence for.
+					this.pending.add(reaction.later(10));
+				} else {
+					this.perform(reaction);
+				}
 			}
 		}
 	}
@@ -112,7 +120,7 @@ public final class ReactionDirector {
 
 	private boolean mayTalk(Topic topic, int priority) {
 		float chattiness = this.brain.chattiness();
-		if (priority >= 3) {
+		if (priority >= 3 || topic.number("insist", 0) > 0 && !this.brain.speech().isTalking()) {
 			return true;
 		}
 		if (chattiness <= 0.0f || this.random.nextFloat() > topic.number("chance", 0.8f) * Math.min(1.0f, 0.4f + chattiness * 0.6f)) {

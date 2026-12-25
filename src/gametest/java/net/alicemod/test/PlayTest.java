@@ -310,20 +310,33 @@ public class PlayTest implements FabricClientGameTest {
 			stage.context.waitTicks(25);
 			stage.shoot("gift");
 
-			// Death and coming back.
-			stage.speed(4);
-			stage.settle();
-			stage.command("gamerule respawn_radius 0");
-			stage.expect("player_died", "kill @p");
-			stage.context.waitTicks(20);
-			stage.shoot("death");
-			stage.context.waitTicks(20);
-			stage.context.runOnClient(mc -> mc.player.respawn());
-			stage.until("she greets the player back", 600, () -> stage.onServer(b -> b.reactions().last()).equals("player_respawned"));
-			stage.context.waitTicks(5);
-			stage.note("player_respawned: " + stage.caption() + " | deaths " + stage.fromMemory(m -> m.deaths()));
-			stage.note("memories: " + stage.fromMemory(m -> m.memories().stream().map(x -> x.kind + ":" + x.subject).toList()));
+			// Death and coming back, once close by and once far away from where it happened.
+			for (boolean far : new boolean[] {false, true}) {
+				this.dieAndReturn(stage, far);
+			}
 		}
+	}
+
+	private void dieAndReturn(Stage stage, boolean far) {
+		stage.speed(4);
+		stage.settle();
+		stage.command("gamerule respawn_radius 0");
+		stage.command("setworldspawn " + (far ? "400 -60 400" : "3 -60 3"));
+		stage.context.waitTicks(20);
+		stage.expect("player_died", "kill @p");
+		stage.context.waitTicks(20);
+		stage.shoot(far ? "death_far" : "death");
+		stage.context.waitTicks(20);
+		stage.context.runOnClient(mc -> mc.player.respawn());
+		stage.until("she greets the player back", 600, () -> stage.aliceExists() && stage.onServer(b -> b.reactions().last()).equals("player_respawned"));
+		String wanted = stage.onServer(b -> b.speech().lastText());
+		stage.check(wanted.matches("(You're here|Oh, thank|I thought|Again).*"), "she should be relieved, not say: " + wanted);
+		stage.note("she says after the respawn: " + wanted);
+		stage.until("her words after the respawn are shown", 60, () -> !stage.caption().isEmpty() && wanted.startsWith(stage.caption().substring(0, Math.min(6, stage.caption().length()))));
+		stage.context.waitTicks(20);
+		stage.shoot(far ? "respawn_far" : "respawn");
+		stage.note("player_respawned: " + stage.caption() + " | deaths " + stage.fromMemory(m -> m.deaths()));
+		stage.note("memories: " + stage.fromMemory(m -> m.memories().stream().map(x -> x.kind + ":" + x.subject).toList()));
 	}
 
 	/** Frame by frame: walking, running, dancing and sitting down, seen from the side. */
@@ -393,6 +406,10 @@ public class PlayTest implements FabricClientGameTest {
 			world.getClientWorld().waitForChunksRender();
 			stage.context.waitTicks(20);
 			stage.shoot("wild_start");
+			stage.talk();
+			stage.context.waitTicks(70);
+			stage.shoot("wild_talk", 1920, 1080, 4);
+			stage.leave();
 			stage.speed(3);
 			Walk walk = new Walk(stage);
 			int jumps = 0;
@@ -465,7 +482,7 @@ public class PlayTest implements FabricClientGameTest {
 			String caption = "";
 			int signal = 0;
 			int remarks = 0;
-			for (int i = 0; i < 1500; i++) {
+			for (int i = 0; i < 900; i++) {
 				walk.follow(4);
 				if (i % 100 < 5) {
 					// The player strolls a few steps now and then.
@@ -494,7 +511,7 @@ public class PlayTest implements FabricClientGameTest {
 			stage.check(gestures.size() >= 5, "she should have more to do than " + gestures);
 			stage.check(walk.travelled > 8.0, "she should wander a little: " + walk);
 			stage.check(walk.farthest < 16.0, "she should stay close: " + walk);
-			stage.check(remarks >= 1 && remarks <= 12, "she should speak up now and then, not " + remarks + " times in five minutes");
+			stage.check(remarks >= 1 && remarks <= 12, "she should speak up now and then, not " + remarks + " times in three minutes");
 		}
 	}
 

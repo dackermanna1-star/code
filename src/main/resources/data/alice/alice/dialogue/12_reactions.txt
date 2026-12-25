@@ -213,7 +213,7 @@
 @topic react.player_died cooldown=5 priority=2 chance=1 emotion=shocked gesture=cover_mouth look=6
 - [shocked]No! {player}!
 - [shocked]No, no, no. Get up. Get up!
-@topic react.player_respawned cooldown=20 priority=2 chance=1 emotion=relieved gesture=hand_on_heart look=6
+@topic react.player_respawned cooldown=20 priority=2 insist=8 emotion=relieved gesture=hand_on_heart look=6
 - [relieved]You're here. [..]You're really here. [worried]Don't ever do that again.
 - [relieved]Oh, thank goodness. [worried]I marked where it happened. If you want your things, I know the way. | next=cmd.death_guide
 - [sad]I thought that was it. [..][relieved]Come here. Let me look at you.
