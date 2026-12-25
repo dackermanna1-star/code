@@ -295,9 +295,10 @@ _POSES = dict(
     drink=dict(hip=(0, .46, 0), pelvis=1.05, spine=.72, neck=-.10, head=-.35, feet=((.13, .085, .30), (-.12, .165, -.40)), knees=((.35, .6, 1), (-.1, -1, .25)), toes=(0, 1.2), tuck=(0, -1.1), wrists=((.10, .10, .86), (-.09, .115, .88)), elbows=((.8, .2, -.6), (-.8, .2, -.6)), curl=.35),
     hands=dict(hip=(0, .925, 0), pelvis=.02, spine=.06, neck=.08, head=.08, feet=((.09, .085, .06), (-.10, .085, -.06)), wrists=((.12, 1.06, .40), (-.14, 1.05, .38)), elbows=((.4, -1, -.4), (-.4, -1, -.4)), level=.12, curl=.30),
     front=dict(hip=(0, .925, 0), spine=.02, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.245, .845, .04)), elbows=((.7, .1, -1), (-.7, .1, -1)), palm=(.15, .15), curl=.42),
+    bedreach=dict(hip=(0, .925, 0), spine=.10, neck=.12, head=.10, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.10, 1.12, .43)), elbows=((.7, .1, -1), (-.6, -1, -.2)), curl=.25),
     wave1=dict(hip=(0, .925, 0), spine=.02, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.41, 1.62, .16)), elbows=((.7, .1, -1), (-1, -.7, -.1)), curl=.12),
     wave2=dict(hip=(0, .925, 0), spine=.02, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.58, 1.56, .14)), elbows=((.7, .1, -1), (-1, -.7, -.1)), curl=.12))
-_SH = dict(sit=(-.075, .10), curl=(-.075, .30), kneel=(-.26, .25), drink=(-.24, .95), hands=(-.49, 0.), front=(-.49, 0.), stand=(-.49, 0.), walk=(-.49, .05))      # hip height and lean that hand positions in the scenes refer to
+_SH = dict(sit=(-.075, .10), curl=(-.075, .30), kneel=(-.26, .25), drink=(-.24, .95), hands=(-.49, 0.), bedreach=(-.49, 0.), front=(-.49, 0.), stand=(-.49, 0.), walk=(-.49, .05))      # hip height and lean that hand positions in the scenes refer to
 _UP = [_B.ix[n] for n in ("LowerBack", "Spine", "Spine1", "Neck", "Neck1", "Head", "LeftShoulder", "RightShoulder", "LeftArm", "LeftForeArm", "RightArm", "RightForeArm", "LeftHand", "RightHand")]
 def _pose(who, pose, ph, lean, h1_, h2_, reach, gait_, seed):
     """-> joint rotations and the height of the hips (None: standing)"""
