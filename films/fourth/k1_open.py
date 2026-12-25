@@ -16,7 +16,7 @@ def threeways(c, t):
     if t > m4:
         k = seg(t, m4, m4 + 1.4); q = (t - m4) * .9; sh = 1.2 * smooth(k); off = np.array([math.cos(q) * sh, .8 * math.sin(q * 1.3) * sh, math.sin(q) * sh]); X, Y, Z = cam(_G * 1.25 * .82 + off); s = np.abs(_G).max(1) < 4; dots(c, np.stack([X[s], Y[s]], 1), 2.6, EMBER, .42 * smooth(k)); B = np.array([math.cos(q * 1.7) * 3, 1.6 * math.sin(q * 1.2), 3 * math.sin(q * 1.7)]) * smooth(k); path3(c, cam, [(0, 0, 0), tuple(B)], EMBER, .95, 5); x, y, _ = cam.pt(*(B * 1.15)); text(c, "?", x, y + 14, 44, 300, EMBER, smooth(k))
     x, y, _ = cam.pt(0, 0, 0); glow(c, x, y, 130, EMBER, .7 * al); circle(c, x, y, 9, mix(EMBER, GOLD, .3), al)
-def _path(u): n = int(clamp(u * 16, 2, 150)); q = np.linspace(0, n / 16, n); return np.stack([2.4 * np.sin(q * .9) + .9 * np.sin(q * 2.1), 1.5 * np.sin(q * 1.3 + 0) * np.cos(q * .4), 2.2 * np.sin(q * .7) + .9 * np.sin(q * 1.9)], 1) * np.minimum(1, q / 1.2)[:, None]
+def _path(u): n = int(clamp(u * 16, 2, 150)); q = np.linspace(0, n / 16, n); return np.stack([2.4 * np.sin(q * .9) + .9 * np.sin(q * 2.1), 1.5 * np.sin(q * 1.3 + 0) * np.cos(q * .4), 2.2 * np.sin(q * .7) + .9 * np.sin(q * 1.9)], 1) * np.minimum(1, q / 4.5)[:, None]
 @scene(T.s("a5") - .8, T.e("a6") + 1.4, .9, .9)
 def beingwatched(c, t):
     a, b = T.s("a5") - .8, T.e("a6") + 1.4; st = T.w("a5", "standing") - 1.0; lk = T.w("a6", "Looking") - .3; z = lerp(1.0, 1.14, smooth(seg(t, a, b))); c.drawPaint(P((.018, .020, .026))); gy = 880
