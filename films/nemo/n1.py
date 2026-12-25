@@ -162,7 +162,7 @@ def rise(c, t):
     top = Y(4600); c.drawPaint(P(shader=lgrad((0, top), (0, Y(0)), [(.004, .006, .016), (.006, .012, .035), (.03, .11, .27), (.16, .44, .70), (.62, .84, .92)], [0, .28, .52, .80, 1]))); space(c, t, S(k, .5, .85), 500 * k)
     for i in range(9):
         y = Y(420 + 210 * i * 1.1) ; x = (h1(i, 1) * 1300 - 100 + 14 * t) % 1300 - 110
-        if -200 < y < H + 200: q = 1.0 + 1.1 * h1(i, 2); [c.drawOval(skia.Rect.MakeXYWH(x + dx * q, y + dy * q, ww * q, hh * q), P(WHITE, .34, blur=16)) for dx, dy, ww, hh in ((0, 0, 260, 60), (50, -36, 130, 80), (130, -20, 110, 60))]
+        if i != 1 and -200 < y < H + 200: q = 1.0 + 1.1 * h1(i, 2); [c.drawOval(skia.Rect.MakeXYWH(x + dx * q, y + dy * q, ww * q, hh * q), P(WHITE, .34, blur=16)) for dx, dy, ww, hh in ((0, 0, 260, 60), (50, -36, 130, 80), (130, -20, 110, 60))]
     if Y(0) < H + 700:
         circle(c, 850, Y(620), 74, (1, .95, .80), .95); glow(c, 850, Y(620), 420, (1, .85, .55), .55); water(c, Y(6) - 26, t * .8, (.16, .58, .68), (.03, .24, .36), 1, .5, sd=2, crest=.25); bob = 12 * math.sin(t * 2.1); swimmer(c, W / 2, Y(0) + bob, 620, t, lerp(.1, .55, S(t, a + .2, g))); water(c, Y(0), t, a=.70)
     u = S(k, .55, 1)
@@ -269,7 +269,7 @@ def night(c, t):
     a = D2; al, cm, lk, fo = w("d2", "alone"), w("d3", "comments"), w("d3", "like"), w("d3", "follow"); k = smoother(seg(t, a, al + .3)); sea = 1170; night_sky(c, 205 + .5 * (t - a), 46, 620, lat=-48.9, mw=1.1, st=1, t=t, gain=1.7, boost=1.7, cy=700, top=("#050a1c", "#0a1a38", "#17405f")); wv = min(S(t, fo - .1, fo + .3), 1)
     with xf(c, W / 2, sea, lerp(1.9, 1.0, k), 0, px=W / 2, py=sea):
         water(c, sea - 12, t * .7, (.10, .30, .42), (.02, .08, .16), 1, .4, sd=2, crest=.3); glow(c, W / 2, sea - 40, 260, (.45, .75, 1), .14); swimmer(c, W / 2, sea + 7 * math.sin(t * 1.9), 330, t, lerp(.45, .05, S(t, s("d3") - .2, s("d3") + .3)), .30, wv); water(c, sea, t, (.09, .28, .40), (.015, .07, .14), .80, .7, crest=.5)
-    u = min(seg(t, al - .1, al + .2), 1 - seg(t, s("d3") - .2, s("d3") - .05)); big(c, "COULD YOU?", W / 2, 420, 132, u, SUN, 600, .02)
+    u = min(seg(t, w("d2", "would") - .05, w("d2", "would") + .25), 1 - seg(t, s("d3") - .2, s("d3") - .05)); big(c, "COULD YOU?", W / 2, 420, 132, u, SUN, 600, .02)
     for i, (t0, x) in enumerate(((cm, 300), (lk, 540), (fo, 780))):
         q = seg(t, t0 - .08, t0 + .24)
         if q <= 0: continue

@@ -89,3 +89,7 @@ The ancestor grid is a small simulation written for the film (96 people, 40 gene
 - **Human figures:** body shape from the [MakeHuman](http://www.makehumancommunity.org/) base mesh (CC0), as packaged in Naver Labs' [anny](https://pypi.org/project/anny/). Clothes, hair and shoes are generated in `tools/people/build.py`. How they walk and stand is motion capture: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/). The database was created with funding from NSF EIA-0196217.
 - **Animal silhouettes:** [PhyloPic](https://www.phylopic.org/), mostly CC0. Cow by Ivan Iofrida, CC BY 4.0.
 - **Typefaces:** Jost and Inter, SIL Open Font License.
+
+## Shorts
+
+**The Loneliest Place on Earth** (`films/nemo/`) is an upright, 58-second video about Point Nemo, with captions built into the picture. Render it with `FILM=nemo python src/render.py --h 1920`. The narrator is an AI-generated voice. The distances (1,670 miles to the nearest land, about 250 miles up to the Space Station) are drawn to scale on the curved Earth; the wrecks, the splashes and the Station's fall are illustrations.
