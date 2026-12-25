@@ -8,7 +8,8 @@ torch.set_num_threads(int(os.environ.get('NT','4'))); D=sys.argv[1]; os.makedirs
 G=[(k,p) for k,p in enumerate(PASSAGES) if (only is None or k in only) and not all(os.path.exists(f'{D}/takes/{i}_t{take}.wav') for i in p)]
 from qwen_tts import Qwen3TTSModel
 from transformers import Wav2Vec2ForCTC,Wav2Vec2Processor
-P='Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign'; A='facebook/wav2vec2-base-960h'
+from huggingface_hub import snapshot_download
+P=snapshot_download('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign'); A='facebook/wav2vec2-base-960h'        # a folder on disk, so it also works offline
 m=Qwen3TTSModel.from_pretrained(P,device_map='cpu',dtype=torch.bfloat16); pr2=Wav2Vec2Processor.from_pretrained(A); al=Wav2Vec2ForCTC.from_pretrained(A).eval(); V=pr2.tokenizer.get_vocab()
 y,sr0=sf.read(ROOT+'/assets/voice/narrator.wav',dtype='float32'); code=m.model.speech_tokenizer.encode([y],sr=sr0).audio_codes[0]; print('ref',len(y)/sr0,code.shape,flush=True)
 m.model.generate_speaker_prompt=lambda p:[None]*len(p['ref_code'])          # the design model has no speaker table: identity comes from the sample itself
