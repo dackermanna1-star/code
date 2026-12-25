@@ -6,7 +6,7 @@ from icons import *
 from sc4_day import ember, lit_person, organism
 from sc5_week import smoke, daymark
 import geo
-V = dict(cloak=True, top=None, hair=True)
+V = dict(cloak=True, top=None, hair=True); _WHO = ("man", "woman", "elder", "woman", "man")
 
 # ============================================================ the village
 def house(c, x, y, w, h, wall, roof, door=0.0, ov=.13):
@@ -29,33 +29,35 @@ _A = [(1200, 158, "stand", -1), (1262, 166, "stand", -1), (1330, 152, "stand", -
 def arrival2(c, t):
     a, b = T.s("v1") - .5, T.s("v2") + .15; p = lpal("morning", "late", .55); k = seg(t, a, b); dg, ch, ev = T.w("v1", "dogs") - .25, T.w("v1", "children") - .35, T.w("v1", "everybody") - .5; gy = 812; z = lerp(1.0, 1.12, smooth(k))
     with xf(c, 960, 720, z, 0, px=940, py=720):
-        dk = village(c, p, t, a, cam=-30 + 40 * k, sun=(410, 250)); x0 = lerp(300, 460, outc(seg(t, a, dg + .6)))
+        dk = village(c, p, t, a, cam=-30 + 40 * k, sun=(410, 250)); x0, wk = arrive(460, t, dg + .55, 105, 176)
         for i, (x1, h) in enumerate(((640, 66), (705, 58), (590, 62))):
             u = outc(seg(t, dg + i * .16, dg + 1.25 + i * .2)); x = lerp(1400 + i * 60, x1, u)
             if t > dg + i * .16 - .1: hop = abs(math.sin(t * 11 + i)) * 9 * (1 - u) + (3 * abs(math.sin(t * 6 + i * 2)) if u > .95 else 0); sil(c, ("dog1", "wolf3", "dog2")[i], x, gy + 6 + i * 5 - hop, h * .92, dk)
         for i, (x1, h) in enumerate(((812, 100), (872, 88), (936, 112), (990, 94))):
-            u = outq(seg(t, ch + i * .12, ch + 1.2 + i * .16)); 
-            if t > ch + i * .12: person(c, lerp(1330 + i * 50, x1, u), gy + 4 + (i % 2) * 8, h, dk, pose="walk" if u < .97 else "stand", ph=t * 9 + i, face=-1, **V)
+            u = outq(seg(t, ch + i * .12, ch + 1.7 + i * .16)); 
+            if t > ch + i * .12: x = lerp(x1 + 250, x1, u); person(c, x, gy + 4 + (i % 2) * 8, h, dk, S(t, ch + i * .12, ch + i * .12 + .35), pose="walk", gait_="walk_brisk", ph=gait(x1 - x, h, "walk_brisk") + i, pose2="stand", k2=smooth(seg(u, .82, 1)), face=-1, who="child", cloak=True, top=None)
         for i, (x1, h, ps, f) in enumerate(_A):
-            t0 = ev + (i * 7 % 10) * .11; u = outq(seg(t, t0, t0 + 1.0)); 
-            if t > t0: person(c, x1 + 110 * (1 - u), gy + 2 + (i % 3) * 7, h, mix(dk, p["far"], .05 * (i % 3)), S(t, t0, t0 + .35), pose="walk" if u < .97 else "stand", ph=t * 6 + i, face=f, **V)
-        person(c, x0, gy + 6, 176, mix(p["near"], p["far"], .08), pose="walk" if t < dg + .5 else "stand", ph=t * 4.2)
+            t0 = ev + (i * 7 % 10) * .11; u = outq(seg(t, t0, t0 + 1.35)); 
+            if t > t0: x = x1 + 110 * (1 - u); person(c, x, gy + 2 + (i % 3) * 7, h, mix(dk, p["far"], .05 * (i % 3)), S(t, t0, t0 + .35), pose="walk", ph=gait(x1 - x, h) + i, pose2="stand", k2=smooth(seg(u, .82, 1)), face=f, who=_WHO[i % 5], cloak=True, top=None)
+        person(c, x0, gy + 6, 176, mix(p["near"], p["far"], .08), **wk)
 
 # ============================================================ see what they see
 def dressed(c, x, y, h, body, shirt, a=1.0, k=1.0):
-    """Front view; shirt is a colour over chest and upper arms."""
+    """Front view of you in your jacket."""
+    J = person(c, x, y, h, body, a, pose="front", turn=-math.pi / 2, top=mix(body, shirt, k), form=.8, seed=0, rim=(mix(GOLD, INK, .5), .55)); return J
     human(c, x, y, h, body, a); c.save(); c.translate(x, y); c.scale(h, h); c.clipPath(body_path(), skia.ClipOp.kIntersect, True); c.drawPath(poly([(-.3, -.862), (-.035, -.862), (0, -.835), (.035, -.862), (.3, -.862), (.3, -.640), (.108, -.640), (.106, -.455), (-.106, -.455), (-.108, -.640), (-.3, -.640)], True), P(shirt, a * k)); c.restore()
-def robed(c, x, y, h, col, a=1.0):
+def robed(c, x, y, h, col, a=1.0, who="man"):
+    person(c, x, y, h, col, a, pose="front", turn=-math.pi / 2, top=None, cloak=True, who=who, form=.8, seed=0, rim=(INK, .16)); return
     human(c, x, y, h, col, a); c.save(); c.translate(x, y); c.scale(h, h); q = skia.Path(); q.moveTo(-.05, -.855); q.quadTo(-.13, -.84, -.135, -.76); q.lineTo(-.165, -.22); q.quadTo(0, -.19, .165, -.22); q.lineTo(.135, -.76); q.quadTo(.13, -.84, .05, -.855); q.close(); c.drawPath(q, P(col, a)); c.drawOval(skia.Rect.MakeLTRB(-.060, -1.012, .060, -.85), P(col, a)); c.drawLine(-.142, -.50, .142, -.50, P(mix(col, INK, .16), a, .010)); c.restore()
 @scene(T.s("v2") - .35, T.s("v3") + .15, .7, .7)
 def strange(c, t):
     a, b = T.s("v2") - .35, T.s("v3") + .15; tl, ha, te, co = T.w("v2", "taller") - .4, T.w("v2", "hands") - .7, T.w("v2", "teeth") - .8, T.w("v2", "colour") - .35; hot = S(t, co, co + .8); backdrop(c, lerp(1, .5, hot)); x, y, h = W / 2, 1000, 850; k = S(t, a, a + .9)
-    for i, (xx, r) in enumerate(((330, .885), (560, .925), (1360, .905), (1590, .87))): robed(c, xx, y, h * r, mix(mix((.105, .115, .125), (.066, .072, .080), S(t, ha - .2, ha + .4)), (.045, .05, .056), hot), k)
-    glow(c, x, y - h * .66, 620, EMBER, .60 * hot * (1 + .05 * math.sin(t * 3))); sh = mix((.36, .38, .40), EMBER, hot); dressed(c, x, y, h, mix((.23, .25, .27), (.15, .16, .175), hot), sh, k)
+    for i, (xx, r) in enumerate(((330, .885), (560, .925), (1360, .905), (1590, .87))): robed(c, xx, y, h * r, who=_WHO[i], col=mix(mix((.105, .115, .125), (.066, .072, .080), S(t, ha - .2, ha + .4)), (.045, .05, .056), hot), a=k)
+    glow(c, x, y - h * .66, 620, EMBER, .60 * hot * (1 + .05 * math.sin(t * 3))); sh = mix((.36, .38, .40), EMBER, hot); J = dressed(c, x, y, h, mix((.15, .165, .18), (.10, .11, .12), hot), sh, k); hx, hy = J["LeftHandFinger1"]
     q = S(t, tl, tl + .4) * (1 - S(t, co - .3, co + .4)); line(c, 200, y - h, 1720, y - h, INK, .8 * q, 1.6, outc(seg(t, tl, tl + 1.1)), dash=(9, 9)); [line(c, xx, y - h, xx, y - h * r - 6, EMBER, .95 * q, 2, outc(seg(t, tl + .4 + i * .1, tl + 1.0 + i * .1))) for i, (xx, r) in enumerate(((330, .885), (560, .925), (1360, .905), (1590, .87)))]
     def call(cx, cy, r, tx, t0, side, dy=0):
         u = outc(seg(t, t0, t0 + .7)); al = S(t, t0, t0 + .3) * (1 - S(t, co - .3, co + .4)); circle(c, cx, cy, r * u, INK, .95 * al, 1.8); ex = cx + side * 200; line(c, cx + side * r * (.72 if dy else 1), cy + (r * .72 if dy else 0), ex, cy + dy, INK, .8 * al, 1.5, outc(seg(t, t0 + .3, t0 + .8))); reveal(c, tx, ex + side * 16, cy + dy + 10, t, t0 + .4, co + .4, 32, 300, INK, 1, "l" if side > 0 else "r")
-    call(x + .160 * h, y - .445 * h, 40, "soft hands", ha, 1, 96); call(x, y - .905 * h, 30, "every tooth", te, -1)
+    call(max(hx, 2 * x - hx), hy, 44, "soft hands", ha, 1, 96); call(x, y - .905 * h, 30, "every tooth", te, -1)
     if t > te: al = S(t, te, te + .4) * (1 - S(t, co - .3, co + .4)); [c.drawRoundRect(skia.Rect.MakeLTRB(x - 16 + i * 5.4, y - .905 * h - 5, x - 16 + i * 5.4 + 4.4, y - .905 * h + 5), 1.6, 1.6, P(INK, al)) for i in range(6)]
     label(c, "a colour that doesn’t exist yet", x, 118, t, co + .2, b - .2, 22, EMBER, 1)
 
@@ -111,10 +113,10 @@ def lostword(c, t):
 def hands(c, t):
     a, b = T.s("v5") - .4, T.s("o1") + .3; p = lpal("morning", "late", .75); k = seg(t, a, b); ha, si = T.w("v5", "show") - .2, T.w("v5", "sit") - .1; gy = 812; z = lerp(1.32, 1.50, smooth(k))
     with xf(c, W / 2, 600, z, 0, px=820, py=730):
-        dk = village(c, p, t, a, cam=6 * (t - a), sun=(655, 402)); [person(c, x1 - 40, gy + 2 + (i % 3) * 7, h, mix(dk, p["far"], .05 * (i % 3)), pose="stand", face=f, **V) for i, (x1, h, ps, f) in enumerate(_A)]; [person(c, x, gy + 8, h, dk, pose="stand", face=-1, **V) for x, h in ((922, 100), (980, 112))]; sil(c, "dog1", 806, gy + 8, 58, dk)
-        sq = seg(t, si, si + .7); y = gy + 6; col = mix(p["near"], p["far"], .08)
-        if sq < .5: person(c, 560, y, 176 * (1 - .10 * smooth(sq * 2)), col, pose="hands" if t > ha else "stand", reach=1.0 * smooth(seg(t, ha, ha + .9)))
-        else: person(c, 560, y, 176, col, pose="sit", h1_=(.27, .02), h2_=(.25, .05))
+        dk = village(c, p, t, a, cam=6 * (t - a), sun=(655, 402)); [person(c, x1 - 40, gy + 2 + (i % 3) * 7, h, mix(dk, p["far"], .05 * (i % 3)), pose="stand", face=f, who=_WHO[i % 5], **V) for i, (x1, h, ps, f) in enumerate(_A)]; [person(c, x, gy + 8, h, dk, pose="stand", face=-1, who="child", **V) for x, h in ((922, 100), (980, 112))]; sil(c, "dog1", 806, gy + 8, 58, dk)
+        sq = seg(t, si - .1, si + 1.0); y = gy + 6; col = mix(p["near"], p["far"], .08)
+        if sq <= 0: person(c, 560, y, 176, col, pose="stand", pose2="hands", k2=smooth(seg(t, ha, ha + .9)), turn=.75 - .85 * smooth(seg(t, ha - .2, ha + .9)))
+        else: person(c, 560, y, 176, col, pose="hands", pose2="sit", k2=smooth(sq), turn=-.10)
 
 # ============================================================ night fire, what do you have to offer
 @scene(T.s("o1") - .5, T.s("o2") + .1, 1.0, .7)
@@ -122,8 +124,8 @@ def offer(c, t):
     a, b = T.s("o1") - .5, T.s("o2") + .1; p = lpal("blue", "night", .35); k = seg(t, a, b); gy = 830; z = lerp(1.18, 1.26, smooth(k)); fx = 960
     with xf(c, fx, 740, z, 0, px=fx, py=740):
         village(c, p, t, a, cam=0, door=.55, sm=.4); r = np.random.default_rng(2); c.drawOval(skia.Rect.MakeLTRB(fx - 640, gy - 90, fx + 640, gy + 150), P(shader=rgrad((fx, gy + 20), 620, [((.62, .27, .10), .50), ((.40, .15, .07), .22), ((.2, .08, .04), 0)], [0, .4, 1]))); fire(c, fx, gy + 18, 84, t)
-        for x, h, f in ((700, 158, 1), (610, 150, 1), (1120, 150, -1), (1330, 160, -1), (1410, 146, -1)): lit_person(c, x, gy + 26 + (x % 3) * 6, h * 1.35, fx, gy - 40, body=(.035, .035, .042), R=560, rim=2.4, pose="sit", face=f, cloak=True, hair=True)
-        person(c, 1222, gy + 35, 230, (.98, .50, .22), pose="sit", face=-1, top=None); person(c, 1225, gy + 34, 230, (.115, .065, .055), pose="sit", face=-1, top=mix(EMBER, (.35, .10, .04), .16))
+        for i, (x, h, f) in enumerate(((700, 158, 1), (610, 150, 1), (1120, 150, -1), (1330, 160, -1), (1410, 146, -1))): lit_person(c, x, gy + 26 + (x % 3) * 6, h * 1.35, fx, gy - 40, body=(.035, .035, .042), R=560, rim=2.4, pose="sit", face=f, cloak=True, who=_WHO[(i + 1) % 5])
+        person(c, 1225, gy + 34, 230, (.10, .058, .050), pose="sit", face=-1, top=mix(EMBER, (.30, .08, .03), .55), light=(fx, gy - 40, 560, .8), form=.8)
 
 # ============================================================ what you know
 def atom(c, x, y, r, t, col, a): [(c.save(), c.translate(x, y), c.rotate(i * 60 + 12), c.drawOval(skia.Rect.MakeLTRB(-r, -r * .36, r, r * .36), P(col, a, 2)), circle(c, r * math.cos(t * 2.4 + i * 2), r * .36 * math.sin(t * 2.4 + i * 2), 4.4, col, a), c.restore()) for i in range(3)]; circle(c, x, y, 7, col, a)
@@ -142,7 +144,7 @@ def knows(c, t):
     c.drawOval(skia.Rect.MakeLTRB(cx - 590, cy - 150, cx + 590, cy + 230), P(INK, .14 * k, 1.3)); P_.sort(key=lambda q: q[0])
     for d, fn, X, Y, r, al in P_:
         if d < 0: fn(c, X, Y, r, t, INK, al)
-    dressed(c, cx, y, h, (.17, .19, .21), mix(EMBER, (.3, .1, .05), .10), k); human(c, cx, y, h, INK, .35 * k, w=1.6); glow(c, cx, cy - 170, 330, GOLD, .22 * S(t, ed, ed + .8))
+    dressed(c, cx, y, h, (.10, .112, .125), mix(EMBER, (.3, .1, .05), .10), k); glow(c, cx, cy - 170, 330, GOLD, .22 * S(t, ed, ed + .8))
     for d, fn, X, Y, r, al in P_:
         if d >= 0: fn(c, X, Y, r, t, INK, al)
 

@@ -40,7 +40,7 @@ def forest(c, t):
     L.sort(reverse=True); drew = False; fz = 7.2
     for (zz, x, w, ln, sd) in L:
         if not drew and zz < fz:
-            drew = True; px, py = W / 2 + 14 * math.sin(t * .3), hor + 1.5 / fz * f; person(c, px, py + 6, 1.72 / fz * f, mix(dark, fogc, .22), pose="walk", ph=t * 4.6, face=1, a=1)
+            drew = True; px, py = W / 2 + 14 * math.sin(t * .3), hor + 1.5 / fz * f; person(c, px, py + 6, 1.72 / fz * f, mix(dark, fogc, .22), pose="walk", ph=t * 5.0, turn=1.18)
         g = (zz / Z) ** .62; near = S(zz, .55, 1.7); col = mix(dark, fogc, clamp(g * 1.12)); X = W / 2 + x / zz * f; ww = w / zz * f; gy = hor + 1.55 / zz * f
         if X < -ww - 300 or X > W + ww + 300 or near <= .01: continue
         p = skia.Path(); tx = X + ln * 900 / zz; p.moveTo(X - ww * .5, gy + 20); p.quadTo(X - ww * .34, gy - 90 / zz * 2, X - ww * .30 + (tx - X) * .4, 0); p.lineTo(X + ww * .30 + (tx - X) * .4, -20); p.quadTo(X + ww * .34, gy - 90 / zz * 2, X + ww * .56, gy + 20); p.close()
@@ -100,7 +100,7 @@ def phone(c, t):
 # =================================================================== walking
 @scene(T.s("h7") - .4, T.s("h8") + .2, .7, .6)
 def walking(c, t):
-    a = T.s("h7") - .4; L = land(); p = PAL["noon"]; L.draw(c, p, cam=1500 + 62 * (t - a), river=False, t=t, sun=(1420, 210)); birds(c, t - a, 420, 300, 6, mix(p["near"], p["far"], .4), .5); person(c, 900, 792, 74, mix(p["near"], p["far"], .1), pose="walk", ph=t * 4.8)
+    a = T.s("h7") - .4; L = land(); p = PAL["noon"]; L.draw(c, p, cam=1500 + 62 * (t - a), river=False, t=t, sun=(1420, 210)); birds(c, t - a, 420, 300, 6, mix(p["near"], p["far"], .4), .5); person(c, 900, 792, 74, mix(p["near"], p["far"], .1), pose="walk", ph=gait(62 * (t - a), 74))
 
 # ================================================================ in circles
 def _path(seed, n, drift, bias):
@@ -142,9 +142,9 @@ def circles(c, t):
 # ================================================================ sit down
 @scene(T.s("h9") - .3, T.s("h10") + .1, .7, .6)
 def sitdown(c, t):
-    a, b = T.s("h9") - .3, T.s("h10") + .1; k = seg(t, a, b); L = land(); p = lpal("noon", "late", .35); z = lerp(1.30, 1.55, smooth(k)); sd = t > T.w("h9", "sit") + .15
+    a, b = T.s("h9") - .3, T.s("h10") + .1; k = seg(t, a, b); L = land(); p = lpal("noon", "late", .35); z = lerp(1.30, 1.55, smooth(k)); sd = smooth(seg(t, T.w("h9", "sit") - .25, T.w("h9", "sit") + .95))
     with xf(c, W / 2, 620, z, 0, px=930, py=690):
-        L.draw(c, p, cam=1880, river=False, t=t, sun=(1205, 385)); person(c, 900, 792, 74, mix(p["near"], p["far"], .1), pose="sit" if sd else "stand")
+        L.draw(c, p, cam=1880, river=False, t=t, sun=(1205, 385)); person(c, 900, 792, 74, mix(p["near"], p["far"], .1), pose="stand", pose2="sit", k2=sd)
 
 # ============================================================ rule of threes
 _TH3 = [("minutes", "air", 330, 62, "minutes"), ("hours", "shelter", 660, 100, "hours"), ("days", "water", 1060, 148, "days"), ("weeks", "food", 1540, 206, "weeks")]

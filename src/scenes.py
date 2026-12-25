@@ -12,7 +12,8 @@ def load():
             if e.name != m: raise
     SCENES.sort(key=lambda s: s["a"]); return SCENES
 def draw(c, t):
-    from engine import layer, S, seg
+    from engine import layer, S, seg, CLOCK
+    CLOCK[0] = t
     for s in SCENES:
         if s["a"] <= t < s["b"]:
             a = min(seg(t, s["a"], s["a"] + s["fi"]) if s["fi"] else 1, 1 - seg(t, s["b"] - s["fo"], s["b"]) if s["fo"] else 1)

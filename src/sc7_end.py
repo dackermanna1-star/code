@@ -32,7 +32,7 @@ def lucky(c, t):
 
 # ============================================================ the seventh day
 def seated(c, x, y, h, fx, fy, t, bowl=0.0, face=1, you=False, **kw):
-    if you: person(c, x + face * 4, y + 1, h, (1, .58, .28), pose="sit", face=face, top=None, **kw); person(c, x, y, h, (.13, .072, .058), pose="sit", face=face, top=mix(EMBER, (.35, .10, .04), .16), **kw)
+    if you: person(c, x, y, h, (.10, .058, .050), pose="sit", face=face, top=mix(EMBER, (.30, .08, .03), .55), light=(fx, fy, 760, .75), form=.8, **kw)
     else: lit_person(c, x, y, h, fx, fy, body=(.050, .040, .042), R=760, rim=4.5, pose="sit", face=face, cloak=True, hair=True, **kw)
 def nightfire(c, t, k, wide=1.0):
     c.drawPaint(P(shader=lgrad((0, 0), (0, H), [hexc("#04060b"), hexc("#0a111b"), hexc("#121a22")], [0, .5, 1]))); r = np.random.default_rng(4); [circle(c, r.uniform(0, W), r.uniform(0, 520), r.uniform(.6, 1.7), INK, r.uniform(.1, .7) * (.75 + .25 * math.sin(t * 2 + i))) for i in range(130)]; L = land(); put(c, L.f3, -900, 250, .95, lgrad((0, 300), (0, 860), [hexc("#070b11"), hexc("#0b1016")])); house(c, 1560, 800, 560, 330, hexc("#0d1118"), hexc("#090c12"), .75); house(c, 300, 790, 420, 250, hexc("#0c1016"), hexc("#090c12"), 0)
@@ -265,8 +265,8 @@ def chain_shot(c, t, pg, z=1.0, you_k=0.0, dark=0.0):
         if not near: kw = dict(pose="stand", face=face)
         you = i == NP - 1; al = 1 - dark if not you and dark > 0 else 1
         if al <= .01: continue
-        if you: person(c, x + 3 * face, gy + 6, h, mix((.05, .045, .05), (1, .58, .28), clamp(1.2 - abs(hx - x) / 330)), al, top=None, **kw); person(c, x, gy + 6, h, mix((.045, .042, .05), (.13, .08, .066), clamp(1.4 - abs(hx - x) / 420)), al, top=mix(EMBER, (.12, .05, .03), clamp(abs(hx - x) / 900) * .7 + .05), **kw)
-        else: lit_person(c, x, gy + 6, h, hx, hy, k=al, body=(.040, .040, .050), R=470, rim=3.4, cloak=e < .62, hair=e < .62 or i % 3 == 0, **kw)
+        if you: person(c, x, gy + 6, h, mix((.05, .045, .05), (.10, .062, .055), clamp(1.4 - abs(hx - x) / 420)), al, top=mix(EMBER, (.12, .05, .03), clamp(abs(hx - x) / 900) * .5 + .40), light=(hx, hy, 470, .95), form=.8, **kw)
+        else: lit_person(c, x, gy + 6, h, hx, hy, k=al, body=(.040, .040, .050), R=470, rim=3.4, cloak=e < .62, who=("man", "woman", "elder", "woman")[i % 4] if e < .62 else ("mman", "mwoman")[i % 2], **kw)
     ember(c, hx, hy, 9, t); return hx, hy
 
 # ============================================================ the window again

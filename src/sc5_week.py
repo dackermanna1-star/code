@@ -87,7 +87,7 @@ _FOOD = [("nettles", 330, 812, "l"), ("wild garlic", 560, 716, "l"), ("cattail r
 @scene(T.s("k4") - .4, T.w("k4", "late") - .15, .8, .6)
 def unseen(c, t):
     a, b = T.s("k4") - .4, T.w("k4", "late") - .15; L = land(); p = PAL["noon"]; k = seg(t, a, b); off = T.w("k4", "cant") - .2
-    with xf(c, W / 2, 640, lerp(1.0, 1.06, k), 0, px=W / 2, py=640): L.draw(c, p, cam=5200 + 8 * (t - a), river=5080, t=t, sun=(420, 200)); person(c, 900, 800, 84, mix(p["near"], p["far"], .1), pose="stand" if t > off else "walk", ph=t * 3)
+    with xf(c, W / 2, 640, lerp(1.0, 1.06, k), 0, px=W / 2, py=640): L.draw(c, p, cam=5200 + 8 * (t - a), river=5080, t=t, sun=(420, 200)); x, wk = arrive(900, t, off + .3, 60, 84); person(c, x, 800, 84, mix(p["near"], p["far"], .1), **wk)
     c.drawPaint(P(p["near"], .34 * S(t, a + .3, a + 1.0)))
     for i, (w, x, y, al) in enumerate(_FOOD):
         q = T.w("k4", "surrounded") - .3 + i * .13; g = 1 - S(t, off + i * .05, off + .3 + i * .05); m = outc(seg(t, q, q + .5)); circle(c, x, y, 13 * m, (1, 1, 1), .95 * g, 1.8); circle(c, x, y, 3.5 * m, (1, 1, 1), g); line(c, x + 13, y, x + 60, y, (1, 1, 1), .8 * g, 1.5, m); text(c, w, x + 72, y + 7, 21, 400, (1, 1, 1), .95 * g * m, "l", .03)
@@ -109,8 +109,8 @@ def calendar(c, t):
 # ============================================================ slow, cold, clumsy
 @scene(T.s("k5") - .4, T.s("k6") + .3, .8, .8)
 def fading(c, t):
-    a, b = T.s("k5") - .4, T.s("k6") + .3; L = land(); p = lpal("rain", "snow", .30); k = seg(t, a, b); sl = T.w("k5", "slow") - .2; bad = T.w("k5", "bad") - .3; f = S(t, sl, sl + 1.2); u = t - a; dist = 60 * min(u, sl - a) + 24 * max(0, t - sl); sway = f * 1.3 * math.sin(t * .9); dv = f * (9 + 7 * math.sin(t * .8))
-    def world(cc): L.draw(cc, p, cam=900 + dist * 1.0, hor=640, t=t, near=True, grass_near=False); person(cc, 900, 806 + 3 * f * math.sin(t * 2.3), 190, mix(p["near"], p["far"], .06), pose="walk", ph=dist * .072, lean=.06 + .16 * f + .05 * f * math.sin(t * 1.7), top=mix(EMBER, p["near"], .16))
+    a, b = T.s("k5") - .4, T.s("k6") + .3; L = land(); p = lpal("rain", "snow", .30); k = seg(t, a, b); sl = T.w("k5", "slow") - .2; bad = T.w("k5", "bad") - .3; f = S(t, sl, sl + 1.2); u = t - a; dist = 92 * min(u, sl - a) + 50 * max(0, t - sl); sway = f * 1.3 * math.sin(t * .9); dv = f * (9 + 7 * math.sin(t * .8))
+    def world(cc): L.draw(cc, p, cam=900 + dist * 1.0, hor=640, t=t, near=True, grass_near=False); person(cc, 900, 806 + 3 * f * math.sin(t * 2.3), 190, mix(p["near"], p["far"], .06), pose="walk", ph=gait(92 * min(u, sl - a), 190) + gait(50 * max(0, t - sl), 190, "walk_sad"), pose2="walk_sad", k2=.95 * f, lean=.05 * f * math.sin(t * 1.7), top=mix(EMBER, p["near"], .16))
     with xf(c, 900, 700, 1.10 + .10 * k, sway, px=900, py=700):
         world(c)
         if f > .02:
@@ -137,7 +137,7 @@ def smokeline(c, t):
         c.save(); c.clipRect(skia.Rect.MakeLTRB(0, sy - 470 * smooth(kk) - 2, W, sy + 4)); smoke(c, sx, sy, 470, t, 1.0, mix((.97, .97, .95), (.24, .16, .18), dg * .7), 1.8, 19, 90, 3); c.restore()
         if kk > 0: glow(c, sx, sy, 90, EMBER, (.35 + .4 * sv) * S(kk, 0, .4) + .3 * dg)
         ds = T.w("s1", "kilometres") - .5; al = S(t, ds, ds + .5) * (1 - S(t, T.s("s2") - .2, T.s("s2") + .4))
-        L.strip(c, L.g1, p, .80, 0, 700, 1.1, 1500 + 12 * (t - a), .62, .8); person(c, 800, 830, 118, mix(p["near"], p["far"], .10), pose="walk" if t < T.w("k6", "you") - .1 else "stand", ph=t * 3.2); line(c, 826, 742, 826 + (sx - 826) * outc(seg(t, ds, ds + 1.1)), 742 + (sy + 14 - 742) * outc(seg(t, ds, ds + 1.1)), (1, 1, 1), .85 * al, 1.8, dash=(8, 8)); text(c, "≈ 3 km", 1030, 700, 25, 400, (1, 1, 1), al, "l", .04)
+        L.strip(c, L.g1, p, .80, 0, 700, 1.1, 1500 + 12 * (t - a), .62, .8); x, wk = arrive(800, t, T.w("k6", "you") + .2, 72, 118); person(c, x, 830, 118, mix(p["near"], p["far"], .10), **wk); line(c, 826, 742, 826 + (sx - 826) * outc(seg(t, ds, ds + 1.1)), 742 + (sy + 14 - 742) * outc(seg(t, ds, ds + 1.1)), (1, 1, 1), .85 * al, 1.8, dash=(8, 8)); text(c, "≈ 3 km", 1030, 700, 25, 400, (1, 1, 1), al, "l", .04)
         u = (t * .5) % 1
         for q, col, o in ((sv, GOLD, 0), (dg, (1, .30, .16), .5)): circle(c, sx, sy - 6, 24 + 90 * ((u + o) % 1), col, q * (1 - (u + o) % 1), 2)
     daymark(c, 5, t, a + .5, T.s("s2"), col=p["near"])

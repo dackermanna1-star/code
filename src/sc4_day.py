@@ -30,7 +30,7 @@ def river(c, t):
             sm = S(t, f1 + .7, f1 + 1.6) * (1 - ev)
             for i, (xx, h) in enumerate(((1333, 184), (1373, 215), (1440, 158))):
                 for j in range(4): q = ((t * .33 + j / 4 + i * .13) % 1); circle(c, xx + 70 * q + 10, hz - h - 60 * q, 9 + 22 * q, INK, .45 * sm * (1 - q) * S(q, 0, .15), 1.6, dash=(6, 6))
-        x = lerp(560, 700, smooth(seg(t, a, a + 4.2))); person(c, x, 800, 84, mix(p["near"], p["far"], .12), pose="walk" if t < a + 4.0 else "stand", ph=t * 4.4)
+        x, wk = arrive(700, t, a + 4.6, 62, 84); person(c, x, 800, 84, mix(p["near"], p["far"], .12), **wk)
     label(c, "14:00", 150, 160, t, a + .5, T.s("d2") - .1, 20, p["near"], .8, "l")
 
 # ============================================================ upstream
@@ -65,10 +65,10 @@ def upstream(c, t):
             for i in range(26): u = q.uniform(-1, 1); y0 = y + 22 - (1 - u * u) * 70 * q.random(); c.save(); c.translate(x - 190 + u * 130, y0); c.rotate(q.uniform(-32, 32)); c.drawLine(-46, 0, 46, 0, P(mix(dk, p["far"], .12 * q.random()), 1, q.uniform(5, 10))); c.restore()
         if kind == "cow": sil(c, "cow1", x - 120, y - 6, 132, dk); sil(c, "cow1", x + 90, y - 16, 124, dk, flip=True); sil(c, "cow1", x + 290, y - 22, 116, dk)
         if kind == "people":
-            person(c, x - 60, y, 158, dk, pose="kneel", cloak=True, top=None, hair=True); person(c, x + 40, y - 8, 164, dk, pose="stand", cloak=True, top=None, hair=True, face=-1); person(c, x + 130, y - 4, 104, dk, pose="walk", ph=t * 5, top=None, cloak=True)
+            person(c, x - 60, y, 158, dk, pose="kneel", cloak=True, top=None, hair=True); person(c, x + 46, y - 8, 164, dk, pose="stand", cloak=True, top=None, who="man", face=-1); person(c, x + 130, y - 4, 104, dk, pose="stand", top=None, cloak=True, who="child", face=-1)
             q = skia.Path(); q.moveTo(x - 420, y - 60); q.lineTo(x - 330, y - 196); q.lineTo(x - 170, y - 196); q.lineTo(x - 90, y - 60); q.close(); c.drawPath(q, P(mix(dk, p["far"], .10))); c.drawRect(skia.Rect.MakeLTRB(x - 392, y - 66, x - 116, y + 6), P(mix(dk, p["far"], .06)))
         tt = T.w("d3", w) - .05; label(c, w, x + (40 if kind != "beaver" else -20), wl - 260, t, tt, b, 22, p["near"], .9)
-    if X(0) < W + 300: person(c, X(0), wl - 6, 168, dk, pose="stand" if t < T.w("d3", "ill") - .2 else "kneel", face=-1)
+    if X(0) < W + 300: person(c, X(0), wl - 6, 168, dk, pose="stand", pose2="kneel", k2=smooth(seg(t, T.w("d3", "ill") - .5, T.w("d3", "ill") + .5)), face=-1)
     # what they leave behind drifts down to you
     end = T.w("d3", "ill") + .6
     for (s, u0, q, sp, ph) in _DRIFT:
@@ -213,8 +213,9 @@ def drill(c, t):
 # ============================================================ the man in the ice
 def oetzi(c, x, y, h, col, t, a=1.0, walk=True, rim=None):
     """Cloaked traveller with a pack frame, bow stave and hat."""
-    c.drawLine(x - .30 * h, y - 1.06 * h, x + .12 * h, y - .18 * h, P(col, a, .026 * h)); person(c, x, y, h, col, a, "walk" if walk else "stand", t * 3.6, 1, None, True, hair=True)
-    q = skia.Path(); q.addRoundRect(skia.Rect.MakeLTRB(x - .22 * h, y - .84 * h, x - .07 * h, y - .46 * h), .05 * h, .05 * h); c.drawPath(q, P(col, a)); q = skia.Path(); q.moveTo(x - .058 * h, y - .955 * h); q.quadTo(x + .015 * h, y - 1.10 * h, x + .086 * h, y - .945 * h); q.close(); c.drawPath(q, P(col, a))
+    J = person(c, x, y, h, col, a, "walk_sad", gait(x, h, "walk_sad"), 1, None, True, who="man", lean=-.12); bx, by = J["Spine1"]; hx, hy = J["Head"]; nx, ny = J["Neck"]; an = math.degrees(math.atan2(nx - J["Spine"][0], J["Spine"][1] - ny))
+    c.save(); c.translate(bx, by); c.rotate(an); c.drawLine(-.27 * h, -.36 * h, .02 * h, .40 * h, P(col, a, .024 * h)); c.drawRoundRect(skia.Rect.MakeLTRB(-.215 * h, -.13 * h, -.070 * h, .22 * h), .04 * h, .04 * h, P(col, a)); c.restore()
+    c.save(); c.translate(hx, hy); c.rotate(an * 1.25); q = skia.Path(); q.moveTo(-.066 * h, -.050 * h); q.cubicTo(-.060 * h, -.150 * h, .070 * h, -.150 * h, .078 * h, -.052 * h); q.close(); c.drawPath(q, P(col, a)); c.restore()
 _ck = np.random.default_rng(19); _CRACK = []
 for i in range(26):
     an = _ck.uniform(0, 6.28); pts = [(960 + math.cos(an) * _ck.uniform(60, 700), 640 + math.sin(an) * _ck.uniform(40, 420))]
@@ -226,8 +227,8 @@ def iceman(c, t):
     sky(c, p, hor); wx = 42 * (tt - a); sc = 1.35
     fogy = lgrad((0, 60), (0, 700), [mix(p["far"], p["low"], .10), mix(p["far"], p["low"], .70)]); put(c, L.al, -640 - wx * .3, 40, sc * .95, fogy); put(c, L.fa, -640 - wx * .3, 40, sc * .95, lgrad((0, 60), (0, 660), [(mix(p["facet"], (1, 1, 1), .5), .95), (p["low"], .05)]))
     L.strip(c, L.h1, p, .30, -300, 560, 1.05, wx, 1.4, .8); g = smooth_path([(-60, 868), (300, 842), (700, 852), (1050, 822), (1500, 790), (1990, 730), (1990, 1140), (-60, 1140)], True); c.drawPath(g, P(shader=lgrad((0, 740), (0, H), [(.90, .93, .94), (.60, .68, .73)])))
-    gy = float(np.interp(780 + wx * .55, [700, 1050, 1500], [852, 822, 790])); oetzi(c, 780 + wx * .55, gy + 6, 262, (.055, .075, .09), tt, walk=t < fz + .9)
-    for i in range(1, 9): xx = 780 + wx * .55 - 40 - i * 62; circle(c, xx, float(np.interp(xx, [-60, 300, 700, 1050], [868, 842, 852, 822])) + 10 + 5 * (i % 2), 5, (.48, .56, .62), .8 * S(wx, 0, 40)) if xx > -10 else None
+    mx = 1010 - 92 * (fz + .9 - tt); gy = float(np.interp(mx, [-60, 300, 700, 1050, 1500], [868, 842, 852, 822, 790])); oetzi(c, mx, gy + 6, 262, (.055, .075, .09), tt)
+    for i in range(1, 16): xx = math.floor((mx - 46) / 83) * 83 - (i - 1) * 83; circle(c, xx, float(np.interp(xx, [-60, 300, 700, 1050], [868, 842, 852, 822])) + 10 + 5 * (i % 2), 5, (.48, .56, .62), .8 * S(mx - 46 - xx, 0, 40)) if xx > -10 else None
     r = np.random.default_rng(1)
     for i in range(240): z = r.uniform(.4, 1.6); sp = r.uniform(120, 260) * z; xx = (r.uniform(0, W + 200) - sp * 1.2 * tt) % (W + 200) - 100; yy = (r.uniform(0, H) + sp * .55 * tt) % H; circle(c, xx, yy, 1.5 * z, (1, 1, 1), .75)
     if f > 0:                                               # everything stops, under ice
@@ -293,10 +294,8 @@ def birchbox(c, t):
 
 # ============================================================ somebody taught him
 def lit_person(c, x, y, h, lx, ly, k=1.0, body=(.050, .040, .040), R=620, rim=4.0, **kw):
-    """A figure lit from one side by a small warm light: gradient across the body, thin bright rim facing the light."""
-    d = max(1, math.hypot(lx - x, ly - (y - h * .5))); dx, dy = (lx - x) / d * rim, (ly - y + h * .5) / d * rim; kw.setdefault("top", None); box = skia.Rect.MakeLTRB(x - h, y - 1.3 * h, x + h, y + .2 * h)
-    for ox, oy, stops in ((dx, dy, [((1, .62, .30), 1), (mix(body, EMBER, .75), 1), (mix(body, EMBER, .18), 1), (body, 1)]), (0, 0, [(mix(body, (.80, .36, .15), .80), 1), (mix(body, (.62, .27, .13), .52), 1), (mix(body, (.5, .2, .1), .16), 1), (body, 1)])):
-        c.saveLayer(box, None); person(c, x + ox, y + oy, h, (1, 1, 1), **kw); c.drawRect(box, P(a=k, shader=rgrad((lx, ly), R, stops, [0, .28, .62, 1]), blend=skia.BlendMode.kSrcIn)); c.restore()
+    """A figure in the dark beside a small warm light: the light falls on whatever faces it."""
+    kw.setdefault("top", None); person(c, x, y, h, body, k, light=(lx, ly, R, .92), form=.8, **kw)
 @scene(T.s("d13") - .5, T.s("n1") + .4, 1.0, 1.1)
 def taught(c, t):
     a, b = T.s("d13") - .5, T.s("n1") + .4; c.drawPaint(P((.020, .020, .023))); g = T.w("d13", "somebody") - .5; m = smoother(seg(t, g, g + 2.1)); x, y = lerp(922, 1038, m), 588 - 30 * math.sin(m * math.pi) + 32 * m; z = lerp(1, 1.09, smooth(seg(t, a, b)))

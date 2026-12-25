@@ -259,6 +259,14 @@ def sil(c, name, x, y, h, col, a=1.0, flip=False, shader=None, rot=0, blur=0):
 
 @functools.lru_cache(None)
 def body_path():
+    """The outline of a real body seen from the front, arms a little away from the sides; unit height, feet at y=0."""
+    R, root = _B.built("bare", **_POSES["front"]); X, P_ = _B.skin(R, "bare", root); X[:, 1] -= X[:, 1].min(); hh = X[:, 1].max(); C, G, ox, oy = _B.render(X / hh, "bare", 0.0, 1400); m = cv2.GaussianBlur((C[..., 1:].sum(-1) > .5).astype(np.float32), (0, 0), 1.6)
+    p = skia.Path(); cs, hi = cv2.findContours((m > .5).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    for q in cs:
+        if len(q) < 60: continue
+        q = q[:, 0].astype(float); q = np.stack([np.convolve(np.r_[q[-4:, k], q[:, k], q[:4, k]], np.ones(9) / 9, "valid") for k in (0, 1)], 1)[::3]; pts = [((x + .5 - ox) / 1400, (y + .5 - oy) / 1400) for x, y in q]; p.addPoly([skia.Point(*v) for v in pts], True)
+    p.setFillType(skia.PathFillType.kEvenOdd); return p
+def body_path_plain():
     """Front-facing human outline, unit height, feet at y=0, centred on x=0."""
     half = [(.022, .888), (.027, .866), (.062, .846), (.108, .826), (.132, .790), (.141, .72), (.150, .63), (.163, .54), (.170, .475), (.171, .43), (.160, .405), (.149, .432), (.141, .50),
             (.121, .60), (.107, .69), (.099, .735), (.092, .68), (.084, .61), (.091, .54), (.099, .47), (.094, .37), (.079, .275), (.080, .21), (.061, .10), (.054, .05), (.074, .016), (.068, .002),
@@ -269,82 +277,78 @@ def human(c, x, y, h, col=INK, a=1.0, shader=None, w=0, blur=0):
     c.save(); c.translate(x, y); c.scale(h, h); p = P(col, a, w / h if w else 0, shader=shader, blur=blur / h if blur else 0)
     path = body_path() if not w else skia.Simplify(body_path()) or body_path(); c.drawPath(path, p); c.restore()
 
-# --------------------------------------------------------------- figure rig
-def _ik(ax, ay, bx, by, l1, l2, side):
-    dx, dy = bx - ax, by - ay; d = min(l1 + l2 - 1e-3, max(1e-3, math.hypot(dx, dy)))
-    a = math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)); th = math.atan2(dy, dx) + side * a
-    return ax + l1 * math.cos(th), ay + l1 * math.sin(th)
+# --------------------------------------------------------------- people
+import body as _B
+CLOCK = [0.0]                                  # film time, set for every frame, so standing people keep breathing and shifting
+def arrive(x1, t, t1, v, h, e=.9):
+    """Someone walks at v pixels a second and comes to rest at x1 at time t1. -> position, and the keywords for person()"""
+    x = x1 if t >= t1 else x1 - v * (t1 - t) ** 2 / (2 * e) if t > t1 - e else x1 - v * e / 2 - v * (t1 - e - t); return x, dict(pose="walk", ph=gait(x - x1, h) + .6, pose2="stand", k2=smooth(seg(t, t1 - e * .8, t1 + .25)))
+def gait(dist, h, name="walk"): return dist * 2 * math.pi / (float(_B.MV[name + "_stride"]) / 1.69 * h)      # walk phase that matches the distance covered (pixels), so feet do not slide
+_POSES = dict(
+    sit=dict(hip=(0, .125, 0), pelvis=-.42, spine=.62, neck=.12, head=-.05, feet=((.11, .085, .60), (-.13, .085, .52)), knees=((.18, 1, .3), (-.2, 1, .3)), wrists=((.10, .46, .50), (-.12, .47, .40)), elbows=((.9, -.4, -.2), (-.9, -.4, -.2)), curl=.6),
+    curl=dict(hip=(0, .125, 0), pelvis=-.05, spine=.95, neck=.35, head=.25, feet=((.08, .085, .42), (-.08, .085, .38)), knees=((.05, 1, .35), (-.05, 1, .35)), wrists=((-.03, .24, .50), (.04, .28, .47)), elbows=((1, -.1, .2), (-1, -.1, .2)), shrug=.12),
+    kneel=dict(hip=(0, .50, 0), pelvis=.18, spine=.34, neck=.15, head=.1, feet=((.12, .085, .34), (-.11, .165, -.36)), knees=((.1, .3, 1), (-.1, -1, .30)), toes=(0, 1.20), tuck=(0, -1.1), wrists=((.10, .60, .62), (-.12, .56, .56)), elbows=((.5, -1, -.3), (-.5, -1, -.3))),
+    drink=dict(hip=(0, .46, 0), pelvis=1.05, spine=.72, neck=-.10, head=-.35, feet=((.13, .085, .30), (-.12, .165, -.40)), knees=((.35, .6, 1), (-.1, -1, .25)), toes=(0, 1.2), tuck=(0, -1.1), wrists=((.10, .10, .86), (-.09, .115, .88)), elbows=((.8, .2, -.6), (-.8, .2, -.6)), curl=.35),
+    hands=dict(hip=(0, .925, 0), pelvis=.02, spine=.06, neck=.08, head=.08, feet=((.09, .085, .06), (-.10, .085, -.06)), wrists=((.12, 1.06, .40), (-.14, 1.05, .38)), elbows=((.4, -1, -.4), (-.4, -1, -.4)), level=.12, curl=.30),
+    front=dict(hip=(0, .925, 0), spine=.02, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.245, .845, .04)), elbows=((.7, .1, -1), (-.7, .1, -1)), palm=(.15, .15), curl=.42))
+_SH = dict(sit=(-.075, .10), curl=(-.075, .30), kneel=(-.26, .25), drink=(-.24, .95), hands=(-.49, 0.), front=(-.49, 0.), stand=(-.49, 0.), walk=(-.49, .05))      # hip height and lean that hand positions in the scenes refer to
+_UP = [_B.ix[n] for n in ("LowerBack", "Spine", "Spine1", "Neck", "Neck1", "Head", "LeftShoulder", "RightShoulder", "LeftArm", "LeftForeArm", "RightArm", "RightForeArm", "LeftHand", "RightHand")]
+def _pose(who, pose, ph, lean, h1_, h2_, reach, gait_, seed):
+    """-> joint rotations and the height of the hips (None: standing)"""
+    HH = float(_B.D[who + "_H"]); u = float(_B.D[who + "_u"]); J0 = _B.D[who + "_J"][0].astype(float)
+    if pose in _POSES:
+        kw = dict(_POSES[pose])
+        if pose == "hands": h1_, h2_ = h1_ or (.25, -.02 - .10 * reach), h2_ or (.23, .02 - .10 * reach)
+        if h1_ or h2_:
+            hy, ln = _SH[pose]; sx, sy = math.sin(ln + lean) * .315, hy - math.cos(ln + lean) * .315; w = list(kw["wrists"])
+            for k, q in ((0, h1_), (1, h2_)):
+                if q: w[k] = (w[k][0], -(sy + q[1]) * HH / u - .045, (sx + q[0]) * HH / u - .085); kw["level"] = .10; kw["curl"] = .30      # the open palm lies just under the thing it holds
+            kw["wrists"] = tuple(w)
+        if lean: kw["spine"] = kw.get("spine", 0) + lean
+        return _B.built(who, **kw)
+    if pose.startswith("walk"): R = _B.walk(gait_ if pose == "walk" else pose, ph)
+    elif pose in _B.MV: R = _B.clip(pose, CLOCK[0] + seed)
+    else: R = _B.clip("rest", CLOCK[0] * .8 + seed)
+    if lean: M = _B.rx(lean); R = R.copy(); R[_UP] = M @ R[_UP]
+    return _B.hands(R, .55, who), J0
 
 def person(c, x, y, h, col=(0.05, .06, .07), a=1.0, pose="stand", ph=0.0, face=1, top=EMBER, cloak=False,
-           lean=0.0, reach=0.0, hair=False, legs=None, skin=None, breath=0.0, h1_=None, h2_=None):
-    """Minimal human figure. (x,y) is the ground point between the feet; h is standing height.
-    top: colour of the shirt (None = same as body)."""
+           lean=0.0, reach=0.0, hair=False, legs=None, skin=None, breath=0.0, h1_=None, h2_=None, who=None, turn=None, gait_=None, pose2=None, k2=0.0, light=None, form=.55, seed=None, hem=None, rim=None, gaze=None):
+    """A real human figure. (x, y) is the ground point under the hips; h is standing height. top: colour of the jacket (None: same as the body).
+    turn: radians turned away from pure profile (positive shows the back). pose2/k2: blend towards a second pose. light=(x, y, reach, strength): fire.
+    rim=(colour, strength): light from behind along every edge. gaze: lifts the head. Returns where the joints are, so things can be held and worn."""
     if a <= 0.003: return
-    c.save(); c.translate(x, y); c.scale(face * h, h)
-    legs = legs or col; skin = skin or col; tc = top or col
-    leg, arm = .245, .165
-    def limb(pts, w0, w1, colr):
-        for (p, q, wa) in zip(pts[:-1], pts[1:], np.linspace(w0, w1, len(pts) - 1)):
-            c.drawLine(p[0], p[1], q[0], q[1], P(colr, a, float(wa)))
-    hipy, tors = -.49, .315
-    hx, hy = 0.0, hipy
-    if pose == "walk":
-        s = math.sin(ph); hy += .012 * abs(math.cos(ph))
-        f1 = (.15 * s, -max(0, math.cos(ph)) * .055 - .012); f2 = (-.15 * s, -max(0, -math.cos(ph)) * .055 - .012)
-        lean += .05; h1 = (-.13 * s + .02, .30); h2 = (.13 * s + .02, .30)
-    elif pose == "sit":                       # on the ground, knees up
-        hy = -.075; f1 = (.30, -.012); f2 = (.25, -.012); h1 = (.21, .14); h2 = (.18, .16); lean += .10
-    elif pose == "curl":
-        hy = -.075; f1 = (.21, -.012); f2 = (.18, -.012); h1 = (.17, .15); h2 = (.15, .17); lean += .30
-    elif pose == "kneel":
-        hy = -.26; f1 = (.13, -.012); f2 = (-.25, -.02); h1 = (.16, .27); h2 = (.13, .29); lean += .25
-    elif pose == "drink":
-        hy = -.24; f1 = (.02, -.012); f2 = (-.27, -.02); h1 = (.13, .20); h2 = (.10, .22); lean += .95
-    elif pose == "hands":
-        f1 = (.035, -.012); f2 = (-.035, -.012); h1 = (.25, -.02 - .10 * reach); h2 = (.23, .02 - .10 * reach)
-    elif pose == "phone":
-        f1 = (.035, -.012); f2 = (-.03, -.012); h1 = (.17, .10); h2 = (.03, .31); lean += .02
-    elif pose == "lie":
-        c.rotate(-90); c.translate(-.06, 0); hy = hipy; f1 = (.02, -.012); f2 = (-.02, -.012); h1 = (.05, .3); h2 = (.0, .3)
-    else:
-        f1 = (.035, -.012); f2 = (-.035, -.012); h1 = (.030, .322); h2 = (.0, .322)
-    sh = (hx + math.sin(lean) * tors, hy - math.cos(lean) * tors)
-    if pose == "sit" and reach: h1 = (.21 + .15 * reach, .14 - .02 * reach)
-    if pose == "curl" and reach: h1 = (.17 + .15 * reach, .15)
-    h1, h2 = h1_ or h1, h2_ or h2
-    neck = (sh[0] + math.sin(lean * 1.15) * .055, sh[1] - math.cos(lean) * .055)
-    hd = (neck[0] + math.sin(lean * 1.1 + .06) * .062, neck[1] - math.cos(lean) * .062)
-    H1 = (sh[0] + h1[0], sh[1] + h1[1]); H2 = (sh[0] + h2[0], sh[1] + h2[1])
-    # far limbs
-    k2 = _ik(hx, hy, f2[0], f2[1], leg, leg, -1); e2 = _ik(sh[0], sh[1] + .02, H2[0], H2[1], arm, arm, 1)
-    limb([(hx, hy), k2, f2], .078, .056, legs)
-    c.drawLine(f2[0], f2[1], f2[0] + .045, f2[1], P(legs, a, .036))
-    limb([(sh[0], sh[1] + .02), e2, H2], .052, .040, tc if not cloak else col)
-    # torso
-    if cloak:
-        w0, w1 = .062, .125
-        base = .22 if pose in ("stand", "walk", "hands") else .10
-        q = skia.Path(); q.moveTo(sh[0] - w0, sh[1]); q.quadTo(sh[0], sh[1] - .045, sh[0] + w0, sh[1] + .005)
-        q.quadTo(hx + w1 * .95, hy - .05, hx + w1, hy + base); q.lineTo(hx - w1 * 1.1, hy + base)
-        q.quadTo(hx - w1 * 1.05, hy - .12, sh[0] - w0, sh[1]); q.close(); c.drawPath(q, P(col, a))
-    q = skia.Path(); nx, ny = math.cos(lean), math.sin(lean)
-    q.moveTo(sh[0] - .068 * nx, sh[1] - .068 * ny + .012); q.quadTo(sh[0], sh[1] - .05, sh[0] + .068 * nx, sh[1] + .068 * ny + .012)
-    q.lineTo(hx + .058, hy + .015); q.quadTo(hx, hy + .055, hx - .058, hy + .015); q.close()
-    p = P(tc if not cloak else col, a); c.drawPath(q, p)
-    # near limbs
-    k1 = _ik(hx, hy, f1[0], f1[1], leg, leg, -1); e1 = _ik(sh[0], sh[1] + .02, H1[0], H1[1], arm, arm, 1)
-    limb([(hx, hy), k1, f1], .080, .058, legs)
-    c.drawLine(f1[0], f1[1], f1[0] + .05, f1[1], P(legs, a, .036))
-    limb([(sh[0], sh[1] + .02), e1, H1], .054, .042, tc if not cloak else col)
-    c.drawCircle(H1[0], H1[1], .022, P(skin, a)); c.drawCircle(H2[0], H2[1], .021, P(skin, a))
-    c.drawLine(neck[0], neck[1], sh[0], sh[1], P(skin, a, .045))
-    c.drawOval(skia.Rect.MakeLTRB(hd[0] - .047, hd[1] - .060, hd[0] + .047, hd[1] + .058), P(skin, a))
-    if hair:
-        q = skia.Path(); q.moveTo(hd[0] + .03, hd[1] - .062); q.quadTo(hd[0] - .085, hd[1] - .06, hd[0] - .072, hd[1] + .10)
-        q.quadTo(hd[0] - .03, hd[1] + .12, hd[0] - .015, hd[1] + .02); q.close(); c.drawPath(q, P(col, a))
-    m = c.getTotalMatrix(); hand = m.mapXY(H1[0], H1[1]) if hasattr(m, "mapXY") else None
-    c.restore()
-    return hand
+    who = who or ("woman" if cloak and hair else "man" if cloak else "you"); robe = cloak; HH = float(_B.D[who + "_H"]); seed = (abs(hash((round(h), who))) % 97) * .31 if seed is None else seed
+    dflt = lambda p: (-.12 if p == "walk" else (.75 if who == "you" and p not in _POSES else -.18 if p in _POSES else -.25 + .5 * ((seed * 7.3) % 1)))
+    R, root = _pose(who, pose, ph, lean, h1_, h2_, reach, gait_ or ("walk_old" if who == "elder" else "walk"), seed); tn = dflt(pose) if turn is None else turn
+    if pose2 and k2 > 0: R2, r2 = _pose(who, pose2, ph, lean, h1_ if pose2 in _POSES else None, h2_ if pose2 in _POSES else None, reach, "walk", seed); R = _B.blend(R, R2, k2); root = root * (1 - k2) + r2 * k2; tn = lerp(tn, dflt(pose2) if turn is None else turn, k2)
+    gz = gaze if gaze is not None else .42 if who == "child" and pose not in _POSES else .06
+    if gz: R = R.copy(); R[_B.ix["Neck1"]] = R[_B.ix["Neck1"]] @ _B.rx(-gz * .4); R[_B.ix["Head"]] = R[_B.ix["Head"]] @ _B.rx(-gz)
+    m = c.getTotalMatrix(); sx, sy = m.getScaleX(), m.getScaleY(); plain = abs(m.getSkewX()) + abs(m.getSkewY()) < 1e-6 and sx > 0 and abs(sx - sy) < 1e-3 * sx
+    s = sx if plain else max(abs(sx), abs(sy), .3) * 1.0; px = h * s / HH; X, JP = _B.skin(R, who, root, hem if hem is not None else {"kneel": .60, "drink": .60, "sit": .82, "curl": .82}.get(pose, 1.0)); lo = X[:, 1].min(); X[:, 1] -= lo; X[:, 2] -= root[2]; JP = JP - [0, lo, root[2]]; yaw = face * (math.pi / 2 + tn)
+    if plain: q = m.mapXY(x, y); fx, fy = q.x() - math.floor(q.x()), q.y() - math.floor(q.y())
+    else: fx = fy = 0.0
+    M = _B.ry(yaw); X = X @ M.T; JP = JP @ M.T; X[:, 0] += fx / px; X[:, 1] -= fy / px; C, G, ox, oy = _B.render(X, who, 0.0, px)
+    legs, skin, tc = legs or col, skin or col, top or col; cols = {_B.LEGS: legs, _B.TOP: tc, _B.SKIN: skin, _B.HAIR: mix(col, (0, 0, 0), .25), _B.SHOES: mix(legs, (0, 0, 0), .15), _B.ROBE: tc}
+    hh, ww = C.shape[:2]; im = np.zeros((hh, ww, 4), np.float32); al = np.minimum(1, C[..., 1:].sum(-1))
+    if light: ly, lx = np.mgrid[0:hh, 0:ww].astype(np.float32); dx = (light[0] - x) * s + ox - lx; dy = (light[1] - y) * s + oy - ly; d = np.sqrt(dx * dx + dy * dy) + 1e-3; fall = light[3] / (1 + (d / (light[2] * s * .42)) ** 2); dx /= d; dy /= -d
+    for r, cl in cols.items():
+        cv_ = C[..., r]
+        if not cv_.any(): continue
+        gx, gy = G[..., r, 0], G[..., r, 1]; fm = form * (.12 if r in (_B.SKIN, _B.HAIR) else 1); L = cv_ * (1 - .30 * fm) + fm * (gy * .75 - gx * .30); L = np.maximum(L, 0)
+        for k in range(3): im[..., k] += L * cl[k]
+        if light:
+            alb = {_B.HAIR: .45, _B.SHOES: .6, _B.SKIN: 1.1}.get(r, .85); lam = np.maximum(0, gx * dx + gy * dy + .10 * cv_) ** 1.35 * fall * alb
+            warm = (1.0, .50, .20) if not (top and r == _B.TOP) else (1.0, .40, .13)
+            for k in range(3): im[..., k] += lam * warm[k]
+        if rim:
+            e = np.minimum(1, np.sqrt(gx * gx + gy * gy) / np.maximum(cv_, 1e-3)); e = cv_ * np.maximum(0, (e - .72) / .28) ** 1.6 * rim[1]
+            for k in range(3): im[..., k] += e * rim[0][k]
+    im[..., 3] = al; np.minimum(im[..., :3], al[..., None], out=im[..., :3]); im *= a; img = np_image(im)
+    c.save()
+    if plain: c.resetMatrix(); c.drawImage(img, math.floor(q.x()) - ox, math.floor(q.y()) - oy)
+    else: c.translate(x, y); c.scale(1 / s, 1 / s); c.drawImageRect(img, skia.Rect.MakeXYWH(-ox, -oy, ww, hh), LIN)
+    c.restore(); q_ = h / HH; return {n: (x + JP[i, 0] * q_, y - JP[i, 1] * q_) for n, i in _B.ix.items()}
 
 # ------------------------------------------------------------- film finish
 _rng = np.random.default_rng(5)

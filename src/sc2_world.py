@@ -183,7 +183,7 @@ def egypt(c, t):
     r = np.random.default_rng(6)
     for i in range(120):
         q = r.random(); yy = 776 + 150 * q; x = W / 2 + r.normal(0, 200 + 120 * q) + 10 * math.sin(t + i); al = .75 * max(0, math.sin(t * r.uniform(.8, 1.7) + i)); c.drawLine(x - 14 - 40 * q, yy, x + 14 + 40 * q, yy, P((1, .88, .62), al, 2 + 1.5 * q))
-    dk = (.135, .062, .055); bx = lerp(520, 660, k); q = smooth_path([(bx - 120, 826), (bx - 88, 858), (bx, 866), (bx + 88, 858), (bx + 120, 822), (bx + 92, 846), (bx, 852), (bx - 92, 846)], True); c.drawPath(q, P(dk)); person(c, bx - 58, 858, 74, dk, top=None); person(c, bx + 40, 858, 60, dk, pose="sit", top=None); line(c, bx - 46, 800, bx - 78, 900, dk, 1, 3)
+    dk = (.135, .062, .055); bx = lerp(520, 660, k); q = smooth_path([(bx - 120, 826), (bx - 88, 858), (bx, 866), (bx + 88, 858), (bx + 120, 822), (bx + 92, 846), (bx, 852), (bx - 92, 846)], True); c.drawPath(q, P(dk)); person(c, bx - 58, 858, 74, dk, top=None, who="man", turn=0); person(c, bx + 40, 858, 66, dk, pose="sit", top=None, who="woman"); line(c, bx - 46, 800, bx - 78, 900, dk, 1, 3)
     r2 = noise1(9, 1920, [(1, 26), (4, 9)]); c.drawPath(poly([(0, H + 10)] + [(x, 936 + r2[x]) for x in range(0, 1920, 12)] + [(W, 936), (W, H + 10)], True), P(dk))
     for i, (x, h) in enumerate(((180, 330), (258, 250), (1650, 290), (1740, 380), (1816, 240))):
         y = 948 + r2[x]; bend = 14 * (1 if i % 2 else -1); st = smooth_path([(x, y), (x + bend, y - h * .5), (x + bend * .6, y - h)]); c.drawPath(st, P(dk, 1, 10))
@@ -210,7 +210,7 @@ def ditch(c, t):
     dk = lerp(.55, 1, outc(k)); band(52.5, 58, (.045, .062, .058), 1, 0, 0, dk); band(55.2, 58, (.60, .62, .57), .55, 0, 0, dk); band(46, 51.5, (.70, .72, .66), 1, 0, 0, dk); band(48.7, 51.5, (.90, .90, .84), 1, 1.4, 0, dk)
     for i in range(26):                                   # the diggers
         q = .92 + i / 26 * (2 * np.pi - .2) * dk; X, Y, D = cam(56 * math.cos(q), 56 * math.sin(q)); h = 1.75 / D * 1500 * 1.7
-        person(c, X, Y, h, (.030, .040, .038), pose="kneel" if i % 3 else "stand", top=None, face=1 if i % 2 else -1, lean=.18 * math.sin(t * 3 + i) if i % 3 else 0)
+        person(c, X, Y, h, (.030, .040, .038), pose="kneel" if i % 3 else "stand", top=None, who="man", turn=0, face=1 if i % 2 else -1, lean=.18 * math.sin(t * 3 + i) if i % 3 else 0)
     # the stones, not yet
     g0 = T.w("w5", "stones") - .2; ga = pulse(t, g0, b - .1, 1.0, .9)
     if ga > 0:
