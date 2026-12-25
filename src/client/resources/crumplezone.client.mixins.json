@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.crumplezone.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractClientPlayerMixin",
+    "CameraMixin",
+    "EntityRendererMixin",
+    "ItemInHandRendererMixin",
+    "LivingEntityRendererMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

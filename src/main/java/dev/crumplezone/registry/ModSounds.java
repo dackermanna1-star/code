@@ -8,14 +8,17 @@ import net.minecraft.sounds.SoundEvent;
 
 /** Sound events. All of the recordings are synthesised by tools/make_sounds.py. */
 public final class ModSounds {
-	public static final SoundEvent ENGINE_I4 = sound("engine.i4");
-	public static final SoundEvent ENGINE_V8 = sound("engine.v8");
-	public static final SoundEvent ENGINE_V10 = sound("engine.v10");
-	public static final SoundEvent ENGINE_I4_OFF = sound("engine.i4_off");
-	public static final SoundEvent ENGINE_V8_OFF = sound("engine.v8_off");
-	public static final SoundEvent ENGINE_V10_OFF = sound("engine.v10_off");
+	/** Engines under load and overrun, each at low, middling and high speed. */
+	public static final SoundEvent[] I4 = engine("i4");
+	public static final SoundEvent[] V8 = engine("v8");
+	public static final SoundEvent[] V10 = engine("v10");
+	public static final SoundEvent[] I4_OFF = engine("i4_off");
+	public static final SoundEvent[] V8_OFF = engine("v8_off");
+	public static final SoundEvent[] V10_OFF = engine("v10_off");
 	public static final SoundEvent STARTER = sound("engine.starter");
 	public static final SoundEvent TURBO = sound("engine.turbo");
+	public static final SoundEvent BLOW_OFF = sound("engine.blow_off");
+	public static final SoundEvent BACKFIRE = sound("engine.backfire");
 	public static final SoundEvent SKID = sound("tyre.skid");
 	public static final SoundEvent ROLL = sound("tyre.roll");
 	public static final SoundEvent GRAVEL = sound("tyre.gravel");
@@ -32,6 +35,10 @@ public final class ModSounds {
 	public static final SoundEvent FIRE = sound("fire");
 
 	private ModSounds() {
+	}
+
+	private static SoundEvent[] engine(String name) {
+		return new SoundEvent[] {sound("engine." + name + ".low"), sound("engine." + name + ".mid"), sound("engine." + name + ".high")};
 	}
 
 	private static SoundEvent sound(String name) {

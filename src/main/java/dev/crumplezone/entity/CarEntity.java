@@ -61,6 +61,9 @@ public final class CarEntity extends Entity {
 		boolean pickable(CarEntity car);
 
 		void removed(CarEntity car);
+
+		/** Turns a rider's view along with the car. */
+		void turnRider(CarEntity car, Entity rider);
 	}
 
 	@Nullable
@@ -258,6 +261,10 @@ public final class CarEntity extends Entity {
 		Vec3 hip = rider.getVehicleAttachmentPoint(this);
 		move.accept(rider, at.x - hip.x, at.y - hip.y, at.z - hip.z);
 		rider.fallDistance = 0;
+
+		if (this.level().isClientSide() && clientHooks != null) {
+			clientHooks.turnRider(this, rider);
+		}
 	}
 
 	@Override

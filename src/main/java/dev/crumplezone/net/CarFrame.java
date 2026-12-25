@@ -55,6 +55,35 @@ public final class CarFrame {
 		return f;
 	}
 
+	/** A shape part of the way between two others. Writes into {@code out} if given, else makes a new frame. */
+	public static CarFrame lerp(CarFrame p, CarFrame q, double t, CarFrame out) {
+		int n = p.px.length;
+		CarFrame f = out == null || out.px.length != n ? new CarFrame(n) : out;
+		float u = (float) t;
+		f.x = p.x + (q.x - p.x) * t;
+		f.y = p.y + (q.y - p.y) * t;
+		f.z = p.z + (q.z - p.z) * t;
+
+		for (int i = 0; i < 9; i++) {
+			f.axes[i] = p.axes[i] + (q.axes[i] - p.axes[i]) * u;
+		}
+
+		for (int i = 0; i < 9; i += 3) {
+			float l = (float) Math.sqrt(f.axes[i] * f.axes[i] + f.axes[i + 1] * f.axes[i + 1] + f.axes[i + 2] * f.axes[i + 2]) + 1e-9f;
+			f.axes[i] /= l;
+			f.axes[i + 1] /= l;
+			f.axes[i + 2] /= l;
+		}
+
+		for (int i = 0; i < n; i++) {
+			f.px[i] = p.px[i] + (q.px[i] - p.px[i]) * u;
+			f.py[i] = p.py[i] + (q.py[i] - p.py[i]) * u;
+			f.pz[i] = p.pz[i] + (q.pz[i] - p.pz[i]) * u;
+		}
+
+		return f;
+	}
+
 	public void write(FriendlyByteBuf buf, CarModel model) {
 		buf.writeDouble(this.x);
 		buf.writeDouble(this.y);

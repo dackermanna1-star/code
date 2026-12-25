@@ -20,6 +20,8 @@ public final class Mesh {
 	public final float[] span;
 	/** Flags such as which lamp a quad belongs to. */
 	public final byte[] tag;
+	/** How much of the sky each vertex can see past the rest of the car, 0 to 1. */
+	public final float[] openness;
 
 	Mesh(MeshBuilder b) {
 		this.vertexCount = b.vertexCount;
@@ -59,6 +61,8 @@ public final class Mesh {
 		}
 
 		this.normalCount = this.weld();
+		this.openness = new float[this.vertexCount];
+		Occlusion.bake(this);
 	}
 
 	private float distance(int q, int a, int b) {

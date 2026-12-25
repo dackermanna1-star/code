@@ -161,6 +161,7 @@ public final class CarSkin {
 		private final float[] nodeDamage;
 		private final float[] sumX, sumY, sumZ;
 		public float totalDamage;
+		private boolean seeded;
 
 		public Pose() {
 			Mesh m = CarSkin.this.mesh;
@@ -179,20 +180,67 @@ public final class CarSkin {
 			this.sumX = new float[m.normalCount];
 			this.sumY = new float[m.normalCount];
 			this.sumZ = new float[m.normalCount];
-
-			for (int i = 0; i < nodes; i++) {
-				this.q[i * 4 + 3] = 1;
-			}
 		}
 
 		/**
 		 * Deforms the mesh to follow node positions given relative to any nearby origin. The heading of the car seeds
 		 * rotation estimates that have not been computed before.
 		 */
-		public void update(float[] px, float[] py, float[] pz) {
+		public void update(float[] px, float[] py, float[] pz, float[] axes) {
+			if (!this.seeded) {
+				this.seed(axes);
+				this.seeded = true;
+			}
+
 			this.deformNodes(px, py, pz);
 			this.skin(px, py, pz);
 			this.shade();
+		}
+
+		/** Forgets how each piece was turned, for when the car has jumped to a new place. */
+		public void reset() {
+			this.seeded = false;
+		}
+
+		/** Average crumpling of the nodes of one part, 0 to 1. */
+		public float damageOf(Part part) {
+			Structure s = CarSkin.this.model.structure;
+			float sum = 0;
+			int count = 0;
+
+			for (int i = 0; i < s.nodeCount; i++) {
+				if (s.group[i] == part.ordinal()) {
+					sum += this.nodeDamage[i];
+					count++;
+				}
+			}
+
+			return count == 0 ? 0 : sum / count;
+		}
+
+		/** Starts every node off with the rotation of the car, given its left, up and forward axes. */
+		private void seed(float[] a) {
+			double m00 = a[0];
+			double m10 = a[1];
+			double m20 = a[2];
+			double m01 = a[3];
+			double m11 = a[4];
+			double m21 = a[5];
+			double m02 = a[6];
+			double m12 = a[7];
+			double m22 = a[8];
+			double w = Math.sqrt(Math.max(0, 1 + m00 + m11 + m22)) / 2;
+			double x = Math.copySign(Math.sqrt(Math.max(0, 1 + m00 - m11 - m22)) / 2, m21 - m12);
+			double y = Math.copySign(Math.sqrt(Math.max(0, 1 - m00 + m11 - m22)) / 2, m02 - m20);
+			double z = Math.copySign(Math.sqrt(Math.max(0, 1 - m00 - m11 + m22)) / 2, m10 - m01);
+			double inv = 1 / (Math.sqrt(x * x + y * y + z * z + w * w) + 1e-12);
+
+			for (int i = 0; i < this.q.length; i += 4) {
+				this.q[i] = x * inv;
+				this.q[i + 1] = y * inv;
+				this.q[i + 2] = z * inv;
+				this.q[i + 3] = w * inv;
+			}
 		}
 
 		private void deformNodes(float[] px, float[] py, float[] pz) {
@@ -201,6 +249,14 @@ public final class CarSkin {
 
 			for (int i = 0; i < s.nodeCount; i++) {
 				int[] around = CarSkin.this.neighbours[i];
+
+				if (Float.isNaN(px[i])) {
+					// Thrown clear out of sight.
+					this.nodeDamage[i] = 1;
+					total += 1;
+					continue;
+				}
+
 				double a00 = 0;
 				double a01 = 0;
 				double a02 = 0;
@@ -227,6 +283,11 @@ public final class CarSkin {
 					double qy = py[j] - py[i];
 					double qz = pz[j] - pz[i];
 					double r2 = rx * rx + ry * ry + rz * rz;
+
+					if (Double.isNaN(qx)) {
+						continue;
+					}
+
 					double stretch = Math.sqrt((qx * qx + qy * qy + qz * qz) / r2);
 
 					// A neighbour that has been torn away says nothing about how this node is oriented.
@@ -418,7 +479,7 @@ public final class CarSkin {
 				float dy = this.y[a] - this.y[c];
 				float dz = this.z[a] - this.z[c];
 				float limit = m.span[q] * 2.1f + 0.05f;
-				this.torn[q] = dx * dx + dy * dy + dz * dz > limit * limit;
+				this.torn[q] = !(dx * dx + dy * dy + dz * dz <= limit * limit);
 
 				if (this.torn[q]) {
 					continue;
