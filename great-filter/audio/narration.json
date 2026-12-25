@@ -1,7 +1,7 @@
 {
   "source": "365 Days of Astronomy, 21 January 2025: Ask a Spaceman Ep. 240, 'Does the Great Filter Explain Why We're Alone?', written and spoken by Paul M. Sutter",
   "licence": "CC BY-NC 4.0",
-  "note": "from/to are seconds in the episode, at is seconds in the film. Every line is his own unaltered sentence or clause; only the pauses and the order between lines are ours.",
+  "note": "from/to are seconds in the episode, at is seconds in the film. Every line is an unaltered sentence or clause from the episode; only the pauses between lines and their order were changed.",
   "lines": [
     { "at": 1.35, "from": 146.80, "to": 149.66, "text": "Life is possible in the universe." },
     { "at": 4.58, "from": 150.03, "to": 150.80, "text": "You need proof?" },
