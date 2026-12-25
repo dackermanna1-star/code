@@ -40,7 +40,7 @@ export class Match {
     const o = d.foe, kick = T.a.m.limb === 'foot', part = (kick ? P.shL : P.faL) + T.a.i * 3, arm = o.b[part]; if (len(sub(arm.p, d.b[P.chest].p)) > .62) return;
     const s = (arm.p[0] - d.head.p[0]) * d.l[0] + (arm.p[2] - d.head.p[2]) * d.l[2], hand = s > 0 ? 0 : 1, l = d.l, out = s > 0 ? 1 : -1; d.parry = { i: hand, t: 0 }; const J = kick ? 26 : 13;
     arm.impulse([l[0] * out * J, -J * .25, l[2] * out * J], arm.p); d.b[P.faL + hand * 3].impulse([-l[0] * out * J * .35, 0, -l[2] * out * J * .35], d.b[P.faL + hand * 3].p);
-    o.parried = .5; o.stagger = Math.min(1, o.stagger + .32); o.attack!.t = Math.max(o.attack!.t, o.attack!.m.t[0] + o.attack!.m.t[1] + .02); o.attack!.landed = true; d.stamina = Math.min(100, d.stamina + 6); d.parryT = 9; d.emit({ type: 'parry', p: arm.p, k: 1 });
+    o.parried = .5; o.stagger = Math.min(1, o.stagger + .32); o.attack!.t = Math.max(o.attack!.t, o.attack!.m.t[0] + o.attack!.m.t[1] + .02); o.attack!.landed = true; d.stamina = Math.min(100, d.stamina + 6); d.parryT = 9; d.emit({ type: 'parry', p: arm.p, k: 1 }); d.opening();
   }
 
   private referee() {

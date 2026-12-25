@@ -32,7 +32,7 @@ export class Stage {
   // ---------------------------------------------------------------- reactions
   hit(h: Hit) {
     const v = this.views[h.to], f = this.m!.f[h.to], B = f.b[partOf(h, f.b)], k = sat(h.J / 34), fx = this.fx!, bloody = f.wounds.some(w => w.kind === 'cut' && w.part === P.head && w.bleed > .05) || f.broken.nose, head = /chin|jaw|mouth|nose|eye|cheek|temple|fore|skull/.test(h.region);
-    v.ripple(partOf(h, f.b), B.toLocal(h.p), .004 + .02 * k); this.rig.kick(.12 + .55 * k * (h.blocked ? .5 : 1)); this.impactShake = k; if (f.sweat > .12 && h.J > 5) fx.spray(h.p, h.dir, Math.round(26 * f.sweat * k * (head ? 1.4 : .8)), 2.6 + 2 * k, .55, .0026, 1); if (head && bloody && !h.blocked && h.J > 4) fx.spray(h.p, h.dir, Math.round(7 + 26 * k), 2.2 + 2.6 * k, .42, .0045); if (h.ko) { this.kick = .7; fx.spray(h.p, h.dir, 34, 3.4, .5, .004, 1); }
+    v.ripple(partOf(h, f.b), B.toLocal(h.p), .004 + .02 * k); this.rig.kick(.14 + .7 * k * (h.blocked ? .5 : 1)); if (!h.blocked) this.rig.shove(h.dir, k); this.impactShake = k; if (h.J > 6) fx.spray(h.p, h.dir, Math.round((6 + 30 * f.sweat) * k * (head ? 1.6 : .8)), 2.6 + 2 * k, .55, .0026, 1); if (head && bloody && !h.blocked && h.J > 4) fx.spray(h.p, h.dir, Math.round(7 + 26 * k), 2.2 + 2.6 * k, .42, .0045); if (h.ko) { this.kick = .7; fx.spray(h.p, h.dir, 34, 3.4, .5, .004, 1); }
     if (head && h.J > 28 && !h.blocked) this.kick = Math.max(this.kick, .3 * k); const by = this.m!.f[h.by]; if (head && bloody && !h.blocked && h.J > 6 && !/kick|teep|round|high|low|calf|knee/.test(h.move)) { const hb = len(sub(by.b[P.haL].p, h.p)) < len(sub(by.b[P.haR].p, h.p)) ? P.haL : P.haR; this.views[h.by].stain(hb, [0, -.06, .02], .035, .5); }
   }
   event(e: FightEvent) {

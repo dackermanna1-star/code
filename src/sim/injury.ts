@@ -61,7 +61,7 @@ export class Injury {
     const at = by.attack!, limb0 = LIMB(ts.part) ? 1 : 2, first = !(at.touched & limb0), local = ts.body.toLocal(t.p), region = regionOf(to, ts.part, local), limb = LIMB(ts.part), kick = at.m.limb === 'foot';
     // glancing contact transfers little; the first solid touch of a strike is the one that counts
     const solid = clamp(t.vn / Math.max(1, len(t.vrel)), .25, 1), J = t.J * (.45 + .55 * solid) * (first ? 1 : .45);
-    const spin = s0 ? len(sub(ts.body.w, s0)) : 0, blocked = limb && (ts.part <= 10 || region.startsWith('shin')) && to.block > .3, counter = !!to.attack && !limb;
+    const spin = s0 ? len(sub(ts.body.w, s0)) : 0, blocked = limb && (ts.part <= 10 || region.startsWith('shin')) && to.block > .3, counter = (!!to.attack || at.edge) && !limb;
     at.landed = true; at.touched |= limb0; if (first && (!limb || kick || J > 9)) at.t = Math.max(at.t, at.m.t[0] + at.m.t[1]); // it landed: ride through, then bring it back
     if (first && !limb) by.hitsLanded++;
     const hit = this.wound(to, by, ts, local, region, J, t.vn, spin, dir, kick, blocked, counter, at.m.id, t.p); if (hit) this.hits.push(hit);
@@ -71,14 +71,14 @@ export class Injury {
   }
 
   private wound(to: Fighter, by: Fighter | null, ts: Shape, local: V3, region: Region, J: number, v: number, spin: number, dir: V3, kick: boolean, blocked: boolean, counter: boolean, move: string, p: V3): Hit | null {
-    const R = REG[region], head = isHead(ts.part), rng = to.rng, X = Math.min(48, Math.max(0, J - 2.2)) , q = blocked ? .35 : 1, help = (by ? by.give : 1) / to.hardy * (to.assist && to.block > .6 && !blocked ? .4 : 1), unseen = head && !blocked && (counter || to.stun > .3) ? 1.25 : 1;
+    const R = REG[region], head = isHead(ts.part), rng = to.rng, X = Math.min(48, Math.max(0, J - 2.2)) , q = blocked ? .35 : 1, help = (by ? by.give : 1) / to.hardy * (to.assist && to.block > .6 && !blocked ? .4 : 1), fresh = by?.attack?.edge && !blocked ? 1.22 : 1, unseen = (head && !blocked && (counter || to.stun > .3) ? 1.25 : 1) * fresh;
     let dmg = X * .125 * R[0] * unseen / to.build.chin * help; to.vital = Math.max(0, to.vital - dmg); if (by) { by.dealt += dmg; by.best = Math.max(by.best, J); }
     to.stamina = Math.max(0, to.stamina - X * .5 * R[1] * q * help); to.hurt[region] = (to.hurt[region] ?? 0) + X * (region.startsWith('thigh') ? .62 : 1.1) * (blocked ? .6 : 1); const H = to.hurt[region];
     // --- local muscle response: the struck segment goes slack, then recovers
     const g = groupOf(ts.part), slack = sat(J / 26); to.relax[g] = Math.max(to.relax[g], slack * (g === 1 ? .8 : g === 0 ? .55 : blocked ? .3 : .75)); if (head) to.relax[0] = Math.max(to.relax[0], slack * .4);
     to.stagger = clamp(to.stagger + (head ? .021 : ts.part <= 2 ? .015 : region.startsWith('thigh') || region.startsWith('shin') ? .013 : .006) * X * (blocked ? .6 : 1), 0, 1);
     if (by && to.mode === 'stand') { // the body gives with the blow: head and trunk rock, and the weight goes back a step
-      to.recoil(dir, p, X, head, /thigh|shin|calf/.test(region), blocked); const push = X * (blocked ? .25 : .5), d: V3 = [dir[0], 0, dir[2]]; to.b[P.chest].impulse(mul(d, push * .55), to.b[P.chest].p); to.b[P.pelvis].impulse(mul(d, push * .45), to.b[P.pelvis].p);
+      to.jolt(norm([dir[0], 0, dir[2]]), X, region, blocked); to.recoil(dir, p, X, head, /thigh|shin|calf/.test(region), blocked); const push = X * (blocked ? .25 : .5), d: V3 = [dir[0], 0, dir[2]]; to.b[P.chest].impulse(mul(d, push * .55), to.b[P.chest].p); to.b[P.pelvis].impulse(mul(d, push * .45), to.b[P.pelvis].p);
     }
     // --- the brain cares about rotation, not force
     let ko = false;

@@ -21,7 +21,7 @@ export interface Pad {
 }
 export const emptyPad = (): Pad => ({ fwd: 0, lat: 0, up: false, down: false, block: false, press: [] });
 
-export interface Attack { m: Move; i: number; t: number; hand: V3; aim: V3; dir: V3; landed: boolean; touched: number; from: V3; whooshed: boolean; low: boolean; chase: number }
+export interface Attack { m: Move; i: number; t: number; hand: V3; aim: V3; dir: V3; landed: boolean; touched: number; from: V3; whooshed: boolean; low: boolean; chase: number; edge: boolean; linked: boolean }
 export interface Foot { planted: boolean; t: number; dur: number; from: V3; to: V3; yaw: number; fromYaw: number; lift: number; grounded: boolean; slide: number; air: number; spot: V3; heel: number; fresh: boolean }
 export type Region = 'chin' | 'jawL' | 'jawR' | 'mouth' | 'nose' | 'eyeL' | 'eyeR' | 'cheekL' | 'cheekR' | 'templeL' | 'templeR' | 'forehead' | 'skull' | 'neck' |
   'sternum' | 'ribsL' | 'ribsR' | 'solar' | 'liver' | 'belly' | 'groin' | 'back' | 'kidneys' | 'armL' | 'armR' | 'handL' | 'handR' | 'thighL' | 'thighR' | 'shinL' | 'shinR' | 'footL' | 'footR';
@@ -37,9 +37,10 @@ export class Fighter {
   foe!: Fighter; events: FightEvent[] = [];
   mode: Mode = 'stand'; modeT = 0;
   yaw = 0; side: 1 | -1 = 1; anchor: V3 = [0, 0, 0]; vT: V3 = [0, 0, 0];
-  feet: Foot[] = []; attack: Attack | null = null; queue: { id: string; easy?: 'punch' | 'kick'; dir?: { up: boolean; down: boolean; back: boolean }; age: number } | null = null; private string = 0; private stringT = 0; private lastEasy = '';
+  feet: Foot[] = []; attack: Attack | null = null; queue: { id: string; easy?: 'punch' | 'kick'; dir?: { up: boolean; down: boolean; back: boolean }; age: number } | null = null; private retract = [0, 0]; private string = 0; private stringT = 0; private lastEasy = '';
   /** A helping hand for people: steps in to reach, holds inputs longer, guards high and low, finishes throws. */
-  assist = false; give = 1; hardy = 1; private holdT = 0;
+  assist = false; give = 1; hardy = 1; tell = 1; // tell: how plainly the first strike of a string is wound up
+  private holdT = 0;
   dodge: { type: Dodge; t: number } | null = null; block = 0; parryT = 9; parry: { i: number; t: number } | null = null; parried = 0;
   clinch: { t: number; holder: boolean; hold: number } | null = null; reach = 0; thrown = 0; throwing: { t: number; dir: number; trip: boolean } | null = null; struggle = 0;
   // condition
@@ -120,38 +121,61 @@ export class Fighter {
     }
     // footwork
     let sp = this.mode === 'stand' ? this.legPower * (.72 + .28 * this.stamina / 100) * this.build.speed : 0; if (this.block > .5) sp *= .55; if (pad.down) sp *= .6; if (this.stun > .3) sp *= .5; if (this.attack) sp *= .35;
-    let vf = pad.fwd * (pad.fwd > 0 ? 1.75 : 1.5) * sp, vl = pad.lat * 1.35 * sp; const g = this.gap;
+    let vf = pad.fwd * (pad.fwd > 0 ? 2.15 : 2.0) * sp, vl = pad.lat * 1.7 * sp; const g = this.gap;
     if (vf > 0) vf *= sat((g - (this.clinch || this.reach > 0 ? .34 : .56)) / .12); if (this.foe.mode !== 'stand' && vf > 0) vf *= sat((g - .8) / .2);
-    const A = this.attack; if (A && A.t < A.m.t[0] + A.m.t[1]) { const need = g - A.m.range * this.k; vf += clamp(need / .1, -.35, 1) * (1.1 + A.m.lunge * .9); }
-    if (A && A.chase > 0) { A.chase -= dt; if (g > A.m.range * this.k + .13) { A.t = Math.min(A.t, -.01); vf = Math.max(vf, 0) + 1.6; } else A.chase = 0; } // step into range first, then let it go
+    const A = this.attack; if (A && A.t < A.m.t[0] + A.m.t[1]) { const need = g - A.m.range * this.k; vf += clamp(need / .1, -.35, 1) * (1.1 + A.m.lunge * .9) * (this.foe.dodge && A.t > A.m.t[0] * .4 ? .25 : 1); } // committed: it cannot chase someone who is already leaving
+    if (A && A.chase > 0) { A.chase -= dt; if (g > A.m.range * this.k + .13) { A.t = Math.min(A.t, -.01); vf = Math.max(vf, 2.7); } else A.chase = 0; } // step into range first, then let it go
     if (A && A.t < 0) A.from = this.b[(A.m.limb === 'hand' ? P.haL : P.ftL) + A.i * 3].p.slice() as V3;
     if (this.reach > 0) vf += 2.9 * sat((g - .42) / .2);
     if (this.dodge) {
       const D = this.dodge, e = smooth(D.t / .05) * (1 - smooth((D.t - .2) / .12));
-      if (D.type === 'dash') vf += 3.0 * e; if (D.type === 'back') vf -= 3.0 * e; if (D.type === 'pull') vf -= .9 * e; if (D.type === 'stepL') vl += 2.7 * e; if (D.type === 'stepR') vl -= 2.7 * e; if (D.type === 'slipL') vl += .5 * e; if (D.type === 'slipR') vl -= .5 * e;
+      if (D.type === 'dash') vf += 3.0 * e; if (D.type === 'back') vf -= 3.0 * e; if (D.type === 'pull') vf -= 1.9 * e; if (D.type === 'stepL') vl += 2.7 * e; if (D.type === 'stepR') vl -= 2.7 * e; if (D.type === 'slipL') vl += .5 * e; if (D.type === 'slipR') vl -= .5 * e;
       if ((D.t += dt) > .4) this.dodge = null;
     }
     if (this.clinch) { const want = .46, e = g - want; vf = clamp(e * 7, -1.4, 1.6) + (this.clinch.holder ? pad.fwd * .7 : pad.fwd * .4); vl *= .5; }
-    const w = add(mul(this.f, vf), mul(this.l, vl)); this.vT = [damp(this.vT[0], w[0], 16, dt), 0, damp(this.vT[2], w[2], 16, dt)];
+    if (this.stun > .3 && this.mode === 'stand') vl += .9 * sat(this.stun) * Math.sin(this.sway * 3.3) * (1 - .5 * this.block); // legs that will not go where they are told
+    const w = add(clampLen(add(mul(this.f, vf), mul(this.l, vl)), 3.2), this.mode === 'stand' ? this.reel : [0, 0, 0]); this.vT = [damp(this.vT[0], w[0], 20, dt), 0, damp(this.vT[2], w[2], 20, dt)];
     if ((pad.down || guardLow) && !this.attack && !this.dodge) this.crouch = damp(this.crouch, 1, 14, dt); else this.crouch = damp(this.crouch, 0, 12, dt);
     if (this.queue && can && this.reach <= 0) {
-      const a = this.attack, open = !a || a.t > a.m.t[0] + a.m.t[1] + a.m.t[2] * (a.landed ? .28 : .5);
-      if (open && this.parried <= 0) { const q = this.queue; this.queue = null; if (q.easy) { const last = this.lastEasy === q.easy ? this.string : 0; q.id = chain(q.easy, q.dir!, this.gap, !!this.clinch, last); this.string = last + 1; this.lastEasy = q.easy; this.stringT = 0; } this.startAttack(q.id); }
+      const a = this.attack, q = this.queue, last = this.lastEasy === q.easy ? this.string : 0, id = q.easy ? chain(q.easy, q.dir!, this.gap, !!this.clinch, last) : q.id;
+      if (this.parried <= 0 && this.free(a, id)) { this.queue = null; if (q.easy) { this.string = last + 1; this.lastEasy = q.easy; this.stringT = 0; } this.startAttack(id); }
     }
   }
   /** Flinch: how far trunk and head are knocked off line, as damped springs that hits kick and muscle pulls back. */
   rec = { t: [0, 0, 0] as V3, tv: [0, 0, 0] as V3, h: [0, 0, 0] as V3, hv: [0, 0, 0] as V3, w: 0, wv: 0, d: 0, dv: 0 };
   recoil(dir: V3, p: V3, X: number, head: boolean, leg: boolean, blocked: boolean) {
-    const R = this.rec, a = sat(X / 24) * (blocked ? .3 : 1), d = norm(flat2(dir), mul(this.f, -1)), C = this.b[P.chest].p, up = clamp(-dir[1], -1, 1); if (leg) { R.dv += .9 * a; R.wv += Math.sign(dot(d, this.l) || 1) * 2 * a; return; }
+    const R = this.rec, a = sat(X / 24) * (blocked ? .3 : 1), d = norm(flat2(dir), mul(this.f, -1)), C = this.b[P.chest].p, up = clamp(-dir[1], -1, 1); if (leg) { R.dv += 1.9 * a; R.wv += Math.sign(dot(d, this.l) || 1) * 3 * a; R.tv = mad(R.tv, d, -4.5 * a); return; } // the knee gives and the trunk tips over it
     const front = -dot(d, this.f), r = flat2(sub(p, C)), tq = clamp((r[2] * d[0] - r[0] * d[2]) / .14, -1.2, 1.2);
     if (head) { R.hv = mad(R.hv, d, 19 * a); R.tv = mad(R.tv, d, 10 * a); R.wv += tq * 9 * a + dot(d, this.l) * -2 * a; if (up < -.4) R.hv = mad(R.hv, this.f, -9 * a); }
     else { R.tv = mad(R.tv, d, front > .3 ? -8.5 * a : 6 * a); R.hv = mad(R.hv, d, front > .3 ? -8 * a : 3 * a); R.wv += tq * 6 * a; R.dv += 1.1 * a; } // folds round a body shot
   }
   /** Stepping feet do not hook each other's shins; a kick, or a fallen body, still meets everything. */
+  /** A foot in the air skims if it brushes the floor; only a planted one grips. */
+  private soles() { const up = this.mode === 'stand' && !this.throwing; for (const s of this.rig.shapes) { const q = s.part % NP; if (q === P.ftL || q === P.ftR) s.mu = up && !this.feet[q === P.ftL ? 0 : 1].planted ? .12 : 1.05; } }
   private feetPass() { const l = this.mode === 'stand' && !this.throwing && !(this.attack?.m.limb === 'foot'); for (const s of this.rig.shapes) { const q = s.part % NP; if (q === P.shL || q === P.shR || q === P.ftL || q === P.ftR) s.light = l; } }
   private recover(dt: number) {
     const R = this.rec, z = 1 - .35 * sat(this.stun), w = 11.5 * z, c = 2 * .52 * w, sp = (x: V3, v: V3, w: number, c: number, m: number): [V3, V3] => { v = mad(v, add(mul(x, -w * w), mul(v, -c)), dt); x = clampLen(mad(x, v, dt), m); return [x, v]; };
     [R.t, R.tv] = sp(R.t, R.tv, w, c, .62); [R.h, R.hv] = sp(R.h, R.hv, 15 * z, 2 * .5 * 15 * z, .95); R.wv += (-w * w * R.w - c * R.wv) * dt; R.w = clamp(R.w + R.wv * dt, -.8, .8); R.dv += (-90 * R.d - 11 * R.dv) * dt; R.d = clamp(R.d + R.dv * dt, -.03, .16);
+  }
+  // ------------------------------------------------------------------ nerves: what a body does before anyone decides anything
+  /** How keyed up it is (an exchange sharpens reactions), the flinch itself, hands flying up after a shot, being driven back, and the opening left by a miss. */
+  alert = 0; flinch = 0; cover = 0; reel: V3 = [0, 0, 0]; edge = 0; hitT = 9; private seen: Attack | null = null; private seeT = 0; private duckedT = 9; private flinchSide = 0; private flinchLow = 0;
+  private reflex(dt: number) {
+    const T = this.threat(), a = T?.a ?? null, tired = 1 - this.stamina / 100; this.alert = Math.max(0, this.alert - .45 * dt); this.edge = Math.max(0, this.edge - dt); this.cover = Math.max(0, this.cover - dt); this.hitT += dt; this.duckedT = this.dodge ? 0 : this.duckedT + dt; this.reel = mul(this.reel, Math.exp(-5 * dt));
+    if (a && a !== this.seen) { this.seen = a; this.seeT = 0; this.alert = Math.min(1, this.alert + .3); }
+    if (a && a.t > 0) this.seeT += dt; const lat = lerp(.17, .075, this.alert) * (1 + .8 * sat(this.stun) + .3 * tired), busy = this.attack && this.attack.t > 0, on = a && this.seeT > lat && a.t < a.m.t[0] + a.m.t[1] + .03 && !busy && this.calm < .3 && !this.clinch ? 1 - .5 * this.block : 0;
+    if (on && a) { this.flinchSide = Math.sign(dot(sub(a.hand, this.head.p), this.l)) || 1; this.flinchLow = /body|liver/.test(a.m.aim) ? 1 : /thigh|calf/.test(a.m.aim) ? 2 : 0; } this.flinch = damp(this.flinch, on, on ? 26 : 6.5, dt);
+    // it went past while we were moving our head: that is the moment to answer
+    const m = this.seen; if (m && this.foe.attack === m && m.t > m.m.t[0] + m.m.t[1] + .05 && !(m.touched & 2) && this.duckedT < .16 && this.edge <= 0 && this.gap < 1.45) { this.seen = null; this.opening(); }
+  }
+  /** Theirs missed or was knocked aside; for a moment ours is quicker and they never see it coming. */
+  opening() { this.edge = .75; this.alert = 1; this.emit({ type: 'evade', p: this.head.p, k: .6 }); }
+  /** Knocked back or off a leg: real steps, taken in a hurry. */
+  jolt(d: V3, X: number, region: Region, blocked: boolean) {
+    this.hitT = 0; this.alert = Math.min(1, this.alert + .4); const leg = /^(thigh|shin|foot)/.test(region), head = !leg && !/ribs|liver|solar|belly|sternum|groin|back|kidneys|arm|hand/.test(region); if (X < 4) return;
+    this.reel = clampLen(mad(this.reel, d, Math.min(1.7, X * .055) * (blocked ? .4 : leg ? .35 : 1)), 1.9); if (blocked) return; if (head) this.cover = Math.max(this.cover, .28 + X * .014);
+    if (this.attack && X > 11 && !leg && this.attack.t < this.attack.m.t[0] + this.attack.m.t[1] * .4) this.attack = null; // beaten to the punch
+    if (leg && X > 8 && !this.attack) { const i = region.endsWith('R') ? 1 : 0, F = this.feet; if (F[i].planted && F[1 - i].planted) { const a = this.ankle(i), g = F[i]; g.planted = false; g.t = 0; g.dur = .2; g.lift = .05 * this.k; g.from = a; g.fromYaw = f_yaw(this.b[P.ftL + i * 3]); g.to = mad(this.home(i), d, .12); g.to[1] = a[1]; this.fp[i].goal = a; } }
   }
   private tilt(v: V3, q: Q4, k: number, w = 0): Q4 { const a = len(v) * k, y = qaxis([0, 1, 0], w); return a < .002 ? qmul(y, q) : qmul(qmul(qaxis(norm([v[2], 0, -v[0]]), a), y), q); }
   private offT = 0; private own = 0; // the pace it set itself lately, so that being thrown can be told from dashing
@@ -164,15 +188,23 @@ export class Fighter {
   }
   /** With no direction held, slip off the line of whatever is coming. */
   private slipSide(): Dodge {
-    const T = this.threat(); if (T) { if (T.a.m.path === 'hook' && T.a.m.aim !== 'liver' || T.a.m.path === 'over' || T.a.m.id === 'high' || T.a.m.id === 'lhigh') return 'duck'; const s = dot(sub(this.foe.b[P.haL + T.a.i * 3].p, this.head.p), this.l); return s > 0 ? 'slipR' : 'slipL'; }
+    const T = this.threat(); if (T) { const m = T.a.m, late = T.eta < .2; if (m.limb === 'foot' && m.aim !== 'head' || m.aim === 'liver' || m.path === 'upper') return m.path === 'upper' ? 'pull' : 'back'; if (m.limb === 'foot') return 'pull'; if (m.path === 'hook' || m.path === 'over') return late ? 'pull' : 'duck'; // nobody drops faster than gravity: late, lean out of it
+      const s = dot(sub(this.foe.b[P.haL + T.a.i * 3].p, this.head.p), this.l); return s > 0 ? 'slipR' : 'slipL'; }
     return this.rng.chance(.5) ? 'slipL' : 'slipR';
   }
   spend(c: number) { this.stamina = Math.max(0, this.stamina - .52 * c / this.build.engine); this.effort = Math.min(1, this.effort + c * .03); }
+  /** The next strike may leave as soon as its own limb is ready: the other hand almost at once, the same one after it is back. */
+  free(a: Attack | null, id: string) {
+    if (!a) return true; const m = MOVES[id], same = (m.side === 'lead' ? this.lead : 1 - this.lead) === a.i && m.limb === a.m.limb, foot = a.m.limb === 'foot';
+    return a.t > a.m.t[0] + a.m.t[1] + a.m.t[2] * (foot ? (a.landed ? .42 : .55) : same ? (a.landed ? .5 : .62) : m.limb === 'foot' ? .3 : a.landed ? .1 : .24);
+  }
   private startAttack(id: string) {
-    const m = MOVES[id], i = m.side === 'lead' ? this.lead : 1 - this.lead; if (this.stamina < 3) this.stagger = Math.min(1, this.stagger + .05);
+    const prev = this.attack, m = MOVES[id], i = m.side === 'lead' ? this.lead : 1 - this.lead; if (prev?.m.limb === 'hand') this.retract[prev.i] = .2; if (this.stamina < 3) this.stagger = Math.min(1, this.stagger + .05);
     if (m.limb === 'foot' && (!this.feet[1 - i].grounded || !this.feet[1 - i].planted)) { this.feet[1 - i].planted = true; this.feet[1 - i].fresh = true; }
     const low = this.foe.mode !== 'stand' && this.foe.com[1] < .6;
-    this.attack = { m, i, t: 0, hand: this.b[(m.limb === 'hand' ? P.haL : P.ftL) + i * 3].p.slice() as V3, aim: this.aimPoint(m), dir: this.f, landed: false, touched: 0, from: [0, 0, 0], whooshed: false, low, chase: 0 }; const short = this.gap - m.range * this.k - .05; if (!this.clinch) { if (this.assist && short > .04 && short < .85) { this.attack.t = -.01; this.attack.chase = clamp(short / 1.5 + .12, 0, .5); } else if (m.limb === 'foot') this.attack.t = -clamp(short / 2.4, 0, .2); }
+    this.attack = { m, i, t: 0, hand: this.b[(m.limb === 'hand' ? P.haL : P.ftL) + i * 3].p.slice() as V3, aim: this.aimPoint(m), dir: this.f, landed: false, touched: 0, from: [0, 0, 0], whooshed: false, low, chase: 0, edge: this.edge > 0, linked: !!prev }; this.edge = 0; const short = this.gap - m.range * this.k - .05; if (!this.clinch) { if (this.assist && short > .04 && short < .85) { this.attack.t = -.01; this.attack.chase = clamp(short / 1.5 + .12, 0, .5); } else if (m.limb === 'foot') this.attack.t = -clamp(short / 2.4, 0, .2); }
+    if (prev && prev.m.limb === 'hand' && (prev.i !== i || m.limb === 'foot') && this.attack.t >= 0) this.attack.t = m.t[0] * (m.limb === 'hand' ? .5 : .3); // the last strike already wound the hips up for this one
+    if (this.attack.edge && this.attack.t >= 0) this.attack.t = Math.max(this.attack.t, m.t[0] * .6); // already loaded from the slip
     this.attack.from = this.attack.hand; this.dodge = null; this.spend(m.cost); this.thrownCount++;
   }
   private startThrow(p: Pad) {
@@ -196,12 +228,12 @@ export class Fighter {
 
   // ------------------------------------------------------------------ update
   update(pad: Pad, dt: number) {
-    this.time += dt; this.modeT += dt; this.sense(dt); this.condition(dt); this.command(pad, dt);
+    this.time += dt; this.modeT += dt; this.sense(dt); this.condition(dt); this.reflex(dt); this.command(pad, dt);
     const d = sub(this.foe.com, this.com), want = Math.atan2(d[0], d[2]); let turn = this.mode === 'stand' ? 7 : this.mode === 'rise' ? 3 : 0; if (this.stun > .3) turn *= .4; if (this.attack && this.attack.t > this.attack.m.t[0]) turn *= .25; if (this.throwing) turn = 0;
     this.yaw = wrapPi(this.yaw + clamp(wrapPi(want - this.yaw), -turn * dt, turn * dt));
     this.grapple(dt);
     for (const p of [...this.hp, ...this.ep, ...this.fp, ...this.kp]) p.on = false;
-    this.feetPass(); switch (this.mode) { case 'stand': this.standing(dt, pad); break; case 'fall': this.falling(dt); break; case 'down': this.grounded(dt); break; case 'rise': this.rising(dt); break; case 'out': this.limp(dt); }
+    this.feetPass(); this.soles(); switch (this.mode) { case 'stand': this.standing(dt, pad); break; case 'fall': this.falling(dt); break; case 'down': this.grounded(dt); break; case 'rise': this.rising(dt); break; case 'out': this.limp(dt); }
     this.express(dt);
   }
 
@@ -271,28 +303,28 @@ export class Fighter {
     // a planted foot owns its spot on the floor: it can be dragged by a hard shove, not lifted by the hips
     for (const i of [0, 1]) if (F[i].planted && i !== busy) {
       const q = this.fp[i], p = i ? b : a, g = F[i]; if (g.fresh) { g.spot = [p[0], 0, p[2]]; g.fresh = false; } const sl = flat2(sub(p, g.spot)), L = len(sl); if (L > .1) g.spot = mad(g.spot, sl, 1 - .1 / L);
-      q.on = true; q.kp = 5200; q.kd = 230; q.gv = [0, 0, 0]; q.maxF = (g.grounded ? 460 : 1300) * (1 - .8 * sat(this.stagger)) * (1 - .92 * sat((over - .16) / .16)); q.goal = [g.spot[0], (.078 + .11 * g.heel) * this.k, g.spot[2]];
+      q.on = true; q.kp = 5200; q.kd = 230; q.gv = [0, 0, 0]; q.maxF = (busy >= 0 ? (g.grounded ? 900 : 2600) : g.grounded ? 460 : 1300) * (1 - .8 * sat(this.stagger)) * (1 - .92 * sat((over - .16) / .16)); q.goal = [g.spot[0], (.078 + .11 * g.heel) * this.k, g.spot[2]];
       if (g.air > .14 && busy < 0) { g.planted = false; g.t = 0; g.dur = .16; g.lift = .01; g.from = p; g.fromYaw = f_yaw(this.b[P.ftL + i * 3]); g.to = this.home(i); g.to[1] = p[1]; q.goal = p.slice() as V3; }
     }
-    this.slip = over; const aloft = !F[0].grounded && !F[1].grounded, swinging = !F[0].planted || !F[1].planted, A = this.attack, driving = !!A && A.m.limb === 'hand' && A.t < A.m.t[0] + A.m.t[1] + .06, loose = this.stagger > .35 || this.stun > .4, room = loose ? 0 : over > .07 ? .16 : .27;
+    this.slip = over; const aloft = !F[0].grounded && !F[1].grounded, swinging = !F[0].planted || !F[1].planted, A = this.attack && this.attack.chase > 0 ? null : this.attack, driving = !!A && A.m.limb === 'hand' && A.t < A.m.t[0] + A.m.t[1] + .06, loose = this.stagger > .35 || this.stun > .4, room = loose ? 0 : over > .07 ? .16 : .27;
     for (const i of [0, 1]) {
-      const f = F[i]; if (f.planted || i === busy) continue; f.t += dt * (aloft ? 1.5 : 1); const s = f.t / f.dur;
-      if (s < .75) { const h = this.home(i), tgt = over > .07 ? add(this.stepSpot(i, xi), mul(this.vT, .05)) : add(h, mul(this.vT, .1)), q = room ? this.inStance(i, tgt, room) : tgt; f.to = [damp(f.to[0], q[0], 14, dt), f.to[1], damp(f.to[2], q[2], 14, dt)]; }
+      const f = F[i], lead = .1 + .035 * sat((sp - 1) / 1); if (f.planted || i === busy) continue; f.t += dt * (aloft ? 1.5 : 1); const s = f.t / f.dur;
+      if (s < .75) { const h = this.home(i), tgt = over > .07 ? add(this.stepSpot(i, xi), mul(this.vT, .05)) : add(h, mul(this.vT, lead)), q = room ? this.inStance(i, tgt, room) : tgt; f.to = [damp(f.to[0], q[0], 14, dt), f.to[1], damp(f.to[2], q[2], 14, dt)]; }
       const hp = this.hipPos(i), leg = (this.rig.thigh + this.rig.shin) * .97, rch = Math.sqrt(Math.max(.04, leg * leg - (hp[1] - .08 * this.k) ** 2)), off = flat2(sub(f.to, hp)); if (len(off) > rch) { const q = add(hp, clampLen(off, rch)); f.to = [q[0], f.to[1], q[2]]; } // only land where the leg can reach
       const e = smooth(s), g = lerp3(f.from, f.to, e); g[1] = .085 * this.k + f.lift * Math.sin(Math.PI * Math.min(1, s)) - (s > 1 ? .02 : 0); if (aloft && s > .4) g[1] = .05 * this.k; // nothing under us: reach for the floor
       const pl = this.fp[i], pg = pl.goal; pl.on = true; pl.kp = 2600; pl.kd = 170; pl.maxF = 750 * this.legPower * (1 - .5 * this.stagger); pl.gv = clampLen(mul(sub(g, pg), 1 / dt), 7); pl.goal = g;
-      if (s > .95 && (f.grounded || s > 2.6)) { f.planted = true; f.fresh = true; f.yaw = this.footYaw(i); }
+      if (s > .95 && (f.grounded || s > 2.6) || s > .6 && f.grounded && !F[1 - i].planted && 1 - i !== busy) { f.planted = true; f.fresh = true; f.yaw = this.footYaw(i); }
     }
     if (busy >= 0) return; // the standing foot stays put; if balance goes, the kicking leg comes down early (see kickLeg)
-    const glide = sp > .5 && sp < 1.9 && !A && !this.dodge && over < .12 && F.every(f => f.planted || f.t / f.dur > .62); // push-step: the second foot follows before the first has quite settled
+    const glide = sp > .5 && sp < 3 && !A && !this.dodge && over < .12 && F.every(f => f.planted || f.t / f.dur > .62); // push-step: the second foot follows before the first has quite settled
     if (swinging && !glide && !(over > .16 && F.every(f => f.planted || f.t / f.dur > .7))) return;
     let pick = -1, best = 0; const urgent = over > .035;
     for (const i of [0, 1]) {
       if (i === busy || !F[i].planted) continue; if (driving && i !== this.lead && over < .2 && L2 < (.82 * this.k) ** 2) continue; /* the back foot drives the punch, so it stays */ const p = i ? b : a, h = add(this.home(i), mul(this.vT, .11)), e = Math.hypot(h[0] - p[0], h[2] - p[2]), dirGain = dot(norm(flat2(urgent ? out : this.vT), [0, 0, 0]), flat2(sub(p, this.com))) * (urgent ? 1.6 : sp > .2 ? .5 : 0), ye = Math.abs(wrapPi(this.footYaw(i) - f_yaw(this.b[P.ftL + i * 3])));
       const score = e + dirGain + ye * .1, lim = urgent ? -1 : sp > .25 ? .085 : .15; if ((urgent || e > lim || ye > .6) && (pick < 0 || score > best)) { pick = i; best = score; }
     }
-    if (pick < 0) return; const f = F[pick], p = pick ? b : a; f.planted = false; f.t = 0; f.from = p; f.fromYaw = f_yaw(this.b[P.ftL + pick * 3]); f.to = urgent ? this.stepSpot(pick, xi) : add(this.home(pick), mul(this.vT, .11)); if (room) f.to = this.inStance(pick, f.to, room); f.to[1] = p[1]; this.fp[pick].goal = p.slice() as V3;
-    const D = Math.hypot(f.to[0] - p[0], f.to[2] - p[2]), hurry = urgent ? clamp(over * 2.2, 0, .5) : clamp(sp / 4, 0, .4); f.dur = clamp(.14 + D * .2, .14, .32) * (1 - hurry * .55) / clamp(.55 + .45 * this.legPower, .5, 1); f.lift = (.02 + D * .055 + (this.stun > .3 ? this.rng.range(0, .05) : 0)) * this.k;
+    if (pick < 0) return; const f = F[pick], p = pick ? b : a; f.planted = false; f.t = 0; f.from = p; f.fromYaw = f_yaw(this.b[P.ftL + pick * 3]); f.to = urgent ? this.stepSpot(pick, xi) : add(this.home(pick), mul(this.vT, .11 + .035 * sat((sp - 1) / 1))); if (room) f.to = this.inStance(pick, f.to, room); f.to[1] = p[1]; this.fp[pick].goal = p.slice() as V3;
+    const D = Math.hypot(f.to[0] - p[0], f.to[2] - p[2]), hurry = urgent ? clamp(over * 2.2, 0, .5) : clamp(sp / 4, 0, .4); f.dur = clamp(.125 + D * .18, .125, .28) * (1 - hurry * .55) / clamp(.55 + .45 * this.legPower, .5, 1); f.lift = (.02 + D * .055 + (this.stun > .3 ? this.rng.range(0, .05) : 0)) * this.k;
     if (this.stun > .25) { f.to[0] += this.rng.gauss() * .07 * this.stun; f.to[2] += this.rng.gauss() * .07 * this.stun; }
   }
   private stepSpot(i: number, xi: V3): V3 { const h = sub(this.home(i, .15), this.anchor), p = i ? this.ankle(1) : this.ankle(0), t = add(xi, mul(h, .72)), d = clampLen(flat2(sub(t, p)), .62 * this.k); return [p[0] + d[0], p[1], p[2] + d[2]]; }
@@ -302,7 +334,7 @@ export class Fighter {
     const M = this.rig.mass, F = this.feet, g = 9.81, w: number[] = [0, 0], a = [this.ankle(0), this.ankle(1)];
     const tgt = add(this.anchor, shift); const ok = [0, 1].map(i => F[i].planted && F[i].grounded ? 1 : 0); this.support = (ok[0] + ok[1]) ? 1 : 0; if (!this.support) return;
     if (ok[0] && ok[1]) { const ab = flat2(sub(a[1], a[0])), t = clamp(dot(flat2(sub(tgt, a[0])), ab) / (dot(ab, ab) + 1e-5), .08, .92); w[0] = 1 - t; w[1] = t; } else { w[0] = ok[0]; w[1] = ok[1]; }
-    const pel = this.b[P.pelvis], ex = sub(tgt, this.com), A = clampLen([ex[0] * 46 + (this.vT[0] - this.vc[0]) * 13, 0, ex[2] * 46 + (this.vT[2] - this.vc[2]) * 13], (this.attack || this.dodge ? 15 : 9) * this.legPower * scale * lean);
+    const pel = this.b[P.pelvis], ex = sub(tgt, this.com), A = clampLen([ex[0] * 50 + (this.vT[0] - this.vc[0]) * 17, 0, ex[2] * 50 + (this.vT[2] - this.vc[2]) * 17], (this.attack || this.dodge ? 17 : 13) * this.legPower * scale * lean);
     const up = clamp(g + (height - pel.p[1]) * 130 - pel.v[1] * 23, 0, g * (1.75 + .3 * this.legPower)) * Math.min(1, scale * 1.15), f: V3 = [A[0] * M, up * M, A[2] * M];
     pel.addForce(mul(f, .62)); this.b[P.chest].addForce(mul(f, .38));
     for (const i of [0, 1]) if (w[i]) this.b[P.ftL + i * 3].addForceAt(mul(f, -w[i]), this.b[P.ftL + i * 3].toWorld([0, -.02, (F[i].planted ? .0 : 0) * this.k]));
@@ -320,18 +352,19 @@ export class Fighter {
     // alive on their feet: a light bounce, weight drifting between the legs, never quite the same twice
     const still = (1 - this.calm) * (A || this.dodge || this.clinch ? .15 : 1) * (1 - .6 * this.block), beat = this.sway * (9.4 + .8 * this.idx) + Math.sin(this.sway * .9 + this.idx) * 1.3, live = still * (1 - .65 * tired) * (1 - sat(st + sn));
     dip += .03 * live * (.5 - .5 * Math.cos(beat)) + .006 * still * Math.sin(this.sway * 2.3); sh += .03 * still * Math.sin(this.sway * 1.55 + this.idx * 2); latSh += .022 * still * Math.sin(this.sway * 1.13 + 1); roll += .035 * still * Math.sin(this.sway * 1.35 + this.idx * 2); yaw += .05 * still * Math.sin(this.sway * 1.9 + 2 * this.idx);
-    if (this.dodge) { const D = this.dodge, e = smooth(D.t / .085) * (1 - smooth((D.t - .22) / .17)), s = D.type === 'slipL' ? -1 : D.type === 'slipR' ? 1 : 0; roll += s * side * .5 * e; latSh -= s * .1 * e; yaw += -s * side * .3 * e; if (s) { dip += .07 * e; lean += .14 * e; } if (D.type === 'duck') { dip += .27 * e; lean += .42 * e; } if (D.type === 'pull') { lean -= .42 * e; sh -= .08 * e; } }
+    if (this.dodge) { const D = this.dodge, e = smooth(D.t / .085) * (1 - smooth((D.t - .22) / .17)), s = D.type === 'slipL' ? -1 : D.type === 'slipR' ? 1 : 0; roll += s * side * .5 * e; latSh -= s * .1 * e; yaw += -s * side * .3 * e; if (s) { dip += .07 * e; lean += .14 * e; } if (D.type === 'duck') { dip += .27 * e; lean += .42 * e; } if (D.type === 'pull') { lean -= .5 * e; sh -= .1 * e; } }
     const pn = this.pain; if (pn) { const e = sat(pn.t * 2.5) * pn.k; if (['liver', 'solar', 'ribsL', 'ribsR', 'belly', 'groin', 'sternum'].includes(pn.region)) { lean += .34 * e; dip += .08 * e; roll += (pn.region === 'liver' || pn.region === 'ribsR' ? 1 : pn.region === 'ribsL' ? -1 : 0) * .16 * e * side; } else if (pn.region.startsWith('thigh') || pn.region.startsWith('shin')) { const s = pn.region.endsWith('L') ? 1 : -1; latSh -= s * .07 * e; roll += s * .1 * e * side; } }
     if (sn > .05) { const s = this.sway; roll += .16 * sn * Math.sin(s * 3.1); lean += .14 * sn * Math.sin(s * 2.3 + 1); yaw += .2 * sn * Math.sin(s * 1.7); dip += sn * (.09 + .07 * Math.sin(s * 6.4)); }
+    if (this.flinch > .02 && !this.dodge) { const e = this.flinch; if (this.flinchLow === 1) { lean += .13 * e; dip += .035 * e; sh -= .05 * e; } else if (this.flinchLow === 2) { sh -= .04 * e; dip += .015 * e; } else { lean -= .17 * e; sh -= .055 * e; roll += this.flinchSide * side * .13 * e; latSh -= this.flinchSide * .035 * e; dip += .02 * e; } }
     lean += .16 * this.flail * Math.sign(-dot(this.vc, f)) ;
     let yawV = 0, strikeT = -1;
     if (A) {
-      const [w, h, r] = A.m.t, sp = this.build.speed * (.8 + .2 * this.stamina / 100) * (1 - .25 * sat(sn)); A.t += dt * sp; const T = A.t;
+      const [w, h, r] = A.m.t, sp = (A.m.limb === 'hand' ? 1.16 : 1.18) * this.build.speed * (.8 + .2 * this.stamina / 100) * (1 - .25 * sat(sn)); A.t += dt * sp / (A.t >= 0 && A.t < w && !A.linked ? this.tell : 1); const T = A.t;
       const ph = (t: number, a: number, b: number, c: number) => t < w ? lerp(a, b, smooth(t / w)) : t < w + h ? lerp(b, c, Math.pow(sat((t - w) / h), 1.25)) : lerp(c, a, smooth((t - w - h - .03) / (r * .9)));
-      const hipT = T + .035; yaw = A.m.limb === 'foot' && T > w + h ? lerp(A.m.yaw[1], GUARD_YAW, smooth((T - w - h - .02) / (r * .76))) : ph(hipT, GUARD_YAW, A.m.yaw[0], A.m.yaw[1]); twist = ph(T + .012, 0, A.m.twist[0], A.m.twist[1]); lean = lean * .4 + ph(T, .06, A.m.lean[0], A.m.lean[1]); roll = roll * .5 + ph(T, 0, A.m.roll[0], A.m.roll[1]); dip = dip * .45 + ph(T, .045, A.m.dip[0] + .02, A.m.dip[1] + .02); sh += ph(T, 0, A.m.shift[0], A.m.shift[1]);
+      const hipT = T + (A.m.limb === 'hand' ? .055 : .035); yaw = A.m.limb === 'foot' && T > w + h ? lerp(A.m.yaw[1], GUARD_YAW, smooth((T - w - h - .02) / (r * .76))) : ph(hipT, GUARD_YAW, A.m.yaw[0], A.m.yaw[1]); twist = ph(T + .012, 0, A.m.twist[0], A.m.twist[1]); lean = lean * .4 + ph(T, .06, A.m.lean[0], A.m.lean[1]); roll = roll * .5 + ph(T, 0, A.m.roll[0], A.m.roll[1]); dip = dip * .45 + ph(T, .045, A.m.dip[0] + .02, A.m.dip[1] + .02); sh += ph(T, 0, A.m.shift[0], A.m.shift[1]);
       if (hipT > w && hipT < w + h) yawV = (A.m.yaw[1] - A.m.yaw[0]) / h * side * .8; strikeT = T; if (T > w + h + r) { this.attack = null; }
       // eyes on the target until the strike is committed; after that it can only be adjusted a little
-      const track = T < w ? 26 : T < w + h ? 7 : 0, want = mad(this.aimPoint(A.m), sub(this.foe.b[A.m.aim === 'thigh' || A.m.aim === 'calf' ? P.pelvis : P.head].v, [0, 0, 0]), clamp(w + h - T, 0, .12) * .55); A.aim = lerp3(A.aim, want, 1 - Math.exp(-track * dt));
+      const track = T < w ? (this.foe.dodge ? 12 : 26) : T < w + h ? (this.foe.dodge ? 1.5 : 7) : 0, want = mad(this.aimPoint(A.m), sub(this.foe.b[A.m.aim === 'thigh' || A.m.aim === 'calf' ? P.pelvis : P.head].v, [0, 0, 0]), clamp(w + h - T, 0, .12) * .55); A.aim = lerp3(A.aim, want, 1 - Math.exp(-track * dt));
     }
     if (this.throwing) { const t = this.throwing; yaw += smooth(t.t / .42) * 2.3 * -t.dir * side; dip += .13 * smooth(t.t / .16) * (1 - smooth((t.t - .22) / .3)); lean += .38 * smooth((t.t - .16) / .3); }
     this.recover(dt); const rc = this.rec, pelQ = this.tilt(rc.t, qypr(this.yaw + yaw * side, lean * .42, roll * side * .45), .3, rc.w * .35), chQ = this.tilt(rc.t, qypr(this.yaw + (yaw + twist) * side, lean + .06 + .018 * Math.sin(this.breath * 6.283) * (1 + 2 * tired), roll * side), 1, rc.w);
@@ -373,6 +406,8 @@ export class Fighter {
       const s = i ? -1 : 1, isLead = i === this.lead, lat = mul(l, s), blk = this.block; const Hn: V3 = lerp3(H, add(C, [0, .33 * k, 0]), .4);
       let g = add(Hn, add(mul(f, (isLead ? .29 : .17) * k), add(mul(lat, (isLead ? .125 : .11) * k), [0, (isLead ? -.14 : -.15) * k - .1 * tired, 0]))), pole: V3 = add([0, -1, 0], add(mul(lat, .42), mul(f, -.12))), tone = .55 + .25 * blk, kp = 700, kd = 55, F = 150, roll = .5;
       if (!A && this.calm < .5) { const q = this.sway * 3.1 + i * 2.2, z = (1 - blk) * k; g = add(g, add(mul(f, .022 * z * Math.sin(q)), add(mul(lat, .012 * z * Math.sin(q * .7 + 1)), [0, .016 * z * Math.cos(q * 1.3), 0]))); }
+      { const e = Math.max(this.flinch * .6, sat(this.cover * 6) * .75) * (1 - blk) * (1 - .6 * sat(this.stun)); if (e > .02 && !(A && A.i === i)) { const lo = this.flinchLow === 1 && this.cover <= 0; g = lerp3(g, add(Hn, lo ? add(mul(f, .17 * k), add(mul(lat, .1 * k), [0, -.24 * k, 0])) : add(mul(f, .17 * k), add(mul(lat, .08 * k), [0, .0 * k, 0]))), e); kp = lerp(kp, 1500, e); kd = lerp(kd, 90, e); F = lerp(F, 340, e); tone += .2 * e; } }
+      if ((this.retract[i] -= dt) > 0) { kp = 2300; kd = 115; F = 480; tone = .9; } // snaps straight back to the chin
       if (blk > .02) { const gb = this.crouch > .4 ? add(Hn, add(mul(f, .16 * k), add(mul(lat, .1 * k), [0, -.12 * k, 0]))) : add(Hn, add(mul(f, .165 * k), add(mul(lat, .075 * k), [0, .005 * k, 0]))); g = lerp3(g, gb, blk); kp = lerp(kp, 1700, blk); kd = lerp(kd, 95, blk); F = lerp(F, 420, blk); pole = add([0, -1, 0], add(mul(lat, .12), mul(f, .05))); roll = 1.2; }
       if (this.calm > .02) { const q = this.calm; g = lerp3(g, add(C, add(mul(lat, .27 * k), add(mul(f, .05 * k), [0, -.43 * k, 0]))), q); pole = lerp3(pole, add(mul(lat, .5), add(mul(f, -.8), [0, -.2, 0])), q); kp = lerp(kp, 260, q); kd = lerp(kd, 30, q); F = lerp(F, 70, q); tone = lerp(tone, .3, q); roll = lerp(roll, 0, q); }
       const p = this.pain; if (p && blk < .5) { const e = sat(p.t * 2) * p.k * .85, near = (r: string) => (r.endsWith('L') ? i === 0 : r.endsWith('R') ? i === 1 : r === 'liver' ? i === 1 : i !== this.lead); if (/liver|ribs|solar|belly/.test(p.region) && near(p.region)) g = lerp3(g, add(C, add(mul(f, .17 * k), add(mul(lat, .1 * k), [0, -.17 * k, 0]))), e); else if (/eye|nose|mouth|cheek|jaw|chin|temple/.test(p.region) && near(p.region)) g = lerp3(g, add(H, add(mul(f, .13 * k), mul(lat, .05 * k))), e); }
@@ -402,13 +437,13 @@ export class Fighter {
         } else { g = lerp3(g, add(Hn, add(mul(f, .14 * k), add(mul(lat, .1 * k), [0, -.05 * k, 0]))), .8); }
       }
       const inj = this.broken[i ? 'handR' : 'handL'] ? .72 : 1, off = this.relax[2 + i], tn = tone * inj * (1 - .4 * this.stun), hp = this.hp[i], held = this.grip[i].on;
-      hp.on = !held && !el; hp.kp = kp; hp.kd = kd; hp.maxF = F * (1 - .8 * off) * (1 - .5 * this.stun) * (.72 + .28 * this.stamina / 100) * inj * this.build.power * this.rig.mass / 84; const gv = this.gvOverride ?? clampLen(mul(sub(g, this.prevGoal[i]), 1 / dt), 9); this.gvOverride = null; hp.gv = clampLen(gv, 13); hp.goal = g; this.prevGoal[i] = g; this.goal[i] = g;
+      hp.on = !held && !el; hp.kp = kp; hp.kd = kd; hp.maxF = F * (1 - .8 * off) * (1 - .5 * this.stun) * (.72 + .28 * this.stamina / 100) * inj * this.build.power * this.rig.mass / 84; const gv = this.gvOverride ?? clampLen(mul(sub(g, this.prevGoal[i]), 1 / dt), 9); this.gvOverride = null; hp.gv = clampLen(gv, 17); hp.goal = g; this.prevGoal[i] = g; this.goal[i] = g;
       this.arm(dt, i, g, pole, tn, roll, el);
     }
     void chestQ;
   }
   private gvOverride: V3 | null = null;
-  private arm_frc(A: Attack) { return A.m.force * (this.parried > 0 ? .2 : 1); }
+  private arm_frc(A: Attack) { return A.m.force * 1.3 * (this.parried > 0 ? .2 : 1); }
   private handPath(A: Attack, i: number, t: number, guard: V3): { p: V3; pole: V3 } {
     const { f, l, k } = this, s = i ? -1 : 1, lat = mul(l, s), [w, h] = A.m.t, S = this.shoulder(i), aim = A.aim, C = this.b[P.chest].p; let load: V3, ctl: V3 | null = null, end: V3, pole: V3; const dir = norm(sub(aim, S), f), th = A.m.through;
     switch (A.m.path) {
@@ -435,8 +470,8 @@ export class Fighter {
       const hd = A.m.aim === 'head' ? .09 * k : 0, hi = aim[1] + hd, ch: V3 = add(H, add(mul(lat, .36 * k), add(mul(f, -.02), [0, clamp((hi - H[1]) * .5 - .22 + hd, -.62, .22) * k, 0]))); if (t < w) return lerp3(A.from, ch, smooth(t / w));
       const c = add(aim, add(mul(lat, .55 * k), add(mul(f, -.1 * k), [0, hd, 0]))), e = add(aim, add(mul(lat, -th), add(mul(f, .06), [0, hd * .3, 0]))), q = Math.pow(x, 1.45), u = 1 - q; return [0, 1, 2].map(n => u * u * ch[n] + 2 * u * q * c[n] + q * q * e[n]) as V3;
     };
-    if (t < end) { g = at(t); v = clampLen(mul(sub(at(t + dt), g), 1 / dt), 15); } else { const e = smooth((t - end) / (r * .62)), hm = this.home(i), fold = add(H, add(mul(lat, .26 * k), add(mul(f, .16 * k), [0, -.42 * k, 0]))), back = lerp3(fold, [hm[0], .09 * k, hm[2]], smooth((e - .35) / .65)); g = lerp3(A.m.path === 'knee' ? this.b[P.shL + i * 3].toWorld(this.kp[i].lb) : this.ankle(i), back, .55 + .45 * e); if (t > end + r * .3 && A.m.path === 'knee') g = [hm[0], .09 * k, hm[2]]; const late = t > end + r * .72; if (late || t > end + .04 && this.slip > .2) { this.attack = null; const a = this.ankle(i); F.from = a; F.to = [hm[0], a[1], hm[2]]; F.t = .02; F.dur = late ? .22 : .17; F.lift = .0; F.fromYaw = f_yaw(this.b[P.ftL + i * 3]); this.fp[i].goal = a; } }
-    const isKnee = A.m.path === 'knee' && t < end + r * .3, P_ = isKnee ? this.kp[i] : this.fp[i], strike = t > w * .75; P_.on = true; P_.goal = g; P_.gv = v; P_.kp = strike ? 3600 : 2400; P_.kd = strike ? 230 : 160; P_.maxF = (t < end ? (strike ? A.m.force : 620) : 420) * power;
+    if (t < end) { g = at(t); v = clampLen(mul(sub(at(t + dt), g), 1.15 / dt), 19); } else { const e = smooth((t - end) / (r * .62)), hm = this.home(i), fold = add(H, add(mul(lat, .26 * k), add(mul(f, .16 * k), [0, -.42 * k, 0]))), back = lerp3(fold, [hm[0], .09 * k, hm[2]], smooth((e - .35) / .65)); g = lerp3(A.m.path === 'knee' ? this.b[P.shL + i * 3].toWorld(this.kp[i].lb) : this.ankle(i), back, .55 + .45 * e); if (t > end + r * .3 && A.m.path === 'knee') g = [hm[0], .09 * k, hm[2]]; const late = t > end + r * .72; if (late || t > end + .04 && this.slip > .2) { this.attack = null; const a = this.ankle(i); F.from = a; F.to = [hm[0], a[1], hm[2]]; F.t = .02; F.dur = late ? .22 : .17; F.lift = .0; F.fromYaw = f_yaw(this.b[P.ftL + i * 3]); this.fp[i].goal = a; } }
+    const isKnee = A.m.path === 'knee' && t < end + r * .3, P_ = isKnee ? this.kp[i] : this.fp[i], strike = t > w * .75; P_.on = true; P_.goal = g; P_.gv = v; P_.kp = strike ? 3600 : 2400; P_.kd = strike ? 230 : 160; P_.maxF = (t < end ? (strike ? A.m.force * 1.25 : 800) : 520) * power;
     const sw = sat((t - w * .6) / h); pole = A.m.path === 'round' ? norm(add(mul(f, .75), add(mul(lat, lerp(.55, -.85, sw)), [0, .35, 0]))) : norm(add(f, [0, .45, 0])); if (isKnee) knee = g;
     if (strike && !A.whooshed && t > w + h * .4) { A.whooshed = true; this.emit({ type: 'whoosh', p: this.b[P.ftL + i * 3].p, k: .75 + .25 * sat(A.m.force / 1100) }); } A.hand = this.b[P.ftL + i * 3].p;
     const shinQ = this.b[P.shL + i * 3].q, point = A.m.path === 'push' ? -.15 : .75; this.leg(dt, i, g, pole, t < end ? qmul(shinQ, qaxis([1, 0, 0], point)) : qypr(this.footYaw(i), 0, 0), 1.1 * power + .1, [0, 0, 0], knee);

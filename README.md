@@ -58,9 +58,15 @@ A direction changes the strike. Hold it while you press the button:
 
 Away plus rear punch throws an overhand. In a clinch, kicks become knees. All keys can be changed in the game. Gamepads and touch screens work too.
 
+### Reactions
+
+- Dodge as a strike comes and it misses. For a moment your next strike is faster, hits harder and counts as a counter. A late block that parries does the same.
+- Head kicks can be read and dodged. Crosses and hooks need sharp timing. Jabs have to be anticipated. Body kicks are for blocking.
+- A clean shot stops a strike that is still being wound up, so being first matters.
+
 ## Difficulty
 
-Easy, Normal, Hard and Brutal change how fast the computer reacts, how often it defends, how long its combinations are, how hard it hits a person, and whether it backs off when you are hurt. The table is `SKILL` in `src/sim/brain.ts`. `tools/player.sh` measures it with a stand-in player who has slow reactions and simple habits.
+Easy, Normal, Hard and Brutal change how fast the computer reacts, how often it defends, how long its combinations are, how hard it hits a person, how plainly it winds up, and whether it backs off when you are hurt. The table is `SKILL` in `src/sim/brain.ts`. `tools/player.sh` measures it with a stand-in player who has slow reactions and simple habits.
 
 ## How it works
 
@@ -90,6 +96,8 @@ The tests cover the solver, every strike (it lands, and the striker stays up), s
 - `tests/power.probe.ts` measures every strike over a range of distances.
 - `tests/league.probe.ts` runs a round robin to check that the fighters are balanced.
 - `tests/gait.probe.ts` and `tests/react.probe.ts` measure footwork, balance and how far a body moves when it is hit.
+- `tests/tempo.probe.ts` measures strike speed, strings, steps and dodges.
+- `tests/wander.probe.ts` counts falls while two fighters move and dodge at random.
 - `tools/film.mjs` films a short scene as a contact sheet, to judge motion frame by frame.
 - `tools/play.mjs` drives the built game in headless Chromium and takes screenshots.
 - `tools/listen.mjs` plays the built game with live audio at a given device rate and fails if nothing comes out.

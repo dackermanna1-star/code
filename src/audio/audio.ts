@@ -59,7 +59,7 @@ export class Sound {
     const a = layer(h.region), J = h.J, k = sat(J / 34), kick = /round|high|low|calf|teep|knee/.test(h.move), v = sat(h.v / 10), to = m.f[h.to], by = m.f[h.by], g = 1.15 * Math.pow(k, 1.05) * (h.blocked ? .7 : 1), wet = sat(to.sweat * .7 + (to.hurt[h.region] ?? 0) / 70), p = h.p, elbow = /elbow/.test(h.move);
     this.play('thump', p, 1.25 * a[0] * g * (kick ? 1.25 : 1), lerp(1.3, .82, k) * (kick ? .85 : 1), lerp(500, 3000, k)); this.play('slap', p, .95 * a[1] * 1.1 * Math.pow(k, .85) * (.35 + .65 * v) * (kick ? 1.2 : 1), lerp(.8, 1.2, v) * (kick ? .82 : 1), lerp(1500, 13000, Math.max(k, v * .8)));
     this.play('knock', p, .8 * a[2] * g * (.3 + .7 * v) * (elbow ? 1.5 : 1), (elbow ? 1.35 : kick ? .72 : 1) * lerp(1.12, .94, k), lerp(1500, 9000, k)); if (a[4]) this.play(a[3], p, 1.0 * a[4] * g, lerp(1.12, .9, to.build.mass / 100), lerp(400, 2600, k)); if (a[5] && J > 6) this.play('teeth', p, .55 * a[5] * k * (.4 + .6 * to.jaw + .3), 1, 0);
-    if (wet > .25 && J > 5) this.play('squish', p, .4 * wet * k, .9 + .3 * v, 5000); if (J > 20 && !h.blocked) this.play('crack', p, .22 * a[2] * k, 1.2, 5000); void by;
+    if (wet > .25 && J > 5) this.play('squish', p, .4 * wet * k, .9 + .3 * v, 5000); if (J > 11 && !h.blocked) this.play('crack', p, .34 * a[2] * k, lerp(1.35, 1.05, k), 6500); void by;
     // the voice answers the body, not the script
     const at = h.ko ? 0 : J * (layer(h.region)[3] === 'gut' ? 1.5 : 1) * (h.blocked ? .35 : 1); if (h.ko) this.say(h.to, to, 'ko', .75, 3, .95); else if (/liver|solar|belly/.test(h.region) && at > 16) this.say(h.to, to, 'wind', .55 + .45 * k, 2); else if (at > 23) this.say(h.to, to, 'heavy', .5 + .4 * k, 2); else if (at > 8 && Math.random() < .75) this.say(h.to, to, 'pain', .3 + .5 * k, 1, 1 + .1 * Math.random());
   }
@@ -69,6 +69,7 @@ export class Sound {
       case 'step': { const now = this.ctx?.currentTime ?? 0; if (now < this.stepT[e.who] || k < .12) break; this.stepT[e.who] = now + .13; this.play('step_' + this.floor, p, .34 * Math.pow(k, 1.2), 1.12 - .22 * (f!.build.mass - 76) / 21, 2500 + 6000 * k); if (wetFloor && k > .5) this.play('splash', p, .1 * k, 1.1); break; }
       case 'whoosh': { const foot = f!.attack?.m.limb === 'foot'; this.play(foot ? 'swing' : 'whoosh', p, (foot ? .5 : .34) * k, .8 + .4 * k); if (Math.random() < .8) this.say(e.who, f!, foot || k > .8 ? 'effort' : 'hiss', .2 + .28 * k, .5, foot ? .95 : 1.05); break; }
       case 'dodge': this.play('cloth', p, .22, 1.3); this.play('scuff_' + (wood ? 'wood' : 'stone'), [p![0], 0, p![2]], .3, 1.1); this.say(e.who, f!, 'hiss', .16, .3); break;
+      case 'evade': this.play('whoosh', p, .4, 1.35); this.play('cloth', p, .25, 1.4); break;
       case 'effort': this.say(e.who, f!, 'effort', .35, .8); this.play('cloth', p, .3, 1); break; case 'grunt': this.say(e.who, f!, 'strain', .75, 2); break;
       case 'grab': this.play('slap', p, .45, .8, 3500); this.play('thump', p, .4, 1.2, 700); this.say(e.who, f!, 'strain', .35, 1); break;
       case 'release': this.play('cloth', p, .4, 1.2); break; case 'throw': this.play('swing', p, .6, .75); break;

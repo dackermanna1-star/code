@@ -52,8 +52,8 @@ class Game {
   // ------------------------------------------------------------------ one simulation tick
   private sim(raw: [Raw, Raw]) {
     const m = this.m; for (const i of [0, 1] as const) { const b = this.brains[i]; let p: Pad; if (b) p = b.think(DT); else if (this.state === 'menu') p = emptyPad(); else if (i === 1 && S.mode !== 'duel') { p = emptyPad(); if (S.partner === 'guard') p.block = true; } else p = toPad(raw[i], m.f[i], this.stage.rig.right); raw[i].press = []; this.pads[i] = p; }
-    m.step(this.pads); for (const h of m.hits) { this.stage.hit(h); this.sound.hit(h, m); this.hud.hit(h); this.marks.push({ t: m.time, h: { ...h } }); if (S.slowmo && this.state === 'fight') { if (h.ko) this.slow = { t: 1.15, s: .16 }; else if (!h.blocked && h.J > 27 && /chin|jaw|temple|liver|eye|nose|mouth|cheek/.test(h.region)) this.slow = { t: Math.max(this.slow.t, .13), s: .32 }; else if (!h.blocked && h.J > 13 && this.slow.t <= 0) this.slow = { t: .05, s: .3 }; } }
-    for (const e of m.events) { this.stage.event(e); this.sound.event(e, m); if (this.state === 'fight') this.hud.event(e); if (e.type === 'slam' && e.k > .3 || e.type === 'break') this.marks.push({ t: m.time, e: { ...e } }); if (e.type === 'ko' && S.slowmo) this.slow = { t: 1.15, s: .16 }; } m.events.length = 0;
+    m.step(this.pads); for (const h of m.hits) { this.stage.hit(h); this.sound.hit(h, m); this.hud.hit(h); this.marks.push({ t: m.time, h: { ...h } }); if (S.slowmo && this.state === 'fight') { if (h.ko) this.slow = { t: 1.15, s: .16 }; else if (!h.blocked && h.J > 27 && /chin|jaw|temple|liver|eye|nose|mouth|cheek/.test(h.region)) this.slow = { t: Math.max(this.slow.t, .13), s: .32 }; else if (!h.blocked && h.J > 9 && this.slow.t <= .02) this.slow = { t: Math.min(.1, .028 + .0017 * h.J), s: .06 }; } }
+    for (const e of m.events) { this.stage.event(e); this.sound.event(e, m); if (this.state === 'fight') this.hud.event(e); if (e.type === 'slam' && e.k > .3 || e.type === 'break') this.marks.push({ t: m.time, e: { ...e } }); if (e.type === 'evade' && S.slowmo && this.state === 'fight' && !this.brains[e.who]) this.slow = { t: .2, s: .38 }; if (e.type === 'ko' && S.slowmo) this.slow = { t: 1.15, s: .16 }; } m.events.length = 0;
     if (this.world++ & 1) { const f = pack(m, this.free.pop()); this.tape.push({ t: m.time, f }); if (this.tape.length > KEEP) this.free.push(this.tape.shift()!.f); }
   }
   private world = 0;
@@ -70,7 +70,7 @@ class Game {
   // ------------------------------------------------------------------ one drawn frame
   private step(now: number) {
     const real = Math.max(0, Math.min(.1, (now - this.last) / 1000)); this.stage.pace(now - this.last); this.last = now; const raw = this.input.poll(), m = this.m, st = this.stage; if (this.paused) return; const dt = real;
-    if (this.slow.t > 0) { this.slow.t -= real; this.scale = damp(this.scale, this.slow.s, 40, real); } else this.scale = damp(this.scale, 1, 7, real); let frame: Float32Array, sdt: number, live = true;
+    if (this.slow.t > 0) { this.slow.t -= real; this.scale = damp(this.scale, this.slow.s, this.slow.s < .1 ? 120 : 40, real); } else this.scale = damp(this.scale, 1, 14, real); let frame: Float32Array, sdt: number, live = true;
     if (this.replay) {
       const R = this.replay, sp = R.t > R.ko - .12 && R.t < R.ko + .22 ? .12 : .34; sdt = real * sp; const was = R.t; R.t += sdt; this.sound.timeScale(sp); while (R.i < this.tape.length - 2 && this.tape[R.i + 1].t < R.t) R.i++; const a = this.tape[R.i], b = this.tape[Math.min(R.i + 1, this.tape.length - 1)]; frame = blend(a.f, b.f, sat((R.t - a.t) / Math.max(1e-4, b.t - a.t)), this.mix, m.arena.props.length); live = false;
       for (const q of this.marks) if (q.t > was && q.t <= R.t) { if (q.h) { this.stage.hit(q.h); this.sound.hit(q.h, m); } if (q.e) { this.stage.event(q.e); this.sound.event(q.e, m); } } if (R.t >= R.end) { this.endReplay(); }

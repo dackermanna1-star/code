@@ -7,6 +7,9 @@ export class CameraRig {
   cam = new THREE.PerspectiveCamera(33, 16 / 9, .06, 60); az = 0; private d = 4.2; private h = 1.18; private c = new THREE.Vector3(0, 1, .2); private look = new THREE.Vector3(0, 1, .2); shake = 0; private t = 0; shot: Shot = 'fight'; shotT = 0; private side = 1; focus = 0; still = false; right: V3 = [1, 0, 0]; private far = 4.2;
   cut(s: Shot, focus = 0) { this.shot = s; this.shotT = 0; this.focus = focus; }
   kick(k: number) { this.shake = Math.min(1, this.shake + k); }
+  /** The camera rides the blow: a short shove along it and a snap closer. */
+  private sh: V3 = [0, 0, 0]; private shv: V3 = [0, 0, 0]; private zoom = 0;
+  shove(d: V3, k: number) { if (this.still) return; this.shv = [this.shv[0] + d[0] * k * 1.5, this.shv[1] + d[1] * k * .8, this.shv[2] + d[2] * k * 1.5]; this.zoom = Math.max(this.zoom, k); }
   update(dt: number, a: V3, b: V3, heads: [V3, V3], aspect: number, menuX = 0) {
     this.t += dt; this.shotT += dt; const mid = new THREE.Vector3((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2), gap = Math.hypot(a[0] - b[0], a[2] - b[2]), cam = this.cam, narrow = aspect < 1; cam.aspect = aspect;
     const base = Math.atan2(-(b[2] - a[2]), b[0] - a[0]), alt = wrapPi(base + Math.PI), near = Math.abs(wrapPi(base - this.az)) <= Math.abs(wrapPi(alt - this.az)) + (this.side > 0 ? .5 : -.5); this.side = near ? 1 : -1; const sq = near ? base : alt; let instant = false;
@@ -20,7 +23,7 @@ export class CameraRig {
     if (this.still) az = this.shot === 'fight' ? sq : az; if (instant) { this.az = az; this.d = dist; this.h = hy; this.c.copy(look); cam.fov = fov; }
     this.az = wrapPi(this.az + wrapPi(az - this.az) * (1 - Math.exp(-(this.shot === 'fight' ? 2.4 : rate) * dt))); this.far = damp(this.far, dist, 3, dt); this.d = damp(this.d, dist, dist > this.d ? 5 : 2.2, dt); this.h = damp(this.h, hy, 4, dt); this.c.x = damp(this.c.x, look.x, rate, dt); this.c.y = damp(this.c.y, look.y, 4, dt); this.c.z = damp(this.c.z, look.z, rate, dt); cam.fov = damp(cam.fov, fov, 6, dt);
     this.shake = Math.max(0, this.shake - dt * 2.1); const s = this.still ? 0 : this.shake * this.shake, n = (f: number, o: number) => Math.sin(this.t * f + o) * .6 + Math.sin(this.t * f * 2.17 + o * 3) * .4, hand = this.still ? 0 : .0045 * this.d;
-    const sx = Math.sin(this.az), cz = Math.cos(this.az); this.look.copy(this.c); cam.position.set(this.c.x + sx * this.d + n(.9, 1) * hand + n(37, 2) * s * .05, Math.max(.16, this.h + n(1.1, 4) * hand + n(41, 5) * s * .05), this.c.z + cz * this.d + n(.8, 7) * hand); this.look.x += n(33, 1) * s * .035; this.look.y += n(39, 2) * s * .035; cam.up.set(Math.sin(n(29, 3) * s * .02), 1, 0); cam.lookAt(this.look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.right = [cz, 0, -sx];
+    const sx = Math.sin(this.az), cz = Math.cos(this.az); for (const i of [0, 1, 2]) { this.shv[i] += (-420 * this.sh[i] - 26 * this.shv[i]) * Math.min(dt, .02); this.sh[i] += this.shv[i] * Math.min(dt, .02); } this.zoom = damp(this.zoom, 0, 9, dt); const D = this.d * (1 - .045 * this.zoom); this.look.copy(this.c); this.look.x += this.sh[0]; this.look.y += this.sh[1]; this.look.z += this.sh[2]; cam.position.set(this.c.x + sx * D + this.sh[0] * .6 + n(.9, 1) * hand + n(37, 2) * s * .05, Math.max(.16, this.h + n(1.1, 4) * hand + n(41, 5) * s * .05), this.c.z + cz * D + this.sh[2] * .6 + n(.8, 7) * hand); this.look.x += n(33, 1) * s * .035; this.look.y += n(39, 2) * s * .035; cam.up.set(Math.sin(n(29, 3) * s * .02), 1, 0); cam.lookAt(this.look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.right = [cz, 0, -sx];
   }
   replayAz = 0;
 }
