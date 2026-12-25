@@ -9,6 +9,9 @@
 ~ (you can|just) call me {value}
 ~ i am called {value}
 ~ i go by {value}
+@intent learned.fears save=fears statement=1
+~ i am (so|very|really|a bit)? (scared|afraid|terrified|frightened) of {value}
+~ i have a fear of {value}
 @intent player.name
 ~ what is my name
 ~ (do|did) you (know|remember) my name
@@ -284,12 +287,17 @@
 + birthday:2.2
 
 # --- the two of them
+@intent player.fav bonus=3
+~ what is my favorite {thing}
+~ (do you)? (remember|know) what my favorite {thing} is
+~ (do you)? (remember|know) my favorite {thing}
+@intent player.fears
+~ what am i (afraid|scared) of
 @intent opinion_on_player
 ~ what do you think (of|about) me
 ~ do you like me
 @intent player.about
 ~ what do you (know|remember) about me
-~ (do you)? remember my favorite *
 ~ what have i told you
 ~ do you know me
 @intent us

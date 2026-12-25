@@ -191,7 +191,8 @@ public final class Responder {
 				double score = Math.pow(1.7, Math.min(4, reply.when().specificity())) * (0.4 + this.random.nextDouble());
 				Long shown = this.memory.lastSaid(idOf(reply));
 				if (shown != null) {
-					score *= now - shown < 1200 ? 0.05 : now - shown < 24000 ? 0.45 : 0.9;
+					// The longer ago she was offered this, the more likely it comes up again.
+					score *= Math.clamp((now - shown) / 24000.0, 0.01, 0.9);
 				}
 				if (this.visited.contains(reply.target())) {
 					score *= 0.02;
@@ -216,7 +217,7 @@ public final class Responder {
 		if (target == null) {
 			return "";
 		}
-		int dot = target.indexOf('.');
+		int dot = target.startsWith("day.") || target.startsWith("opinion.") ? -1 : target.indexOf('.');
 		return dot < 0 ? target : target.substring(0, dot);
 	}
 

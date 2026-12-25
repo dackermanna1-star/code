@@ -31,7 +31,7 @@ class UnderstandingTest {
 		{"take me home", "cmd.home_guide"}, {"lets go home", "cmd.home_guide"}, {"where did i die?", "cmd.death_where"}, {"where are my things", "cmd.death_where"}, {"this is for you", "!gift"}, {"here, take this", "!gift"},
 		{"thanks", "thanks"}, {"thank you so much alice", "thanks"}, {"sorry", "apology"}, {"I'm so sorry about that", "apology"}, {"you're really nice", "compliment.receive"}, {"i like your hair", "compliment.hair"},
 		{"i love you", "love"}, {"will you marry me?", "love"}, {"you are stupid", "insult"}, {"shut up", "insult"}, {"i will kill you", "threat"}, {"lol", "laugh"}, {"wow", "wow"},
-		{"my name is Robin", "learned.name"}, {"call me Sam please", "learned.name"}, {"what's my name?", "player.name"}, {"my favourite colour is purple", "learned.fav"},
+		{"my name is Robin", "learned.name"}, {"call me Sam please", "learned.name"}, {"what's my name?", "player.name"}, {"what is my favourite colour?", "player.fav"}, {"do you remember my favourite food?", "player.fav"}, {"what am i afraid of?", "player.fears"}, {"my favourite colour is purple", "learned.fav"},
 		{"i want to build a castle", "learned.plan"}, {"i'm going to find a village", "learned.plan"}, {"i'm building a big tower", "learned.project"}, {"i'm from Norway", "learned.home_place"},
 		{"i like creepers", "disagree.like"}, {"i love bees", "agree.like"}, {"i hate spiders", "agree.dislike"}, {"i don't like foxes", "disagree.dislike"}, {"i like knitting", "learned.likes"},
 		{"what do you think about creepers?", "opinion.creeper"}, {"do you like cats", "opinion.cat"}, {"tell me about the nether", "opinion.nether"}, {"have you ever seen the ender dragon?", "opinion.dragon"},
@@ -94,7 +94,7 @@ class UnderstandingTest {
 		});
 		String[][] answers = {
 			{"fav_color", "blue i think", "answered.fav_color", "blue i think"}, {"fav_color", "definitely purple", "answered.fav_color", "purple"}, {"fav_food", "I love pasta", "answered.fav_food", "pasta"},
-			{"name", "Robin", "answered.name", "robin"}, {"name", "my name is Robin", "learned.name", "robin"}, {"name", "i'm Robin", "answered.name", "robin"}, {"home_place", "a small town by the sea", "answered.home_place", "a small town by the sea"},
+			{"name", "Robin", "answered.name", "robin"}, {"name", "my name is Robin", "answered.name", "robin"}, {"name", "my name is Kim and I like the quiet", "answered.name", "kim"}, {"pet", "I'm afraid of the dark", "learned.fears", "the dark"}, {"home_place", "my name is Robin", "learned.name", "robin"}, {"name", "i'm Robin", "answered.name", "robin"}, {"home_place", "a small town by the sea", "answered.home_place", "a small town by the sea"},
 			{"plan", "i want to find diamonds", "answered.plan", "find diamonds"}, {"plan", "build a boat", "answered.plan", "build a boat"}, {"fav_animal", "dogs", "answered.fav_animal", "dogs"},
 		};
 		for (String[] answer : answers) {

@@ -14,6 +14,21 @@
 > Ask me something. / Don't you want to ask me anything? -> ask
 > What are you thinking about? / What's on your mind? -> thoughts
 > Can you give me some advice? -> advice
+> Here's a question: what if... -> hypothetical
+> Do you know a riddle? / Let's hear a riddle. -> riddle
+> Are you bored? -> day.bored
+> Do you ever feel alone? -> day.alone
+> Have you got friends back home? -> day.friends
+> I like what you're wearing. -> compliment.clothes
+> What frightens you more, creepers or skeletons? -> monsters
+> Which animals do you like? -> animals
+> Do you like music? -> opinion.music
+> What makes a good house? -> opinion.building
+> Do you read much? -> opinion.reading
+> Can you sing? -> day.sing
+> What's there to eat? / What would you eat right now? -> food
+> Do you believe in Herobrine? -> opinion.herobrine
+> What do you think it all means? -> day.meaning
 > (animal) What do you think of that {animal}? / That {animal} is staring at you. -> wildlife
 > (raining) Do you like the rain? / We're getting soaked. -> weather
 > (thunder) Are you scared of thunder? -> opinion.thunder
@@ -42,7 +57,7 @@
 > (carrying) You still have that {carrying}. -> carrying
 > (memories>=2) Do you remember what happened earlier? / Remember our adventures? -> !recall
 > (memories>=5) What's your favourite memory of us? -> !recall
-> (statements>=1) Do you remember what I told you? -> !quote
+> (statements>=3) Do you remember what I told you? -> !quote
 > (bond>=1) What do you think of me? -> opinion_on_player
 > (bond>=1) What do you know about me? -> player.about
 > (bond>=2) Tell me a secret. -> self.secret

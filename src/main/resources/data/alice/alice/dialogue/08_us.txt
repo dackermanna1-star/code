@@ -149,10 +149,25 @@
 - (knows_name) [happy]{player}. [smirking]Did you think I'd forget? I wrote it down. Twice.
 - [thinking]You never told me properly. It's {player} on my map. [curious]Is there something you'd rather be called? | ask=name
 @topic learned.name closed=1
-- [happy][*nod]{^value}. All right. I'll cross out the old one.
+- (old_value) [happy][*nod]{^value}. All right. I'll cross out the old one.
+- (old_value) [curious]Not {^old_value}, then? [happy]{^value}. Noted.
+- (!old_value) [happy][*nod]{^value}. I'm writing that at the top of the page, so I can't lose it.
 - [happy]{^value}! It suits you.
 
+@topic player.fav
+- (value) [happy][*nod]{^value}. You told me, and I keep a list.
+- (value) [smirking]Is this a test? {^value}. [happy]I listen, you know.
+- (!value) [thinking]Your favourite {thing}? [curious]I don't think you've told me. What is it?
+- (!value) [embarrassed]That page is still empty. [curious]Tell me, and I'll write it down.
+@topic learned.fears closed=1
+- [worried]{^value}? [..][nervous]All right. [happy]Then I'll walk on that side.
+- [thinking]I'm glad you told me. [happy]I won't laugh. I'm frightened of moths.
+@topic player.fears
+- (fact.fears) [worried]{^fact.fears}. I remember. [happy]You don't have to be brave about it with me.
+- [thinking]You've never said. [smirking]Which means it's something embarrassing.
+
 @topic player.about "What she knows about you"
+- (fact.fears) [worried]I know you're afraid of {you:fact.fears}. [happy]It's safe with me.
 - (fact.likes) [happy][*explain]Let me see. You like {you:fact.likes}. That's in the notes.
 - (fact.dislikes) [thinking]You can't stand {you:fact.dislikes}. I keep an eye out.
 - (fact.fav_color) [happy]Your colour's {fact.fav_color}. I'd have guessed.

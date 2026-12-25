@@ -85,7 +85,8 @@ public final class TextUnderstanding {
 
 		// An answer to her own question, unless the player is clearly asking or ordering something else.
 		String answer = awaiting == null || question ? null : answerValue(core);
-		if (awaiting != null && !question && (answer == null || match == null || match.score() < 3.6 || match.intent().attributes().containsKey("answer"))) {
+		boolean named = awaiting != null && match != null && awaiting.equals(match.intent().attributes().get("save")) && match.captures().containsKey("value");
+		if (awaiting != null && !question && !named && (answer == null || match == null || match.score() < 3.6 || match.intent().attributes().containsKey("answer"))) {
 			if (answer == null) {
 				return result(library, List.of("answered." + awaiting + ".none", "answered.none"), variables, null, null, false, sentiment, true);
 			}
@@ -98,8 +99,14 @@ public final class TextUnderstanding {
 		}
 
 		String subject = findSubject(library, core);
-		if (match != null && match.score() >= (subject == null ? PLAUSIBLE : CONFIDENT)) {
+		if (match != null && (named || match.score() >= (subject == null ? PLAUSIBLE : CONFIDENT))) {
 			variables.putAll(match.captures());
+			if (match.captures().containsKey("thing") && match.intent().topic().equals("player.fav")) {
+				String favourite = memory.fact("fav_" + match.captures().get("thing").replace(' ', '_'));
+				if (favourite != null) {
+					variables.put("value", favourite);
+				}
+			}
 			Map<String, String> attributes = match.intent().attributes();
 			String saveAs = attributes.get("save");
 			String value = match.captures().get("value");
@@ -109,6 +116,15 @@ public final class TextUnderstanding {
 				}
 				value = trimValue(value);
 				variables.put("value", value);
+				String before = memory.fact(saveAs);
+				if (before != null && !before.equals(value)) {
+					variables.put("old_value", before);
+				}
+				if (saveAs.equals(awaiting)) {
+					// "My name is Robin" is as good an answer as "Robin".
+					variables.put("answer", value);
+					return result(library, List.of("answered." + awaiting, match.intent().topic()), variables, saveAs, value, true, sentiment, true);
+				}
 			} else {
 				saveAs = null;
 			}
@@ -181,7 +197,7 @@ public final class TextUnderstanding {
 	}
 
 	private static String trimValue(String value) {
-		String trimmed = value.replaceFirst(" (because|since|but|so|and i|and you|what is|who are|how are|what about you|how about you|you|too|though|right now|now|today|a lot|very much|most)( .*)?$", "").trim();
+		String trimmed = value.replaceFirst(" (because|since|but|so|and i|and my|and it|and the|and you|what is|who are|how are|what about you|how about you|you|too|though|right now|now|today|a lot|very much|most)( .*)?$", "").trim();
 		return trimmed.isEmpty() ? value : trimmed;
 	}
 }

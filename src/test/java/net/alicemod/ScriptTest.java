@@ -36,7 +36,7 @@ class ScriptTest {
 			+ "memories statements places introduced ignored hurt_her sore since_talk first_today emotion mood resting wounded mode companion carrying knows_home home home_dir home_dist at_home "
 			+ "knows_death death death_dir death_dist at_death christmas new_year halloween turn "
 			// Supplied with particular topics.
-			+ "answer value subject what where ago times quote last_text turns item gift_kind given_before kills cause thing find trouble said_text"
+			+ "answer value old_value subject what where ago times quote last_text turns item gift_kind given_before kills cause thing find trouble said_text"
 	).split(" "));
 	private static final Pattern FAMILY = Pattern.compile("(fact|said|has|visited|did|total)[._].+");
 

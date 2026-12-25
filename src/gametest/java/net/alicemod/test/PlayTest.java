@@ -28,6 +28,10 @@ public class PlayTest implements FabricClientGameTest {
 				case "speed" -> this.speed(stage);
 				case "motion" -> this.motion(stage);
 				case "wild" -> this.wild(stage);
+				case "feelings" -> this.feelings(stage);
+				case "host" -> this.host(stage);
+				case "guest" -> this.guest(stage);
+				case "provider" -> this.provider(stage);
 				case "dangers" -> this.dangers(stage);
 				case "kindness" -> this.kindness(stage);
 				case "idle" -> this.idle(stage);
@@ -519,7 +523,7 @@ public class PlayTest implements FabricClientGameTest {
 			stage.until("Alice is back", 200, stage::aliceExists);
 			stage.note("moved " + stage.position().distanceTo(place) + " blocks while away");
 			stage.check(stage.position().distanceTo(place) < 8.0, "she should be where she was");
-			stage.note("facts: " + stage.fromMemory(m -> m.fact("name") + ", " + m.fact("likes") + ", " + m.fact("fav.color") + ", " + m.statements().stream().map(net.alicemod.memory.PlayerMemory.Statement::text).toList()));
+			stage.note("facts: " + stage.fromMemory(m -> m.fact("name") + ", " + m.fact("likes") + ", " + m.fact("fav_color") + ", " + m.statements().stream().map(net.alicemod.memory.PlayerMemory.Statement::text).toList()));
 			stage.check("robin".equals(stage.fromMemory(m -> m.fact("name"))), "the name should be remembered");
 			stage.check(stage.fromMemory(m -> m.statements().size()) >= 3, "statements should be remembered");
 			stage.until("she says something about the reunion", 300, () -> stage.onServer(b -> b.reactions().last()).equals("reunion"));
@@ -562,6 +566,16 @@ public class PlayTest implements FabricClientGameTest {
 			stage.note("listening " + silent);
 			stage.check(silent.mouthOpen < 0.35f, "her mouth should rest when she is silent: " + silent);
 			stage.leave();
+		}
+	}
+
+	/** Every feeling shows on her face. */
+	private void feelings(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.context.waitTicks(60);
+			stage.lookAtHer();
 			for (String emotion : List.of("happy", "sad", "angry", "shocked", "embarrassed", "sleepy", "laughing", "suspicious")) {
 				stage.command("alice emotion " + emotion);
 				FaceLog change = new FaceLog(stage);
@@ -588,6 +602,156 @@ public class PlayTest implements FabricClientGameTest {
 				stage.leave();
 			}
 		}
+	}
+
+	/** An answering service from outside, such as a language model, is asked first, and may be slow or fail. */
+	private void provider(Stage stage) {
+		java.util.concurrent.atomic.AtomicReference<net.alicemod.dialogue.provider.ResponseRequest> asked = new java.util.concurrent.atomic.AtomicReference<>();
+		net.alicemod.dialogue.provider.ResponseProviders.register(new net.alicemod.dialogue.provider.ResponseProvider() {
+			@Override
+			public String id() {
+				return "test";
+			}
+
+			@Override
+			public java.util.concurrent.CompletionStage<java.util.Optional<net.alicemod.dialogue.provider.ResponseReply>> respond(net.alicemod.dialogue.provider.ResponseRequest request) {
+				return java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+					try {
+						Thread.sleep(700);
+					} catch (InterruptedException e) {
+						throw new java.util.concurrent.CompletionException(e);
+					}
+					asked.set(request);
+					if (request.text().contains("broken")) {
+						throw new IllegalStateException("no connection");
+					}
+					return java.util.Optional.of(net.alicemod.dialogue.provider.ResponseReply.speech("[excited][*clap]That came from [happy]somewhere else!", "Where from?", "Tell me more."));
+				});
+			}
+		});
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.context.waitTicks(60);
+			stage.talk();
+			stage.say("my name is Kim and I like the quiet");
+			stage.note("answer: " + stage.lastLine() + " " + stage.screen().turn().options());
+			stage.check(stage.lastLine().equals("That came from somewhere else!"), "the provider's answer should be used");
+			stage.check(stage.screen().turn().options().contains("Where from?"), "its suggestions should be offered");
+			stage.note("it was told: " + asked.get().playerName() + ", " + asked.get().relationship() + ", " + asked.get().facts().size() + " facts, " + asked.get().transcript());
+			stage.answer(0);
+			stage.note("answer to a button: " + stage.lastLine());
+			stage.say("is it broken?");
+			stage.note("answer without a connection: " + stage.lastLine());
+			stage.check(!stage.lastLine().contains("somewhere else"), "she should answer by herself when the provider fails");
+			stage.leave();
+		}
+	}
+
+	private static final int PORT = 25599;
+
+	/** Two real players on one server. This one runs the server; the other one is {@link #guest}, in a game of its own. */
+	private void host(Stage stage) {
+		java.util.Properties properties = new java.util.Properties();
+		properties.setProperty("spawn-protection", "0");
+		properties.setProperty("server-port", String.valueOf(PORT));
+		properties.setProperty("max-players", "4");
+		try (var server = stage.context.worldBuilder().createServer(properties)) {
+			try (var connection = server.connect()) {
+				connection.getClientWorld().waitForChunksDownload();
+				stage.until("Alice arrives", 300, () -> server.computeOnServer(s -> net.alicemod.world.AliceManager.of(s).alice() != null));
+				stage.until("the guest arrives", 700, () -> server.computeOnServer(s -> s.getPlayerList().getPlayerCount()) == 2);
+				server.runCommand("gamerule spawn_mobs false");
+				server.runCommand("execute as Player1 at Player0 run tp @s ~3 ~ ~");
+				stage.context.waitTicks(60);
+				stage.talk();
+				stage.context.waitTicks(60);
+				server.runCommand("experience set Player1 1 levels");
+				stage.context.waitTicks(10);
+				stage.say("hello, my name is Kim");
+				stage.note("to the host: " + stage.lastLine());
+				stage.until("the guest has overheard it", 600, () -> server.computeOnServer(s -> said(s, "overheard")));
+				stage.until("the guest has been turned away", 600, () -> server.computeOnServer(s -> said(s, "waiting")));
+				stage.check(stage.screen() != null, "the host's conversation should go on");
+				stage.leave();
+				server.runCommand("experience set Player1 2 levels");
+				stage.until("the guest has had a talk", 900, () -> server.computeOnServer(s -> said(s, "finished")));
+				stage.note("she knows: " + server.computeOnServer(s -> s.getPlayerList().getPlayers().stream()
+					.map(p -> p.getGameProfile().name() + "=" + net.alicemod.world.AliceSavedData.get(s).player(p.getUUID()).fact("name")).toList()));
+				stage.check(server.computeOnServer(s -> {
+					var data = net.alicemod.world.AliceSavedData.get(s);
+					return s.getPlayerList().getPlayers().stream().map(p -> String.valueOf(data.player(p.getUUID()).fact("name")).toLowerCase(Locale.ROOT)).sorted().toList().equals(List.of("kim", "sam"));
+				}), "she should know both players apart");
+			}
+		}
+	}
+
+	/** The guest reports by changing the selected hotbar slot, which the server sees. The host answers with experience levels, which the guest sees. */
+	private static final List<String> SIGNALS = List.of("", "overheard", "waiting", "finished");
+
+	private static boolean said(net.minecraft.server.MinecraftServer server, String signal) {
+		var guest = server.getPlayerList().getPlayerByName("Player1");
+		return guest != null && guest.getInventory().getSelectedSlot() >= SIGNALS.indexOf(signal);
+	}
+
+	private void signal(Stage stage, String signal) {
+		stage.context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(SIGNALS.indexOf(signal)));
+		stage.context.waitTicks(5);
+	}
+
+	private void guest(Stage stage) {
+		for (int i = 0; ; i++) {
+			// The server of the other game takes a while to start.
+			try (var socket = new java.net.Socket("localhost", PORT)) {
+				break;
+			} catch (java.io.IOException e) {
+				stage.check(i < 90, "no server");
+				stage.context.waitTicks(20);
+			}
+		}
+		String address = "localhost:" + PORT;
+		stage.context.runOnClient(mc -> net.minecraft.client.gui.screens.ConnectScreen.startConnecting(
+			mc.screen, mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(address),
+			new net.minecraft.client.multiplayer.ServerData("test", address, net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null
+		));
+		stage.until("the guest is in the world", 400, () -> {
+			stage.check(!stage.context.computeOnClient(mc -> mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen), "the server refused the guest");
+			return stage.context.computeOnClient(mc -> mc.level != null && mc.player != null && mc.screen == null);
+		});
+		stage.until("the guest sees Alice", 400, () -> stage.context.computeOnClient(mc -> {
+			for (var entity : mc.level.entitiesForRendering()) {
+				if (entity instanceof net.alicemod.entity.AliceEntity) {
+					return true;
+				}
+			}
+			return false;
+		}));
+		stage.until("she talks to the host", 600, () -> stage.context.computeOnClient(mc -> mc.player.experienceLevel) == 1 && stage.fromAlice(a -> {
+			var speech = net.alicemod.client.AliceAnimator.of(a).speech();
+			return speech != null && !speech.isFinished();
+		}));
+		FaceLog face = new FaceLog(stage);
+		face.watch(40);
+		stage.note("the guest sees her " + stage.fromAlice(a -> a.getEmotion().id()) + ", " + face + ", caption: " + stage.caption());
+		stage.check(face.mouthShapes >= 2, "her mouth should move for everybody: " + face);
+		this.signal(stage, "overheard");
+		stage.context.getInput().pressKey(net.alicemod.client.AliceKeys.TALK);
+		stage.context.waitTicks(30);
+		stage.check(stage.screen() == null, "she can only talk to one player at a time");
+		stage.note("she asks the guest to wait: " + stage.caption());
+		this.signal(stage, "waiting");
+		stage.until("the host has finished", 400, () -> stage.context.computeOnClient(mc -> mc.player.experienceLevel) == 2);
+		stage.talk();
+		stage.say("hi, my name is Sam");
+		stage.note("to the guest: " + stage.lastLine());
+		stage.leave();
+		this.signal(stage, "finished");
+		stage.context.waitTicks(40);
+		stage.context.runOnClient(mc -> {
+			mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal("done"));
+			mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+		});
+		stage.context.waitTicks(5);
 	}
 
 	/** Watches how she moves. */
