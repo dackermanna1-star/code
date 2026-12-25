@@ -264,6 +264,8 @@ def growth(t, d, T):
 @shot("paper6", -.6, x=1.4)
 def match(t, d, T):
     f = black(); q = T.w("paper6", "match"); s = t - q - .15; a = ramp(t, .6, 1.6) * (1 - ramp(t, q - 1.4, q - .3)); text(f, "10,000 years", W / 2, 548, 48, "sans", BONE, ramp(t, T.w("paper6", "ten") - .1, T.w("paper6", "ten") + .7) * (1 - ramp(t, q - 1.0, q - .2)), anchor="c")
+    e = T.w("paper6", "one"); c = smoother((t - q + 1.1) / 1.1)
+    if t > e and c < 1: x0, xe = 620, 620 + 740 * (1 - math.exp(-(t - e) / 5.5)); la = ramp(t, e, e + .8); xa, xb = lerp(x0, 960, c), lerp(xe, 960, c); polyline(f, [(xa, 640), (xb, 640)], AMBER, .9 * la, 1.6, glow=.3); point(f, xb, 640, AMBER, la, 2.2); text(f, "us, so far", x0, 676, 20, "sans", DIM, la * (1 - ramp(t, T.w("paper6", "say") - .3, T.w("paper6", "say") + .4)))
     if s <= 0: return f
     yy, xx = _grid(); fl = 1 + .05 * math.sin(s * 17) + .04 * math.sin(s * 29 + 1); fa = math.exp(-s * 3.0); st = clamp(s / .10); die = 1 - ramp(t, d - 1.5, d - .5); hgt = (150 * (1 - math.exp(-s * 2.4)) + 70 * fa) * fl * die + 1e-3; wd = 23 * (1 + 1.5 * fa) * (.55 + .45 * die); bx, by = 960, 640; polyline(f, [(960, 652), (962, 990)], (.40, .28, .16), .55 * st * die, 9); disc(f, 960, 650, 8, (.10, .05, .03), st)
     h = (by - yy) / hgt; sway = np.sin(yy / 42 - s * 9) * 5 * np.clip(h, 0, 1.4) ** 1.5; w = wd * np.sqrt(np.clip((h + .16) * 2.4, 0, 1)) * np.clip(1.04 - h, 0, 1) ** .62 + .01; r = np.abs(xx - bx - sway) / w; body = np.clip(1.25 - r, 0, 1) ** 1.1 * (h > -.16) * (h < 1.04); core = np.clip(1 - r * 1.5, 0, 1) * np.clip(1.1 - np.abs(h - .42) * 1.7, 0, 1); f += (body * st * die)[..., None] * np.float32([1.0, .56, .17]) * .92 + (core * st * die)[..., None] * np.float32([.55, .60, .42]) * .75 + (np.exp(-(((xx - bx) / 15) ** 2 + ((yy - by + 2) / 13) ** 2)) * .26 * st * die)[..., None] * np.float32([.2, .4, 1.])
@@ -402,7 +404,7 @@ def listeners(t, d, T):
 def odds(t, d, T):
     f = black(); q = T.w("tub6", "numbers"); p = T.w("tub6", "paradox"); b1 = T.w("tub6", "better"); b2 = T.w("tub6", "fair"); u = 1 - ramp(t, b1 - 1.2, b1 - .3); x0, x1, yb = 300, 1620, 760
     if u > 0:          # how many, given honest uncertainty: a curve instead of a number
-        x = np.linspace(-1, 1, 900); g = np.where(x < .13, np.exp(-np.abs((x - .13) / .40) ** 1.7), np.exp(-np.abs((x - .13) / .27) ** 2.2)); g /= g.max(); X = lerp(x0, x1, (x + 1) / 2); Y = yb - g * 380; k = max(3, int(900 * smooth((t - q + .4) / 3.0))); a = ramp(t, q - .6, q + .4) * u; xm = lerp(x0, x1, .5)
+        x = np.linspace(-1, 1, 900); g = np.where(x < .13, np.exp(-np.abs((x - .13) / .40) ** 1.7), np.exp(-np.abs((x - .13) / .27) ** 2.2)); g /= g.max(); X = lerp(x0, x1, (x + 1) / 2); Y = yb - g * 380; k = max(3, int(900 * smooth((t - q + .4) / 3.0))); a = ramp(t, T.w("tub6", "same") - .4, T.w("tub6", "same") + 1.2) * u; xm = lerp(x0, x1, .5)
         s = ramp(t, p, p + 1.2) * u
         if s > 0: m = np.zeros((H, W), np.uint8); i = X <= xm; cv2.fillPoly(m, [np.round(np.concatenate([np.stack([X[i], Y[i]], 1), [(xm, yb), (x0, yb)]]) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); over(f, AMBER, m.astype(np.float32) / 255, .20 * s); text(f, "just us", xm - 24, yb - 40, 24, "sans", AMBER, s, anchor="r")
         polyline(f, [(x0, yb), (x1, yb)], DIM, .6 * a, 1); polyline(f, np.stack([X[:k], Y[:k]], 1), BONE, .95 * a, 1.6); polyline(f, [(xm, yb - 420), (xm, yb + 10)], BONE, .35 * a, 1); text(f, "one", xm, yb + 40, 20, "sans", DIM, a, anchor="c"); text(f, "fewer", x0, yb + 40, 20, "sans", DIM, a); text(f, "civilisations in the galaxy, on average", x1, yb + 40, 20, "sans", DIM, a, anchor="r"); text(f, "Schematic", x0, 300, 17, "sans", DIM, .8 * a)
@@ -420,7 +422,7 @@ def empty_house(t, d, T): q = T.w("tub7", "empty"); return night_house(t + 40, l
 
 # ================================================================= THE CATALOGUE
 @shot("cat1", -.6, x=.8)
-def cat_dark(t, d, T): f = black(); stars(26000, 12).draw(f, .9 + t * .002, -.1, a=.55, fov=46, t=t); return f
+def cat_dark(t, d, T): f = black(); stars(26000, 12).draw(f, .9 + t * .002, -.1, a=.85, fov=46, t=t); return f
 
 @shot("cat2", -.6, x=1.2)
 def pulsar(t, d, T):
@@ -434,7 +436,27 @@ def pulsar(t, d, T):
 def crab(t, d, T): f = still("crab.jpg", tone="muted_dark").view(lerp(.50, .515, t / d), lerp(.50, .495, t / d), lerp(.70, .50, smooth(t / d))) * .9; cap(f, "Crab Nebula, with a pulsar at its centre", "NASA / ESA", window(t, 1.0, d, 1, .8)); return f
 
 @shot("cat4", -.6, x=1.8)
-def cat_hold(t, d, T): f = black(); stars(26000, 12).draw(f, 1.1 + t * .002, -.1, a=.42 * ramp(t, 0, 1.5), fov=46, t=t); return f
+def cat_hold(t, d, T):
+    """Everything gets looked at, and everything gets filed. One of them is flickering."""
+    f = black(); s = stars(26000, 12); yaw = lambda u: 1.1 + u * .002; s.draw(f, yaw(t), -.1, a=.95 * ramp(t, 0, 1.5), fov=46, t=t); x, y = s.project(yaw(t), -.1, 46); ids = _filed(); q = T.w("cat4", "mistake"); step = max(.9, (d - 1.6 - q) / len(ids)); n = (t - q) / step
+    for i, j in enumerate(ids):
+        if n < i: break
+        odd = i == len(ids) - 3; b = .55 + .45 * math.sin(t * 5.1) * math.sin(t * 2.3 + 1) if odd else 1.0; point(f, x[j], y[j], BONE, .75 * b, 1.7); a = ramp(n - i, .45, .75) * lerp(1, .5, ramp(n - i, 1.2, 2.6)); text(f, "star", x[j] + 24, y[j] + 7, 22, "sans", BONE, .72 * a)
+    if 0 < n + .5:          # the cursor
+        i = int(clamp(math.floor(n), 0, len(ids) - 1)); k = smoother(clamp((n - i) / .42)) if i > 0 else 1.0; j0, j1 = ids[max(0, i - 1)], ids[i]; cx, cy = lerp(x[j0], x[j1], k), lerp(y[j0], y[j1], k); r = 13; al = ramp(n, -.5, .1) * (1 - ramp(t, d - 1.4, d - .4))
+        for u, v in ((-1, -1), (1, -1), (-1, 1), (1, 1)): polyline(f, [(cx + u * r, cy + v * (r - 6)), (cx + u * r, cy + v * r), (cx + u * (r - 6), cy + v * r)], BONE, .8 * al, 1.1)
+    return f
+
+@functools.lru_cache(1)
+def _filed():
+    """Fourteen bright, well separated stars of the field above, visited in a wandering order."""
+    s = stars(26000, 12); x, y = s.project(1.1 + 11 * .002, -.1, 46); ok = np.where((x > 260) & (x < 1600) & (y > 170) & (y < 860))[0]; ok = ok[np.argsort(-s.a[ok])]; P = []
+    for i in ok:
+        if all(math.hypot(x[i] - x[j], (y[i] - y[j]) * 1.3) > 230 for j in P): P.append(int(i))
+        if len(P) == 14: break
+    o = [P[0]]; P = P[1:]
+    while P: P.sort(key=lambda j: abs(math.hypot(x[j] - x[o[-1]], y[j] - y[o[-1]]) - 380)); o.append(P.pop(0))
+    return o
 
 @functools.lru_cache(1)
 def _kic(): k = np.load(f"{WORK}/data/kic.npy"); return (k[0], k[1]) if k.shape[0] == 2 else (k[:, 0], k[:, 1])
@@ -471,7 +493,7 @@ def catalogue(t, d, T):
         if not (120 < y < 960) or i >= len(R): continue
         p = R[i]; hot = i == K; v = math.exp(-((y - y0) / 330) ** 2) * a; col = np.array(BONE) * .80; col = col * (1 - c) + np.array(AMBER) * c if hot else col; v *= clamp((y - 196) / 90); al = v if not hot else a * lerp(v, 1, c) * (1 - .55 * ramp(t, e + .3, d - .8))
         for x, w in zip(cols, p): text(f, (("HIP " + w) if x == 330 and not hot else w), x, y, 21, "mono", tuple(col), al)
-    for x, w in zip(cols, ("Object", "RA", "Dec", "V", "\u03c0", "B\u2212V", "Type")): text(f, w, x, 150, 18, "sans", DIM, a)
+    for x, w in zip(cols, ("Object", "RA", "Dec", "V", "Plx", "B\u2212V", "Type")): text(f, w, x, 150, 18, "sans", DIM, a)
     return f
 
 @shot("cat7", -.6, x=1.6)

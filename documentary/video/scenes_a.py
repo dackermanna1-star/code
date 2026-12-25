@@ -90,10 +90,10 @@ def worlds(t, d, T):
     text(f, "More than 6,000 planets confirmed around other stars", 335, 170, 21, "sans", DIM, window(t, 1, q + .6)); v = ramp(t, q + .5, q + 1.8); point(f, 200, 208 + 24 * 13.2, AMBER, v, 2.6)
     return f * (1 - ramp(t, d - 7.6, d - 5.4))
 
-@shot("open9", ("end", 3.0), x=0)
+@shot("open9", ("end", 2.2), x=0)
 def title(t, d, T):
-    f = black(); a = window(t, 1.0, d - .3, 1.6, 1.5); stars(9000, 3).draw(f, .5 + t * .003, .1, a=.55 * window(t, .4, d, 2, 1.5), fov=42, t=t)
-    text(f, "The Long Quiet", W / 2, 566, 88, "serif2", BONE, a, track=lerp(8, 22, t / d), anchor="c", blur=2.5 * (1 - ramp(t, .9, 2.4))); return f
+    f = black(); a = window(t, .6, d - .3, 1.7, 1.5); stars(9000, 3).draw(f, .5 + t * .003, .1, a=.55 * window(t, .4, d, 2, 1.5), fov=42, t=t)
+    text(f, "The Long Quiet", W / 2, 566, 88, "serif2", BONE, a, track=lerp(8, 22, t / d), anchor="c", blur=2.5 * (1 - ramp(t, .5, 2.1))); return f
 
 
 # ================================================================= THE ARITHMETIC
@@ -129,8 +129,8 @@ def crossing(t, d, T):
 @shot("arith5", -.6, x=1.4)
 def day(t, d, T):
     """13 billion years as 24 hours. The crossing is 66 seconds of it, drawn to scale."""
-    f = black(); q = T.w("arith5", "crossing"); m = T.b("arith6"); zin = smoother((t - q + .6) / 3.4); Z = math.exp(lerp(0, math.log(26), zin)); R = 330 * Z; ang = -math.pi / 2; tx, ty = 960 + 330 * math.cos(ang), 540 + 330 * math.sin(ang)
-    cx = 960 - (tx - 960) * (Z - 1); fy = lerp(540, 540, zin); cy = fy + 330 * Z - lerp(0, 0, zin) if zin > 0 else 540; cy = lerp(540, 540 + 330 * Z, zin) if zin < 1 else 540 + 330 * Z
+    f = black(); q = T.w("arith5", "crossing"); m = T.b("arith6"); zin = smoother((t - q + .6) / 3.4); Z = math.exp(lerp(0, math.log(26), zin)); R = 330 * Z; ang = -math.pi / 2
+    cx, cy = 960, lerp(210, 540, zin) + R          # the top of the dial stays in frame all the way in
     sw = smooth((t - .3) / 3.2); ring(f, cx, cy, R, BONE, .55, 1.2, ang - .55 if zin > .5 else ang, (ang + .55) if zin > .5 else ang + 2 * math.pi * sw)
     step = 1 if zin > .6 else 60; w66 = 66 / 86400 * 2 * math.pi
     for k in (range(-40, 41) if zin > .6 else range(0, 1440, 60)):

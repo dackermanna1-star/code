@@ -12,6 +12,7 @@ SENT_GAP, COMMA_GAP = 0.56, 0.24        # target silence after a sentence / mini
 TEMPO = 1.04                            # the takes are pitch-preservingly tightened by this much
 TARGET = 19 * 60 + 44                   # written pauses are scaled (within reason) so that the film runs this long
 DRAFT = "--draft" in sys.argv
+HOLD = {"open9", "under7", "cat8", "ctrl7", "ctrl8"}      # silences that are never squeezed
 SLOW = {"open5": 1.05, "ctrl7": 1.05, "ctrl5": .95, "paper8": 1.0, "arith8": .75, "narrow9": .72, "sand6": .72, "ctrl1": .72}
 
 def key(s): return re.sub(r"[^a-z0-9]", "", s.lower()).replace("z", "s").replace("metre", "meter").replace("catalogue", "catalog")
@@ -65,12 +66,12 @@ def load_beat(bid, text):
 
 def build():
     global PAUSE; t = 0.0; ch, beats, parts = [], {}, []; loaded = {b[0]: load_beat(b[0], b[1]) for c in CHAPTERS for b in c[3]}
-    fixed = sum(len(y) for y, _ in loaded.values()) / SR + sum(c[2] for c in CHAPTERS) + CREDITS; PAUSE = min(1.08, max(.80, (TARGET - fixed) / sum(b[2] for c in CHAPTERS for b in c[3])))
+    pause = {b[0]: b[2] for c in CHAPTERS for b in c[3]}; held = sum(v for k, v in pause.items() if k in HOLD); fixed = sum(len(y) for y, _ in loaded.values()) / SR + sum(c[2] for c in CHAPTERS) + CREDITS + held; PAUSE = min(1.08, max(.80, (TARGET - fixed) / (sum(pause.values()) - held)))
     for ck, title, lead, bs in CHAPTERS:
         ch.append(dict(key=ck, title=title, start=t, lead=lead)); t += lead
         for bid, text, pause in bs:
             y, words = loaded[bid]; d = len(y) / SR
-            beats[bid] = dict(start=round(t, 3), end=round(t + d, 3), text=text, words=[(x, round(t + s, 3), round(t + e, 3)) for x, s, e in words]); parts.append((t, y)); t += d + pause * PAUSE
+            beats[bid] = dict(start=round(t, 3), end=round(t + d, 3), text=text, words=[(x, round(t + s, 3), round(t + e, 3)) for x, s, e in words]); parts.append((t, y)); t += d + pause * (1 if bid in HOLD else PAUSE)
         ch[-1]["end"] = t
     total = t + CREDITS; v = np.zeros(int(total * SR) + SR, np.float32)
     for s, y in parts: i = int(s * SR); v[i:i + len(y)] += y
