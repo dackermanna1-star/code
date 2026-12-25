@@ -1,6 +1,7 @@
 package dev.crumplezone.world;
 
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -56,6 +57,10 @@ public final class CarIndex {
 	public static List<VoxelShape> collide(Entity e, AABB region, List<VoxelShape> shapes) {
 		if (e instanceof CarEntity || e.noPhysics || e instanceof Player && !e.level().isClientSide()) {
 			// Players are simulated by their own client, which sees vehicles a few ticks later than the server does.
+			return shapes;
+		}
+		if (e instanceof FallingBlockEntity && e.tickCount < 20) {
+			// Debris starts out inside the bonnet that knocked it loose.
 			return shapes;
 		}
 		List<CarEntity> cars = near(e.level(), region);

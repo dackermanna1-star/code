@@ -38,10 +38,11 @@ public class DrivingTest implements FabricClientGameTest {
 			mc.options.fov().set(75);
 			mc.options.pauseOnLostFocus = false;
 		});
-		context.getInput().resizeWindow(1280, 720);
 		try (TestSingleplayerContext w = context.worldBuilder().create()) {
 			world = w;
 			w.getClientWorld().waitForChunksDownload();
+			context.getInput().resizeWindow(1280, 720);
+			context.waitTicks(5);
 			for (String line : lines) {
 				if (!line.isBlank() && !line.startsWith("#")) {
 					System.out.println("[scene] " + line);

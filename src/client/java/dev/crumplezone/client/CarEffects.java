@@ -304,7 +304,7 @@ public final class CarEffects {
 			if (paved && slide > 3.5f && !raining) {
 				float amount = Mth.clamp((slide - 3.5f) / 9, 0, 1) * hard;
 				if (random.nextFloat() < amount * 1.4f) {
-					Bits.puff(patch.add(r() * 0.12, 0.05, r() * 0.12), car.velocity.scale(0.18).add(jitter(0.5)).add(0, 0.5, 0), 0xD6D8DA, 0.22f, 1.3f + 0.8f * amount, 0.16f + 0.26f * amount, 26 + random.nextInt(28), 0.45f);
+					Bits.puff(patch.add(r() * 0.12, 0.2, r() * 0.12), car.velocity.scale(0.18).add(jitter(0.5)).add(0, 0.5, 0), 0xD6D8DA, 0.22f, 0.9f + 0.7f * amount, 0.16f + 0.26f * amount, 26 + random.nextInt(28), 0.45f);
 				}
 			} else if (loose) {
 				float amount = Mth.clamp(slide / 7 + (float) car.velocity.length() / 55, 0, 1) * hard;
@@ -316,7 +316,7 @@ public final class CarEffects {
 				}
 				if (!raining && surface != 6 && random.nextFloat() < amount * 0.8f) {
 					int rgb = surface == 4 ? 0xCDBE92 : surface == 5 ? 0x8E8781 : b.getMapColor(level(), BlockPos.containing(patch)).col == 0 ? 0x8A7355 : 0x8F7A5C;
-					Bits.puff(patch.add(r() * 0.15, 0.08, r() * 0.15), car.velocity.scale(0.22).add(jitter(0.5)).add(0, 0.4, 0), rgb, 0.25f, 1.5f + amount, 0.26f * amount + 0.05f, 30 + random.nextInt(26), 0.25f);
+					Bits.puff(patch.add(r() * 0.15, 0.2, r() * 0.15), car.velocity.scale(0.22).add(jitter(0.5)).add(0, 0.4, 0), rgb, 0.25f, 1.0f + 0.8f * amount, 0.26f * amount + 0.05f, 30 + random.nextInt(26), 0.25f);
 				}
 				car.dirt = Math.min(1, car.dirt + 0.00035f * (float) Math.min(20, rolling) * hard * (raining ? 2.2f : 1));
 			}

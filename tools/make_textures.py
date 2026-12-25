@@ -61,7 +61,7 @@ x, y = grid(32)
 r = np.hypot(x, y)
 for k in range(4):
     cloud = noise(32, 3)
-    a = smooth(1.0, 0.15, r + (cloud - 0.5) * 0.9) * (0.62 + 0.5 * cloud) * smooth(1.0, 0.86, r)
+    a = smooth(1.05, 0.0, r + (cloud - 0.5) * 0.7) * (0.70 + 0.5 * cloud) * smooth(1.0, 0.55, r)
     shade = 0.80 + 0.35 * noise(32, 4) - 0.10 * y
     save(np.dstack([shade, shade, shade, a]), f"particle/puff_{k}")
     lick = noise(32, 4)

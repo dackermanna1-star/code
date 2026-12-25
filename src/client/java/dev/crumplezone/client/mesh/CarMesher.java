@@ -936,6 +936,14 @@ public final class CarMesher {
 			p[1] = prof[i][0];
 			p[2] = prof[i][1];
 		}, (b, v, p) -> flat(body, Material.DASH, WHITE), 40, true, true);
+		// The rest of the scuttle, up to the curved foot of the windscreen.
+		double rearEdge = Math.max(dz, s.cowlZ - 0.02);
+		double footX = shape.edgeX(s.cowlZ) - 0.02;
+		sheet(lines(0, 1, 0.125), new double[] {0, 1}, (b, v, p) -> {
+			p[0] = mix(b * dw, b * footX, v);
+			p[1] = mix(dy, mix(s.belt.at(s.cowlZ), s.top.at(s.cowlZ), 1 - Math.pow(b, 2.4)) - 0.012, v);
+			p[2] = mix(rearEdge, s.cowlZ + 0.10 * (1 - b * b) - 0.004, v);
+		}, (b, v, p) -> flat(body, Material.DASH, 0xC0C0C0), 40, true, true);
 		// Instruments in front of the driver.
 		double gx = s.seats[0][0];
 		double[][] gauge = {{gx + 0.17, dy - 0.075, dz - depth - 0.004}, {gx - 0.17, dy - 0.075, dz - depth - 0.004}, {gx - 0.17, dy + 0.055, dz - depth + 0.035}, {gx + 0.17, dy + 0.055, dz - depth + 0.035}};
@@ -945,6 +953,7 @@ public final class CarMesher {
 			id[i] = m.vert(gauge[i][0], gauge[i][1], gauge[i][2], Material.u(Material.GAUGES, i == 1 || i == 2 ? 1 : 0), Material.v(Material.GAUGES, i >= 2 ? 0 : 1), WHITE, body, n);
 		}
 		m.quad(id[0], id[1], id[2], id[3], MeshData.PLAIN, -1);
+		steeringWheel(gx, dy - 0.115, dz - depth - 0.175);
 
 		for (double[] seat : s.seats) {
 			if (!s.bed() || seat[2] > s.backZ) {
@@ -955,6 +964,42 @@ public final class CarMesher {
 			// Middle of the rear bench.
 			double[] r = s.seats[2];
 			box(body, -0.2, r[1] - 0.2, r[2] - 0.16, 0.2, r[1] - 0.045, r[2] + 0.3, Material.SEAT, 0xE8E8E8);
+		}
+	}
+
+	private void steeringWheel(double x, double y, double z) {
+		double r = s.belt.at(0) > 1.1 ? 0.205 : 0.18;
+		double lean = Math.toRadians(27);
+		// Up along the rim, and out towards the driver.
+		double uy = Math.cos(lean);
+		double uz = Math.sin(lean);
+		double ay = Math.sin(lean);
+		double az = -Math.cos(lean);
+		tube(body, new double[][] {{x, y - ay * 0.02, z - az * 0.02}, {x, y - ay * 0.26, z - az * 0.26}}, 0.034, 8, Material.DASH, 0xB0B0B0, false);
+		m.steerFrom = m.verts;
+		int n = 18;
+		double[][] rim = new double[n + 1][];
+		for (int i = 0; i <= n; i++) {
+			double a = 2 * Math.PI * (i % n) / n;
+			rim[i] = new double[] {x + Math.sin(a) * r, y + Math.cos(a) * r * uy, z + Math.cos(a) * r * uz};
+		}
+		tube(body, rim, 0.0155, 6, Material.DASH, 0xB8B8B8, false);
+		for (double a : new double[] {Math.PI / 2, Math.PI, -Math.PI / 2}) {
+			double c = Math.cos(a);
+			tube(body, new double[][] {{x, y, z}, {x + Math.sin(a) * r, y + c * r * uy, z + c * r * uz}}, 0.013, 6, Material.DASH, 0xFFFFFF, false);
+		}
+		tube(body, new double[][] {{x, y - ay * 0.02, z - az * 0.02}, {x, y + ay * 0.022, z + az * 0.022}}, 0.056, 12, Material.DASH, 0xD8D8D8, false);
+		m.steerTo = m.verts;
+		for (int k = 0; k < 3; k++) {
+			double a = 2 * Math.PI * k / 3;
+			double best = Double.MAX_VALUE;
+			for (int i = m.steerFrom; i < m.steerTo; i++) {
+				double d = Math.hypot(Math.hypot(m.x[i] - x - Math.sin(a) * r, m.y[i] - y - Math.cos(a) * r * uy), m.z[i] - z - Math.cos(a) * r * uz);
+				if (d < best) {
+					best = d;
+					m.steerRim[k] = i;
+				}
+			}
 		}
 	}
 

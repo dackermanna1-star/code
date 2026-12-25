@@ -146,7 +146,7 @@ public final class CarCamera {
 			sway.lerp(push, Math.min(1, dt * 7));
 			int seat = e.seatOf(viewer);
 			double[] hip = s.seats[Math.min(seat, s.seats.length - 1)];
-			Vec3 at = e.toWorld(hip[0] + sway.x + shakeX * 0.05, hip[1] + 0.68 + sway.y + shakeY * 0.05, hip[2] + 0.06 + sway.z);
+			Vec3 at = e.toWorld(hip[0] + sway.x + shakeX * 0.05, Math.min(hip[1] + 0.73, s.roofMid - 0.15) + sway.y + shakeY * 0.05, hip[2] - 0.02 + sway.z);
 			float rel = Mth.wrapDegrees(look - yaw(c));
 			Quaternionf q = new Quaternionf(c.rotation).rotateYXZ(Mth.PI - rel * Mth.DEG_TO_RAD, -pitch * Mth.DEG_TO_RAD, 0);
 			q.rotateXYZ(shakeY * 0.05f, shakeX * 0.05f, shakeZ * 0.08f);

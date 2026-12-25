@@ -169,7 +169,7 @@ void main() {
     float fill = 0.62 + 0.16 * n.y + 0.06 * n.x;
     vec3 diffuse = albedo * lit * (fill + 0.55 * sun);
     vec3 mirrored = surroundings(r, rough) * mix(vec3(1.0), albedo * 1.7, metal) * mix(max(max(lit.r, lit.g), lit.b) * 0.35, 1.0, open);
-    float highlight = (pow(max(dot(r, SUN), 0.0), mix(420.0, 14.0, rough)) * 2.2 + pow(max(dot(r, SUN), 0.0), 26.0) * 0.16 * (1.0 - rough)) * shine * GLARE * open;
+    float highlight = (pow(max(dot(r, SUN), 0.0), mix(700.0, 14.0, rough)) * 1.1 + pow(max(dot(r, SUN), 0.0), 40.0) * 0.14 * (1.0 - rough)) * shine * GLARE * open;
 
     vec3 color = diffuse * (1.0 - fresnel) + mirrored * fresnel + vec3(1.0, 0.95, 0.85) * highlight;
 

@@ -133,9 +133,9 @@ public final class Powertrain {
 
 	/** Shock to the engine block, measured in g. */
 	public void shock(double g) {
-		if (g > 40) {
-			engineHealth = Math.max(0, engineHealth - (g - 40) * 0.0035);
-			if (g > 55 && running) {
+		if (g > 30) {
+			engineHealth = Math.max(0, engineHealth - (g - 30) * 0.008);
+			if (g > 45 && running) {
 				running = false;
 			}
 		}

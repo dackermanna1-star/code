@@ -344,6 +344,9 @@ public final class ClientCar implements CarView {
 
 	// --------------------------------------------------------------------------------------------------- mesh
 
+	private float steeringWheel;
+	private double steeredAt;
+
 	/** Brings the mesh of one detail level up to date and returns it. */
 	public Poser mesh(int level) {
 		CarMeshes m = CarMeshes.of(model);
@@ -355,6 +358,15 @@ public final class ClientCar implements CarView {
 		float[] at = posedAt[level];
 		float tolerance = level == 0 ? 0.0012f : level == 1 ? 0.004f : 0.012f;
 		boolean stale = at == null || !Arrays.equals(posedOn[level], nodeOn);
+		if (level == 0) {
+			double now = PlaybackClock.time();
+			steeringWheel += (status().steerAngle * 6 - steeringWheel) * (float) (1 - Math.exp(-Math.max(0, now - steeredAt) * 0.6));
+			steeredAt = now;
+			if (Math.abs(p.steer - steeringWheel) > 0.01f) {
+				p.steer = steeringWheel;
+				stale = true;
+			}
+		}
 		if (!stale) {
 			for (int i = 0, o = 0; i < x.length; i++, o += 3) {
 				if (m.visible[i] && nodeOn[i] && (Math.abs(at[o] - x[i]) > tolerance || Math.abs(at[o + 1] - y[i]) > tolerance || Math.abs(at[o + 2] - z[i]) > tolerance)) {

@@ -15,6 +15,8 @@ public final class Config {
 
 	/** Whether crashing cars can break blocks. */
 	public boolean breakBlocks = true;
+	/** Smashed blocks fly off as debris instead of just vanishing. */
+	public boolean flyingDebris = true;
 	/** Multiplies the force blocks withstand. Lower values make the world more fragile. */
 	public double blockStrength = 1.0;
 	/** Chance that a block broken by a car drops as an item. */

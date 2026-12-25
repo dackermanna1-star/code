@@ -1,6 +1,7 @@
 package dev.crumplezone.world;
 
 import dev.crumplezone.Config;
+import dev.crumplezone.Particles;
 import dev.crumplezone.CrumpleZone;
 import dev.crumplezone.item.CarItem;
 import dev.crumplezone.net.CarEvent;
@@ -979,7 +980,8 @@ public class CarEntity extends Entity {
 		for (Entity r : List.copyOf(getPassengers())) {
 			r.hurtServer(level, level.damageSources().explosion(this, culprit()), 18);
 		}
-		level.explode(this, at.x, at.y, at.z, 2.2f, false, mayBreakBlocks() ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
+		level.explode(this, null, null, at.x, at.y, at.z, 2.2f, false, mayBreakBlocks() ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE, Particles.PUFF, Particles.PUFF, net.minecraft.util.random.WeightedList.of(),
+				net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE);
 	}
 
 	private void hurtOccupants(ServerLevel level) {

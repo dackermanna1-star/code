@@ -179,6 +179,8 @@ public final class Bits {
 			v = v.add(0, rise * 0.12 * pace, 0);
 			roll += turn * pace;
 			float a = life(1);
+			// Smoke swells upwards rather than into the ground.
+			y += (to - from) * (Mth.sqrt(a) - Mth.sqrt(life(0))) * 0.75;
 			alpha = strength * Math.min(1, t / 2.5f) * (1 - a) * (1 - a * 0.4f);
 		}
 

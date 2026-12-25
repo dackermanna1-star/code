@@ -77,6 +77,10 @@ public final class SoftBody {
 
 	public boolean asleep;
 	public int calmTicks;
+	private int restTicks;
+	private double restX;
+	private double restY;
+	private double restZ;
 	private double airAx;
 	private double airAy;
 	private double airAz;
@@ -197,6 +201,7 @@ public final class SoftBody {
 	public void wake() {
 		asleep = false;
 		calmTicks = 0;
+		restTicks = 0;
 	}
 
 	public void beginTick(Terrain terrain) {
@@ -699,11 +704,34 @@ public final class SoftBody {
 			}
 		}
 		updateBounds();
+		// Panels can hum for a long time after everything else has come to rest, so judge by the motion overall.
 		double fastest = 0;
+		double energy = 0;
+		double mass = 0;
+		double cx = 0;
+		double cy = 0;
+		double cz = 0;
 		for (int i : active) {
-			fastest = Math.max(fastest, vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i]);
+			double v2 = vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i];
+			fastest = Math.max(fastest, v2);
+			energy += lattice.mass[i] * v2;
+			mass += lattice.mass[i];
+			cx += lattice.mass[i] * px[i];
+			cy += lattice.mass[i] * py[i];
+			cz += lattice.mass[i] * pz[i];
 		}
-		calmTicks = fastest < 0.0036 && grabNode < 0 ? calmTicks + 1 : 0;
+		cx /= mass;
+		cy /= mass;
+		cz /= mass;
+		// A wreck that quivers without getting anywhere may rest as well.
+		if (sq(cx - restX) + sq(cy - restY) + sq(cz - restZ) > 0.03 * 0.03 || energy > 0.5 * mass || grabNode >= 0) {
+			restX = cx;
+			restY = cy;
+			restZ = cz;
+			restTicks = 0;
+		}
+		restTicks++;
+		calmTicks = energy < 0.0009 * mass && fastest < 0.09 && grabNode < 0 || restTicks > 60 ? calmTicks + 1 : 0;
 		return ok;
 	}
 

@@ -23,6 +23,11 @@ public final class MeshData {
 	public int[] normal = new int[4096];
 	public int normals;
 
+	/** Range of vertices that turn with the steering wheel, and three of them spread around its rim. */
+	public int steerFrom;
+	public int steerTo;
+	public final int[] steerRim = new int[3];
+
 	public int quads;
 	public int[] q = new int[16384];
 	public byte[] kind = new byte[4096];

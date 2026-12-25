@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.VegetationBlock;
@@ -279,7 +280,9 @@ public final class VehiclePhysics {
 				continue;
 			}
 			boolean drop = level.random.nextDouble() < Config.get().blockDropChance;
-			if (shown++ < 24) {
+			if (shown++ < 10 && Config.get().flyingDebris && !drop && s.isCollisionShapeFullBlock(level, p) && !s.hasBlockEntity() && s.getFluidState().isEmpty() && level.random.nextInt(5) < 3) {
+				fling(c, p, s);
+			} else if (shown < 24) {
 				level.destroyBlock(p, drop, c);
 			} else {
 				// Plenty of dust already; skip the effects.
@@ -287,6 +290,19 @@ public final class VehiclePhysics {
 			}
 		}
 		c.groundHash = 0;
+	}
+
+	/** Knocks a block out of the wall and sends it on ahead. It breaks up where it lands. */
+	private void fling(CarEntity c, BlockPos p, BlockState s) {
+		level.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, p, net.minecraft.world.level.block.Block.getId(s));
+		FallingBlockEntity f = FallingBlockEntity.fall(level, p, s);
+		f.disableDrop();
+		Vec3 away = Vec3.atCenterOf(p).subtract(c.position()).normalize();
+		Vec3 v = c.getDeltaMovement();
+		double speed = v.length();
+		f.setDeltaMovement(v.scale(0.55 + 0.35 * level.random.nextDouble()).add(away.scale(0.25 * speed))
+				.add((level.random.nextDouble() - 0.5) * 0.35 * speed, 0.10 + 0.30 * speed * level.random.nextDouble(), (level.random.nextDouble() - 0.5) * 0.35 * speed));
+		f.hurtMarked = true;
 	}
 
 	/** Flattens crops, flowers and tall grass under the wheels. */

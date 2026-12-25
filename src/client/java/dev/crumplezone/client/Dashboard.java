@@ -305,13 +305,10 @@ public final class Dashboard {
 						mc.options.keyJump.getTranslatedKeyMessage()),
 				Component.translatable("hint.crumplezone.more", mc.options.keyTogglePerspective.getTranslatedKeyMessage(), Controls.name(Payloads.Action.Kind.RECOVER), Controls.name(Payloads.Action.Kind.LIGHTS)),
 		};
-		int y = g.guiHeight() - 100;
+		int y = g.guiHeight() - 122;
 		for (int i = 0; i < lines.length; i++) {
 			g.drawString(mc.font, lines[i], (g.guiWidth() - mc.font.width(lines[i])) / 2, y + i * 11, a << 24 | (i == 0 ? 0xFFFFFF : 0xC8CCD2));
 		}
 	}
 
-	static boolean skeletonShown() {
-		return CarRenderer.skeleton > 0;
-	}
 }

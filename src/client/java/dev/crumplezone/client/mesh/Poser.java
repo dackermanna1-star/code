@@ -17,6 +17,8 @@ public final class Poser {
 	/** 0 pristine .. 1 wrecked, per vertex. */
 	public final float[] damage;
 	public final boolean[] hidden;
+	/** Radians the steering wheel is turned to the left. */
+	public float steer;
 	private final float[] ax;
 	private final float[] ay;
 	private final float[] az;
@@ -181,6 +183,9 @@ public final class Poser {
 			z[i] = sz;
 			damage[i] = Math.min(1, d);
 		}
+		if (steer != 0 && mesh.steerTo > mesh.steerFrom && on[skin.bone[mesh.steerFrom * k]]) {
+			turnSteeringWheel();
+		}
 		normals();
 		boolean bent = false;
 		for (int i : liveVerts) {
@@ -198,6 +203,43 @@ public final class Poser {
 		}
 		for (int i : liveQuads) {
 			hidden[i] = bent && edge(x, y, z, i) > restEdge[i] * 7 + 0.02f;
+		}
+	}
+
+	/** Spins the wheel about whatever its middle and axis have become. */
+	private void turnSteeringWheel() {
+		int a = mesh.steerRim[0];
+		int b = mesh.steerRim[1];
+		int c = mesh.steerRim[2];
+		float cx = (x[a] + x[b] + x[c]) / 3;
+		float cy = (y[a] + y[b] + y[c]) / 3;
+		float cz = (z[a] + z[b] + z[c]) / 3;
+		float ux = x[b] - x[a];
+		float uy = y[b] - y[a];
+		float uz = z[b] - z[a];
+		float vx = x[c] - x[a];
+		float vy = y[c] - y[a];
+		float vz = z[c] - z[a];
+		float kx = uy * vz - uz * vy;
+		float ky = uz * vx - ux * vz;
+		float kz = ux * vy - uy * vx;
+		float l = (float) Math.sqrt(kx * kx + ky * ky + kz * kz);
+		if (l < 1e-6f) {
+			return;
+		}
+		kx /= l;
+		ky /= l;
+		kz /= l;
+		float cos = (float) Math.cos(steer);
+		float sin = (float) Math.sin(steer);
+		for (int i = mesh.steerFrom; i < mesh.steerTo; i++) {
+			float dx = x[i] - cx;
+			float dy = y[i] - cy;
+			float dz = z[i] - cz;
+			float dot = (kx * dx + ky * dy + kz * dz) * (1 - cos);
+			x[i] = cx + dx * cos + (ky * dz - kz * dy) * sin + kx * dot;
+			y[i] = cy + dy * cos + (kz * dx - kx * dz) * sin + ky * dot;
+			z[i] = cz + dz * cos + (kx * dy - ky * dx) * sin + kz * dot;
 		}
 	}
 
