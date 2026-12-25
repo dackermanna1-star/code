@@ -317,7 +317,7 @@ def _pose(who, pose, ph, lean, h1_, h2_, reach, gait_, seed):
     return _B.hands(R, .55, who), J0
 
 def person(c, x, y, h, col=(0.05, .06, .07), a=1.0, pose="stand", ph=0.0, face=1, top=EMBER, cloak=False,
-           lean=0.0, reach=0.0, hair=False, legs=None, skin=None, breath=0.0, h1_=None, h2_=None, who=None, turn=None, gait_=None, pose2=None, k2=0.0, light=None, form=.55, seed=None, hem=None, rim=None, gaze=None):
+           lean=0.0, reach=0.0, hair=False, legs=None, skin=None, breath=0.0, h1_=None, h2_=None, who=None, turn=None, gait_=None, pose2=None, k2=0.0, light=None, form=.55, seed=None, hem=None, rim=None, gaze=None, hairc=None):
     """A real human figure. (x, y) is the ground point under the hips; h is standing height. top: colour of the jacket (None: same as the body).
     turn: radians turned away from pure profile (positive shows the back). pose2/k2: blend towards a second pose. light=(x, y, reach, strength): fire.
     rim=(colour, strength): light from behind along every edge. gaze: lifts the head. Returns where the joints are, so things can be held and worn."""
@@ -333,7 +333,7 @@ def person(c, x, y, h, col=(0.05, .06, .07), a=1.0, pose="stand", ph=0.0, face=1
     if plain: q = m.mapXY(x, y); fx, fy = q.x() - math.floor(q.x()), q.y() - math.floor(q.y())
     else: fx = fy = 0.0
     M = _B.ry(yaw); X = X @ M.T; JP = JP @ M.T; X[:, 0] += fx / px; X[:, 1] -= fy / px; C, G, ox, oy = _B.render(X, who, 0.0, px)
-    legs, skin, tc = legs or col, skin or col, top or col; cols = {_B.LEGS: legs, _B.TOP: tc, _B.SKIN: skin, _B.HAIR: mix(col, (0, 0, 0), .25), _B.SHOES: mix(legs, (0, 0, 0), .15), _B.ROBE: tc}
+    legs, skin, tc = legs or col, skin or col, top or col; cols = {_B.LEGS: legs, _B.TOP: tc, _B.SKIN: skin, _B.HAIR: hairc or mix(col, (0, 0, 0), .25), _B.SHOES: mix(legs, (0, 0, 0), .15), _B.ROBE: tc}
     hh, ww = C.shape[:2]; im = np.zeros((hh, ww, 4), np.float32); al = np.minimum(1, C[..., 1:].sum(-1))
     if light: ly, lx = np.mgrid[0:hh, 0:ww].astype(np.float32); dx = (light[0] - x) * s + ox - lx; dy = (light[1] - y) * s + oy - ly; d = np.sqrt(dx * dx + dy * dy) + 1e-3; fall = light[3] / (1 + (d / (light[2] * s * .42)) ** 2); dx /= d; dy /= -d
     for r, cl in cols.items():
