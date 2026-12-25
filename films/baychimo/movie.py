@@ -1,6 +1,7 @@
 """Puts the short together: fills in the frames between the path-traced ones, then weather, sky, colour, lettering and captions.
 usage: movie.py --a T0 --b T1 [--workers 4] [--chunk 60]     writes numbered chunks to build/baychimo/v_1920p30 and joins them
-       movie.py --stills OUT.jpg T [T ...]                    a contact sheet"""
+       movie.py --stills OUT.jpg T [T ...]                    a contact sheet
+       movie.py --cover OUT.png                               the opening picture with its title, no caption"""
 import os, sys, math, json, time, glob, argparse, subprocess, functools, multiprocessing as mp
 os.environ.setdefault('FILM', 'baychimo'); sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src')); import film; from timeline import T; import narration as NR
 import numpy as np, cv2, skia; import look as L; from look import *
@@ -11,6 +12,8 @@ sm = lambda t, a, b: float(st(np.float64(t), a, b)); lin = lambda t, a, b: float
 def key(shot, k):
     z = np.load(f'{KD}{shot}/{k:03d}.npz'); a = np.maximum(z['rgba'].astype(np.float32), 0); d = z['z'].astype(np.float32)
     if a.shape[1] != W: hh = round(a.shape[0] * W / a.shape[1]); a = cv2.resize(a, (W, hh), interpolation=cv2.INTER_CUBIC if a.shape[1] < W else cv2.INTER_AREA); d = cv2.resize(d, (W, hh), interpolation=cv2.INTER_NEAREST)
+    if shot in ('hook', 'ghost', 'drift'):                                           # tiny sun glints on wet ice would flicker as the camera moves
+        l = a[..., :3].max(-1); m = cv2.resize(cv2.medianBlur(cv2.resize(l, (W // 4, a.shape[0] // 4), interpolation=cv2.INTER_AREA), 5), (W, a.shape[0])); a[..., :3] *= np.minimum(1, np.maximum(m * 1.8, .26) / np.maximum(l, 1e-4))[..., None]
     mixed = (cv2.erode(d, np.ones((5, 5))) < d * .94 - .08).astype(np.float32)      # pixels behind an edge that carry some of the colour in front of it
     return dict(mixed=mixed, c=np.maximum(a, 0), z=d, view=z['view'], proj=z['proj'], cam=z['cam'])
 @functools.lru_cache(16)
@@ -161,8 +164,8 @@ def wheel(t):
 WHEELK = 1.0
 @shot(F1, F2)
 def seen(t):
-    u = sm(t, F1 - .3, F2 + .3); m = Map(20, 120, 1.0 + .10 * u); sv, k = m.canvas(t); [text(k, nm, *m.at(lo, la), z_, 3, PALE, .9, tr, sh=.8) for nm, lo, la, z_, tr in (('ALASKA', -154.6, 69.55, 58, .42), ('BEAUFORT SEA', -150.2, 73.4, 26, .28), ('CHUKCHI SEA', -162.9, 73.4, 26, .28))]; places(k, m, (('Point Barrow', -156.48, 71.38, 20, 44), ('Wainwright', -160.03, 70.64, 22, 30)))
-    for j, (yr, wh, lo, la, dx, dy) in enumerate((('1933', 'boarded', -160.9, 70.80, -46, -100), ('1934', 'boarded again', -159.1, 71.32, -70, -190), ('1935', 'seen again', -155.0, 71.75, -10, -130), ('1962', 'still drifting', -150.5, 71.35, 0, -110))):
+    u = sm(t, F1 - .3, F2 + .3); m = Map(20, 120, 1.0 + .10 * u); sv, k = m.canvas(t); [text(k, nm, *m.at(lo, la), z_, 3, PALE, .9, tr, sh=.8) for nm, lo, la, z_, tr in (('ALASKA', -154.6, 69.55, 58, .42), ('BEAUFORT SEA', -152.0, 73.4, 26, .28), ('CHUKCHI SEA', -162.9, 73.4, 26, .28))]; places(k, m, (('Point Barrow', -156.48, 71.38, 20, 44), ('Wainwright', -160.03, 70.64, 22, 30)))
+    for j, (yr, wh, lo, la, dx, dy) in enumerate((('1933', 'boarded', -160.9, 70.80, -46, -100), ('1934', 'boarded again', -159.1, 71.32, -70, -190), ('1935', 'seen again', -155.0, 71.75, -10, -130), ('1962', 'still drifting', -152.3, 71.42, 0, -112))):
         t0 = F1 + .15 + (F2 - F1 - .9) * (j / 3) ** .85; q = outq((t - t0) / .4)
         if q > 0: x, y = m.at(lo, la); col = GOLD if yr == '1962' else (1, 1, 1); mark(k, x, y, t, t0, col); ln(k, x + dx * .16, y + dy * .16, x + dx * q, y + dy * q, .8 * q, 2); text(k, yr, x + dx, y + dy - 46, 58, 4, col, q, .04, 'c', .9); text(k, wh, x + dx, y + dy - 12, 29, 4, (1, 1, 1), .95 * q, .03, 'c', .9)
     text(k, 'positions approximate', W / 2, 1650, 27, 4, (1, 1, 1), .85, .04, sh=.9); return sv, k
@@ -230,7 +233,8 @@ def work(q, O):
         for f in range(k0, k0 + n): p.stdin.write(frame(f / FPS).tobytes())
         p.stdin.close(); assert p.wait() == 0; os.replace(out + '.part.mp4', out); print(f'{k0 / FPS:6.1f}s  {(time.time() - t0) / n:.2f} s/frame', flush=True)
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--a', type=float, default=0); ap.add_argument('--b', type=float, default=DUR); ap.add_argument('--workers', type=int, default=4); ap.add_argument('--chunk', type=int, default=60); ap.add_argument('--stills', nargs='+'); O = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--a', type=float, default=0); ap.add_argument('--b', type=float, default=DUR); ap.add_argument('--workers', type=int, default=4); ap.add_argument('--chunk', type=int, default=60); ap.add_argument('--stills', nargs='+'); ap.add_argument('--cover'); O = ap.parse_args()
+    if O.cover: cv2.imwrite(O.cover, snap(hook(2.95)[0])[..., ::-1]); sys.exit()
     if O.stills:
         ts = [float(q) for q in O.stills[1:]]
         def one(t): cv2.setNumThreads(1); t0 = time.time(); im = cv2.resize(frame(t)[..., ::-1], (405, 720), interpolation=cv2.INTER_AREA); return cv2.putText(im.copy(), f'{t:.2f} {time.time() - t0:.1f}s', (6, 14), 0, .4, (255, 255, 255), 1, cv2.LINE_AA)

@@ -15,8 +15,8 @@ def bank(seed, cx, cy):
 def slide(m, x): x = x % m.shape[1]; i = int(x); f = x - i; a = np.roll(m, -i, 1)[:, :W + 1]; return a[:, :W] * (1 - f) + a[:, 1:W + 1] * f
 def fog(a, d, z, col, dist, base=0., fall=14., wisps=.5, start=0., sky=1.0, seed=3, t=0.):
     """Mist that thickens with distance, hugs the ice and drifts"""
-    p, r = world(d, z); hgt = np.maximum(p[..., 2] - base, 0); n = slide(bank(seed, 3, 9), 26 * t + 200); n2 = slide(bank(seed + 1, 5, 16), 95 * t + 500); far = d > 3e4; r = np.where(far, 900, r); low = np.where(far, np.exp(-np.maximum(p[..., 2], 0) / np.maximum(p[..., 2].max(), 1) * 5.5) * sky, np.exp(-hgt / fall) + .10)
-    k = 1 - np.exp(-np.maximum(r - start, 0) / dist * low * (1 + wisps * np.where(r > 45, n, n2) * .6)); return (a[..., :3] * (1 - k[..., None]) + np.array(col, np.float32) * k[..., None]).astype(np.float32)
+    p, r = world(d, z); hgt = np.maximum(p[..., 2] - base, 0); n = slide(bank(seed, 3, 9), 26 * t + 200); n2 = slide(bank(seed + 1, 5, 16), 95 * t + 500); far = d > 3e4; r = np.where(far, 900, r); nq = st(r, 22, 75); low = np.where(far, np.exp(-np.maximum(p[..., 2], 0) / np.maximum(p[..., 2].max(), 1) * 5.5) * sky, np.exp(-hgt / fall) + .10)
+    k = 1 - np.exp(-np.maximum(r - start, 0) / dist * low * (1 + wisps * (n * nq + n2 * (1 - nq)) * .6)); return (a[..., :3] * (1 - k[..., None]) + np.array(col, np.float32) * k[..., None]).astype(np.float32)
 def tone(x, ex=1.0): x = x * ex; return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14)) ** (1 / 2.2)
 def finish(c, bloom=.18, thr=.72, vig=.42, grain=.020, shadows=(.0, .012, .022), highs=(.012, .004, -.012), sat=1.0, contrast=1.06, seed=1):
     b = cv2.GaussianBlur(np.maximum(c - thr, 0) * 2.2, (0, 0), 16) + cv2.GaussianBlur(np.maximum(c - thr, 0) * 1.6, (0, 0), 60); c = 1 - (1 - clamp(c)) * (1 - clamp(b * bloom * 2)); l = c.mean(-1, keepdims=True); c = l + (c - l) * sat; c = (c - .42) * contrast + .42 - .01; c = c + np.array(shadows) * (1 - l) ** 3 + np.array(highs) * l ** 2
