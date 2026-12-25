@@ -2,7 +2,7 @@
   python sound.py <part>      render one part (see PARTS) to /opt/work/stems/<part>.npy
   python sound.py mix         duck under the voice, balance, master"""
 import json, os, sys; from instruments import *
-TL = json.load(open('/opt/work/timeline.json')); LN = TL['lines']; DUR = TL['dur']; O = '/opt/work/stems'; os.makedirs(O, exist_ok=True)
+TL = json.load(open(os.environ.get('TL', '/opt/work/timeline.json'))); LN = TL['lines']; DUR = TL['dur']; O = '/opt/work/stems'; os.makedirs(O, exist_ok=True)
 def A(i): return LN[i]['t0']
 def B(i): return LN[i]['t1']
 def X(i, w, n=0):

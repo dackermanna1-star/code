@@ -3,7 +3,7 @@ import numpy as np, cv2, skia, math, functools, os
 from numba import njit
 cv2.setNumThreads(1)
 W, H, FPS = 1920, 1080, 24
-EXR = '/opt/work/exr'; FD = '/opt/assets/fonts/'
+EXR = os.environ.get('EXR', '/opt/work/exr'); FD = '/opt/assets/fonts/'
 INK = (.905, .890, .855); DIM = (.52, .52, .51); WARMC = (.93, .70, .45); COOL = (.60, .70, .80)
 
 # ---- time helpers
@@ -65,6 +65,9 @@ class Still:
         K = eval(str(d['cam'][0])); s.K = K; z = d['depth']; s.h, s.w = z.shape; far = np.percentile(z[z < 1e5], 99.5) if (z < 1e5).any() else 100.
         z = np.minimum(z, far * 3).astype(np.float32); z = cv2.erode(z, np.ones((5, 5), np.uint8)); s.z = cv2.GaussianBlur(z, (0, 0), 1.2)
         s.f = K['lens'] / 36. * s.w; s.fit = W / s.w; s.M = np.array(K['M'])
+    def project(s, p, cam=(0, 0, 0), zoom=1.0, off=(0, 0)):
+        """Where a point of the set (in metres) lands on screen."""
+        q = np.linalg.inv(s.M) @ np.array([*p, 1.]); X, Y, Z = q[0] - cam[0], -q[1] - cam[1], -q[2] - cam[2]; k = s.f * zoom * s.fit / Z; return W / 2 + X * k - off[0], H / 2 + Y * k - off[1], k
     def frame(s, light=None, cam=(0, 0, 0), zoom=1.0, off=(0, 0), ev=0., bloom=.10, raw=False, tint=None):
         """zoom is relative to the full still filling the frame; off is a pan in output pixels."""
         im = None
@@ -149,11 +152,12 @@ def mark(L, kind, x, y, r=9, a=1., prog=1., w=1.6, col=INK):
         p = skia.Path(); p.addArc(skia.Rect.MakeLTRB(x - r, y - r, x + r, y + r), 90, 180); p.close(); L.c.drawPath(p, L.paint(col, a * ss(.55, 1, prog)))
 NAMES = {2: 'MEASURED', 1: 'PROPOSED', 0: 'IMAGINED'}
 def corner_mark(L, kind, a=1.):
-    mark(L, kind, 104, H - 92, 8.5, a * .92, w=1.5); L.text(NAMES[kind], 128, H - 86.5, 15, 'Hanken-400', INK, a * .72, .20, 'l')
+    mark(L, kind, 104, H - 92, 10, a * .95, w=1.6); L.text(NAMES[kind], 132, H - 85.5, 18.5, 'Hanken-400', INK, a * .80, .20, 'l')
 
 def label(L, t, sub=None, a=1., x=96, y=112, reveal=None):
-    L.text(t, x, y, 21, 'Hanken-400', INK, a * .92, .20, 'l', reveal=reveal)
-    if sub: L.text(sub, x, y + 31, 19, 'Hanken-300', INK, a * .60, .06, 'l', reveal=reveal)
+    L.text(t, x, y, 25, 'Hanken-400', INK, a * .94, .20, 'l', reveal=reveal)
+    if sub:
+        for i, q in enumerate(sub.split('|')): L.text(q, x, y + 37 + 32 * i, 23, 'Hanken-300', INK, a * (.70 if i == 0 else .46), .05, 'l', reveal=reveal)
 
 # ---- noise fields
 @functools.lru_cache(None)

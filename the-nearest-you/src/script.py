@@ -111,8 +111,49 @@ LINES = [
     ("z08", "That's the nearest one.", 15.0),
 ]
 
-# Respellings used only for the voice model (never for subtitles).
-SAY = {}
+# Phrasing for the voice model only (never for subtitles): the same words, with more room between them.
+SAY = {
+    "k02": "It made... three passes.",
+    "k04": "After the third pass... they gave up on it, and turned south-west.",
+    "k06": "About seventy thousand people... were dead, by the end of that year.",
+    "k11": "I'd like to know... if there's any chance at all, that they're real.",
+    "m05": "They'll be in the corner... We'll need them again, at the end.",
+    "d01": "People say, another dimension... as though it were a place. Somewhere, you could arrive.",
+    "d03": "If you want to meet somebody, you need three of them, to say where... How far along the street... How far across it... How many floors up... And then a fourth number, so that you both turn up, at the same time.",
+    "d11": "If there were another you, in that sense... they wouldn't be far away. They'd be closer, than your own clothes... You would only have to move, in a direction, that you don't have.",
+    "t01": "There's another way, to get a second you... and it needs no new directions. It only needs, enough room.",
+    "t02": "When we measure the shape of space, it comes out flat, as near as we can tell... And a flat space could simply, go on... Nobody knows, whether it does.",
+    "t09": "It doesn't sound like much, said out loud... But if you tried to write it down, one digit, on every atom in your body... you'd run out of body.",
+    "t13": "I wouldn't call that, another life of yours... It's a coincidence... with your name.",
+    "e01": "If you want the one who really was you... who had your mother, and your first day of school... and then turned a different corner... you need another idea. And it starts, with something very small.",
+    "e05": "Until you look... And then, it's in one.",
+    "e06": "So... what happened, to the other one?",
+    "e08": "His name... was Hugh Everett.",
+    "e09": "What if nothing happens to it? What if the equations are simply right... and they don't stop, when you walk into the room? The electron's in two places... You look at it... And now, you're in two places as well... One of you, saw it here... One of you, saw it there... And each of you is quite certain, that only one thing happened.",
+    "s03": "And then somebody holds a door... for a second longer... And there are two.",
+    "s04": "For the first hour, nobody could tell you apart... By the evening, one of you has heard a song... that the other one hasn't.",
+    "s06": "And that's the part, I keep coming back to... Because there's a person, in that life. Somebody they'd know, by the sound of their feet on the stairs... Somebody they can't imagine the world without.",
+    "s07": "And you have never missed them... You can't. You may have stood behind them once... in a queue.",
+    "s08": "It goes the other way, as well. Whoever you're thinking of now... over there, that's a stranger... A face, in a passing train.",
+    "s09": "When people study regret... they find that the things we did, tend to hurt first... The things we didn't do, take longer... And then they stay.",
+    "s11": "But there's no reason... it should be that way round.",
+    "s13": "There's one who's sitting up late, in a room a lot like yours... trying to picture a version of things, where it never happened.",
+    "s15": "They'd give anything they have, to be in it... Just for the one evening.",
+    "s16": "You're... in it.",
+    "s17": "It's... this one.",
+    "h01": "Hugh Everett... didn't stay in physics.",
+    "h04": "He published nothing, on quantum theory... again.",
+    "h06": "It was his son, who found him... Mark was a teenager. He put his arms, under his father... and lifted him... And he realised, it was the only time he could remember, touching him.",
+    "h09": "Everett had told his wife, that he wanted to be thrown out, with the rubbish... She kept the ashes in a filing cabinet, in the dining room... for a few years. And then... she did, as he'd asked.",
+    "h07": "I think about that, quite a lot... Here's a man who had written down, in the language of physics, that all of it is real... Every branch... Every evening... And if he was right, there's one, where he looks up from the table... and says something.",
+    "s12": "If there's one of you who turned the corner, and found their life... there's another who turned it, and didn't see the car... There's one, whose phone rang... that night.",
+    "h08": "And it doesn't help... That's the cruel part of the equations. The branches don't touch... Whatever went right, over there... none of it, can be carried back.",
+    "z01": "So... Is there, another you?",
+    "z02": "I don't know... Nobody does. It may be one of those questions, that has an answer... and no road to it.",
+    "z06": "Of everyone you might have been... there's only one, who's ever been observed.",
+    "z07": "In a room, somewhere... With a light on... Somebody next door, perhaps.",
+    "z08": "That's... the nearest one.",
+}
 
 CHAPTERS = {"k01": "Kokura", "m01": "Three marks", "d01": "I. A direction", "t01": "II. A distance",
             "e01": "III. A branch", "s01": "IV. The stranger", "h01": "V. Everett", "z01": "The nearest one"}

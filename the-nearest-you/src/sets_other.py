@@ -253,3 +253,13 @@ def cabinet():
     ph('dining_chair_02', (-.62, -.62, 0), rz=196, dark=(.6, .8)); ph('dining_table', (-1.35, -1.75, 0), rz=0, dark=(.6, .8)); ph('ceramic_vase_01', (cx + .06, -.32, 1.33), scale=.62, dark=(.5, .6)); ph('hanging_picture_frame_03', (-.86, -.03, 1.25), dark=(.18, .5))
     area((-2.9, -2.6, 1.7), (.5, -.4, .7), .9, 60, DAY, 'day', size_y=1.3); point((-1.2, -1.6, 1.62), 16, (1, .60, .28), .05, 'lamp'); area((2.6, -4.4, 2.2), (0, -1, .6), .8, 8, NIGHT, 'night')
     camera((.02, -3.35, 1.12), (.20, -.3, .88), lens=38)
+
+
+def hotel_paper():
+    """The same desk, closer to the page."""
+    hotel_desk(); camera((-.03, -.47, .33), (-.075, -.125, .0), lens=50, fstop=4, focus=.47)
+
+
+def everett_wide():
+    """The same table from across the room, and the chair behind it."""
+    everett_table(); camera((.16, -4.15, 1.30), (.02, -1.2, 1.05), lens=33)

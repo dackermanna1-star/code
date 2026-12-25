@@ -20,7 +20,7 @@ def still_(name, **k): return lambda t, d, a: still(t, d, name, **k)
 
 # ---------------------------------------------------------------- cold open
 S(0, lambda t, d, a: bombsight(t, d, 1500, 1600, 20, -7, lambda t, d: mix(.60, .47, t / d), 1.02, .10) * ss(.6, 5, t), 0, 'haze')
-LB(X('k01', 'ninth') - .3, 5.5, 'KOKURA', '9 August 1945  ·  reconstruction')
+LB(X('k01', 'ninth') - .3, 5.5, 'KOKURA', '9 August 1945|reconstruction')
 S(A('k02') - .9, lambda t, d, a: kmap(t, d, lambda t, d: mix(.150, .764, lin(0, d - .4, t)), (33.72, 130.95, 1.05, .10, .55), (33.74, 130.93, 1.16, .05, .62)), 1.0, 'three passes')
 S(X('k03', 'looked') - .5, lambda t, d, a: log_quote(bombsight(t, d, 1950, 2300, -14, 9, lambda t, d: mix(.42, .60, ss(0, 5, t)), .86, -.2), ss(a(X('k03', "couldn't")) + .2, a(X('k03', "couldn't")) + 1.8, t) * (1 - ss(d - 2.6, d - 1.2, t)), ss(a(X('k03', "couldn't")) + 1.6, a(X('k03', "couldn't")) + 2.8, t) * (1 - ss(d - 2.6, d - 1.2, t))), .9, 'bombsight')
 S(A('k04') - .5, lambda t, d, a: kmap(t, d, lambda t, d: mix(.764, 1., sss(a(X('k04', 'turned')) - .6, d + .6, t)), (33.62, 130.72, .74, .06, .52), (33.36, 130.42, .44, .0, .45), labels=lambda t, d: (1, ss(d - 2.6, d - 1.2, t))), 1.2, 'south-west')
@@ -28,7 +28,7 @@ S(A('k05') - .5, lambda t, d, a: bombsight(t, d, 2500, 900, 17, 12, lambda t, d:
 S(B('k05') + .55, lambda t, d, a: white(t, d, 1.9), 0, '11:02')
 S(A('k07') - 1.3, lambda t, d, a: facade(.35, .15 - .012 * t, 330 * (.60 ** (t / d)), t=t + .6, frac=.60, same=(ss(1.0, 2.2, t), ss(5, 6, t)), spread=d * .80, e=.95) * ss(0, 1.8, t), .8, 'Kokura, windows')
 S(A('k08') - .6, lambda t, d, a: bombsight(t, d, 1500, 1600, 20, -7, lambda t, d: mix(.50, .0, sss(a(X('k08', 'other')) - .5, a(X('k08', 'clear', end=True)) + .6, t)), 1.02, .10, ev=1.04 - .92 * ss(a(X('k08', 'just')) - .8, d - .8, t)), 1.3, 'the other one')
-S(A('k09') - .8, still_('room0_window', light=dict(day=1., next=.10, lamp=0., night=0.), push=.38, pan=(.10, 0), ev=.10, mote=.05), 1.4, 'a morning')
+S(A('k09') - .8, still_('room0_window', light=dict(day=1., next=.20, lamp=0., night=.8), push=.38, pan=(.10, 0), ev=.40, bloom=.16, mote=.05), 1.4, 'a morning')
 S(A('k10') - .6, lambda t, d, a: multi(t, d, ['enf0', 'enf1', 'enf2', 'enf3', 'enf4'], (0, 1.1, 2.1, 3.0, 3.8), lf=lambda t, d: {f'r{i}': (.95 if i % 2 == 0 else .75) * ss(.4 + i * .5, 2.2 + i * .9, t) + .06 for i in range(6)}, k1=.95, ev=.2) * (1 - ss(d - 1.6, d - .1, t)), 1.4, 'enfilade')
 S(B('k11') + 1.3, lambda t, d, a: title(t, d), .4, 'title')
 
@@ -44,7 +44,7 @@ S(A('d03') - .5, lambda t, d, a: meeting(t, d, [a(X('d03', 'along')) - .4, a(X('
 M(X('d04', 'measure') - .4, B('d04') + 1.6, 2)
 S(A('d05') - .9, lambda t, d, a: curled(t, d), 1.2, 'curled'); M(A('d05') + .8, B('d06') + 1.0, 1); LB(X('d05', 'oskar') - .3, 6.0, 'OSKAR KLEIN', '1926')
 S(A('d06') - .5, lambda t, d, a: sheets(t, d, lambda t, d: ss(a(X('d06', 'other')) - .5, a(X('d06', 'other')) + 1.6, t)), 1.1, 'sheets')
-S(A('d07') - .8, still_('torsion', light=dict(cool=.9, warm=.9, back=.7), push=.09, pan=(.10, 0), ev=.15), 1.2, 'torsion balance'); M(X('d07', 'seattle') - .3, B('d08') + 1.4, 2); LB(X('d07', 'seattle') - .3, 6.2, 'SEATTLE', 'University of Washington')
+S(A('d07') - .8, still_('torsion', light=dict(cool=.8, warm=.9, back=.8), push=.06, pan=(.05, 0), ev=-1.0), 1.2, 'torsion balance'); M(X('d07', 'seattle') - .3, B('d08') + 1.4, 2); LB(X('d07', 'seattle') - .3, 6.2, 'SEATTLE', 'University of Washington')
 S(X('d07', 'hair') - .8, lambda t, d, a: gap(t, d), 1.1, 'the gap')
 S(A('d10') - .8, still_('book', light=dict(lamp=1., cool=.7, fill=.8), push=.07, pan=(-.06, 0), ev=.15), 1.3, 'book')
 S(X('d10', 'two') - .4, lambda t, d, a: two_pages(t, d), 1.1, 'two pages')
@@ -71,14 +71,14 @@ S(A('t13') - .7, lambda t, d, a: two_windows(t, d, on=lambda t: 1., gone=lambda 
 
 # ---------------------------------------------------------------- III
 S(B('t13') + 2.9, lambda t, d, a: chapter(t, d, 'III', 'A branch'), .3, 'chapter III')
-S(A('e01') - 1.0, still_('corner', light=dict(lamp=1., night=1., win=.9, h0=0., h1=0., h2=0.), push=.9, pan=(.12, 0), ev=.35), 1.3, 'a corner')
+S(A('e01') - 1.0, still_('corner', light=dict(lamp=1.1, night=1.6, win=.9, h0=0., h1=0., h2=0.), push=.8, pan=(.12, 0), ev=.6), 1.3, 'a corner')
 def fire(t, d, a):
     f = a(X('e02', 'dot')) - .25; o1, o2 = a(X('e02', 'another')) + .1, a(X('e02', 'another', 1)) + .1; return electrons(t, d, f, (0., o1 - f, o2 - f))
 S(A('e02') - .4, fire, 1.1, 'electrons'); M(A('e02') + 1.0, B('e05') + .7, 2)
 S(X('e03', 'only') - .8, lambda t, d, a: waves(t, d), 1.2, 'interference')
 S(A('e04') - .6, lambda t, d, a: cluster(t, d, lambda t, d: sss(a(X('e04', 'two')) - 1.4, a(X('e04', 'two')) + 1.0, t), lambda t, d: ss(a(X('e05', "it's")) - .1, a(X('e05', "it's")) + .25, t), lambda t, d: ss(a(X('e04', 'vienna')) - .2, a(X('e04', 'vienna')) + 1.2, t) * (1 - ss(a(X('e04', 'two')) - 2.2, a(X('e04', 'two')) - .9, t))), 1.1, 'seven thousand atoms')
 S(A('e06') - .6, lambda t, d, a: empty_ring(t, d), .9, 'the other one')
-S(A('e07') - 1.0, still_('sherry', light=dict(lamp=1., night=1., back=.9), push=.10, pan=(.05, 0), ev=.1), 1.3, 'sherry'); LB(X('e07', '1954') - .3, 6.4, 'PRINCETON', '1954')
+S(A('e07') - 1.0, still_('sherry', light=dict(lamp=1., night=1.2, back=.8), push=.10, pan=(.05, 0), ev=-.25), 1.3, 'sherry'); LB(X('e07', '1954') - .3, 6.4, 'PRINCETON', '1954')
 S(A('e08') - .5, lambda t, d, a: name_card(t, d, 'Hugh Everett III', '1930 – 1982'), 1.0, 'name')
 S(A('e09') - .5, lambda t, d, a: observer(t, d, a(X('e09', 'look')) - .3, a(X('e09', 'here')) - .2, a(X('e09', 'there')) - .2, a(X('e09', 'each')) - .2), 1.0, 'observer'); M(A('e09') + .6, B('e12') + 1.2, 1)
 S(A('e10') - .7, lambda t, d, a: quote(t, d, ['\u201c\u2026all elements of a superposition', '(all \u2018branches\u2019) are \u2018actual,\u2019', 'none any more \u2018real\u2019 than the rest.\u201d'], 'Hugh Everett III, Reviews of Modern Physics, 1957', 52, [a(X('e10', 'note')) - .2, a(X('e10', 'branches')) - .4, a(X('e10', 'none')) - .3]), 1.0, 'quotation')
@@ -115,13 +115,17 @@ S(A('s16') - 1.1, lambda t, d, a: still(t, d, 'room0', dict(lamp=1.08, next=1.05
 S(B('s17') + 8.0, lambda t, d, a: chapter(t, d, 'V', 'Everett'), .3, 'chapter V')
 S(A('h01') - .8, still_('sherry', light=dict(lamp=.0, night=1.5, back=.35), push=.06, ev=.6), 1.2, 'the empty glass')
 S(A('h02') - .6, still_('hotel_desk', light=dict(day=1., fill=1.), push=.10, pan=(.05, 0), ev=.1, mote=.03), 1.2, 'the hotel'); LB(X('h02', 'copenhagen') - .3, 6.4, 'COPENHAGEN', 'March 1959')
+S(X('h02', 'stationery') - 1.4, still_('hotel_paper', light=dict(day=1., fill=1.), push=.035, pan=(-.02, 0), ev=.0), 1.2, 'the stationery')
 S(X('h03', 'pentagon') - 2.0, lambda t, d, a: field_out(t, d), 1.3, 'small lights')
-def table(t, d, a, lf, push=.12, ev=.2, sm=1.): im = still(t, d, 'everett_table', lf=lf, push=push, ev=ev); return smoke(im, t + 3, SMK[0] + SMK[2] * t / d, SMK[1] + SMK[3] * t / d, a=.085 * sm) if sm > 0 else im
-SMK = (1200, 600, 10, 6)
+TIP = (.444, -1.432, .795)                          # the lit end of the cigarette, in the set
+def table(t, d, a, lf, push=.12, ev=.2, sm=1., name='everett_table'):
+    im = still(t, d, name, lf=lf, push=push, ev=ev)
+    if sm <= 0: return im
+    e = t / d - .06 * math.sin(2 * math.pi * t / d); x, y, k = Still(name).project(TIP, (*drift(t, .003, 0), push * e), 1.08); return smoke(im, t + 3, x, y, h=k * .42, a=.085 * sm, w=k * .42 / 520)
 S(A('h05') - .9, lambda t, d, a: table(t, d, a, lambda t, d: dict(lamp=(1 + .012 * fnoise(t * 6)) * (1 - ss(a(X('h05', 'july')) - .4, a(X('h05', 'died')) + 1.4, t)), day=.05 + .55 * ss(a(X('h05', 'died')), a(X('h05', 'died')) + 3., t), night=1., ember=(1 + .3 * fnoise(t * 2)) * (1 - ss(a(X('h05', 'july')), a(X('h05', 'july')) + 2., t))), sm=1 - ss(a(X('h05', 'july')), a(X('h05', 'july')) + 2., t)), 1.3, 'the table')
 S(A('h06') - .8, still_('room6', light=dict(day=.8, next=0., lamp=0., night=.5), push=.40, ev=.15, mote=.05), 1.4, 'an empty room')
 S(A('h09') - 1.6, still_('cabinet', light=dict(day=1., lamp=.12, night=1.), push=.30, pan=(.08, 0), ev=.35, mote=.04), 1.5, 'the filing cabinet')
-S(A('h07') - 1.2, lambda t, d, a: table(t, d, a, lambda t, d: dict(lamp=1.12 * ss(a(X('h07', 'every')) - .3, a(X('h07', 'every')) + 2.4, t) + .05, day=.40 * (1 - ss(a(X('h07', 'every')) - .3, a(X('h07', 'every')) + 2.4, t)) + .03, night=1., ember=ss(a(X('h07', 'every')), a(X('h07', 'every')) + 2., t)), .22, .25, ss(a(X('h07', 'every')) + 1.5, a(X('h07', 'every')) + 4., t)), 1.5, 'he looks up'); M(X('h07', 'if') - .4, B('h07') + 1.0, 1)
+S(A('h07') - 1.2, lambda t, d, a: table(t, d, a, lambda t, d: dict(lamp=1.12 * ss(a(X('h07', 'every')) - .3, a(X('h07', 'every')) + 2.4, t) + .05, day=.40 * (1 - ss(a(X('h07', 'every')) - .3, a(X('h07', 'every')) + 2.4, t)) + .03, night=1., ember=ss(a(X('h07', 'every')), a(X('h07', 'every')) + 2., t)), .42, .35, ss(a(X('h07', 'every')) + 1.5, a(X('h07', 'every')) + 4., t), 'everett_wide'), 1.5, 'he looks up'); M(X('h07', 'if') - .4, B('h07') + 1.0, 1)
 S(A('h08') - .7, lambda t, d, a: parallel(t, d), 1.3, 'the branches do not touch')
 
 # ---------------------------------------------------------------- end

@@ -1,6 +1,6 @@
 """Shot library. Every shot is a pure function (t, d, **params) -> float image (display-referred)."""
 from engine import *
-from engine import _tone
+from engine import _tone, _over
 import json
 P = '/opt/work/pre/'
 @functools.lru_cache(None)
@@ -162,14 +162,14 @@ def white(t, d, hold=2.0):
 def title(t, d, a='THE NEAREST YOU', im=None):
     im = black() if im is None else im; L = Layer(); k = ss(.6, 3.2, t) * (1 - ss(d - 1.8, d - .2, t)); L.text(a, W / 2, H / 2 + 20, 60, 'Jost-300', INK, k, .34 + .05 * t / d, reveal=lin(.4, 3.6, t)); return L.over(im)
 def chapter(t, d, num, name):
-    L = Layer(); k = inout(t, d, 1.4, 1.2); L.text(num, W / 2, H / 2 - 46, 20, 'Hanken-300', INK, k * .62, .35); L.text(name, W / 2, H / 2 + 22, 54, 'EBGaramond-400', INK, k, .012 + .006 * t / d); return L.over(black())
+    L = Layer(); k = inout(t, d, 1.4, 1.2); L.text(num, W / 2, H / 2 - 50, 25, 'Hanken-300', INK, k * .66, .30); L.text(name, W / 2, H / 2 + 22, 54, 'EBGaramond-400', INK, k, .012 + .006 * t / d); return L.over(black())
 
 def marks_intro(t, d, at, mv=1e9, rings=0.):
     """at = times at which each mark is drawn; mv = time at which they travel down to the corner."""
-    L = Layer(); out = 1 - ss(d - 1.4, d - .2, t); k = sss(mv, mv + 2.4, t); r = mix(50, 8.5, k)
+    L = Layer(); out = 1 - ss(d - 1.4, d - .2, t); k = sss(mv, mv + 2.4, t); r = mix(50, 10, k)
     for i, (a, kd, n) in enumerate(zip(at, (2, 1, 0), ('MEASURED', 'PROPOSED', 'IMAGINED'))):
-        x = mix(W / 2 + (i - 1) * 330, 104 + i * 34, k); y = mix(H / 2 - 24, H - 92, k); L.arc(x, y, r, 0, 360, INK, .16 * ss(rings, rings + 1.6, t) * (1 - ss(a + 1, a + 2, t)) * out, 1.2)
-        mark(L, kd, x, y, r, ss(a, a + .5, t) * out, lin(a, a + 1.6, t), mix(2.0, 1.5, k)); L.text(n, x, H / 2 + 88, 19, 'Hanken-400', INK, ss(a + .7, a + 1.8, t) * .8 * out * (1 - ss(mv - .2, mv + .8, t)), .26)
+        x = mix(W / 2 + (i - 1) * 330, 104 + i * 38, k); y = mix(H / 2 - 24, H - 92, k); L.arc(x, y, r, 0, 360, INK, .16 * ss(rings, rings + 1.6, t) * (1 - ss(a + 1, a + 2, t)) * out, 1.2)
+        mark(L, kd, x, y, r, ss(a, a + .5, t) * out, lin(a, a + 1.6, t), mix(2.0, 1.5, k)); L.text(n, x, H / 2 + 92, 22, 'Hanken-400', INK, ss(a + .7, a + 1.8, t) * .8 * out * (1 - ss(mv - .2, mv + .8, t)), .26)
     return L.over(black())
 
 # ============================================================ I. a direction
@@ -397,7 +397,7 @@ def cluster(t, d, split=lambda t, d: 0., gone=lambda t, d: 0., txt=None):
             q = .05 + .95 * clamp(.10 + .92 * (z * .62 - X[i] * .50 - Y[i] * .60)) ** 1.15; L.circle(cx + X[i] * R, H / 2 - 30 + Y[i] * R, 9.4 * (1 + z * .06), (.62 * q + .03, .68 * q + .03, .74 * q + .035), 1.); L.circle(cx + X[i] * R - 2.6, H / 2 - 32.6 + Y[i] * R, 3.2, (.95, .97, 1), .26 * q)
         A = L.a.astype(np.float32) / 255; im = im * (1 - A[..., 3:] * vis * (.55 if k > .02 else 1)) + A[..., :3] * vis
     L = Layer()
-    if txt: q = txt(t, d); L.text('sodium, > 7 000 atoms', W / 2, H / 2 + 318, 25, 'Jost-300', INK, q, .06); L.text('Pedalino et al., Nature, 2026', W / 2, H / 2 + 356, 19, 'Hanken-300', INK, q * .6, .06)
+    if txt: q = txt(t, d); L.text('sodium, > 7 000 atoms', W / 2, H / 2 + 318, 28, 'Jost-300', INK, q, .06); L.text('Pedalino et al., Nature, 2026', W / 2, H / 2 + 358, 22, 'Hanken-300', INK, q * .6, .06)
     return L.over(im) * o
 def empty_ring(t, d):
     L = Layer(); a = inout(t, d, .6, 1.0); r = 236; n = 90
@@ -408,7 +408,7 @@ def name_card(t, d, a, b, im=None):
 def quote(t, d, lines, src, size=50, at=None, hl=()):
     L = Layer(); n = len(lines); y = H / 2 - (n - 1) * size * .74 - 12; o = 1 - ss(d - 1.2, d - .1, t)
     for i, s in enumerate(lines): a = at[i] if at else .4 + i * 1.3; L.text(s, W / 2, y, size, 'EBGaramond-400i', INK, o * .97, .004, reveal=lin(a, a + 2.2, t)); y += size * 1.48
-    L.text(src, W / 2, y + 30, 19, 'Hanken-300', INK, o * ss(2., 3.4, t) * .60, .08); return L.over(black())
+    L.text(src, W / 2, y + 32, 22, 'Hanken-300', INK, o * ss(2., 3.4, t) * .60, .08); return L.over(black())
 
 def fork(t, d, at=2., gap1=170., near=0., names=None, na=1., ticks=False, spread=1., one=False, x_now=lambda t, d: .28 + .6 * t / d, a2=1.):
     """One line; then, from a particular day, two."""
@@ -519,7 +519,7 @@ def parallel(t, d):
 def end_marks(t, d, at, full):
     """The three marks again, one per answer; then the only one that has ever been filled in."""
     L = Layer(); fd = 1 - ss(full - .9, full + .6, t); T3 = ('a direction away', 'out past everything', 'an ordinary morning')
-    for i, (a, k) in enumerate(zip(at, (0, 1, 1))): x = W / 2 + (i - 1) * 380; q = ss(a, a + .6, t) * fd; mark(L, k, x, H / 2 - 20, 40, q, lin(a, a + 1.3, t), 1.9); L.text(T3[i], x, H / 2 + 74, 25, 'EBGaramond-400i', INK, ss(a + .3, a + 1.4, t) * .8 * fd, .01)
+    for i, (a, k) in enumerate(zip(at, (0, 1, 1))): x = W / 2 + (i - 1) * 380; q = ss(a, a + .6, t) * fd; mark(L, k, x, H / 2 - 20, 40, q, lin(a, a + 1.3, t), 1.9); L.text(T3[i], x, H / 2 + 78, 29, 'EBGaramond-400i', INK, ss(a + .3, a + 1.4, t) * .8 * fd, .01)
     k = ss(full + .2, full + 1.6, t); out = 1 - ss(d - 1.2, d - .05, t); L.arc(W / 2, H / 2, 58, -90, 360 * lin(full, full + 2.2, t), INK, .95 * out * k, 2.0); L.circle(W / 2, H / 2, 58, INK, ss(full + 2.0, full + 4.2, t) * out); return L.over(black())
 def credits(t, d, blocks):
     L = Layer(); 
@@ -553,4 +553,4 @@ def cloudmap(t, d, c0, c1, dens, labels=lambda t, d: (0, 1)):
 def log_quote(im, k, k2):
     """The strike log, set in the haze."""
     if k <= 0: return im
-    L = Layer(); L.text('\u201cat no time was the aiming point seen\u201d', W / 2, H / 2 + 290, 39, 'EBGaramond-400i', (.05, .05, .055), k * .92, 0); L.text('FLIGHT LOG, 9 AUGUST 1945', W / 2, H / 2 + 336, 15, 'Hanken-400', (.05, .05, .055), k2 * .72, .20); return L.over(im)
+    L = Layer(); L.text('\u201cat no time was the aiming point seen\u201d', W / 2, H / 2 + 290, 44, 'EBGaramond-400i', (.03, .03, .035), k * .96, 0); L.text('FLIGHT LOG, 9 AUGUST 1945', W / 2, H / 2 + 338, 18, 'Hanken-500', (.04, .04, .045), k2 * .88, .18); return L.over(im)

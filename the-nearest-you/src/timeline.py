@@ -60,10 +60,16 @@ def srt(L):
     """Subtitles: broken at punctuation, two short lines at most."""
     O = []; ts = lambda t: f'{int(t // 3600):02d}:{int(t // 60 % 60):02d}:{int(t % 60):02d},{int(round(t % 1 * 1000)) % 1000:03d}'
     for i in L:
-        c = []; W = L[i]['words']
-        for j, w in enumerate(W):
-            c.append(w); s = ' '.join(x[0] for x in c); nx = ' '.join(x[0] for x in W[j + 1:j + 6]); stop = w[0][-1] in '.?!'; soft = w[0][-1] in ',;:'
-            if j == len(W) - 1 or (stop and (len(s) > 24 or len(s) + len(W[j + 1][0]) > 60)) or (soft and len(s) > 46) or len(s) > 74: O.append([c[0][1], c[-1][2], s]); c = []
+        W = L[i]['words']; n = len(W); ln = lambda p, q: len(' '.join(w[0] for w in W[p:q])); best = [0.] + [1e9] * n; prev = [0] * (n + 1)      # best places to break, over the whole line
+        for q in range(1, n + 1):
+            for p in range(q):
+                c = ln(p, q)
+                if c > 80: continue
+                e = W[q - 1][0][-1]; g = W[q][1] - W[q - 1][2] if q < n else 1.; cost = best[p] + 1.0 + (0 if e in '.?!' or q == n else .5 if e in ',;:' else 2.6 - min(1.5, 4 * max(0, g))) + max(0, 26 - c) / 14 + max(0, c - 62) / 30 + sum(1.3 for w in W[p:q - 1] if w[0][-1] in '.?!' and c > 60)
+                if cost < best[q]: best[q], prev[q] = cost, p
+        q = n; Z = []
+        while q: Z.append((prev[q], q)); q = prev[q]
+        O += [[W[p][1], W[q - 1][2], ' '.join(w[0] for w in W[p:q])] for p, q in Z[::-1]]
     for a, b in zip(O, O[1:]): a[1] = min(max(a[1] + .35, a[0] + 1.1), b[0] - .04)
     def br(s):
         if len(s) <= 42: return s
