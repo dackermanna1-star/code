@@ -16,6 +16,7 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.RegistryAccess;
@@ -67,6 +68,7 @@ public class DrivingTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			play(lines.subList(1, lines.size()));
 			context.runOnClient(mc -> mc.disconnectFromWorld(Component.literal("Done")));
+			context.setScreen(TitleScreen::new);
 			return;
 		}
 		// "reload" leaves the world and comes back to it.

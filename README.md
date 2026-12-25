@@ -10,7 +10,7 @@ and keep rolling, glass cracks and shatters, wheels fold under and leave without
 
 ## Installing
 
-Put `crumplezone-1.0.0.jar` and [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 in the `mods` folder.
+Put `crumplezone-1.0.1.jar` and [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 in the `mods` folder.
 On a server, the server and every player need both.
 
 ## The garage
