@@ -40,7 +40,7 @@ export class Town{
   _rect(x0,z0,x1,z1,v){for(let j=Math.max(0,((z0-WORLD.z0)*SG)|0);j<=Math.min(SD-1,((z1-WORLD.z0)*SG)|0);j++)for(let i=Math.max(0,((x0-WORLD.x0)*SG)|0);i<=Math.min(SW-1,((x1-WORLD.x0)*SG)|0);i++)this.surf[j*SW+i]=v}
   async build(alb,nrm,tick){
     const{scene,lf,phys,map}=this;const props=this.props=new Props(scene,phys);await props.meta();const glass=this.glass={list:[],add(w){this.list.push(w)}};const R=this.rand=rng(42)
-    const sign=LAY.signs0;this.mGround=worldMaterial(alb,nrm,{ground:true,sign});this.mHouse=worldMaterial(alb,nrm,{house:true,tall:true,sign});this.mMisc=worldMaterial(alb,nrm,{tall:true,sign});this.mPlain=worldMaterial(alb,nrm,{})
+    const sign=LAY.signs0;this.mGround=worldMaterial(alb,nrm,{ground:true,sign});this.mHouse=worldMaterial(alb,nrm,{house:true,tall:true,sign});this.mMisc=worldMaterial(alb,nrm,{tall:true,sign});this.mPlain=worldMaterial(alb,nrm,{});this.mGoods=LAY.goods?worldMaterial(alb,nrm,{goods:LAY.goods}):this.mPlain
     const G=new Geo(),M=this.misc=new Geo(),conc=[.62,.61,.58]
     map.ground.call(this,G,M,props,R)
     for(const d of map.houses)this.houses.push((map.house||buildHouse)(this,d))

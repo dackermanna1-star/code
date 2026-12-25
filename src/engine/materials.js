@@ -177,7 +177,9 @@ U.uRain={value:0}
 // the one material nearly all static world geometry uses: texture-array layers chosen per vertex, tinted per vertex
 export function worldMaterial(alb,nrm,o={}){
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:o.house?THREE.DoubleSide:THREE.FrontSide})
-  return patch(m,{layers:true,paint:true,scar:!!(o.ground||o.house),ssr:!!o.ground,house:o.house,tall:o.tall,uniforms:{uAlb:{value:alb},uNrm:{value:nrm},uPower:U.uPower},key:(o.house?'H':'')+(o.ground?'G':'')+(o.tall?'T':'')+(o.sign?'S'+o.sign:''),
+  return patch(m,{layers:true,paint:true,scar:!!(o.ground||o.house),ssr:!!o.ground,house:o.house,tall:o.tall,uniforms:{uAlb:{value:alb},uNrm:{value:nrm},uPower:U.uPower},key:(o.house?'H':'')+(o.ground?'G':'')+(o.tall?'T':'')+(o.sign?'S'+o.sign:'')+(o.goods?'W'+o.goods:''),
+  // loose goods: the sheet has eight of everything side by side, and each piece takes the next. What is printed keeps its own colours
+  vertMain:o.goods?`if(aLayer>${o.goods-.5}){vTUv.x+=float(gl_InstanceID&7)*.125;vColor.rgb=color.rgb*(.74+.26*fract(float(gl_InstanceID)*.618));}`:'',
   fragHead:`float gL;vec2 gUv;float gNs=1.,gRk=1.;${o.sign?'uniform float uPower;':''}`,
   fragMap:/*glsl*/`
   gL=floor(vLay.x+.5);gUv=vTUv;vec4 tx=texture(uAlb,vec3(gUv,gL));

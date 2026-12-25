@@ -44,7 +44,7 @@ def convert(p,b):
     if e=='bin':return nums(b,'h'),0
     raise SystemExit('no converter for '+p)
 # what only the city uses gets packs of its own, so that nobody who plays Maple Hollow downloads it
-SRC={f:open(os.path.join(r,f)).read() for r,_,n in os.walk(f'{R}/src') for f in n if f.endswith('.js')};CITY=('brooklyn.js','blocks.js','signrects.js')
+SRC={f:open(os.path.join(r,f)).read() for r,_,n in os.walk(f'{R}/src') for f in n if f.endswith('.js')};CITY=('brooklyn.js','blocks.js','signrects.js','stock.js')
 quoted=lambda w,city:any(f"'{w}'" in s for f,s in SRC.items() if (f in CITY)==city)
 def city(p):
     d,w=os.path.split(p);w=w.rsplit('.',1)[0]
