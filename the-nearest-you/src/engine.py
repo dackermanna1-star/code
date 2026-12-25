@@ -94,6 +94,14 @@ def _back(zt, depth, f, cx, cy, tx, ty, tz, zoom, ox, oy, mx, my):
                 if 0 <= a < w and 0 <= b < h and abs(zt[b, a] - best) < .1 * best: break
             mx[j, i] = mx[b, a]; my[j, i] = my[b, a]
 
+def despeckle(g, only=None):
+    """Where two bars of a window frame cross at the same depth, the renderer leaves a black dot. Fill those, and nothing else, from the bar itself."""
+    s = sum(a.mean(-1) for a in g.values()); K = np.ones((13, 13), np.uint8); c = cv2.morphologyEx(s, cv2.MORPH_CLOSE, K); m = ((s < .16 * c) & (c > np.percentile(s, 20))).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    ok = np.zeros(n, bool)
+    for i in range(1, n): w, h, a = st[i][2:5]; ok[i] = 4 <= a <= 150 and max(w, h) <= 13 and max(w, h) <= 2.5 * min(w, h)
+    q = cv2.dilate(ok[lab].astype(np.uint8), np.ones((3, 3), np.uint8)); f = cv2.GaussianBlur(q.astype(np.float32), (0, 0), .7)[..., None]; f = np.maximum(f, q[..., None] * .92)
+    return {k: a * (1 - f) + cv2.morphologyEx(a, cv2.MORPH_CLOSE, K) * f for k, a in g.items()}
+SPECKLED = {'corner', 'door_light', 'enf0', 'enf1', 'enf2', 'enf3', 'enf4', 'room0_window'}
 FLAT = {'torsion', 'sherry', 'keys', 'coffee', 'book', 'hotel_paper'}      # shallow focus: soft edges have no single depth, so these only slide and zoom
 class Still:
     """A relightable photograph. Camera offsets are in metres in camera space (x right, y down, z forward)."""
@@ -105,6 +113,7 @@ class Still:
         return cls._c[name]
     def _load(s, name):
         d = np.load(f'{EXR}/{name}.npz'); s.g = {k[2:]: d[k].astype(np.float32) for k in d.files if k.startswith('g_')}
+        if name in SPECKLED: s.g = despeckle(s.g)
         K = eval(str(d['cam'][0])); s.K = K; z = d['depth']; s.h, s.w = z.shape; far = np.percentile(z[z < 1e5], 99.5) if (z < 1e5).any() else 100.
         z = cv2.medianBlur(np.minimum(z, far * 3).astype(np.float32), 5); s.z = cv2.erode(z, np.ones((5, 5), np.uint8)); s.f = K['lens'] / 36. * s.w; s.fit = W / s.w; s.M = np.array(K['M'])
         q = 1 / s.z; e = (cv2.dilate(q, np.ones((3, 3))) - cv2.erode(q, np.ones((3, 3)))); e[e < .06 * q] = 0; yy, xx = np.mgrid[0:s.h, 0:s.w]; r = np.hypot(xx - s.w / 2, yy - s.h / 2).astype(np.float32); s.zm = float(np.median(z))

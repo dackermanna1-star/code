@@ -55,7 +55,7 @@ def smoke(im, t, x, y, h=520, a=.10, w=1., seed=0, col=(.86, .86, .90)):
 # ============================================================ the facade
 @functools.lru_cache(None)
 def facade_cells():
-    d = np.load(f'{EXR}/windows_atlas.npz'); C = {}
+    d = np.load(f'{EXR}/windows_atlas.npz'); C = {}; d = despeckle({'g_' + g: d['g_' + g].astype(np.float32) for g in ('ext', 'in')})
     for g in ('ext', 'in'):
         a = cv2.resize(d['g_' + g].astype(np.float32), (6 * 576, 4 * 640), interpolation=cv2.INTER_AREA)
         if g == 'ext':
