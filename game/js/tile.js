@@ -78,7 +78,7 @@ function terrain(C, O, lod, E) {
 }
 const SURF = [2, 2, 2, 3, 1, 3, 3, 0, 2, 3, 1, 1, 2];           // 0 asphalt 1 concrete 2 grass 3 gravel 4 wood
 // ---------------------------------------------------------------- streets
-function frame(C, e, s) {                                       // centreline sample with smoothed tangent
+export function frame(C, e, s) {                                       // centreline sample with smoothed tangent
   const p = C.at(e, s), a = C.st[e], b = C.st[e + 1] - 1, ps = C.ps; const dir = i => { const dx = C.px[i + 1] - C.px[i], dz = C.pz[i + 1] - C.pz[i], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
   let i = p.i, t = [p.tx, p.tz], m = 1; const mix = (u, v) => { const x = u[0] + v[0], z = u[1] + v[1], l = Math.hypot(x, z) || 1; t = [x / l, z / l]; m = Math.min(1.6, 1 / Math.max(.6, t[0] * u[0] + t[1] * u[1])); };
   if (s - ps[i] < .02 && i > a) mix(dir(i - 1), dir(i)); else if (ps[i + 1] - s < .02 && i + 1 < b) mix(dir(i), dir(i + 1));

@@ -56,7 +56,7 @@ const WET = `
 void wetGround(inout vec3 col,inout float rough,inout vec3 n,float pud,float por,vec3 gN){ float w=uWet; col*=mix(1.,por,w); rough=mix(rough,rough*.62,w); float p=smoothstep(.55,.70,pud)*smoothstep(.25,.8,w)*smoothstep(.972,.994,gN.y); col*=mix(1.,.62,p); rough=mix(rough,.05,p); n=normalize(mix(n,gN,p)); if(uRain>.02){ float d=distance(vWP,cameraPosition); n=normalize(n+ripple(vWP.xz,uTime)*uRain*.35*mix(.25,1.,p)*smoothstep(28.,8.,d)); } gReflect=max(p*.95,w*.30*smoothstep(1.,.25,rough))*smoothstep(.9,.985,gN.y); }`;
 export function makeGround() {
   return std({}, { vp: 'attribute vec4 wt; attribute vec4 kk; attribute vec2 guv; varying vec4 vWt; varying vec4 vK; varying vec2 vG; varying vec2 vL;', vb: 'vWt=wt; vK=kk; vG=guv; vL=position.xz;', dry: 1, fp: ARR + WET + 'varying vec4 vWt; varying vec4 vK; varying vec2 vG; varying vec2 vL; uniform sampler2D uTiles; uniform vec4 uCut[12];', f: `
-  for(int i=0;i<6;i++){ vec4 a=uCut[i*2],b=uCut[i*2+1]; vec2 d=vWP.xz-a.xy; if(abs(d.x*a.z+d.y*a.w)<b.x-.2&&abs(-d.x*a.w+d.y*a.z)<b.y-.2&&vWP.y<b.w) discard; }
+  for(int i=0;i<6;i++){ vec4 a=uCut[i*2],b=uCut[i*2+1]; vec2 d=vWP.xz-a.xy; float dv=-d.x*a.w+d.y*a.z; if(abs(d.x*a.z+d.y*a.w)<b.x-.2&&dv<b.y+.1&&dv>.2-b.y&&vWP.y<b.w) discard; }
   { vec3 N=normalize(vWN); int kind=int(vK.x+.5); float mac=fbm(vWP.xz*.045), mic=vn(vWP.xz*1.7), dist=distance(vWP,cameraPosition);
     vec4 w=vWt; float asph=max(0.,1.-dot(w,vec4(1.))); vec3 col=vec3(0.),nm=vec3(0.); float tot=0.;
     float j=(mic-.5)*.5+(mac-.5)*.6; w.x=max(0.,w.x+j*step(.05,w.x)*step(.05,w.y+w.z)); w.y=max(0.,w.y-j*step(.05,w.y));
