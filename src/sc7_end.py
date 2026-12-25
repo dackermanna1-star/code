@@ -211,7 +211,7 @@ def _era(i): return i / NP
 _e3, _e4 = T.s("e3") - .3, T.e("e4") + 2.0
 def _prog(t):
     """How far along the chain the ember is (in people)."""
-    t0 = T.w("e3", "carried") - .4; return lerp(0, NP - 1.0, (seg(t, t0, _e4 - .4) ** 1.38)) 
+    t0 = T.w("e3", "carried") - .4; return lerp(0, NP - 1.62, (seg(t, t0, _e4 - .4) ** 1.38))      # stops with the ember held out to you; the last scene completes the hand-off 
 def _skyline(c, sh, lift, t):
     """Everything people built, in order, as one continuous silhouette. sh: horizontal offset."""
     gy = 800; near = (.036, .043, .056); far = (.052, .062, .080)

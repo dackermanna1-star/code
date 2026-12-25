@@ -187,7 +187,7 @@ def cantbuild(c, t):
                     if u > 0: path.moveTo(float(x0), float(y0)); path.lineTo(float(x1), float(y1))
                 c.drawPath(path, P(INK, (.60, .42, .30, .22, .16)[d - 1], (2.2, 1.7, 1.3, 1.0, .9)[d - 1] / z ** .5)); on = q > .97; hot = Q[:, 4] > .93; dots(c, np.stack([ex, ey], 1)[on & ~hot], (6, 4.2, 3.1, 2.4, 1.9)[d - 1], INK, .92); dots(c, np.stack([ex, ey], 1)[on & hot], (6, 4.6, 3.6, 3.0, 2.5)[d - 1], EMBER, 1)
         circle(c, cx, cy, 13, GOLD, S(g, 0, .1)); glow(c, cx, cy, 120, EMBER, .7 * S(g, 0, .1)); n = int((DEP[:, 3] <= dep - .4).sum())
-    for i, (w, r_) in enumerate((("a furnace", 0),)): label(c, w, cx, cy - 60, t, fu + .1, fu + 1.0, 18, INK, .9)
+    for i, (w, r_) in enumerate((("a furnace", 0),)): label(c, w, cx, cy - 215, t, fu + .1, fu + 1.3, 18, INK, .9)
 
 # ============================================================ standing on it
 _tr = np.random.default_rng(21); _TW = [(_tr.uniform(-34, 34), _tr.uniform(150, 290) * (1 + .35 * i / 520), _tr.random(), _tr.uniform(-1, 1)) for i in range(520)]
