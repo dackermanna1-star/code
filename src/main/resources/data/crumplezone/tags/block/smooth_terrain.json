@@ -1,0 +1,32 @@
+{
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:snow",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:base_stone_nether",
+    "#minecraft:nylium",
+    "#minecraft:terracotta",
+    "#crumplezone:loose",
+    "#minecraft:ice",
+    "minecraft:dirt_path",
+    "minecraft:farmland",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:calcite",
+    "minecraft:end_stone",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    "minecraft:magma_block",
+    "minecraft:coal_ore",
+    "minecraft:iron_ore",
+    "minecraft:copper_ore",
+    "minecraft:clay",
+    "minecraft:podzol",
+    "minecraft:mycelium",
+    "minecraft:mud",
+    "crumplezone:asphalt",
+    "crumplezone:asphalt_line",
+    "crumplezone:asphalt_slab"
+  ]
+}

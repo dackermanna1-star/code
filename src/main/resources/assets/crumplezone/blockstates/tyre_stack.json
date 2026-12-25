@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "crumplezone:block/tyre_stack"
+      },
+      {
+        "model": "crumplezone:block/tyre_stack",
+        "y": 90
+      }
+    ]
+  }
+}

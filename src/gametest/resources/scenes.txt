@@ -1,0 +1,21 @@
+# One command per line; see DrivingTest.
+cmd time set noon
+cmd weather clear
+cmd gamemode creative @a
+wait 20
+cmd execute as @p at @s rotated 0 0 run crumplezone spawn stiletto
+wait 40
+info
+ride
+hold w
+wait 80
+info
+faster 40
+release w
+hold space
+wait 80
+release space
+slower 8
+leave
+wait 10
+shot 01_parked

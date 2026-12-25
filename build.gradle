@@ -17,11 +17,32 @@ loom {
 	}
 }
 
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'crumplezone-gametest'
+		enableGameTests = false
+		enableClientGameTests = true
+	}
+}
+
+sourceSets {
+	test {
+		// The dev tools in the test tree draw the client's car meshes without starting the game.
+		compileClasspath += sourceSets.client.output
+		runtimeClasspath += sourceSets.client.output
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	testImplementation platform('org.junit:junit-bom:5.11.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 processResources {
@@ -33,9 +54,19 @@ processResources {
 	}
 }
 
+test {
+	useJUnitPlatform()
+}
+
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
 	it.options.encoding = 'UTF-8'
+}
+
+jar {
+	from('LICENSE') {
+		rename { "${it}_crumplezone" }
+	}
 }
 
 java {

@@ -21,12 +21,16 @@ public final class Preview {
 	public final int h;
 	private final float[] depth;
 	private final float[] rgb;
+	/** 0 background, 1 paint, 2 anything else. */
+	private final byte[] mark;
 	private static BufferedImage atlas;
 	double[] eye = {0, 0, 0};
 	double[] right;
 	double[] up;
 	double[] fwd;
 	double focal;
+	/** Paint everything white, to be tinted later. */
+	boolean white;
 	static final double[] SUN = norm(0.45, 0.8, 0.40);
 
 	public Preview(int w, int h) {
@@ -34,6 +38,7 @@ public final class Preview {
 		this.h = h;
 		depth = new float[w * h];
 		rgb = new float[w * h * 3];
+		mark = new byte[w * h];
 		java.util.Arrays.fill(depth, Float.MAX_VALUE);
 	}
 
@@ -201,6 +206,7 @@ public final class Preview {
 					out[i] = col[i] * (amb + 0.62 * sun) * (1 - fres) + env[i] * fres + spec;
 				}
 				int p = o * 3;
+				mark[o] = (byte) (tile == 0 && !back ? 1 : 2);
 				if (tile == 2 || tile == 3) {
 					double al = Math.min(1, alpha + fres);
 					for (int i = 0; i < 3; i++) {
@@ -271,7 +277,7 @@ public final class Preview {
 		Poser.nodeDamage(b.lattice, px, py, pz, b.nodeOn, nd);
 		Poser p = new Poser(v.mesh, v.skin, b.lattice);
 		p.pose(px, py, pz, b.nodeOn, nd);
-		mesh(v.mesh, p.x, p.y, p.z, p.nx, p.ny, p.nz, p.damage, p.hidden, b.spec.defaultColor, 0, 0, 0, glass);
+		mesh(v.mesh, p.x, p.y, p.z, p.nx, p.ny, p.nz, p.damage, p.hidden, white ? 0xFFFFFF : b.spec.defaultColor, 0, 0, 0, glass);
 		if (!glass) {
 			for (Wheel w : b.wheels) {
 				if (w.present) {
@@ -348,8 +354,76 @@ public final class Preview {
 		ImageIO.write(p.image(2), "png", new File(file));
 	}
 
+	/** Inventory icons in two layers: everything but the paint, and the paint in white so that it can be dyed. */
+	private static void icons(String out, int size) throws Exception {
+		if (atlas == null) {
+			atlas = ImageIO.read(new File("src/main/resources/assets/crumplezone/textures/entity/atlas.png"));
+		}
+		int k = 6;
+		for (VehicleCatalog.Model m : VehicleCatalog.all()) {
+			SoftBody b = new SoftBody(m.lattice(), m.spec());
+			Preview p = new Preview(size * k, size * k);
+			p.white = true;
+			double mid = (m.spec().zFront + m.spec().zRear) / 2;
+			double length = Math.max(m.spec().zFront - m.spec().zRear, m.spec().roofMid * 1.9);
+			p.camera(0, m.spec().roofMid * 0.46, mid, 38, 17, length * 2.72, 20);
+			java.util.Arrays.fill(p.mark, (byte) 0);
+			p.draw(b, 0, 0, 0, false);
+			p.draw(b, 0, 0, 0, true);
+			for (int layer = 0; layer < 2; layer++) {
+				BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+				for (int y = 0; y < size; y++) {
+					for (int x = 0; x < size; x++) {
+						double[] sum = new double[3];
+						int n = 0;
+						int all = 0;
+						for (int j = 0; j < k; j++) {
+							for (int i = 0; i < k; i++) {
+								int o = (y * k + j) * p.w + x * k + i;
+								all += p.mark[o] != 0 ? 1 : 0;
+								if (p.mark[o] == 2 - layer) {
+									n++;
+									for (int c = 0; c < 3; c++) {
+										sum[c] += Math.min(1, p.rgb[o * 3 + c]);
+									}
+								}
+							}
+						}
+						if (all * 2 < k * k || n == 0) {
+							continue;
+						}
+						// The lower layer is opaque so that no background shines through where the two meet.
+						int a = layer == 0 ? 255 : Math.min(255, 255 * n / all);
+						int argb = a;
+						for (int c = 0; c < 3; c++) {
+							argb = argb << 8 | (int) (255 * Math.min(1, sum[c] / n));
+						}
+						img.setRGB(x, y, argb);
+					}
+				}
+				ImageIO.write(img, "png", new File(out, m.spec().id + (layer == 0 ? "" : "_paint") + ".png"));
+			}
+			// Paint-only pixels still need something opaque underneath.
+			BufferedImage base = ImageIO.read(new File(out, m.spec().id + ".png"));
+			BufferedImage paint = ImageIO.read(new File(out, m.spec().id + "_paint.png"));
+			for (int y = 0; y < size; y++) {
+				for (int x = 0; x < size; x++) {
+					int over = paint.getRGB(x, y) >>> 24;
+					if (base.getRGB(x, y) >>> 24 == 0 && over > 0) {
+						paint.setRGB(x, y, paint.getRGB(x, y) | 0xFF000000);
+					}
+				}
+			}
+			ImageIO.write(paint, "png", new File(out, m.spec().id + "_paint.png"));
+		}
+	}
+
 	public static void main(String[] a) throws Exception {
 		String out = a[0];
+		if (a[1].equals("icons")) {
+			icons(out, 64);
+			return;
+		}
 		for (String id : a[1].split(",")) {
 			VehicleCatalog.Model m = VehicleCatalog.get(id);
 			SoftBody b = new SoftBody(m.lattice(), m.spec());

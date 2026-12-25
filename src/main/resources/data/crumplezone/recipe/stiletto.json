@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DGG",
+    "BPB",
+    "T T"
+  ],
+  "key": {
+    "B": "minecraft:iron_block",
+    "G": "minecraft:glass_pane",
+    "P": "minecraft:piston",
+    "T": "crumplezone:tyre_stack",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "crumplezone:stiletto",
+    "count": 1
+  }
+}

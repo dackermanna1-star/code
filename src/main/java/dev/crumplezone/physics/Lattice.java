@@ -80,6 +80,8 @@ public final class Lattice {
 		public double radius;
 		public double width;
 		public double grip;
+		/** Grip multiplier on fully loose ground. */
+		public double looseGrip = 1;
 		public double spring;
 		public double bumpDamp;
 		public double reboundDamp;

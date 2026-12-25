@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "crumplezone:block/asphalt"
+      },
+      {
+        "model": "crumplezone:block/asphalt",
+        "y": 90
+      },
+      {
+        "model": "crumplezone:block/asphalt",
+        "y": 180
+      },
+      {
+        "model": "crumplezone:block/asphalt",
+        "y": 270
+      }
+    ]
+  }
+}

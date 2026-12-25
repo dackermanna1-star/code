@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "crumplezone:item/packmule",
+    "layer1": "crumplezone:item/packmule_paint"
+  },
+  "display": {
+    "gui": {
+      "scale": [
+        1.12,
+        1.12,
+        1.12
+      ]
+    }
+  }
+}

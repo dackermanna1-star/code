@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "BPB",
+    "T T"
+  ],
+  "key": {
+    "B": "minecraft:iron_block",
+    "G": "minecraft:glass_pane",
+    "P": "minecraft:piston",
+    "T": "crumplezone:tyre_stack"
+  },
+  "result": {
+    "id": "crumplezone:meridian",
+    "count": 1
+  }
+}

@@ -188,6 +188,12 @@ public final class SoftBody {
 		updateBounds();
 	}
 
+	/** Call after restoring positions from a save. */
+	public void settled() {
+		keepGood();
+		updateBounds();
+	}
+
 	public void wake() {
 		asleep = false;
 		calmTicks = 0;

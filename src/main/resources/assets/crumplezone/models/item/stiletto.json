@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "crumplezone:item/stiletto",
+    "layer1": "crumplezone:item/stiletto_paint"
+  },
+  "display": {
+    "gui": {
+      "scale": [
+        1.12,
+        1.12,
+        1.12
+      ]
+    }
+  }
+}

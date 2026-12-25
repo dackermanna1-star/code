@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "crumplezone:block/asphalt_slab"
+    },
+    "type=top": {
+      "model": "crumplezone:block/asphalt_slab_top"
+    },
+    "type=double": {
+      "model": "crumplezone:block/asphalt"
+    }
+  }
+}

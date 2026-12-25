@@ -450,7 +450,7 @@ public final class Wheel {
 			toe += Math.signum(rz * ax - rx * az) * (n - 30000) * 2.2e-8 * (mount.front ? 1 : 0.6);
 			toe = Math.max(-0.5, Math.min(0.5, toe));
 		}
-		double mu = mount.grip * c.surface.grip * (flat ? 0.55 : 1);
+		double mu = mount.grip * c.surface.grip * (1 + c.surface.loose * (mount.looseGrip - 1)) * (flat ? 0.55 : 1);
 		// Bigger loads gain a little less grip.
 		mu *= 1.06 - 0.06 * Math.min(3, n / 4000);
 

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "crumplezone:block/concrete_barrier",
+      "y": 0
+    },
+    "facing=south": {
+      "model": "crumplezone:block/concrete_barrier",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "crumplezone:block/concrete_barrier",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "crumplezone:block/concrete_barrier",
+      "y": 90
+    }
+  }
+}

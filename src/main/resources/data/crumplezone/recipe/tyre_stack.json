@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CWC",
+    "W W",
+    "CWC"
+  ],
+  "key": {
+    "C": "minecraft:coal",
+    "W": "minecraft:black_wool"
+  },
+  "result": {
+    "id": "crumplezone:tyre_stack",
+    "count": 1
+  }
+}

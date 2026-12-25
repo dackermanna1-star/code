@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "crumplezone:block/asphalt_line",
+    "bottom": "crumplezone:block/asphalt",
+    "side": "crumplezone:block/asphalt"
+  }
+}

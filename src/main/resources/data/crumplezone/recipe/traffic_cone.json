@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " O ",
+    "OWO",
+    "SSS"
+  ],
+  "key": {
+    "O": "minecraft:orange_dye",
+    "W": "minecraft:white_wool",
+    "S": "minecraft:smooth_stone_slab"
+  },
+  "result": {
+    "id": "crumplezone:traffic_cone",
+    "count": 4
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CGC",
+    "BPB",
+    "T T"
+  ],
+  "key": {
+    "B": "minecraft:iron_block",
+    "G": "minecraft:glass_pane",
+    "P": "minecraft:piston",
+    "T": "crumplezone:tyre_stack",
+    "C": "minecraft:chest"
+  },
+  "result": {
+    "id": "crumplezone:breadbox",
+    "count": 1
+  }
+}

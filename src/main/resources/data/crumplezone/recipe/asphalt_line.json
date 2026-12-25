@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "crumplezone:asphalt",
+    "crumplezone:asphalt",
+    "crumplezone:asphalt",
+    "crumplezone:asphalt",
+    "minecraft:white_dye"
+  ],
+  "result": {
+    "id": "crumplezone:asphalt_line",
+    "count": 4
+  }
+}

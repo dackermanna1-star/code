@@ -983,6 +983,7 @@ public final class LatticeBuilder {
 			w.radius = s.wheelRadius;
 			w.width = front ? s.wheelWidth : s.rearWheelWidth;
 			w.grip = front || s.rearGrip == 0 ? s.grip : s.rearGrip;
+			w.looseGrip = s.offroadGrip;
 			w.inertia = 1.25 * Math.pow(s.wheelRadius / 0.37, 4) * (w.width / 0.25);
 			w.brake = s.brakeTorque / 2 * (front ? s.brakeBias : 1 - s.brakeBias);
 			w.handbrake = front ? 0 : s.handbrakeTorque / 2;

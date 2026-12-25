@@ -23,6 +23,11 @@ public final class Poser {
 	private final float[] restEdge;
 	private final float[] wrinkle;
 	private final double[] frame = new double[9];
+	/** Vertices and quads that still belong to this vehicle. */
+	private boolean[] seen;
+	private int[] liveVerts;
+	private int[] liveQuads;
+	private int[] liveNormals;
 
 	public Poser(MeshData mesh, Skin skin, Lattice lattice) {
 		this.mesh = mesh;
@@ -99,12 +104,53 @@ public final class Poser {
 		}
 	}
 
+	/** Quads worth drawing, by index. Some of them may still be {@link #hidden}. */
+	public int[] quads() {
+		return liveQuads;
+	}
+
+	private void select(boolean[] on) {
+		if (seen != null && java.util.Arrays.equals(seen, on)) {
+			return;
+		}
+		seen = on.clone();
+		int n = 0;
+		int[] v = new int[mesh.verts];
+		for (int i = 0; i < mesh.verts; i++) {
+			if (on[skin.bone[i * Skin.K]]) {
+				v[n++] = i;
+			}
+		}
+		liveVerts = java.util.Arrays.copyOf(v, n);
+		n = 0;
+		int[] q = new int[mesh.quads];
+		boolean[] normal = new boolean[mesh.normals];
+		for (int i = 0; i < mesh.quads; i++) {
+			hidden[i] = true;
+			if (on[skin.bone[mesh.q[i * 4] * Skin.K]]) {
+				q[n++] = i;
+				for (int k = 0; k < 4; k++) {
+					normal[mesh.normal[mesh.q[i * 4 + k]]] = true;
+				}
+			}
+		}
+		liveQuads = java.util.Arrays.copyOf(q, n);
+		n = 0;
+		int[] m = new int[mesh.normals];
+		for (int i = 0; i < mesh.normals; i++) {
+			if (normal[i]) {
+				m[n++] = i;
+			}
+		}
+		liveNormals = java.util.Arrays.copyOf(m, n);
+	}
+
 	public void pose(float[] px, float[] py, float[] pz, boolean[] on, float[] nodeDamage) {
 		final int k = Skin.K;
 		final int[] bone = skin.bone;
 		final float[] weight = skin.weight;
-		int n = mesh.verts;
-		for (int i = 0; i < n; i++) {
+		select(on);
+		for (int i : liveVerts) {
 			float sx = 0;
 			float sy = 0;
 			float sz = 0;
@@ -137,7 +183,7 @@ public final class Poser {
 		}
 		normals();
 		boolean bent = false;
-		for (int i = 0; i < n; i++) {
+		for (int i : liveVerts) {
 			float d = damage[i];
 			if (d > 0.02f) {
 				float a = d * 0.036f * wrinkle[i];
@@ -150,23 +196,18 @@ public final class Poser {
 		if (bent) {
 			normals();
 		}
-		for (int i = 0; i < mesh.quads; i++) {
-			int v = mesh.q[i * 4];
-			boolean hide = !on[bone[v * k]];
-			if (!hide && bent) {
-				hide = edge(x, y, z, i) > restEdge[i] * 7 + 0.02f;
-			}
-			hidden[i] = hide;
+		for (int i : liveQuads) {
+			hidden[i] = bent && edge(x, y, z, i) > restEdge[i] * 7 + 0.02f;
 		}
 	}
 
 	private void normals() {
-		java.util.Arrays.fill(ax, 0);
-		java.util.Arrays.fill(ay, 0);
-		java.util.Arrays.fill(az, 0);
+		for (int i : liveNormals) {
+			ax[i] = ay[i] = az[i] = 0;
+		}
 		int[] q = mesh.q;
 		int[] nid = mesh.normal;
-		for (int i = 0; i < mesh.quads; i++) {
+		for (int i : liveQuads) {
 			int a = q[i * 4];
 			int b = q[i * 4 + 1];
 			int c = q[i * 4 + 2];
@@ -187,7 +228,7 @@ public final class Poser {
 				az[id] += cz;
 			}
 		}
-		for (int i = 0; i < ax.length; i++) {
+		for (int i : liveNormals) {
 			float l = (float) Math.sqrt(ax[i] * ax[i] + ay[i] * ay[i] + az[i] * az[i]);
 			if (l > 1e-12f) {
 				l = 1 / l;
@@ -198,7 +239,7 @@ public final class Poser {
 				ay[i] = 1;
 			}
 		}
-		for (int i = 0; i < mesh.verts; i++) {
+		for (int i : liveVerts) {
 			int id = nid[i];
 			nx[i] = ax[id];
 			ny[i] = ay[id];

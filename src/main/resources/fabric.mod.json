@@ -1,1 +1,28 @@
-{ "schemaVersion": 1, "id": "crumplezone", "version": "${version}" }
+{
+  "schemaVersion": 1,
+  "id": "crumplezone",
+  "version": "${version}",
+  "name": "Crumple Zone",
+  "description": "Soft-body cars. Every vehicle is a lattice of masses and steel beams simulated 2000 times a second: panels bend, bumpers tear off, glass shatters and wheels leave without you.",
+  "authors": [],
+  "license": "MIT",
+  "icon": "assets/crumplezone/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.crumplezone.CrumpleZone"],
+    "client": ["dev.crumplezone.client.CrumpleZoneClient"]
+  },
+  "mixins": [
+    "crumplezone.mixins.json",
+    {
+      "config": "crumplezone.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.2",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
