@@ -1,6 +1,6 @@
 """Original score and sound design, composed against the narration cues. Writes build/music.wav and build/sfx.wav (48 kHz stereo)."""
-import sys, synth; from synth import *; from timeline import T
-OUTD = os.path.join(ROOT, "build"); os.makedirs(OUTD, exist_ok=True); s, e, w = T.s, T.e, T.w; DUR = T.dur; N = int((DUR + 1) * SR)
+import sys, synth; from synth import *; from film import BUILD; from timeline import T
+OUTD = BUILD; s, e, w = T.s, T.e, T.w; DUR = T.dur; N = int((DUR + 1) * SR)
 class Bus:
     def __init__(b): b.d = np.zeros((N, 2), np.float32); b.r = np.zeros((N, 2), np.float32)
     def add(b, t, y, g=1.0, send=.3, dry=1.0):

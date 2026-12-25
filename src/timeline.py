@@ -1,9 +1,9 @@
 """Maps narration to time. Uses the aligned timeline if it exists, otherwise estimates it from the text."""
 import json, os, re
+from film import HOME
 from narration import LINES
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAD = 4.0
-FILE = os.path.join(ROOT, "audio", "timeline.json")
+FILE = os.path.join(HOME, "audio", "timeline.json")
 
 def norm(w): return re.sub(r"[^a-z0-9]", "", w.lower().replace("ö", "o").replace("ó", "o"))
 

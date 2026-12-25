@@ -1,12 +1,13 @@
 """Scene registry. Each scene draws itself for an absolute time t."""
 from timeline import T
+import narration
 SCENES = []
 def scene(a, b, fi=.7, fo=.7):
     def deco(fn): SCENES.append(dict(name=fn.__name__, a=a, b=b, fi=fi, fo=fo, fn=fn)); return fn
     return deco
 def load():
     import importlib
-    for m in ("sc1_open", "sc2_world", "sc3_hour", "sc4_day", "sc5_week", "sc6_people", "sc7_end"):
+    for m in narration.SCENES:
         try: importlib.import_module(m)
         except ModuleNotFoundError as e:
             if e.name != m: raise

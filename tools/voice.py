@@ -6,7 +6,7 @@ The voice itself is left alone: no time-stretching (it sounds metallic) and no s
 import sys, os, json, glob, subprocess, tempfile, numpy as np, soundfile as sf, pyloudnorm as pyln
 from concurrent.futures import ThreadPoolExecutor
 from scipy import signal
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT + "/src")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT + "/src"); from film import HOME, BUILD
 from narration import LINES, PASSAGES; from timeline import LEAD
 D = sys.argv[1]; SR = 48000; GAP = 1.18
 takes = sorted(int(f.split("_t")[1][:-5]) for f in glob.glob(f"{D}/align_t*.json")); SC = {k: json.load(open(f"{D}/score_t{k}.json")) for k in takes}; AL = {k: json.load(open(f"{D}/align_t{k}.json")) for k in takes}
@@ -57,5 +57,5 @@ if __name__ == "__main__":
     for r in R: TL[r["id"]] = dict(start=round(t, 3), end=round(t + r["end"], 3), words=[[w, round(t + a, 3), round(t + b, 3)] for w, a, b in r["words"]]); place.append((t - r["lead"], r["y"])); t += r["end"] + r["gap"] * GAP
     TL["_dur"] = round(t, 3); y = np.zeros(int((t + 1) * SR), np.float32)
     for a, x in place: i = max(0, int(a * SR)); y[i:i + len(x)] += x[:len(y) - i]
-    [os.makedirs(ROOT + q, exist_ok=True) for q in ("/audio", "/build")]; y = polish(y); print("peak", abs(y).max()); sf.write(ROOT + "/build/narration.flac", np.clip(y, -1, 1), SR, subtype="PCM_24"); run(["ffmpeg", "-y", "-i", ROOT + "/build/narration.flac", "-c:a", "aac", "-b:a", "128k", ROOT + "/audio/narration.m4a"]); json.dump(TL, open(ROOT + "/audio/timeline.json", "w"), ensure_ascii=False)
+    y = polish(y); print("peak", abs(y).max()); sf.write(BUILD + "/narration.flac", np.clip(y, -1, 1), SR, subtype="PCM_24"); run(["ffmpeg", "-y", "-i", BUILD + "/narration.flac", "-c:a", "aac", "-b:a", "128k", HOME + "/audio/narration.m4a"]); json.dump(TL, open(HOME + "/audio/timeline.json", "w"), ensure_ascii=False)
     from collections import Counter; print(f"{t/60:.2f} min; takes used", dict(Counter(r["take"] for r in R))); print("weakest", [(r["id"], r["take"], round(r["q"], 2), round(r["wpm"])) for r in sorted(R, key=lambda r: r["q"])[:16]])

@@ -1,10 +1,10 @@
 """Mixes narration, music and effects: music dips under the voice and opens up in the gaps. Writes build/mix.wav (48 kHz, 24 bit)."""
 import os, sys, json, subprocess, numpy as np, soundfile as sf, pyloudnorm as pyln, numba as nb
 from scipy import signal
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 48000; B = ROOT + "/build"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/src"); from film import HOME, BUILD as B; SR = 48000
 NF = B + "/narration.flac"
-if not os.path.exists(NF): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", ROOT + "/audio/narration.m4a", NF], check=True)     # a fresh checkout only has the compact copy
-v = sf.read(NF, dtype="float32", always_2d=True)[0]; m = sf.read(B + "/music.wav", dtype="float32")[0]; x = sf.read(B + "/sfx.wav", dtype="float32")[0]; TL = json.load(open(ROOT + "/audio/timeline.json"))
+if not os.path.exists(NF): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", HOME + "/audio/narration.m4a", NF], check=True)     # a fresh checkout only has the compact copy
+v = sf.read(NF, dtype="float32", always_2d=True)[0]; m = sf.read(B + "/music.wav", dtype="float32")[0]; x = sf.read(B + "/sfx.wav", dtype="float32")[0]; TL = json.load(open(HOME + "/audio/timeline.json"))
 N = int(TL["_dur"] * SR); fit = lambda a: (a[:N] if len(a) >= N else np.vstack([a, np.zeros((N - len(a), 2), np.float32)])); v, m, x = map(fit, (v, m, x)); met = pyln.Meter(SR); db = lambda q: 10 ** (q / 20)
 MUSIC, SFX = float(os.environ.get("MUSIC", "-19.5")), float(os.environ.get("SFX", "0"))
 lm, lx = met.integrated_loudness(m.astype(float)), met.integrated_loudness(x.astype(float)); print(f"in: voice {met.integrated_loudness(v.astype(float)):.1f}  music {lm:.1f}  sfx {lx:.1f}")

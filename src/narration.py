@@ -1,5 +1,7 @@
 """Narration script. (id, spoken text, pause after in seconds, optional TTS respelling)"""
 
+TITLE, FILE = "3000 BC", "3000BC"
+SCENES = ("sc1_open", "sc2_world", "sc3_hour", "sc4_day", "sc5_week", "sc6_people", "sc7_end")
 LINES = [
     # ---------------------------------------------------------------- cold open
     ("c1", "Right now, you're surrounded by about five thousand years of other people's work.", 0.6),
@@ -125,6 +127,9 @@ SAY = {
     "wódr": "woh-dur",
     "BC": "B.C.",
 }
+
+# lines that need written pauses to be spoken slowly enough
+SLOW = {'n4':'And... it moves.','s4':'And he was... from around here.','e1':'So... how long would you last?','l1':"But... let's say you're lucky.",'w1':'It helps to know... what else is out there.','d10':"There's a man... who could have helped you."}
 
 def say(text):
     for k, v in SAY.items():

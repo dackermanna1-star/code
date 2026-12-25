@@ -2,9 +2,9 @@
 The timeline is cut into short chunks; finished chunks are kept in build/v_*/ so an interrupted render resumes."""
 import sys, os, time, argparse, subprocess, multiprocessing as mp
 ap = argparse.ArgumentParser(); ap.add_argument("--fps", type=int, default=30); ap.add_argument("--h", type=int, default=1080); ap.add_argument("--workers", type=int, default=4); ap.add_argument("--a", type=float, default=0); ap.add_argument("--b", type=float, default=None); ap.add_argument("--crf", type=int, default=18); ap.add_argument("--preset", default="medium"); ap.add_argument("--chunk", type=int, default=240)
-O = ap.parse_args(); ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+O = ap.parse_args(); from film import BUILD
 from timeline import T
-W_, H_ = O.h * 16 // 9, O.h; D = f"{ROOT}/build/v_{O.h}p{O.fps}"; os.makedirs(D, exist_ok=True); F0, F1 = int(O.a * O.fps), int((O.b or T.dur) * O.fps)
+W_, H_ = O.h * 16 // 9, O.h; D = f"{BUILD}/v_{O.h}p{O.fps}"; os.makedirs(D, exist_ok=True); F0, F1 = int(O.a * O.fps), int((O.b or T.dur) * O.fps)
 def work(q, wid):
     os.environ["NUMBA_NUM_THREADS"] = "1"; os.environ["OMP_NUM_THREADS"] = "1"; import cv2; cv2.setNumThreads(1); from engine import Canvas, finish; import scenes; scenes.load(); cv = Canvas(W_, H_)
     while True:
@@ -23,4 +23,4 @@ if __name__ == "__main__":
     ps = [mp.get_context("spawn").Process(target=work, args=(q, i)) for i in range(O.workers)] if False else [mp.Process(target=work, args=(q, i)) for i in range(O.workers)]
     [p.start() for p in ps]; [p.join() for p in ps]
     if any(p.exitcode for p in ps): raise SystemExit("a worker failed")
-    open(f"{D}/list.txt", "w").write("".join(f"file '{k:05d}.mp4'\n" for k in ks)); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-i", f"{D}/list.txt", "-c", "copy", f"{ROOT}/build/video_{O.h}p{O.fps}.mp4"], check=True); print(f"video done in {(time.time()-t0)/60:.1f} min", flush=True)
+    open(f"{D}/list.txt", "w").write("".join(f"file '{k:05d}.mp4'\n" for k in ks)); subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-i", f"{D}/list.txt", "-c", "copy", f"{BUILD}/video_{O.h}p{O.fps}.mp4"], check=True); print(f"video done in {(time.time()-t0)/60:.1f} min", flush=True)

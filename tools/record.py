@@ -1,8 +1,8 @@
 """Records the narration with Qwen3-TTS (runs on a CPU, slowly). The narrator is a synthetic voice designed from a written description; assets/voice/ holds the sample.
 Each passage is spoken in one go: the voice continues from the sample while following a written direction and mood, and the result is cut into lines by forced alignment.
-usage: record.py TAKES_DIR TAKE [passage numbers]     needs: pip install qwen-tts torch torchaudio transformers soundfile"""
+usage: [FILM=name] record.py TAKES_DIR TAKE [passage numbers]     needs: pip install qwen-tts torch torchaudio transformers soundfile"""
 import torch,torchaudio,time,soundfile as sf,glob,sys,os,re,json,numpy as np
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]=[ROOT+'/src',ROOT+'/tools']; from narration import LINES,PASSAGES,say
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,ROOT+'/src'); import film; import narration as film_script; from narration import LINES,PASSAGES,say
 from mood import VOICE,MOOD
 torch.set_num_threads(int(os.environ.get('NT','4'))); D=sys.argv[1]; os.makedirs(D+'/takes',exist_ok=True); take=int(sys.argv[2]); RT=open(ROOT+'/assets/voice/narrator.txt').read().strip(); only=[int(x) for x in sys.argv[3].split(',')] if len(sys.argv)>3 else None; T={i:t for i,t,_ in LINES}
 G=[(k,p) for k,p in enumerate(PASSAGES) if (only is None or k in only) and not all(os.path.exists(f'{D}/takes/{i}_t{take}.wav') for i in p)]
@@ -15,7 +15,7 @@ m.model.generate_speaker_prompt=lambda p:[None]*len(p['ref_code'])          # th
 clean=lambda w:re.sub(r"[^A-Z']","",w.upper().replace('Ö','O').replace('Ó','O')); rid=m._tokenize_texts([m._build_ref_text(RT+' ')])[0]
 # the first line after the sample tends to be rushed, so the line before it is spoken too and then cut off
 O=[l[0] for l in LINES]; lead=lambda g:[O[O.index(g[0])-1]]+g if os.environ.get('LEADIN','1')=='1' and O.index(g[0])>0 else list(g)
-SLOW={'n4':'And... it moves.','s4':'And he was... from around here.','e1':'So... how long would you last?','l1':"But... let's say you're lucky.",'w1':'It helps to know... what else is out there.','d10':"There's a man... who could have helped you."}
+SLOW=getattr(film_script,"SLOW",{})                                    # lines that need written pauses to be spoken slowly enough
 txt=lambda i:SLOW.get(i) or say(T[i])
 def speak(texts,dirs,mx):
     n=len(texts); vp=dict(ref_code=[code]*n,icl_mode=[True]*n,x_vector_only_mode=[False]*n,ref_spk_embedding=[None]*n)
