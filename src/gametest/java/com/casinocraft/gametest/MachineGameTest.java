@@ -9,13 +9,26 @@ import com.casinocraft.block.entity.RouletteBlockEntity;
 import com.casinocraft.block.entity.SlotMachineBlockEntity;
 import com.casinocraft.block.entity.TestAccess;
 import com.casinocraft.config.CasinoConfig;
+import com.casinocraft.config.ClientRules;
 import com.casinocraft.currency.Denomination;
+import com.casinocraft.currency.Money;
 import com.casinocraft.currency.Winnings;
 import com.casinocraft.game.roulette.RouletteBet;
 import com.casinocraft.ledger.CasinoLedger;
 import com.casinocraft.menu.MachineAction;
+import com.casinocraft.network.JackpotPayload;
+import com.casinocraft.network.MachineActionPayload;
+import com.casinocraft.network.MenuDataPayload;
+import com.casinocraft.network.NoticePayload;
+import com.casinocraft.network.PusherSyncPayload;
 import com.casinocraft.registry.ModBlocks;
 import com.casinocraft.registry.ModItems;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +37,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
@@ -218,9 +236,18 @@ public class MachineGameTest {
 		helper.succeed();
 	}
 
+	/** Saves the machine to bytes, as the world does, and creates a new one from them. */
 	private static <T extends MachineBlockEntity> T reload(GameTestHelper helper, T machine, Class<T> type) {
 		CompoundTag saved = machine.saveWithFullMetadata(helper.getLevel().registryAccess());
-		BlockEntity loaded = BlockEntity.loadStatic(machine.getBlockPos(), machine.getBlockState(), saved, helper.getLevel().registryAccess());
+		CompoundTag read;
+		try {
+			ByteArrayOutputStream file = new ByteArrayOutputStream();
+			NbtIo.writeCompressed(saved, file);
+			read = NbtIo.readCompressed(new ByteArrayInputStream(file.toByteArray()), NbtAccounter.unlimitedHeap());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		BlockEntity loaded = BlockEntity.loadStatic(machine.getBlockPos(), machine.getBlockState(), read, helper.getLevel().registryAccess());
 		helper.assertValueEqual(loaded.saveWithFullMetadata(helper.getLevel().registryAccess()), saved, "saved data after loading");
 		return type.cast(loaded);
 	}
@@ -269,6 +296,30 @@ public class MachineGameTest {
 		Casino<SlotMachineBlockEntity> casino = new Casino<>(helper, ModBlocks.SLOT_MACHINE, SlotMachineBlockEntity.class);
 		TestAccess.setCredit(casino.machine, UUID.randomUUID(), 5000);
 		helper.assertFalse(casino.machine.getUpdateTag(helper.getLevel().registryAccess()).contains("accounts"), "accounts are private");
+		helper.succeed();
+	}
+
+	private static <T> void checkPacket(GameTestHelper helper, StreamCodec<? super RegistryFriendlyByteBuf, T> codec, T packet) {
+		RegistryFriendlyByteBuf sent = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+		codec.encode(sent, packet);
+		RegistryFriendlyByteBuf received = new RegistryFriendlyByteBuf(sent.copy(), helper.getLevel().registryAccess());
+		T decoded = codec.decode(received);
+		String name = packet.getClass().getSimpleName();
+		helper.assertValueEqual(received.readableBytes(), 0, "unread bytes of " + name);
+		RegistryFriendlyByteBuf again = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+		codec.encode(again, decoded);
+		helper.assertTrue(ByteBufUtil.equals(sent, again), name + " changes on its way");
+	}
+
+	/** Single-player worlds hand packets over without encoding them, so mistakes would only show on a server. */
+	@GameTest
+	public void packetsSurviveTheNetwork(GameTestHelper helper) {
+		checkPacket(helper, MachineActionPayload.CODEC, new MachineActionPayload(3, MachineAction.PUSHER_DROP.ordinal(), -412, 7));
+		checkPacket(helper, MenuDataPayload.CODEC, new MenuDataPayload(3, new long[] {1, -2, Long.MAX_VALUE}));
+		checkPacket(helper, JackpotPayload.CODEC, new JackpotPayload(123_456, 50));
+		checkPacket(helper, NoticePayload.CODEC, new NoticePayload(Component.translatable("message.casinocraft.inserted", Money.text(5), Money.text(10))));
+		checkPacket(helper, PusherSyncPayload.CODEC, new PusherSyncPayload(new BlockPos(-30_000, 64, 12), true, -1, new byte[4000]));
+		checkPacket(helper, ClientRules.CODEC, ClientRules.current());
 		helper.succeed();
 	}
 
