@@ -4,8 +4,8 @@ import glob, json, math, os, re, sys
 import numpy as np, soundfile as sf, parselmouth as pm, librosa
 from parselmouth.praat import call
 from narration import BEATS
-SR = 48000; SRC = sys.argv[1]; F0 = float(os.environ.get("F0", 100)); RATE = float(os.environ.get("RATE", 0)); OVER = json.load(open("takes.json")) if os.path.exists("takes.json") else {}
-GAP = {"...": .95, ".": .62, "?": .72, ",": .20, ":": .4}
+SR = 48000; SRC = sys.argv[1]; F0 = float(os.environ.get("F0", 100)); RATE = float(os.environ.get("RATE", 158)); OVER = json.load(open("takes.json")) if os.path.exists("takes.json") else {}
+GAP = {"...": 1.10, ".": .74, "?": .84, ",": .22, ":": .45}
 
 def score(m, x=None):
     """lower is better: wrong words, wandering pitch, rushed or dragged delivery, dead air"""
@@ -16,7 +16,7 @@ def rms_db(x, h=240): e = np.sqrt(np.maximum(np.convolve(x ** 2, np.ones(h) / h,
 def cut(x, sr, m):
     """stretch if asked, then widen gaps; returns audio at 48k and word times"""
     k = 1.0
-    if RATE: r = m["wpm"]; k = float(np.clip(r / RATE, 1.0, 1.14)) if len(m["words"]) > 3 else 1.04
+    if RATE: r = m["wpm"]; k = float(np.clip(r / RATE, 1.0, 1.10)) if len(m["words"]) > 3 else 1.05
     if k > 1.015: x = call(pm.Sound(x, sr), "Lengthen (overlap-add)", 70, 260, k).values[0]
     w = [[a, b * k, c * k] for a, b, c in m["words"]]; x = librosa.resample(x.astype("float32"), orig_sr=sr, target_sr=SR, res_type="soxr_hq"); lv = rms_db(x); top = np.percentile(lv, 95); q = lv < top - 34
     on = np.argmax(~q); off = len(x) - np.argmax(~q[::-1]); s0 = max(0, on - int(.05 * SR)); e0 = min(len(x), off + int(.18 * SR)); out, pos, shift, W = [], s0, -s0 / SR, []; W.append([w[0][0], w[0][1] + shift, w[0][2] + shift])
