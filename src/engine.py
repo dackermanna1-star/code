@@ -318,12 +318,17 @@ def _pose(who, pose, ph, lean, h1_, h2_, reach, gait_, seed):
     if lean: M = _B.rx(lean); R = R.copy(); R[_UP] = M @ R[_UP]
     return _B.hands(R, .55, who), J0
 
+class _Unseen(dict):
+    """The joints of a figure too faint to draw, worked out only if a scene asks for one (on the first frame of a fade, say)."""
+    def __init__(s, args): super().__init__(); s.args = args
+    def __missing__(s, joint):
+        off = skia.Surface(4, 4).getCanvas(); off.setMatrix(s.args["c"].getTotalMatrix()); s.update(person(**{**s.args, "c": off, "a": 1.0})); return dict.__getitem__(s, joint)
 def person(c, x, y, h, col=(0.05, .06, .07), a=1.0, pose="stand", ph=0.0, face=1, top=EMBER, cloak=False,
            lean=0.0, reach=0.0, hair=False, legs=None, skin=None, breath=0.0, h1_=None, h2_=None, who=None, turn=None, gait_=None, pose2=None, k2=0.0, light=None, form=.55, seed=None, hem=None, rim=None, gaze=None, hairc=None):
     """A real human figure. (x, y) is the ground point under the hips; h is standing height. top: colour of the jacket (None: same as the body).
     turn: radians turned away from pure profile (positive shows the back). pose2/k2: blend towards a second pose. light=(x, y, reach, strength): fire.
     rim=(colour, strength): light from behind along every edge. gaze: lifts the head. Returns where the joints are, so things can be held and worn."""
-    if a <= 0.003: return
+    if a <= 0.003: return _Unseen(dict(locals()))
     who = who or ("woman" if cloak and hair else "man" if cloak else "you"); robe = cloak; HH = float(_B.D[who + "_H"]); seed = (abs(hash((round(h), who))) % 97) * .31 if seed is None else seed
     dflt = lambda p: (-.12 if p == "walk" else (.75 if who == "you" and p not in _POSES else -.18 if p in _POSES else -.25 + .5 * ((seed * 7.3) % 1)))
     R, root = _pose(who, pose, ph, lean, h1_, h2_, reach, gait_ or ("walk_old" if who == "elder" else "walk"), seed); tn = dflt(pose) if turn is None else turn
