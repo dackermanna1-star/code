@@ -54,7 +54,7 @@ _HP = cached("gone_head2", _headpts); _nc = int(_HP[0, 0]); _HC, _HD = _HP[1:1 +
 _HOLES = [(350, 190, 40), (478, 176, 34), (420, 290, 46), (318, 322, 30), (518, 306, 26), (404, 398, 28), (440, 540, 42), (560, 668, 38), (330, 640, 34)]
 @scene(T.s("e3") - .5, T.s("e4") + .1, .9, .9)
 def lastcopy(c, t):
-    a, b = T.s("e3") - .5, T.s("e4") + .1; q = [T.w("e3", w) - .3 for w in ("song", "recipe", "joke")]; ho = T.w("e3", "holes") - 1.0; c.drawPaint(P((.018, .020, .026))); z = lerp(1.18, 1.26, seg(t, a, b)); fi = seg(t, a + .2, q[2] + 1.0); r_ = np.random.default_rng(2); od = r_.random(len(_HD)); ty = (np.arange(len(_HD)) * .618) % 1
+    a, b = T.s("e3") - .5, T.s("e4") + .1; q = [T.w("e3", w) - .3 for w in ("song", "recipe", "joke")]; ho = T.w("e3", "holes") - 1.0; c.drawPaint(P((.018, .020, .026))); z = lerp(1.06, 1.12, seg(t, a, b)); fi = seg(t, a + .2, q[2] + 1.0); r_ = np.random.default_rng(2); od = r_.random(len(_HD)); ty = (np.arange(len(_HD)) * .618) % 1
     with xf(c, W / 2, 560, z, 0, px=430, py=470):
         ys = _HC[:, 1]; path = smooth_path([tuple(v) for v in _HC[::5]], True); c.save(); c.clipRect(skia.Rect.MakeLTRB(-400, -200, 1400, 830)); c.drawPath(path, P((.050, .056, .070))); c.drawPath(path, P(INK, .5, 1.8)); c.restore(); X = _HD.copy(); X[:, 0] += 1.8 * np.sin(t * .9 + od * 40); X[:, 1] += 1.8 * np.cos(t * .8 + od * 50); al = np.clip((fi - od * .92) / .06, 0, 1); hole = np.ones(len(X))
         for i, (hx, hy, hr) in enumerate(_HOLES): g = smooth(seg(t, ho + i * .16, ho + 1.2 + i * .16)); d = np.hypot(X[:, 0] - hx, X[:, 1] - hy); hole *= np.clip((d - hr * g) / 9, 0, 1) if g > 0 else 1; dd = np.maximum(d, 1); ps = np.clip(1 - d / (hr * 1.6), 0, 1) * g * 9; X[:, 0] += (X[:, 0] - hx) / dd * ps; X[:, 1] += (X[:, 1] - hy) / dd * ps
