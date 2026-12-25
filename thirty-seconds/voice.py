@@ -37,7 +37,17 @@ def cut(x, sr, m):
             if have > .05 and have < want:
                 mid = i0 + (best[0] + best[1]) // 2; add = want - have; n = int(add * SR); f = min(int(.012 * SR), (best[1] - best[0]) // 2 - 1); L, R = x[pos:mid].copy(), None; L[-f:] *= np.linspace(1, .0, f); x[mid:mid + f] *= np.linspace(0, 1, f); out += [L, np.zeros(n, "float32")]; pos = mid
         shift += add; W.append([b[0], b[1] + shift, b[2] + shift])
-    out.append(x[pos:e0].copy()); y = np.concatenate(out); f = int(.01 * SR); y[:f] *= np.linspace(0, 1, f); f = int(.08 * SR); y[-f:] *= np.linspace(1, 0, f); return y, [[a, round(max(0, b), 3), round(min(c, len(y) / SR), 3)] for a, b, c in W], k
+    out.append(x[pos:e0].copy()); y = np.concatenate(out); quiet = rms_db(y) < top - 30
+    for n in range(1, len(W)):          # a word after a pause begins where the sound does, not where the transcriber guessed
+        if not re.search(r"[.?,:][\"']?$", W[n - 1][0]): continue
+        i0, i1 = int(max(0, W[n - 1][1] + .08) * SR), int(W[n][2] * SR); st = None; last = None
+        for j in range(i0, min(i1, len(y)), 48):
+            if quiet[j]: st = j if st is None else st
+            else:
+                if st is not None and j - st > .22 * SR: last = j
+                st = None
+        if last: W[n][1] = last / SR; W[n - 1][2] = min(W[n - 1][2], W[n][1])
+    f = int(.01 * SR); y[:f] *= np.linspace(0, 1, f); f = int(.08 * SR); y[-f:] *= np.linspace(1, 0, f); return y, [[a, round(max(0, b), 3), round(min(c, len(y) / SR), 3)] for a, b, c in W], k
 
 if __name__ == "__main__":
     import pyloudnorm as pyln

@@ -6,9 +6,9 @@ laid end to end by timeline.py; pauses are part of the writing.
 
 BEATS = [
 # ---------------------------------------------------------------- cold open
-("c1", "In thirty seconds, this glass is going to fall.", 2.4),
-("c2", "You don't have to do anything about it. It isn't your glass.", 2.0),
-("c3", "But notice what's happened. A moment ago, this was just a kitchen. Now it's a kitchen with a future in it.", 1.8),
+("c1", "In thirty seconds, this glass is going to fall.", 3.2),
+("c2", "You don't have to do anything about it. It isn't your glass.", 3.1),
+("c3", "But notice what's happened. A moment ago, this was just a kitchen. Now it's a kitchen with a future in it.", 2.9),
 ("c4", "And you can't really look at anything else.", 0.0),   # glass falls at c1 + 30 s
 ("c5", "So. What if that never stopped? What if you could always see thirty seconds into the future?", 6.0),
 
