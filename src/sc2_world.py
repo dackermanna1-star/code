@@ -77,14 +77,18 @@ def uruk(c, t):
     a, b = T.s("w2") - .4, T.s("w3") + .2; k = seg(t, a, b); e = outc(k)
     c.drawPaint(P(shader=lgrad((0, 0), (0, H), [(.050, .058, .085), (.105, .085, .085), (.060, .052, .055)], [0, .35, 1])))
     cam = Cam(lerp(.55, .18, e), lerp(.52, .70, e), lerp(17, 31, e), 1420, W / 2 + 40, H / 2 + lerp(60, 30, e), lerp(-2.2, 0, e), lerp(-1.0, 0, e))
-    g = [cam(q[0], q[1])[:2] for q in ((-60, -40), (60, -40), (60, 45), (-60, 45))]; c.drawPath(poly(g, True), P((.155, .118, .098)))
+    g = [cam(q[0], q[1]) for q in ((-60, -40), (60, -40), (60, 45), (-60, 45))]
+    if min(q[2] for q in g) > 3: c.drawPath(poly([q[:2] for q in g], True), P((.155, .118, .098)))     # points behind the camera would turn the shape inside out
     r = np.random.default_rng(5)
     for i in range(130):                                   # fields along the canals
         fx, fy = r.uniform(-34, 34), r.uniform(-24, 26); fw, fd = r.uniform(1.4, 3.6), r.uniform(.8, 2.0)
         if (fx / 16.5) ** 2 + (fy / 12.8) ** 2 < 1 or abs(fx + 19 + 2.2 * math.sin(fy * .22)) < 3.2: continue
-        c.drawPath(poly([cam(fx + sx * fw / 2, fy + sy * fd / 2)[:2] for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], True), P(mix((.215, .19, .115), (.15, .195, .125), r.random()), .95))
+        fq = [cam(fx + sx * fw / 2, fy + sy * fd / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; fc = mix((.215, .19, .115), (.15, .195, .125), r.random())
+        if min(q[2] for q in fq) > 5: c.drawPath(poly([q[:2] for q in fq], True), P(fc, .95))
     L, R_ = [], []
-    for yy in np.linspace(-34, 40, 34): x = -19 - 2.2 * math.sin(yy * .22); L.append(cam(x - 1.7, yy)[:2]); R_.append(cam(x + 1.7, yy)[:2])
+    for yy in np.linspace(-34, 40, 34): 
+        x = -19 - 2.2 * math.sin(yy * .22); p0, p1 = cam(x - 1.7, yy), cam(x + 1.7, yy)
+        if min(p0[2], p1[2]) > 5: L.append(p0[:2]); R_.append(p1[:2])
     c.drawPath(smooth_path(L + R_[::-1], True), P(shader=lgrad((0, 200), (0, 1000), [(.62, .42, .32), (.20, .25, .32)])))
     order = np.argsort([-cam(q[0], q[1], q[4])[2] for q in CITY]); d0 = cam(0, 0)[2]
     for i in order:

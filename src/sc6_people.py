@@ -53,9 +53,9 @@ def strange(c, t):
     for i, (xx, r) in enumerate(((330, .885), (560, .925), (1360, .905), (1590, .87))): robed(c, xx, y, h * r, mix(mix((.105, .115, .125), (.066, .072, .080), S(t, ha - .2, ha + .4)), (.045, .05, .056), hot), k)
     glow(c, x, y - h * .66, 620, EMBER, .60 * hot * (1 + .05 * math.sin(t * 3))); sh = mix((.36, .38, .40), EMBER, hot); dressed(c, x, y, h, mix((.23, .25, .27), (.15, .16, .175), hot), sh, k)
     q = S(t, tl, tl + .4) * (1 - S(t, co - .3, co + .4)); line(c, 200, y - h, 1720, y - h, INK, .8 * q, 1.6, outc(seg(t, tl, tl + 1.1)), dash=(9, 9)); [line(c, xx, y - h, xx, y - h * r - 6, EMBER, .95 * q, 2, outc(seg(t, tl + .4 + i * .1, tl + 1.0 + i * .1))) for i, (xx, r) in enumerate(((330, .885), (560, .925), (1360, .905), (1590, .87)))]
-    def call(cx, cy, r, tx, t0, side):
-        u = outc(seg(t, t0, t0 + .7)); al = S(t, t0, t0 + .3) * (1 - S(t, co - .3, co + .4)); circle(c, cx, cy, r * u, INK, .95 * al, 1.8); ex = cx + side * 200; line(c, cx + side * r, cy, ex, cy, INK, .8 * al, 1.5, outc(seg(t, t0 + .3, t0 + .8))); reveal(c, tx, ex + side * 16, cy + 10, t, t0 + .4, co + .4, 32, 300, INK, 1, "l" if side > 0 else "r")
-    call(x + .160 * h, y - .445 * h, 40, "soft hands", ha, 1); call(x, y - .905 * h, 30, "every tooth", te, -1)
+    def call(cx, cy, r, tx, t0, side, dy=0):
+        u = outc(seg(t, t0, t0 + .7)); al = S(t, t0, t0 + .3) * (1 - S(t, co - .3, co + .4)); circle(c, cx, cy, r * u, INK, .95 * al, 1.8); ex = cx + side * 200; line(c, cx + side * r * (.72 if dy else 1), cy + (r * .72 if dy else 0), ex, cy + dy, INK, .8 * al, 1.5, outc(seg(t, t0 + .3, t0 + .8))); reveal(c, tx, ex + side * 16, cy + dy + 10, t, t0 + .4, co + .4, 32, 300, INK, 1, "l" if side > 0 else "r")
+    call(x + .160 * h, y - .445 * h, 40, "soft hands", ha, 1, 96); call(x, y - .905 * h, 30, "every tooth", te, -1)
     if t > te: al = S(t, te, te + .4) * (1 - S(t, co - .3, co + .4)); [c.drawRoundRect(skia.Rect.MakeLTRB(x - 16 + i * 5.4, y - .905 * h - 5, x - 16 + i * 5.4 + 4.4, y - .905 * h + 5), 1.6, 1.6, P(INK, al)) for i in range(6)]
     label(c, "a colour that doesn’t exist yet", x, 118, t, co + .2, b - .2, 22, EMBER, 1)
 
@@ -111,7 +111,7 @@ def lostword(c, t):
 def hands(c, t):
     a, b = T.s("v5") - .4, T.s("o1") + .3; p = lpal("morning", "late", .75); k = seg(t, a, b); ha, si = T.w("v5", "show") - .2, T.w("v5", "sit") - .1; gy = 812; z = lerp(1.32, 1.50, smooth(k))
     with xf(c, W / 2, 600, z, 0, px=820, py=730):
-        dk = village(c, p, t, a, cam=6 * (t - a), sun=(300, 280)); [person(c, x1 - 40, gy + 2 + (i % 3) * 7, h, mix(dk, p["far"], .05 * (i % 3)), pose="stand", face=f, **V) for i, (x1, h, ps, f) in enumerate(_A)]; [person(c, x, gy + 8, h, dk, pose="stand", face=-1, **V) for x, h in ((922, 100), (980, 112))]; sil(c, "dog1", 806, gy + 8, 58, dk)
+        dk = village(c, p, t, a, cam=6 * (t - a), sun=(655, 402)); [person(c, x1 - 40, gy + 2 + (i % 3) * 7, h, mix(dk, p["far"], .05 * (i % 3)), pose="stand", face=f, **V) for i, (x1, h, ps, f) in enumerate(_A)]; [person(c, x, gy + 8, h, dk, pose="stand", face=-1, **V) for x, h in ((922, 100), (980, 112))]; sil(c, "dog1", 806, gy + 8, 58, dk)
         sq = seg(t, si, si + .7); y = gy + 6; col = mix(p["near"], p["far"], .08)
         if sq < .5: person(c, 560, y, 176 * (1 - .10 * smooth(sq * 2)), col, pose="hands" if t > ha else "stand", reach=1.0 * smooth(seg(t, ha, ha + .9)))
         else: person(c, 560, y, 176, col, pose="sit", h1_=(.27, .02), h2_=(.25, .05))
@@ -205,7 +205,7 @@ def tower(c, t):
         hot = q > .965; col = EMBER if hot else mix((.30, .33, .37), INK, .75 * q); xx = cx + (ox + d * 900 * g ** 1.7) * z; al = (1 - g) * (.95 if hot else .55 + .4 * q); line(c, xx - w / 2 * z, y + 60 * g * z * d, xx + w / 2 * z, y + 60 * g * z * d, col, al, max(.9, 4.1 * z))
     fy = lerp(top - 2 * z, gy, fall ** 2.0); hh = lerp(170 * z, 88, S(z, .6, .27) if False else 1 - seg(z, .272, 1.2)); hh = max(hh, 88); person(c, cx, fy, hh, (.30, .33, .36), pose="stand", top=EMBER); glow(c, cx, fy - hh * .6, hh * 1.6, EMBER, .35)
     for yr, n in _TL:
-        v = (2025 - yr) / 5025 * HT; y = Y(v); al = S(y, 40, 120) * (1 - S(y, 960, 1000)) * (1 - S(van, 0, .25)) * (1 - S(z, 1.2, 2.1)); x0 = cx + 210 * z + 26
+        v = (2025 - yr) / 5025 * HT; y = Y(v); al = S(y, 40, 120) * (1 - S(y, 960, 1000)) * (1 - S(van, 0, .25)) * (1 - S(z, 1.2, 2.1)) * (S(abs(Y((2025 - 1958) / 5025 * HT) - y), 20, 32) if yr == 1879 else 1); x0 = cx + 210 * z + 26
         if al > .01 : line(c, x0, y, x0 + 34, y, INK, .5 * al, 1.3); text(c, n, x0 + 48, y + 7, 21, 300, INK, .95 * al, "l", .02); text(c, f"{yr}" if yr > 0 else f"{-yr} BC", cx - 210 * z - 30, y + 6, 16, 400, INK, .55 * al, "r", .06)
 
 # ============================================================ the exception

@@ -133,7 +133,7 @@ def smokeline(c, t):
     a, b = T.s("k6") - .5, T.s("s3") + .25; L = land(); sm = T.w("k6", "smoke") - .8; k = seg(t, a, b); dg = S(t, T.w("s2", "dangerous") - .7, T.w("s2", "dangerous") + 1.6); sv = S(t, T.w("s2", "save") - .4, T.w("s2", "save") + .8) * (1 - dg); p = lpal(lpal("dawn", "morning", .15 * k), "dusk", .55 * dg); z = lerp(1.0, 1.0, k) * lerp(1, 1.38, IO(t, sm + .3, T.w("s2", "people") + 1.2)) * lerp(1, 1.10, smooth(seg(t, T.w("s2", "people"), b))); sx, sy = 1270, 566
     with xf(c, lerp(W / 2, W / 2 + 60, seg(z, 1, 1.4)), 600, z, 0, px=lerp(W / 2, sx - 80, seg(z, 1, 1.45)), py=600):
         def st(cc): pass
-        L.draw(c, p, cam=1500 + 6 * (t - a), t=t, sun=(560, 470), sunr=50, near=False, mist=1.4); kk = seg(t, sm, sm + 3.0)
+        L.draw(c, p, cam=1500 + 6 * (t - a), t=t, sun=(560, 372), sunr=46, near=False, mist=1.4); kk = seg(t, sm, sm + 3.0)
         c.save(); c.clipRect(skia.Rect.MakeLTRB(0, sy - 470 * smooth(kk) - 2, W, sy + 4)); smoke(c, sx, sy, 470, t, 1.0, mix((.97, .97, .95), (.24, .16, .18), dg * .7), 1.8, 19, 90, 3); c.restore()
         if kk > 0: glow(c, sx, sy, 90, EMBER, (.35 + .4 * sv) * S(kk, 0, .4) + .3 * dg)
         ds = T.w("s1", "kilometres") - .5; al = S(t, ds, ds + .5) * (1 - S(t, T.s("s2") - .2, T.s("s2") + .4))

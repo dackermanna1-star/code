@@ -144,7 +144,7 @@ def circles(c, t):
 def sitdown(c, t):
     a, b = T.s("h9") - .3, T.s("h10") + .1; k = seg(t, a, b); L = land(); p = lpal("noon", "late", .35); z = lerp(1.30, 1.55, smooth(k)); sd = t > T.w("h9", "sit") + .15
     with xf(c, W / 2, 620, z, 0, px=930, py=690):
-        L.draw(c, p, cam=1880, river=False, t=t, sun=(1330, 300)); person(c, 900, 792, 74, mix(p["near"], p["far"], .1), pose="sit" if sd else "stand")
+        L.draw(c, p, cam=1880, river=False, t=t, sun=(1205, 385)); person(c, 900, 792, 74, mix(p["near"], p["far"], .1), pose="sit" if sd else "stand")
 
 # ============================================================ rule of threes
 _TH3 = [("minutes", "air", 330, 62, "minutes"), ("hours", "shelter", 660, 100, "hours"), ("days", "water", 1060, 148, "days"), ("weeks", "food", 1540, 206, "weeks")]

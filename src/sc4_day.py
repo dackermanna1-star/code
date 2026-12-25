@@ -149,15 +149,15 @@ def drinks(c, t):
 # ============================================================ a pot, a fire, a triangle
 @scene(T.s("d7") - .35, T.s("d9") + .1, .6, .6)
 def triangle(c, t):
-    a, b = T.s("d7") - .35, T.s("d9") + .1; backdrop(c, .95); cx = W / 2; po, no = T.w("d7", "pot") - .35, T.w("d7", "dont") - .15; fi = T.w("d7", "fire") - .3; ex = T.w("d8", "fuel") - .9
+    a, b = T.s("d7") - .35, T.s("d9") + .1; backdrop(c, .95); cx = W / 2; po, no = T.w("d7", "pot") - .35, T.w("d7", "dont") - .15; fi = T.w("d7", "fire") - .75; ex = T.w("d8", "fuel") - .9
     hp = T.w("d7", "help") - .35; wa = S(t, a, a + .5) * (1 - S(t, po - .7, po)); ho = S(t, hp - .4, hp + .5)
     if wa > 0:
         circle(c, cx, 540, 210, mix(COLD, EMBER, .55 * ho), .16 * wa); circle(c, cx, 540, 210, INK, .7 * wa, 1.8); rr = np.random.default_rng(9)
         for i in range(34): u = (t * rr.uniform(.7, 1.5) + rr.random()) % 1; xx = rr.uniform(-150, 150); hh = math.sqrt(210 ** 2 - xx * xx); circle(c, cx + xx + 5 * math.sin(t * 5 + i), 540 + hh - 2 * hh * u, 2 + 7 * u, INK, .5 * wa * ho * S(u, 0, .1) * (1 - S(u, .9, 1)), 1.5)
         for i, (x, y, ph) in enumerate(_TEN): q = S(t, hp - .1 + i * .05, hp + .35 + i * .05); X, Y = cx + x * 190 + 8 * math.sin(t * .9 + ph), 540 + y * 190 + 8 * math.cos(t * .8 + ph); glow(c, X, Y, 46, EMBER, .5 * wa * (1 - q)); organism(c, X, Y, 9, math.degrees(ph), mix(EMBER, (.30, .32, .34), q), wa * (1 - .5 * q), ph + t * 13 * (1 - q))
         label(c, "100 °C", cx, 820, t, hp - .2, po - .2, 20, INK, .8)
-    ap = 1 - S(t, no, no + .7); D = (10, 9); icon(c, "pot", 700, 540 + 30 * (1 - ap), 1.9, seg(t, po, po + 1.5), INK, .95 * ap, 2.6, dash=D)
-    label(c, "a pot", 700, 760, t, po + .5, no + .2, 20, INK, .7); r = np.random.default_rng(3)
+    ap = 1 - S(t, no + .15, no + 1.75); D = (10, 9); icon(c, "pot", 700, 540 + 30 * (1 - ap), 1.9, seg(t, po, po + 1.5), INK, .95 * ap, 2.6, dash=D)
+    label(c, "a pot", 700, 760, t, po + .5, no + .9, 20, INK, .7); r = np.random.default_rng(3)
     if 0 < ap < 1:
         for i in range(44): an = r.uniform(0, 6.28); q = 1 - ap; circle(c, 700 + math.cos(an) * 130 * (1 + q * r.random()), 560 + math.sin(an) * 130 * (1 + .8 * q * r.random()) + 60 * q * q, 2.4, INK, .8 * ap)
     mv = IO(t, ex - .3, ex + .9); fx, fy, fs = lerp(1220, cx - 160, mv), lerp(540, 578, mv), lerp(1.55, .92, mv); icon(c, "flame", fx, fy, fs, seg(t, fi, fi + 1.4), INK, .95, 2.6, dash=D); label(c, "a fire", 1220, 760, t, fi + .5, ex - .1, 20, INK, .7)

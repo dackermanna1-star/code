@@ -1,0 +1,17 @@
+"""Subtitles from the word timings."""
+import json, os, re
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); T = json.load(open(ROOT + "/audio/timeline.json")); f = lambda t: "%02d:%02d:%02d,%03d" % (t // 3600, t // 60 % 60, t % 60, round(t % 1 * 1000) % 1000); cues = []
+for i, l in T.items():
+    if i == "_dur": continue
+    cur = []
+    for w in l["words"]:
+        cur.append(w); s = " ".join(q[0] for q in cur)
+        if (w[0][-1] in ".?!" and len(s) > 12) or len(s) > 74 or (w[0][-1] in ",:;" and len(s) > 44): cues.append(cur); cur = []
+    if cur: cues.append(cur)
+out = []
+for k, c in enumerate(cues):
+    s = " ".join(q[0] for q in c); a, b = c[0][1], max(c[-1][2] + .35, c[0][1] + 1.0)
+    if k + 1 < len(cues): b = min(b, cues[k + 1][0][1] - .04)
+    if len(s) > 42: m = min((j for j, ch in enumerate(s) if ch == " "), key=lambda j: abs(j - len(s) / 2)); s = s[:m] + "\n" + s[m + 1:]
+    out.append(f"{k+1}\n{f(a)} --> {f(b)}\n{s}\n")
+p = ROOT + "/build/3000BC.srt"; open(p, "w").write("\n".join(out)); print(len(out), "cues")

@@ -276,7 +276,7 @@ def again(c, t):
     for i in range(6): u = (t * 1.6 + i / 6) % 1; circle(c, 1492, 752 + 150 * u * u, 4, (.78, .92, .98), .9 * f * (1 - u))
 
 # ============================================================ to you
-_CRED = [("Narration", "synthetic voice, AI-generated (Qwen3-TTS)"), ("Sky", "HYG star catalogue · NASA Deep Star Maps 2020"), ("Maps and terrain", "Natural Earth · Mapzen terrain tiles"), ("Animal silhouettes", "PhyloPic · cow by Ivan Iofrida, CC BY 4.0"), ("Ancestry model", "Rohde, Olson & Chang, Nature 431, 2004"), ("Walking in circles", "Souman et al., Current Biology 19, 2009")]
+_CRED = [("Narration", "synthetic voice, AI-generated (Qwen3-TTS)"), ("Music and sound", "original, made for this film · piano and recorder samples, FreePats (CC0)"), ("Sky", "HYG star catalogue · NASA Deep Star Maps 2020"), ("Maps and terrain", "Natural Earth · Mapzen terrain tiles"), ("Animal silhouettes", "PhyloPic · cow by Ivan Iofrida, CC BY 4.0"), ("Ancestry model", "Rohde, Olson & Chang, Nature 431, 2004"), ("Walking in circles", "Souman et al., Current Biology 19, 2009")]
 @scene(T.s("e6") - .5, T.dur, 1.0, .02)
 def toyou(c, t):
     a = T.s("e6") - .5; y_ = T.w("e6", "you") - .2; e = T.e("e6"); pg = NP - 2 + lerp(.40, .995, smooth(seg(t, a, y_ + 1.2))); dark = S(t, e + .8, e + 4.6); z = lerp(1.0, 1.34, smoother(seg(t, a, e + 6))); out = S(t, e + 5.6, e + 8.2)
@@ -287,4 +287,4 @@ def toyou(c, t):
     x, y = W / 2 + 130 * 0 + ((NP - 2 + 1) * SP - 96 - pg * SP - lerp(130, 0, 1)) * z, 690 + (912 - 214 - 690) * z; q = smoother(seg(t, e + 6.0, e + 9.0)); ex, ey = lerp(x, W / 2, q), lerp(y, 420, q)
     if out > 0: ember(c, ex, ey, 9 * z * (1 - .35 * q), t, out * (1 - S(t, T.dur - 2.2, T.dur - .5)))
     t2 = e + 9.2; en = T.dur - 1.6; reveal(c, "3000 BC", W / 2, 560, t, t2, en, 92, 200, INK, 1, track=.12, stag=.07, dur=1.4)
-    for i, (k, v) in enumerate(_CRED): yy = 700 + i * 34; reveal(c, k, W / 2 - 22, yy, t, t2 + 1.4 + i * .10, en, 18, 400, INK, .50, "r", stag=.006); reveal(c, v, W / 2 + 22, yy, t, t2 + 1.4 + i * .10, en, 18, 400, INK, .88, "l", stag=.006)
+    for i, (k, v) in enumerate(_CRED): yy = 690 + i * 34; reveal(c, k, W / 2 - 22, yy, t, t2 + 1.4 + i * .10, en, 18, 400, INK, .50, "r", stag=.006); reveal(c, v, W / 2 + 22, yy, t, t2 + 1.4 + i * .10, en, 18, 400, INK, .88, "l", stag=.006)

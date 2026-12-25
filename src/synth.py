@@ -21,9 +21,10 @@ def _saws(fr, pl, pr, ph, n, sr, vib, vr, out):
 def _svf(x, fc, res, sr, mode):
     """Two-pole state-variable filter with per-sample cutoff, in place on stereo. mode 0 low, 1 band, 2 high."""
     for c in range(x.shape[1]):
-        a = 0.0; b = 0.0
+        a = 0.0; b = 0.0; k = 1 / res; g = a1 = a2 = a3 = 0.0
         for i in range(x.shape[0]):
-            g = math.tan(3.14159265 * min(.45, fc[i] / sr)); k = 1 / res; a1 = 1 / (1 + g * (g + k)); a2 = g * a1; a3 = g * a2; v3 = x[i, c] - b; v1 = a1 * a + a2 * v3; v2 = b + a2 * a + a3 * v3; a = 2 * v1 - a; b = 2 * v2 - b
+            if i & 15 == 0: g = math.tan(3.14159265 * min(.45, fc[i] / sr)); a1 = 1 / (1 + g * (g + k)); a2 = g * a1; a3 = g * a2
+            v3 = x[i, c] - b; v1 = a1 * a + a2 * v3; v2 = b + a2 * a + a3 * v3; a = 2 * v1 - a; b = 2 * v2 - b
             x[i, c] = v2 if mode == 0 else v1 * k if mode == 1 else x[i, c] - k * v1 - v2
 def svf(x, fc, res=.707, mode=0):
     fc = np.full(len(x), float(fc)) if np.isscalar(fc) else np.asarray(fc, float); _svf(x, fc, res, SR, mode); return x
