@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Pick the narrator</title>
-<meta name="claude:search" content="A listening page with eight narrator voices for the documentary Everyone Else. Press play to hear each voice read the same passage, then reply with its letter. Near-black, with waveforms and torn paper name tags. Also a voice audition or casting sheet.">
+<meta name="claude:search" content="A listening page with three natural-speed recordings of one narrator voice for the documentary Everyone Else, plus an earlier stretched one to compare. Press play to hear the same passage, then reply with a number. Near-black, with waveforms and torn paper name tags. Also a voice audition.">
 <meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap">
 <style>
@@ -15,7 +15,7 @@ ol{list-style:none;margin:28px 0 0;padding:0}
 li{border-top:1px solid var(--line)}
 button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,17em) minmax(0,1fr);gap:4px 18px;align-items:center;padding:16px 0}
 button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
-b{font-weight:500;font-size:26px;line-height:1;display:grid;place-items:center;width:52px;height:46px;background:var(--ink);color:#111;clip-path:polygon(0 6%,18% 0,41% 5%,66% 1%,100% 7%,98% 48%,100% 95%,70% 100%,44% 94%,20% 99%,2% 93%,3% 52%)}
+b{font-weight:500;font-size:22px;line-height:1;display:grid;place-items:center;width:52px;height:46px;background:var(--ink);color:#111;clip-path:polygon(0 6%,18% 0,41% 5%,66% 1%,100% 7%,98% 48%,100% 95%,70% 100%,44% 94%,20% 99%,2% 93%,3% 52%)}
 .on b{background:var(--hot);color:#0b0b0c}
 strong{font-weight:500;display:block}
 small{font-size:14px;line-height:1.45;color:var(--dim);display:block}
@@ -26,16 +26,16 @@ blockquote{margin:0;padding:34px 0 0;border-top:1px solid var(--line);max-width:
 footer{padding-top:18px;padding-bottom:56px;color:var(--dim);font-size:14px}
 @media(max-width:640px){button{grid-template-columns:52px minmax(0,1fr)}svg{grid-column:1/-1;height:44px}}
 </style></head><body>
-<header><h1>Pick the narrator</h1>
-<p>Eight voices, the same passage from the opening. Tap a row to play it, tap again to stop. Then tell me the letter in the chat.</p></header>
+<header><h1>Voice A, not stretched</h1>
+<p>Three new recordings of the same voice at its natural speed, plus the first one to compare. Tap a row to play it, tap again to stop. Then tell me the number in the chat.</p></header>
 <main><ol id="l"></ol>
 <blockquote>Two women were sent out to fetch something for him. And on the way there, they stopped. They sat down on a stile, by the side of the road. There was no reason to hurry, they agreed. The child would be dead before they could get back. The child was Isaac Newton. And I keep thinking about those two women. Because they weren’t being cruel. They were just being reasonable.</blockquote></main>
 <footer>Every voice here is synthetic. None is a copy of a real person.</footer>
 <script>{
-const P={"a": [27.9, "269655635555640004676754510000657647456465000056765630055500036756647445000000266556520005455454630002565552000055575410"], "b": [28.0, "897677467657100079987276210005769767556756100038997866630015987857566300000048867664000766777578400038987651000787886300"], "c": [27.6, "389877565567500049999783000077796860667785000089977724785000578778675650000005886877500077598748710007897764000087897500"], "d": [24.6, "289967746665630001988765310000778966665767100089867776300006777755665200000005776675300167587647620007897540000876764000"], "e": [29.3, "589877846676750011999876200008779876008778500000999887774000078787778751000007789796200596888878600068998751004986987400"], "f": [27.0, "389967767665600028898857200008789875677740000789877776100188888776772000000688786740007768878686100078888720000986986200"], "g": [25.6, "599876666666400039989764100007789674077674000079987830875000188886766620000000797767400057788667500008888640000698984100"], "h": [27.3, "289877656767600008998766100005669758647573000289978776600047876467556100000058576862004767887578200057885730000874987620"]};
-const V=[["a","German, baritone","Subtle accent, very even delivery"],["b","German, the deepest","Subtle accent, lowest pitch of the eight"],["c","British","No continental accent"],["d","French","Noticeable accent, a lighter baritone"],["e","Italian","Strongest accent, the slowest reader"],["f","Russian","Noticeable accent, lightly rolled r"],["g","Spanish","Subtle accent, the quickest reader"],["h","German, a woman’s voice","Subtle accent, low and calm"]];
+const P={"a1": [28.7, "298855644013543331002567741441000563754664464720015664654600049676455420000488156574100653655466200366556300056463085200"], "a2": [28.7, "799576402465433100578760064000056665565565600046875720552000385765455200003620464520004567557400036776750010454530077300"], "a3": [30.5, "697554355556100259733630000046853575055562000005796744643032048572265441000025713565300025775556100154754610006657116520"], "a": [27.9, "269655635555640004676754510000657647456465000056765630055500036756647445000000266556520005455454630002565552000055575410"]};
+const V=[["a1","Low and settled","The deepest of the three, steady pace"],["a2","Livelier","More rise and fall in the voice"],["a3","Slowest","The same calm, with longer pauses"],["a","First version, stretched","The one you heard, for comparison"]];
 const l=document.getElementById("l");
-l.innerHTML=V.map(([k,n,d])=>`<li><button id="v-${k}" aria-pressed="false" aria-label="Play voice ${k.toUpperCase()}, ${n}"><b>${k.toUpperCase()}</b><span><strong>${n}</strong><small>${d}</small></span><svg viewBox="0 0 480 56" preserveAspectRatio="none" aria-hidden="true">${[...P[k][1]].map((c,i)=>{const h=2+c*5.8;return`<rect x="${i*4}" y="${28-h/2}" width="2.4" height="${h}"/>`}).join("")}</svg></button></li>`).join("");
+l.innerHTML=V.map(([k,n,d])=>`<li><button id="v-${k}" aria-pressed="false" aria-label="Play voice ${k.toUpperCase()}, ${n}"><b>${k=="a"?"old":k.toUpperCase()}</b><span><strong>${n}</strong><small>${d}</small></span><svg viewBox="0 0 480 56" preserveAspectRatio="none" aria-hidden="true">${[...P[k][1]].map((c,i)=>{const h=2+c*5.8;return`<rect x="${i*4}" y="${28-h/2}" width="2.4" height="${h}"/>`}).join("")}</svg></button></li>`).join("");
 let cur=null;
 const paint=o=>{const f=o.a.currentTime/(o.a.duration||P[o.k][0]);o.r.forEach((r,i)=>r.classList.toggle("p",o.on&&i/120<f))};
 const stop=o=>{o.on=false;o.a.pause();o.a.currentTime=0;o.el.parentNode.classList.remove("on");o.el.setAttribute("aria-pressed","false");paint(o);if(cur===o)cur=null};

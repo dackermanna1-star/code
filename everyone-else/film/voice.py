@@ -26,8 +26,8 @@ def pace(y, sr, ws, txt, rng):
             if _n(toks[g])[:3] == _n(w[0])[:3]: k = g + 1; tok = toks[g]; break
         else: tok = w[0]
         want = 0
-        if tok.endswith("..."): want = 1.45
-        elif tok[-1] in ".?!": want = rng.uniform(.74, 1.05)
+        if tok.endswith("..."): want = 1.15
+        elif tok[-1] in ".?!": want = rng.uniform(.62, .95)
         elif tok[-1] in ":": want = .50
         elif tok[-1] in ",": want = rng.uniform(.24, .36)
         if not want: continue
@@ -36,20 +36,25 @@ def pace(y, sr, ws, txt, rng):
             g = max(c, key=lambda g: g[1] - g[0]); have = (g[1] - g[0]) / sr
             if have < want: ins.append(((g[0] + g[1]) // 2, int((want - have) * sr)))
         elif want > .5: ins.append((int((w[2] + nx[1]) / 2 * sr), int(want * .7 * sr)))
-    out = []; p = 0; tone = np.random.default_rng(1).normal(0, 1, sr * 2); tone = np.convolve(tone, np.ones(24) / 24, "same"); lvl = np.sqrt(np.mean(np.concatenate([y[a:b] for a, b in gaps]) ** 2)) if gaps else 1e-4
+    # Longer pauses are made from the recording's own quiet, cut at its quietest point. The speech itself is never stretched.
+    if not ins: return y
+    G = sorted(gaps, key=lambda g: g[0] - g[1])[:4]; tone = np.concatenate([y[a + int(.03 * sr):b - int(.03 * sr)] for a, b in G]) if G else np.zeros(sr, np.float32); tone = np.concatenate([tone, tone[::-1]]); out = []; p = 0; x = int(.012 * sr)
     for at, n in sorted(ins):
-        f = int(.008 * sr); a = y[p:at].copy(); a[-f:] *= np.linspace(1, .6, f) if len(a) > f else 1; out += [a, tone[:n] / tone.std() * lvl]; p = at
+        h = int(.01 * sr); r = [float(np.mean(y[q:q + h] ** 2)) for q in range(max(p, at - 8 * h), at + 8 * h, h)]; at = max(p, at - 8 * h) + int(np.argmin(r)) * h + h // 2
+        k = int(rng.integers(0, max(1, len(tone) - 1))); t = np.resize(np.roll(tone, -k), n + 2 * x).copy(); w = np.linspace(0, 1, x, dtype=np.float32); a = y[p:at].copy(); t[:x] *= w; t[-x:] *= w[::-1]
+        if len(a) > x: t[:x] += a[-x:] * w[::-1]; a = a[:-x]
+        z = y[at:at + x] * w; t[-x:] += z; out += [a, t]; p = at + x
     return np.concatenate(out + [y[p:]])
-CHAIN = "highpass=f=68,equalizer=f=125:t=q:w=0.9:g=2.0,equalizer=f=340:t=q:w=1.1:g=-2.2,equalizer=f=3600:t=q:w=1.0:g=1.6,highshelf=f=9500:g=1.8,deesser=i=0.25:m=0.4:f=0.5,acompressor=threshold=-24dB:ratio=2.4:attack=14:release=180:makeup=2,alimiter=limit=0.89"
-def master(src, dst, tempo): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-af", f"aresample={SR},rubberband=tempo={tempo}:pitchq=quality:formant=preserved," + CHAIN, "-ar", str(SR), "-ac", "1", dst], check=True)
-def build(take_dir, tempo=.95, order=None):
+CHAIN = "highpass=f=60,equalizer=f=120:t=q:w=0.8:g=1.5,equalizer=f=320:t=q:w=1.0:g=-1.2,equalizer=f=7200:t=q:w=1.6:g=-1.5,acompressor=threshold=-22dB:ratio=1.8:attack=25:release=260:makeup=1.6,alimiter=limit=0.89:level=false"
+def master(src, dst): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-af", f"aresample={SR}," + CHAIN, "-ar", str(SR), "-ac", "1", dst], check=True)
+def build(take_dir):
     from faster_whisper import WhisperModel
     M = WhisperModel(f"{WORK}/models/whisper", device="cpu", compute_type="int8", cpu_threads=4); os.makedirs(f"{WORK}/voice", exist_ok=True); rng = np.random.default_rng(2); cur = LEAD; TL = {}; clips = []; bad = []
     for sid, txt, pause in SCRIPT:
         p = f"{take_dir}/{sid}.wav"
         if not os.path.exists(p): print("missing", sid); continue
-        y, sr = sf.read(p); y = trim(y.astype(np.float32), sr); tmp = f"{WORK}/voice/{sid}_a.wav"; sf.write(tmp, y, sr); ws = words(M, tmp); y = pace(y, sr, ws, txt, rng); sf.write(tmp, y, sr); out = f"{WORK}/voice/{sid}.wav"; master(tmp, out, tempo); z, _ = sf.read(out)
+        y, sr = sf.read(p); y = trim(y.astype(np.float32), sr); tmp = f"{WORK}/voice/{sid}_a.wav"; sf.write(tmp, y, sr); ws = words(M, tmp); y = pace(y, sr, ws, txt, rng); sf.write(tmp, y, sr); out = f"{WORK}/voice/{sid}.wav"; master(tmp, out); z, _ = sf.read(out)
         rms = np.sqrt(np.mean(z[np.abs(z) > .01] ** 2)); z = z * min(1.6, .105 / rms); sf.write(out, z, SR); ws = words(M, out); d = len(z) / SR
         TL[sid] = dict(start=round(cur, 3), end=round(cur + d, 3), text=txt, words=[[w[0], round(w[1] + cur, 3), round(w[2] + cur, 3), round(w[3], 2)] for w in ws]); clips.append((cur, out)); cur += d + pause
     json.dump(dict(seg=TL, end=cur, clips=clips), open(f"{WORK}/timeline.json", "w"), indent=0); print("runtime to last word %.1f min" % (cur / 60)); return TL
-if __name__ == "__main__": build(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else .95)
+if __name__ == "__main__": build(sys.argv[1])
