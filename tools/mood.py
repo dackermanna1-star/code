@@ -1,5 +1,5 @@
 """Direction for the narrator: who she is, and the mood of each passage."""
-VOICE="Young female documentary narrator, late twenties. Clear, warm, slightly low voice with a hint of huskiness. Intimate and calm, quietly amused, thinking as she speaks. Slow, unhurried pace with long natural pauses between thoughts. Natural varied intonation, soft breaths, never announcer-like. Neutral transatlantic accent."
+VOICE="Young female documentary narrator, late twenties. Clear, warm, slightly low voice with a hint of huskiness. Intimate and calm, quietly amused, thinking as she speaks. Slow, unhurried pace with long natural pauses between thoughts. Expressive and human: lively, natural melody, clear emphasis on the words that matter, soft breaths. Never flat, monotone or announcer-like. Neutral transatlantic accent."
 _M="""Quiet, intriguing opening, as if sharing a thought with one person.
 Steady. Each step back in time is a little quieter and slower, and the last lines are hushed and serious.
 Dry, amused, matter-of-fact.
