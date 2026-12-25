@@ -58,6 +58,7 @@ def polish(y):
     a, b = tempfile.mktemp(suffix=".wav"), tempfile.mktemp(suffix=".wav"); sf.write(a, y, SR, subtype="FLOAT")
     run(["ffmpeg", "-y", "-i", a, "-af", "highpass=f=80:p=2,equalizer=f=210:t=q:w=0.9:g=1.0,equalizer=f=420:t=q:w=1.1:g=-1.2,equalizer=f=3000:t=q:w=0.9:g=0.8,highshelf=f=10000:g=1.4,deesser=i=0.4:m=0.5:f=0.5,acompressor=threshold=-22dB:ratio=2.0:attack=14:release=180:knee=6:makeup=1.25", "-c:a", "pcm_f32le", b])
     y = sf.read(b, dtype="float32")[0]; os.remove(a); os.remove(b); y = y if y.ndim == 1 else y.mean(1); L = pyln.Meter(SR).integrated_loudness(y.astype(float)); y = y * 10 ** ((-17.5 - L) / 20)
+    sf.write(a, y, SR, subtype="FLOAT"); over = float((np.abs(y) > .85).mean()); run(["ffmpeg", "-y", "-i", a, "-af", "aresample=192000,alimiter=limit=0.85:attack=3:release=70:level=0,aresample=48000", "-c:a", "pcm_f32le", b]); y = sf.read(b, dtype="float32")[0]; os.remove(a); os.remove(b); y = y if y.ndim == 1 else y.mean(1); print(f"limited {over*100:.4f} % of samples")      # catch stray peaks
     r = np.random.default_rng(1); n = int(.32 * SR); t = np.arange(n) / SR; ir = r.normal(0, 1, (n, 2)) * np.exp(-t / .055)[:, None]; bq, aq = signal.butter(2, [280 / 24000, 5200 / 24000], "band"); ir = signal.lfilter(bq, aq, ir, axis=0); ir /= np.sqrt((ir ** 2).sum(0)); room = np.stack([signal.oaconvolve(y, ir[:, c])[:len(y)] for c in (0, 1)], 1); room = np.vstack([np.zeros((int(.009 * SR), 2)), room])[:len(y)]
     return y[:, None] + room * .055
 

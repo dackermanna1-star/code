@@ -13,15 +13,19 @@ m=Qwen3TTSModel.from_pretrained(P,device_map='cpu',dtype=torch.bfloat16); pr2=Wa
 y,sr0=sf.read(ROOT+'/assets/voice/narrator.wav',dtype='float32'); code=m.model.speech_tokenizer.encode([y],sr=sr0).audio_codes[0]; print('ref',len(y)/sr0,code.shape,flush=True)
 m.model.generate_speaker_prompt=lambda p:[None]*len(p['ref_code'])          # the design model has no speaker table: identity comes from the sample itself
 clean=lambda w:re.sub(r"[^A-Z']","",w.upper().replace('Ö','O').replace('Ó','O')); rid=m._tokenize_texts([m._build_ref_text(RT+' ')])[0]
+# the first line after the sample tends to be rushed, so the line before it is spoken too and then cut off
+O=[l[0] for l in LINES]; lead=lambda g:[O[O.index(g[0])-1]]+g if os.environ.get('LEADIN','1')=='1' and O.index(g[0])>0 else list(g)
+SLOW={'n4':'And... it moves.','s4':'And he was... from around here.','e1':'So... how long would you last?','l1':"But... let's say you're lucky.",'w1':'It helps to know... what else is out there.','d10':"There's a man... who could have helped you."}
+txt=lambda i:SLOW.get(i) or say(T[i])
 def speak(texts,dirs,mx):
     n=len(texts); vp=dict(ref_code=[code]*n,icl_mode=[True]*n,x_vector_only_mode=[False]*n,ref_spk_embedding=[None]*n)
     c,_=m.model.generate(input_ids=m._tokenize_texts([m._build_assistant_text(t) for t in texts]),instruct_ids=[m._tokenize_texts([m._build_instruct_text(d)])[0] for d in dirs],ref_ids=[rid]*n,voice_clone_prompt=vp,languages=['English']*n,non_streaming_mode=os.environ.get('NS','1')=='1',**m._merge_generate_kwargs(max_new_tokens=mx))
     w,sr=m.model.speech_tokenizer.decode([{'audio_codes':torch.cat([code,q.to(code.device)],0)} for q in c]); return [np.asarray(x,np.float32)[int(len(code)/(len(code)+len(q))*len(x)):] for x,q in zip(w,c)],sr
 B=int(os.environ.get('BS','7')); G.sort(key=lambda g:sum(len(T[i]) for i in g[1])); nb=-(-len(G)//B)
 for bi in range(0,len(G),B):
-    b=G[bi:bi+B]; tx=['\n\n'.join(say(T[i]) for i in g) for _,g in b]; torch.manual_seed(901*take+b[0][0]); t0=time.time()
-    w,sr=speak(tx,[VOICE+' '+MOOD.get(k,'') for k,_ in b],int(12.5*(max(map(len,tx))/8.0+8)))
-    for (pk,g),x in zip(b,w):
+    b=G[bi:bi+B]; b=[(k,lead(g),g) for k,g in b]; tx=['\n\n'.join(txt(i) for i in g) for _,g,_ in b]; torch.manual_seed(901*take+b[0][0]); t0=time.time()
+    w,sr=speak(tx,[VOICE+' '+MOOD.get(k,'') for k,_,_ in b],int(12.5*(max(map(len,tx))/8.0+8)))
+    for (pk,g,own_),x in zip(b,w):
         sf.write(f'{D}/takes/P{pk}_t{take}.wav',x,sr); y=torchaudio.functional.resample(torch.tensor(x),sr,16000)
         with torch.no_grad(): lp=al(pr2(y.numpy(),sampling_rate=16000,return_tensors='pt').input_values).logits.log_softmax(-1)
         tok=[];own=[]
@@ -34,7 +38,8 @@ for bi in range(0,len(G),B):
         sp=torchaudio.functional.merge_tokens(a[0],s[0].exp(),blank=V['<pad>']); q=len(y)/16000/lp.shape[1]
         bd={i:(min(p.start for p,o in zip(sp,own) if o==i)*q,max(p.end for p,o in zip(sp,own) if o==i)*q) for i in g}
         cut=[0.0]+[bd[g[k]][1]+min(.36,.5*max(0,bd[g[k+1]][0]-bd[g[k]][1])) for k in range(len(g)-1)]+[len(x)/sr]
-        for k,i in enumerate(g): sf.write(f'{D}/takes/{i}_t{take}.wav',x[int(cut[k]*sr):int(cut[k+1]*sr)],sr)
+        for k,i in enumerate(g):
+            if i in own_: sf.write(f'{D}/takes/{i}_t{take}.wav',x[int(cut[k]*sr):int(cut[k+1]*sr)],sr)
         print('P',pk,'+'.join(g),round(len(x)/sr,1),'s gaps',[round(bd[g[k+1]][0]-bd[g[k]][1],2) for k in range(len(g)-1)],'conf',round(float(np.mean([p.score for p in sp])),2),flush=True)
     n=sum(len(x) for x in w)/sr; print(f'take {take} batch {bi//B+1}/{nb} {time.time()-t0:.0f}s for {n:.0f}s',flush=True)
 print('DONE',take,flush=True)
