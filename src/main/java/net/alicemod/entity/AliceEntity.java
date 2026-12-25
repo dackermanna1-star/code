@@ -99,7 +99,9 @@ public class AliceEntity extends PathfinderMob {
 			.add(Attributes.MAX_HEALTH, 30.0)
 			.add(Attributes.MOVEMENT_SPEED, 0.3)
 			.add(Attributes.FOLLOW_RANGE, 40.0)
-			.add(Attributes.STEP_HEIGHT, 1.0);
+			.add(Attributes.STEP_HEIGHT, 1.0)
+			// She grew up by a river.
+			.add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.65);
 	}
 
 	@Override

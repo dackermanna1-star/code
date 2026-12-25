@@ -9,6 +9,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
@@ -98,7 +99,9 @@ public final class CaptionHud {
 		int width = Math.round(Math.max(this.text.widestRow(), nameWidth + (hint.isEmpty() ? 0.0f : 14.0f + Ui.width(font, hint)))) + 18;
 		int height = 12 + this.text.rows() * SpeechText.LINE_HEIGHT + 9;
 		int x = (graphics.guiWidth() - width) / 2;
-		int y = graphics.guiHeight() - 66 - height + Math.round((1.0f - Ui.easeOut(alpha)) * 5.0f);
+		// Low enough to leave the view free, and clear of the buttons on the death screen.
+		int bottom = minecraft.screen instanceof DeathScreen ? graphics.guiHeight() / 4 + 122 + height : graphics.guiHeight() - 53;
+		int y = bottom - height + Math.round((1.0f - Ui.easeOut(alpha)) * 5.0f);
 
 		Ui.shadow(graphics, x, y, width, height, 10, Ui.color(0x000000, alpha * 0.32f));
 		Ui.panel(graphics, x, y, width, height, 8, Ui.color(Ui.INK, alpha * 0.8f * ClientConfig.get().backgroundOpacity));

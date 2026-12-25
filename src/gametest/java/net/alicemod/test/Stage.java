@@ -232,6 +232,11 @@ final class Stage {
 		System.out.println("[alice-test] " + text);
 	}
 
+	/** One picture of a series, without letting time pass in between. */
+	void frame(String name) {
+		this.context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withSize(480, 480));
+	}
+
 	/** A picture as a player would see it, with the interface at its usual size. */
 	void shoot(String name) {
 		this.shoot(name, 1280, 720, 3);

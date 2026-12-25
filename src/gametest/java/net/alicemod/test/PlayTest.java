@@ -26,6 +26,8 @@ public class PlayTest implements FabricClientGameTest {
 				case "travel" -> this.travel(stage);
 				case "reactions" -> this.reactions(stage);
 				case "speed" -> this.speed(stage);
+				case "motion" -> this.motion(stage);
+				case "wild" -> this.wild(stage);
 				case "dangers" -> this.dangers(stage);
 				case "kindness" -> this.kindness(stage);
 				case "idle" -> this.idle(stage);
@@ -317,6 +319,105 @@ public class PlayTest implements FabricClientGameTest {
 			stage.context.waitTicks(5);
 			stage.note("player_respawned: " + stage.caption() + " | deaths " + stage.fromMemory(m -> m.deaths()));
 			stage.note("memories: " + stage.fromMemory(m -> m.memories().stream().map(x -> x.kind + ":" + x.subject).toList()));
+		}
+	}
+
+	/** Frame by frame: walking, running, dancing and sitting down, seen from the side. */
+	private void motion(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.context.waitTicks(60);
+			stage.command("gamemode spectator @p");
+			stage.context.runOnClient(mc -> {
+				mc.options.hideGui = true;
+				mc.options.fov().set(30);
+			});
+			for (String part : new String[] {"walk", "run"}) {
+				stage.command("tp @e[type=alice:alice] -7 -60 0 -90 0");
+				stage.asPlayer("tp @s 0 -60.6 6 180 0");
+				stage.context.waitTicks(20);
+				double pace = part.equals("walk") ? 1.0 : 1.4;
+				stage.until("she comes past", 200, () -> {
+					stage.withBrain(b -> b.body().getNavigation().moveTo(9.0, -60.0, 0.5, pace));
+					stage.context.waitTick();
+					return stage.position().x > -1.6;
+				});
+				for (int i = 0; i < 8; i++) {
+					stage.frame(part + i);
+					stage.withBrain(b -> b.body().getNavigation().moveTo(9.0, -60.0, 0.5, pace));
+					stage.context.waitTicks(part.equals("walk") ? 2 : 1);
+				}
+			}
+			stage.command("tp @e[type=alice:alice] 0 -60 0 0 0");
+			stage.command("execute as @p run tp @s 0 -60.4 5.6 180 2");
+			stage.context.waitTicks(20);
+			stage.command("alice gesture dance");
+			for (int i = 0; i < 8; i++) {
+				for (int t = 0; t < 11; t++) {
+					stage.withBrain(b -> {
+						b.body().getNavigation().stop();
+						b.body().faceTowards(new net.minecraft.world.phys.Vec3(0.0, -60.0, 5.0), 180.0f);
+						b.body().setYHeadRot(b.body().getYRot());
+					});
+					stage.context.waitTick();
+				}
+				stage.frame("dance" + i);
+			}
+			stage.context.waitTicks(40);
+			stage.withBrain(b -> b.body().sitDown(200));
+			for (int i = 0; i < 8; i++) {
+				stage.context.waitTicks(3);
+				stage.frame("sit" + i);
+			}
+		}
+	}
+
+	/** Following through a real landscape. */
+	private void wild(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().adjustSettings(creator -> {
+			creator.setWorldType(new net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.WorldTypeEntry(
+				creator.getSettings().worldgenLoadContext().lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL)
+			));
+			creator.setSeed(System.getProperty("alice.seed", "alice"));
+		}).create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 300, stage::aliceExists);
+			stage.note("start at " + stage.position() + " in " + stage.onServer(b -> b.surroundings().biome()));
+			stage.context.runOnClient(mc -> mc.options.autoJump().set(true));
+			stage.command("effect give @p resistance infinite 5 true");
+			world.getClientWorld().waitForChunksRender();
+			stage.context.waitTicks(20);
+			stage.shoot("wild_start");
+			stage.speed(3);
+			Walk walk = new Walk(stage);
+			int jumps = 0;
+			double worst = 0.0;
+			for (int leg = 0; leg < 10; leg++) {
+				int turn = leg * 25 - 60;
+				stage.context.runOnClient(mc -> {
+					mc.player.setYRot(turn);
+					mc.player.setXRot(5.0f);
+				});
+				stage.context.getInput().holdKey(o -> o.keyUp);
+				stage.context.getInput().holdKey(o -> o.keyJump);
+				Walk part = new Walk(stage);
+				part.follow(130);
+				stage.context.getInput().releaseKey(o -> o.keyUp);
+				stage.context.getInput().releaseKey(o -> o.keyJump);
+				worst = Math.max(worst, part.farthest);
+				if (part.longestStep > 3.0) {
+					jumps++;
+				}
+				stage.note("leg " + leg + ": " + part + " at " + stage.position() + " in " + stage.onServer(b -> b.surroundings().biome()));
+				part.follow(50);
+				if (leg % 3 == 1) {
+					stage.lookAtHer();
+					stage.shoot("wild" + leg);
+				}
+			}
+			stage.note("brought along " + jumps + " times, farthest " + worst);
+			stage.check(jumps <= 1, "she should walk through a landscape on her own, but was moved " + jumps + " times");
 		}
 	}
 
