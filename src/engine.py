@@ -295,7 +295,7 @@ _POSES = dict(
     drink=dict(hip=(0, .46, 0), pelvis=1.05, spine=.72, neck=-.10, head=-.35, feet=((.13, .085, .30), (-.12, .165, -.40)), knees=((.35, .6, 1), (-.1, -1, .25)), toes=(0, 1.2), tuck=(0, -1.1), wrists=((.10, .10, .86), (-.09, .115, .88)), elbows=((.8, .2, -.6), (-.8, .2, -.6)), curl=.35),
     hands=dict(hip=(0, .925, 0), pelvis=.02, spine=.06, neck=.08, head=.08, feet=((.09, .085, .06), (-.10, .085, -.06)), wrists=((.12, 1.06, .40), (-.14, 1.05, .38)), elbows=((.4, -1, -.4), (-.4, -1, -.4)), level=.12, curl=.30),
     front=dict(hip=(0, .925, 0), spine=.02, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.245, .845, .04)), elbows=((.7, .1, -1), (-.7, .1, -1)), palm=(.15, .15), curl=.42),
-    bedreach=dict(hip=(0, .925, 0), spine=.10, neck=.12, head=.10, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.10, 1.12, .43)), elbows=((.7, .1, -1), (-.6, -1, -.2)), curl=.25),
+    bedreach=dict(hip=(0, .925, 0), spine=.10, neck=.12, head=.10, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.10, 1.23, .31)), elbows=((.7, .1, -1), (-.6, -1, -.2)), curl=.25),
     wave1=dict(hip=(0, .925, 0), spine=.02, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.41, 1.62, .16)), elbows=((.7, .1, -1), (-1, -.7, -.1)), curl=.12),
     wave2=dict(hip=(0, .925, 0), spine=.02, feet=((.080, .085, 0), (-.080, .085, 0)), toes=(0, 0), wrists=((.245, .845, .04), (-.58, 1.56, .14)), elbows=((.7, .1, -1), (-1, -.7, -.1)), curl=.12))
 _SH = dict(sit=(-.075, .10), curl=(-.075, .30), kneel=(-.26, .25), drink=(-.24, .95), hands=(-.49, 0.), bedreach=(-.49, 0.), front=(-.49, 0.), stand=(-.49, 0.), walk=(-.49, .05))      # hip height and lean that hand positions in the scenes refer to
@@ -337,7 +337,7 @@ def person(c, x, y, h, col=(0.05, .06, .07), a=1.0, pose="stand", ph=0.0, face=1
     gz = gaze if gaze is not None else .20 if who == "child" and pose not in _POSES else .06
     if gz: R = R.copy(); R[_B.ix["Neck1"]] = R[_B.ix["Neck1"]] @ _B.rx(-gz * .4); R[_B.ix["Head"]] = R[_B.ix["Head"]] @ _B.rx(-gz)
     m = c.getTotalMatrix(); sx, sy = m.getScaleX(), m.getScaleY(); plain = abs(m.getSkewX()) + abs(m.getSkewY()) < 1e-6 and sx > 0 and abs(sx - sy) < 1e-3 * sx
-    s = sx if plain else max(abs(sx), abs(sy), .3) * 1.0; px = h * s / HH; X, JP = _B.skin(R, who, root, hem if hem is not None else {"kneel": .60, "drink": .60, "sit": .82, "curl": .82}.get(pose, 1.0)); lo = X[:, 1].min(); X[:, 1] -= lo; X[:, 2] -= root[2]; JP = JP - [0, lo, root[2]]; yaw = face * (math.pi / 2 + tn)
+    s = sx if plain else max(math.hypot(sx, m.getSkewY()), math.hypot(sy, m.getSkewX()), .3); px = h * s / HH; X, JP = _B.skin(R, who, root, hem if hem is not None else {"kneel": .60, "drink": .60, "sit": .82, "curl": .82}.get(pose, 1.0)); lo = X[:, 1].min(); X[:, 1] -= lo; X[:, 2] -= root[2]; JP = JP - [0, lo, root[2]]; yaw = face * (math.pi / 2 + tn)
     if plain: q = m.mapXY(x, y); fx, fy = q.x() - math.floor(q.x()), q.y() - math.floor(q.y())
     else: fx = fy = 0.0
     M = _B.ry(yaw); X = X @ M.T; JP = JP @ M.T; X[:, 0] += fx / px; X[:, 1] -= fy / px; C, G, ox, oy = _B.render(X, who, 0.0, px)

@@ -37,7 +37,7 @@ def gosleep(c, t):
             c.save(); c.translate(x, y); c.rotate(ang)
             c.clipRect(skia.Rect.MakeLTRB(-600, -900, 600, waist))
             person(c, 0, hp * .53, hp, face=-1, form=.7, rim=((.55, .72, .95), .30), **kw); c.restore()
-        abed(hx - 6, hy - 36, 88, -26, col=(.07, .08, .10), top=(.20, .24, .30), skin=(.165, .135, .13), pose="stand", pose2="bedreach", k2=k * (1 - .90 * back), who="mman", seed=2.0)      # the one who was asleep, and a hand on a back
+        abed(hx - 6, hy - 36, 88, -26, col=(.07, .08, .10), top=(.20, .24, .30), skin=(.165, .135, .13), pose="stand", pose2="bedreach", k2=k * (1 - S(t, go + .1, go + .95)), who="mman", seed=2.0)      # the one who was asleep, and a hand on a back
         c.drawPath(smooth_path([(bx + 14, by + 44), (bx + 40, by - 66), (bx + 100, by - 92), (bx + 300, by - 96 + 4 * math.sin(t * 1.4 + 1)), (bx + 500, by - 124 + 5 * math.sin(t * 1.4 + 1)), (bx + 640, by - 98), (bx + 690, by - 40), (bx + 700, by + 44)], True), P(shader=lgrad((0, by - 100), (0, by + 20), [(.235, .29, .38), (.12, .15, .21)])))
         abed(hx, hy, lerp(85, 13, up), 26, col=(.12, .11, .13), top=(.42, .24, .17), skin=(.185, .14, .13), pose="stand", who="mwoman", seed=1.0, gaze=.10 * up)            # the one who sat up
         q = smooth_path([(bx + 10, by + 42), (bx + 40, by - 6), (bx + 190, by - 26 + 4 * math.sin(t * 1.4)), (bx + 420, by - 50 + 5 * math.sin(t * 1.4)), (bx + 640, by - 48), (bx + 716, by - 14), (bx + 722, by + 44)], True)

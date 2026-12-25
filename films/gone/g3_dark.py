@@ -49,9 +49,10 @@ def balance(c, t):
         for i in range(5): x = cx - 560 + i * 224; c.drawRoundRect(skia.Rect.MakeXYWH(x, 600, 216, 130), 4, 4, P((.075, .095, .115), pe)); q = [(x + 12 + j * 7.4, 672 - 34 * float(tremor(np.array([t * .8 + j * .07 + i * 9]))[0]) - (40 * u * j / 26 if t > wo else 0) * (-1 if i % 2 else 1)) for j in range(27)]; c.save(); c.clipRect(skia.Rect.MakeXYWH(x, 600, 216, 130)); c.drawPath(poly(q), P(mix(COLD, EMBER, S(t, wo + .3 * i, wo + .3 * i + .4)), .9 * pe, 2)); c.restore()
         glow(c, cx, 700, 760, (.35, .55, .65), .20 * pe)
         for i in range(4):
-            x = cx - 390 + i * 260; go = wo + .10 * i; al = pe * (1 - S(t, go, go + .3)); c.drawRect(skia.Rect.MakeXYWH(x - 96, 888, 192, 8), P((.24, .27, .30), pe)); c.drawRect(skia.Rect.MakeXYWH(x - 88, 896, 7, 84), P((.17, .19, .22), pe)); c.drawRect(skia.Rect.MakeXYWH(x + 81, 896, 7, 84), P((.17, .19, .22), pe)); c.drawRoundRect(skia.Rect.MakeXYWH(x - 30, 846, 74, 40), 3, 3, P((.13, .18, .21), pe))
+            x = cx - 390 + i * 260; go = wo + .10 * i; al = pe * (1 - S(t, go, go + .3))
             if al > .01: person(c, x, 984, 236, (.06, .07, .085), al, pose="stand", who=("mman", "mwoman")[i % 2], turn=.0 + 1.35, top=(.17, .20, .24), hem=.9, rim=((.6, .8, .9), .5))
             if t > go: ghost(c, x, 984, 236, .6 * S(t, go, go + .4), who=("mman", "mwoman")[i % 2])
+            c.drawRect(skia.Rect.MakeXYWH(x - 96, 888, 192, 8), P((.24, .27, .30), pe)); c.drawRect(skia.Rect.MakeXYWH(x - 88, 896, 7, 84), P((.17, .19, .22), pe)); c.drawRect(skia.Rect.MakeXYWH(x + 81, 896, 7, 84), P((.17, .19, .22), pe)); c.drawRoundRect(skia.Rect.MakeXYWH(x - 30, 846, 74, 40), 3, 3, P((.13, .18, .21), pe))
 
 # ============================================================ the grid fails
 def _grid():
