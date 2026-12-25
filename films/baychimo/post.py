@@ -3,7 +3,7 @@ import sys, os, math, numpy as np, cv2, skia; D = os.environ['BAYDATA']; F, OUT 
 clamp = lambda x, a=0., b=1.: np.clip(x, a, b); st = lambda x, a, b: (lambda q: q * q * (3 - 2 * q))(clamp((x - a) / (b - a)))
 def load(n):
     z = np.load(f'{D}/out/{n}.npz'); a = z['rgba']; d = z['z']
-    if a.shape[1] != W: s = W / a.shape[1]; a = cv2.resize(a, (W, round(a.shape[0] * s)), interpolation=cv2.INTER_CUBIC); d = cv2.resize(d, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_NEAREST)
+    if a.shape[1] != W: s = W / a.shape[1]; a = cv2.resize(a, (W, round(a.shape[0] * s)), interpolation=cv2.INTER_CUBIC if s > 1 else cv2.INTER_AREA); d = cv2.resize(d, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_NEAREST)
     return np.maximum(a, 0), d, z
 def world(d, z):
     h, w = d.shape; P = z['proj']; x, y = np.meshgrid((np.arange(w) + .5) / w * 2 - 1, 1 - (np.arange(h) + .5) / h * 2); q = np.minimum(d, 4e4); v = np.stack([(x + P[0, 2]) / P[0, 0] * q, (y + P[1, 2]) / P[1, 1] * q, -q], -1); return v @ z['cam'][:3, :3].T + z['cam'][:3, 3], np.linalg.norm(v, axis=-1)
@@ -67,14 +67,14 @@ def aurora(z, seed=4, k=1.0):
     o = o.reshape(H, W, 3); o = cv2.GaussianBlur(o, (0, 0), 2.2); o = o * .8 + cv2.GaussianBlur(o, (0, 0), 34) * .55; o /= np.percentile(o[..., 1], 99.3); return (o / (1 + .35 * o)).astype(np.float32) * k
 # -------------------------------------------------------------------- frames
 if F == 'hook':
-    a, d, z = load('hook'); c = fog(a, d, z, (.100, .150, .182), 62, 0, 20, .55, 14, 1.0); c = tone(c, 3.0); c = resharp(finish(c, .22, .62, .55, .020)); s, k = canvas(c)
+    a, d, z = load('hook'); c = fog(a, d, z, (.100, .150, .182), 72, 0, 20, .50, 18, 1.0); c = tone(c, 3.0); c = resharp(finish(c, .22, .62, .55, .020)); s, k = canvas(c)
     text(k, 'THIS SHIP SAILED FOR', W / 2, 300, 44, 3, PALE, 1, .22); text(k, '38 YEARS', W / 2, 478, 196, 4, (1, 1, 1), 1, .01, sh=.45); text(k, 'WITH NOBODY ON IT', W / 2, 566, 44, 3, GOLD, 1, .28)
 elif F == 'model':
     c = slate(); a, d, z = load('model'); al = clamp(a[..., 3:4]); m = tone(a[..., :3] / np.maximum(al, 1e-3), 3.4); y0 = 700; mh = m.shape[0]; hull = c.copy(); wl = 7.6; hull[y0:y0 + mh] = hull[y0:y0 + mh] * (1 - al) + resharp(m, .3) * al; c = finish(hull, .10, .8, .35, .016); s, k = canvas(c); g = photo(D + '/ref/p1.jpg'); g = g[70:800, 8:1252]; h = print_(k, g, W / 2, 500, 900, -1.2, 16)
     text(k, 'THE REAL SHIP, 1931', 92, 196, 30, 3, PALE, .95, .16, 'l'); pp = lambda x, zz: project2((35 - x, 0, zz), z, y0, mh)
     def project2(p, z, y0, mh): q = z['view'] @ np.array([*p, 1.]); v = z['proj'] @ q; return (v[0] / v[3] * .5 + .5) * W, y0 + (.5 - v[1] / v[3] * .5) * mh
     xa, yb = pp(0, -4.4); xb, _ = pp(70, -4.4); yb += 46; ln(k, xa, yb, xb, yb, .85, 2); [ln(k, x, yb - 13, x, yb + 13, .85, 2) for x in (xa, xb)]; text(k, '230 FEET', W / 2, yb + 50, 36, 4, (1, 1, 1), 1, .14)
-    for lab, x, zz, dx, dy, al_ in (("CROW'S NEST", 18.6, 17.0, -70, -52, 'r'), ('WHEELHOUSE', 31.6, 10.6, -14, -128, 'c'), ('FUNNEL', 53.6, 16.6, 60, -58, 'l')): px, py = pp(x, zz); ln(k, px, py, px + dx, py + dy, .75, 2); dot(k, px, py, 5, GOLD); text(k, lab, px + dx + (0 if al_ == 'c' else 12 if al_ == 'l' else -12), py + dy + (-14 if al_ == 'c' else 9), 25, 3, PALE, 1, .14, al_)
+    for lab, x, zz, dx, dy, al_ in (("CROW'S NEST", 18.6, 16.7, -40, -92, 'r'), ('WHEELHOUSE', 32.2, 9.0, -14, -160, 'c'), ('FUNNEL', 53.6, 14.6, 74, -96, 'l')): px, py = pp(x, zz); ln(k, px, py, px + dx, py + dy, .75, 2); dot(k, px, py, 5, GOLD); text(k, lab, px + dx + (0 if al_ == 'c' else 12 if al_ == 'l' else -12), py + dy + (-14 if al_ == 'c' else 9), 25, 3, PALE, 1, .14, al_)
     caption(k, 'This is the Baychimo.', 'Baychimo', 1540)
 elif F == 'aerial':
     a, d, z = load('aerial'); c = tone(a[..., :3], 1.45); sh = noise(W, H, 1.6, 2.6, 21, 3); c = c * (1 - .12 * st(sh, .1, 1.3))[..., None]; c = resharp(finish(c, .10, .92, .42, .014, (.0, .014, .030), (.022, .006, -.022), 1.08, 1.10)); c = shade(shade(c, 500, 210, .42), 1480, 180, .45); s, k = canvas(c); x, y = project((8.2, 1.5, 9), z); ln(k, x, y, x, 560, .95, 2.5); dot(k, x, y, 7, GOLD); x = W / 2; text(k, 'OCTOBER 1931', x, 526, 60, 4, (1, 1, 1), 1, .10, sh=.9); text(k, 'NORTH COAST OF ALASKA', x, 462, 30, 4, (1, 1, 1), 1, .20, sh=.9); caption(k, 'Then the ice closed in.', 'ice')
