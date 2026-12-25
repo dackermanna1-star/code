@@ -43,7 +43,7 @@ def used(F): return np.unique(np.concatenate([np.array(f) for f in F]))
 def normals(V, F):
     N = np.zeros_like(V)
     for f in F: a, b, c = V[f[0]], V[f[1]], V[f[2]]; n = np.cross(b-a, c-a); N[f] += n
-    return N/np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    l = np.linalg.norm(N, axis=1, keepdims=True); N = np.where(l > 1e-9, N, [0, 0, 1.]); return N/np.where(l > 1e-9, l, 1)
 def smooth(V, F, it, sel=None, k=.5):
     nb = collections.defaultdict(set)
     for f in F:
@@ -130,7 +130,7 @@ def brow(H, ec, s, fem, seed):
     def put(P):
         b = len(vs)
         for x, y in P: h, n = H.front(x, y); vs.append(h+n*.007)
-        fs.append(list(range(b, b+len(P)))); fs.append(list(range(b+len(P)-1, b-1, -1)))
+        m = len(P); a = np.array(vs[b:b+3]); out = np.cross(a[1]-a[0], a[2]-a[0])@n > 0; fs.append(list(range(b, b+m)) if out else list(range(b+m-1, b-1, -1)))
     th = lambda u: (.028 if fem else .037)*(.55+.9*np.sin(np.pi*min(1, u*.8+.12)))*(1-.55*sst(.6, 1, u)); U = np.linspace(0, 1, 11)
     for a, b in zip(U[:-1], U[1:]): (xa, ya), (xb, yb) = ln(a), ln(b); ta, tb = th(a)*.62, th(b)*.62; put([(xa, ya-ta), (xb, yb-tb), (xb, yb+tb), (xa, ya+ta)])
     for u in np.linspace(.0, .98, 24):
