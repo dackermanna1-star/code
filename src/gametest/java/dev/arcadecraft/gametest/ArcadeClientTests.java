@@ -59,6 +59,8 @@ public class ArcadeClientTests implements FabricClientGameTest {
 	private static final BlockPos WHACK = new BlockPos(4, FLOOR, 0);
 	private static final BlockPos HOOPS = new BlockPos(7, FLOOR, 0);
 	private static final BlockPos REDEMPTION = new BlockPos(9, FLOOR, 0);
+	/** Tickets announced by all games so far. */
+	private static int ticketsWon;
 
 	/** What a bot does during one client tick: buttons to hold and optionally a new cursor position. */
 	private record Move(int buttons, double[] cursor) {
@@ -203,6 +205,7 @@ public class ArcadeClientTests implements FabricClientGameTest {
 				}
 				context.waitTicks(10);
 				context.takeScreenshot(name + "-result");
+				ticketsWon += view.result().tickets();
 				return view.result();
 			}
 			S sim = type.cast(view.sim());
@@ -351,11 +354,12 @@ public class ArcadeClientTests implements FabricClientGameTest {
 		}, "hoops", sim -> sim.frame() > 500 && (sim.isHolding() && sim.chargeLevel() > 0.4F || sim.netShake() > 0.5F));
 		check(baskets[0] > 5, "only " + baskets[0] + " baskets with good timing");
 		checkRecorded(server, board, result);
-		int won = result.tickets();
-		context.waitFor(minecraft -> minecraft.player.getInventory().countItem(ModItems.ARCADE_TICKET) >= won, 600);
+		check(result.tickets() > 0, "a good game earned no tickets");
+		context.waitFor(minecraft -> minecraft.player.getInventory().countItem(ModItems.ARCADE_TICKET) >= ticketsWon, 600);
+		context.waitTicks(20);
 		close(context);
 		int tickets = server.computeOnServer(minecraft -> player(minecraft.getPlayerList().getPlayers()).getInventory().countItem(ModItems.ARCADE_TICKET));
-		check(tickets == won, "won " + won + " tickets but received " + tickets);
+		check(tickets == ticketsWon, "all games won " + ticketsWon + " tickets but received " + tickets);
 	}
 
 	private static void menus(ClientGameTestContext context, TestServerContext server) {
