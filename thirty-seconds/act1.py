@@ -349,7 +349,7 @@ def light(c, T):
     ms = ease(T.w("p2", "light"), .6, 1.6); moon(c, mx + 30, y - 122, 17, ms); line(c, mx + 24, y - 96, mx, y - 14, BONE, 1.4, .3 * ms); text(c, "the Moon", mx + 66, y - 112, 34, BONE, .85 * ms, align="l")
     k = ease(T.w("p2", "thirty"), 0, 3.4); lx = x0 + (x1 - x0) * k
     if T.w("p2", "thirty") > 0:
-        c.drawLine(x0 + 58, y, lx, y, lin(x0, 0, lx, 0, [(0, AMBER, .05), (1, WARM, .95)]).__class__(lin(x0, 0, lx + 1, 0, [(0, AMBER, .06), (1, WARM, .95)])) if False else stroke(AMBER, 3, .55)); glow(c, lx, y, 150, WARM, .9); circ(c, lx, y, 7, "#FFFFFF")
+        c.drawLine(x0 + 58, y, lx, y, lin(x0, 0, lx, 0, [(0, AMBER, .05), (1, WARM, .95)]).__class__(lin(x0, 0, lx + 1, 0, [(0, AMBER, .06), (1, WARM, .95)])) if False else stroke(AMBER, 3, .55)); la = ease(T.w("p2", "thirty"), 0, .45); glow(c, lx, y, 150, WARM, .9 * la); circ(c, lx, y, 7, "#FFFFFF", la)
     text(c, "9,000,000 km", (x0 + x1) / 2, y + 296, 64, BONE, ease(far, 0, .9), wght=200, track=.08)
     # everything it brings is old: a photograph yellowing
     o = ease(T.w("p2", "old"), -1.7, .1)
@@ -460,6 +460,7 @@ def the_rules(c, T):
         with layer(c, .55 * ref * (1 - go), SCREEN, tint=CYAN): bust(c, 1210, 480, 1.05, YOU, T.g, look=(-.2, 0), brow=.4)
         c.drawPath(poly([(x + 60, y + h), (x + 320, y), (x + 390, y), (x + 130, y + h)]), fill("#FFFFFF", .05))
     window_bars(c, x, y, w, h, frame="#0C1230", bars=(0, 0)); 
-    with layer(c, 1 - .0 * go): standing_back(c, 1010, 1130, 2.6, YOU, T.g) if go < .9 else None
+    if go < .92:                                 # we walk through the figure and into the glass
+        with layer(c, 1 - ease(go, .42, .92)): standing_back(c, 1010, 1130, 2.6, YOU, T.g)
     c.restore()
     if go > .5: text(c, "30 s from now", W - 90, 104, 38, CYAN, .8 * ease(go, .5, 1), align="r", track=.1)

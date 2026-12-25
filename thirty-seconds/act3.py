@@ -86,20 +86,20 @@ def keeper(c, T):
         if i % 2: rect(c, -200, 420 + i * 82, W + 400, 82, "#FFFFFF", .03)
     gx, gy, gw, gh = 380, 300, 1160, 520; goalnet(c, gx, gy, gw, gh); w5 = T.b("w5")
     # w4: ghost shows the shot, keeper takes it. w5: lean too early, the shot moves.
-    g4 = T.w("w4", "guess"); see = bump(T.w("w4", "half"), -2.4, 1.6, .5); wd = T.w("w4", "wouldnt"); save = ease5(wd, -.25, .35)
+    g4 = T.w("w4", "guess"); see = bump(T.w("w4", "half"), -2.4, 1.6, .5); wd = T.w("w4", "wouldnt"); rew = ease5(w5, -.55, .45); save = ease5(wd, -.25, .35) * (1 - rew)   # then the save runs backwards
     tgt, alt = (1400, 390), (520, 440); start = (960, 1010)
     lean = ease5(T.w("w5", "early"), -.7, .2) * (1 - ease(T.w("w5", "learn"), -1.6, -.6)); sw = ease5(T.w("w5", "sees"), -.2, 1.0); again = T.w("w5", "learn"); still = ease(T.w("w5", "still"), -1.2, .2)
     def shot(k, a, b): return lerp(a[0], b[0], k), lerp(a[1], b[1], k) - 90 * math.sin(math.pi * k)
     aim = tgt if w5 < 0 else (lerp(tgt[0], alt[0], sw * (again < 0)), lerp(tgt[1], alt[1], sw * (again < 0)))
-    pa = see if w5 < 0 else ease(w5, .2, .8)
+    pa = see if w5 < 0 else ease(w5, .45, 1.0)
     p = curve([shot(i / 12, start, aim) for i in range(13)]); c.drawPath(p, stroke(CYAN, 4, .8 * pa, dash=(4, 14, -T.g * 50))); circ(c, *aim, 40, stroke(CYAN, 5, .95 * pa)); glow(c, *aim, 140, CYAN, .5 * pa)
     kx, ky, rot = 960, 822, 0.0; arms = ((-62, -150), (62, -150))
-    if w5 < 0 and save > 0: kx, ky, rot = lerp(960, 1190, save), 822 - 190 * save, .95 * save; arms = ((lerp(-62, -8, save), lerp(-150, -318, save)), (lerp(62, 22, save), lerp(-150, -322, save)))
-    if w5 >= 0: rot = .20 * lean; kx = 960 + 40 * lean
+    if save > 0: kx, ky, rot = lerp(960, 1190, save), 822 - 190 * save, .95 * save; arms = ((lerp(-62, -8, save), lerp(-150, -318, save)), (lerp(62, 22, save), lerp(-150, -322, save)))
+    if w5 >= 0: rot += .20 * lean; kx += 40 * lean
     KP = dict(YOU, coat="#E8B23C", coat2="#B9822A", leg="#1F2A52")
     with at(c, kx, ky, 1.5, rot): standing_front(c, 0, 0, 1, KP, T.g, arms=arms, look=(.7 * (save + lean), -.2), brow=.3, blink=bump(T.w("w5", "still"), -.3, .5, .2) if w5 > 0 else 0)
-    if w5 < 0:
-        k = ease(wd, -.55, .22); bx, by = shot(k, start, (tgt[0] - 26, tgt[1] + 14))
+    if rew < 1:
+        k = ease(wd, -.55, .22) * (1 - rew); bx, by = shot(k, start, (tgt[0] - 26, tgt[1] + 14))
     else: bx, by = start
     if again > 0: glow(c, 960, 600, 520, AMBER, .22 * still)
     circ(c, bx, by, 34 if by > 900 else 30, "#FFFFFF"); [circ(c, bx + 17 * math.cos(q * 1.26 + bx * .02), by + 17 * math.sin(q * 1.26 + bx * .02), 7, "#2A2F50") for q in range(5)]
