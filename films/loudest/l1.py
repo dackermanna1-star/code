@@ -14,7 +14,7 @@ def palm(c, x, y, h, t, lean=.18, sd=0):
     for a_ in (-172, -145, -112, -70, -38, -8): r = math.radians(a_ + 3 * math.sin(t * 1.7 + a_ + sd)); L_ = h * .52; ex, ey = tx + L_ * math.cos(r), ty + L_ * math.sin(r) * .55 + L_ * .30; mx, my = tx + L_ * .55 * math.cos(r), ty + L_ * .7 * math.sin(r); q = skia.Path(); q.moveTo(tx, ty); q.quadTo(mx, my - h * .05, ex, ey); q.quadTo(mx, my + h * .07, tx, ty); c.drawPath(q, P(mix(LEAF, (.10, .34, .22), h1(a_, sd))))
 def leaf(c, x, y, an, col): c.save(); c.translate(x, y); c.rotate(an); c.drawOval(skia.Rect.MakeLTRB(.02, -.07, .50, .07), P(col)); c.restore()
 def islet(c, x, y, r, t, trees=True):
-    p = smooth_path([(x - r * 1.3, y + r * .16), (x - r * .9, y - r * .03), (x - r * .3, y - r * .16), (x + r * .4, y - r * .15), (x + r * .95, y - r * .02), (x + r * 1.3, y + r * .16)]); p.lineTo(x + r * 1.3, y + r * .8); p.lineTo(x - r * 1.3, y + r * .8); p.close(); c.drawPath(p, P(shader=lgrad((0, y - r * .16), (0, y + r * .3), [SAND, (.78, .60, .36)])))
+    p = smooth_path([(x - r * 1.42, y + r * .30), (x - r * .9, y - r * .03), (x - r * .3, y - r * .16), (x + r * .4, y - r * .15), (x + r * .95, y - r * .02), (x + r * 1.42, y + r * .30)]); p.lineTo(x + r * 1.42, y + r * .8); p.lineTo(x - r * 1.42, y + r * .8); p.close(); c.drawPath(p, P(shader=lgrad((0, y - r * .16), (0, y + r * .3), [SAND, (.78, .60, .36)])))
     if trees: palm(c, x + r * .62, y - r * .08, r * 1.05, t, .20, 1); palm(c, x + r * .78, y - r * .04, r * .74, t, .34, 4)
 def daysky(c, hor, top=(.10, .42, .72), low=(.72, .92, .95)): c.drawPaint(P(shader=lgrad((0, 0), (0, hor), [top, mix(top, low, .6), low])))
 def clouds(c, t, y0=200, dy=170, n=5, a=.5, sd=0):
