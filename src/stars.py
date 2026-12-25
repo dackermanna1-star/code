@@ -44,7 +44,7 @@ def milky(c, view, a=1.0, gain=1.0):
     w, h = 640, 360; r = view.rays(w, h) @ precess(EPOCH); ra = np.arctan2(r[..., 1], r[..., 0]); dec = np.arcsin(np.clip(r[..., 2], -1, 1))
     mx = ((.5 - ra / (2 * np.pi)) % 1 * 2048).astype(np.float32); my = ((.5 - dec / np.pi) * 1024).astype(np.float32); im = cv2.remap(_MW, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP) * gain
     im = np.concatenate([im * np.array([.62, .68, .80], np.float32), np.ones((h, w, 1), np.float32)], -1); p = skia.Paint(); p.setBlendMode(ADD); p.setAlphaf(a)
-    im[..., 3] = 0; c.drawImageRect(np_image(im), skia.Rect.MakeWH(W, H), skia.SamplingOptions(skia.CubicResampler.CatmullRom()), p)
+    c.drawImageRect(np_image(im), skia.Rect.MakeWH(W, H), skia.SamplingOptions(skia.CubicResampler.CatmullRom()), p)
 
 def field(c, view, a=1.0, t=0.0, lim=6.4, emerge=1.0, boost=1.0):
     """Stars as points; emerge 0..1 lets the bright ones come out first."""
@@ -76,10 +76,20 @@ def at(view, hip):
     x, y, alt, z = view(V[HIP[hip]][None]); return float(x[0]), float(y[0]), float(alt[0])
 def chain(c, view, hips, k, col=INK, a=1.0, w=1.6, gap=9):
     pts = [at(view, h)[:2] for h in hips]; n = len(pts) - 1
+    for i, (x, y) in enumerate(pts): circle(c, x, y, 2.6, INK, a * S(k * n, i - .3, i + .2))
     for i in range(n):
         q = seg(k * n, i, i + 1)
         if q <= 0: break
         (x0, y0), (x1, y1) = pts[i], pts[i + 1]; d = math.hypot(x1 - x0, y1 - y0); g = min(gap / max(d, 1), .4); line(c, x0 + (x1 - x0) * g, y0 + (y1 - y0) * g, x0 + (x1 - x0) * (1 - g), y0 + (y1 - y0) * (1 - g), col, a, w, q)
+CL = np.load(f"{SKY}/lines.npz")["seg"].astype(np.float64) @ precess(EPOCH).T
+def figures(c, view, k=1.0, col=INK, a=.3, w=1.2):
+    """All constellation lines, drawn on together."""
+    if a <= .003 or k <= 0: return
+    x, y, alt, z = view(CL); ok = (alt.min(1) > -.05) & (z.min(1) > -.3); path = skia.Path()
+    for (x0, x1), (y0, y1) in zip(x[ok], y[ok]):
+        if max(x0, x1) < -50 or min(x0, x1) > W + 50 or max(y0, y1) < -50 or min(y0, y1) > H + 50: continue
+        g = .06; path.moveTo(float(lerp(x0, x1, g)), float(lerp(y0, y1, g))); path.lineTo(float(lerp(x0, x1, g + (1 - 2 * g) * k)), float(lerp(y0, y1, g + (1 - 2 * g) * k)))
+    c.drawPath(path, P(col, a, w))
 if __name__ == "__main__":
     for n, h in (("Thuban", THUBAN), ("Polaris", POLARIS)): print(n, "distance from pole in 3000 BC:", round(90 - math.degrees(math.asin(V[HIP[h]][2])), 2), "deg;  in 2000:", round(90 - math.degrees(math.asin(vecs(2000)[HIP[h]][2])), 2))
     print("missing", [h for h in DIPPER + DRACO if h not in HIP])

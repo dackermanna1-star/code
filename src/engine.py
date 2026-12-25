@@ -276,7 +276,7 @@ def _ik(ax, ay, bx, by, l1, l2, side):
     return ax + l1 * math.cos(th), ay + l1 * math.sin(th)
 
 def person(c, x, y, h, col=(0.05, .06, .07), a=1.0, pose="stand", ph=0.0, face=1, top=EMBER, cloak=False,
-           lean=0.0, reach=0.0, hair=False, legs=None, skin=None, breath=0.0):
+           lean=0.0, reach=0.0, hair=False, legs=None, skin=None, breath=0.0, h1_=None, h2_=None):
     """Minimal human figure. (x,y) is the ground point between the feet; h is standing height.
     top: colour of the shirt (None = same as body)."""
     if a <= 0.003: return
@@ -311,6 +311,7 @@ def person(c, x, y, h, col=(0.05, .06, .07), a=1.0, pose="stand", ph=0.0, face=1
     sh = (hx + math.sin(lean) * tors, hy - math.cos(lean) * tors)
     if pose == "sit" and reach: h1 = (.21 + .15 * reach, .14 - .02 * reach)
     if pose == "curl" and reach: h1 = (.17 + .15 * reach, .15)
+    h1, h2 = h1_ or h1, h2_ or h2
     neck = (sh[0] + math.sin(lean * 1.15) * .055, sh[1] - math.cos(lean) * .055)
     hd = (neck[0] + math.sin(lean * 1.1 + .06) * .062, neck[1] - math.cos(lean) * .062)
     H1 = (sh[0] + h1[0], sh[1] + h1[1]); H2 = (sh[0] + h2[0], sh[1] + h2[1])

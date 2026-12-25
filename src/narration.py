@@ -109,7 +109,7 @@ LINES = [
     ("e3", "But nobody in three thousand BC was alone. The man in the ice carried embers because someone had shown him how. The woman by the fire learned it from her mother. It was never one person against the wild. It was always somebody, handing something, to somebody else.", 1.3),
     ("e4", "And that's been going on, without a single break, for five thousand years.", 3.0),
     ("e5", "The glass in the window. The word for it. The water that comes out of the wall.", 1.4),
-    ("e6", "All the way... to you.", 14.0),
+    ("e6", "All the way... to you.", 21.0),
 ]
 
 # Respellings used only for speech synthesis.

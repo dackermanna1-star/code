@@ -168,7 +168,7 @@ def threes(c, t):
 def nightfall(c, t):
     a, b = T.s("h12") + .45, T.s("h14") + .2; k = seg(t, a, b); L = land(); p = lpal("dusk", "blue", S(k, .12, .92)); z = lerp(1.16, 1.0, outc(k))
     with xf(c, W / 2, 640, z, 0, px=W / 2, py=640):
-        L.draw(c, p, cam=2600 + 22 * (t - a), river=True, t=t, sun=(1180, lerp(470, 640, k ** .8)), sunr=54); person(c, 900, 792, 78, mix(p["near"], p["far"], .10), pose="stand", top=mix(EMBER, p["near"], .55 * k))
+        L.draw(c, p, cam=2600 + 22 * (t - a), river=2500, t=t, sun=(1180, lerp(470, 640, k ** .8)), sunr=54); person(c, 900, 792, 78, mix(p["near"], p["far"], .10), pose="stand", top=mix(EMBER, p["near"], .55 * k))
     q = T.w("h13", "five") - .5; n = lerp(17, 5, outc(seg(t, a, q + .8))); text(c, f"{n:.0f} °C", 150, 230, 108, 200, mix(GOLD, COLD, S(n, 14, 5) if False else 1 - seg(n, 5, 15)), S(t, a + .8, a + 1.6) * (1 - S(t, b - .9, b - .3)), "l", 0); label(c, "a night in May", 156, 274, t, a + 1.2, b - .4, 18, INK, .7, "l")
 
 # ================================================================== the body

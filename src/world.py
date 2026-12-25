@@ -75,13 +75,13 @@ def smooth_ridge(name, w, h, seed, base, amp, cyc, rough=0):
     def draw(c):
         g = base * h + noise1(seed, w, [(k, a * amp) for k, a in cyc])
         if rough: g = g + noise1(seed + 3, w, [(160, rough), (330, rough * .7), (700, rough * .5)])
-        c.drawPath(poly([(0, h)] + [(x, g[x % w]) for x in range(0, w + 1, 3)] + [(w, h)], True), WHITE)
+        c.drawPath(poly([(0, h)] + [(x, g[x % w]) for x in range(0, w, 3)] + [(w, g[0]), (w, h)], True), WHITE)
     return mask(name, w, h, draw)
 
 def grass(name, w, h, seed, base, amp, gh):
     def draw(c):
         r = np.random.default_rng(seed); g = base * h + noise1(seed, w, [(1, amp), (3, amp * .4)])
-        c.drawPath(poly([(0, h)] + [(x, g[x % w]) for x in range(0, w + 1, 6)] + [(w, h)], True), WHITE)
+        c.drawPath(poly([(0, h)] + [(x, g[x % w]) for x in range(0, w, 6)] + [(w, g[0]), (w, h)], True), WHITE)
         d = noise1(seed + 1, w, [(9, .6), (23, .5), (61, .4)]); p = skia.Paint(WHITE); p.setStyle(skia.Paint.kStroke_Style); p.setStrokeCap(skia.Paint.kRound_Cap)
         for x in r.uniform(0, w, int(w * .85)):
             hh = gh * r.uniform(.25, 1) * (1 + .9 * max(-.7, d[int(x) % w])); b = r.normal(0, .35) * hh; y = g[int(x) % w] + 4
@@ -167,7 +167,7 @@ def put(c, img, x, y, sc, shader, repeat=True, a=1.0, below=True):
             c.save(); c.translate(q, y); c.scale(o, o)
             m = skia.Matrix(); m.setScale(1 / o, 1 / o); m.preTranslate(-q, -y)
             p.setShader(shader.makeWithLocalMatrix(m)); c.drawImage(im, 0, 0, _LINEAR, p); c.restore()
-        q += w - .5
+        q += w - 1.5
         if not repeat: break
     y1 = math.floor(y + h) - 1
     if below and y1 < H: c.drawRect(skia.Rect.MakeLTRB(-60, y1, W + 60, H + 60), P(shader=shader, a=a))
@@ -176,14 +176,14 @@ class Land:
     """One reusable valley. cam_x moves parallax; zoom is around the horizon."""
     def __init__(s):
         s.al, s.fa = alps_masks()
-        s.h1 = smooth_ridge("hill1", 4096, 420, 11, .42, 120, ((2, 1), (5, .45), (11, .2)), 2.2)
-        s.h2 = smooth_ridge("hill2", 4096, 420, 12, .40, 120, ((2, 1), (4, .5), (9, .25)), 3.6)
+        s.h1 = smooth_ridge("hill1c", 4096, 420, 11, .42, 120, ((2, 1), (5, .45), (11, .2)), 2.2)
+        s.h2 = smooth_ridge("hill2c", 4096, 420, 12, .40, 120, ((2, 1), (4, .5), (9, .25)), 3.6)
         s.f1 = treeline("forest1b", 5000, 420, 21, .52, 85, 36, 7.5, .16)
         s.f2 = treeline("forest2b", 5600, 520, 22, .56, 90, 78, 5.2, .20)
         s.f3 = treeline("forest3b", 6400, 760, 23, .62, 70, 180, 3.4, .22, ((1, 1), (3, .5)))
-        s.m1 = smooth_ridge("mead1", 4096, 420, 31, .22, 26, ((1, 1), (3, .5)), 1.0)
-        s.g1 = grass("grass1", 4096, 420, 32, .24, 16, 22)
-        s.g2 = grass("grass2", 4096, 460, 33, .34, 26, 64)
+        s.m1 = smooth_ridge("mead1c", 4096, 420, 31, .22, 26, ((1, 1), (3, .5)), 1.0)
+        s.g1 = grass("grass1c", 4096, 420, 32, .24, 16, 22)
+        s.g2 = grass("grass2c", 4096, 460, 33, .34, 26, 64)
     def tone(s, p, d):
         """d: 0 far .. 1 near"""
         return mix(p["far"], p["near"], d ** .82)
@@ -211,7 +211,7 @@ class Land:
         s.strip(c, s.f2, p, .56, 500, hor - 232 + L * .42, .78, cam, .24)
         if meadow:
             s.strip(c, s.m1, p, .60, 0, hor - 62 + L * .5, 1.0, cam, .34, 1.5, span=330)
-            if river: s.river(c, p, cam, hor + L * .5, t)
+            if river is not False: s.river(c, p, cam - (0 if river is True else river), hor + L * .5, t)
         if near:
             if meadow: s.strip(c, s.g1, p, .80, 0, hor + 60 + L * .75, 1.1, cam, .62, .8)
             if forest3: s.strip(c, s.f3, p, .92, 1800, hor - 330 + L, 1.05, cam, .85, .4)
