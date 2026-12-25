@@ -62,7 +62,11 @@ ffmpeg -i build/video_1080p30.mp4 -i build/mix.wav -c:v copy -c:a aac -b:a 320k 
 | No chickens yet | [Peters et al. 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9214543) |
 | Everyone alive then is either nobody's ancestor or everybody's | [Rohde, Olson & Chang 2004](https://www.nature.com/articles/nature02842) |
 
-The season chart for wild food is approximate. The figure of about 117 billion people ever born, the dates in the tower of inventions, the epidemic dates and the related words for "water" are commonly cited values that were not looked up again for this film. The ancestor grid is a small simulation written for the film (96 people, 40 generations), not the published model.
+The season chart for wild food is approximate. Dates in the tower of inventions are rounded, and some are debated (the first alphabet is put anywhere from about 1900 to 1550 BC). The dates for coins, iron, printing, steam and electric light are commonly cited values that were not looked up again for this film.
+
+Also checked: [about 117 billion people ever born](https://www.prb.org/articles/how-many-people-have-ever-lived-on-earth/) (an estimate); [the Milky Way casting shadows under a fully dark sky](https://skyandtelescope.org/astronomy-resources/light-pollution-and-astronomy-the-bortle-dark-sky-scale/); [the temperature needed for friction fire](https://www.discovermagazine.com/the-sciences/lighting-a-fire-using-friction-requires-an-understanding-of-some-physics) (340 to 430 °C); [paper leaving China in about the 3rd century](https://www.ebsco.com/research-starters/technology/papermaking-spreads-korea-japan-and-central-asia); [gunpowder in the 9th century](https://en.wikipedia.org/wiki/History_of_gunpowder); [epidemic dates](https://www.worldhistory.org/article/1528/plague-in-the-ancient--medieval-world/); and [the words related to "water"](https://en.wikipedia.org/wiki/Indo-European_vocabulary).
+
+The ancestor grid is a small simulation written for the film (96 people, 40 generations), not the published model.
 
 ## Credits
 

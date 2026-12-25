@@ -191,7 +191,7 @@ def cantbuild(c, t):
 
 # ============================================================ standing on it
 _tr = np.random.default_rng(21); _TW = [(_tr.uniform(-34, 34), _tr.uniform(150, 290) * (1 + .35 * i / 520), _tr.random(), _tr.uniform(-1, 1)) for i in range(520)]
-_TL = [(1958, "the microchip"), (1879, "electric light"), (1712, "the steam engine"), (1450, "the printing press"), (1000, "gunpowder"), (628, "zero"), (105, "paper"), (-600, "coins"), (-1200, "iron"), (-1900, "the alphabet"), (-2600, "the great pyramid")]
+_TL = [(1958, "the microchip"), (1879, "electric light"), (1712, "the steam engine"), (1450, "the printing press"), (850, "gunpowder"), (628, "zero"), (105, "paper"), (-600, "coins"), (-1200, "iron"), (-1900, "the alphabet"), (-2600, "the great pyramid")]
 @scene(T.s("o4") - .35, T.s("o5") + .1, .7, .6)
 def tower(c, t):
     a, b = T.s("o4") - .35, T.s("o5") + .1; c.drawPaint(P((.022, .025, .031))); st, en = T.w("o4", "standing") - .3, T.e("o4") + .15; HT = 3120.0; z = math.exp(lerp(math.log(2.3), math.log(.272), smoother(seg(t, a + .5, st + .6)))); van = seg(t, en, en + 1.7); fall = smoother(seg(t, en + .5, en + 1.9)); gy = 1000
