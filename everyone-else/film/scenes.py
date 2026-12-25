@@ -23,6 +23,8 @@ def scene(a, b, fi=0.0, fo=0.0):
 # ---------------------------------------------------------------- clay playback
 @functools.lru_cache(8)
 def _track(s): return json.load(open(f"{WORK}/clay/{s}/track.json"))
+DUR = dict(cottage=17, walk=13, sit=24, back=14, rings=17, other=10, wings=14, swap=14, bottleneck=27, rise=17); DUR["pass"] = 15
+fit_ = lambda shot, d: min(1.0, (DUR[shot] - .1) / d)          # slow a shot down a touch if the narration outlasts it
 _cl = {}
 def clay(c, shot, t, a=1.0, tint=(1, 1, 1), gain=1.0, speed=1.0):
     d = f"{WORK}/clay/{shot}/i"; n = _cl.setdefault(shot, len(glob.glob(d + "/*.jpg"))); f = min(n - 1, max(0, int(t * 24 * speed + 1e-6)))
@@ -58,10 +60,10 @@ def a02(c, t, d, g):
 W1 = S("a04") - .45
 @scene(S("a03") - .5, W1, .35, 0)
 def a03(c, t, d, g):
-    clay(c, "walk", t); k = ss(t, 3.0, d - .5); dashed(c, road("walk", t, 2, 30), k, EMBER, ss(t, 2.8, 3.4) * .95, 4.5)
-    x, y = pt("walk", "house", t); pin(c, g, "Woolsthorpe", max(230, x), max(90, y - 60), ss(t, .8, 1.5)); x, y = pt("walk", "church", t); pin(c, g, "North Witham", min(W - 230, x), max(90, y - 50), ss(t, WD("a03", "next") - S("a03"), WD("a03", "next") - S("a03") + .7)); snow(c, t + 20, 130, .5)
+    clay(c, "walk", t * fit_("walk", d)); k = ss(t, 3.0, d - .5); dashed(c, road("walk", t * fit_("walk", d), 2, 30), k, EMBER, ss(t, 2.8, 3.4) * .95, 4.5)
+    x, y = pt("walk", "house", t * fit_("walk", d)); pin(c, g, "Woolsthorpe", max(230, x), max(90, y - 60), ss(t, .8, 1.5)); x, y = pt("walk", "church", t * fit_("walk", d)); pin(c, g, "North Witham", min(W - 230, x), max(90, y - 50), ss(t, WD("a03", "next") - S("a03"), WD("a03", "next") - S("a03") + .7)); snow(c, t + 20, 130, .5)
 @scene(W1, S("a06") - .7, 0, .5)
-def a04(c, t, d, g): clay(c, "sit", t); snow(c, t + 33, 150, .55)
+def a04(c, t, d, g): clay(c, "sit", t * fit_("sit", d)); snow(c, t + 33, 150, .55)
 @scene(S("a06") - .7, S("a07") - .55, .5, .25)
 def a06(c, t, d, g):
     q = "two women were sent to Lady Packenham at North Witham for something for him they sate down on a stile by the way & said there was no occasion for making haste for they were sure the child would be dead before they could get back".split(); st = (d - 1.9) / len(q)
@@ -71,7 +73,7 @@ def a07(c, t, d, g):
     w = WD("a07", "Isaac") - S("a07") + .55; backdrop(c, g, "newton", .13); z = 1 + .035 * t / d
     draw_print(c, g, "newton", W / 2, 500, 560, 730, ss(t, .15, .9), scale=z, cy=.10, zoom=1.22, seed=2); tag(c, g, "Isaac Newton", W / 2, 500 + 372 * z, 38, ss(t, w - .1, w + .15), reveal=ss(t, w, w + .55), minw=tw("Isaac Newton", 38, "Medium"), scale=z); under(c, "1642 to 1727", W / 2, 985, 24, ss(t, w + .9, w + 1.7))
 @scene(S("a08") - .5, S("a09") - .6, .5, .5)
-def a08(c, t, d, g): clay(c, "back", t); snow(c, t + 50, 150, .55)
+def a08(c, t, d, g): clay(c, "back", t * fit_("back", d)); snow(c, t + 50, 150, .55)
 @scene(S("a09") - .6, E("a10") + 1.2, .5, .6)
 def a09(c, t, d, g):
     w = WD("a09", "they", 0) - (S("a09") - .6); k = ss(t, w, w + 2.4); plate(c, "stile", t, d, dx=22, z1=1.09, tint=mix(WARM, COLD, k), bright=.9); fog(c, t, .34, .25, 7); snow(c, t + 70, 120, .5, col=mix(PAPER, ICE, k * .5)); status(c, t, "guess", k)
@@ -107,12 +109,12 @@ def b03(c, t, d, g):
     if m > 0:
         route = [(127.4, .8), (118, -4), (106.8, -6), (95, 3), (80, 6), (58, 11), (45, 12), (38, 19), (32.5, 29.9), (25, 34), (11, 37.5), (-5.5, 36), (-10, 41), (-5, 49.4), (.05, 51.3)]; x, y = V.xy([p[0] for p in route], [p[1] for p in route]); dashed(c, smooth(list(zip(x, y))), k, EMBER, m, 4.5)
         pin(c, g, "Ternate", x[0], y[0] - 62, m * ss(t, tl + .1, tl + .6)); pin(c, g, "Down House, Kent", x[-1] + 10, y[-1] - 66, m * ss(t, tl + 3.7, tl + 4.3))
-        draw_print(c, g, "wallace", 1610, 690, 300, 390, ss(t, tw_ - .2, tw_ + .5), rot=1, seed=7, cy=.1); tag(c, g, "Alfred Russel Wallace", 1610, 905, 24, ss(t, tw_ + .1, tw_ + .5), seed=11)
+        draw_print(c, g, "wallace", 1610, 690, 300, 390, ss(t, tw_ - .2, tw_ + .5), rot=1, seed=7, cy=.08, zoom=1.75); tag(c, g, "Alfred Russel Wallace", 1610, 905, 24, ss(t, tw_ + .1, tw_ + .5), seed=11)
     status(c, t, "record")
 @scene(S("b04") - .3, S("b05") - .35, .3, .3)
 def b04(c, t, d, g):
     o = S("b04") - .3; tt = WD("b04", "different") - o; duo(c, t, g, "bell", "Alexander Graham Bell", "patent application", "gray", "Elisha Gray", "patent caveat", tt + .3, dict(cy=.1, seed=8), dict(cy=.1, seed=9), t1=tt - .4)
-    a = ss(t, .3, 1.0); text(c, "14", W / 2, 420, 92, PAPER, a, "Medium", "c"); text(c, "FEBRUARY", W / 2, 470, 26, PAPER, a, "Regular", "c", 4); text(c, "1876", W / 2, 520, 34, GREY, a, "Regular", "c"); k = WD("b04", "day") - o; glow_path(c, partial(hand_circle(W / 2, 445, 118, 122, 4), eo(t, k - .3, k + .7)), EMBER, .95, 6); under(c, "U.S. Patent Office, Washington", W / 2, 640, 22, ss(t, WD("b04", "office") - o, WD("b04", "office") - o + .7)); status(c, t, "record")
+    a = ss(t, .3, 1.0); text(c, "14", W / 2, 420, 92, PAPER, a, "Medium", "c"); text(c, "FEBRUARY", W / 2, 470, 26, PAPER, a, "Regular", "c", 4); text(c, "1876", W / 2, 520, 34, GREY, a, "Regular", "c"); k = WD("b04", "day") - o; glow_path(c, partial(hand_circle(W / 2, 445, 118, 122, 4), eo(t, k - .3, k + .7)), EMBER, .95, 6); under(c, "US Patent Office", W / 2, 620, 24, ss(t, WD("b04", "office") - o, WD("b04", "office") - o + .7)); status(c, t, "record")
 MULT = [("Solution of the three-body problem", "Clairaut, Euler, D'Alembert"), ("Discovery of the planet Neptune", "Adams, Leverrier"), ("Discovery of sun spots", "Galileo, Fabricius, Scheiner, Harriott"), ("Nebular hypothesis", "Kant, Laplace"), ("Parallax of a star", "Bessel, Struve, Henderson"), ("Decimal fractions", "Stevinus, Burgi, Rudolff"), ("Logarithms", "Burgi, Napier-Briggs"), ("Calculus", "Newton, Leibnitz"), ("Principle of least squares", "Gauss, Legendre"), ("Law of gases", "Boyle, Marriotte"), ("Discovery of oxygen", "Scheele, Priestley"), ("Isolation of nitrogen", "Rutherford, Scheele"), ("The periodic law", "Lothar Meyer, Mendeleeff"), ("Molecular theory", "Ampere, Avogadro"), ("Reduction of aluminum", "Hall, Heroult, Cowles"), ("Telescope", "Lippershey, Digges, Metius, Jansen"), ("Microscope", "Johannides, Drebbel, Galileo"), ("Photography", "Daguerre-Niepce, Talbot"), ("Color photography", "Cros, Du Hauron"), ("Thermometer", "Galileo, Drebbel, Sanctorius, Fludd"), ("Pendulum clock", "Burgi, Galileo, Huygens"), ("Conservation of energy", "Mayer, Joule, Helmholtz, Colding"), ("Telegraph", "Henry, Morse, Cooke-Wheatstone"), ("Microphone", "Hughes, Edison, Berliner, Blake"), ("The phonograph", "Edison, Scott, Cros"), ("Self-exciting dynamo", "Varley, Siemens, Wheatstone, Ladd"), ("Telephone", "Bell, Gray"), ("Ether as an anaesthetic", "Long, Robinson, Liston, Morton"), ("Theory of natural selection", "Darwin, Wallace"), ("Laws of heredity", "Mendel, De Vries, Correns"), ("Theory of the emotions", "James, Lange"), ("Theory of color", "Young, Helmholtz"), ("Sewing machine", "Thimmonier, Howe, Hunt"), ("Balloon", "Montgolfier, Rittenhouse-Hopkins"), ("Reapers", "Hussey, McCormick"), ("Steam boat", "Fulton, Jouffroy, Rumsey, Stevens"), ("Printing", "Gutenberg, Coster"), ("Typewriter", "Beach, Sholes, Wheatstone"), ("Trolley car", "Van Doeple, Sprague, Siemens, Daft"), ("Stereoscope", "Wheatstone, Elliott")]
 @scene(S("b05") - .35, S("b06") - .4, .3, .4)
 def b05(c, t, d, g):
@@ -154,7 +156,7 @@ def field(c, cx, cy, R, ph, a, rot):
     for i in range(8): q = rot + i * math.pi / 4; c.drawCircle(cx + math.cos(q) * R * .29, cy + math.sin(q) * R * .29, 7, skia.Paint(AntiAlias=True, Color=rgb(PAPER if i else EMBER, a)))
 @scene(S("b09") - .4, S("b10") - .3, .4, .4)
 def b09(c, t, d, g):
-    o = S("b09") - .4; tm = WD("b09", "small") - o; tp = WD("b09", "published") - o; a2 = 1 - ss(t, tp - .5, tp + .1); draw_print(c, g, "ferraris", 450, 480, 430, 560, ss(t, .8, 1.6), rot=-.6, cy=.1, seed=14); tag(c, g, "Galileo Ferraris", 450, 782, 32, ss(t, 1.2, 1.7), seed=15); under(c, "University of Turin", 450, 850, 24, ss(t, 1.7, 2.4)); u = max(0, t - tm); field(c, 1290, 500, 235, u * 2.2, ss(t, tm - .3, tm + .6) * a2, u * 1.75 * ss(u, 0, 2)); under(c, "copper cylinder, 1885", 1290, 860, 24, ss(t, tm + 1, tm + 1.8) * a2)
+    o = S("b09") - .4; tm = WD("b09", "small") - o; tp = WD("b09", "published") - o; a2 = 1 - ss(t, tp - .5, tp + .1); draw_print(c, g, "ferraris", 450, 480, 430, 560, ss(t, .8, 1.6), rot=-.6, cy=.02, zoom=1.15, seed=14); tag(c, g, "Galileo Ferraris", 450, 782, 32, ss(t, 1.2, 1.7), seed=15); under(c, "University of Turin", 450, 850, 24, ss(t, 1.7, 2.4)); u = max(0, t - tm); field(c, 1290, 500, 235, u * 2.2, ss(t, tm - .3, tm + .6) * a2, u * 1.75 * ss(u, 0, 2)); under(c, "copper cylinder, 1885", 1290, 860, 24, ss(t, tm + 1, tm + 1.8) * a2)
     k = ss(t, tp, tp + .7)
     if k > 0:
         x0, x1, y = 850, 1770, 520; X = lambda m: lerp(x0, x1, m / 90); rule(c, x0, x1, y, eo(t, tp, tp + 1), k, 4, GREY)
@@ -167,8 +169,8 @@ def b10(c, t, d, g):
     tag(c, g, "TESLA" if f < .5 else "FERRARIS", 1560, 860, 44, ss(t, tk + 1.2, tk + 1.9), minw=tw("FERRARIS", 44, "Medium"), scale=1, seed=17, reveal=1 if f < .02 else (1 - f * 2 if f < .5 else f * 2 - 1), col=PAPER if f < .5 else ICE); under(c, "on the motor", 1560, 942, 22, ss(t, tk + 1.4, tk + 2.1)); status(c, t, "guess")
 @scene(S("b11") - .5, E("b12") + 1.2, .5, 1.3)
 def b11(c, t, d, g):
-    clay(c, "wings", t); o = S("b11") - .5; dust(c, t, 60, .3); x, y = pt("wings", "star", t); tag(c, g, "Nikola Tesla", x, y - 30, 26, ss(t, 1.2, 1.8), seed=13); w = WD("b11", "understudies") - o
-    for i, n in enumerate(("u0", "u2")): x, y = pt("wings", n, t); tag(c, g, ("Dolivo-Dobrovolsky", "Ferraris")[i], x, y - 40 - i * 34, 24, ss(t, w + i * .5, w + .6 + i * .5), seed=20 + i)
+    clay(c, "wings", t * fit_("wings", d)); o = S("b11") - .5; dust(c, t, 60, .3); x, y = pt("wings", "star", t * fit_("wings", d)); tag(c, g, "Nikola Tesla", x, y - 30, 26, ss(t, 1.2, 1.8), seed=13); w = WD("b11", "understudies") - o
+    for i, n in enumerate(("u0", "u2")): x, y = pt("wings", n, t * fit_("wings", d)); tag(c, g, ("Dolivo-Dobrovolsky", "Ferraris")[i], x, y - 40 - i * 34, 24, ss(t, w + i * .5, w + .6 + i * .5), seed=20 + i)
 def _ch(a, b, num, ti): SC.append((a, b, chapter(num, ti), 0, 0))
 _ch(S("c01") - CH, S("c01") - .15, "II", "The rummage sale")
 
@@ -183,8 +185,8 @@ def c03(c, t, d, g):
     o = S("c03") - .3; tq = WD("c03", "We") - o; backdrop(c, g, "terminal", .26); quote(c, t, said("c03", "We were going to conquer the world.", o, "We"), 480, 400, 960, 58, src=("Bill Gates, TIME, 13 January 1997",), open_at=max(0, tq - 1.6)); status(c, t, "record")
 @scene(S("c04") - .4, S("c05") - .3, .4, .5)
 def c04(c, t, d, g):
-    o = S("c04") - .4; tf = WD("c04", "fell") - o; plate(c, "shuksan", t, d, dx=14, z1=1.10, tint=(1, 1, 1)); snow(c, t, 90, .4, 60, 20); a = ss(t, 1.0, 1.8); p = smooth([(720, 905), (800, 850), (850, 800), (930, 770), (985, 700), (1040, 665), (1075, 600), (1120, 560)]); dashed(c, p, .98 * ss(t, 1.2, tf - .25), EMBER, a, 5); place(c, t, "Mount Shuksan, Washington", "28 May 1972", ss(t, .5, 1.2))
-    if t > tf - .25: dot(c, 1118, 562, 9, EMBER, 1 - .55 * ss(t, tf + .3, tf + 2.4), 14)
+    o = S("c04") - .4; tf = WD("c04", "fell") - o; plate(c, "shuksan", t, d, dx=14, z1=1.10, tint=(1, 1, 1), bright=.8); snow(c, t, 90, .4, 60, 20); a = ss(t, 1.0, 1.8); place(c, t, "Mount Shuksan, Washington", "28 May 1972", ss(t, .5, 1.2))
+    black(c, .45 * ss(t, tf - .1, tf + 1.6))
     tag(c, g, "Kent Evans", 1300, 510, 32, ss(t, tf + .9, tf + 1.6), seed=22); text(c, "1955 to 1972", 1300, 585, 23, GREY, ss(t, tf + 1.4, tf + 2.1), align="c")
 @scene(S("c05") - .3, S("c06") - .4, .5, .9)
 def c05(c, t, d, g):
@@ -220,7 +222,7 @@ def c10(c, t, d, g):
         X, Y = V.xy(F[:, 0], F[:, 1]); fx, fy = V.xy([p[0] for p in fr], [p[1] for p in fr]); M = np.zeros((H, W), np.uint8); cv2.fillPoly(M, [np.column_stack([fx, fy]).astype(np.int32)], 1); ins = (X > 0) & (X < W) & (Y > 0) & (Y < H); X, Y = X[ins], Y[ins]; ins = M[Y.astype(int), X.astype(int)] > 0; X, Y = X[ins], Y[ins]; on = (r.random(len(X)) < ss(t, tm - .5, tm + 4.5)).astype(float); add_img(c, splat(X - 260, Y, on * .8, EMBER, 1.5, .5), k)
         draw_print(c, g, "minitel", 1480, 470, 500, 470, ss(t, tf - .6, tf + .1), rot=.8, seed=26, shade=0); tag(c, g, "Minitel", 1480, 730, 34, ss(t, tf, tf + .5), seed=27); under(c, "France Télécom, from 1982", 1480, 802, 23, ss(t, tf + .5, tf + 1.2)); status(c, t, "record", k)
 @scene(S("c11") - .5, E("c11") + 1.5, .5, .9)
-def c11(c, t, d, g): clay(c, "swap", t); dust(c, t, 60, .3); status(c, t, "guess", .0)
+def c11(c, t, d, g): clay(c, "swap", t * fit_("swap", d)); dust(c, t, 60, .3); status(c, t, "guess", .0)
 _ch(S("d01") - CH + .4, S("d01") - .15, "III", "The first Ludwig")
 
 # ================================================================ III
@@ -267,7 +269,7 @@ def d07(c, t, d, g): a = env(t, d, 1.5, 1.5); draw_print(c, g, "beethoven", W / 
 _ch(S("e01") - CH + .3, S("e01") - .15, "IV", "One second")
 
 # ================================================================ IV
-WALL = [("newton", "Isaac Newton", dict(cy=.10, zoom=1.22)), ("leibniz", "Leibniz", dict(cy=.05, zoom=1.12)), ("darwin", "Darwin", dict(cy=.05, zoom=1.35, cx=.55)), ("tesla", "Tesla", dict(cy=.12, zoom=1.12)), ("beethoven", "Beethoven", dict(cy=.05, zoom=1.15)), ("bell", "Bell", dict(cy=.1)), ("ferraris", "Ferraris", dict(cy=.1)), ("wallace", "Wallace", dict(cy=.1)), ("gray", "Gray", dict(cy=.1)), ("lovelace", "Lovelace", dict(cy=.10, cx=.55, zoom=1.7)), ("curie", "Curie", dict(cy=.15, zoom=1.25)), ("douglass", "Douglass", dict(cy=.2, zoom=1.35))]
+WALL = [("newton", "Isaac Newton", dict(cy=.10, zoom=1.22)), ("leibniz", "Leibniz", dict(cy=.05, zoom=1.12)), ("darwin", "Darwin", dict(cy=.05, zoom=1.35, cx=.55)), ("tesla", "Tesla", dict(cy=.12, zoom=1.12)), ("beethoven", "Beethoven", dict(cy=.05, zoom=1.15)), ("bell", "Bell", dict(cy=.1)), ("ferraris", "Ferraris", dict(cy=.02, zoom=1.15)), ("wallace", "Wallace", dict(cy=.08, zoom=1.9)), ("gray", "Gray", dict(cy=.1)), ("lovelace", "Lovelace", dict(cy=.10, cx=.55, zoom=1.7)), ("curie", "Curie", dict(cy=.15, zoom=1.25)), ("douglass", "Douglass", dict(cy=.2, zoom=1.35))]
 WPOS = [(270 + (i % 6) * 276, 290 + (i // 6) * 470) for i in range(12)]
 FACES = [("f02", "orvan telk"), ("f01", "ysse maron"), ("f04", "ido wakanu"), ("f10", "lenne fi"), ("f07", "tarsk olo"), ("f05", "keoa runi"), ("f08", "brenn hast"), ("f11", "sato emuri"), ("f09", "qila ontu"), ("f06", "mera divan"), ("f03", "adie coss"), ("f12", "jun petra")]
 def wall(c, t, g, state, a=1.0, zoom=1.0, only=None):
@@ -303,7 +305,7 @@ def e03(c, t, d, g):
     kk = ss(t, tc + .1, tc + .6) * (1 - ss(t, tb + 1.5, tb + 2.2)); text(c, "+1 second", 180, 200, 44, ICE, kk, "Light"); text(c, "not to scale", W - 74, H - 62, 17, GREY, .7, align="r")
 @scene(S("e05") - .5, S("e06") - .4, .6, .5)
 def e05(c, t, d, g):
-    clay(c, "pass", t, tint=mix((1, 1, 1), COLD, ss(t, 5, 9))); snow(c, t + 12, 150, .55); o = S("e05") - .5; place(c, t, "Woolsthorpe, Lincolnshire", "25 December 1642", ss(t, .4, 1)); tk = WD("e05", "quarter") - o; k = ss(t, tk - .3, tk + .4); text(c, "15 minutes earlier", W - 74, 96, 25, ICE, k, "Medium", "r"); status(c, t, "guess", ss(t, WD("e05", "sit") - o, WD("e05", "sit") - o + .8))
+    clay(c, "pass", t * fit_("pass", d), tint=mix((1, 1, 1), COLD, ss(t, 5, 9))); snow(c, t + 12, 150, .55); o = S("e05") - .5; place(c, t, "Woolsthorpe, Lincolnshire", "25 December 1642", ss(t, .4, 1)); tk = WD("e05", "quarter") - o; k = ss(t, tk - .3, tk + .4); text(c, "15 minutes earlier", W - 74, 96, 25, ICE, k, "Medium", "r"); status(c, t, "guess", ss(t, WD("e05", "sit") - o, WD("e05", "sit") - o + .8))
 @scene(S("e06") - .4, S("e07") - .3, .5, .4)
 def e06(c, t, d, g):
     o = S("e06") - .4; plate(c, "cradle", t, d, dx=16, z1=1.09, tint=COLD, bright=.8); tk = WD("e06", "shifts") - o; R = 150; cx, cy = 1450, 420; a = ss(t, .8, 1.8); c.drawCircle(cx, cy, R, skia.Paint(AntiAlias=True, Color=rgb(PAPER, a * .8), Style=skia.Paint.kStroke_Style, StrokeWidth=3))
@@ -330,7 +332,7 @@ def e07(c, t, d, g):
     for q in range(G):
         for n in range(N): x, y = P(q, n); f = ss(front, q + .1, q + .5) if (q, n) in ch else 0; dot(c, x, y, 7.5, mix(EMBER, ICE, f), al * (.80 + .2 * f), 9 * f)
     for q, yr in ((0, "1642"), (G - 1, "today")): text(c, yr, X(q), 1000, 23, GREY, al, align="c")
-    q, n = G - 1, 7; x, y = P(q, n); f = ss(front, q + .2, q + .8); tag(c, g, "you" if f < .5 else "", x + 130, y, 28, ss(t, .8, 1.4), minw=tw("you", 28, "Medium"), reveal=1 if f < .02 else 1 - f * 2, seed=36); text(c, "schematic family tree", W - 74, H - 62, 17, GREY, .7, align="r"); status(c, t, "guess")
+    q, n = G - 1, 7; x, y = P(q, n); f = ss(front, q + .2, q + .8); tag(c, g, "you" if f < .5 else "", x + 130, y, 28, ss(t, .8, 1.4), minw=tw("you", 28, "Medium"), reveal=1 if f < .02 else 1 - f * 2, seed=36); text(c, "a schematic, not a real family tree", W - 74, 74, 18, GREY, .7, align="r"); status(c, t, "guess")
 @scene(S("e08") - .5, S("e10") - .5, .6, .7)
 def e08(c, t, d, g):
     A, T = ripple(); u = clamp((t - 1.0) / (d - 3.0)); yr = lerp(1642, 2026, u ** .92); V = views((ROAD[0], ROAD[1], 420), (14, 26, 5.5), ss(u, .03, .80)); lines(c, V, coast("10" if V.k > 60 else "50"), GREY, .45, 1.2); C = cities(); x, y = V.xy(A[:, 0], A[:, 1]); s = ss_arr((yr - T) / 9, 0, 1); base = np.where(np.arange(len(A)) < len(C), np.clip((A[:, 2] / 9e4) ** .5, .25, 4) * .42, .5 * clamp((V.k - 14) / 40)) * max(1, (V.k / 9) ** .35); col = np.array((205, 96, 62), np.float32)[None] * (1 - s)[:, None] + np.array(ICE, np.float32)[None] * s[:, None]; fl = 1 + 1.6 * np.exp(-((yr - T) / 7) ** 2); add_img(c, splat(x, y, base * fl, col, max(.9, min(2.4, V.k / 20)), .8), ss(t, 0, .8)); X, Y = V.xy(*ROAD); a = 1 - ss(u, .30, .5); pin(c, g, "Woolsthorpe", float(X), float(Y) - 62, a); dot(c, float(X), float(Y), 6, ICE, a, 14)
@@ -502,11 +504,11 @@ def h04(c, t, d, g):
     if q > 0: plate(c, "crowd", t - tw_ + .4, d - tw_ + .4, q * .95, dx=26, z0=1.0, z1=1.08, tint=WARM); dust(c, t, 50, .3 * q)
     if k < 1: wall(c, t, g, lambda i: (1, ss(t, .1 + (i * 5 % 12) * .12, .8 + (i * 5 % 12) * .12), 1), 1 - k, 1.0 + .010 * t)
 @scene(S("h06") - .8, S("h07") - .3, .8, .4)
-def h06(c, t, d, g): clay(c, "rise", t); snow(c, t + 40, 150, .55); place(c, t - .4, "Woolsthorpe, Lincolnshire", "25 December 1642", ss(t, .8, 1.5))
+def h06(c, t, d, g): clay(c, "rise", t * fit_("rise", d)); snow(c, t + 40, 150, .55); place(c, t - .4, "Woolsthorpe, Lincolnshire", "25 December 1642", ss(t, .8, 1.5))
 @scene(S("h07") - .3, S("h08") - .5, .5, .9)
 def h07(c, t, d, g): clay(c, "cottage", 11 + t * .7); snow(c, t + 60, 150, .5); tag(c, g, "Isaac Newton", W / 2 + 300, 840, 38, ss(t, .5, 1.1), reveal=ss(t, .5, 1.3), minw=tw("Isaac Newton", 38, "Medium"), seed=90); under(c, "1642 to 1727", W / 2 + 300, 918, 24, ss(t, 1.3, 2.1))
 @scene(S("h08") - .5, S("h09") - .3, .9, .4)
-def h08(c, t, d, g): clay(c, "other", t, tint=(.9, .96, 1)); snow(c, t + 80, 160, .55); k = ss(t, .9, 1.7); tag(c, g, "", 200, 100, 26, k, minw=220, seed=97); text(c, "that same winter", 74, 168, 22, GREY, ss(t, 1.3, 2.1))
+def h08(c, t, d, g): clay(c, "other", t * fit_("other", d), tint=(.9, .96, 1)); snow(c, t + 80, 160, .55); k = ss(t, .9, 1.7); tag(c, g, "", 200, 100, 26, k, minw=220, seed=97); text(c, "that same winter", 74, 168, 22, GREY, ss(t, 1.3, 2.1))
 @scene(S("h09") - .3, S("h10") - .5, .5, 1.6)
 def h09(c, t, d, g): plate(c, "runner", t, d, dx=4, dy=10, z0=1.0, z1=1.16, dz=.10, tint=COLD, cy=H * .56); fog(c, t, .40, .15, 12, (.85, .93, 1)); snow(c, t, 200, .6, 70, 60)
 @scene(S("h10") - .5, E("h10") + 5.6, .8, 2.4)

@@ -47,14 +47,34 @@ def pace(y, sr, ws, txt, rng):
     return np.concatenate(out + [y[p:]])
 CHAIN = "highpass=f=60,equalizer=f=120:t=q:w=0.8:g=1.5,equalizer=f=320:t=q:w=1.0:g=-1.2,equalizer=f=7200:t=q:w=1.6:g=-1.5,acompressor=threshold=-22dB:ratio=1.8:attack=25:release=260:makeup=1.6,alimiter=limit=0.89:level=false"
 def master(src, dst): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-af", f"aresample={SR}," + CHAIN, "-ar", str(SR), "-ac", "1", dst], check=True)
+import difflib
+GROUPS = [g.split() for g in ("a06 a07", "b06 b07", "d02 d03", "e01 e02", "e03 e04", "e11 e12", "f07 f08", "g11 g12", "h06 h07", "h08 h09")]     # recorded in one breath, cut apart here
+def alike(ws, txt): a = [_n(w[0]) for w in ws]; b = [_n(w) for w in txt.split()]; return difflib.SequenceMatcher(None, [w for w in a if w], [w for w in b if w]).ratio()
+def cut(y, sr, ws, ta, tb):
+    a, b = [_n(w) for w in ta.split() if _n(w)], [_n(w) for w in tb.split() if _n(w)]; best = max(range(1, len(ws)), key=lambda k: sum(_n(ws[k + j][0]) == b[j] for j in range(min(3, len(b), len(ws) - k))) - .04 * abs(k - len(a)))
+    lo, hi = int((ws[best - 1][2] - .05) * sr), int((ws[best][1] + .06) * sr); hi = max(hi, lo + int(.1 * sr)); h = int(.02 * sr); q = min(range(lo, hi, h), key=lambda p: float(np.mean(y[p:p + h * 2] ** 2))); return y[:q + h], y[q + h:]
+def check(files):
+    """Does each recording say what the script says?"""
+    from faster_whisper import WhisperModel
+    M = WhisperModel(f"{WORK}/models/whisper", device="cpu", compute_type="int8", cpu_threads=2); T = {i: t for i, t, _ in SCRIPT}; bad = []
+    for f in files:
+        k = os.path.basename(f)[:-4]; txt = " ".join(T[q] for q in k.split("+")); ws = words(M, f); r = alike(ws, txt); d = sf.info(f).duration; wpm = len(txt.split()) / d * 60; flag = r < .9 or wpm > 210 or wpm < 85
+        if flag: bad.append(k)
+        print("%-9s %.2f %5.1fs %3.0fwpm%s" % (k, r, d, wpm, "  <<< " + " ".join(w[0] for w in ws) if flag else ""), flush=True)
+    print("CHECK", ",".join(bad) or "all good"); return bad
 def build(take_dir):
     from faster_whisper import WhisperModel
-    M = WhisperModel(f"{WORK}/models/whisper", device="cpu", compute_type="int8", cpu_threads=4); os.makedirs(f"{WORK}/voice", exist_ok=True); rng = np.random.default_rng(2); cur = LEAD; TL = {}; clips = []; bad = []
+    M = WhisperModel(f"{WORK}/models/whisper", device="cpu", compute_type="int8", cpu_threads=4); os.makedirs(f"{WORK}/voice", exist_ok=True); rng = np.random.default_rng(2); cur = LEAD; TL = {}; clips = []; T = {i: t for i, t, _ in SCRIPT}; raw = {}
+    for g in GROUPS:
+        p = f"{take_dir}/{'+'.join(g)}.wav"
+        if os.path.exists(p): y, sr = sf.read(p, dtype="float32"); tmp = f"{WORK}/voice/_g.wav"; sf.write(tmp, y, sr); raw[g[0]], raw[g[1]] = [(z, sr) for z in cut(y, sr, words(M, tmp), T[g[0]], T[g[1]])]
     for sid, txt, pause in SCRIPT:
-        p = f"{take_dir}/{sid}.wav"
-        if not os.path.exists(p): print("missing", sid); continue
-        y, sr = sf.read(p); y = trim(y.astype(np.float32), sr); tmp = f"{WORK}/voice/{sid}_a.wav"; sf.write(tmp, y, sr); ws = words(M, tmp); y = pace(y, sr, ws, txt, rng); sf.write(tmp, y, sr); out = f"{WORK}/voice/{sid}.wav"; master(tmp, out); z, _ = sf.read(out)
-        rms = np.sqrt(np.mean(z[np.abs(z) > .01] ** 2)); z = z * min(1.6, .105 / rms); sf.write(out, z, SR); ws = words(M, out); d = len(z) / SR
+        if sid not in raw and not os.path.exists(f"{take_dir}/{sid}.wav"): print("missing", sid); continue
+        y, sr = raw[sid] if sid in raw else sf.read(f"{take_dir}/{sid}.wav", dtype="float32"); y = trim(y, sr); tmp = f"{WORK}/voice/{sid}_a.wav"; sf.write(tmp, y, sr); ws = words(M, tmp); y = pace(y, sr, ws, txt, rng); sf.write(tmp, y, sr); out = f"{WORK}/voice/{sid}.wav"; master(tmp, out); z, _ = sf.read(out)
+        rms = np.sqrt(np.mean(z[np.abs(z) > .01] ** 2)); z = z * min(2.0, .105 / rms); z = np.clip(z, -.95, .95); sf.write(out, z, SR); ws = words(M, out); d = len(z) / SR; r = alike(ws, txt)
+        if r < .85: print("differs", sid, "%.2f" % r, " ".join(w[0] for w in ws))
         TL[sid] = dict(start=round(cur, 3), end=round(cur + d, 3), text=txt, words=[[w[0], round(w[1] + cur, 3), round(w[2] + cur, 3), round(w[3], 2)] for w in ws]); clips.append((cur, out)); cur += d + pause
     json.dump(dict(seg=TL, end=cur, clips=clips), open(f"{WORK}/timeline.json", "w"), indent=0); print("runtime to last word %.1f min" % (cur / 60)); return TL
-if __name__ == "__main__": build(sys.argv[1])
+if __name__ == "__main__":
+    if sys.argv[1] == "check": check(sys.argv[2:])
+    else: build(sys.argv[1])

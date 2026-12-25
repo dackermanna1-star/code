@@ -5,7 +5,7 @@ D = f"{WORK}/data/"
 def coast(res):
     j = json.load(open(D + f"land{res}.json")); (sx, sy), (tx, ty) = j["transform"]["scale"], j["transform"]["translate"]; out = []
     for a in j["arcs"]:
-        q = np.cumsum(np.array(a, float), 0); q[:, 0] = q[:, 0] * sx + tx; q[:, 1] = q[:, 1] * sy + ty; out.append(q)
+        q = np.cumsum(np.array(a, float), 0); q[:, 0] = q[:, 0] * sx + tx; q[:, 1] = q[:, 1] * sy + ty; k = np.where(np.abs(np.diff(q[:, 0])) > 60)[0] + 1; out += [p for p in np.split(q, k) if len(p) > 1]      # no lines across the date line
     return out
 @functools.lru_cache(1)
 def rivers():

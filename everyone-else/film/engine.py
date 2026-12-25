@@ -248,7 +248,9 @@ def quote(c, t, words, x, y, w, size=40, lead=1.95, a=1.0, src=(), t_out=None, h
 class Plate:
     cache = {}
     def __init__(s, name, gamma=1.0, con=1.12, bright=1.0, tint=None):
-        g = grade(load_gray(find(name)), gamma=gamma, con=con) * bright
+        g = grade(load_gray(find(name)), gamma=gamma, con=con); m = float(g.mean())
+        if m > .20: g = g ** min(2.4, math.log(.20) / math.log(m)) * .92                       # everything in this film is seen at dusk
+        h_, w_ = g.shape; yy, xx = np.mgrid[-1:1:h_ * 1j, -1:1:w_ * 1j]; g = g * bright * (1 - .42 * np.clip((xx ** 2 * .8 + yy ** 2 * .9) - .25, 0, 1)).astype(np.float32)
         s.im = cv2.resize(g, (2112, 1188), interpolation=cv2.INTER_CUBIC).astype(np.float32)
         s.im = np.clip(s.im + .35 * (s.im - cv2.GaussianBlur(s.im, (0, 0), 2.2)), 0, 1)
         dp = f"{WORK}/depth/{name}.png"

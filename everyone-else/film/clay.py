@@ -116,6 +116,7 @@ def countryside(lit=EMB, power=16, seed=0, stile_on=True, far_church=True):
     for _ in range(30):
         x, y = r.uniform(-20, 56), r.choice([-1, 1]) * r.uniform(3.2, 22); y += lane(x)
         if abs(x) < 9 and abs(y - 5) < 9 or (abs(x - STX) < 3.5 and 0 < y < 9): continue
+        if SHOT == 'walk' and y < lane(x) and -14 < x < 22: continue                     # keep the foreground clear
         inst(r.choice(T), (x, y, gz(x, y)), r.uniform(0, 6.28), r.uniform(.7, 1.35))
     cottage((0, 6.2, gz(0, 6) + .02), 0.12, lit, power)
     if far_church: church((49, lane(49) + 9, gz(49, 12)), .5); cottage((43, lane(43) + 6.5, gz(43, 8)), .3, lit, 0); cottage((41, lane(41) - 6, gz(41, -5)), 2.9, lit, 0)
@@ -190,7 +191,7 @@ elif SHOT in ("wings", "swap"):
         o = inst(P, (0, 0, 0), 0, 1.02); bake([star], lambda i, t: ((1.4 + max(0, t - 1) * 1.15, 1.2 + max(0, t - 1) * .5, abs(math.sin(t * 5)) * .02 * (t > 1)), .4 if t > 1 else -1.9, False), D * FPS + 1)
         bake([o], lambda i, t: ((min(1.4, -7.9 + max(0, t - 2.2) * 1.2), min(1.2, -.3 + max(0, t - 2.2) * .2), abs(math.sin(t * 5)) * .02 * (2.2 < t < 10)), 0 if t < 10 else -1.9, False), D * FPS + 1)
     sp = bpy.data.lights.new("spot", "SPOT"); sp.energy = 5200; sp.spot_size = .30; sp.spot_blend = .25; sp.shadow_soft_size = .12; sp.color = (1, .95, .88); so = bpy.data.objects.new("spot", sp); so.location = (3.5, -7, 11); so.rotation_euler = (Vector((1.4, 1.2, .5)) - so.location).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(so)
-    area((-12, 6, 5), (-8, 0, 1), 70, 1.5, (.6, .75, 1)); area((-4, -4, 7), (-8, 0, 1), 16, 2, (1, .5, .3))
+    area((-12, 6, 5), (-8, 0, 1), 190, 1.5, (.6, .75, 1)); area((-4, -4, 7), (-8, 0, 1), 16, 2, (1, .5, .3))
     cam([(0, (-12.0, -4.6, 1.9), (-5.5, .3, 1.35)), (14, (-11.0, -5.2, 2.1), (-3.6, .5, 1.35))] if SHOT == "wings" else [(0, (-10.8, -5.4, 2.0), (-3.4, .5, 1.35)), (14, (-8.6, -6.4, 2.1), (-1.0, .9, 1.35))], 40, 1.0)
 elif SHOT == "bottleneck":
     D = 27; world((.45, .55, .8), .05); r = random.Random(21); P = [mesh("p", *person(), SNOW, (0, 0, -50)), mesh("pw", *lathe([(.16, 0), (.17, .5), (.16, .9), (.19, 1.15), (.2, 1.3), (.08, 1.42), (.05, 1.45)], 16, .8, 1), SNOW, (0, 0, -50))]
