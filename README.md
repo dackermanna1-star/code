@@ -43,6 +43,7 @@ ffmpeg -i build/video_1080p30.mp4 -i build/mix.wav -c:v copy -c:a aac -b:a 320k 
 | `src/sc1_open.py` to `src/sc7_end.py` | the scenes, in order |
 | `src/engine.py`, `world.py`, `geo.py`, `stars.py`, `icons.py` | drawing, landscapes, maps, night sky, icons |
 | `src/synth.py`, `src/score.py` | instruments and ambience, then the score itself |
+| `tools/record.py`, `tools/mood.py` | records the narration passage by passage, with a mood note for each |
 | `tools/voice.py`, `tools/mix.py`, `tools/srt.py` | narration edit, final mix, subtitles |
 
 ## Where the facts come from
