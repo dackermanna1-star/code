@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "arcadecraft:golden_creeper_plush"
+    },
+    "frame": "challenge",
+    "title": {
+      "translate": "advancements.arcadecraft.golden_creeper.title"
+    },
+    "description": {
+      "translate": "advancements.arcadecraft.golden_creeper.description"
+    }
+  },
+  "criteria": {
+    "golden": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:golden_creeper_plush"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "golden"
+    ]
+  ],
+  "parent": "arcadecraft:plush_collector"
+}

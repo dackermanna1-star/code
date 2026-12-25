@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "G": "minecraft:glass_pane",
+    "L": "minecraft:lever",
+    "C": "arcadecraft:arcade_circuit",
+    "B": "#minecraft:buttons",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "PGP",
+    "LCB",
+    "PIP"
+  ],
+  "result": {
+    "id": "arcadecraft:arcade_cabinet",
+    "count": 1
+  }
+}

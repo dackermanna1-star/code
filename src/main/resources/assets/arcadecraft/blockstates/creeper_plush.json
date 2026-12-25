@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"arcadecraft:block/creeper_plush"},"facing=west":{"model":"arcadecraft:block/creeper_plush","y":90},"facing=north":{"model":"arcadecraft:block/creeper_plush","y":180},"facing=east":{"model":"arcadecraft:block/creeper_plush","y":270}}}

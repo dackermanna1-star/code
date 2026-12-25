@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "arcadecraft:ticket_redemption",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "arcadecraft:ticket_redemption",
+              "properties": {
+                "part": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "arcadecraft:arcade_trophy"
+    },
+    "frame": "challenge",
+    "title": {
+      "translate": "advancements.arcadecraft.champion.title"
+    },
+    "description": {
+      "translate": "advancements.arcadecraft.champion.description"
+    }
+  },
+  "criteria": {
+    "trophy": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:arcade_trophy"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "trophy"
+    ]
+  ],
+  "parent": "arcadecraft:first_tickets"
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "H": "minecraft:tripwire_hook",
+    "G": "minecraft:glass",
+    "C": "arcadecraft:arcade_circuit",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    "IHI",
+    "GCG",
+    "IWI"
+  ],
+  "result": {
+    "id": "arcadecraft:claw_machine",
+    "count": 1
+  }
+}

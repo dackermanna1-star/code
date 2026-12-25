@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "arcadecraft-gametest",
+  "version": "1.0.0",
+  "name": "ArcadeCraft Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.arcadecraft.gametest.MachineGameTests"
+    ],
+    "fabric-client-gametest": [
+      "dev.arcadecraft.gametest.ArcadeClientTests"
+    ]
+  },
+  "depends": {
+    "arcadecraft": "*"
+  }
+}

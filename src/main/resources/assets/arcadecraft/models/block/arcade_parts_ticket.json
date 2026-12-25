@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"t":"arcadecraft:block/arcade_parts","particle":"arcadecraft:block/arcade_parts"},"elements":[{"from":[7.0,6.0,8.0],"to":[9.0,8.0,8.06],"faces":{"north":{"uv":[0.25,0.25,4.25,4.25],"texture":"#t"},"south":{"uv":[4.75,0.25,8.75,4.25],"texture":"#t"}}}]}

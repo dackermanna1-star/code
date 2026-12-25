@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "arcadecraft",
+  "version": "${version}",
+  "name": "ArcadeCraft",
+  "description": "Fully playable arcade machines: a claw machine, a four-game cabinet, whack-a-mole, a basketball lane and a ticket prize counter.",
+  "license": "MIT",
+  "icon": "assets/arcadecraft/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.arcadecraft.ArcadeCraft"],
+    "client": ["dev.arcadecraft.client.ArcadeCraftClient"]
+  },
+  "mixins": [
+    {"config": "arcadecraft.client.mixins.json", "environment": "client"}
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

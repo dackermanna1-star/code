@@ -1,0 +1,78 @@
+{
+  "display": {
+    "icon": {
+      "id": "arcadecraft:arcade_cabinet"
+    },
+    "frame": "task",
+    "title": {
+      "translate": "advancements.arcadecraft.root.title"
+    },
+    "description": {
+      "translate": "advancements.arcadecraft.root.description"
+    },
+    "background": "minecraft:block/purple_concrete",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "arcade_cabinet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:arcade_cabinet"
+          }
+        ]
+      }
+    },
+    "claw_machine": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:claw_machine"
+          }
+        ]
+      }
+    },
+    "whack_a_mole": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:whack_a_mole"
+          }
+        ]
+      }
+    },
+    "basketball_arcade": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:basketball_arcade"
+          }
+        ]
+      }
+    },
+    "ticket_redemption": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:ticket_redemption"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "arcade_cabinet",
+      "claw_machine",
+      "whack_a_mole",
+      "basketball_arcade",
+      "ticket_redemption"
+    ]
+  ]
+}

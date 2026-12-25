@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "arcadecraft:arcade_ticket"
+    },
+    "frame": "task",
+    "title": {
+      "translate": "advancements.arcadecraft.first_tickets.title"
+    },
+    "description": {
+      "translate": "advancements.arcadecraft.first_tickets.description"
+    }
+  },
+  "criteria": {
+    "ticket": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:arcade_ticket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "ticket"
+    ]
+  ],
+  "parent": "arcadecraft:root"
+}

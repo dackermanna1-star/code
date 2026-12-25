@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:iron_bars",
+    "S": "minecraft:string",
+    "C": "arcadecraft:arcade_circuit",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "IBI",
+    "SCS",
+    "PPP"
+  ],
+  "result": {
+    "id": "arcadecraft:basketball_arcade",
+    "count": 1
+  }
+}

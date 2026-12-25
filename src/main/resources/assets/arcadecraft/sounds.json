@@ -1,0 +1,442 @@
+{
+  "coin_insert": {
+    "subtitle": "subtitles.arcadecraft.coin_insert",
+    "sounds": [
+      {
+        "name": "arcadecraft:coin_insert"
+      }
+    ]
+  },
+  "button_click": {
+    "subtitle": "subtitles.arcadecraft.button_click",
+    "sounds": [
+      {
+        "name": "arcadecraft:button_click"
+      }
+    ]
+  },
+  "denied": {
+    "subtitle": "subtitles.arcadecraft.denied",
+    "sounds": [
+      {
+        "name": "arcadecraft:denied"
+      }
+    ]
+  },
+  "game_start": {
+    "subtitle": "subtitles.arcadecraft.game_start",
+    "sounds": [
+      {
+        "name": "arcadecraft:game_start"
+      }
+    ]
+  },
+  "countdown": {
+    "subtitle": "subtitles.arcadecraft.countdown",
+    "sounds": [
+      {
+        "name": "arcadecraft:countdown"
+      }
+    ]
+  },
+  "countdown_go": {
+    "subtitle": "subtitles.arcadecraft.countdown_go",
+    "sounds": [
+      {
+        "name": "arcadecraft:countdown_go"
+      }
+    ]
+  },
+  "time_up": {
+    "subtitle": "subtitles.arcadecraft.time_up",
+    "sounds": [
+      {
+        "name": "arcadecraft:time_up",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "fanfare": {
+    "subtitle": "subtitles.arcadecraft.fanfare",
+    "sounds": [
+      {
+        "name": "arcadecraft:fanfare",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "ticket_print": {
+    "subtitle": "subtitles.arcadecraft.ticket_print",
+    "sounds": [
+      {
+        "name": "arcadecraft:ticket_print"
+      }
+    ]
+  },
+  "ticket_tear": {
+    "subtitle": "subtitles.arcadecraft.ticket_tear",
+    "sounds": [
+      {
+        "name": "arcadecraft:ticket_tear"
+      }
+    ]
+  },
+  "cabinet_move": {
+    "subtitle": "subtitles.arcadecraft.cabinet_move",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_move"
+      }
+    ]
+  },
+  "cabinet_select": {
+    "subtitle": "subtitles.arcadecraft.cabinet_select",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_select"
+      }
+    ]
+  },
+  "cabinet_shoot": {
+    "subtitle": "subtitles.arcadecraft.cabinet_shoot",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_shoot"
+      }
+    ]
+  },
+  "cabinet_explode": {
+    "subtitle": "subtitles.arcadecraft.cabinet_explode",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_explode"
+      }
+    ]
+  },
+  "cabinet_hit": {
+    "subtitle": "subtitles.arcadecraft.cabinet_hit",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_hit"
+      }
+    ]
+  },
+  "cabinet_player_hit": {
+    "subtitle": "subtitles.arcadecraft.cabinet_player_hit",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_player_hit"
+      }
+    ]
+  },
+  "cabinet_power_up": {
+    "subtitle": "subtitles.arcadecraft.cabinet_power_up",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_power_up"
+      }
+    ]
+  },
+  "cabinet_level_up": {
+    "subtitle": "subtitles.arcadecraft.cabinet_level_up",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_level_up"
+      }
+    ]
+  },
+  "cabinet_bounce": {
+    "subtitle": "subtitles.arcadecraft.cabinet_bounce",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_bounce"
+      }
+    ]
+  },
+  "cabinet_brick": {
+    "subtitle": "subtitles.arcadecraft.cabinet_brick",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_brick"
+      }
+    ]
+  },
+  "cabinet_eat": {
+    "subtitle": "subtitles.arcadecraft.cabinet_eat",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_eat"
+      }
+    ]
+  },
+  "cabinet_jump": {
+    "subtitle": "subtitles.arcadecraft.cabinet_jump",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_jump"
+      }
+    ]
+  },
+  "cabinet_coin": {
+    "subtitle": "subtitles.arcadecraft.cabinet_coin",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_coin"
+      }
+    ]
+  },
+  "cabinet_bonus": {
+    "subtitle": "subtitles.arcadecraft.cabinet_bonus",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_bonus"
+      }
+    ]
+  },
+  "cabinet_game_over": {
+    "subtitle": "subtitles.arcadecraft.cabinet_game_over",
+    "sounds": [
+      {
+        "name": "arcadecraft:cabinet_game_over"
+      }
+    ]
+  },
+  "mole_pop": {
+    "subtitle": "subtitles.arcadecraft.mole_pop",
+    "sounds": [
+      {
+        "name": "arcadecraft:mole_pop"
+      }
+    ]
+  },
+  "mole_hit": {
+    "subtitle": "subtitles.arcadecraft.mole_hit",
+    "sounds": [
+      {
+        "name": "arcadecraft:mole_hit1"
+      },
+      {
+        "name": "arcadecraft:mole_hit2"
+      },
+      {
+        "name": "arcadecraft:mole_hit3"
+      }
+    ]
+  },
+  "mole_gold": {
+    "subtitle": "subtitles.arcadecraft.mole_gold",
+    "sounds": [
+      {
+        "name": "arcadecraft:mole_gold"
+      }
+    ]
+  },
+  "mole_clang": {
+    "subtitle": "subtitles.arcadecraft.mole_clang",
+    "sounds": [
+      {
+        "name": "arcadecraft:mole_clang"
+      }
+    ]
+  },
+  "mole_bomb": {
+    "subtitle": "subtitles.arcadecraft.mole_bomb",
+    "sounds": [
+      {
+        "name": "arcadecraft:mole_bomb"
+      }
+    ]
+  },
+  "mallet_miss": {
+    "subtitle": "subtitles.arcadecraft.mallet_miss",
+    "sounds": [
+      {
+        "name": "arcadecraft:mallet_miss"
+      }
+    ]
+  },
+  "mallet_swing": {
+    "subtitle": "subtitles.arcadecraft.mallet_swing",
+    "sounds": [
+      {
+        "name": "arcadecraft:mallet_swing",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "ball_pickup": {
+    "subtitle": "subtitles.arcadecraft.ball_pickup",
+    "sounds": [
+      {
+        "name": "arcadecraft:ball_pickup"
+      }
+    ]
+  },
+  "ball_throw": {
+    "subtitle": "subtitles.arcadecraft.ball_throw",
+    "sounds": [
+      {
+        "name": "arcadecraft:ball_throw"
+      }
+    ]
+  },
+  "ball_bounce": {
+    "subtitle": "subtitles.arcadecraft.ball_bounce",
+    "sounds": [
+      {
+        "name": "arcadecraft:ball_bounce1"
+      },
+      {
+        "name": "arcadecraft:ball_bounce2"
+      },
+      {
+        "name": "arcadecraft:ball_bounce3"
+      }
+    ]
+  },
+  "ball_rim": {
+    "subtitle": "subtitles.arcadecraft.ball_rim",
+    "sounds": [
+      {
+        "name": "arcadecraft:ball_rim"
+      }
+    ]
+  },
+  "ball_board": {
+    "subtitle": "subtitles.arcadecraft.ball_board",
+    "sounds": [
+      {
+        "name": "arcadecraft:ball_board"
+      }
+    ]
+  },
+  "hoop_score": {
+    "subtitle": "subtitles.arcadecraft.hoop_score",
+    "sounds": [
+      {
+        "name": "arcadecraft:hoop_score"
+      }
+    ]
+  },
+  "hoop_swish": {
+    "subtitle": "subtitles.arcadecraft.hoop_swish",
+    "sounds": [
+      {
+        "name": "arcadecraft:hoop_swish"
+      }
+    ]
+  },
+  "hoop_streak": {
+    "subtitle": "subtitles.arcadecraft.hoop_streak",
+    "sounds": [
+      {
+        "name": "arcadecraft:hoop_streak"
+      }
+    ]
+  },
+  "claw_motor": {
+    "subtitle": "subtitles.arcadecraft.claw_motor",
+    "sounds": [
+      {
+        "name": "arcadecraft:claw_motor",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "claw_drop": {
+    "subtitle": "subtitles.arcadecraft.claw_drop",
+    "sounds": [
+      {
+        "name": "arcadecraft:claw_drop"
+      }
+    ]
+  },
+  "claw_grab": {
+    "subtitle": "subtitles.arcadecraft.claw_grab",
+    "sounds": [
+      {
+        "name": "arcadecraft:claw_grab"
+      }
+    ]
+  },
+  "claw_slip": {
+    "subtitle": "subtitles.arcadecraft.claw_slip",
+    "sounds": [
+      {
+        "name": "arcadecraft:claw_slip"
+      }
+    ]
+  },
+  "claw_release": {
+    "subtitle": "subtitles.arcadecraft.claw_release",
+    "sounds": [
+      {
+        "name": "arcadecraft:claw_release"
+      }
+    ]
+  },
+  "prize_thud": {
+    "subtitle": "subtitles.arcadecraft.prize_thud",
+    "sounds": [
+      {
+        "name": "arcadecraft:prize_thud"
+      }
+    ]
+  },
+  "prize_won": {
+    "subtitle": "subtitles.arcadecraft.prize_won",
+    "sounds": [
+      {
+        "name": "arcadecraft:prize_won",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tickets_insert": {
+    "subtitle": "subtitles.arcadecraft.tickets_insert",
+    "sounds": [
+      {
+        "name": "arcadecraft:tickets_insert"
+      }
+    ]
+  },
+  "redeem": {
+    "subtitle": "subtitles.arcadecraft.redeem",
+    "sounds": [
+      {
+        "name": "arcadecraft:redeem"
+      }
+    ]
+  },
+  "plush_squeak": {
+    "subtitle": "subtitles.arcadecraft.plush_squeak",
+    "sounds": [
+      {
+        "name": "arcadecraft:plush_squeak1"
+      },
+      {
+        "name": "arcadecraft:plush_squeak2"
+      },
+      {
+        "name": "arcadecraft:plush_squeak3"
+      }
+    ]
+  },
+  "attract": {
+    "subtitle": "subtitles.arcadecraft.attract",
+    "sounds": [
+      {
+        "name": "arcadecraft:attract1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "arcadecraft:attract2",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "arcadecraft:attract3",
+        "attenuation_distance": 14
+      }
+    ]
+  }
+}

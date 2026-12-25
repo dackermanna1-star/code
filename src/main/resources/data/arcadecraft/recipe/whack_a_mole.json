@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "minecraft:leather",
+    "C": "arcadecraft:arcade_circuit",
+    "D": "minecraft:dirt",
+    "P": "#minecraft:planks",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "LCL",
+    "DDD",
+    "PIP"
+  ],
+  "result": {
+    "id": "arcadecraft:whack_a_mole",
+    "count": 1
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "display": {
+    "icon": {
+      "id": "arcadecraft:axolotl_plush"
+    },
+    "frame": "goal",
+    "title": {
+      "translate": "advancements.arcadecraft.plush_collector.title"
+    },
+    "description": {
+      "translate": "advancements.arcadecraft.plush_collector.description"
+    }
+  },
+  "criteria": {
+    "creeper": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:creeper_plush"
+          }
+        ]
+      }
+    },
+    "pig": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:pig_plush"
+          }
+        ]
+      }
+    },
+    "slime": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:slime_plush"
+          }
+        ]
+      }
+    },
+    "bee": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:bee_plush"
+          }
+        ]
+      }
+    },
+    "fox": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:fox_plush"
+          }
+        ]
+      }
+    },
+    "panda": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:panda_plush"
+          }
+        ]
+      }
+    },
+    "axolotl": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:axolotl_plush"
+          }
+        ]
+      }
+    },
+    "enderman": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "arcadecraft:enderman_plush"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "creeper"
+    ],
+    [
+      "pig"
+    ],
+    [
+      "slime"
+    ],
+    [
+      "bee"
+    ],
+    [
+      "fox"
+    ],
+    [
+      "panda"
+    ],
+    [
+      "axolotl"
+    ],
+    [
+      "enderman"
+    ]
+  ],
+  "parent": "arcadecraft:first_plush"
+}

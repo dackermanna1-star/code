@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "arcadecraft:creeper_plush"
+    },
+    "frame": "task",
+    "title": {
+      "translate": "advancements.arcadecraft.first_plush.title"
+    },
+    "description": {
+      "translate": "advancements.arcadecraft.first_plush.description"
+    }
+  },
+  "criteria": {
+    "plush": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#arcadecraft:plushes"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "plush"
+    ]
+  ],
+  "parent": "arcadecraft:root"
+}

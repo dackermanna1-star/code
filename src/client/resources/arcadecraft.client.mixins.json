@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.arcadecraft.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["CameraMixin", "GameRendererMixin", "GuiMixin"],
+  "injectors": {"defaultRequire": 1}
+}

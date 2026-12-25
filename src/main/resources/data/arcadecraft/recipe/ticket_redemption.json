@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "O": "minecraft:gold_ingot",
+    "G": "minecraft:glass",
+    "H": "minecraft:chest",
+    "C": "arcadecraft:arcade_circuit",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "OGO",
+    "HCH",
+    "PPP"
+  ],
+  "result": {
+    "id": "arcadecraft:ticket_redemption",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+.gradle/
+build/
+out/
+classes/
+run/
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+bin/
+__pycache__/
+*.log
