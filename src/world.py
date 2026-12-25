@@ -97,20 +97,23 @@ def alps_masks():
     def facets(c):
         r = np.random.default_rng(7)
         pk = [x for x in range(6, w - 6) if prof[x] == prof[max(0, x - 22):x + 23].min()]
+        big = {x for x in pk if prof[x] == prof[max(0, x - 260):x + 261].min()}
         for x in pk:
-            d = (h - prof[x]) * r.uniform(.38, .62); pts = [(x, prof[x])]; yy = prof[x]; xx = x
+            # main peaks get a lit face that runs right down to the foot, minor ones a short wedge that ends in a point
+            d = (h - prof[x]) * r.uniform(.38, .62); m = x in big; d2 = (h - prof[x]) if m else d; dr = .5 if m else 1.0; pts = [(x, prof[x])]; yy = prof[x]; xx = x
             for k in range(7):
-                yy += d / 7; xx += r.uniform(-.25, .62) * d / 7; pts.append((xx, yy))
-            q = x
+                yy += d2 / 7; xx += r.uniform(-.25, .62) * d2 / 7 * dr; pts.append((xx, yy))
             back = []
             for k in range(1, 26):
                 q = x + k * d / 22
                 if q >= w: break
-                gy = prof[int(q)]; 
+                gy = prof[int(q)]
                 if gy > yy: break
                 back.append((q, gy))
+            if m and back: pts.append((back[-1][0] + 40, h))
+            elif back: pts[-1] = (xx + (back[-1][0] - xx) * .35, yy + .22 * d)
             c.drawPath(poly(pts + back[::-1], True), WHITE)
-    return mask("alps_body2", w, h, body), mask("alps_facet2", w, h, facets)
+    return mask("alps_body2", w, h, body), mask("alps_facet4", w, h, facets)
 
 # ---------------------------------------------------------------- palettes
 def pal(top, mid, low, sun, far, near, fog, sunglow=.5, haze=.55, facet=None):
