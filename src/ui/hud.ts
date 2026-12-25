@@ -4,6 +4,7 @@ import { type Fighter, type FightEvent } from '../sim/fighter.ts';
 import { type Hit, REGION_NAME } from '../sim/injury.ts';
 import { MOVES } from '../sim/moves.ts';
 import { sat } from '../core/math.ts';
+import { keyName, type Keys } from '../game/input.ts';
 
 const el = (cls: string, tag = 'div', html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 /** The state of a body in plain words, worst first. */
@@ -16,11 +17,13 @@ export class Hud {
   private lag = [100, 100]; private q: Record<string, HTMLElement> = {}; private cache: Record<string, string> = {}; private bigT = 0; private hurtT = 0; private lastCall = ['', '']; private lastAt = [0, 0]; readout = false; private shown = { t: 0, J: 0 };
   constructor(public root: HTMLElement, private say: HTMLElement) {
     for (const s of ['a', 'b']) { const d = el('side ' + s, 'div', `<b></b><div class="cond"><i class="lag"></i><i class="now"></i></div><div class="wind"><i></i></div><p class="hurt"></p>`); root.append(d); this.q[s] = d; this.q[s + 'n'] = d.querySelector('b')!; this.q[s + 'l'] = d.querySelector('.lag')!; this.q[s + 'v'] = d.querySelector('.now')!; this.q[s + 's'] = d.querySelector('.wind i')!; this.q[s + 'h'] = d.querySelector('.hurt')!; }
-    this.q.mid = el('mid', 'div', '<b></b><span></span>'); this.q.clock = this.q.mid.querySelector('b')!; this.q.round = this.q.mid.querySelector('span')!; this.q.big = el('big'); this.q.calls = el('calls', 'div', '<div></div><div></div>'); this.q.read = el('read'); this.q.read.hidden = true; root.append(this.q.mid, this.q.big, this.q.calls, this.q.read);
+    this.q.mid = el('mid', 'div', '<b></b><span></span>'); this.q.clock = this.q.mid.querySelector('b')!; this.q.round = this.q.mid.querySelector('span')!; this.q.big = el('big'); this.q.calls = el('calls', 'div', '<div></div><div></div>'); this.q.read = el('read'); this.q.read.hidden = true; this.q.hint = el('hint'); root.append(this.q.hint, this.q.mid, this.q.big, this.q.calls, this.q.read);
   }
   private set(k: string, v: string) { if (this.cache[k] !== v) { this.cache[k] = v; this.q[k].textContent = v; } }
   private bar(k: string, v: number) { const t = `scaleX(${sat(v / 100).toFixed(3)})`; if (this.cache[k] !== t) { this.cache[k] = t; this.q[k].style.transform = t; } }
-  reset(m: Match) { this.lag = [100, 100]; this.q.big.className = 'big'; this.q.calls.children[0].innerHTML = this.q.calls.children[1].innerHTML = ''; this.set('an', m.f[0].build.name); this.set('bn', m.f[1].build.name); this.q.read.hidden = true; this.hurtT = 0; }
+  /** The whole control scheme in one line, for the first seconds of a fight. */
+  hint(k: Keys) { const H = this.q.hint; H.textContent = ''; for (const [a, n] of [['lp', 'Punch'], ['lk', 'Kick'], ['block', 'Block'], ['dodge', 'Dodge'], ['grab', 'Grab']] as const) { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = keyName(k[a]); s.append(b, n); H.append(s); } H.className = 'hint'; void H.offsetWidth; H.className = 'hint on'; }
+  reset(m: Match) { this.q.hint.className = 'hint'; this.lag = [100, 100]; this.q.big.className = 'big'; this.q.calls.children[0].innerHTML = this.q.calls.children[1].innerHTML = ''; this.set('an', m.f[0].build.name); this.set('bn', m.f[1].build.name); this.q.read.hidden = true; this.hurtT = 0; }
   /** A line that belongs to one fighter. */
   call(who: number, t: string) { const now = performance.now(); if (this.lastCall[who] === t && now - this.lastAt[who] < 900) return; this.lastCall[who] = t; this.lastAt[who] = now; const c = this.q.calls.children[who], p = document.createElement('p'); p.textContent = t; c.append(p); while (c.children.length > 3) c.firstChild!.remove(); setTimeout(() => p.remove(), 1950); }
   big(t: string, sub = '', secs = 1.2) { this.q.big.textContent = t; if (sub) { const s = document.createElement('small'); s.textContent = sub; this.q.big.append(s); } this.q.big.className = 'big on'; this.bigT = secs; this.say.textContent = t + (sub ? '. ' + sub : ''); }

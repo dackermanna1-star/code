@@ -229,6 +229,7 @@ export interface Shape {
   mu: number; soft: number;                                // friction, contact stiffness in Hz (flesh is low)
   part: number;                                            // body-part id for damage bookkeeping
   w0: V3; w1: V3;                                          // cached world endpoints
+  light?: boolean;                                         // two light shapes pass through each other
 }
 interface Contact {
   key: number; sa: Shape | null; sb: Shape; a: Body; b: Body; n: V3; p: V3; sep: number;
@@ -332,6 +333,7 @@ export class World {
       }
     }
     for (const [a, b] of this.pairs!) {
+      if (a.light && b.light) continue;
       const R = reach(a) + reach(b), dx = (a.w0[0] + a.w1[0] - b.w0[0] - b.w1[0]) / 2, dy = (a.w0[1] + a.w1[1] - b.w0[1] - b.w1[1]) / 2, dz = (a.w0[2] + a.w1[2] - b.w0[2] - b.w1[2]) / 2;
       if (dx * dx + dy * dy + dz * dz > R * R) continue;
       const key = (4096 + a.id * 256 + b.id) * 8;

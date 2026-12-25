@@ -1,0 +1,12 @@
+// How far does a body actually move when it is hit? node ... tests/react.probe.ts [move...]
+import { Match } from '../src/sim/match.ts'; import { emptyPad } from '../src/sim/fighter.ts'; import { P } from '../src/sim/anatomy.ts'; import { qrot, type V3 } from '../src/core/math.ts'; import { MOVES } from '../src/sim/moves.ts';
+const ang = (a: V3, b: V3) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 57.3, args = process.argv.slice(2), ids = args.length ? args : ['jab', 'cross', 'hook', 'rupper', 'bcross', 'liver', 'low', 'round', 'high', 'teep'];
+console.log('move      J  region       blocked  head-turn  trunk-turn  head-moved-cm  hips-moved-cm  back-to-guard-ms  down');
+for (const id of ids) for (const seed of [1, 2]) {
+  const m = new Match({ a: 0, b: 1, arena: 'cistern', practice: true, seed }); for (let i = 0; i < 90; i++) m.step([emptyPad(), emptyPad()]);
+  const k = m.f[0], f = m.f[1], gap = MOVES[id].range * k.k - .02; k.place([-gap / 2, 0, 0], Math.PI / 2); f.place([gap / 2, 0, 0], -Math.PI / 2); for (let i = 0; i < 30; i++) m.step([emptyPad(), emptyPad()]); (k as any).startAttack(id);
+  const up: V3 = [0, 1, 0], b = f.b, h0 = qrot(b[P.head].q, up), hf = qrot(b[P.head].q, [0, 0, 1]), c0 = qrot(b[P.chest].q, up), cf = qrot(b[P.chest].q, [0, 0, 1]), hp = b[P.head].p.slice(), pp = b[P.pelvis].p.slice(); let H = 0, C = 0, hm = 0, pm = 0, back = 0, hit: any = null, t0 = 0, down = false;
+  for (let i = 0; i < 180; i++) { m.step([emptyPad(), emptyPad()]); for (const h of m.hits) if (!hit || h.J > hit.J) { hit = { ...h }; t0 ||= i; } if (!hit) continue; if (f.mode !== 'stand') { down = true; break; }
+    const a = Math.max(ang(qrot(b[P.head].q, up), h0), ang(qrot(b[P.head].q, [0, 0, 1]), hf)), c = Math.max(ang(qrot(b[P.chest].q, up), c0), ang(qrot(b[P.chest].q, [0, 0, 1]), cf)); H = Math.max(H, a); C = Math.max(C, c); if (a > 14 || c > 10) back = (i - t0) / .12; hm = Math.max(hm, Math.hypot(b[P.head].p[0] - hp[0], b[P.head].p[1] - hp[1], b[P.head].p[2] - hp[2])); pm = Math.max(pm, Math.hypot(b[P.pelvis].p[0] - pp[0], b[P.pelvis].p[2] - pp[2])); }
+  console.log(id.padEnd(8), hit ? hit.J.toFixed(0).padStart(3) : 'miss', (hit?.region ?? '').padEnd(12), String(hit?.blocked ?? '').padEnd(7), H.toFixed(0).padStart(8), C.toFixed(0).padStart(10), (hm * 100).toFixed(0).padStart(12), (pm * 100).toFixed(0).padStart(13), back.toFixed(0).padStart(16), down ? '  down' : '');
+}

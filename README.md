@@ -20,16 +20,32 @@ npm run dev
 
 ## Controls
 
+The game starts with simple controls: one key per idea.
+
+| Action | Key | Player 2 |
+| --- | --- | --- |
+| Move | A, D or the arrow keys | Left, right arrows |
+| Punch | J | Numpad 1 |
+| Kick | K | Numpad 2 |
+| Block | L or left Shift | Numpad 3 |
+| Dodge | Space, or double-tap left or right | Numpad 0 |
+| Grab and throw | I | Numpad 5 |
+| Aim high, aim low | Hold W, hold S | Up, down arrows |
+| Pause | Esc or P | |
+
+Tap or hold Punch or Kick to string strikes together: jab, cross, hook, cross, or roundhouse, low kick, head kick. Your fighter steps into range by itself, block covers head and body, and a grab finishes in a throw. Up close the strikes change to hooks, uppercuts and knees. Kicking while you move away is a push kick. Q and E circle.
+
+### Full controls
+
+Choose Full under Controls to pick every strike yourself.
+
 | Action | Key |
 | --- | --- |
-| Move | A, D or the arrow keys |
-| Circle | Q, E |
 | Lead punch, rear punch | U, I |
 | Lead kick, rear kick | J, K |
 | Block (tap late to parry) | L or left Shift |
 | Dodge (add a direction to choose how) | Space, or double-tap left or right |
 | Grab, then throw | O, then O again |
-| Pause | Esc or P |
 
 A direction changes the strike. Hold it while you press the button:
 
@@ -41,6 +57,10 @@ A direction changes the strike. Hold it while you press the button:
 | Rear kick | Roundhouse | Roundhouse, or knee up close | Head kick | Low kick |
 
 Away plus rear punch throws an overhand. In a clinch, kicks become knees. All keys can be changed in the game. Gamepads and touch screens work too.
+
+## Difficulty
+
+Easy, Normal, Hard and Brutal change how fast the computer reacts, how often it defends, how long its combinations are, how hard it hits a person, and whether it backs off when you are hurt. The table is `SKILL` in `src/sim/brain.ts`. `tools/player.sh` measures it with a stand-in player who has slow reactions and simple habits.
 
 ## How it works
 
@@ -64,11 +84,13 @@ Strikes land where the limb really goes, so range, timing and the other fighter'
 npm test
 ```
 
-The tests cover the solver, every strike (it lands, and the striker stays up), standing, walking, shoves, throws, parries, and whole fights, including that the same seed always gives the same fight.
+The tests cover the solver, every strike (it lands, and the striker stays up), standing, walking, shoves, throws, parries, the simple controls, the difficulty levels, and whole fights, including that the same seed always gives the same fight.
 
 - `tools/fights.sh` runs twelve computer fights and prints their statistics.
 - `tests/power.probe.ts` measures every strike over a range of distances.
 - `tests/league.probe.ts` runs a round robin to check that the fighters are balanced.
+- `tests/gait.probe.ts` and `tests/react.probe.ts` measure footwork, balance and how far a body moves when it is hit.
+- `tools/film.mjs` films a short scene as a contact sheet, to judge motion frame by frame.
 - `tools/play.mjs` drives the built game in headless Chromium and takes screenshots.
 - `tools/listen.mjs` plays the built game with live audio at a given device rate and fails if nothing comes out.
 - `tools/mix.mjs` renders the sound of a fight to a WAV file.

@@ -8,7 +8,7 @@ import { pack, blend } from './render/frame.ts';
 import { Forge } from './render/forge.ts';
 import { Sound } from './audio/audio.ts';
 import { Input, toPad, type Raw } from './game/input.ts';
-import { load } from './game/settings.ts';
+import { load, keysOf } from './game/settings.ts';
 import { Hud } from './ui/hud.ts';
 import { Menu } from './ui/menu.ts';
 import { buildTouch } from './ui/touch.ts';
@@ -20,9 +20,9 @@ class Game {
   state: State = 'boot'; stage!: Stage; m!: Match; sound = new Sound(); input = new Input(); forge = new Forge(); hud = new Hud($('hud'), $('say')); menu: Menu; brains: (Brain | null)[] = [null, null];
   private acc = 0; private last = 0; private prev!: Float32Array; private cur!: Float32Array; private mix!: Float32Array; private tape: Shot[] = []; private free: Float32Array[] = []; private marks: { t: number; h?: Hit; e?: FightEvent }[] = []; private slow = { t: 0, s: 1 }; private scale = 1; paused = false; private phase = ''; private replay: { t: number; end: number; ko: number; i: number } | null = null; private replayed = false; private skip: HTMLElement | null = null; private pads: [Pad, Pad] = [emptyPad(), emptyPad()]; private loadId = 0; private shown = false; private touching = false; private face = 0; private cutFade = 0; private queuedFight = false;
   constructor() {
-    this.input.keys = S.keys; this.sound.setVolume(S); this.menu = new Menu($('ui'), S, this.input, { start: () => this.fight(), change: k => this.changed(k), resume: () => this.pause(false), rematch: () => this.fight(), quit: () => this.toMenu(), sound: k => this.sound.ui(k) });
+    this.scheme(); this.sound.setVolume(S); this.menu = new Menu($('ui'), S, this.input, { start: () => this.fight(), change: k => this.changed(k), resume: () => this.pause(false), rematch: () => this.fight(), quit: () => this.toMenu(), sound: k => this.sound.ui(k) });
     const wake = () => this.sound.unlock(); addEventListener('pointerdown', wake); addEventListener('keydown', wake); addEventListener('touchend', wake); addEventListener('click', wake); addEventListener('resize', () => this.stage?.resize()); addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP' && this.state === 'fight') { if (this.replay) this.endReplay(); else if (this.state === 'fight') this.pause(!this.paused); else if (this.menu.panelOpen) this.menu.closePanel(); } }); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'fight' && !this.replay) this.pause(true); });
-    this.input.onMenuButton = () => { if (this.state === 'fight') this.pause(!this.paused); }; addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !this.touching) { this.touching = true; if (this.state === 'fight') this.showTouch(true); } }); buildTouch($('touch'), this.input);
+    this.input.onMenuButton = () => { if (this.state === 'fight') this.pause(!this.paused); }; addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !this.touching) { this.touching = true; if (this.state === 'fight') this.showTouch(true); } }); this.pads2 = buildTouch($('touch'), this.input); this.scheme();
   }
   async boot() {
     const bar = $('bootbar'), msg = $('bootmsg'); let snd = 0; const show = () => { bar.style.transform = `scaleX(${.8 * (this.forge.prog[S.a] + this.forge.prog[S.b]) / 2 + .2 * snd})`; }; this.forge.onProgress = show; await tick(30); const bodies = Promise.all([this.forge.need(S.a), this.forge.need(S.b)]);
@@ -30,7 +30,7 @@ class Game {
     try { this.stage = new Stage($<HTMLCanvasElement>('view'), S.quality); } catch { msg.textContent = 'This browser could not start 3D graphics. Turn on hardware acceleration or try another browser.'; return; } this.preview(); this.state = 'menu'; this.last = performance.now(); this.step(this.last); await tick(0); $('boot').remove(); this.menu.main(); for (let i = 0; i < 4; i++) this.forge.start(i);
   }
   private changed(k: string) {
-    if (k === 'master' || k === 'voice' || k === 'ambience') this.sound.setVolume(S); if (k === 'blood' && this.stage.fx) this.stage.fx.gore = S.blood; if (k === 'shake') this.stage.rig.still = !S.shake; if (k === 'readout') this.hud.readout = S.readout || S.mode === 'practice'; if (k === 'quality') { this.stage.setQuality(S.quality); this.stage.load(this.m); this.tune(); }
+    if (k === 'master' || k === 'voice' || k === 'ambience') this.sound.setVolume(S); if (k === 'blood' && this.stage.fx) this.stage.fx.gore = S.blood; if (k === 'easy') this.scheme(); if (k === 'shake') this.stage.rig.still = !S.shake; if (k === 'readout') this.hud.readout = S.readout || S.mode === 'practice'; if (k === 'quality') { this.stage.setQuality(S.quality); this.stage.load(this.m); this.tune(); }
     if (this.state === 'menu' && (k === 'a' || k === 'b' || k === 'arena')) { const id = ++this.loadId; this.menu.ready(false); Promise.all([this.forge.need(S.a), this.forge.need(S.b), tick(30)]).then(() => { if (id !== this.loadId || this.state !== 'menu') return; this.preview(); this.menu.ready(true); }); }
   }
   private tune() { this.stage.fx!.gore = S.blood; this.stage.rig.still = !S.shake; }
@@ -39,17 +39,20 @@ class Game {
   toMenu() { this.endReplay(true); this.state = 'menu'; this.paused = false; this.input.enabled = false; this.showTouch(false); $('hud').hidden = true; $('pausebtn')?.remove(); this.preview(); this.menu.main(); }
   fight() {
     this.endReplay(true); this.menu.hide(); this.paused = false; this.showPause(); const seed = Math.random() * 1e9 | 0, practice = S.mode === 'practice', m = new Match({ a: S.a, b: S.b, arena: S.arena, seed, rounds: S.rounds, practice }); this.setup(m);
-    const L = S.level, ai = (i: number, l: number) => new Brain(m.f[i], l, STYLES[i ? S.b : S.a], new Rng(seed + i * 77 + 5)); this.brains = [S.mode === 'watch' ? ai(0, L) : null, S.mode === 'solo' || S.mode === 'watch' ? ai(1, L) : practice && S.partner === 'fight' ? ai(1, L) : null];
-    this.input.solo = S.mode !== 'duel'; this.input.clear(); this.input.enabled = S.mode !== 'watch'; this.state = 'fight'; this.hud.reset(m); this.hud.readout = S.readout || practice; $('hud').hidden = false; this.showTouch(this.touching && S.mode !== 'watch'); this.stage.rig.cut(practice ? 'fight' : 'intro'); if (!practice) this.hud.big(m.f[0].build.name.split(' ')[1] + ' vs ' + m.f[1].build.name.split(' ')[1], '', 1.5);
+    const L = S.level, ai = (i: number, l: number) => new Brain(m.f[i], l, STYLES[i ? S.b : S.a], new Rng(seed + i * 77 + 5), S.mode !== 'watch'); this.brains = [S.mode === 'watch' ? ai(0, L) : null, S.mode === 'solo' || S.mode === 'watch' ? ai(1, L) : practice && S.partner === 'fight' ? ai(1, L) : null];
+    this.input.solo = S.mode !== 'duel'; this.input.clear(); this.input.enabled = S.mode !== 'watch'; this.state = 'fight'; this.scheme(); this.hud.reset(m); if (S.easy && S.mode !== 'watch' && !this.touching) this.hud.hint(keysOf(S)[0]); this.hud.readout = S.readout || practice; $('hud').hidden = false; this.showTouch(this.touching && S.mode !== 'watch'); this.stage.rig.cut(practice ? 'fight' : 'intro'); if (!practice) this.hud.big(m.f[0].build.name.split(' ')[1] + ' vs ' + m.f[1].build.name.split(' ')[1], '', 1.5);
   }
   private showPause() { if ($('pausebtn')) return; const b = document.createElement('button'); b.id = 'pausebtn'; b.type = 'button'; b.textContent = 'Pause'; b.onclick = () => { b.blur(); if (this.state === 'fight') this.pause(true); }; document.body.append(b); }
+  private pads2: ((easy: boolean) => void) | null = null;
+  /** Simple or full controls: keys, gamepad, touch buttons and the helping hand all switch together. */
+  private scheme() { this.input.easy = S.easy; this.input.keys = keysOf(S); this.pads2?.(S.easy); if (this.m) for (const i of [0, 1]) this.m.f[i].assist = S.easy && this.state === 'fight' && !this.brains[i] && (i === 0 ? S.mode !== 'watch' : S.mode === 'duel'); }
   private showTouch(v: boolean) { $('touch').hidden = !v; document.body.classList.toggle('touching', v); }
   pause(v: boolean) { if (this.state !== 'fight' || v === this.paused) return; this.paused = v; this.input.clear(); this.input.enabled = !v && S.mode !== 'watch'; $('pausebtn')?.toggleAttribute('hidden', v); if (v) this.menu.pause(); else { this.menu.closePanel(); this.last = performance.now(); } }
 
   // ------------------------------------------------------------------ one simulation tick
   private sim(raw: [Raw, Raw]) {
     const m = this.m; for (const i of [0, 1] as const) { const b = this.brains[i]; let p: Pad; if (b) p = b.think(DT); else if (this.state === 'menu') p = emptyPad(); else if (i === 1 && S.mode !== 'duel') { p = emptyPad(); if (S.partner === 'guard') p.block = true; } else p = toPad(raw[i], m.f[i], this.stage.rig.right); raw[i].press = []; this.pads[i] = p; }
-    m.step(this.pads); for (const h of m.hits) { this.stage.hit(h); this.sound.hit(h, m); this.hud.hit(h); this.marks.push({ t: m.time, h: { ...h } }); if (S.slowmo && this.state === 'fight') { if (h.ko) this.slow = { t: 1.15, s: .16 }; else if (!h.blocked && h.J > 27 && /chin|jaw|temple|liver|eye|nose|mouth|cheek/.test(h.region)) this.slow = { t: Math.max(this.slow.t, .13), s: .32 }; } }
+    m.step(this.pads); for (const h of m.hits) { this.stage.hit(h); this.sound.hit(h, m); this.hud.hit(h); this.marks.push({ t: m.time, h: { ...h } }); if (S.slowmo && this.state === 'fight') { if (h.ko) this.slow = { t: 1.15, s: .16 }; else if (!h.blocked && h.J > 27 && /chin|jaw|temple|liver|eye|nose|mouth|cheek/.test(h.region)) this.slow = { t: Math.max(this.slow.t, .13), s: .32 }; else if (!h.blocked && h.J > 13 && this.slow.t <= 0) this.slow = { t: .05, s: .3 }; } }
     for (const e of m.events) { this.stage.event(e); this.sound.event(e, m); if (this.state === 'fight') this.hud.event(e); if (e.type === 'slam' && e.k > .3 || e.type === 'break') this.marks.push({ t: m.time, e: { ...e } }); if (e.type === 'ko' && S.slowmo) this.slow = { t: 1.15, s: .16 }; } m.events.length = 0;
     if (this.world++ & 1) { const f = pack(m, this.free.pop()); this.tape.push({ t: m.time, f }); if (this.tape.length > KEEP) this.free.push(this.tape.shift()!.f); }
   }

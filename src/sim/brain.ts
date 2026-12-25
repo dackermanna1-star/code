@@ -15,41 +15,63 @@ const COMBOS: [string[], number, number][] = [ // sequence, ideal opening range,
 export interface Style { aggression: number; kicks: number; grapple: number; body: number }
 export const STYLES: Style[] = [{ aggression: .55, kicks: .55, grapple: .5, body: 1 }, { aggression: .6, kicks: 1.5, grapple: .4, body: .9 }, { aggression: .7, kicks: .6, grapple: 2.4, body: 1.1 }, { aggression: .75, kicks: .9, grapple: .3, body: 1.2 }];
 
+/** What separates an easy night from a hard one. */
+interface Skill {
+  react: number;      // seconds before it answers a strike it has seen
+  guard: number;      // chance of answering at all
+  parry: number; slip: number; counter: number;
+  pace: number;       // pause between its own attacks (1 = relentless)
+  combo: number;      // longest combination
+  give: number;       // share of its real power that it uses on a person
+  speed: number;      // how sharply it moves
+  mercy: number;      // seconds it stands off after hurting you or watching you get up
+  mash: number;       // how fast it fights out of a clinch or off the floor
+}
+export const SKILL: Skill[] = [
+  { react: .44, guard: .12, parry: 0, slip: .05, counter: 0, pace: 3.0, combo: 1, give: .5, speed: .84, mercy: 1.8, mash: .5 },
+  { react: .36, guard: .24, parry: .05, slip: .15, counter: .12, pace: 1.9, combo: 2, give: .76, speed: .94, mercy: .8, mash: .38 },
+  { react: .3, guard: .36, parry: .12, slip: .28, counter: .34, pace: 1.5, combo: 3, give: .84, speed: 1, mercy: .3, mash: .28 },
+  { react: .2, guard: .64, parry: .28, slip: .34, counter: .62, pace: 1, combo: 4, give: 1, speed: 1.03, mercy: 0, mash: .2 }];
+
 export class Brain {
+  private rest = 0; private S: Skill;
   private plan: string[] = []; private wait = .8; private seen: Attack | null = null; private seenT = 0; private answer = ''; private hold = 0; private strafe = 0; private strafeT = 0; private wantGap = 1.3; private mash = 0; private poke = 0;
-  constructor(public f: Fighter, public level: number, public style: Style, public rng: Rng) { }
+  constructor(public f: Fighter, public level: number, public style: Style, public rng: Rng, person = false) { this.S = SKILL[level]; if (person) { f.give = this.S.give; f.build = { ...f.build, speed: f.build.speed * this.S.speed }; } }
   think(dt: number): Pad {
-    const p = emptyPad(), { f, rng, style } = this, o = f.foe, L = this.level, g = f.gap, tired = f.stamina < 28;
-    if (f.mode !== 'stand') { if ((this.mash -= dt) < 0) { this.mash = .32 - .05 * L; p.press.push('lp'); } return p; }
+    const p = emptyPad(), { f, rng, style, S } = this, o = f.foe, L = this.level, g = f.gap, tired = f.stamina < 28;
+    if (f.mode !== 'stand') { if ((this.mash -= dt) < 0) { this.mash = S.mash; p.press.push('lp'); } return p; }
     if (f.clinch) return this.inClinch(p, dt);
-    if (o.mode !== 'stand') { this.plan = []; this.wait = .5; p.fwd = g < 1.7 ? -1 : 0; return p; }
+    if (o.mode !== 'stand') { this.plan = []; this.wait = .5; this.rest = S.mercy; p.fwd = g < 1.7 ? -1 : 0; return p; }
     // --- see it coming
     const T = f.threat();
-    if (T && T.a !== this.seen) { this.seen = T.a; this.seenT = rng.range(.25, .33) - .035 * L + (f.stun > .2 ? .12 : 0) - (T.a.m.t[0] > .15 ? .03 : 0); const sk = .24 + .16 * L - (tired ? .12 : 0) - .1 * (f.hurt.eyeL || 0 + (f.hurt.eyeR || 0) > 50 ? 1 : 0); this.answer = rng.chance(sk) ? (rng.chance(.1 + .07 * L) ? 'parry' : rng.chance(.32) && f.stamina > 25 && T.a.m.limb === 'hand' ? 'slip' : 'block') : ''; }
+    if (T && T.a !== this.seen) { this.seen = T.a; this.seenT = S.react + rng.range(-.04, .04) + (f.stun > .2 ? .12 : 0) - (T.a.m.t[0] > .15 ? .03 : 0); const sk = S.guard - (tired ? .12 : 0) - .1 * (f.hurt.eyeL || 0 + (f.hurt.eyeR || 0) > 50 ? 1 : 0); this.answer = rng.chance(sk) ? (rng.chance(S.parry) ? 'parry' : rng.chance(S.slip) && f.stamina > 25 && T.a.m.limb === 'hand' ? 'slip' : 'block') : ''; }
     if (T && T.a === this.seen && this.answer && T.a.t > this.seenT * .55) {
-      if (this.answer === 'block') { this.hold = .28 + rng.next() * .15; if (T.a.m.aim === 'body' || T.a.m.aim === 'liver') p.down = true; } else if (this.answer === 'parry' && T.eta < .13) { this.hold = .15; this.answer = ''; } else if (this.answer === 'slip' && T.eta < .16 && !f.attack) { p.press.push('dodge'); this.answer = ''; if (rng.chance(.35 + .15 * L)) { this.plan = [rng.pick(['cross', 'hook', 'liver', 'rhook'])]; this.wait = .12; } }
+      if (this.answer === 'block') { this.hold = .28 + rng.next() * .15; if (T.a.m.aim === 'body' || T.a.m.aim === 'liver') p.down = true; } else if (this.answer === 'parry' && T.eta < .13) { this.hold = .15; this.answer = ''; } else if (this.answer === 'slip' && T.eta < .16 && !f.attack) { p.press.push('dodge'); this.answer = ''; if (rng.chance(S.counter)) { this.plan = [rng.pick(['cross', 'hook', 'liver', 'rhook'])]; this.wait = .12; } }
     }
-    if (this.hold > 0) { this.hold -= dt; p.block = true; if (this.seen?.m.aim === 'liver' || this.seen?.m.aim === 'body') p.down = true; if (this.hold <= 0 && rng.chance(.3 + .12 * L)) { this.plan = [...rng.pick([['cross'], ['hook'], ['jab', 'cross'], ['low'], ['liver', 'hook']])]; this.wait = .02; } return p; }
+    if (this.hold > 0) { this.hold -= dt; p.block = true; if (this.seen?.m.aim === 'liver' || this.seen?.m.aim === 'body') p.down = true; if (this.hold <= 0 && rng.chance(S.counter)) { this.plan = [...rng.pick([['cross'], ['hook'], ['jab', 'cross'], ['low'], ['liver', 'hook']])]; this.wait = .02; } return p; }
     // --- footwork
     if ((this.strafeT -= dt) < 0) { this.strafeT = rng.range(.5, 1.6); this.strafe = rng.chance(.55) ? rng.pick([-1, 1]) : 0; this.wantGap = rng.range(1.08, 1.34) + (tired ? .25 : 0) - .1 * style.aggression; }
     const back = mul(f.f, -1), room = f.world.raycast(f.com, back, 2), hurt = o.stun > .35 || o.stagger > .55;
     const target = this.plan.length ? .9 : hurt ? .95 : this.wantGap; p.fwd = clamp((g - target) * 5, -1, 1); if (Math.abs(p.fwd) < .2) p.fwd = 0; if (room < .75 && p.fwd < 0) { p.fwd = 0; this.strafe ||= rng.pick([-1, 1]); } p.lat = this.plan.length ? 0 : this.strafe; const sd = f.world.raycast(f.com, mul(f.l, this.strafe || 1), 1); if (sd < .8) this.strafe = -this.strafe;
-    if (f.stagger > .5 || f.stun > .5) { p.block = L > 0 || rng.chance(.6); p.fwd = -1; this.plan = []; return p; }
+    if (f.stagger > .5 || f.stun > .5) { p.block = L > 1 || rng.chance(.4); p.fwd = -1; this.plan = []; return p; }
     // --- offence
     if (this.plan.length) {
-      const a = f.attack, ok = !a || a.t > a.m.t[0] + a.m.t[1] + a.m.t[2] * .3; if ((this.wait -= dt) < 0 && ok && g < 1.22) { const id = this.plan.shift()!, k = K[id]; p.press.push(k.b); p.up = !!k.up; p.down = !!k.down; p.fwd = k.fwd ? 1 : k.back ? -1 : 0; p.lat = 0; this.wait = rng.range(.03, .1) + (3 - L) * .035; if (!this.plan.length && rng.chance(.45)) { this.strafeT = 0; } } else if (this.wait < -1.2) this.plan = [];
+      const a = f.attack, ok = !a || a.t > a.m.t[0] + a.m.t[1] + a.m.t[2] * .3; if ((this.wait -= dt) < 0 && ok && g < 1.22) { const id = this.plan.shift()!, k = K[id]; p.press.push(k.b); p.up = !!k.up; p.down = !!k.down; p.fwd = k.fwd ? 1 : k.back ? -1 : 0; p.lat = 0; this.wait = rng.range(.03, .1) + (3 - L) * .05; if (!this.plan.length && rng.chance(.45)) { this.strafeT = 0; } } else if (this.wait < -1.2) this.plan = [];
+    } else if ((this.rest -= dt) > 0 || hurt && S.mercy > .5 && !this.pressing()) { if (g < 1.5) p.fwd = -.7; this.poke = .3; // lets you gather yourself
     } else if ((this.poke -= dt) < 0) {
-      this.poke = rng.range(.18, .55) * (1.55 - .2 * L) * (tired ? 2.2 : 1) / (.6 + style.aggression) * (hurt ? .3 : 1);
-      if (o.attack && o.attack.t > o.attack.m.t[0] + o.attack.m.t[1] && L > 0) this.plan = [rng.pick(['cross', 'hook', 'low', 'rhook'])]; else if (g < 1.5) {
+      this.poke = rng.range(.18, .55) * S.pace * (tired ? 2.2 : 1) / (.6 + style.aggression) * (hurt ? .3 : 1);
+      if (o.attack && o.attack.t > o.attack.m.t[0] + o.attack.m.t[1] && rng.chance(S.counter)) this.plan = [rng.pick(['cross', 'hook', 'low', 'rhook'])]; else if (g < 1.5) {
         if (g < .85 && rng.chance(.07 * style.grapple)) { p.press.push('grab'); return p; }
-        const list = COMBOS.map(([s, r, w]) => { let q = w * Math.exp(-(((g - r) / .22) ** 2)); if (s.some(x => K[x].b[1] === 'k')) q *= style.kicks * (f.legPower < .7 ? .4 : 1); if (s.some(x => /liver|b(jab|cross)/.test(x))) q *= style.body; if (hurt) q *= s.length; if (tired && s.length > 1) q *= .3; if (s.some(x => /high/.test(x)) && o.stun > .2) q *= 2.5; return q; }), sum = list.reduce((a, b) => a + b, 0); let r = rng.next() * sum, i = 0; while (i < list.length - 1 && (r -= list[i]) > 0) i++; this.plan = [...COMBOS[i][0]].slice(0, L === 0 ? 2 : 4); this.wait = 0;
+        const list = COMBOS.map(([s, r, w]) => { let q = w * Math.exp(-(((g - r) / .22) ** 2)); if (s.some(x => K[x].b[1] === 'k')) q *= style.kicks * (f.legPower < .7 ? .4 : 1); if (s.some(x => /liver|b(jab|cross)/.test(x))) q *= style.body; if (hurt) q *= s.length; if (tired && s.length > 1) q *= .3; if (s.some(x => /high/.test(x)) && o.stun > .2) q *= 2.5; return q; }), sum = list.reduce((a, b) => a + b, 0); let r = rng.next() * sum, i = 0; while (i < list.length - 1 && (r -= list[i]) > 0) i++; this.plan = [...COMBOS[i][0]].slice(0, S.combo); this.wait = 0;
       }
     }
     void dot; void sub; void sat; void P; return p;
   }
+  /** Easier opponents admire their work instead of finishing you off. */
+  private pressing() { return this.rng.chance(.004); }
   private inClinch(p: Pad, dt: number): Pad {
     const { f, rng } = this, c = f.clinch!; if ((this.mash -= dt) > 0) return p;
-    if (!c.holder) { this.mash = .26 - .045 * this.level + rng.next() * .1; p.press.push('lp'); return p; }
+    if (!c.holder) { this.mash = this.S.mash * .8 + rng.next() * .1; p.press.push('lp'); return p; }
     this.mash = rng.range(.35, .6); if (c.t > .7 && rng.chance(.3 * this.style.grapple)) { p.press.push('grab'); p.lat = rng.pick([-1, 0, 1]); } else p.press.push(rng.pick(['rk', 'rk', 'lk', 'rp', 'lp'] as Button[])); return p;
   }
 }

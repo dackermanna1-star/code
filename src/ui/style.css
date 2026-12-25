@@ -91,6 +91,10 @@ th{color:var(--dust)}td.n,th.n{text-align:right;padding-right:0;padding-left:12p
 @keyframes call{0%{opacity:0;transform:translateY(7px)}7%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0}}
 .read{position:absolute;left:50%;bottom:max(24px,5vh);transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,auto);gap:0 22px;font-variant-numeric:tabular-nums;font-size:14px;color:var(--dust);white-space:nowrap}
 .read b{display:block;color:var(--bone);font:800 25px/1 var(--disp)}
+.hint{position:absolute;left:50%;bottom:max(20px,4vh);transform:translateX(-50%);display:flex;gap:8px 20px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:92vw;font-size:15px;color:var(--bone);opacity:0;visibility:hidden}
+.hint.on{visibility:visible;animation:hint 11s linear forwards}@keyframes hint{0%{opacity:0}5%,86%{opacity:1}100%{opacity:0;visibility:hidden}}
+.hint span{display:inline-flex;align-items:center;gap:8px}.hint kbd{font:800 18px/1 var(--disp);min-width:30px;padding:6px 8px;text-align:center;background:var(--bone);color:var(--ink);border-radius:4px}
+.touching .hint{display:none}.pads.easy{grid-template-columns:repeat(3,72px)}.pads.easy button{height:68px;font-size:15px}
 #pausebtn{position:fixed;left:50%;top:clamp(72px,7.4vw,100px);transform:translateX(-50%);padding:6px 12px;background:var(--sink);font-size:13px;opacity:.75}
 #pausebtn:hover{opacity:1}#pausebtn[hidden]{display:none}
 /* touch */
@@ -111,3 +115,4 @@ th{color:var(--dust)}td.n,th.n{text-align:right;padding-right:0;padding-left:12p
 }
 @media (max-height:620px) and (min-width:721px){.menu h1{font-size:54px;margin-bottom:8px}.opts span{padding:6px 9px}.opts.names span{padding:6px 9px 4px;font-size:20px}.note{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.calls p{animation:callr 1.9s steps(1) forwards}@keyframes callr{0%{opacity:1}100%{opacity:0}}}
+@media(max-width:430px){.stick{width:116px;height:116px}.pads{gap:6px}.pads:not(.easy){grid-template-columns:repeat(3,58px)}.pads.easy{grid-template-columns:repeat(3,68px)}}
