@@ -17,8 +17,8 @@ export class Body{
   reset(){this.vx=this.vz=this.wy=this.vh=this.vp=this.vr=0;this.rpm=0;this.gear=0;this.shT=0;this.awake=false;this.ax=this.az=0;for(const w of this.w){w.om=0;w.st=0;w.gone=false;w.flat=false;w.sl=0;w.wet=0}this.settle()}
   get sp(){return Math.hypot(this.vx,this.vz)}
   get u(){return this.vx*Math.sin(this.c.rot)+this.vz*Math.cos(this.c.rot)}
-  // height of the road under one wheel, softened over the length of the tyre's footprint
-  under(w,x,z,s,k){const G=this.c.G,b=G.town.baseY?G:null,X=x+w.lx*k+(w.lz+this.cz)*s,Z=z-w.lx*s+(w.lz+this.cz)*k;w.X=X;w.Z=Z;let g=0;for(const o of[-.13,0,.13])g+=Math.max(-.25,G.groundAt(X+s*o,Z+k*o));return g/3-this.c.y+(w.bump||0)}
+  // height of the road under one wheel, softened over the length of the tyre's footprint. Loose rubble spreads under a tonne and a half
+  under(w,x,z,s,k){const T=this.c.G.town,X=x+w.lx*k+(w.lz+this.cz)*s,Z=z-w.lx*s+(w.lz+this.cz)*k;w.X=X;w.Z=Z;let g=0;for(const o of[-.13,0,.13]){const x=X+s*o,z=Z+k*o;g+=Math.max(-.25,T.baseY(x,z)+(T.rubOn?Math.min(.24,T.rubAt(x,z)*.55):0))}return g/3-this.c.y+(w.bump||0)}
   // sit still on whatever is underneath
   settle(){const c=this.c,s=Math.sin(c.rot),k=Math.cos(c.rot),w=this.w,g=w.map(w=>w.g=this.under(w,c.x,c.z,s,k));this.h=(g[0]+g[1]+g[2]+g[3])/4;this.pitch=-((g[0]+g[1])-(g[2]+g[3]))/2/this.L;this.roll=((g[0]+g[2])-(g[1]+g[3]))/2/(this.W[0][0]+this.W[1][0]);for(let i=0;i<4;i++)w[i].y=cl(g[i]-this.top(w[i]),-.14,.14)}
   top(w){return this.h+this.roll*w.lx-this.pitch*(w.lz+this.cz)}
@@ -58,7 +58,7 @@ export class Body{
   rest(){const c=this.c;this.awake=false;this.vx=this.vz=this.wy=this.ax=this.az=0;for(const w of this.w)w.om=0;c.G.phys.navDirty=true;c.shadowBox(1)}
   // automatic gearbox: shifts by revs and foot, kicks down, and slides from one ratio to the next
   ratio(h,o,wr,red){const S=this.S;if(o.dir<0){this.gear=-1;const t=2.3*S.fd;this.rat+=(t-this.rat)*Math.min(1,h*20);return this.rat}if(this.gear<1){this.gear=1;this.rat=S.gear[0]*S.fd}
-    if(this.shT>0)this.shT-=h;else{const g=this.gear,r=wr*S.gear[g-1]*S.fd,th=o.throttle,up=red*(.40+.55*th*th),n=S.gear.length;if(g<n&&r>up){this.gear++;this.shT=.26;this.shift=1}else if(g>1){const r2=wr*S.gear[g-2]*S.fd;if(r2<red*(.27+.50*th*th)){this.gear--;this.shT=.20;this.shift=-1}}}
+    if(this.shT>0)this.shT-=h;else{const g=this.gear,r=wr*S.gear[g-1]*S.fd,th=o.pedal??o.throttle,up=red*(.40+.55*th*th),n=S.gear.length;if(g<n&&r>up){this.gear++;this.shT=.26;this.shift=1}else if(g>1){const r2=wr*S.gear[g-2]*S.fd;if(r2<red*(.27+.50*th*th)){this.gear--;this.shT=.20;this.shift=-1}}}
     const t=S.gear[this.gear-1]*S.fd;this.rat+=(t-this.rat)*Math.min(1,h*13);return this.rat}
 }
 
@@ -82,8 +82,10 @@ export class Drive extends Ride{
     // the same pedal stops the car and then backs it up
     if(o.dir>0){if(s>.1&&w<.1&&u<.7){this.rvT=(this.rvT||0)+dt;if(this.rvT>.12&&on){o.dir=-1;B.gear=0;this.click('gear_lever',.45)}}else this.rvT=0}else if(w>.1&&u>-.7){o.dir=1;B.gear=0;this.click('gear_lever',.4)}
     let th=o.dir>0?w:s,bk=o.dir>0?s:w;if(!on)th=0;if(o.dir<0&&u>.8)bk=Math.max(bk,s);
+    // the gearbox listens to the foot, not to the throttle the wheelspin control leaves of it
+    o.pedal=(o.pedal||0)+cl(th-(o.pedal||0),-dt*9,dt*4.2)
     // enough wheelspin to feel, not enough to be stuck in it
-    if(th>0&&!(I.space)){const q=B.w[2],r=B.w[3],sp=Math.max(q.sx*o.dir,r.sx*o.dir),lim=Math.abs(x)>.3?.20:.34,g=cl(1-(sp-lim)*2.6,.26,1);this.tc=(this.tc??1)+cl(g-(this.tc??1),-dt*5,dt*.9);th*=this.tc}else this.tc=1
+    if(th>0&&!(I.space)){const q=B.w[2],r=B.w[3],sp=Math.max(q.sx*o.dir,r.sx*o.dir),lim=.11,g=cl(1-(sp-lim)*4,.34,1);this.tc=(this.tc??1)+cl(g-(this.tc??1),-dt*6,dt*3.2);th*=this.tc}else this.tc=1
     o.throttle+=cl(th-o.throttle,-dt*9,dt*(I.pad?12:4.2));o.brake+=cl(bk-o.brake,-dt*10,dt*(I.pad?14:6));o.hand+=((busy&&this.phase!=='stop'?1:I.space?1:0)-o.hand)*Math.min(1,dt*22);if(this.phase==='stop')o.brake=1;o.on=on;o.creep=false
     if(th<.02&&bk<.02&&Math.abs(u)<.9&&!I.space)o.brake=Math.max(o.brake,.35);if(I.space&&!this.hbk&&!busy)this.click('handbrake',.4);this.hbk=I.space
     // steering: quick at walking pace, small and slow at speed, and it turns into a slide by itself
@@ -107,8 +109,11 @@ export class Drive extends Ride{
     if(!n){let bd=1e9;for(let i=0;i<4;i++){const u=i&1?hx:-hx,v=i&2?hz:-hz,X=c.x+u*k+v*s,Z=c.z-u*s+v*k,d=X*nx+Z*nz;if(d<bd-.01){bd=d;px=X;pz=Z}}n=1}
     out.nx=nx;out.nz=nz;out.pen=best;out.x=px/n;out.z=pz/n;return true}
   collide(c,h){const G=this.G,B=c.B,r=Math.hypot(B.hx,B.hz)+.3;let any=false;NB.length=0;G.phys.near(c.x,c.z,r,b=>{if(b!==c.col&&b.solid&&b.on!==false&&b.y0<1.3&&b.mat!=='water')NB.push(b)});for(const b of NB){if(!b.on||b.y1-G.groundAt(b.x,b.z)<.26||b.ref?.type==='player')continue;if(!this.sat(c,b,B.hx,B.hz,C_))continue
-      const o=b.ref?.type==='car'?b.ref:null,p=B.vel(C_.x,C_.z);let vx=p[0],vz=p[1],q=null;if(o){q=o.B.vel(C_.x,C_.z);vx-=q[0];vz-=q[1]}const vn=vx*C_.nx+vz*C_.nz
-      if(!o&&vn<-.6&&this.strike(c,b,-vn,C_))continue;any=true
+      const o=b.ref?.type==='car'?b.ref:null;let p=B.vel(C_.x,C_.z),vx=p[0],vz=p[1],q=null;if(o){q=o.B.vel(C_.x,C_.z);vx-=q[0];vz-=q[1]}let vn=vx*C_.nx+vz*C_.nz
+      if(!o&&vn<-.6){if(this.strike(c,b,-vn,C_))continue;
+        // what held may already have taken the speed out of the car: never charge it twice
+        p=B.vel(C_.x,C_.z);vx=p[0];vz=p[1];vn=vx*C_.nx+vz*C_.nz}
+      any=true
       const e=-vn>5?.10:.18,rn=p[2]*C_.nz-p[3]*C_.nx;let im=1/B.S.m+rn*rn/B.I;if(o){o.B.wake();const r2=q[2]*C_.nz-q[3]*C_.nx;im+=1/o.B.S.m+r2*r2/o.B.I}
       if(vn<0){const j=-(1+e)*vn/im;B.push(C_.nx*j,C_.nz*j,p[2],p[3]);if(o)o.B.push(-C_.nx*j,-C_.nz*j,q[2],q[3]);const tx=-C_.nz,tz=C_.nx,vt=vx*tx+vz*tz,rt=p[2]*tz-p[3]*tx,it=1/B.S.m+rt*rt/B.I+(o?1/o.B.S.m:0),f=cl(-vt/it,-.38*j,.38*j);B.push(tx*f,tz*f,p[2],p[3]);if(o)o.B.push(-tx*f,-tz*f,q[2],q[3]);this.crash(c,C_,j/B.S.m,b,vt);if(o)this.crash(o,{x:C_.x,z:C_.z,nx:-C_.nx,nz:-C_.nz},j/o.B.S.m,c.col,vt,true);
         // the nose dives, the tail lifts

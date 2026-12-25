@@ -147,7 +147,7 @@ function decor(G,M,props,R){
   const dots=[],dot=(x,y,z,r,g,b,s=1)=>dots.push([x,y,z,r,g,b,s]);this.poles=[];this.uPool={value:1};this.candles=[]
   const iron=[.055,.06,.065],W=[1,.80,.55],SO=[1,.55,.22]
   // ---- street lights
-  const lamp=(x,z,dx,dz,c=SO,i=78)=>{const r=Math.atan2(dx,dz),s=P('streetlight',x,z,r);const L=lf.add({x:x+dx*2.5,y:6.4,z:z+dz*2.5,r:c[0],g:c[1],b:c[2],i,range:18.5,kind:'street'});this.lamps.push(L);this.poles.push({x:x+dx*2,z:z+dz*2,y:7.6,l:L});dot(x+dx*2.62,7.68,z+dz*2.62,c[0]*14,c[1]*14,c[2]*14,1.8)}
+  const lamp=(x,z,dx,dz,c=SO,i=78)=>{const r=Math.atan2(dx,dz),s=P('streetlight',x,z,r);const L=lf.add({x:x+dx*2.5,y:6.4,z:z+dz*2.5,r:c[0],g:c[1],b:c[2],i,range:18.5,kind:'street'});const q={x:x+dx*2,z:z+dz*2,y:7.6,l:L,i,d:dots.length};this.lamps.push(L);this.poles.push(q);if(s)s.lamp=q;dot(x+dx*2.62,7.68,z+dz*2.62,c[0]*14,c[1]*14,c[2]*14,1.8)}
   for(const x of[-55,-13.6+1.4,21,55.5])lamp(x,10.3,0,1,W,92);for(const x of[-66,-39.4,4.5,30.4,66.2])lamp(x,22.2,0,-1,W,92);for(const x of[-51.6,-31,2.4,24,52.4])lamp(x,-34.7,0,1);for(const x of[-65,-41,12.6,66])lamp(x,-25.8,0,-1);for(const z of[-14,2])lamp(z>0?-24.7:-15.3,z,z>0?1:-1,0);for(const x of[-54.6,-29.5,3.4,30,53])lamp(x,43.7,0,-1,SO,58);lamp(-24.7,31,1,0);lamp(-15.3,-46,-1,0)
   // ---- signals over the crossings, with the street names on the masts
   const sig=(x,z,dx,dz,L,on,sg)=>{const ex=x+dx*L,ez=z+dz*L,g=[.16,.17,.16];M.cyl(x,z,0,5.6,.11,.075,'trim',g,8);M.cyl(x,z,5.45,5.7,.06,.045,'trim',g,6,false,ex,ez);M.box(x-.22,0,z-.22,x+.22,.7,z+.22,'trim',mul(g,.8));phys.add({x,z,hx:.13,hz:.13,y1:5.5,mat:'metal',thin:.4});
