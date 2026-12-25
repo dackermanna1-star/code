@@ -269,7 +269,7 @@ def night(c, t):
     a = D2; al, cm, lk, fo = w("d2", "alone"), w("d3", "comments"), w("d3", "like"), w("d3", "follow"); k = smoother(seg(t, a, al + .3)); sea = 1170; night_sky(c, 205 + .5 * (t - a), 46, 620, lat=-48.9, mw=1.1, st=1, t=t, gain=1.7, boost=1.7, cy=700, top=("#050a1c", "#0a1a38", "#17405f")); wv = min(S(t, fo - .1, fo + .3), 1)
     with xf(c, W / 2, sea, lerp(1.9, 1.0, k), 0, px=W / 2, py=sea):
         water(c, sea - 12, t * .7, (.10, .30, .42), (.02, .08, .16), 1, .4, sd=2, crest=.3); glow(c, W / 2, sea - 40, 260, (.45, .75, 1), .14); swimmer(c, W / 2, sea + 7 * math.sin(t * 1.9), 330, t, lerp(.45, .05, S(t, s("d3") - .2, s("d3") + .3)), .30, wv); water(c, sea, t, (.09, .28, .40), (.015, .07, .14), .80, .7, crest=.5)
-    u = min(seg(t, w("d2", "would") - .05, w("d2", "would") + .25), 1 - seg(t, s("d3") - .2, s("d3") - .05)); big(c, "COULD YOU?", W / 2, 420, 132, u, SUN, 600, .02)
+    u = min(seg(t, w("d2", "would") - .05, w("d2", "would") + .25), 1 - seg(t, s("d3") - .2, s("d3") - .05)); big(c, "COULD YOU?", W / 2, 790, 132, u, SUN, 600, .02)
     for i, (t0, x) in enumerate(((cm, 300), (lk, 540), (fo, 780))):
         q = seg(t, t0 - .08, t0 + .24)
         if q <= 0: continue
