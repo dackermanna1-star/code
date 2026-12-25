@@ -116,7 +116,7 @@ class Still:
     def project(s, p, cam=(0, 0, 0), zoom=1.0, off=(0, 0)):
         """Where a point of the set (in metres) lands on screen."""
         q = np.linalg.inv(s.M) @ np.array([*p, 1.]); X, Y, Z = q[0] - cam[0], -q[1] - cam[1], -q[2] - cam[2]; k = s.f * zoom * s.fit / Z; return W / 2 + X * k - off[0], H / 2 + Y * k - off[1], k
-    def frame(s, light=None, cam=(0, 0, 0), zoom=1.0, off=(0, 0), ev=0., bloom=.10, raw=False, tint=None):
+    def frame(s, light=None, cam=(0, 0, 0), zoom=1.0, off=(0, 0), ev=0., bloom=.10, raw=False, tint=None, aux=False):
         """zoom is relative to the full still filling the frame; off is a pan in output pixels."""
         im = None
         for k, a in s.g.items():
@@ -128,6 +128,7 @@ class Still:
         Z = zoom * s.fit; g = (s.f, s.w * .5, s.h * .5, cam[0], cam[1], cam[2], Z, off[0] / Z, off[1] / Z); zt = np.empty((H, W), np.float32); mx = np.empty_like(zt); my = np.empty_like(zt)
         _splat(s.z, *g, W, H, zt); _close(zt); _back(zt, s.z, *g, mx, my)
         o = cv2.remap(im, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101); o = np.maximum(o, 0)
+        if aux: return o, zt - cam[2], (zt < 1e8) & (mx > 1) & (my > 1) & (mx < s.w - 2) & (my < s.h - 2)
         if bloom: o = glow(o, bloom)
         if tint is not None: o = o * np.array(tint, np.float32)
         return o if raw else tone(o, ev)

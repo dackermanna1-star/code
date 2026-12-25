@@ -35,11 +35,12 @@ def still(t, d, name, light=None, push=0., pan=(0, 0), z0=1.08, dz=0., off=(0, 0
 def multi(t, d, names, pos, z0=1.05, light=None, lf=None, ev=0., k0=0., k1=1., bloom=.1):
     """A long dolly through several stills along the camera axis. pos = camera distance travelled at each still."""
     k = mix(k0, k1, .5 - .5 * math.cos(math.pi * (t / d)) if False else t / d + -.05 * math.sin(2 * math.pi * t / d)); p = mix(pos[0], pos[-1], k); i = max(j for j in range(len(pos)) if pos[j] <= p + 1e-9); l = lf(t, d) if lf else light; sx, sy = drift(t, .005)
-    A = Still(names[i]).frame(l, (sx, sy, p - pos[i]), z0, ev=ev, bloom=bloom)
-    if i + 1 < len(pos):
-        f = (p - pos[i]) / (pos[i + 1] - pos[i]); f = ss(.25, .95, f)
-        if f > 0: B = Still(names[i + 1]).frame(l, (sx, sy, p - pos[i + 1]), z0, ev=ev, bloom=bloom); A = A * (1 - f) + B * f
-    return A
+    A, za, va = Still(names[i]).frame(l, (sx, sy, p - pos[i]), z0, aux=True)
+    if i + 1 < len(pos):      # the next still takes over wherever it can see the same surface, or something the last one could not
+        f = (p - pos[i]) / (pos[i + 1] - pos[i]); B, zb, vb = Still(names[i + 1]).frame(l, (sx, sy, p - pos[i + 1]), z0, aux=True)
+        hide = va & (za < zb * .965); bad = ~va | (za > zb * 1.035); w = np.where(vb & ~hide, np.where(bad, 1., ss(.10, .55, f)), 0.).astype(np.float32)
+        w = cv2.GaussianBlur(cv2.erode(w, np.ones((3, 3), np.uint8)), (0, 0), 1.4)[..., None]; A = A * (1 - w) + B * w
+    return _tone(glow(A, bloom) if bloom else A, 2.0 ** ev, np.empty_like(A))
 
 def smoke(im, t, x, y, h=520, a=.10, w=1., seed=0, col=(.86, .86, .90)):
     L = Layer(W // 2, H // 2)

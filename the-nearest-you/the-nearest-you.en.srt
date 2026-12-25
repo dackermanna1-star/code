@@ -160,7 +160,7 @@ Somewhere you could arrive.
 But a dimension is only a direction.
 
 36
-00:03:10,062 --> 00:03:15,761
+00:03:10,063 --> 00:03:15,761
 If you want to meet somebody,
 you need three of them to say where.
 
@@ -202,7 +202,7 @@ and simply be curled up,
 too small to notice.
 
 45
-00:03:54,961 --> 00:03:56,817
+00:03:54,961 --> 00:03:56,818
 And there's a stranger version,
 
 46
@@ -211,16 +211,16 @@ where everything we've ever seen is a
 kind of sheet, lying in a larger space.
 
 47
-00:04:03,878 --> 00:04:06,571
+00:04:03,878 --> 00:04:06,572
 In which case,
 there might be other sheets.
 
 48
-00:04:08,156 --> 00:04:10,099
+00:04:08,157 --> 00:04:10,099
 So people have gone looking.
 
 49
-00:04:11,141 --> 00:04:15,551
+00:04:11,141 --> 00:04:15,552
 If there were another direction,
 gravity ought to leak into it.
 
@@ -230,7 +230,7 @@ In Seattle, they've spent decades
 hanging small metal discs
 
 51
-00:04:21,059 --> 00:04:25,102
+00:04:21,059 --> 00:04:25,103
 a hair's breadth apart,
 and measuring the pull between them.
 
@@ -253,12 +253,12 @@ Two pages, pressed flat
 against each other.
 
 56
-00:04:47,066 --> 00:04:52,096
+00:04:47,067 --> 00:04:52,096
 Every word is a fraction of a millimetre
 from a word on the next page,
 
 57
-00:04:52,332 --> 00:04:54,590
+00:04:52,332 --> 00:04:54,591
 and has no way of finding that out.
 
 58
@@ -271,7 +271,7 @@ sense, they wouldn't be far away.
 They'd be closer than your own clothes.
 
 60
-00:05:07,300 --> 00:05:12,619
+00:05:07,300 --> 00:05:12,620
 You would only have to move in a
 direction that you don't have.
 
@@ -281,7 +281,7 @@ There's another way to get a second you,
 and it needs no new directions.
 
 62
-00:05:26,933 --> 00:05:29,466
+00:05:26,933 --> 00:05:29,467
 It only needs enough room.
 
 63
@@ -290,7 +290,7 @@ When we measure the shape of
 space, it comes out flat,
 
 64
-00:05:35,497 --> 00:05:42,051
+00:05:35,497 --> 00:05:42,052
 as near as we can tell.
 And a flat space could simply go on.
 
@@ -299,12 +299,12 @@ And a flat space could simply go on.
 Nobody knows whether it does.
 
 66
-00:05:47,037 --> 00:05:53,578
+00:05:47,038 --> 00:05:53,578
 But suppose there's no edge, and it's
 more or less like this the whole way out.
 
 67
-00:05:55,093 --> 00:05:56,730
+00:05:55,093 --> 00:05:56,731
 Then you run into a problem.
 
 68
@@ -317,7 +317,7 @@ ways to arrange things.
 Imagine a building. Every window's a room,
 
 70
-00:06:06,205 --> 00:06:09,896
+00:06:06,205 --> 00:06:09,897
 and every room has been furnished
 from the same small warehouse.
 
@@ -326,7 +326,7 @@ from the same small warehouse.
 One lamp. One table. Two kinds of chair.
 
 72
-00:06:16,062 --> 00:06:19,553
+00:06:16,063 --> 00:06:19,553
 With ten windows,
 they could all be different.
 
@@ -340,7 +340,7 @@ Somewhere in that building,
 somebody's sitting in your room.
 
 75
-00:06:30,523 --> 00:06:34,592
+00:06:30,524 --> 00:06:34,593
 Matter works like that. A patch of space,
 
 76
@@ -349,79 +349,79 @@ with a certain amount of energy in it,
 can only be put together in so many ways.
 
 77
-00:06:41,454 --> 00:06:45,256
+00:06:41,455 --> 00:06:45,257
 The number is grotesque.
 But it is a number.
 
 78
-00:06:46,013 --> 00:06:52,440
+00:06:46,014 --> 00:06:52,441
 And if space goes on forever, sooner or
 later it has to start repeating itself.
 
 79
-00:06:53,662 --> 00:06:57,092
+00:06:53,663 --> 00:06:57,092
 The physicist Max Tegmark once estimated
 
 80
-00:06:57,227 --> 00:07:00,547
+00:06:57,228 --> 00:07:00,548
 how far you'd have to travel
 before you came to yourself.
 
 81
-00:07:01,309 --> 00:07:06,410
+00:07:01,310 --> 00:07:06,411
 The same atoms, in the same order,
 with the same thought half finished.
 
 82
-00:07:07,395 --> 00:07:13,416
+00:07:07,396 --> 00:07:13,417
 Ten, to the power of ten,
 to the power of twenty-eight, metres.
 
 83
-00:07:15,810 --> 00:07:18,786
+00:07:15,811 --> 00:07:18,786
 It doesn't sound like much, said out loud.
 
 84
-00:07:19,835 --> 00:07:21,661
+00:07:19,836 --> 00:07:21,661
 But if you tried to write it down,
 
 85
-00:07:22,331 --> 00:07:27,672
+00:07:22,332 --> 00:07:27,673
 one digit on every atom in your
 body, you'd run out of body.
 
 86
-00:07:30,290 --> 00:07:35,150
+00:07:30,290 --> 00:07:35,151
 And that's for an exact copy.
 The inexact ones are closer.
 
 87
-00:07:36,198 --> 00:07:39,061
+00:07:36,199 --> 00:07:39,061
 There are so many more
 ways to be nearly you.
 
 88
-00:07:39,946 --> 00:07:43,248
+00:07:39,947 --> 00:07:43,248
 So on the way out there,
 you'd pass them first.
 
 89
-00:07:44,121 --> 00:07:48,473
+00:07:44,122 --> 00:07:48,474
 One who's left-handed.
 One who never learned to swim.
 
 90
-00:07:49,434 --> 00:07:53,344
+00:07:49,435 --> 00:07:53,345
 One with a sister.
 One who's just like you,
 
 91
-00:07:53,905 --> 00:07:57,827
+00:07:53,906 --> 00:07:57,828
 in every respect,
 except that they sleep well.
 
 92
-00:07:59,991 --> 00:08:02,080
+00:07:59,992 --> 00:08:02,080
 It's a strange sort of company.
 
 93
@@ -430,16 +430,16 @@ You'd have the same memories,
 and not one of them would be shared.
 
 94
-00:08:08,043 --> 00:08:12,066
+00:08:08,044 --> 00:08:12,067
 And you'd never meet. Space is stretching.
 
 95
-00:08:13,005 --> 00:08:16,907
+00:08:13,006 --> 00:08:16,907
 A light switched on here
 will never be seen there,
 
 96
-00:08:17,059 --> 00:08:18,986
+00:08:17,060 --> 00:08:18,987
 however long they wait at the window.
 
 97
@@ -448,93 +448,93 @@ I wouldn't call that
 another life of yours.
 
 98
-00:08:25,965 --> 00:08:29,099
+00:08:25,966 --> 00:08:29,099
 It's a coincidence, with your name.
 
 99
-00:08:35,842 --> 00:08:38,401
+00:08:35,843 --> 00:08:38,402
 If you want the one who really was you,
 
 100
-00:08:38,917 --> 00:08:42,207
+00:08:38,918 --> 00:08:42,208
 who had your mother,
 and your first day of school,
 
 101
-00:08:42,577 --> 00:08:46,731
+00:08:42,578 --> 00:08:46,731
 and then turned a different corner,
 you need another idea.
 
 102
-00:08:47,371 --> 00:08:50,824
+00:08:47,372 --> 00:08:50,825
 And it starts with something very small.
 
 103
-00:08:52,224 --> 00:08:56,943
+00:08:52,225 --> 00:08:56,943
 Fire a single electron at a
 wall with two slits in it.
 
 104
-00:08:56,983 --> 00:08:59,427
+00:08:56,983 --> 00:08:59,428
 It lands on the other side as a dot.
 
 105
-00:09:00,371 --> 00:09:07,557
+00:09:00,372 --> 00:09:07,558
 One dot, in one place.
 Then send another. And another.
 
 106
-00:09:11,280 --> 00:09:14,000
+00:09:11,280 --> 00:09:14,001
 That's the pattern a wave makes.
 
 107
-00:09:15,127 --> 00:09:18,304
+00:09:15,127 --> 00:09:18,305
 And it only makes sense if
 every one of those electrons,
 
 108
-00:09:18,727 --> 00:09:21,850
+00:09:18,727 --> 00:09:21,851
 travelling alone,
 somehow went through both.
 
 109
-00:09:23,177 --> 00:09:25,514
+00:09:23,178 --> 00:09:25,514
 It isn't only electrons, either.
 
 110
-00:09:26,276 --> 00:09:28,260
+00:09:26,277 --> 00:09:28,261
 The record was set in Vienna,
 
 111
-00:09:28,769 --> 00:09:33,558
+00:09:28,770 --> 00:09:33,559
 with grains of metal, more than
 seven thousand atoms in each.
 
 112
-00:09:34,568 --> 00:09:39,956
+00:09:34,568 --> 00:09:39,957
 Every grain, in two places.
 That part isn't in dispute.
 
 113
-00:09:40,980 --> 00:09:45,075
+00:09:40,981 --> 00:09:45,076
 Until you look. And then it's in one.
 
 114
-00:09:46,839 --> 00:09:51,538
+00:09:46,840 --> 00:09:51,539
 So what happened to the other one?
 
 115
-00:09:54,176 --> 00:09:59,386
+00:09:54,177 --> 00:09:59,386
 For a generation, the polite
 answer was that you shouldn't ask.
 
 116
-00:10:01,179 --> 00:10:08,147
+00:10:01,179 --> 00:10:08,148
 Then, one night in 1954, a student at
 Princeton, twenty-three years old,
 
 117
-00:10:08,482 --> 00:10:13,694
+00:10:08,483 --> 00:10:13,695
 after what he later called a
 slosh or two of sherry, asked.
 
@@ -543,40 +543,40 @@ slosh or two of sherry, asked.
 His name was Hugh Everett.
 
 119
-00:10:19,276 --> 00:10:21,779
+00:10:19,277 --> 00:10:21,779
 What if nothing happens to it?
 
 120
-00:10:22,635 --> 00:10:27,033
+00:10:22,636 --> 00:10:27,034
 What if the equations are simply
 right, and they don't stop
 
 121
-00:10:27,658 --> 00:10:32,235
+00:10:27,659 --> 00:10:32,236
 when you walk into the room?
 The electron's in two places.
 
 122
-00:10:33,534 --> 00:10:38,764
+00:10:33,535 --> 00:10:38,764
 You look at it. And now
 you're in two places as well.
 
 123
-00:10:40,091 --> 00:10:46,015
+00:10:40,092 --> 00:10:46,016
 One of you saw it here.
 One of you saw it there.
 
 124
-00:10:47,517 --> 00:10:52,078
+00:10:47,517 --> 00:10:52,079
 And each of you is quite certain
 that only one thing happened.
 
 125
-00:10:54,042 --> 00:10:56,956
+00:10:54,043 --> 00:10:56,957
 He published it in 1957.
 
 126
-00:10:58,028 --> 00:11:02,845
+00:10:58,029 --> 00:11:02,846
 In a note at the end, he wrote that
 all of the branches are actual.
 
@@ -585,77 +585,77 @@ all of the branches are actual.
 None any more real than the rest.
 
 128
-00:11:08,548 --> 00:11:14,191
+00:11:08,549 --> 00:11:14,192
 No original, then. No copy.
 Nobody's the spare.
 
 129
-00:11:16,555 --> 00:11:18,896
+00:11:16,556 --> 00:11:18,896
 I should say what this doesn't mean.
 
 130
-00:11:20,096 --> 00:11:22,869
+00:11:20,097 --> 00:11:22,870
 It doesn't mean there's
 a world for every wish.
 
 131
-00:11:23,599 --> 00:11:28,415
+00:11:23,600 --> 00:11:28,416
 Everett's branches come from atoms,
 not from making up your mind.
 
 132
-00:11:29,056 --> 00:11:32,429
+00:11:29,057 --> 00:11:32,430
 And no experiment has ever
 settled whether he was right.
 
 133
-00:11:33,888 --> 00:11:37,031
+00:11:33,889 --> 00:11:37,032
 But small things don't always stay small.
 
 134
-00:11:37,675 --> 00:11:42,892
+00:11:37,676 --> 00:11:42,893
 Disturb the air by almost nothing,
 and within two or three weeks,
 
 135
-00:11:43,363 --> 00:11:45,550
+00:11:43,364 --> 00:11:45,551
 the clouds are in different places.
 
 136
-00:11:46,987 --> 00:11:50,419
+00:11:46,988 --> 00:11:50,420
 Nobody knows quite how
 small the nothing can be.
 
 137
-00:11:52,057 --> 00:11:57,975
+00:11:52,058 --> 00:11:57,975
 So, if he was right,
 then somewhere there's a ninth of August
 
 138
-00:11:58,400 --> 00:12:03,751
+00:11:58,401 --> 00:12:03,752
 with a clear sky over Kokura,
 every bit as solid as this one.
 
 139
-00:12:04,734 --> 00:12:09,308
+00:12:04,735 --> 00:12:09,309
 And in Nagasaki, that morning,
 they went on with their day.
 
 140
-00:12:16,884 --> 00:12:21,081
+00:12:16,885 --> 00:12:21,081
 So let's allow it. Just for a few minutes.
 
 141
-00:12:22,018 --> 00:12:27,726
+00:12:22,018 --> 00:12:27,727
 One other you, who parted from
 this one on some particular day.
 
 142
-00:12:28,807 --> 00:12:31,040
+00:12:28,808 --> 00:12:31,041
 Before that day, there's no difference.
 
 143
-00:12:31,782 --> 00:12:35,915
+00:12:31,783 --> 00:12:35,916
 I don't mean that you're alike.
 There's only one of you.
 
@@ -665,175 +665,175 @@ One scar on the knee. One name,
 that only your mother used.
 
 145
-00:12:43,298 --> 00:12:50,387
+00:12:43,299 --> 00:12:50,388
 And then somebody holds a door for
 a second longer. And there are two.
 
 146
-00:12:53,130 --> 00:12:57,115
+00:12:53,131 --> 00:12:57,116
 For the first hour,
 nobody could tell you apart.
 
 147
-00:12:58,744 --> 00:13:04,087
+00:12:58,745 --> 00:13:04,088
 By the evening, one of you has heard
 a song that the other one hasn't.
 
 148
-00:13:05,005 --> 00:13:08,407
+00:13:05,005 --> 00:13:08,408
 After a year, you laugh
 at different things.
 
 149
-00:13:09,104 --> 00:13:11,833
+00:13:09,105 --> 00:13:11,834
 After ten, it's different keys.
 
 150
-00:13:12,466 --> 00:13:16,981
+00:13:12,467 --> 00:13:16,982
 A different city, maybe.
 They have a way of making coffee,
 
 151
-00:13:17,379 --> 00:13:19,900
+00:13:17,380 --> 00:13:19,901
 that they picked up from
 someone you've never met.
 
 152
-00:13:21,960 --> 00:13:24,675
+00:13:21,961 --> 00:13:24,676
 And that's the part I keep coming back to.
 
 153
-00:13:25,356 --> 00:13:28,695
+00:13:25,357 --> 00:13:28,696
 Because there's a person in that life.
 
 154
-00:13:29,455 --> 00:13:33,518
+00:13:29,456 --> 00:13:33,519
 Somebody they'd know by the sound
 of their feet on the stairs.
 
 155
-00:13:34,342 --> 00:13:36,849
+00:13:34,343 --> 00:13:36,850
 Somebody they can't
 imagine the world without.
 
 156
-00:13:38,213 --> 00:13:40,302
+00:13:38,214 --> 00:13:40,303
 And you have never missed them.
 
 157
-00:13:41,526 --> 00:13:48,180
+00:13:41,527 --> 00:13:48,181
 You can't. You may have stood
 behind them once, in a queue.
 
 158
-00:13:51,840 --> 00:13:54,381
+00:13:51,841 --> 00:13:54,382
 It goes the other way as well.
 
 159
-00:13:55,437 --> 00:14:00,418
+00:13:55,438 --> 00:14:00,419
 Whoever you're thinking of now,
 over there, that's a stranger.
 
 160
-00:14:01,495 --> 00:14:04,288
+00:14:01,496 --> 00:14:04,289
 A face in a passing train.
 
 161
-00:14:09,052 --> 00:14:15,507
+00:14:09,053 --> 00:14:15,508
 When people study regret, they find that
 the things we did tend to hurt first.
 
 162
-00:14:16,098 --> 00:14:21,540
+00:14:16,099 --> 00:14:21,540
 The things we didn't do take
 longer. And then they stay.
 
 163
-00:14:22,441 --> 00:14:27,801
+00:14:22,442 --> 00:14:27,802
 So when we picture the other one,
 we nearly always give them the better half.
 
 164
-00:14:28,998 --> 00:14:33,163
+00:14:28,999 --> 00:14:33,164
 They said it. They went. They stayed.
 
 165
-00:14:34,739 --> 00:14:37,342
+00:14:34,740 --> 00:14:37,343
 We make them out of
 whatever we're short of.
 
 166
-00:14:38,718 --> 00:14:42,733
+00:14:38,719 --> 00:14:42,734
 But there's no reason it
 should be that way round.
 
 167
-00:14:44,754 --> 00:14:49,095
+00:14:44,755 --> 00:14:49,096
 If there's one of you who turned
 the corner and found their life,
 
 168
-00:14:50,539 --> 00:14:54,184
+00:14:50,540 --> 00:14:54,185
 there's another who turned it,
 and didn't see the car.
 
 169
-00:14:55,467 --> 00:14:59,624
+00:14:55,468 --> 00:14:59,625
 There's one whose phone rang that night.
 
 170
-00:15:01,746 --> 00:15:06,186
+00:15:01,747 --> 00:15:06,187
 There's one who's sitting up late,
 in a room a lot like yours,
 
 171
-00:15:07,010 --> 00:15:11,310
+00:15:07,011 --> 00:15:11,311
 trying to picture a version of
 things where it never happened.
 
 172
-00:15:12,705 --> 00:15:16,586
+00:15:12,706 --> 00:15:16,587
 And they can see it so
 clearly. The same table.
 
 173
-00:15:16,967 --> 00:15:21,233
+00:15:16,968 --> 00:15:21,234
 The same light. Somebody
 moving about in the next room.
 
 174
-00:15:22,850 --> 00:15:26,758
+00:15:22,851 --> 00:15:26,759
 They'd give anything
 they have to be in it.
 
 175
-00:15:26,976 --> 00:15:28,627
+00:15:26,977 --> 00:15:28,628
 Just for the one evening.
 
 176
-00:15:31,737 --> 00:15:33,723
+00:15:31,738 --> 00:15:33,724
 You're in it.
 
 177
-00:15:35,583 --> 00:15:38,068
+00:15:35,584 --> 00:15:38,069
 It's this one.
 
 178
-00:15:49,623 --> 00:15:52,420
+00:15:49,623 --> 00:15:52,421
 Hugh Everett didn't stay in physics.
 
 179
-00:15:53,499 --> 00:16:00,257
+00:15:53,500 --> 00:16:00,258
 In 1959, he went to Copenhagen,
 to explain his idea to Niels Bohr.
 
 180
-00:16:00,494 --> 00:16:04,735
+00:16:00,495 --> 00:16:04,736
 It got him nowhere.
 One afternoon, at his hotel,
 
 181
-00:16:04,775 --> 00:16:10,406
+00:16:04,776 --> 00:16:10,406
 over a beer, he took some of the stationery,
 and worked on something else.
 
@@ -843,140 +843,140 @@ It was mathematics, for getting
 the most out of what you have.
 
 183
-00:16:16,908 --> 00:16:21,838
+00:16:16,909 --> 00:16:21,838
 That became his life.
 He worked for the Pentagon.
 
 184
-00:16:22,636 --> 00:16:27,550
+00:16:22,637 --> 00:16:27,551
 Among other things, he calculated how
 many people would die of fallout.
 
 185
-00:16:28,477 --> 00:16:33,701
+00:16:28,478 --> 00:16:33,702
 He published nothing on
 quantum theory again.
 
 186
-00:16:35,602 --> 00:16:41,443
+00:16:35,603 --> 00:16:41,444
 At home, he drank, and he smoked,
 and he didn't say much.
 
 187
-00:16:42,761 --> 00:16:48,750
+00:16:42,762 --> 00:16:48,751
 In July of 1982, he died in
 his bed. He was fifty-one.
 
 188
-00:16:50,282 --> 00:16:56,295
+00:16:50,283 --> 00:16:56,296
 It was his son who found him.
 Mark was a teenager.
 
 189
-00:16:57,895 --> 00:17:02,348
+00:16:57,896 --> 00:17:02,349
 He put his arms under his
 father, and lifted him.
 
 190
-00:17:03,575 --> 00:17:09,616
+00:17:03,576 --> 00:17:09,617
 And he realised it was the only time
 he could remember touching him.
 
 191
-00:17:12,834 --> 00:17:18,580
+00:17:12,835 --> 00:17:18,581
 Everett had told his wife that he wanted
 to be thrown out with the rubbish.
 
 192
-00:17:19,064 --> 00:17:24,685
+00:17:19,065 --> 00:17:24,686
 She kept the ashes in a filing cabinet,
 in the dining room, for a few years.
 
 193
-00:17:25,247 --> 00:17:29,253
+00:17:25,248 --> 00:17:29,254
 And then she did as he'd asked.
 
 194
-00:17:33,513 --> 00:17:36,469
+00:17:33,514 --> 00:17:36,470
 I think about that quite a lot.
 
 195
-00:17:37,894 --> 00:17:39,423
+00:17:37,894 --> 00:17:39,424
 Here's a man who had written down,
 
 196
-00:17:39,463 --> 00:17:44,056
+00:17:39,464 --> 00:17:44,057
 in the language of physics,
 that all of it is real.
 
 197
-00:17:45,083 --> 00:17:50,545
+00:17:45,084 --> 00:17:50,546
 Every branch. Every evening.
 And if he was right,
 
 198
-00:17:51,140 --> 00:17:56,087
+00:17:51,141 --> 00:17:56,087
 there's one where he looks up from
 the table, and says something.
 
 199
-00:17:58,093 --> 00:18:03,300
+00:17:58,094 --> 00:18:03,301
 And it doesn't help. That's the
 cruel part of the equations.
 
 200
-00:18:04,669 --> 00:18:06,940
+00:18:04,669 --> 00:18:06,941
 The branches don't touch.
 
 201
-00:18:07,651 --> 00:18:14,033
+00:18:07,652 --> 00:18:14,034
 Whatever went right over there,
 none of it can be carried back.
 
 202
-00:18:20,176 --> 00:18:23,383
+00:18:20,177 --> 00:18:23,384
 So. Is there another you?
 
 203
-00:18:24,705 --> 00:18:27,615
+00:18:24,706 --> 00:18:27,616
 I don't know. Nobody does.
 
 204
-00:18:28,509 --> 00:18:34,506
+00:18:28,510 --> 00:18:34,507
 It may be one of those questions that
 has an answer, and no road to it.
 
 205
-00:18:36,345 --> 00:18:41,136
+00:18:36,346 --> 00:18:41,137
 The one beside you,
 a direction away. Imagined.
 
 206
-00:18:42,079 --> 00:18:45,479
+00:18:42,080 --> 00:18:45,480
 The one out past everything. Proposed.
 
 207
-00:18:46,610 --> 00:18:49,971
+00:18:46,611 --> 00:18:49,972
 The one who left you,
 on an ordinary morning,
 
 208
-00:18:50,011 --> 00:18:54,872
+00:18:50,012 --> 00:18:54,873
 without either of you noticing. Proposed.
 
 209
-00:18:57,174 --> 00:19:03,217
+00:18:57,175 --> 00:19:03,217
 Of everyone you might have been,
 there's only one who's ever been observed.
 
 210
-00:19:05,539 --> 00:19:09,994
+00:19:05,540 --> 00:19:09,995
 In a room somewhere. With a light on.
 
 211
-00:19:11,044 --> 00:19:14,286
+00:19:11,045 --> 00:19:14,287
 Somebody next door, perhaps.
 
 212
-00:19:17,467 --> 00:19:19,830
+00:19:17,468 --> 00:19:19,831
 That's the nearest one.

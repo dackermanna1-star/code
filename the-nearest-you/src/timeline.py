@@ -52,6 +52,8 @@ def onset(W, y, t0):
 def treat(x):
     """Clean and gently even out the voice: rumble out, a little warmth, esses held, slow compression."""
     x = sosfiltfilt(butter(2, 62, 'high', fs=SR, output='sos'), x); lo = sosfiltfilt(butter(1, 190, 'low', fs=SR, output='sos'), x); x = x + .22 * lo; mid = sosfiltfilt(butter(1, [260, 520], 'band', fs=SR, output='sos'), x); x = x - .13 * mid; hi = sosfiltfilt(butter(1, 5200, 'high', fs=SR, output='sos'), x); eh = env(hi, 6); ref = np.percentile(eh, 98) * .62; g = np.minimum(1, (ref / np.maximum(eh, 1e-9))) ** .6; g = np.convolve(g, np.ones(240) / 240, 'same'); x = x - hi * (1 - g)
+    hs = sosfiltfilt(butter(2, [5200, 11500], 'band', fs=SR, output='sos'), x); es = env(hs, 8); em = env(sosfiltfilt(butter(2, [200, 3500], 'band', fs=SR, output='sos'), x), 20); r = 20 * np.log10(np.percentile(es, 99) / np.percentile(em, 90))
+    if r > -9.5: k = np.clip(es / (np.percentile(es, 99) * .35) - .6, 0, 1); k = np.convolve(k, np.ones(480) / 480, 'same'); x = x - hs * k * (1 - 10 ** (-min(r + 9.5, 6.) / 20))      # a few takes hiss more than the rest
     e = env(x, 45); th = np.percentile(e, 90) * .50; g = np.where(e > th, (th / e) ** .38, 1.); g = np.convolve(g, np.hanning(3600) / np.hanning(3600).sum(), 'same'); return x * g
 def main():
     P, R = choose(); miss = [i for i, _, _ in LINES if i not in P]; print('missing', miss); rng = np.random.default_rng(1); cur = LEAD; V = []; L = {}
