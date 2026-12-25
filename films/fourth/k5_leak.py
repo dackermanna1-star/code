@@ -30,11 +30,12 @@ def noorbits(c, t):
     a, b = T.s("e4") - .5, T.s("e5") + .1; gv = T.w("e4", "gravity") - .4; fl = T.w("e4", "fall") - .5; dr = T.w("e4", "drift") - .5; at = T.w("e4", "atoms") - .8; backdrop(c, .8); g = smoother(seg(t, at - .4, at + .5)); cx, cy, R = W / 2, 540, 250; k = S(t, a + .1, a + .9) * (1 - g)
     if g < 1:
         for tr, t0, t1, col in ((_IN, a, dr - .1, EMBER), (_OU, dr - .1, at + 1.5, COLD)):
-            if not t0 <= t < t1: continue
-            first = tr is _IN; u = (t - gv) * 5.80 / max(1.5, fl + 1.7 - gv) if first else (t - t0) * 3.9; pre = first and t < gv; pre_a = -(gv - t) * 2.4 if pre else 0; n = int(clamp(u / 13 * 2600, 0, 2599)); r, th = tr; off = 1.2 if first else 3.9; R_ = R * (1 if first else 1.0); end = first and r[n] < .16
-            circle(c, cx, cy, R, INK, .22 * k, 1.6, dash=(4, 10)); s0 = max(0, n - 900); X, Y = cx + R_ * r * np.cos(th + off), cy + R_ * r * np.sin(th + off); c.drawPath(poly(np.stack([X[s0:n + 1:4], Y[s0:n + 1:4]], 1)), P(col, .75 * k, 2.6)) if n > 8 else None; x, y = (cx + R * math.cos(off + pre_a), cy + R * math.sin(off + pre_a)) if pre else (float(X[n]), float(Y[n]))
-            if not end: c.drawCircle(x, y, 17, P(shader=rgrad((x - (x - cx) * .02 - 5, y - 5), 24, [(.52, .72, .82), (.10, .18, .26)]), a=k))
-            else: tb = t - (gv + 5.6 / 5.8 * max(1.5, fl + 1.7 - gv)); glow(c, cx, cy, 420, GOLD, .8 * math.exp(-max(0, tb) * 2.2) * k)
+            first = tr is _IN
+            if not t0 <= t < t1 + .7 * first: continue
+            ka = k * (1 - S(t, t1 - .1, t1 + .6) if first else S(t, t0 + .1, t0 + .8)); u = (t - gv) * 5.80 / max(1.5, fl + 1.7 - gv) if first else (t - t0) * 3.9; pre = first and t < gv; pre_a = -(gv - t) * 2.4 if pre else 0; n = int(clamp(u / 13 * 2600, 0, 2599)); r, th = tr; off = 1.2 if first else 3.9; R_ = R * (1 if first else 1.0); end = first and r[n] < .16
+            circle(c, cx, cy, R, INK, .22 * k, 1.6, dash=(4, 10)) if first == (t < t1) else None; s0 = max(0, n - 900); X, Y = cx + R_ * r * np.cos(th + off), cy + R_ * r * np.sin(th + off); c.drawPath(poly(np.stack([X[s0:n + 1:4], Y[s0:n + 1:4]], 1)), P(col, .75 * ka, 2.6)) if n > 8 else None; x, y = (cx + R * math.cos(off + pre_a), cy + R * math.sin(off + pre_a)) if pre else (float(X[n]), float(Y[n]))
+            if not end: c.drawCircle(x, y, 17, P(shader=rgrad((x - (x - cx) * .02 - 5, y - 5), 24, [(.52, .72, .82), (.10, .18, .26)]), a=ka))
+            else: tb = t - (gv + 5.6 / 5.8 * max(1.5, fl + 1.7 - gv)); glow(c, cx, cy, 420, GOLD, .8 * math.exp(-max(0, tb) * 2.2) * S(tb, -.02, .14) * ka)
         glow(c, cx, cy, 330, GOLD, .75 * k); circle(c, cx, cy, 46, mix(GOLD, (1, 1, .9), .3), k)
     if g > 0:
         for j in range(6):
