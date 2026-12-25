@@ -76,6 +76,11 @@ public class RulesTest implements FabricClientGameTest {
 		ctx.getInput().pressKey(dev.fullstop.client.HeroInput.transform);
 		ctx.waitFor(mc -> Hero.is(mc.player), 60);
 		this.s.check(this.s.server((p, l) -> Hero.is(p)), "transforms with a sigil, and the client knows");
+		for (int i = 0; i < 4; i++) {
+			ctx.getInput().pressKey(dev.fullstop.client.HeroInput.transform);
+			this.s.wait(2);
+		}
+		this.s.check(this.s.server((p, l) -> Hero.is(p)), "hammering the key does not flicker in and out");
 		this.s.cmd("clear @p");
 		this.s.wait(40);
 
@@ -215,11 +220,14 @@ public class RulesTest implements FabricClientGameTest {
 		this.s.cmd("weather rain");
 		this.s.cmd("tp @p 0.5 -60 0.5 0 -4");
 		this.s.cmd("summon zombie 0.5 -52 95.5 {NoAI:1b,NoGravity:1b,PersistenceRequired:1b}");
+		this.s.cmd("setblock -4 -57 -3 oak_leaves[distance=1,persistent=false]");
+		this.s.cmd("setblock -5 -57 -3 oak_leaves[persistent=true]");
 		this.s.wait(5);
 		this.s.key(Move.END_OF_STORY);
 		this.s.wait(40);
 		this.s.check(this.s.server((p, l) -> Math.abs(p.getZ() - 0.5) < 0.6), "rooted during the wind-up");
 		this.s.wait(70);
+		this.s.check(this.air(-4, -57, -3) && !this.air(-5, -57, -3), "the wind-up strips wild leaves but not planted ones");
 		this.s.check(this.alive(EntityType.ZOMBIE) == 0, "End of Story reaches 95 blocks out");
 		this.s.check(this.s.server((p, l) -> !l.isRaining() || l.getRainLevel(1) < 0.9F), "and the weather clears");
 

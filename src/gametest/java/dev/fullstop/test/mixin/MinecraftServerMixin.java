@@ -1,5 +1,6 @@
 package dev.fullstop.test.mixin;
 
+import dev.fullstop.test.Pace;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +26,6 @@ abstract class MinecraftServerMixin {
 
 	@Inject(method = "haveTime", at = @At("RETURN"), cancellable = true)
 	private void allowSlice(CallbackInfoReturnable<Boolean> cir) {
-		if (Util.getNanos() - this.sliceStart < 25_000_000L) cir.setReturnValue(true);
+		if (Util.getNanos() - this.sliceStart < Pace.slice) cir.setReturnValue(true);
 	}
 }

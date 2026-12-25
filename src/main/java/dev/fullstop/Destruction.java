@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -159,6 +160,23 @@ public final class Destruction {
 			onEnd.run();
 			return false;
 		});
+	}
+
+	/** Pressure strips the greenery: wild leaves, vines, grass and flowers, but nothing anyone planted as a hedge. */
+	static void strip(ServerLevel level, Vec3 center, float inner, float outer) {
+		Bite bite = new Bite(level);
+		int pad = Mth.ceil(outer);
+		BlockPos c = BlockPos.containing(center);
+		for (BlockPos p : BlockPos.betweenClosed(c.offset(-pad, -2, -pad), c.offset(pad, pad, pad))) {
+			double d = p.distToCenterSqr(center);
+			if (d < inner * inner || d >= outer * outer) continue;
+			BlockState s = level.getBlockState(p);
+			if (s.isAir() || !s.getFluidState().isEmpty()) continue;
+			boolean wild = s.hasProperty(LeavesBlock.PERSISTENT) ? !s.getValue(LeavesBlock.PERSISTENT)
+				: s.is(Blocks.VINE) || s.is(BlockTags.FLOWERS) || s.is(BlockTags.REPLACEABLE_BY_TREES);
+			if (wild) bite.carve(p);
+		}
+		bite.finish(center, new Vec3(0, 1, 0), 0.7F);
 	}
 
 	/** A bowl with a thrown-up lip, excavated outward from the centre over a few ticks. */

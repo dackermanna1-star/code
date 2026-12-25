@@ -14,6 +14,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
 /** What every visible hero's body is doing right now. */
@@ -187,7 +188,7 @@ public final class HeroAnims {
 			if (loop && t.time(1) > 1500) t.anim = Anim.NONE;
 			t.runO = t.run;
 			Vec3 v = p.position().subtract(new Vec3(p.xo, p.yo, p.zo));
-			float want = p.isSprinting() && !p.isPassenger() ? Mth.clamp(((float) v.horizontalDistance() - 0.45F) / 0.55F, 0, 1) : 0;
+			float want = p.isSprinting() && !p.isPassenger() && p.getPose() == Pose.STANDING ? Mth.clamp(((float) v.horizontalDistance() - 0.45F) / 0.55F, 0, 1) : 0;
 			t.run += (want - t.run) * 0.22F;
 		}
 	}

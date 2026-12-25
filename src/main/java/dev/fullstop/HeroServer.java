@@ -25,6 +25,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -58,6 +59,7 @@ public final class HeroServer {
 		boolean wasGrounded = true;
 		double peak;
 		boolean leftJab;
+		int leapt = -99;
 
 		boolean busy() {
 			return this.charge >= 0 || this.barrage >= 0 || this.story >= 0 || this.air != Air.NONE;
@@ -92,16 +94,22 @@ public final class HeroServer {
 	static void input(ServerPlayer p, Net.Input in) {
 		if (p.isSpectator() || !p.isAlive()) return;
 		if (in.action() == Net.Input.TOGGLE) {
-			if (!in.down()) return;
-			if (Hero.is(p)) transform(p, false);
+			// the sigil's own cooldown doubles as a limit on how often everyone nearby gets the light show
+			ItemStack sigil = new ItemStack(ModContent.SIGIL);
+			if (!in.down() || p.getCooldowns().isOnCooldown(sigil)) return;
+			boolean was = Hero.is(p);
+			if (was) transform(p, false);
 			else if (p.hasInfiniteMaterials() || p.getInventory().hasAnyMatching(i -> i.is(ModContent.SIGIL))) transform(p, true);
 			else p.displayClientMessage(Component.translatable("message.fullstop.need_sigil"), true);
+			if (Hero.is(p) != was) p.getCooldowns().addCooldown(sigil, 40);
 			return;
 		}
 		if (!Hero.is(p)) return;
 		State s = state(p);
 		if (in.action() == Net.Input.SUPER_JUMP) {
-			if (in.down() && !s.busy()) Net.fx(p.level(), Fx.LEAP, p.position(), p.getLookAngle(), 0.6F, p);
+			if (!in.down() || s.busy() || p.tickCount - s.leapt < 6) return;
+			s.leapt = p.tickCount;
+			Net.fx(p.level(), Fx.LEAP, p.position(), p.getLookAngle(), 0.6F, p);
 			return;
 		}
 		Move move = Move.byOrdinal(in.action());
@@ -479,7 +487,12 @@ public final class HeroServer {
 	// ----------------------------------------------------------- END OF STORY .||
 	private static void story(ServerPlayer p, State s) {
 		p.resetFallDistance();
-		if (++s.story < STORY_WINDUP) return;
+		s.story++;
+		if (s.story >= 8 && s.story <= 48 && s.story % 4 == 0) {
+			float r = s.story / 4F;
+			Destruction.strip(p.level(), p.position().add(0, 1, 0), r - 2, r + 0.5F);
+		}
+		if (s.story < STORY_WINDUP) return;
 		s.story = -1;
 		cool(p, s, Move.END_OF_STORY);
 		Net.animate(p, Anim.STORY_STRIKE, 0);

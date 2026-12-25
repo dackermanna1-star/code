@@ -17,7 +17,7 @@ public class Gallery implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
-		String[] scenes = {"look", "poses", "jab", "period", "ellipsis", "dash", "comma", "exclamation", "story", "clouds", "boss"};
+		String[] scenes = {"look", "poses", "states", "jab", "period", "ellipsis", "dash", "comma", "exclamation", "story", "clouds", "boss"};
 		boolean any = false;
 		for (String x : scenes) any |= Stage.wanted(x);
 		if (!any) return;
@@ -28,7 +28,7 @@ public class Gallery implements FabricClientGameTest {
 			mc.options.fov().set(80);
 			mc.options.guiScale().set(Integer.getInteger("fullstop.gui", 2));
 		});
-		ctx.getInput().resizeWindow(Integer.getInteger("fullstop.width", 854), Integer.getInteger("fullstop.width", 854) * 9 / 16);
+		this.loading(ctx, true);
 		try (TestSingleplayerContext game = ctx.worldBuilder().setUseConsistentSettings(FLAT).adjustSettings(w -> {
 			if (!FLAT) w.setSeed("fullstop");
 			w.setAllowCommands(true);
@@ -51,22 +51,36 @@ public class Gallery implements FabricClientGameTest {
 		}
 	}
 
-	/** Stands the player on the flattest dry patch of the nearest plains. */
+	/** Stands the player on the flattest dry patch of the nearest meadow, facing the tallest thing around. */
 	private void place(int index, float yaw, float pitch) {
+		this.loading(this.s.ctx, true);
+		this.find(index, yaw, pitch);
+		this.loading(this.s.ctx, false);
+		this.s.wait(4);
+	}
+
+	/** Terrain loads far quicker behind a tiny window. */
+	private void loading(ClientGameTestContext ctx, boolean on) {
+		int w = on ? 320 : Integer.getInteger("fullstop.width", 854);
+		Pace.slice = on ? 150_000_000L : 25_000_000L;
+		ctx.getInput().resizeWindow(w, w * 9 / 16);
+	}
+
+	private void find(int index, float yaw, float pitch) {
 		if (FLAT) {
 			this.s.cmd("tp @p 0.5 -60 0.5 " + yaw + " " + pitch);
 			for (int i = 0; i < 5; i++) this.s.cmd("fill " + (-30 + i * 3) + " " + (-60 + i * 3) + " " + (34 + i * 3) + " " + (30 - i * 3) + " " + (-58 + i * 3) + " 64 " + (i == 4 ? "grass_block" : i == 3 ? "dirt" : "stone"));
 			this.s.wait(6);
-			this.s.game.getClientWorld().waitForChunksRender(2400);
+			this.terrain();
 			return;
 		}
 		net.minecraft.core.BlockPos spot = this.s.game.getServer().computeOnServer(server -> {
 			var level = server.overworld();
-			var found = level.findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.PLAINS), new net.minecraft.core.BlockPos(index * 700, 70, 0), 3000, 64, 64);
+			var found = level.findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.MEADOW), new net.minecraft.core.BlockPos(index * 700, 70, 0), 3000, 64, 64);
 			net.minecraft.core.BlockPos c = found == null ? new net.minecraft.core.BlockPos(index * 700, 70, 0) : found.getFirst();
 			net.minecraft.core.BlockPos best = c;
 			int low = Integer.MAX_VALUE;
-			for (int x = -48; x <= 48; x += 16) for (int z = -48; z <= 48; z += 16) {
+			for (int x = -32; x <= 32; x += 16) for (int z = -32; z <= 32; z += 16) {
 				int min = 999, max = -999;
 				for (int dx = -14; dx <= 14; dx += 7) for (int dz = -8; dz <= 32; dz += 8) {
 					level.getChunk(c.offset(x + dx, 0, z + dz));
@@ -84,9 +98,34 @@ public class Gallery implements FabricClientGameTest {
 		});
 		this.s.cmd("tp @p " + (spot.getX() + 0.5) + " " + spot.getY() + " " + (spot.getZ() + 0.5) + " " + yaw + " " + pitch);
 		this.s.wait(6);
-		this.s.game.getClientWorld().waitForChunksRender(2400);
+		this.terrain();
+		float turn = this.s.server((p, l) -> {
+			float best = yaw;
+			double top = -999;
+			for (int a = 0; a < 360; a += 15) {
+				double sum = 0;
+				for (int d = 35; d <= 95; d += 12) {
+					var at = p.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, a).scale(d));
+					sum += l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, (int) at.x, (int) at.z);
+				}
+				if (sum > top) {
+					top = sum;
+					best = a;
+				}
+			}
+			return best;
+		});
+		this.s.as("tp @s ~ ~ ~ " + turn + " " + pitch);
 		this.s.cmd("kill @e[type=!player]");
 		this.s.wait(4);
+	}
+
+	/** The harness' own check wants a square of chunks, but past a view distance of 6 the server only sends a disc. */
+	private void terrain() {
+		this.s.ctx.waitFor(mc -> {
+			int d = mc.options.getEffectiveRenderDistance();
+			return mc.level.getChunkSource().getLoadedChunksCount() >= Math.PI * d * d && mc.levelRenderer.hasRenderedAllSections();
+		}, 2400);
 	}
 
 	private void scene(String name, ClientGameTestContext ctx) {
@@ -181,6 +220,70 @@ public class Gallery implements FabricClientGameTest {
 					s.wait(3);
 					s.shot("leap");
 				}
+				Orbit.off();
+				ctx.runOnClient(mc -> mc.options.hideGui = false);
+			}
+			case "states" -> {
+				this.place(1, 0, 0);
+				s.hero();
+				ctx.runOnClient(mc -> mc.options.hideGui = true);
+				s.wait(20);
+				s.view(CameraType.THIRD_PERSON_BACK);
+				Orbit.set(130, 8, 3.4F, 1.0F);
+				ctx.getInput().holdKey(o -> o.keyShift);
+				s.wait(8);
+				s.shot("crouch");
+				ctx.getInput().pressMouse(0);
+				s.wait(2);
+				s.shot("crouch_jab");
+				ctx.getInput().releaseKey(o -> o.keyShift);
+				s.cmd("item replace entity @p weapon.mainhand with diamond_sword");
+				s.wait(8);
+				s.shot("sword");
+				ctx.getInput().pressMouse(0);
+				s.wait(2);
+				s.shot("sword_swing");
+				s.cmd("item replace entity @p weapon.mainhand with bow");
+				s.cmd("give @p arrow");
+				s.wait(5);
+				ctx.getInput().holdMouse(1);
+				s.wait(15);
+				s.shot("bow");
+				ctx.getInput().releaseMouse(1);
+				s.cmd("clear @p");
+				s.cmd("item replace entity @p armor.head with diamond_helmet");
+				s.cmd("item replace entity @p armor.chest with diamond_chestplate");
+				s.wait(5);
+				s.shot("armor");
+				s.cmd("clear @p");
+				s.as("summon oak_boat ~ ~ ~1");
+				s.wait(3);
+				s.cmd("ride @p mount @e[type=oak_boat,limit=1]");
+				s.wait(8);
+				s.shot("boat");
+				s.cmd("ride @p dismount");
+				s.cmd("kill @e[type=oak_boat]");
+				s.as("fill ~-6 ~ ~-6 ~6 ~5 ~60 water");
+				s.wait(4);
+				s.as("tp @s ~ ~2 ~ 0 0");
+				s.wait(4);
+				ctx.getInput().holdControl();
+				ctx.getInput().holdKey(o -> o.keyUp);
+				for (int i = 0; i < 2; i++) {
+					s.wait(9);
+					s.shot("swim");
+				}
+				ctx.getInput().releaseKey(o -> o.keyUp);
+				ctx.getInput().releaseControl();
+				s.as("tp @s ~ ~120 ~");
+				s.cmd("item replace entity @p armor.chest with elytra");
+				s.cmd("gamemode survival @p");
+				s.wait(6);
+				ctx.getInput().holdKeyFor(o -> o.keyJump, 3);
+				s.wait(14);
+				s.shot("elytra");
+				s.wait(10);
+				s.shot("elytra");
 				Orbit.off();
 				ctx.runOnClient(mc -> mc.options.hideGui = false);
 			}
@@ -327,7 +430,7 @@ public class Gallery implements FabricClientGameTest {
 				s.wait(3);
 				s.cmd("setblock 396 99 560 stone");
 				s.cmd("tp @p 396.5 100 560.5 0 -50");
-				s.game.getClientWorld().waitForChunksRender(2400);
+				this.terrain();
 				s.wait(40);
 				s.shot("before");
 				s.key(Move.END_OF_STORY);
