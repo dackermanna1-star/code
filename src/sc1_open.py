@@ -17,10 +17,8 @@ GX, GY = 150, 205                                       # window pitch
 def _win_on(i, j, seed): return (math.sin(i * 12.9898 + j * 78.233 + seed) * 43758.5453) % 1
 
 def _bust(c, x, y, s, col, a=1.0, t=0):
-    b = 1.2 * math.sin(t * 1.1)
-    c.drawOval(skia.Rect.MakeLTRB(x - 9 * s, y - 34 * s + b * .3, x + 9 * s, y - 11 * s + b * .3), P(col, a))
-    q = skia.Path(); q.moveTo(x - 25 * s, y + 40 * s); q.cubicTo(x - 25 * s, y + 6 * s, x - 18 * s, y - 2 * s + b * .5, x - 5 * s, y - 5 * s + b * .5); q.lineTo(x - 4 * s, y - 14 * s)
-    q.lineTo(x + 4 * s, y - 14 * s); q.lineTo(x + 5 * s, y - 5 * s + b * .5); q.cubicTo(x + 18 * s, y - 2 * s + b * .5, x + 25 * s, y + 6 * s, x + 25 * s, y + 40 * s); q.close(); c.drawPath(q, P(col, a))
+    """You, at home, looking out: head and shoulders above the table."""
+    person(c, x, y - 34 * s + 178 * s, 178 * s, col, a, pose="stand", turn=-1.02, top=mix(EMBER, col, .62), form=.8, rim=((1, .72, .38), .30), gaze=.05)
 
 def window(c, x, y, w, h, on=1.0, main=False, t=0, glint=-1, seed=0):
     r = skia.Rect.MakeXYWH(x - w / 2, y - h / 2, w, h)

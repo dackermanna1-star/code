@@ -322,7 +322,7 @@ def person(c, x, y, h, col=(0.05, .06, .07), a=1.0, pose="stand", ph=0.0, face=1
     dflt = lambda p: (-.12 if p == "walk" else (.75 if who == "you" and p not in _POSES else -.18 if p in _POSES else -.25 + .5 * ((seed * 7.3) % 1)))
     R, root = _pose(who, pose, ph, lean, h1_, h2_, reach, gait_ or ("walk_old" if who == "elder" else "walk"), seed); tn = dflt(pose) if turn is None else turn
     if pose2 and k2 > 0: R2, r2 = _pose(who, pose2, ph, lean, h1_ if pose2 in _POSES else None, h2_ if pose2 in _POSES else None, reach, "walk", seed); R = _B.blend(R, R2, k2); root = root * (1 - k2) + r2 * k2; tn = lerp(tn, dflt(pose2) if turn is None else turn, k2)
-    gz = gaze if gaze is not None else .42 if who == "child" and pose not in _POSES else .06
+    gz = gaze if gaze is not None else .20 if who == "child" and pose not in _POSES else .06
     if gz: R = R.copy(); R[_B.ix["Neck1"]] = R[_B.ix["Neck1"]] @ _B.rx(-gz * .4); R[_B.ix["Head"]] = R[_B.ix["Head"]] @ _B.rx(-gz)
     m = c.getTotalMatrix(); sx, sy = m.getScaleX(), m.getScaleY(); plain = abs(m.getSkewX()) + abs(m.getSkewY()) < 1e-6 and sx > 0 and abs(sx - sy) < 1e-3 * sx
     s = sx if plain else max(abs(sx), abs(sy), .3) * 1.0; px = h * s / HH; X, JP = _B.skin(R, who, root, hem if hem is not None else {"kneel": .60, "drink": .60, "sit": .82, "curl": .82}.get(pose, 1.0)); lo = X[:, 1].min(); X[:, 1] -= lo; X[:, 2] -= root[2]; JP = JP - [0, lo, root[2]]; yaw = face * (math.pi / 2 + tn)
@@ -342,7 +342,8 @@ def person(c, x, y, h, col=(0.05, .06, .07), a=1.0, pose="stand", ph=0.0, face=1
             warm = (1.0, .50, .20) if not (top and r == _B.TOP) else (1.0, .40, .13)
             for k in range(3): im[..., k] += lam * warm[k]
         if rim:
-            e = np.minimum(1, np.sqrt(gx * gx + gy * gy) / np.maximum(cv_, 1e-3)); e = cv_ * np.maximum(0, (e - .72) / .28) ** 1.6 * rim[1]
+            if r == min(cols): n_ = max(3, int(px * .012)) | 1; edge = al - cv2.erode(cv2.GaussianBlur(np.pad(al, 4), (0, 0), .8), np.ones((n_, n_), np.uint8), borderValue=0)[4:-4, 4:-4]; edge = np.clip(cv2.GaussianBlur(edge, (0, 0), n_ * .35), 0, 1)
+            e = np.minimum(1, np.sqrt(gx * gx + gy * gy) / np.maximum(cv_, 1e-3)); e = cv_ * np.maximum(0, (e - .72) / .28) ** 1.6 * rim[1] * edge
             for k in range(3): im[..., k] += e * rim[0][k]
     im[..., 3] = al; np.minimum(im[..., :3], al[..., None], out=im[..., :3]); im *= a; img = np_image(im)
     c.save()

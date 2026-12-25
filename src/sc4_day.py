@@ -213,7 +213,7 @@ def drill(c, t):
 # ============================================================ the man in the ice
 def oetzi(c, x, y, h, col, t, a=1.0, walk=True, rim=None):
     """Cloaked traveller with a pack frame, bow stave and hat."""
-    J = person(c, x, y, h, col, a, "walk_sad", gait(x, h, "walk_sad"), 1, None, True, who="man", lean=-.12); bx, by = J["Spine1"]; hx, hy = J["Head"]; nx, ny = J["Neck"]; an = math.degrees(math.atan2(nx - J["Spine"][0], J["Spine"][1] - ny))
+    J = person(c, x, y, h, col, a, "walk_sad", gait(x, h, "walk_sad"), 1, None, True, who="ice", lean=-.12); bx, by = J["Spine1"]; hx, hy = J["Head"]; nx, ny = J["Neck"]; an = math.degrees(math.atan2(nx - J["Spine"][0], J["Spine"][1] - ny))
     c.save(); c.translate(bx, by); c.rotate(an); c.drawLine(-.27 * h, -.36 * h, .02 * h, .40 * h, P(col, a, .024 * h)); c.drawRoundRect(skia.Rect.MakeLTRB(-.215 * h, -.13 * h, -.070 * h, .22 * h), .04 * h, .04 * h, P(col, a)); c.restore()
     c.save(); c.translate(hx, hy); c.rotate(an * 1.25); q = skia.Path(); q.moveTo(-.066 * h, -.050 * h); q.cubicTo(-.060 * h, -.150 * h, .070 * h, -.150 * h, .078 * h, -.052 * h); q.close(); c.drawPath(q, P(col, a)); c.restore()
 _ck = np.random.default_rng(19); _CRACK = []
@@ -295,7 +295,7 @@ def birchbox(c, t):
 # ============================================================ somebody taught him
 def lit_person(c, x, y, h, lx, ly, k=1.0, body=(.050, .040, .040), R=620, rim=4.0, **kw):
     """A figure in the dark beside a small warm light: the light falls on whatever faces it."""
-    kw.setdefault("top", None); person(c, x, y, h, body, k, light=(lx, ly, R, .92), form=.8, **kw)
+    kw.setdefault("top", None); return person(c, x, y, h, body, k, light=(lx, ly, R, .92), form=.8, **kw)
 @scene(T.s("d13") - .5, T.s("n1") + .4, 1.0, 1.1)
 def taught(c, t):
     a, b = T.s("d13") - .5, T.s("n1") + .4; c.drawPaint(P((.020, .020, .023))); g = T.w("d13", "somebody") - .5; m = smoother(seg(t, g, g + 2.1)); x, y = lerp(922, 1038, m), 588 - 30 * math.sin(m * math.pi) + 32 * m; z = lerp(1, 1.09, smooth(seg(t, a, b)))

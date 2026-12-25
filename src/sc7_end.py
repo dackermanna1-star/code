@@ -194,7 +194,7 @@ def grandmother(c, t):
 def nocough(c, t):
     a, b = T.s("a7") - .4, T.s("e1") - .15; k = seg(t, a, b); z = lerp(1.30, 1.42, smooth(k)); fx, fy = 960, 800; gy = 938
     with xf(c, 960, 640, z, 0, px=1010, py=770):
-        nightfire(c, t, k); seated(c, 420, gy - 24, 300, fx, fy, t, face=1); fire(c, fx, gy - 46, 150, t); lit_person(c, 760, gy + 32, 430, fx, fy, body=(.050, .040, .042), R=700, rim=4.5, pose="kneel", face=1, cloak=True, hair=True); seated(c, 1300, gy + 34, 430, fx, fy, t, face=-1, you=True, h1_=(.20, .00), h2_=(.18, .02)); bowl(c, 1168, 786, 50, t)
+        nightfire(c, t, k); seated(c, 420, gy - 24, 300, fx, fy, t, face=1); fire(c, fx, gy - 46, 150, t); lit_person(c, 728, gy + 32, 430, fx, fy, body=(.050, .040, .042), R=700, rim=4.5, pose="kneel", face=1, cloak=True, hair=True); seated(c, 1300, gy + 34, 430, fx, fy, t, face=-1, you=True, h1_=(.20, .00), h2_=(.18, .02)); bowl(c, 1168, 786, 50, t)
 
 # ============================================================ so how long
 @scene(T.s("e1") - .3, T.s("e3") + .3, 1.0, .9)
@@ -252,21 +252,22 @@ def _skyline(c, sh, lift, t):
 @scene(_e3, T.s("e5") + .1, 1.1, .8)
 def handed(c, t): chain_shot(c, t, _prog(t))
 def chain_shot(c, t, pg, z=1.0, you_k=0.0, dark=0.0):
-    i0 = int(pg); u = pg - i0; pas = smoother(seg(u, .42, .96)); ex = i0 * SP + lerp(96, SP - 96, pas); cam = pg * SP + lerp(130, 0, you_k); yr = pg / (NP - 1); X = lambda x: W / 2 + x - cam; gy = 912
+    i0 = int(pg); u = pg - i0; pas = smoother(seg(u, .55, .82)); ex = i0 * SP + (lerp(-84, 84, smooth(seg(u, .02, .36))) if i0 else 84) * (1 - pas) + (SP - 84) * pas; cam = pg * SP + lerp(130, 0, you_k); yr = pg / (NP - 1); X = lambda x: W / 2 + x - cam; gy = 912
     top, low = mix(hexc("#05070d"), hexc("#0a0f1b"), yr), mix(hexc("#101a26"), hexc("#26283a"), yr); c.drawPaint(P(shader=lgrad((0, 0), (0, 820), [top, mix(top, low, .5), low], [0, .55, 1]))); r = np.random.default_rng(4); n = int(210 * (1 - .82 * yr)); sr = [(r.uniform(0, W), r.uniform(0, 560), r.uniform(.6, 1.7), r.uniform(.15, .8)) for _ in range(210)][:n]; [circle(c, x, y, q, INK, w) for x, y, q, w in sr]
     if dark < 1:
         with layer(c, 1 - dark) if dark > 0 else xf(c): _skyline(c, .71 * cam * (5900 / (.71 * NP * SP)) - 330, 0, t)
     c.drawRect(skia.Rect.MakeLTRB(-60, 800, W + 60, H + 60), P(shader=lgrad((0, 800), (0, H), [mix((.035, .040, .052), (.02, .021, .026), dark), (.014, .016, .021)]))); hx = X(ex); k = 1.0; hy = gy - 214 - 26 * math.sin(pas * math.pi)
     c.drawOval(skia.Rect.MakeLTRB(hx - 560, gy - 70, hx + 560, gy + 110), P(shader=rgrad((hx, gy + 10), 560, [((.50, .22, .09), .60), ((.3, .12, .05), .25), ((.2, .08, .04), 0)], [0, .4, 1])))
+    J = {}
     for i in range(max(0, i0 - 5), min(NP, i0 + 6)):
-        d = i - pg; h = _HH[i]; e = i / (NP - 1); face = -1 if i > i0 else 1
-        if i == i0: face = lerp(-1, 1, smooth(seg(u, .02, .36))) if i0 > 0 else 1; face = face if abs(face) > .12 else .12 * (1 if face >= 0 else -1)
-        near = i in (i0, i0 + 1); x = X(i * SP); give = i == i0; rh = (S(u, .20, .42) * (1 - .0) if give else S(u, .30, .52) if i == i0 + 1 else 0); hd_ = (lerp(.10, .30, rh), lerp(.20, .02, rh)) if not (give and u < .2) else (lerp(.30, .10, S(u, 0, .15)), lerp(.02, .12, S(u, 0, .15))); hd2 = (hd_[0] - .02, hd_[1] + .02); kw = dict(pose="hands", face=face, h1_=hd_ if near else None, h2_=hd2 if near else None)
-        if not near: kw = dict(pose="stand", face=face)
-        you = i == NP - 1; al = 1 - dark if not you and dark > 0 else 1
+        v = pg - i; h = _HH[i]; e = i / (NP - 1); x = X(i * SP); you = i == NP - 1; al = 1 - dark if not you and dark > 0 else 1        # v: -1 the ember is on its way, 0 it is here, 1 it has been passed on
         if al <= .01: continue
-        if you: person(c, x, gy + 6, h, mix((.05, .045, .05), (.10, .062, .055), clamp(1.4 - abs(hx - x) / 420)), al, top=mix(EMBER, (.12, .05, .03), clamp(abs(hx - x) / 900) * .5 + .40), light=(hx, hy, 470, .95), form=.8, **kw)
-        else: lit_person(c, x, gy + 6, h, hx, hy, k=al, body=(.040, .040, .050), R=470, rim=3.4, cloak=e < .62, who=("man", "woman", "elder", "woman")[i % 4] if e < .62 else ("mman", "mwoman")[i % 2], **kw)
+        hold = S(v, -.86, -.50) * (1 - S(v, .80, 1.35)) if i else 1 - S(v, .80, 1.35); ext = S(v, -.76, -.46) * (1 - S(v, -.08, .16)) + S(v, .30, .56) * (1 - S(v, .82, 1.15)); face = 1 if i == 0 else lerp(-1, 1, smooth(seg(v, .02, .36)))
+        q = lerp(.20, .335, ext); kw = dict(pose="stand", pose2="hands", k2=hold, face=face, h1_=(q, .085), h2_=(q - .012, .092))
+        if you: J[i] = person(c, x, gy + 6, h, mix((.05, .045, .05), (.10, .062, .055), clamp(1.4 - abs(hx - x) / 420)), al, top=mix(EMBER, (.12, .05, .03), clamp(abs(hx - x) / 900) * .5 + .40), light=(hx, hy, 470, .95), form=.8, **kw)
+        else: J[i] = lit_person(c, x, gy + 6, h, hx, hy, k=al, body=(.040, .040, .050), R=470, rim=3.4, cloak=e < .62, who=("man", "woman", "elder", "woman")[i % 4] if e < .62 else ("mman", "mwoman")[i % 2], **kw)
+    palm = lambda i: np.mean([J[i][n] for n in ("LeftHandFinger1", "RightHandFinger1", "LeftHand", "RightHand")], 0) - [0, 13] if J.get(i) else np.array([hx, hy])
+    hx, hy = palm(i0) * (1 - pas) + palm(i0 + 1) * pas - [0, 9 * math.sin(pas * math.pi)]
     ember(c, hx, hy, 9, t); return hx, hy
 
 # ============================================================ the window again
@@ -283,15 +284,18 @@ def again(c, t):
     for i in range(6): u = (t * 1.6 + i / 6) % 1; circle(c, 1492, 752 + 150 * u * u, 4, (.78, .92, .98), .9 * f * (1 - u))
 
 # ============================================================ to you
-_CRED = [("Narration", "synthetic voice, AI-generated (Qwen3-TTS)"), ("Music and sound", "original, made for this film · piano and recorder samples, FreePats (CC0)"), ("Sky", "HYG star catalogue · NASA Deep Star Maps 2020"), ("Maps and terrain", "Natural Earth · Mapzen terrain tiles"), ("Animal silhouettes", "PhyloPic · cow by Ivan Iofrida, CC BY 4.0"), ("Ancestry model", "Rohde, Olson & Chang, Nature 431, 2004"), ("Walking in circles", "Souman et al., Current Biology 19, 2009")]
+_CRED = [("Narration", "synthetic voice, AI-generated (Qwen3-TTS)"), ("Music and sound", "original, made for this film · piano and recorder samples, FreePats (CC0)"), ("Sky", "HYG star catalogue · NASA Deep Star Maps 2020"), ("Maps and terrain", "Natural Earth · Mapzen terrain tiles"), ("Animal silhouettes", "PhyloPic · cow by Ivan Iofrida, CC BY 4.0"), ("Ancestry model", "Rohde, Olson & Chang, Nature 431, 2004"), ("Human figures", "MakeHuman body model (CC0) · motion capture from mocap.cs.cmu.edu, funded by NSF EIA-0196217"), ("Walking in circles", "Souman et al., Current Biology 19, 2009")]
 @scene(T.s("e6") - .5, T.dur, 1.0, .02)
 def toyou(c, t):
     a = T.s("e6") - .5; y_ = T.w("e6", "you") - .2; e = T.e("e6"); pg = NP - 2 + lerp(.40, .995, smooth(seg(t, a, y_ + 1.2))); dark = S(t, e + .8, e + 4.6); z = lerp(1.0, 1.34, smoother(seg(t, a, e + 6))); out = S(t, e + 5.6, e + 8.2)
+    c.save()
+    if out >= 1: c.clipRect(skia.Rect.MakeEmpty())
+    with xf(c, W / 2, 690, z, 0, px=W / 2, py=690): hx, hy = chain_shot(c, t, pg, you_k=smooth(seg(t, a, y_ + 1.5)), dark=dark)
+    c.restore()
     if out < 1:
-        with xf(c, W / 2, 690, z, 0, px=W / 2, py=690): hx, hy = chain_shot(c, t, pg, you_k=smooth(seg(t, a, y_ + 1.5)), dark=dark)
         c.drawPaint(P((.012, .013, .016), out))
     else: c.drawPaint(P((.012, .013, .016)))
-    x, y = W / 2 + 130 * 0 + ((NP - 2 + 1) * SP - 96 - pg * SP - lerp(130, 0, 1)) * z, 690 + (912 - 214 - 690) * z; q = smoother(seg(t, e + 6.0, e + 9.0)); ex, ey = lerp(x, W / 2, q), lerp(y, 420, q)
+    x, y = W / 2 + (hx - W / 2) * z, 690 + (hy - 690) * z; q = smoother(seg(t, e + 6.0, e + 9.0)); ex, ey = lerp(x, W / 2, q), lerp(y, 420, q)
     if out > 0: ember(c, ex, ey, 9 * z * (1 - .35 * q), t, out * (1 - S(t, T.dur - 2.2, T.dur - .5)))
     t2 = e + 9.2; en = T.dur - 1.6; reveal(c, "3000 BC", W / 2, 560, t, t2, en, 92, 200, INK, 1, track=.12, stag=.07, dur=1.4)
     for i, (k, v) in enumerate(_CRED): yy = 690 + i * 34; reveal(c, k, W / 2 - 22, yy, t, t2 + 1.4 + i * .10, en, 18, 400, INK, .50, "r", stag=.006); reveal(c, v, W / 2 + 22, yy, t, t2 + 1.4 + i * .10, en, 18, 400, INK, .88, "l", stag=.006)
