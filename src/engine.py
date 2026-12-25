@@ -380,8 +380,8 @@ def _finish(src, bloom, grain, vig, out, gox, goy, gamt):
 _VIG = {}
 def finish(arr16, frame, bloom=.6, grain=.0085, vig=.30, thr=.94):
     h, w = arr16.shape[:2]
-    src = arr16[..., :3].astype(np.float32)
-    small = cv2.resize(src, (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+    src = arr16 if arr16.dtype == np.float32 else arr16.astype(np.float32)
+    small = cv2.resize(src, (w // 4, h // 4), interpolation=cv2.INTER_AREA)[..., :3]
     lum = small.max(axis=2, keepdims=True)
     hot = small * np.clip((lum - thr) / .06, 0, 1.6) * .8
     b1 = cv2.GaussianBlur(hot, (0, 0), w / 4 * .006)
@@ -406,8 +406,11 @@ class Canvas:
         s.w, s.h = w, h; _OUT[0] = w / W
         s.surf = skia.Surface.MakeRaster(skia.ImageInfo.Make(w, h, skia.kRGBA_F16_ColorType, skia.kPremul_AlphaType))
         s.c = s.surf.getCanvas()
-        pm = skia.Pixmap(); s.surf.peekPixels(pm)
-        s.arr = np.frombuffer(pm.addr(), dtype=np.float16).reshape(h, w, 4)
+        s.buf = np.zeros((h, w, 4), np.float32); s.info = skia.ImageInfo.Make(w, h, skia.kRGBA_F32_ColorType, skia.kPremul_AlphaType)
+    @property
+    def arr(s):
+        """The current picture as 32-bit floats (Skia converts much faster than numpy)."""
+        s.surf.readPixels(s.info, s.buf, s.w * 16, 0, 0); return s.buf
     def begin(s):
         s.c.restoreToCount(1); s.c.resetMatrix(); s.c.clear(skia.Color4f(0, 0, 0, 1)); s.c.save(); s.c.scale(s.w / W, s.h / H); return s.c
 

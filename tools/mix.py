@@ -23,7 +23,7 @@ def margins(bed):
     bb = signal.sosfilt(bt, bed, axis=0); return {i: rms(vb[int(l["start"] * SR):int(l["end"] * SR)]) - rms(bb[int(l["start"] * SR):int(l["end"] * SR)]) for i, l in TL.items() if i != "_dur"}
 sn = margins(m + x); ex = np.zeros(N // k + 1, np.float32)
 for i, q in sn.items():
-    if q < FLOOR: ex[int(TL[i]["start"] * 1000) - 250:int(TL[i]["end"] * 1000) + 150] = min(9, FLOOR - q)
+    if q < FLOOR: ex[int(TL[i]["start"] * 1000) - 250:int(TL[i]["end"] * 1000) + 150] = min(12, FLOOR - q)
 ex = follow(ex.astype(float), 1 - np.exp(-1 / 220), 1 - np.exp(-1 / 700)); ex = np.interp(np.arange(N), np.arange(len(ex)) * k, ex).astype(np.float32)[:, None]; m = m * db(-ex); x = x * db(-ex * .8)
 y = v + m + x
 a_, b_ = B + "/_pre.wav", B + "/mix.wav"; sf.write(a_, y, SR, subtype="FLOAT"); L = met.integrated_loudness(y.astype(float)); g = -12.7 - L; print(f"pre-master {L:.1f} LUFS, gain {g:.1f} dB")

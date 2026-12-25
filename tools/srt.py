@@ -8,6 +8,14 @@ for i, l in T.items():
         cur.append(w); s = " ".join(q[0] for q in cur)
         if (w[0][-1] in ".?!" and len(s) > 12) or len(s) > 74 or (w[0][-1] in ",:;" and len(s) > 44): cues.append(cur); cur = []
     if cur: cues.append(cur)
+# no orphans: a very short tail joins the cue before it if they belong to the same sentence, or borrows words from it
+k = 1
+while k < len(cues):
+    A, B_ = cues[k - 1], cues[k]; la, lb = (len(" ".join(q[0] for q in z)) for z in (A, B_))
+    if lb < 16 and A[-1][0][-1] not in ".?!" and B_[0][1] - A[-1][2] < .4:
+        if la + lb < 84: A += B_; cues.pop(k); continue
+        while len(" ".join(q[0] for q in B_)) < la / 2 and len(A) > 3: B_.insert(0, A.pop())
+    k += 1
 out = []
 for k, c in enumerate(cues):
     s = " ".join(q[0] for q in c); a, b = c[0][1], max(c[-1][2] + .35, c[0][1] + 1.0)

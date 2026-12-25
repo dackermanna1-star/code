@@ -9,6 +9,7 @@ from narration import LINES; from timeline import LEAD
 D = sys.argv[1]; SR = 48000; GAP = 1.18
 takes = sorted(int(f.split("_t")[1][:-5]) for f in glob.glob(f"{D}/align_t*.json")); SC = {k: json.load(open(f"{D}/score_t{k}.json")) for k in takes}; AL = {k: json.load(open(f"{D}/align_t{k}.json")) for k in takes}
 PICK = json.load(open(f"{D}/pick.json")) if os.path.exists(f"{D}/pick.json") else {}      # manual overrides
+PACE = dict(s4=.90, e6=.88, n4=.88, d10=.92, x3=.90, l1=.90, w1=.90, h12=.90, x1=.90)        # lines that deserve a slower delivery
 rate = lambda W: len(W) / ([w for w in W if w[1] is not None][-1][2] - [w for w in W if w[1] is not None][0][1]) * 60
 NUM = set("0123456789")
 def badness(m):
@@ -28,14 +29,14 @@ def build(line):
     i, txt, gap = line; k = PICK.get(i) or max(takes, key=lambda k: quality(i, k)); W = [list(w) for w in AL[k][i]]; f = f"{D}/takes/{i}_t{k}.wav"
     for n, w in enumerate(W):                                  # numerals the aligner skipped: fill the space between neighbours
         if w[1] is None: a = W[n - 1][2] if n else 0; b = next((q[1] for q in W[n + 1:] if q[1] is not None), a + .8); w[1], w[2] = a + .04, max(a + .1, b - .04)
-    r = rate(W); tempo = float(np.clip(178 / r, .90, .965)); tmp = tempfile.mktemp(suffix=".wav")
+    r = rate(W); tempo = PACE.get(i) or float(np.clip(178 / r, .90, .965)); tmp = tempfile.mktemp(suffix=".wav")
     run(["ffmpeg", "-y", "-i", f, "-af", f"aresample=48000:resampler=soxr,rubberband=tempo={tempo:.4f}:transients=smooth:formant=preserved:pitchq=quality:window=standard", "-c:a", "pcm_f32le", tmp]); y, sr = sf.read(tmp, dtype="float32"); os.remove(tmp); y = y if y.ndim == 1 else y.mean(1)
     W = [[w[0], w[1] / tempo, w[2] / tempo] for w in W]; a = max(0, W[0][1] - .09); z = min(len(y) / SR, W[-1][2] + .30)
     env = np.sqrt(signal.fftconvolve(y ** 2, np.ones(960) / 960, "same").clip(0)); out = []; pos = a; shift = -a; NW = []
     for n, w in enumerate(W):                                  # a little more air after each sentence
         NW.append([w[0], w[1] + shift, w[2] + shift])
         if n + 1 < len(W):
-            g = W[n + 1][1] - w[2]; end = w[0].rstrip('"')[-1:]; ell = w[0].endswith("..."); want = .62 if ell else .50 if end in ".?!" else .24 if end in ",:;" else 0
+            g = W[n + 1][1] - w[2]; end = w[0].rstrip('"')[-1:]; ell = w[0].endswith("..."); want = (1.0 if i == "e6" else .62) if ell else .50 if end in ".?!" else .24 if end in ",:;" else 0
             if want and g > .10:
                 extra = max(0, want - g) + (.10 if end in ".?!" else 0); s0, s1 = int((w[2] + .02) * SR), int((W[n + 1][1] - .02) * SR)
                 if extra > .03 and s1 - s0 > 960: c = s0 + int(np.argmin(env[s0:s1])); out += [(pos, c / SR, extra)]; pos = c / SR; shift += extra

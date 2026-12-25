@@ -145,7 +145,14 @@ def _wf():
 _w = cached("wf2", _wf); WF, WP = _w[:41 * 96].reshape(41, 96), _w[41 * 96:].reshape(40, 96, 2).astype(int); IAP = next(g for g in range(41) if np.all((WF[g] == 0) | (WF[g] == 1)))
 @scene(T.s("a4") - .35, T.s("a5") + .15, .7, .7)
 def model(c, t):
-    a, b = T.s("a4") - .35, T.s("a5") + .15; backdrop(c, .6); go, pt = T.w("a4", "back") - .8, T.w("a4", "point") - .4; di, an = T.w("a4", "died") - .5, T.w("a4", "ancestor") - .5; G = 40; X = lambda i: 258 + i * 14.8; Y = lambda g: 960 - g * 20.6; pr = lerp(0, G, smooth(seg(t, go, pt + .6))) if t > go else 0; r0 = S(t, a + .1, a + 1.0); hd = S(t, di, di + .5); ha = S(t, an, an + .5)
+    a, b = T.s("a4") - .35, T.s("a5") + .15; backdrop(c, .6); go, pt = T.w("a4", "back") - .8, T.w("a4", "point") - .4; di, an = T.w("a4", "died") - .5, T.w("a4", "ancestor") - .5; G = 40; X = lambda i: 258 + i * 14.8; Y = lambda g: 960 - g * 20.6; pr = lerp(0, G, smooth(seg(t, go, pt + .6))) if t > go else 0; r0 = 1.0 if t > go - .05 else 0.0; hd = S(t, di, di + .5); ha = S(t, an, an + .5)
+    # the whole world first, then its people line up as today's generation
+    ga = S(t, a + .15, a + 1.3) * (1 - S(t, go - 1.1, go + .3)); th = T.w("a4", "three") - .2
+    if ga > 0: gy, gr = 470, 330 * (1 + .03 * seg(t, a, go)); rot = -20 + 16 * (t - a); glow(c, W / 2, gy, gr * 1.5, COLD, .10 * ga); circle(c, W / 2, gy, gr, INK, .22 * ga, 1.4); geo.globe_dots(c, W / 2, gy, gr, rot, 18, INK, .55 * ga, 1.9, 1)
+    if go - 2.0 < t <= go - .05:
+        r = np.random.default_rng(12)
+        for i in range(96):
+            an_, rr, dl = r.uniform(0, 6.28), 320 * math.sqrt(r.random()), r.uniform(0, .75); q = ioc(seg(t, go - 1.95 + dl, go - 1.95 + dl + 1.1)); x0, y0 = W / 2 + rr * math.cos(an_), 470 + rr * math.sin(an_); circle(c, lerp(x0, X(i), q), lerp(y0, Y(0), q ** 1.35), 3.2, mix(EMBER, INK, q), .95 * S(t, go - 1.95 + dl * .4, go - 1.6 + dl * .4))
     for g in range(G):
         q = clamp(pr - g)
         if q <= 0: break
@@ -162,7 +169,7 @@ def model(c, t):
         dots(c, [(x, ys) for x in xs[md]], 3.0, mix(INK, EMBER, clamp(g / IAP) * .7), q * .85 * (1 - .4 * max(hd, ha))) if md.any() else None
         if al_.any(): dots(c, [(x, ys) for x in xs[al_]], 3.4 + .9 * ha, EMBER, q * (1 - .55 * hd * (1 - ha)))
         if ex.any(): dots(c, [(x, ys) for x in xs[ex]], 3.0 + 1.0 * hd * (1 - ha), mix((.30, .33, .37), (.86, .88, .9), hd * (1 - ha)), q * lerp(.8, .35, ha))
-    yI = Y(IAP) + 10; k = S(t, pt, pt + .6); line(c, 210, yI, 1712, yI, INK, .9 * k, 1.8, outc(seg(t, pt, pt + 1.0)), dash=(9, 8)); label(c, "today", 200, Y(0) + 6, t, a + .5, 1e9, 15, INK, .6, "r"); label(c, "past", 200, Y(40) + 6, t, go + 1, 1e9, 15, INK, .6, "r"); label(c, "Rohde, Olson & Chang, Nature 2004", 960, 1034, t, T.w("a4", "three") - .2, go + 1.5, 15, INK, .6); label(c, "a small simulation of the same idea · 96 people, 40 generations", 960, 1034, t, go + 1.7, 1e9, 14, INK, .45)
+    yI = Y(IAP) + 10; k = S(t, pt, pt + .6); line(c, 210, yI, 1712, yI, INK, .9 * k, 1.8, outc(seg(t, pt, pt + 1.0)), dash=(9, 8)); label(c, "today", 200, Y(0) + 6, t, go - .5, 1e9, 15, INK, .6, "r"); label(c, "past", 200, Y(40) + 6, t, go + 1, 1e9, 15, INK, .6, "r"); label(c, "Rohde, Olson & Chang, Nature 2004", 960, 1034, t, T.w("a4", "three") - .2, go + 1.5, 15, INK, .6); label(c, "a small simulation of the same idea · 96 people, 40 generations", 960, 1034, t, go + 1.7, 1e9, 14, INK, .45)
     label(c, "line died out", 1744, Y(38) + 6, t, di, 1e9, 14, INK, .95, "l", track=.1) if False else None
 
 @scene(T.s("a5") - .35, T.s("a6") + .15, .7, .7)
