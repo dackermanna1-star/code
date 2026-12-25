@@ -33,7 +33,7 @@ Then open http://localhost:8000 and press Start. A keyboard and mouse work best.
 
 ## Rebuilding the data
 
-The numbered scripts in `tools/` run in order and write to `game/data` and `game/tex`. They download several gigabytes of source data first. `cars.py`, `people.py`, `hands.py`, `dog.py` and `props.py` build the models.
+The numbered scripts in `tools/` run in order and write to `game/data` and `game/tex`. They download the source data first, which is large. `cars.py`, `people.py`, `hands.py`, `dog.py` and `props.py` build the models.
 
 ## Sources and licences
 
