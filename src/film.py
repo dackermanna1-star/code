@@ -6,3 +6,4 @@ for p in (os.path.join(ROOT, "tools"), os.path.join(ROOT, "src")) + ((HOME,) if 
     if p in sys.path: sys.path.remove(p)
     sys.path.insert(0, p)
 os.makedirs(os.path.join(HOME, "audio"), exist_ok=True); os.makedirs(BUILD, exist_ok=True)
+SIZE = getattr(__import__("narration"), "SIZE", (1920, 1080))      # the picture; shorts are upright

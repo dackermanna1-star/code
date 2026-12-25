@@ -2,7 +2,7 @@
 import json, os, re
 from film import HOME
 from narration import LINES
-LEAD = 4.0
+LEAD = getattr(__import__("narration"), "LEAD", 4.0)      # seconds before the first word
 FILE = os.path.join(HOME, "audio", "timeline.json")
 
 def norm(w): return re.sub(r"[^a-z0-9]", "", w.lower().replace("ö", "o").replace("ó", "o"))

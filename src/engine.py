@@ -4,7 +4,8 @@ import numpy as np, skia, cv2, numba as nb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "assets")
-W, H = 1920, 1080                      # logical canvas; output scale is applied on top
+from film import SIZE
+W, H = SIZE                            # logical canvas; output scale is applied on top
 
 # ------------------------------------------------------------------ palette
 BG     = (0.035, 0.038, 0.045)

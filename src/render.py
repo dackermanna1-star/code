@@ -2,9 +2,9 @@
 The timeline is cut into short chunks; finished chunks are kept in build/v_*/ so an interrupted render resumes."""
 import sys, os, time, argparse, subprocess, multiprocessing as mp
 ap = argparse.ArgumentParser(); ap.add_argument("--fps", type=int, default=30); ap.add_argument("--h", type=int, default=1080); ap.add_argument("--workers", type=int, default=4); ap.add_argument("--a", type=float, default=0); ap.add_argument("--b", type=float, default=None); ap.add_argument("--crf", type=int, default=18); ap.add_argument("--preset", default="medium"); ap.add_argument("--chunk", type=int, default=240)
-O = ap.parse_args(); from film import BUILD
+O = ap.parse_args(); from film import BUILD, SIZE
 from timeline import T
-W_, H_ = O.h * 16 // 9, O.h; D = f"{BUILD}/v_{O.h}p{O.fps}"; os.makedirs(D, exist_ok=True); F0, F1 = int(O.a * O.fps), int((O.b or T.dur) * O.fps)
+W_, H_ = O.h * SIZE[0] // SIZE[1], O.h; D = f"{BUILD}/v_{O.h}p{O.fps}"; os.makedirs(D, exist_ok=True); F0, F1 = int(O.a * O.fps), int((O.b or T.dur) * O.fps)
 def work(q, wid):
     os.environ["NUMBA_NUM_THREADS"] = "1"; os.environ["OMP_NUM_THREADS"] = "1"; import cv2; cv2.setNumThreads(1); from engine import Canvas, finish; import scenes; scenes.load(); cv = Canvas(W_, H_)
     while True:
