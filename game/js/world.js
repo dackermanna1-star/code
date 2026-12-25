@@ -67,9 +67,13 @@ export class World {
     for (const w of this.dynW) if (w[5] > y0 && w[4] < y1 && !w.off) seg(w[0], w[1], w[2], w[3]); for (const w of this.dynC) if (w[4] > y0 && w[3] < y1) { const dx = p.x - w[0], dz = p.z - w[1], d = Math.hypot(dx, dz), m = r + w[2]; if (d < m && d > 1e-6) push(dx / d, dz / d, m - d); }
     if (!o.noCars) for (const L of [this.parked, this.moving, this.extraCars, o.own ? null : this.ownBox]) if (L) for (const c of L) { if (Math.abs(c[0] - p.x) > 4 || Math.abs(c[1] - p.z) > 4 || c[5] > y1 || c[5] + c[6] < y0) continue; box(p, r, c, push); } return hit;
   }
+  // distance along a ray to the first wall, or max
+  rayWall(e, d, max) {
+    let best = max; const X = e.x + d.x * max, Z = e.z + d.z * max; this.wallsNear((e.x + X) / 2, (e.z + Z) / 2, max / 2 + .2, (w, dyn) => { const ax = w[2] - w[0], az = w[3] - w[1], D = d.x * az - d.z * ax; if (Math.abs(D) < 1e-6) return; const ox = w[0] - e.x, oz = w[1] - e.z, t = (ox * az - oz * ax) / D, u = (ox * d.z - oz * d.x) / D; if (t < .02 || t > best || u < -.002 || u > 1.002) return; const y = e.y + d.y * t; if (y < w[4] || y > w[5]) return; if (!dyn && this.cuts.length && this.cutAt(e.x + d.x * t, e.z + d.z * t, y)) return; best = t; }); return best;
+  }
   wallsNear(x, z, r, f) {
     const seen = new Set(); for (const [ti, tj] of [...new Set([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => Math.floor((x + a * r + HX) / TS) + ',' + Math.floor((z + b * r + HZ) / TS)))].map(s => s.split(',').map(Number))) { const q = this.tiles.get(tj * TX + ti)?.[0]; if (!q) continue; const T0 = q.o, W = T0.walls, lx = x - T0.ox, lz = z - T0.oz; for (let b = Math.max(0, (lz - r) / 4 | 0); b <= Math.min(63, (lz + r) / 4 | 0); b++) for (let a = Math.max(0, (lx - r) / 4 | 0); a <= Math.min(63, (lx + r) / 4 | 0); a++) for (let i = T0.ws[b * 64 + a]; i < T0.ws[b * 64 + a + 1]; i++) { const k = T0.wt[i], u = ti + ',' + tj + ',' + k; if (seen.has(u)) continue; seen.add(u); const id = T0.wid[k]; if (id >= 0 && this.openDoors.has(id)) continue; f([...W.subarray(k * 6, k * 6 + 6)]); } }
-    for (const w of this.dynW) if (!w.off && Math.min(Math.abs(w[0] - x), Math.abs(w[2] - x), Math.abs((w[0] + w[2]) / 2 - x)) < r + 3 && Math.min(Math.abs(w[1] - z), Math.abs(w[3] - z), Math.abs((w[1] + w[3]) / 2 - z)) < r + 3) f(w);
+    for (const w of this.dynW) if (!w.off && Math.min(Math.abs(w[0] - x), Math.abs(w[2] - x), Math.abs((w[0] + w[2]) / 2 - x)) < r + 3 && Math.min(Math.abs(w[1] - z), Math.abs(w[3] - z), Math.abs((w[1] + w[3]) / 2 - z)) < r + 3) f(w, true);
   }
   // ---- permanent layers
   water() {

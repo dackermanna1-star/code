@@ -91,6 +91,7 @@ export class City {
     this.B = B; const n = B.k.length, rs = this.rs = new Uint32Array(n + 1), pp = this.pp = new Uint32Array(n + 1); let r = 0, p = 0; for (let i = 0; i < n; i++) { rs[i] = r; pp[i] = p; r += B.nr[i]; p += B.np[i]; } rs[n] = r; pp[n] = p;
   }
   bInfo(i, t = this.tileOf(i)) { const B = this.B, ox = (t % TX) * TS - HX, oz = (t / TX | 0) * TS - HZ; return { i, t, k: B.k[i], x: ox + B.x[i] / 100, z: oz + B.z[i] / 100, h: B.h[i] / 10, m: B.m[i] / 10, poi: B.f[i] & 7, cls: (B.f[i] >> 3) & 15, part: B.f[i] >> 7, ed: B.ed[i], num: B.num[i], wall: B.wall[i], th: B.th[i] / 10000, nr: B.nr[i], np: B.np[i], s: B.s[i] / 10, right: B.rt[i] }; }
+  tilesNear(x, z, m = 24) { const s = new Set(); for (const a of [-m, m]) for (const b of [-m, m]) { const i = Math.floor((x + a + HX) / TS), j = Math.floor((z + b + HZ) / TS); if (i >= 0 && j >= 0 && i < TX && j < TZ) s.add(j * TX + i); } return s; }
   tileOf(i) { const t = this.B.t; let a = 0, b = TX * TZ - 1; while (a < b) { const m = (a + b + 1) >> 1; if (t[m] <= i) a = m; else b = m - 1; } return a; }
   poly(b) { const o = [], P = this.B.p; for (let j = this.pp[b.i]; j < this.pp[b.i + 1]; j++) o.push([b.x + P[j * 2] / 100, b.z + P[j * 2 + 1] / 100]); return o; }
   rects(b) { const o = [], r = this.B.r; for (let j = this.rs[b.i]; j < this.rs[b.i + 1]; j++) o.push({ x: b.x + r[j * 4] / 100, z: b.z + r[j * 4 + 1] / 100, w: r[j * 4 + 2] / 100, d: r[j * 4 + 3] / 100 }); return o; }

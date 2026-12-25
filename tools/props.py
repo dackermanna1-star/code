@@ -2,12 +2,12 @@
 import bpy, bmesh, requests, os, sys, io, json, gzip, struct, numpy as np, concurrent.futures as cf, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from PIL import Image
 C = os.environ.get('PH', '/tmp/claude-0/s/802124868758/scratchpad/ph')+'/mod'; os.makedirs(C, exist_ok=True); HERE = os.path.dirname(os.path.abspath(__file__))
-L = dict(fire_hydrant=900, potted_plant_01=2600, potted_plant_04=2200, modern_arm_chair_01=1600, sofa_02=2200, hand_truck=1500, metal_trash_can=900, trashbag=700, utility_box_01=700, modern_coffee_table_01=500, WetFloorSign_01=400, garden_gnome=1500, painted_wooden_bench=800, planter_box_01=700, concrete_road_barrier=300, korean_fire_extinguisher_01=900, wall_clock=600, rubber_boots=900, plastic_crate_01=900, wicker_basket_01=1100, shrub_02=1400, fern_02=1500, standing_chalkboard_01=600, exterior_aircon_unit=700)
+L = dict(fire_hydrant=900, potted_plant_01=2600, potted_plant_04=2200, modern_arm_chair_01=1600, sofa_02=2200, hand_truck=1500, metal_trash_can=900, trashbag=700, utility_box_01=700, modern_coffee_table_01=900, WetFloorSign_01=400, garden_gnome=1500, painted_wooden_bench=800, planter_box_01=700, concrete_road_barrier=300, korean_fire_extinguisher_01=900, wall_clock=600, rubber_boots=2600, plastic_crate_01=900, wicker_basket_01=1100, shrub_02=1400, fern_02=1500, standing_chalkboard_01=600, exterior_aircon_unit=700)
 def files(i):
     d = f'{C}/{i}'; os.makedirs(d+'/textures', exist_ok=True); j = requests.get(f'https://api.polyhaven.com/files/{i}', timeout=30).json(); g = j['gltf']['1k']['gltf']; f = f'{d}/{i}.gltf'
     if not os.path.exists(f): open(f, 'wb').write(requests.get(g['url'], timeout=60).content)
     for k, v in g['include'].items():
-        if ('nor' in k or 'arm' in k or 'rough' in k) and k.endswith('jpg'): Image.new('RGB', (4, 4), (128, 128, 255)).save(f'{d}/{k}'); continue
+        if any(q in k for q in ('_nor_gl_1k', '_arm_1k', '_rough_1k')) and k.endswith('jpg'): Image.new('RGB', (4, 4), (128, 128, 255)).save(f'{d}/{k}'); continue
         if not os.path.exists(f'{d}/{k}') or os.path.getsize(f'{d}/{k}') != v['size']: open(f'{d}/{k}', 'wb').write(requests.get(v['url'], timeout=90).content)
     return i, sum(v['size'] for v in g['include'].values())//1024
 with cf.ThreadPoolExecutor(12) as ex: print(list(ex.map(files, L)), flush=True)
