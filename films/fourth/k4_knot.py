@@ -1,0 +1,55 @@
+"""People who went looking: coloured cubes, an observatory, and four knots in a sealed cord."""
+from dims import *
+from world import fire
+_CC = [(.90, .36, .20), (.98, .74, .36), (.36, .56, .64), (.78, .80, .74), (.42, .54, .36), (.62, .28, .34), (.30, .36, .56), (.86, .56, .40), (.55, .66, .62)]
+@scene(T.s("d1") - .5, T.s("d3") + .1, .9, .8)
+def hinton(c, t):
+    a, b = T.s("d1") - .5, T.s("d3") + .1; hi = T.w("d2", "Charles") - .3; cb = T.w("d2", "cubes") - 1.2; ts = T.w("d2", "tesseract") - .5; dr = T.w("d2", "two") - .4; an = T.w("d2", "Ana") - .2; ka = T.w("d2", "kata") - .2; backdrop(c, 1.0, tint=(.085, .082, .080)); k = S(t, a + .2, a + 1.4); ex = smoother(seg(t, cb, cb + 1.2)); go = smoother(seg(t, ts - .6, ts + .6)); mv = smoother(seg(t, dr - .3, dr + .8))
+    if go < 1:
+        cam = Cam(24, 20 + 9 * (t - a), 12, (0, 0, 0), cx=W / 2, cy=520, f=1500); g = lerp(.86, 1.35, ex) * (1 - go); s = .38 * (1 - .5 * go); P3 = [(i, j, l) for i in (-1, 0, 1) for j in (-1, 0, 1) for l in (-1, 0, 1)]; Z = cam(np.array(P3, float) * g)[2]
+        for m in np.argsort(-Z): p = P3[m]; kk = smooth(seg(t, a + .3 + .06 * m, a + .9 + .06 * m)); cube3(c, cam, tuple(q * g for q in p), s * kk, _CC[(p[0] + 1) * 3 + (p[1] + 1) if (p[2] % 2 == 0) else (p[1] + 1) * 2 + p[0] + 2], k * clamp(1 - go * 1.7))
+    if go > 0: tesseract(c, W / 2, lerp(500, 520, mv), lerp(130, 116, mv), t - ts, go, w=3); reveal(c, "tesseract", W / 2, 900, t, ts - .1, dr, 66, 300, INK, 1, track=.08)
+    q = pulse(t, hi, ts - .6, .6, .5); text(c, "Charles Howard Hinton", W / 2, 900, 42, 300, INK, q); text(c, "A NEW ERA OF THOUGHT, 1888", W / 2, 944, 18, 400, INK, .55 * q, track=.2)
+    for s_, tt, d in (("ana", an, 1), ("kata", ka, -1)):
+        u = outc(seg(t, tt, tt + .8)); col = EMBER if d > 0 else COLD
+        if u > 0: x0 = W / 2 + d * 330; x1 = x0 + d * 300 * u; c.drawLine(x0, 520, x1, 520, P(col, 1, 4)); c.drawPath(poly([(x1 + d * 20, 520), (x1, 508), (x1, 532)], True), P(col, u)); text(c, s_, W / 2 + d * 500, 610, 62, 300, col, u)
+@scene(T.s("d3") - .5, T.s("d4") + .1, .9, .8)
+def leipzig(c, t):
+    a, b = T.s("d3") - .5, T.s("d4") + .1; z_ = T.w("d3", "Karl") - .3; al = T.w("d3", "already") - .6; night_sky(c, 40 + .35 * (t - a), 28, 900, az=140, lat=51.3, mw=.8, t=t, cy=560); gy = 900; glow(c, 960, gy, 900, (.4, .5, .6), .10); k = smooth(seg(t, al, b)); 
+    if k > 0: slice4(c, 1330, 330, 520, lerp(-.16, .35, k), S(k, 0, .15) * .85, turn=.2 * math.sin(t * .4))
+    with xf(c, 760, gy, 1 + .05 * seg(t, a, b), 0, px=760, py=gy):
+        d = (.022, .026, .034); c.drawRect(skia.Rect.MakeLTRB(-400, gy, W + 400, H + 200), P((.014, .017, .023))); c.drawRect(skia.Rect.MakeLTRB(560, gy - 230, 960, gy + 4), P(shader=lgrad((560, 0), (960, 0), [(.05, .058, .072), d]))); [c.drawRect(skia.Rect.MakeXYWH(x, gy - 150, 34, 74), P((1, .74, .40), .75)) for x in (640, 846)]; c.drawRect(skia.Rect.MakeLTRB(735, gy - 92, 785, gy + 4), P((.012, .014, .018))); c.drawRect(skia.Rect.MakeLTRB(545, gy - 246, 975, gy - 226), P((.06, .068, .084))); dm = skia.Path(); dm.moveTo(565, gy - 246); dm.arcTo(skia.Rect.MakeLTRB(565, gy - 441, 955, gy - 51), 180, 180, False); dm.close(); c.drawPath(dm, P(shader=lgrad((565, 0), (955, 0), [(.085, .098, .118), (.026, .031, .040)])))
+        c.save(); c.clipPath(dm, skia.ClipOp.kIntersect, True); c.drawPath(poly([(812, gy - 470), (872, gy - 440), (846, gy - 240), (790, gy - 240)], True), P((1, .62, .30), .85)); c.restore(); c.save(); c.translate(818, gy - 330); c.rotate(-58); c.drawRect(skia.Rect.MakeXYWH(-40, -13, 210, 26), P((.10, .085, .07))); c.drawRect(skia.Rect.MakeXYWH(150, -18, 34, 36), P((.16, .13, .10))); c.restore(); person(c, 1080, gy + 6, 132, (.02, .022, .028), top=None, pose="stand", face=1, turn=.2, seed=9, gaze=.30, rim=((.7, .8, 1), .3))
+        [c.drawPath(smooth_path([(x, gy + 4), (x + 10, gy - h * .5), (x + 40, gy - h), (x + 78, gy - h * .55), (x + 90, gy + 4)]), P((.016, .02, .026))) for x, h in ((300, 120), (380, 170), (1330, 140), (1440, 190), (1530, 130))]
+    reveal(c, "Leipzig", 150, 180, t, a + .8, b - .2, 60, 300, INK, 1, "l"); label(c, "Karl Friedrich Zöllner, astronomer", 154, 226, t, z_, b - .2, 21, INK, .75, "l", track=.06)
+def _table(c, cx, cy, rx, ry, a=1.): c.drawPaint(P((.016, .012, .010), a)); c.drawOval(skia.Rect.MakeLTRB(cx - rx, cy - ry, cx + rx, cy + ry + 46), P((.05, .028, .018), a)); c.drawOval(skia.Rect.MakeLTRB(cx - rx, cy - ry, cx + rx, cy + ry), P(shader=rgrad((cx - 90, cy - 120), rx * 1.1, [(.42, .24, .13), (.24, .13, .075), (.07, .038, .025)], [0, .45, 1]), a=a))
+@scene(T.s("d4") - .5, T.s("d6") + .1, .9, .8)
+def sealedcord(c, t):
+    a, b = T.s("d4") - .5, T.s("d6") + .1; lp = T.w("d4", "loop") - .4; sl = T.w("d4", "sealed") - .4; ct = T.w("d4", "tie") - .3; fr = T.w("d4", "fourth") - .5; ez = T.w("d4", "easy") - .4; dn = T.w("d5", "down") - .5; fo = T.w("d5", "four") - .3; z = lerp(1.0, 1.16, smoother(seg(t, dn, b))); fl = .93 + .07 * wob(t, 2, 7)
+    with xf(c, W / 2, 560, z, 0, px=W / 2, py=560):
+        _table(c, W / 2, 570, 1010, 540); k4 = seg(t, fr, ez + .9) * (1 - seg(t, ez + 1.6, ez + 3.0)) if t < dn - .5 else 0; ks = [smoother(seg(t, dn + .1 * j, dn + .5 + .1 * j)) for j in range(4)] if t > dn else [0, k4, 0, 0]; ks = [1. if t > dn + .8 else q for q in ks]; p, w = strand(ks, 16, .36); w = w * (0 if t > dn else 1); op = 1 - smoother(seg(t, sl - 1.0, sl + .3)); q = round_(p, (4.7, 2.95), math.pi / 2); an = np.arctan2(q[:, 1], q[:, 0]); d = np.abs((an - math.pi / 2 + math.pi) % (2 * math.pi) - math.pi); push = op * np.exp(-(d / .35) ** 2); q[:, 1] += push * .55 * np.sign(np.cos(an) + 1e-9) * .8; q[:, 0] += push * .5 * np.sign(np.cos(an)); wig = S(t, ct, ct + .4) * (1 - S(t, fr - .6, fr)); q[:, 0] += .20 * wig * np.sin(an * 3 + t * 3); q[:, 1] += .16 * wig * np.sin(an * 2 - t * 2.6); kk = S(t, lp - .6, lp + .5); X = W / 2 + q[:, 0] * 122; Y = 590 - q[:, 1] * 98 - 60 * w - 6 * q[:, 2]; n = max(3, int(len(X) * kk))
+        with layer(c, .55): c.drawPath(poly(list(zip((X[:n] + 9).tolist(), (Y[:n] + 13).tolist())), kk >= 1 and op < .02), P((0, 0, 0), .8, 17, blur=6))
+        cord(c, X[:n], Y[:n], q[:n, 2], 15, (.86, .80, .68), w[:n], kk, close=kk >= 1 and op < .02, bg=(.10, .055, .035)); se = S(t, sl - .1, sl + .3)
+        if se > 0: sx, sy = X[0], Y[0]; c.drawPath(smooth_path([(sx + 26 * (1 + .12 * math.sin(i * 2.7)) * math.cos(i * math.pi / 5) * se, sy + 22 * (1 + .12 * math.sin(i * 1.9)) * math.sin(i * math.pi / 5) * se) for i in range(10)], True), P(shader=rgrad((sx - 8, sy - 8), 40, [(.92, .22, .16), (.42, .06, .05)]))); circle(c, sx, sy, 12 * se, (.50, .08, .06), 1, 2.4)
+        
+        if t > fo - .4:
+            for j in range(4): m_ = len(X) // 4; s0 = slice(j * m_ + 32, j * m_ + 32 + 84); x, y = float(X[s0].mean()), float(Y[s0].mean()); s_ = S(t, fo + .14 * j, fo + .5 + .14 * j); circle(c, x, y, lerp(150, 92, s_), EMBER, .85 * s_, 2.4)
+        cx, cy = 1000, 330; c.drawOval(skia.Rect.MakeLTRB(cx - 58, cy + 34, cx + 58, cy + 72), P((.62, .46, .22))); c.drawRect(skia.Rect.MakeLTRB(cx - 15, cy - 70, cx + 15, cy + 52), P(shader=lgrad((cx - 15, 0), (cx + 15, 0), [(.96, .90, .74), (.60, .50, .36)]))); glow(c, cx, cy - 90, 1100 * fl, GOLD, .30); c.save(); c.translate(cx, cy - 72); [c.drawPath(smooth_path([(0, 0), (-w_, -h * .35), (wob(t, 3, 5) * 3, -h), (w_, -h * .35), (0, 0)]), P(col)) for w_, h, col in ((13, 62 * fl, (1, .62, .22)), (7, 36 * fl, (1, .95, .75)))]; c.restore()
+    label(c, "17 December 1877", 150, 180, t, a + 1.0, dn - .6, 24, INK, .8, "l", track=.08)
+@scene(T.s("d6") - .5, T.s("d7") + .1, .9, .8)
+def fraud(c, t):
+    """The table from the side, with the light on, and then with the cloth gone."""
+    a, b = T.s("d6") - .5, T.s("d7") + .1; fr = T.w("d6", "fraud") - .3; ct = T.w("d6", "court") - .5; of = T.w("d6", "off") - .5; lf = T.w("d6", "left") - .4; x_ = smoother(seg(t, fr, fr + 1.0)); c.drawPaint(P(shader=rgrad((960, 300), 1200, [(.20, .13, .085), (.07, .048, .036), (.022, .017, .016)], [0, .5, 1]))); lx, ly = 960, 210; go = smoother(seg(t, lf, lf + 1.6)); ty = 560
+    person(c, 700, 985, 760, (.075, .06, .055), top=(.15, .12, .11), skin=(.42, .27, .19), pose="stand", face=1, turn=-.35, seed=4, light=(lx, ly, 900, .55), gaze=-.10); mx = 1240 + 900 * go; person(c, mx, 985, 730, (.06, .05, .055), top=(.20, .11, .11), skin=(.42, .27, .19), pose="walk" if go > 0 else "stand", ph=gait(900 * go, 730), face=1 if go > 0 else -1, turn=-.3, seed=7, light=(lx, ly, 900, .55))
+    c.drawPath(poly([(400, ty), (1520, ty), (1560, ty + 34), (360, ty + 34)], True), P((.40, .24, .14))); cl = skia.Path(); cl.moveTo(372, ty + 34); [cl.lineTo(372 + i * 59, 960 + (14 if i % 2 else 0)) for i in range(21)]; cl.lineTo(1548, ty + 34); cl.close(); c.drawPath(cl, P(shader=lgrad((0, ty), (0, 980), [(.36, .10, .085), (.13, .035, .032)]), a=lerp(1, .30, x_))); [c.drawLine(372 + i * 59, ty + 40, 372 + i * 59, 955, P((.10, .02, .02), .6 * lerp(1, .3, x_), 7)) for i in range(1, 20)]
+    if x_ > 0: p, w = strand([1, 1, 1, 1], 16, .36); q = round_(p, (4.6, 2.9), 0); X, Y = 1190 + q[:, 0] * 34, 745 - q[:, 1] * 30; glow(c, 1190, 745, 330, EMBER, .5 * x_); cord(c, X, Y, q[:, 2], 6.5, mix(INK, EMBER, .75), None, x_, True, bg=(.16, .05, .04), twist=False); circle(c, 1190, 745, 205, INK, .8 * x_, 2)
+    c.drawLine(lx, -20, lx, ly - 60, P((.03, .02, .02), 1, 6)); c.drawPath(poly([(lx - 110, ly + 10), (lx - 50, ly - 62), (lx + 50, ly - 62), (lx + 110, ly + 10)], True), P((.95, .66, .34))); glow(c, lx, ly + 10, 900, GOLD, .34)
+    k = S(t, ct - .3, ct + .5); c.drawRect(skia.Rect.MakeLTRB(0, 900, W, H), P(shader=lgrad((0, 900), (0, 1000), [((.02, .016, .015), 0), ((.02, .016, .015), .96)]), a=k)); line(c, 260, 1000, 1660, 1000, INK, .4 * k, 2, k)
+    for x, tt, s1, s2 in ((360, ct, "October 1876", "London: convicted"), (820, of, "January 1877", "appeal: won on the wording"), (1500, of + 1.0, "December 1877", "Leipzig: four knots")): q = S(t, tt, tt + .5); circle(c, x, 1000, 8, EMBER, q); text(c, s1, x, 974, 21, 400, INK, .65 * q); text(c, s2, x, 1044, 27, 400, INK, q)
+_r4 = np.random.default_rng(5); _KN = [(x, y) for y in range(170, 1000, 148) for x in range(210, 1800, 250)]
+@scene(T.s("d7") - .5, T.e("d7") + 1.0, .8, .9)
+def slipopen(c, t):
+    a, b = T.s("d7") - .5, T.e("d7") + 1.0; fo = T.w("d7", "four") - .3; ev = T.w("d7", "Every") - .3; sl = T.w("d7", "slip") - .5; backdrop(c, .9); g = smoother(seg(t, ev - .3, ev + .6)); k = S(t, a + .1, a + .8); u = 1 - smooth(seg(t, fo + .2, fo + 2.4))
+    if g < 1: p, w = strand([u], 16, 1.15); p[:, 1] -= .9 * smoother(u); cord(c, W / 2 + p[:, 0] * 122, 560 - p[:, 1] * 122 - 90 * w, p[:, 2], 34, (.86, .80, .68), w, k * (1 - g), bg=(.045, .05, .06))
+    if g > 0:
+        for i, (x, y) in enumerate(_KN): q = 1 - smooth(seg(t, sl + .05 * i * .5, sl + 1.1 + .05 * i * .5)); p, w = strand([q], 6.4, .62); r = 40 * h1(i, 2) - 20; ca, sa = math.cos(math.radians(r)), math.sin(math.radians(r)); X, Y = p[:, 0] * 30, -(p[:, 1] - .8 * smoother(q)) * 30 - 24 * w; cord(c, x + X * ca - Y * sa, y + X * sa + Y * ca, p[:, 2], 8.5, (.86, .80, .68), w, g, bg=(.045, .05, .06), step=6, twist=False)

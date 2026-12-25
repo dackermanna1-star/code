@@ -1,8 +1,7 @@
 """Getting old, everybody who ever lived, and the voice in the room."""
 from kit import *
 from kit import _sp, _xyz
-from g5_year import livingroom, lampstand
-from g6_alone import hillfire, _YOU
+from g6_alone import _YOU
 import os, json
 from film import HOME, BUILD
 import engine as _E

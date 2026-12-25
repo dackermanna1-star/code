@@ -2,7 +2,6 @@
 from kit import *
 from kit import _sp
 from g3_dark import darkness, darkcity, _HYD
-from g5_year import livingroom
 
 _YOU = (9.0, 47.6)
 def slerp(a, b, u): d = math.acos(max(-1, min(1, float(a @ b)))) or 1e-6; u = np.asarray(u)[:, None]; return (np.sin((1 - u) * d) * a + np.sin(u * d) * b) / math.sin(d)
@@ -57,15 +56,6 @@ def candle(c, t):
     al = S(t, km - .2, km + .4); text(c, "2.6 km", x, 786, 54, 200, INK, al, "c"); label(c, "candle", x, 640, t, km, 1e9, 18, INK, .8)
 
 # ============================================================ every night
-def hillfire(c, t, lst, day=0.0, fz=1.0, trail=0.0, man=True, dogp="sit", hor=760, az=0, dim=1.0, extra=None):
-    q = stars.LATO; stars.LATO = 47.0; f = 620; al0 = math.degrees(2 * math.atan((hor - H / 2) / (2 * f))); v = stars.View(lst, al0, f, az=az); stars.LATO = q; tp = [mix(hexc("#03050b"), hexc("#5d8794"), day), mix(hexc("#08101c"), hexc("#a5c0ba"), day), mix(hexc("#15233a"), hexc("#efdcb4"), day)]; c.drawPaint(P(shader=lgrad((0, 0), (0, hor + 40), tp)))
-    if day < .6: stars.milky(c, v, .9 * (1 - day / .6) * dim, 1.0); stars.field(c, v, (1 - day / .6), t, 6.3, 1, 1.05)
-    if extra: extra(v)
-    n = mix((.010, .014, .021), (.10, .165, .165), day); L = land(); put(c, L.f2, -500, hor - 176, .62, lgrad((0, hor - 200), (0, hor + 60), [mix(n, tp[2], .35), mix(n, tp[2], .22)])); c.drawPath(smooth_path([(-60, 1010), (300, 930), (700, 868), (1000, 856), (1320, 872), (1650, 938), (1990, 1000), (1990, 1300), (-60, 1300)], True), P(n)); fx, fy = 1010, 868
-    glow(c, fx, fy - 40, 620, EMBER, .34 * fz * (1 - .6 * day)); c.drawOval(skia.Rect.MakeLTRB(fx - 430, fy - 20, fx + 430, fy + 90), P(shader=rgrad((fx, fy + 24), 430, [((.62, .27, .10), .62 * fz * (1 - .7 * day)), ((.4, .16, .07), 0)])))
-    lt = (fx, fy - 60, 620, .95 * fz * (1 - .5 * day)); 
-    if man: person(c, 760, fy + 30, 270, mix((.045, .040, .042), n, .3), pose="sit", light=lt); dog(c, 1240, fy + 34, 104, mix((.075, .055, .045), n, .3), pose=dogp, face=-1, light=lt)
-    [c.drawLine(fx + x0, fy + 8, fx + x1, fy + y1, P((.13, .085, .06), 1, 13)) for x0, x1, y1 in ((-62, 40, -26), (60, -38, -22), (-20, 24, -44))]; fire(c, fx, fy - 4, 150, t, fz) if fz > .02 else None; return v
 @scene(T.s("q7") - .5, T.s("f1") - .3, 1.0, 1.2)
 def everynight(c, t):
     a, b = T.s("q7") - .5, T.s("f1") - .3; ev = T.w("q7", "Every") - .2; u = max(0, t - ev); ph = u / 2.0; dy = max(0, math.sin(2 * math.pi * (ph - .08))) ** 1.2 * (u > 0) if ph < 2.55 else 0; hillfire(c, t, 200 + 3 * (t - a) + 360 * ph * .30, .92 * dy, 1 - S(dy, .1, .55), man=True, dogp="sit"); m = int(max(0, ph - .3)) + 1

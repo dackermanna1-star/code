@@ -181,3 +181,20 @@ def night_sky(c, lst, alt0, f=640, az=180.0, lat=40.0, mw=1.0, st=1.0, t=0.0, li
     if mw > 0: stars.milky(c, v, mw, gain)
     if st > 0: stars.field(c, v, st, t, lim, emerge, boost)
     return v
+
+# --------------------------------------------------------------- rooms and hills
+def livingroom(c, t, on=1.0):
+    """Lamp, record player, armchair, window on a dark street"""
+    c.drawPaint(P(shader=rgrad((1240, 380), 1250, [mix((.03, .035, .045), (.44, .29, .18), on), mix((.026, .030, .040), (.16, .115, .09), on), (.03, .028, .03)], [0, .5, 1]))); gy = 890; c.drawRect(skia.Rect.MakeLTRB(-100, gy, W + 100, H + 100), P(shader=lgrad((0, gy), (0, H), [mix((.03, .033, .04), (.20, .125, .08), on), (.035, .028, .025)]))); wx, wy, ww, wh = 240, 200, 330, 400; c.drawRect(skia.Rect.MakeXYWH(wx, wy, ww, wh), P(shader=lgrad((0, wy), (0, wy + wh), [(.015, .022, .04), (.04, .06, .09)]))); [circle(c, wx + h1(i, 1) * ww, wy + h1(i, 2) * wh * .7, .8 + 1.4 * h1(i, 3), INK, .3 + .6 * h1(i, 4)) for i in range(60)]; [c.drawRect(skia.Rect.MakeXYWH(wx + q, wy + wh - hh, w_, hh), P((.012, .016, .024))) for q, w_, hh in ((0, 80, 120), (76, 70, 170), (150, 90, 90), (236, 94, 140))]; f = mix((.07, .075, .085), (.34, .23, .15), on); c.drawRect(skia.Rect.MakeXYWH(wx, wy, ww, wh), P(f, 1, 13, cap=False)); c.drawLine(wx + ww / 2, wy, wx + ww / 2, wy + wh, P(f, 1, 8)); c.drawLine(wx, wy + 150, wx + ww, wy + 150, P(f, 1, 8)); return gy
+def sofa(c, x, y, w):
+    m = lgrad((x, 0), (x + w, 0), [(.20, .13, .10), (.50, .30, .19)]); d = lgrad((x, 0), (x + w, 0), [(.15, .10, .08), (.38, .23, .15)]); c.drawRoundRect(skia.Rect.MakeXYWH(x + 14, y - 236, w - 28, 190), 34, 34, P(shader=d)); [c.drawRoundRect(skia.Rect.MakeXYWH(x + 44 + i * (w - 88) / 2, y - 128, (w - 88) / 2 - 4, 58), 14, 14, P(shader=m)) for i in (0, 1)]; c.drawRoundRect(skia.Rect.MakeXYWH(x + 20, y - 78, w - 40, 62), 10, 10, P(shader=d)); [c.drawRoundRect(skia.Rect.MakeXYWH(q, y - 166, 58, 152), 24, 24, P(shader=m)) for q in (x, x + w - 58)]; [c.drawRect(skia.Rect.MakeXYWH(q, y - 18, 12, 18), P((.09, .06, .05))) for q in (x + 30, x + w - 42)]
+def lampstand(c, x, gy, on, h=430): c.drawLine(x, gy, x, gy - h, P((.10, .07, .055), 1, 7)); c.drawRect(skia.Rect.MakeXYWH(x - 44, gy - 8, 88, 8), P((.10, .07, .055))); c.drawPath(poly([(x - 74, gy - h + 60), (x - 44, gy - h - 40), (x + 44, gy - h - 40), (x + 74, gy - h + 60)], True), P(mix((.16, .13, .11), (1, .82, .52), on))); glow(c, x, gy - h + 20, 620, GOLD, .50 * on)
+def hillfire(c, t, lst, day=0.0, fz=1.0, trail=0.0, man=True, dogp="sit", hor=760, az=0, dim=1.0, extra=None):
+    q = stars.LATO; stars.LATO = 47.0; f = 620; al0 = math.degrees(2 * math.atan((hor - H / 2) / (2 * f))); v = stars.View(lst, al0, f, az=az); stars.LATO = q; tp = [mix(hexc("#03050b"), hexc("#5d8794"), day), mix(hexc("#08101c"), hexc("#a5c0ba"), day), mix(hexc("#15233a"), hexc("#efdcb4"), day)]; c.drawPaint(P(shader=lgrad((0, 0), (0, hor + 40), tp)))
+    if day < .6: stars.milky(c, v, .9 * (1 - day / .6) * dim, 1.0); stars.field(c, v, (1 - day / .6), t, 6.3, 1, 1.05)
+    if extra: extra(v)
+    n = mix((.010, .014, .021), (.10, .165, .165), day); L = land(); put(c, L.f2, -500, hor - 176, .62, lgrad((0, hor - 200), (0, hor + 60), [mix(n, tp[2], .35), mix(n, tp[2], .22)])); c.drawPath(smooth_path([(-60, 1010), (300, 930), (700, 868), (1000, 856), (1320, 872), (1650, 938), (1990, 1000), (1990, 1300), (-60, 1300)], True), P(n)); fx, fy = 1010, 868
+    glow(c, fx, fy - 40, 620, EMBER, .34 * fz * (1 - .6 * day)); c.drawOval(skia.Rect.MakeLTRB(fx - 430, fy - 20, fx + 430, fy + 90), P(shader=rgrad((fx, fy + 24), 430, [((.62, .27, .10), .62 * fz * (1 - .7 * day)), ((.4, .16, .07), 0)])))
+    lt = (fx, fy - 60, 620, .95 * fz * (1 - .5 * day)); 
+    if man: person(c, 760, fy + 30, 270, mix((.045, .040, .042), n, .3), pose="sit", light=lt); dog(c, 1240, fy + 34, 104, mix((.075, .055, .045), n, .3), pose=dogp, face=-1, light=lt)
+    [c.drawLine(fx + x0, fy + 8, fx + x1, fy + y1, P((.13, .085, .06), 1, 13)) for x0, x1, y1 in ((-62, 40, -26), (60, -38, -22), (-20, 24, -44))]; fire(c, fx, fy - 4, 150, t, fz) if fz > .02 else None; return v
