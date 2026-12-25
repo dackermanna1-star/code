@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "crumplezone:item/meridian_paint",
+    "layer1": "crumplezone:item/meridian"
+  }
+}

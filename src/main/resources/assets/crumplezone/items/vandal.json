@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "crumplezone:item/vandal",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -2531313
+      }
+    ]
+  }
+}

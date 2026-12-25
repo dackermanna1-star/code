@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "crumplezone:item/packhorse",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -11904196
+      }
+    ]
+  }
+}

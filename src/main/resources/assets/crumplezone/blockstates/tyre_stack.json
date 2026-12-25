@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "crumplezone:block/tyre_stack"
+    },
+    "facing=east": {
+      "model": "crumplezone:block/tyre_stack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "crumplezone:block/tyre_stack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "crumplezone:block/tyre_stack",
+      "y": 270
+    }
+  }
+}

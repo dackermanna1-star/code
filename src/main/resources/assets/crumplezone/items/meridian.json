@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "crumplezone:item/meridian",
+    "tints": [
+      {
+        "type": "minecraft:dye",
+        "default": -13738356
+      }
+    ]
+  }
+}

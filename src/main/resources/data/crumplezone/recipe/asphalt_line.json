@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ADA",
+    "AAA"
+  ],
+  "key": {
+    "A": "crumplezone:asphalt",
+    "D": "minecraft:white_dye"
+  },
+  "result": {
+    "id": "crumplezone:asphalt_line",
+    "count": 8
+  }
+}

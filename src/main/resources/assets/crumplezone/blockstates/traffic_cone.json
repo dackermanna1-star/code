@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "crumplezone:block/traffic_cone"
+    },
+    "facing=east": {
+      "model": "crumplezone:block/traffic_cone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "crumplezone:block/traffic_cone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "crumplezone:block/traffic_cone",
+      "y": 270
+    }
+  }
+}

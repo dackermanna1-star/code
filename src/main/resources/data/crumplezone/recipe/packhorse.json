@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "WEW",
+    "WSW"
+  ],
+  "key": {
+    "I": "minecraft:iron_block",
+    "G": "minecraft:glass_pane",
+    "W": "crumplezone:wheel",
+    "E": "crumplezone:engine",
+    "S": "minecraft:chest"
+  },
+  "result": {
+    "id": "crumplezone:packhorse",
+    "count": 1
+  }
+}

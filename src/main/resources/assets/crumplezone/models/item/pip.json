@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "crumplezone:item/pip_paint",
+    "layer1": "crumplezone:item/pip"
+  }
+}

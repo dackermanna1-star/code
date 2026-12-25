@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "CCC"
+  ],
+  "key": {
+    "C": "minecraft:light_gray_concrete"
+  },
+  "result": {
+    "id": "crumplezone:barrier",
+    "count": 4
+  }
+}

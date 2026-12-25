@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  A",
+    " AA",
+    "AAA"
+  ],
+  "key": {
+    "A": "crumplezone:asphalt"
+  },
+  "result": {
+    "id": "crumplezone:ramp",
+    "count": 6
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ADA",
+    "AAA"
+  ],
+  "key": {
+    "A": "crumplezone:asphalt",
+    "D": "minecraft:yellow_dye"
+  },
+  "result": {
+    "id": "crumplezone:asphalt_double_line",
+    "count": 8
+  }
+}

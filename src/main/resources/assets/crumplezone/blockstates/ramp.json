@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,rise=0": {
+      "model": "crumplezone:block/ramp_0"
+    },
+    "facing=east,rise=0": {
+      "model": "crumplezone:block/ramp_0",
+      "y": 90
+    },
+    "facing=south,rise=0": {
+      "model": "crumplezone:block/ramp_0",
+      "y": 180
+    },
+    "facing=west,rise=0": {
+      "model": "crumplezone:block/ramp_0",
+      "y": 270
+    },
+    "facing=north,rise=1": {
+      "model": "crumplezone:block/ramp_1"
+    },
+    "facing=east,rise=1": {
+      "model": "crumplezone:block/ramp_1",
+      "y": 90
+    },
+    "facing=south,rise=1": {
+      "model": "crumplezone:block/ramp_1",
+      "y": 180
+    },
+    "facing=west,rise=1": {
+      "model": "crumplezone:block/ramp_1",
+      "y": 270
+    },
+    "facing=north,rise=2": {
+      "model": "crumplezone:block/ramp_2"
+    },
+    "facing=east,rise=2": {
+      "model": "crumplezone:block/ramp_2",
+      "y": 90
+    },
+    "facing=south,rise=2": {
+      "model": "crumplezone:block/ramp_2",
+      "y": 180
+    },
+    "facing=west,rise=2": {
+      "model": "crumplezone:block/ramp_2",
+      "y": 270
+    },
+    "facing=north,rise=3": {
+      "model": "crumplezone:block/ramp_3"
+    },
+    "facing=east,rise=3": {
+      "model": "crumplezone:block/ramp_3",
+      "y": 90
+    },
+    "facing=south,rise=3": {
+      "model": "crumplezone:block/ramp_3",
+      "y": 180
+    },
+    "facing=west,rise=3": {
+      "model": "crumplezone:block/ramp_3",
+      "y": 270
+    }
+  }
+}

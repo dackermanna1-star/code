@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "crumplezone:block/crash_wall",
+    "end": "crumplezone:block/crash_wall_end"
+  }
+}

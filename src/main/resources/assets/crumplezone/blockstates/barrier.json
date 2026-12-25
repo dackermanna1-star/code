@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "crumplezone:block/barrier"
+    },
+    "facing=east": {
+      "model": "crumplezone:block/barrier",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "crumplezone:block/barrier",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "crumplezone:block/barrier",
+      "y": 270
+    }
+  }
+}

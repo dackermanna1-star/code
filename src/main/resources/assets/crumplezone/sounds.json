@@ -1,0 +1,342 @@
+{
+  "engine.i4.low": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/i4/low",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.i4_off.low": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/i4_off/low",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.i4.mid": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/i4/mid",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.i4_off.mid": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/i4_off/mid",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.i4.high": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/i4/high",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.i4_off.high": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/i4_off/high",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v8.low": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v8/low",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v8_off.low": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v8_off/low",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v8.mid": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v8/mid",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v8_off.mid": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v8_off/mid",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v8.high": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v8/high",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v8_off.high": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v8_off/high",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v10.low": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v10/low",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v10_off.low": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v10_off/low",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v10.mid": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v10/mid",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v10_off.mid": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v10_off/mid",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v10.high": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v10/high",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.v10_off.high": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/v10_off/high",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "engine.starter": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/starter",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.starter"
+  },
+  "engine.turbo": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/turbo",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "engine.blow_off": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/blow_off",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "engine.backfire": {
+    "sounds": [
+      {
+        "name": "crumplezone:engine/backfire1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "crumplezone:engine/backfire2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "crumplezone:engine/backfire3",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.backfire"
+  },
+  "tyre.skid": {
+    "sounds": [
+      {
+        "name": "crumplezone:tyre/skid",
+        "attenuation_distance": 56
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.skid"
+  },
+  "tyre.roll": {
+    "sounds": [
+      {
+        "name": "crumplezone:tyre/roll",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "tyre.gravel": {
+    "sounds": [
+      {
+        "name": "crumplezone:tyre/gravel",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "wind": {
+    "sounds": [
+      {
+        "name": "crumplezone:wind",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "tyre.burst": {
+    "sounds": [
+      {
+        "name": "crumplezone:tyre/burst",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.burst"
+  },
+  "crash.light": {
+    "sounds": [
+      {
+        "name": "crumplezone:crash/light1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "crumplezone:crash/light2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "crumplezone:crash/light3",
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.crash"
+  },
+  "crash.medium": {
+    "sounds": [
+      {
+        "name": "crumplezone:crash/medium1",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "crumplezone:crash/medium2",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "crumplezone:crash/medium3",
+        "attenuation_distance": 72
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.crash"
+  },
+  "crash.heavy": {
+    "sounds": [
+      {
+        "name": "crumplezone:crash/heavy1",
+        "attenuation_distance": 128
+      },
+      {
+        "name": "crumplezone:crash/heavy2",
+        "attenuation_distance": 128
+      },
+      {
+        "name": "crumplezone:crash/heavy3",
+        "attenuation_distance": 128
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.crash"
+  },
+  "crash.glass": {
+    "sounds": [
+      {
+        "name": "crumplezone:crash/glass1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "crumplezone:crash/glass2",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.glass"
+  },
+  "crash.tear": {
+    "sounds": [
+      {
+        "name": "crumplezone:crash/tear1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "crumplezone:crash/tear2",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.tear"
+  },
+  "crash.scrape": {
+    "sounds": [
+      {
+        "name": "crumplezone:crash/scrape",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.scrape"
+  },
+  "horn": {
+    "sounds": [
+      {
+        "name": "crumplezone:horn",
+        "attenuation_distance": 96
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.horn"
+  },
+  "indicator": {
+    "sounds": [
+      {
+        "name": "crumplezone:indicator",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "fire": {
+    "sounds": [
+      {
+        "name": "crumplezone:fire",
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.crumplezone.fire"
+  }
+}

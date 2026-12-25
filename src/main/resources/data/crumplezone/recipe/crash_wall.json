@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OIO",
+    "IYI",
+    "OIO"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "I": "minecraft:iron_ingot",
+    "Y": "minecraft:yellow_dye"
+  },
+  "result": {
+    "id": "crumplezone:crash_wall",
+    "count": 8
+  }
+}

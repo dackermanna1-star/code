@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "W",
+    "W",
+    "W"
+  ],
+  "key": {
+    "W": "crumplezone:wheel"
+  },
+  "result": {
+    "id": "crumplezone:tyre_stack",
+    "count": 2
+  }
+}

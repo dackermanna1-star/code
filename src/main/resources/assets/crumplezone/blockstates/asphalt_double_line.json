@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "crumplezone:block/asphalt_double_line"
+    },
+    "facing=east": {
+      "model": "crumplezone:block/asphalt_double_line",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "crumplezone:block/asphalt_double_line",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "crumplezone:block/asphalt_double_line",
+      "y": 270
+    }
+  }
+}
