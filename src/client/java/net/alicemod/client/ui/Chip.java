@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 /** A softly rounded button: one of the answers, or one of the quieter actions below them. */
 final class Chip extends AbstractWidget {
-	static final int HEIGHT = 15;
+	static final int HEIGHT = 14;
 
 	private final Font font;
 	private final String label;
@@ -33,11 +33,11 @@ final class Chip extends AbstractWidget {
 		this.quiet = quiet;
 		this.delay = delay;
 		this.action = action;
-		this.width = Math.round(this.labelOffset() + Ui.width(font, label) + 8.0f);
+		this.width = Math.round(this.labelOffset() + Ui.width(font, label) + 7.0f);
 	}
 
 	private float labelOffset() {
-		return this.key.isEmpty() ? 8.0f : 8.0f + Ui.width(this.font, this.key) + 5.0f;
+		return this.key.isEmpty() ? 7.0f : 7.0f + Ui.width(this.font, this.key) + 4.0f;
 	}
 
 	/** How present the chip should be: 1 normally, less while it cannot be used or was not chosen. */
@@ -70,11 +70,11 @@ final class Chip extends AbstractWidget {
 		if (!this.quiet || this.glow > 0.0f) {
 			Ui.border(graphics, this.getX(), this.getY(), this.width, this.height, 6, Ui.color(Ui.GINGER, visible * ((this.quiet ? 0.0f : 0.16f) + this.glow * 0.55f + this.press * 0.3f)));
 		}
-		float textY = this.getY() + 3.5f;
+		float textY = this.getY() + 3.0f;
 		if (!this.key.isEmpty()) {
 			Ui.text(graphics, this.font, this.key, this.getX() + 7.0f, textY, Ui.color(Ui.GINGER, visible * (0.6f + this.glow * 0.4f)));
 		}
-		Ui.text(graphics, this.font, this.label, this.getX() + this.labelOffset() - (this.key.isEmpty() ? 0.0f : 1.0f), textY, Ui.color(Ui.CREAM, visible * (this.quiet ? 0.55f + this.glow * 0.45f : 0.86f + this.glow * 0.14f)));
+		Ui.text(graphics, this.font, this.label, this.getX() + this.labelOffset(), textY, Ui.color(Ui.CREAM, visible * (this.quiet ? 0.55f + this.glow * 0.45f : 0.86f + this.glow * 0.14f)));
 		graphics.pose().popMatrix();
 	}
 

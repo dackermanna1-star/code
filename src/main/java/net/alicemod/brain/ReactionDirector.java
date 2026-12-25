@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.alicemod.AliceConfig;
 import net.alicemod.character.Emotion;
 import net.alicemod.character.Gesture;
 import net.alicemod.dialogue.DialogueLibrary;
@@ -112,7 +111,7 @@ public final class ReactionDirector {
 	}
 
 	private boolean mayTalk(Topic topic, int priority) {
-		float chattiness = AliceConfig.get().chattiness;
+		float chattiness = this.brain.chattiness();
 		if (priority >= 3) {
 			return true;
 		}

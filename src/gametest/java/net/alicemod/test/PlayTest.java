@@ -22,6 +22,16 @@ public class PlayTest implements FabricClientGameTest {
 			Stage stage = new Stage(context);
 			switch (part) {
 				case "meeting" -> this.meeting(stage);
+				case "companion" -> this.companion(stage);
+				case "travel" -> this.travel(stage);
+				case "reactions" -> this.reactions(stage);
+				case "speed" -> this.speed(stage);
+				case "dangers" -> this.dangers(stage);
+				case "kindness" -> this.kindness(stage);
+				case "idle" -> this.idle(stage);
+				case "memory" -> this.memory(stage);
+				case "face" -> this.face(stage);
+				case "server" -> this.server(stage);
 				default -> throw new IllegalArgumentException("Unknown test " + part);
 			}
 			stage.note(part + " passed");
@@ -80,6 +90,503 @@ public class PlayTest implements FabricClientGameTest {
 			stage.until("the conversation is over", 40, () -> stage.conversation() == null);
 			stage.context.waitTicks(30);
 			stage.shoot("goodbye");
+		}
+	}
+
+	/** She walks along, stops with the player, copes with obstacles and is brought along only when lost. */
+	private void companion(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.context.waitTicks(60);
+			stage.asPlayer("tp @s 0.5 -60 0.5 0 0");
+			stage.speed(4);
+
+			// A walk across the plain.
+			Walk walk = new Walk(stage);
+			stage.context.getInput().holdKey(o -> o.keyUp);
+			walk.follow(200);
+			stage.context.getInput().releaseKey(o -> o.keyUp);
+			stage.note("walking: " + walk);
+			stage.check(walk.farthest < 9.0, "she fell behind while walking: " + walk);
+			stage.check(walk.longestStep < 1.0, "she should walk, not jump: " + walk);
+
+			walk = new Walk(stage);
+			walk.follow(60);
+			walk = new Walk(stage);
+			walk.follow(100);
+			stage.note("standing: " + walk);
+			stage.check(walk.distance < 6.5 && walk.distance > 1.0, "she should stand near: " + walk);
+			stage.check(walk.travelled < 6.0, "she should calm down when the player stops: " + walk);
+
+			// Sprinting.
+			stage.command("effect give @a speed 1 0 true");
+			stage.context.getInput().holdControl();
+			stage.context.getInput().holdKey(o -> o.keyUp);
+			walk = new Walk(stage);
+			walk.follow(200);
+			stage.context.getInput().releaseKey(o -> o.keyUp);
+			stage.context.getInput().releaseControl();
+			stage.note("sprinting: " + walk);
+			stage.check(walk.farthest < 16.0 && walk.longestStep < 1.2, "she should keep up with a sprint: " + walk);
+			stage.command("effect clear @a");
+
+			// A wall with one door, a pit of lava across the direct way, a wood of posts.
+			stage.asPlayer("tp @s 100.5 -60 0.5 0 0");
+			stage.command("tp @e[type=alice:alice] 98.5 -60 -2.5");
+			stage.context.waitTicks(20);
+			stage.command("fill 90 -60 8 111 -57 8 stone_bricks");
+			stage.command("setblock 104 -60 8 oak_door[half=lower,facing=south]");
+			stage.command("setblock 104 -59 8 oak_door[half=upper,facing=south]");
+			stage.command("fill 90 -61 14 111 -61 18 lava");
+			stage.command("fill 96 -61 14 96 -61 18 oak_planks");
+			stage.command("fill 90 -60 14 90 -58 18 stone_bricks");
+			stage.command("fill 111 -60 14 111 -58 18 stone_bricks");
+			for (int x = 92; x < 110; x += 3) {
+				for (int z = 22; z < 32; z += 3) {
+					stage.command("fill " + (x + z % 2) + " -60 " + z + " " + (x + z % 2) + " -56 " + z + " oak_log");
+				}
+			}
+			stage.asPlayer("tp @s 100.5 -60 36.5 0 0");
+			walk = new Walk(stage);
+			int ticks = 0;
+			while (walk.distance > 6.0 && ticks < 700) {
+				walk.follow(10);
+				ticks += 10;
+			}
+			stage.note("obstacles after " + ticks + " ticks: " + walk + ", health " + stage.onServer(b -> b.body().getHealth()));
+			stage.check(walk.distance <= 6.0, "she should find her way through: " + walk + " at " + stage.position());
+			stage.check(walk.longestStep < 1.2, "she should not teleport past obstacles: " + walk);
+			stage.check(stage.onServer(b -> b.body().getHealth()) >= 29.0f, "she should not burn");
+
+		}
+	}
+
+	/** Far away, through portals, told to wait and called back. */
+	private void travel(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.context.waitTicks(60);
+			stage.speed(4);
+			// Lost: the last resort.
+			stage.asPlayer("tp @s 400.5 -60 400.5");
+			int lost = stage.until("she is brought along", 400, () -> stage.distance() < 12.0);
+			stage.note("brought along after " + lost + " ticks");
+			// Through a portal.
+			stage.command("execute in the_nether run forceload add 0 0 12 12");
+			stage.context.waitTicks(100);
+			stage.command("execute in the_nether run fill 0 99 0 12 104 12 air");
+			stage.command("execute in the_nether run fill 0 99 0 12 99 12 netherrack");
+			stage.command("execute in the_nether run tp @p 6.5 100 6.5");
+			int nether = stage.until("she follows into the nether", 400, () -> stage.distance() < 12.0);
+			stage.note("in the nether after " + nether + " ticks at distance " + stage.distance());
+			stage.command("execute in overworld run tp @p 0.5 -60 0.5");
+			stage.until("she comes back", 400, () -> stage.distance() < 12.0);
+			stage.check(stage.world.getServer().computeOnServer(server -> {
+				int count = 0;
+				for (var level : server.getAllLevels()) {
+					count += level.getEntities(net.alicemod.registry.ModEntities.ALICE, e -> true).size();
+				}
+				return count;
+			}) == 1, "there should be exactly one Alice");
+
+			// Asked to wait, she waits.
+			stage.context.waitTicks(40);
+			stage.speed(1);
+			stage.talk();
+			stage.say("please wait here");
+			stage.note("asked to wait: " + stage.lastLine() + " mode " + stage.onServer(b -> b.data().mode()));
+			stage.check(stage.onServer(b -> b.data().mode()) == net.alicemod.entity.CompanionMode.STAY, "she should wait");
+			stage.leave();
+			stage.speed(4);
+			stage.asPlayer("tp @s ~30 ~ ~");
+			stage.context.waitTicks(200);
+			stage.check(stage.distance() > 18.0, "she should have waited, but is " + stage.distance() + " away");
+			stage.speed(1);
+			stage.context.getInput().pressKey(net.alicemod.client.AliceKeys.TALK);
+			int called = stage.until("she comes when called", 400, () -> stage.distance() < 4.5);
+			stage.check(stage.onServer(b -> b.data().mode()) == net.alicemod.entity.CompanionMode.FOLLOW, "being called should end the waiting");
+			stage.note("came when called after " + called + " ticks, mode " + stage.onServer(b -> b.data().mode()));
+		}
+	}
+
+	/** Things happen around her, and she notices. */
+	private void reactions(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.command("difficulty easy");
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.context.waitTicks(40);
+			stage.speed(4);
+			stage.asPlayer("tp @s 0.5 -60 0.5 0 0");
+			stage.command("give @p diamond_pickaxe");
+			stage.settle();
+
+			stage.expect("rain", "weather rain");
+			stage.expect("thunder", "weather thunder");
+			stage.command("weather clear");
+			stage.expect("sunset", "time set 12100");
+			stage.expect("night", "time set 13500");
+			stage.expect("sunrise", "time set 23300");
+			stage.command("time set 1000");
+			stage.expect("rare_find", () -> stage.dig("diamond_ore"));
+			stage.expect("ore", () -> stage.dig("iron_ore"));
+			stage.expect("building", () -> stage.fromPlayer(player -> {
+				for (int i = 0; i < 30; i++) {
+					player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(net.minecraft.world.item.Items.OAK_PLANKS));
+				}
+				return true;
+			}));
+		}
+	}
+
+	/** She warns, gets hurt, and remembers who did it. */
+	private void dangers(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.command("difficulty easy");
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.context.waitTicks(40);
+			stage.speed(4);
+			stage.asPlayer("tp @s 0.5 -60 0.5 0 0");
+			stage.settle();
+			stage.expect("player_fell", "damage @p 7 minecraft:fall");
+			stage.command("effect give @p instant_health 1 5");
+			stage.expect("hostile", () -> stage.asPlayer("summon zombie ^ ^ ^9 {IsBaby:0b,Silent:1b,PersistenceRequired:1b,equipment:{head:{id:\"stone_button\"}}}"));
+			stage.note("  posture " + stage.onServer(b -> b.body().getPosture()) + ", distance " + stage.distance());
+			stage.react("kill", () -> stage.fromPlayer(player -> {
+				for (var zombie : player.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, player.getBoundingBox().inflate(30))) {
+					zombie.hurtServer(player.level(), player.damageSources().playerAttack(player), 100.0f);
+				}
+				return true;
+			}));
+			stage.expect("creeper_behind", () -> stage.asPlayer("summon creeper ^ ^ ^-5 {attributes:[{id:\"movement_speed\",base:0.0}]}"));
+			stage.shoot("creeper");
+			stage.command("kill @e[type=creeper]");
+			stage.expect("hurt", "damage @e[type=alice:alice,limit=1] 3 minecraft:cactus");
+			stage.expect("hit_by_player", () -> {
+				stage.command("execute as @p run damage @e[type=alice:alice,limit=1] 1 minecraft:player_attack by @p");
+			});
+			stage.note("  after being hit: trust " + stage.fromMemory(m -> m.bond().get(net.alicemod.memory.Bond.Axis.TRUST)));
+		}
+	}
+
+	/** A gift from hand to hand, and what happens after the player dies. */
+	private void kindness(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.context.waitTicks(40);
+			stage.asPlayer("tp @s 0.5 -60 0.5 0 0");
+			stage.command("clear @p");
+			stage.command("give @p poppy 3");
+			stage.context.waitTicks(20);
+			stage.speed(1);
+			stage.lookAtHer();
+			stage.onServer(b -> {
+				b.body().comeTo(b.level().players().getFirst());
+				return true;
+			});
+			stage.context.waitTicks(40);
+			stage.context.getInput().holdShift();
+			stage.context.waitTicks(3);
+			stage.until("the gift is taken", 200, () -> {
+				stage.lookAtHer();
+				stage.context.waitTicks(3);
+				stage.context.getInput().pressKey(o -> o.keyUse);
+				stage.context.waitTicks(2);
+				return stage.fromPlayer(p -> p.getMainHandItem().getCount()) < 3;
+			});
+			stage.context.getInput().releaseShift();
+			stage.until("she thanks for it", 100, () -> stage.onServer(b -> b.memoryOf(b.level().players().getFirst()).countGift("poppy")) > 0 && !stage.caption().isEmpty());
+			stage.note("gift: " + stage.caption());
+			stage.context.waitTicks(25);
+			stage.shoot("gift");
+
+			// Death and coming back.
+			stage.speed(4);
+			stage.settle();
+			stage.command("gamerule respawn_radius 0");
+			stage.expect("player_died", "kill @p");
+			stage.context.waitTicks(20);
+			stage.shoot("death");
+			stage.context.waitTicks(20);
+			stage.context.runOnClient(mc -> mc.player.respawn());
+			stage.until("she greets the player back", 600, () -> stage.onServer(b -> b.reactions().last()).equals("player_respawned"));
+			stage.context.waitTicks(5);
+			stage.note("player_respawned: " + stage.caption() + " | deaths " + stage.fromMemory(m -> m.deaths()));
+			stage.note("memories: " + stage.fromMemory(m -> m.memories().stream().map(x -> x.kind + ":" + x.subject).toList()));
+		}
+	}
+
+	/** How fast these tests can run. */
+	private void speed(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			for (int factor : new int[] {1, 5, 20}) {
+				stage.speed(factor);
+				long start = System.nanoTime();
+				stage.context.waitTicks(200);
+				stage.note(factor + ": " + 200 / ((System.nanoTime() - start) / 1e9) + " ticks per second");
+			}
+		}
+	}
+
+	/** A few minutes in which the player does nothing at all. */
+	private void idle(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.fromMemory(m -> {
+				m.setFact("name", "robin");
+				m.setFact("likes", "building castles");
+				m.markIntroduced(0L);
+				m.addStatement("I want to see the sea one day", "", 0L, 0L);
+				m.forceLevel(net.alicemod.memory.RelationshipLevel.FRIEND);
+				return true;
+			});
+			for (String[] sight : new String[][] {{"9", "9", "poppy"}, {"-8", "7", "red_mushroom"}, {"6", "-9", "campfire"}, {"-9", "-6", "amethyst_cluster"}}) {
+				stage.command("setblock " + sight[0] + " -60 " + sight[1] + " " + sight[2]);
+			}
+			stage.command("summon sheep 5 -60 5");
+			stage.asPlayer("tp @s 0.5 -60 0.5 0 0");
+			stage.speed(4);
+			java.util.Map<String, Integer> gestures = new java.util.TreeMap<>();
+			java.util.Map<String, Integer> emotions = new java.util.TreeMap<>();
+			java.util.Map<String, Integer> postures = new java.util.TreeMap<>();
+			Walk walk = new Walk(stage);
+			String caption = "";
+			int signal = 0;
+			int remarks = 0;
+			for (int i = 0; i < 1500; i++) {
+				walk.follow(4);
+				if (i % 100 < 5) {
+					// The player strolls a few steps now and then.
+					int turn = i / 100 * 100 % 360;
+					stage.context.runOnClient(mc -> mc.player.setYRot(turn));
+					stage.context.getInput().holdKeyFor(o -> o.keyUp, 8);
+				}
+				String now = stage.caption();
+				if (!now.isEmpty() && !now.equals(caption)) {
+					remarks++;
+					stage.note(i * 4 / 20 + " s: " + now + (stage.context.computeOnClient(mc -> net.alicemod.client.ui.CaptionHud.INSTANCE.isInviting()) ? "  [G]" : ""));
+				}
+				caption = now;
+				int gesture = stage.fromAlice(net.alicemod.entity.AliceEntity::getGestureSignal);
+				if (gesture != signal) {
+					signal = gesture;
+					gestures.merge(net.alicemod.character.Gesture.byIndex(gesture & 0xFF).id(), 1, Integer::sum);
+				}
+				emotions.merge(stage.fromAlice(a -> a.getEmotion().id()), 1, Integer::sum);
+				postures.merge(stage.fromAlice(a -> a.getPosture().name()), 1, Integer::sum);
+			}
+			stage.note("moved: " + walk);
+			stage.note("gestures " + gestures);
+			stage.note("emotions " + emotions);
+			stage.note("postures " + postures);
+			stage.check(gestures.size() >= 5, "she should have more to do than " + gestures);
+			stage.check(walk.travelled > 8.0, "she should wander a little: " + walk);
+			stage.check(walk.farthest < 16.0, "she should stay close: " + walk);
+			stage.check(remarks >= 1 && remarks <= 12, "she should speak up now and then, not " + remarks + " times in five minutes");
+		}
+	}
+
+	/** What was said and done survives closing the game. */
+	private void memory(Stage stage) {
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
+		net.minecraft.world.phys.Vec3 place;
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.context.waitTicks(40);
+			stage.talk();
+			for (String line : List.of("my name is Robin", "I love building castles", "my favourite colour is green", "I have a dog called Biscuit", "what do you think of creepers?", "tell me a joke", "xyzzy flurb the grommet",
+				"I'm afraid of the dark", "do you ever get lonely?", "are you real?", "where should I look for diamonds?")) {
+				stage.say(line);
+				stage.note("> " + line + "  =>  " + stage.lastLine() + "   " + stage.screen().labels());
+				stage.context.waitTicks(4);
+			}
+			stage.leave();
+			place = stage.position();
+			save = world.getWorldSave();
+		}
+		stage.context.waitTicks(5);
+		try (TestSingleplayerContext world = save.open()) {
+			stage.world = world;
+			stage.until("Alice is back", 200, stage::aliceExists);
+			stage.note("moved " + stage.position().distanceTo(place) + " blocks while away");
+			stage.check(stage.position().distanceTo(place) < 8.0, "she should be where she was");
+			stage.note("facts: " + stage.fromMemory(m -> m.fact("name") + ", " + m.fact("likes") + ", " + m.fact("fav.color") + ", " + m.statements().stream().map(net.alicemod.memory.PlayerMemory.Statement::text).toList()));
+			stage.check("robin".equals(stage.fromMemory(m -> m.fact("name"))), "the name should be remembered");
+			stage.check(stage.fromMemory(m -> m.statements().size()) >= 3, "statements should be remembered");
+			stage.until("she says something about the reunion", 300, () -> stage.onServer(b -> b.reactions().last()).equals("reunion"));
+			stage.context.waitTicks(5);
+			stage.note("reunion: " + stage.caption());
+			stage.talk();
+			stage.note("greeting: " + stage.lastLine());
+			for (String line : List.of("what's my name?", "what is my favourite colour?", "do you remember my dog?", "what do you remember about me?")) {
+				stage.say(line);
+				stage.note("> " + line + "  =>  " + stage.lastLine() + "   " + stage.screen().labels());
+				stage.context.waitTicks(4);
+			}
+			stage.leave();
+			stage.check(stage.world.getServer().computeOnServer(server -> server.overworld().getEntities(net.alicemod.registry.ModEntities.ALICE, e -> true).size()) == 1, "there should be one Alice after loading");
+		}
+	}
+
+	/** Her face over time: alive, smooth and in step with her words. */
+	private void face(Stage stage) {
+		try (TestSingleplayerContext world = stage.context.worldBuilder().create()) {
+			stage.open(world);
+			stage.until("Alice arrives", 200, stage::aliceExists);
+			stage.lookAtHer();
+			stage.context.waitTicks(150);
+			FaceLog idle = new FaceLog(stage);
+			idle.watch(900);
+			stage.note("idle " + idle);
+			stage.check(idle.blinks >= 8 && idle.blinks < 40, "she should blink now and then: " + idle);
+			stage.check(idle.longestStill < 40, "her face should never freeze: " + idle);
+			stage.check(idle.gazeShifts >= 4, "her eyes should wander: " + idle);
+
+			stage.talk();
+			FaceLog talk = new FaceLog(stage);
+			talk.watch(50);
+			stage.note("talking " + talk);
+			stage.check(talk.mouthShapes >= 4, "her mouth should form different shapes: " + talk);
+			stage.context.waitTicks(120);
+			FaceLog silent = new FaceLog(stage);
+			silent.watch(80);
+			stage.note("listening " + silent);
+			stage.check(silent.mouthOpen < 0.35f, "her mouth should rest when she is silent: " + silent);
+			stage.leave();
+			for (String emotion : List.of("happy", "sad", "angry", "shocked", "embarrassed", "sleepy", "laughing", "suspicious")) {
+				stage.command("alice emotion " + emotion);
+				FaceLog change = new FaceLog(stage);
+				change.watch(30);
+				stage.note(emotion + " " + change + " shown " + stage.fromAlice(a -> net.alicemod.client.AliceAnimator.of(a).displayedEmotion(a)));
+			}
+		}
+	}
+
+	/** The same on a dedicated server, where client and server code must not mix. */
+	private void server(Stage stage) {
+		java.util.Properties properties = new java.util.Properties();
+		properties.setProperty("spawn-protection", "0");
+		try (var server = stage.context.worldBuilder().createServer(properties)) {
+			try (var connection = server.connect()) {
+				connection.getClientWorld().waitForChunksDownload();
+				stage.until("Alice arrives", 300, () -> server.computeOnServer(s -> net.alicemod.world.AliceManager.of(s).alice() != null));
+				stage.until("she says hello", 100, () -> !stage.caption().isEmpty());
+				stage.note("on a server: " + stage.caption());
+				stage.context.waitTicks(30);
+				stage.talk();
+				stage.say("hello, my name is Kim");
+				stage.note("she says: " + stage.lastLine());
+				stage.leave();
+			}
+		}
+	}
+
+	/** Watches how she moves. */
+	private static final class Walk {
+		private final Stage stage;
+		private net.minecraft.world.phys.Vec3 last;
+		double distance;
+		double farthest;
+		double longestStep;
+		double travelled;
+
+		Walk(Stage stage) {
+			this.stage = stage;
+			this.last = stage.position();
+			this.distance = stage.distance();
+		}
+
+		void follow(int ticks) {
+			for (int i = 0; i < ticks; i++) {
+				this.stage.context.waitTick();
+				var position = this.stage.position();
+				double step = position.subtract(this.last).horizontalDistance();
+				this.last = position;
+				this.travelled += step;
+				this.longestStep = Math.max(this.longestStep, step);
+				this.distance = this.stage.distance();
+				this.farthest = Math.max(this.farthest, this.distance);
+			}
+		}
+
+		@Override
+		public String toString() {
+			return String.format(Locale.ROOT, "distance %.1f, farthest %.1f, travelled %.1f, longest step %.2f", this.distance, this.farthest, this.travelled, this.longestStep);
+		}
+	}
+
+	/** Statistics about her face, sampled every tick. */
+	private static final class FaceLog {
+		private final Stage stage;
+		private float[] last;
+		private int still;
+		int blinks;
+		int doubles;
+		int longestStill;
+		int gazeShifts;
+		int mouthShapes;
+		float mouthOpen;
+		float biggestJump;
+		String jumper = "";
+
+		FaceLog(Stage stage) {
+			this.stage = stage;
+		}
+
+		void watch(int ticks) {
+			var channels = net.alicemod.client.face.FaceChannel.values();
+			java.util.Set<String> shapes = new java.util.HashSet<>();
+			int blinksBefore = this.stage.fromAlice(alice -> net.alicemod.client.AliceAnimator.of(alice).face().blink().blinkCount());
+			int doublesBefore = this.stage.fromAlice(alice -> net.alicemod.client.AliceAnimator.of(alice).face().blink().doubleBlinkCount());
+			for (int t = 0; t < ticks; t++) {
+				this.stage.context.waitTick();
+				float[] now = this.stage.fromAlice(alice -> {
+					net.alicemod.client.AliceAnimator.of(alice).update(alice, 1.0f);
+					var pose = net.alicemod.client.AliceAnimator.of(alice).face().pose();
+					float[] values = new float[channels.length];
+					for (var channel : channels) {
+						values[channel.ordinal()] = pose.get(channel);
+					}
+					return values;
+				});
+				if (this.last != null) {
+					float moved = 0.0f;
+					for (var channel : channels) {
+						float change = Math.abs(now[channel.ordinal()] - this.last[channel.ordinal()]);
+						moved = Math.max(moved, change);
+						boolean fast = channel.name().contains("LID") || channel.name().contains("GAZE") || channel.name().contains("BLINK") || channel.name().contains("JAW") || channel.name().contains("MOUTH") || channel.name().contains("LIP");
+						if (!fast && change > this.biggestJump) {
+							this.biggestJump = change;
+							this.jumper = channel.name();
+						}
+					}
+					float gaze = Math.abs(now[net.alicemod.client.face.FaceChannel.GAZE_X.ordinal()] - this.last[net.alicemod.client.face.FaceChannel.GAZE_X.ordinal()]);
+					if (gaze > 0.12f) {
+						this.gazeShifts++;
+					}
+					this.still = moved < 0.002f ? this.still + 1 : 0;
+					this.longestStill = Math.max(this.longestStill, this.still);
+				}
+				shapes.add(Math.round(now[net.alicemod.client.face.FaceChannel.MOUTH_OPEN.ordinal()] * 4) + "/" + Math.round(now[net.alicemod.client.face.FaceChannel.MOUTH_WIDTH.ordinal()] * 4));
+				this.mouthOpen = Math.max(this.mouthOpen, now[net.alicemod.client.face.FaceChannel.MOUTH_OPEN.ordinal()]);
+				this.last = now;
+			}
+			this.mouthShapes = shapes.size();
+			this.blinks = this.stage.fromAlice(alice -> net.alicemod.client.AliceAnimator.of(alice).face().blink().blinkCount()) - blinksBefore;
+			this.doubles = this.stage.fromAlice(alice -> net.alicemod.client.AliceAnimator.of(alice).face().blink().doubleBlinkCount()) - doublesBefore;
+		}
+
+		@Override
+		public String toString() {
+			return String.format(Locale.ROOT, "blinks %d (%d double), still at most %d ticks, gaze shifts %d, mouth shapes %d, open %.2f, biggest step %.2f %s", this.blinks, this.doubles, this.longestStill, this.gazeShifts, this.mouthShapes, this.mouthOpen, this.biggestJump, this.jumper);
 		}
 	}
 }

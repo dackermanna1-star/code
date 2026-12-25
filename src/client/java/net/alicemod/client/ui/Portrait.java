@@ -27,9 +27,9 @@ final class Portrait {
 		state.yRot = 0.0f;
 		state.xRot = 0.0f;
 		state.distanceToCameraSq = 1.0;
-		float scale = height * 1.18f;
+		float scale = height * 1.02f;
 		Quaternionf upright = new Quaternionf().rotateZ((float) Math.PI).rotateX(-0.06f);
-		Vector3f shift = new Vector3f(0.0f, 1.47f + (1.0f - rise) * 0.9f, 0.0f);
+		Vector3f shift = new Vector3f(0.0f, 1.42f + (1.0f - rise) * 0.9f, 0.0f);
 		graphics.submitEntityRenderState(state, scale, shift, upright, null, x, y, x + width, y + height);
 	}
 }

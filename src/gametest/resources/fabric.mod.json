@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "name": "Alice tests",
   "environment": "*",
+  "mixins": ["alice-gametest.mixins.json"],
   "entrypoints": {
     "fabric-client-gametest": ["net.alicemod.test.StudioTest", "net.alicemod.test.PlayTest"]
   }

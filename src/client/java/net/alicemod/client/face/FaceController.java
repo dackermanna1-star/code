@@ -44,7 +44,7 @@ public final class FaceController {
 		FacePose target = ExpressionLibrary.INSTANCE.get(in.emotion).face();
 		FacePose neutral = ExpressionLibrary.INSTANCE.get(Emotion.NEUTRAL).face();
 		// Strong, sudden feelings hit the face faster than quiet ones.
-		float omega = (FREQUENCY + Math.max(0.0f, in.emotion.arousal()) * 2.0f) * Mth.TWO_PI;
+		float omega = (FREQUENCY + Math.max(0.0f, in.emotion.arousal()) * 1.1f) * Mth.TWO_PI;
 		int steps = Math.max(1, Mth.ceil(dt / 0.02f));
 		float h = dt / steps;
 		for (int i = 0; i < FaceChannel.COUNT; i++) {

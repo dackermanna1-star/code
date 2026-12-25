@@ -2,9 +2,10 @@ package net.alicemod.brain;
 
 import java.util.HashMap;
 import java.util.Map;
-import net.alicemod.AliceConfig;
+import java.util.Set;
 import net.alicemod.character.Emotion;
 import net.alicemod.character.Gesture;
+import net.alicemod.character.Posture;
 import net.alicemod.dialogue.Response;
 import net.alicemod.memory.Memory;
 import net.alicemod.memory.PlayerMemory;
@@ -26,6 +27,9 @@ public final class Initiative {
 	private final RandomSource random;
 	private int nextRemark;
 	private int nextGesture = 100;
+	/** Small movements that also work while sitting on the ground. */
+	private static final Set<Gesture> SEATED = Set.of(Gesture.TUCK_HAIR, Gesture.LOOK_AROUND, Gesture.LOOK_UP, Gesture.STRETCH, Gesture.YAWN, Gesture.SHIVER, Gesture.ADJUST_SLEEVE, Gesture.RUB_ARM);
+
 	private @Nullable Invitation invitation;
 
 	public Initiative(AliceBrain brain) {
@@ -43,14 +47,17 @@ public final class Initiative {
 		boolean busy = this.brain.conversation() != null || around.danger();
 		if (now >= this.nextGesture) {
 			this.nextGesture = now + 130 + this.random.nextInt(260);
-			if (!busy && !this.brain.speech().isTalking() && !this.brain.body().getPosture().isSeated() && this.brain.body().getNavigation().isDone()) {
-				this.brain.body().playGesture(this.idleGesture(around));
+			if (!busy && !this.brain.speech().isTalking() && this.brain.body().getPosture() != Posture.DOZING && this.brain.body().getNavigation().isDone()) {
+				Gesture gesture = this.idleGesture(around);
+				if (!this.brain.body().getPosture().isSeated() || SEATED.contains(gesture)) {
+					this.brain.body().playGesture(gesture);
+				}
 			}
 		}
 		if (now < this.nextRemark) {
 			return;
 		}
-		float chattiness = AliceConfig.get().chattiness;
+		float chattiness = this.brain.chattiness();
 		if (busy || companion == null || chattiness <= 0.0f || companion.distanceToSqr(this.brain.body()) > 11.0 * 11.0 || this.brain.speech().silence() < 500
 			|| this.brain.activityOf(companion).strength(Activity.FIGHTING) > 3.0 || companion.isSleeping()) {
 			this.nextRemark = now + 100;
@@ -64,6 +71,8 @@ public final class Initiative {
 
 	private void speakUp(ServerPlayer companion, PlayerMemory memory) {
 		if (!memory.introduced()) {
+			// Somebody has to begin.
+			this.brain.remark(companion, "idle.stranger", Map.of(), true);
 			return;
 		}
 		float roll = this.random.nextFloat();

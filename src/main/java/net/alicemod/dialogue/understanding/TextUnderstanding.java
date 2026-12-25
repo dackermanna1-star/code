@@ -1,6 +1,7 @@
 package net.alicemod.dialogue.understanding;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -24,13 +25,15 @@ public final class TextUnderstanding {
 		"a", "an", "the", "i", "you", "it", "is", "are", "am", "to", "of", "and", "or", "in", "on", "at", "do", "does", "did", "me", "my", "your", "this", "that", "be", "with", "for", "about", "tell", "what", "how"
 	);
 
+	private static final Set<String> VAGUE = Set.of("it", "this", "that", "these", "those", "them", "you", "your", "here", "there", "so");
+
 	private TextUnderstanding() {
 	}
 
 	/** Index of the offered answer this message is a way of saying, or -1. */
 	public static int matchOffered(String text, List<String> offered) {
 		String said = TextNormalizer.withoutAddress(TextNormalizer.normalize(text));
-		Set<String> words = Set.of(said.split(" "));
+		Set<String> words = new HashSet<>(List.of(said.split(" ")));
 		int best = -1;
 		double bestScore = 0.62;
 		for (int i = 0; i < offered.size(); i++) {
@@ -40,7 +43,7 @@ public final class TextUnderstanding {
 			}
 			double hits = 0.0;
 			double total = 0.0;
-			for (String word : Set.of(option.split(" "))) {
+			for (String word : new HashSet<>(List.of(option.split(" ")))) {
 				double weight = SMALL_WORDS.contains(word) ? 0.25 : 1.0;
 				total += weight;
 				hits += words.contains(word) ? weight : 0.0;
@@ -60,7 +63,7 @@ public final class TextUnderstanding {
 		String normalized = TextNormalizer.normalize(text);
 		String core = TextNormalizer.withoutAddress(normalized);
 		Sentiment sentiment = Sentiment.of(core);
-		boolean question = text.strip().endsWith("?") || QUESTION_WORDS.contains(core.split(" ")[0]);
+		boolean question = text.strip().endsWith("?") || QUESTION_WORDS.contains(core.split(" ")[0]) && !core.startsWith("do not ");
 		Map<String, String> variables = new HashMap<>();
 		variables.put("said_text", text.strip());
 
@@ -71,6 +74,10 @@ public final class TextUnderstanding {
 				continue;
 			}
 			Intent.Match candidate = intent.match(core);
+			if (candidate != null && intent.attributes().containsKey("save") && VAGUE.contains(trimValue(candidate.captures().getOrDefault("value", "something")).split(" ")[0])) {
+				// "I love it" says nothing worth keeping.
+				continue;
+			}
 			if (candidate != null && (match == null || candidate.score() > match.score())) {
 				match = candidate;
 			}

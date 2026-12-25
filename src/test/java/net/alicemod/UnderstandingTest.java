@@ -42,8 +42,17 @@ class UnderstandingTest {
 		{"what do you think of my house?", "activity"}, {"ask me something", "ask"}, {"would you rather fight a bear", "hypothetical"}, {"remember that i left the chest open", "learned.remember"},
 		{"what time is it?", "timeofday"}, {"are we safe here?", "danger"}, {"can you help me?", "advice"}, {"what can you do?", "help"}, {"what are you good at?", "self.skills"}, {"tell me something funny", "riddle_or_joke"}, {"hi, my name is Robin, what is yours?", "learned.name"}, {"let's talk about something else", "change_topic"},
 		{"why did you leave your village?", "self.leave"}, {"do you have any siblings", "self.grandmother"}, {"what do you do for fun?", "self.hobby"}, {"is this a game?", "game"},
+		// Everyday things.
+		{"do you ever get lonely?", "day.lonely"}, {"where should I look for diamonds?", "advice.diamonds"}, {"i missed you", "day.missed"}, {"i'm back", "day.back"}, {"do you have friends", "day.friends"},
+		{"watch out!", "day.warned"}, {"did you hear that noise?", "day.noise"}, {"we did it!", "day.did_it"}, {"i found a cave", "day.found"}, {"let's sleep", "day.bedtime"}, {"it's getting dark", "day.getting_dark"},
+		{"it's beautiful here", "day.pretty_here"}, {"how long have we been here", "day.how_long"}, {"which way is north", "day.north"}, {"where is the nearest village", "day.find_village"}, {"how do i tame a wolf", "day.tame"},
+		{"how do i craft a bed", "day.craft_howto"}, {"how do i kill the dragon", "day.dragon_howto"}, {"i lost all my stuff", "day.lost_things"}, {"i give up", "day.give_up"}, {"don't worry", "day.reassured"},
+		{"no problem", "day.welcome"}, {"never mind", "day.never_mind"}, {"just kidding", "day.kidding"}, {"you're wrong", "day.wrong"}, {"i promise", "day.player_promise"}, {"can you keep a secret", "day.player_secret"},
+		{"my grandmother died", "day.player_loss"}, {"today is my birthday", "day.birthday_player"}, {"merry christmas", "day.christmas"}, {"what's the meaning of life", "day.meaning"}, {"i like your dress", "compliment.clothes"},
+		{"i have a dog called Biscuit", "learned.pet"}, {"do you remember my dog", "player.pet"}, {"i'm 14 years old", "learned.age"}, {"let's go mining", "day.lets_mine"}, {"i made this for you", "day.made_for_you"},
+		{"talk less", "day.talk_less"}, {"dance", "day.dance"}, {"leave me alone", "day.alone"}, {"don't leave me", "day.wait_for_me"},
 		// Not understood, and she says so.
-		{"what is the capital of France?", "fallback.question"}, {"asdf qwer", "fallback"}, {"can you calculate 17 times 23", "fallback.question"}, {"my cousin repaired the old radio", "statement.neutral"},
+		{"what is the capital of France?", "fallback.question"}, {"asdf qwer", "fallback"}, {"can you calculate 17 times 23", "day.math"}, {"my cousin repaired the old radio", "statement.neutral"},
 	};
 
 	private static Interpretation read(String text, String awaiting, PlayerMemory memory) {
@@ -119,5 +128,8 @@ class UnderstandingTest {
 		assertEquals(1, TextUnderstanding.matchOffered("tell a story", offered));
 		assertEquals(3, TextUnderstanding.matchOffered("Alice, which way is home", offered));
 		assertEquals(-1, TextUnderstanding.matchOffered("what is a creeper", offered));
+		// Words may repeat, on either side.
+		assertEquals(-1, TextUnderstanding.matchOffered("the more the merrier and the louder the better", offered));
+		assertEquals(0, TextUnderstanding.matchOffered("what do you think you would do", List.of("What do you think you would do?")));
 	}
 }

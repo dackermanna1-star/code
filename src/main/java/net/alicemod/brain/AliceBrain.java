@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import net.alicemod.AliceConfig;
 import net.alicemod.character.Emotion;
 import net.alicemod.character.Gesture;
 import net.alicemod.character.Posture;
@@ -365,6 +366,14 @@ public final class AliceBrain {
 
 	public AliceSavedData data() {
 		return this.data;
+	}
+
+	/** How readily she speaks up: the server's setting, and what her companion asked for ("talk less"). */
+	public float chattiness() {
+		float base = AliceConfig.get().chattiness;
+		ServerPlayer companion = this.companion();
+		String wish = companion == null ? null : this.memoryOf(companion).fact("chatter");
+		return "less".equals(wish) ? base * 0.35f : "more".equals(wish) ? base * 1.6f : base;
 	}
 
 	public PlayerMemory memoryOf(ServerPlayer player) {

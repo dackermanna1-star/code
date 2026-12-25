@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Style;
  * broken for the whole text up front, so no word jumps to the next line while it is being said.
  */
 final class SpeechText {
-	static final int LINE_HEIGHT = 11;
+	static final int LINE_HEIGHT = 10;
 	private static final float FADE = 0.16f;
 
 	private record Row(int start, int end) {

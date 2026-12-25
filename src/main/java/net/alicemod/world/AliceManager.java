@@ -214,6 +214,7 @@ public final class AliceManager {
 		if (body.distanceToSqr(player) <= 36.0) {
 			brain.startConversation(player);
 		} else if (mine) {
+			this.data().setMode(CompanionMode.FOLLOW);
 			body.comeTo(player);
 			brain.reactions().react("called", Map.of(), player);
 		}

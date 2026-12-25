@@ -34,12 +34,12 @@ import org.jspecify.annotations.Nullable;
  */
 public final class DialogueScreen extends Screen {
 	private static final int MARGIN = 8;
-	private static final int PADDING = 9;
+	private static final int PADDING = 8;
 	private static final int GAP = 3;
-	private static final int MAX_WIDTH = 340;
-	private static final int PORTRAIT_WIDTH = 46;
-	private static final int HEADER = 13;
-	private static final int INPUT_HEIGHT = 15;
+	private static final int MAX_WIDTH = 304;
+	private static final int PORTRAIT_WIDTH = 44;
+	private static final int HEADER = 12;
+	private static final int INPUT_HEIGHT = 14;
 
 	private final AliceEntity alice;
 	private DialoguePayload turn;
@@ -101,7 +101,7 @@ public final class DialogueScreen extends Screen {
 	}
 
 	private boolean hasPortrait() {
-		return ClientConfig.get().portrait && this.panelWidth() >= 250;
+		return ClientConfig.get().portrait && this.panelWidth() >= 230;
 	}
 
 	private int textLeft() {
@@ -121,7 +121,7 @@ public final class DialogueScreen extends Screen {
 	}
 
 	private int speechHeight() {
-		return HEADER + Math.max(this.hasPortrait() ? 3 : 2, this.text().rows()) * SpeechText.LINE_HEIGHT;
+		return HEADER + Math.max(2, this.text().rows()) * SpeechText.LINE_HEIGHT;
 	}
 
 	private int answersHeight() {
@@ -135,7 +135,7 @@ public final class DialogueScreen extends Screen {
 	private int answersTop;
 
 	private int targetHeight() {
-		return PADDING + this.speechHeight() + 5 + this.answersHeight() + INPUT_HEIGHT + PADDING - 2;
+		return PADDING + this.speechHeight() + 6 + this.answersHeight() + INPUT_HEIGHT + PADDING - 2;
 	}
 
 	@Override
@@ -174,7 +174,7 @@ public final class DialogueScreen extends Screen {
 		this.changeTopic.setPosition(this.goodbye.getX() - this.changeTopic.getWidth(), inputTop);
 
 		boolean focused = this.input != null && this.input.isFocused();
-		this.input = new EditBox(font, start + 8, inputTop + 4, this.changeTopic.getX() - start - 18, 9, Component.translatable("alice.ui.say_something"));
+		this.input = new EditBox(font, start + 8, inputTop + 3, this.changeTopic.getX() - start - 18, 9, Component.translatable("alice.ui.say_something"));
 		this.input.setBordered(false);
 		this.input.setTextShadow(false);
 		this.input.setTextColor(Ui.color(Ui.CREAM, 1.0f));
@@ -241,10 +241,12 @@ public final class DialogueScreen extends Screen {
 		int textTop = y + PADDING + HEADER;
 
 		if (this.hasPortrait()) {
-			int bottom = textTop + this.speechHeight() - HEADER + 1;
-			int top = y - 9;
-			Ui.glow(graphics, x + PADDING - 8, top + 4, PORTRAIT_WIDTH + 14, bottom - top - 2, Ui.color(mood, alpha * 0.22f));
-			Portrait.draw(graphics, this.alice, partial, x + PADDING - 4, top, PORTRAIT_WIDTH + 6, bottom - top, alpha);
+			int bottom = this.answersTop - 5 + rise;
+			int top = bottom - 56;
+			Ui.glow(graphics, x + 1, top + 4, PORTRAIT_WIDTH + 10, bottom - top - 4, Ui.color(mood, alpha * 0.2f));
+			Portrait.draw(graphics, this.alice, partial, x + 2, top, PORTRAIT_WIDTH + 8, bottom - top, alpha);
+			// Her shoulders sink into the panel instead of being cut off.
+			graphics.fillGradient(x + 2, bottom - 13, x + PORTRAIT_WIDTH + 10, bottom, Ui.color(Ui.INK, 0.0f), Ui.color(Ui.INK, alpha));
 		}
 		this.header(graphics, y + PADDING, mood, emotion, speaking, alpha, seconds);
 
@@ -301,7 +303,7 @@ public final class DialogueScreen extends Screen {
 	private void input(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, int rise, float alpha, float seconds) {
 		EditBox box = this.input;
 		int x = box.getX() - 8;
-		int y = box.getY() - 4;
+		int y = box.getY() - 3;
 		int width = box.getWidth() + 14;
 		boolean asked = this.turn.expectsText() && !this.waiting && !box.isFocused() && box.getValue().isEmpty();
 		float target = box.isFocused() ? 1.0f : asked ? 0.45f + 0.35f * Mth.sin(Util.getMillis() / 420.0f) : box.isMouseOver(mouseX, mouseY) ? 0.35f : 0.0f;

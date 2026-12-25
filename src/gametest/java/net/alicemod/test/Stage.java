@@ -3,6 +3,7 @@ package net.alicemod.test;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import net.alicemod.AliceConfig;
 import net.alicemod.brain.AliceBrain;
 import net.alicemod.client.AliceKeys;
 import net.alicemod.client.ui.CaptionHud;
@@ -31,6 +32,9 @@ final class Stage {
 		context.getInput().resizeWindow(240, 240);
 		context.runOnClient(mc -> {
 			mc.options.menuBackgroundBlurriness().set(0);
+			mc.options.framerateLimit().set(260);
+			mc.options.enableVsync().set(false);
+			mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
 			mc.options.cloudStatus().set(CloudStatus.OFF);
 			mc.options.bobView().set(false);
 			mc.options.renderDistance().set(4);
@@ -42,6 +46,12 @@ final class Stage {
 		world.getServer().runCommand("time set 1800");
 		world.getServer().runCommand("gamerule spawn_mobs false");
 		world.getServer().runCommand("gamemode survival @a");
+	}
+
+	/** Runs the game this many times faster than normal. */
+	void speed(int factor) {
+		TestSpeed.factor = factor;
+		this.command("tick rate " + 20 * factor);
 	}
 
 	// --- the server's side ------------------------------------------------------------------
@@ -76,7 +86,11 @@ final class Stage {
 	}
 
 	double distance() {
-		return this.onServer(brain -> (double) brain.body().distanceTo(brain.level().players().getFirst()));
+		return this.world.getServer().computeOnServer(server -> {
+			var alice = AliceManager.of(server).alice();
+			var player = server.getPlayerList().getPlayers().getFirst();
+			return alice == null || alice.level() != player.level() ? Double.MAX_VALUE : (double) alice.distanceTo(player);
+		});
 	}
 
 	Vec3 position() {
@@ -90,6 +104,10 @@ final class Stage {
 	/** Runs a command as and at the player. */
 	void asPlayer(String command) {
 		this.command("execute as @p at @s run " + command);
+	}
+
+	void lookAtHer() {
+		this.command("execute as @p at @s anchored eyes run tp @s ~ ~ ~ facing entity @e[type=alice:alice,limit=1] eyes");
 	}
 
 	// --- the client's side ------------------------------------------------------------------
@@ -143,6 +161,51 @@ final class Stage {
 		});
 	}
 
+	String lastLine() {
+		return this.screen().turn().script().text();
+	}
+
+	/** Says goodbye and waits until the window is gone. */
+	void leave() {
+		this.context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
+		this.until("the window closes", 60, () -> this.context.computeOnClient(mc -> mc.screen) == null);
+		this.context.waitTicks(10);
+	}
+
+	/** Waits for a pause long enough that she may remark on something again. */
+	void settle() {
+		AliceConfig.get().chattiness = 3.0f;
+		this.until("she is quiet", 1200, () -> this.onServer(b -> !b.speech().isTalking() && b.speech().silence() > 160));
+	}
+
+	void expect(String reaction, String command) {
+		this.expect(reaction, () -> this.command(command));
+	}
+
+	/** Makes something happen and waits until she reacts to it. */
+	void expect(String reaction, Runnable trigger) {
+		this.settle();
+		this.react(reaction, trigger);
+	}
+
+	/** The same without waiting for a quiet moment first. */
+	void react(String reaction, Runnable trigger) {
+		trigger.run();
+		int ticks = this.until("she reacts with " + reaction, 260, () -> this.onServer(b -> b.reactions().last()).equals(reaction));
+		this.context.waitTicks(8);
+		String look = this.context.computeOnClient(mc -> mc.player.isDeadOrDying()) ? "out of sight" : this.fromAlice(alice -> alice.getEmotion().id() + ", " + net.alicemod.character.Gesture.byIndex(alice.getGestureSignal() & 0xFF).id());
+		this.note(reaction + " after " + ticks + ": " + this.caption() + "  (" + look + ")");
+	}
+
+	/** Has the player mine a block of this kind right in front of them. */
+	void dig(String block) {
+		this.asPlayer("setblock ^ ^ ^2 " + block);
+		this.fromPlayer(player -> {
+			var pos = net.minecraft.core.BlockPos.containing(player.position().add(player.getLookAngle().multiply(1.0, 0.0, 1.0).normalize().scale(2.0)));
+			return player.gameMode.destroyBlock(pos);
+		});
+	}
+
 	Conversation conversation() {
 		return this.onServer(AliceBrain::conversation);
 	}
@@ -175,6 +238,8 @@ final class Stage {
 	}
 
 	void shoot(String name, int width, int height, int guiScale) {
+		float speed = TestSpeed.factor;
+		TestSpeed.factor = 1.0f;
 		this.context.getInput().resizeWindow(width, height);
 		this.context.runOnClient(mc -> {
 			mc.options.guiScale().set(guiScale);
@@ -184,6 +249,7 @@ final class Stage {
 		this.context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix());
 		this.context.getInput().resizeWindow(240, 240);
 		this.context.runOnClient(net.minecraft.client.Minecraft::resizeDisplay);
+		TestSpeed.factor = speed;
 		this.context.waitTick();
 	}
 }

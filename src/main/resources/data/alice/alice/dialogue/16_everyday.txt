@@ -1,0 +1,766 @@
+# The hundred small things people say to each other, and how she takes them.
+
+# --- coming and going ---------------------------------------------------------------------------------
+
+@topic day.missed
+- (bond<2) [surprised]Me? [..][shy]Oh. That's nice. Nobody told me I was missable.
+- (bond>=2) [happy]I missed you too. The quiet got very quiet.
+- (bond>=3) [happy][*hand_on_heart]I counted the evenings. Don't tell anyone, it was a small number and I made a fuss.
+- [happy]I talked to a sheep. It wasn't the same.
+@intent day.missed
+~ i missed you
+~ (did|do) you miss me
+~ have you missed me
+
+@topic day.back
+- [happy][*wave]There you are.
+- [happy]Good. I'd started naming the clouds.
+- [curious]Welcome back. Did anything interesting happen to you?
+- (bond>=2) [excited]You're back! [..][smirking]I was very calm about it, before you ask.
+@intent day.back
+~ = i am (back|here|home) (now|again)?
+~ = i have returned
+~ (did you wait|have you been waiting) (long|for me)
+
+@topic day.while_gone
+- [thinking]While you were gone? A leaf fell. I've written a page about it.
+- [smirking]Nothing I'd admit to.
+- (raining) [annoyed]It rained. [..]That was the whole programme.
+- [happy]I sat. I drew a hill. The hill didn't move, so it turned out well.
+@intent day.while_gone
+~ what (happened|did you do) (while|when) i was (gone|away)
+~ (what did|what have) you (do|done|been doing) (today|all day|yesterday)
+~ anything (happen|new) (while i was gone)?
+
+@topic day.wait_for_me
+- [happy]I'm not going anywhere. I'd only get lost and call it exploring.
+- (bond>=2) [happy][*hand_on_heart]I'm staying. Somebody has to laugh at my jokes.
+- (bond<2) [curious]I wasn't planning to. [happy]You've got the better food.
+@intent day.wait_for_me
+~ (do not|never) (leave|go|leave me|go away)
+~ stay with me
+~ (will|are) you (going to)? leave me
+~ promise (you will stay|not to leave|me you will stay)
+
+@topic day.alone
+- [worried]All right. I'll be over there, being a tree. [happy]Wave when you want me. | do:stay
+- [thinking]Everybody needs that sometimes. I'll wait here. Take your time. | do:stay
+@intent day.alone bonus=1
+~ leave me alone
+~ i (want|need) to be alone
+~ i need (some)? (space|time alone|a moment)
+
+# --- how she's doing ------------------------------------------------------------------------------------
+
+@topic day.lonely
+- [thinking]Sometimes. In the evenings, mostly, when the light goes and there's nobody to say "look at that" to. [happy]Less so lately.
+- (bond>=2) [happy]I did. There's a before and an after, and you're standing in the middle of it.
+- [sad]There were weeks before I met you when I said good night to my boots. [smirking]They never said it back.
+@intent day.lonely
+~ (do|are|did) you (ever)? (get|feel|ever feel)? lonely
+~ (do|are) you (feel)? alone
+~ have you been alone
+
+@topic day.friends
+- [happy]There's Tomas, the baker's boy. He writes. I don't write back enough. [..]And there's you, if you're applying.
+  > I'm applying. -> day.applying ; affection+1
+  > Who's Tomas? -> day.tomas
+- (bond>=2) [happy]One very good one. [smirking]You're standing in front of... no, wait. I'm standing in front of you.
+@intent day.friends
+~ (who is|do you have) your best friend
+~ do you have (any|many|a lot of)? friends
+~ who are your friends
+
+@topic day.applying
+- [happy]Hm. Good legs, own shovel. [..]You're hired.
+- [smirking]There's a trial period. It involves rain.
+
+@topic day.tomas
+- [happy]He taught me to whistle and I taught him to climb out of his window. We were nine. It was a fair trade.
+
+@topic day.romance
+- [embarrassed][*look_away]Oh, no. I've got an atlas. It takes up the whole tent.
+- [laughing]Who'd have the time? [happy]I've got a world to draw and I'm still on page nine.
+@intent day.romance bonus=0.5
+~ (do you have|have you got) (a)? (boyfriend|girlfriend|husband|wife|partner|crush)
+~ are you (single|married|in love|dating anyone|taken)
+~ who do you (like|love)
+
+@topic day.bored
+- [smirking]Bored? I once watched a snail for an hour. I've got a high ceiling for this.
+- [thinking]A little. [happy]But the good kind, where something's about to happen.
+@intent day.bored
+~ are you (bored|having fun|enjoying yourself|enjoying this)
+
+@topic day.angry
+- (sore) [annoyed]You hit me. [..]So, yes, a bit. It'll pass.
+  > I'm sorry. -> apology
+  > It was an accident. -> apology.accident
+- [surprised]Angry? No. [thinking]That's just my face when I'm thinking.
+- [happy]No. When I'm angry I go quiet and clean my boots. You'll know.
+@intent day.angry
+~ are you (angry|mad|annoyed|upset|cross) (with me|at me)?
+~ did i (do|say) something wrong
+~ why are you (angry|mad|annoyed|upset)
+
+@topic day.cold
+- (cold) [worried][*rub_arm]Freezing. My freckles have gone in for the winter.
+- (raining) [annoyed]Damp. Which is cold with extra steps.
+- (campfire) [happy]Not here. I could marry this fire.
+- [happy]I'm all right. Two pairs of socks. The secret's always socks.
+@intent day.cold
+~ are you (cold|freezing|warm|hot|wet)
+
+@topic day.eaten
+- [happy]An apple, at sunrise. [thinking]And something I found in my pocket that was probably bread.
+- (holding_kind=food) [curious]Not since breakfast. [smirking]That {holding} is looking at me, by the way.
+@intent day.eaten
+~ (have|did) you (eaten|eat|had breakfast|have breakfast|had lunch|had dinner)
+
+@topic day.staring
+- [embarrassed][*look_away]Was I? Sorry. I look at things until I could draw them.
+- [surprised]Oh! [..][smirking]You blinked first, though.
+- [shy]I was working out how you'd look on a map. [happy]It's a compliment.
+@intent day.staring
+~ why are you (looking|staring) (at me)?
+~ stop (looking|staring) (at me)?
+~ what are you (looking|staring) at
+
+@topic day.quiet_why
+- [thinking]I'm listening. This place says a lot if you let it.
+- [happy]Saving up. I've got a long one about a goat.
+- [thinking]Some things are nicer without words on them.
+@intent day.quiet_why
+~ why are you (so)? (quiet|silent|not talking)
+~ (you are|why) (very|so|awfully)? quiet
+~ (say|tell me) (something|anything)
+~ talk to me
+
+@topic day.talk_less closed=1
+- [embarrassed]Too much? [happy]All right. I'll keep it to the important things. | set:chatter=less
+- [surprised]Oh. [..][happy]Got it. You'll hardly know I'm here. Tell me when you miss it. | set:chatter=less
+@intent day.talk_less bonus=1
+~ (be|keep|stay) quiet
+~ talk less
+~ (do not|stop) (talk|talking) (so much)?
+~ you talk (too|so) much
+~ (please)? (be)? silent
+
+@topic day.talk_more closed=1
+- [excited]Really? Nobody's ever asked for more. [happy]You'll regret this. | set:chatter=more
+- [happy]Gladly. I've been holding back. You have no idea. | set:chatter=more
+@intent day.talk_more bonus=1
+~ talk (more|again)
+~ you can talk (again|more)
+~ i (miss|like) your (voice|talking|stories|chatter)
+~ (do not be|you do not have to be) (so)? quiet
+
+@topic day.here
+- [happy]Loud and clear.
+- [curious]Right here. Hello.
+- [smirking]No. This is an echo with freckles.
+@intent day.here bonus=0.5
+~ (can|do) you hear me
+~ (are you|you) (there|here|still there|listening)
+~ (is)? (anyone|anybody) (there|here)
+~ = alice
+
+# --- what she'll do when asked ------------------------------------------------------------------------------
+
+@topic day.dance
+- [laughing][*dance]Here? Now? [..]Fine. Don't look at my feet.
+- [happy][*dance]This one's from the harvest feast. You're supposed to have a tambourine.
+- (bond>=2) [excited][*dance]Only if you join in!
+@intent day.dance bonus=1
+~ dance (for me|with me)?
+~ (can|will|do) you dance
+~ show me (a|your)? dance
+
+@topic day.jump
+- [smirking][*celebrate]There. [..]Was it everything you hoped for?
+- [happy][*celebrate]Hup!
+@intent day.jump bonus=0.5
+~ = (can you)? jump (for me|around|up)?
+~ do a (flip|jump|trick)
+
+@topic day.wave
+- [happy][*wave]Hello, hello.
+- [happy][*wave]Like this? My grandmother says I wave like a windmill.
+@intent day.wave bonus=0.5
+~ = (can you)? wave (at me|to me|your hand|hello)?
+
+@topic day.smile
+- [happy]This one? It's the good one, I don't do it for everybody.
+- [laughing]You can't just order it like soup!
+- (mood=low) [sad]I'm a bit short of them today. [..][happy]There. That one was real.
+@intent day.smile bonus=0.5
+~ = (can you)? smile (for me|please)?
+~ (show me a|give me a) smile
+~ cheer up
+
+@topic day.sing
+- [embarrassed]Only when nobody's near. [smirking]The sheep have asked me to stop.
+- [happy]I know one song all the way through. It's about a turnip. [..]It has eleven verses.
+- [thinking]"The river's high, the bridge is low..." [embarrassed]That's all you get.
+@intent day.sing bonus=0.7
+~ sing (me|for me)? (a|something|the)? (song)?
+~ (can|will|do) you (know any songs|sing)
+~ do you know (any|a) (songs|song)
+
+@topic day.give
+- [thinking][*think]Let me see. String, a button, half a letter. [happy]Nothing you'd thank me for. If you're really hungry I'll find something, though.
+- [smirking]My company. It's handmade.
+@intent day.give
+~ (give|bring|get) me (something|a gift|a present|an item|some food|food|diamonds|diamond)
+~ (can|could) i have (something|some food|some bread|food|an item)
+~ do you have (any|some|something to)? (food|eat|bread)
+
+@topic day.protect
+- [worried]I'm not much with a sword. [happy]But I've got good eyes and I shout very well.
+- (bond>=2) [happy]I'll watch your back. You do the rest of you.
+- [thinking]I'll warn you when something comes. That's half of a fight, my grandmother says. [smirking]She's never been in one.
+@intent day.protect
+~ protect me
+~ (can|will) you (protect|defend|fight for|help) me (fight)?
+~ (watch|guard) my back
+~ help me fight
+
+@topic day.protects_her
+- [happy][*hand_on_heart]I believe you. That's new for me. | trust+1
+- (bond<2) [surprised]You hardly know me. [happy]But I'll take it.
+- [smirking]And I'll protect you from getting lost. [..]Mostly.
+@intent day.protects_her bonus=1
+~ i (will|am going to) (protect|defend|look after|take care of) you
+~ i will (never|not) (leave you|let you down|leave)
+~ you are safe with me
+
+@topic day.work
+- [embarrassed]I'm better at drawing walls than building them. You do it, I'll say when it's crooked.
+- [smirking]I tried mining once. I hit the wall and the wall won.
+- [happy]I'll keep you company, and I'll hold the torch. Those are my rates.
+@intent day.work bonus=1
+~ (can|could|will) you (build|mine|farm|craft|chop|dig|make) *
+~ (build|mine|craft) (me|for me) *
+
+# --- look out! ------------------------------------------------------------------------------------------------
+
+@topic day.warned
+- (danger) [scared][*startle]Where?! [..]Oh, I see it. I see it!
+- [shocked][*startle]What? Where?! [..][annoyed]There's nothing there. [smirking]Very funny.
+- [scared][*look_around]Behind me? Is it big?
+@intent day.warned bonus=0.8
+~ (watch|look) out
+~ behind you
+~ = (run|duck|careful|danger|creeper|zombie|skeleton|incoming)
+~ (be|please be) careful
+
+@topic day.look
+- [curious][*look_around]Where? Show me.
+- (animal) [happy]The {animal}? I saw. I'm pretending to be calm about it.
+- (structure) [curious]The {structure}? [happy]I've been looking at nothing else.
+- (night outside) [happy][*look_up]The sky? Yes. I've been trying to draw it for years. It keeps moving.
+- [curious]I'm looking. [..][smirking]You'll have to point.
+@intent day.look
+~ = look (at this|at that|here|there|alice|over there)?
+~ (did|do|can) you see (that|this|it)
+~ what is (that|this|over there)
+~ check this out
+
+@topic day.noise
+- (danger) [scared]That was a {hostile}. [worried]It isn't alone, either.
+- (underground) [nervous][*look_around]I heard it too. Caves do that. [..]I hope caves do that.
+- (night) [nervous]I heard it. Stay near me? [..]I mean, I'll stay near you.
+- [curious][*look_around]I didn't hear anything. [smirking]Was it your stomach?
+@intent day.noise
+~ (what was|did you hear) that (noise|sound)?
+~ i (heard|hear) (something|a noise|a sound|footsteps)
+
+@topic day.close_call
+- [relieved][*sigh]Very. My heart's still running.
+- [relieved]Let's not do that twice.
+- (hp<50) [worried]Close? You've got a hole in your sleeve. Eat something.
+@intent day.close_call
+~ that was (close|scary|terrifying|dangerous|crazy|intense)
+~ (we|i) (almost|nearly) died
+~ i am dying
+
+@topic day.did_it
+- [excited][*celebrate]We did!
+- [happy][*thumbs_up]Naturally. We're very good at this. [..][smirking]I held the map.
+- [laughing]I had my eyes closed for part of it, but yes!
+@intent day.did_it
+~ we (did it|made it|won|are the best)
+~ (i|we) (won|survived|made it|did it)
+~ (high five|yay|hooray|woohoo|victory)
+
+@topic day.found
+- [excited]You found {you:value}? Show me!
+- [excited]No! Really? [happy]That's going on the map.
+- [curious]{^you:value}? [happy]I walked right past, didn't I.
+@intent day.found
+~ i (found|discovered|have found|just found) {value}
+~ we found {value}
+
+# --- the time of day --------------------------------------------------------------------------------------------
+
+@topic day.bedtime
+- (night) [sleepy][*yawn]Yes, please. You find a bed, I'll find the ceiling interesting.
+- (!night) [surprised]Now? The sun's up. [smirking]I admire it, though.
+- (night outside) [worried]Good idea. Only not out here in the open.
+@intent day.bedtime bonus=0.8
+~ (let us|should we|can we|time to|we should|i need to|i want to|i will) (go to)? (sleep|bed)
+~ time for bed
+~ i am going to (bed|sleep)
+
+@topic day.getting_dark
+- (night) [nervous]It is. I like the dark better with a door in front of it.
+- (time=evening) [thinking]It's the good light now. Then comes the bad part. [curious]Have we got torches?
+- [curious]Dark? [happy]Not on my watch. Well, not yet.
+@intent day.getting_dark
+~ it is (getting|too|so|really|very)? (dark|late|night)
+~ (the)? (sun is|night is) (going down|setting|coming|falling)
+
+@topic day.pretty_here
+- [happy]It is, isn't it? I've stopped walking three times. You were too polite to say.
+- (time=evening) [happy][*look_up]Look at that light. You can't mix that colour. I've tried.
+- [happy]I'll never get it onto paper. [..]I'll try anyway.
+@intent day.pretty_here bonus=1.5
+~ it is (so|really|very)? (beautiful|pretty|nice|lovely|peaceful|amazing|wonderful) (here|out here|today|tonight|outside)
+~ (the|this)? (sunset|sunrise|sky|view|moon|landscape) (is|looks) (so|really|very)? (beautiful|pretty|nice|lovely|amazing|wonderful|great)
+~ (look at|what a) (the|that|beautiful|nice|lovely)? (sunset|sunrise|sky|view|moon)
+
+@topic day.how_long
+- (days<2) [happy]Not a full day yet. It feels longer. In a good way.
+- (days>=2) [thinking]{days} days, by my count. [happy]I make a mark in the corner of the page every morning.
+- (days>=10) [happy]{days} days. I've had to start a second row of marks.
+@intent day.how_long bonus=0.5
+~ how (long|many days) have (we|you) (been|known|travelled) *
+~ what day is it
+~ do you know what day it is
+~ how long have we known each other
+
+# --- finding the way ------------------------------------------------------------------------------------------------
+
+@topic day.north
+- (outside day) [happy][*point]The sun comes up in the east. Put it on your right hand and you're looking north.
+- (outside night) [thinking]The moon comes up in the east too. Right shoulder to the moonrise, and north's in front of you.
+- (!outside) [confused]Down here? I need a sky for that. Or a compass. Four iron and some redstone.
+@intent day.north
+~ (which way|where) is (north|south|east|west)
+~ (do you know|which) (the)? (way|direction)
+~ do you have a compass
+
+@topic day.find_village
+- (visited.village) [happy]We've been to one. I marked it. [thinking]For another, try open country. Plains, savanna, desert. They like to see who's coming.
+- [thinking][*think]Walk where it's flat and open. Plains, savanna, desert, snowfields. Look for straight lines. Nature doesn't do straight.
+- [happy]Follow the smoke in the evening. And if you hear a bell, you're nearly there.
+@intent day.find_village bonus=1
+~ (where|how) (is|do|can) (i|we|the)? (find|closest|nearest)? (a|the)? (village|villages)
+~ (where is|how far is) the (nearest|closest|next) (village|town)
+
+@topic day.tame
+- [happy]Slowly. Wolves want bones, cats want raw fish and for you to pretend you don't care. Parrots like seeds. Horses just need you to hold on.
+- [thinking]Crouch, hold out what they like, and wait. It's the waiting that does it.
+@intent day.tame bonus=1
+~ how (do|can|to) (i|we)? tame *
+~ how do i get a (dog|cat|pet|horse|wolf|parrot)
+
+@topic day.craft_howto
+- (last_crafted) [happy]You made that {last_crafted} without me. You'll manage. [thinking]The little green book in the corner of your crafting grid knows them all.
+- [thinking]Planks and sticks are the start of nearly everything. For the rest, the green recipe book. I just read it aloud and look clever.
+- [happy]Pickaxe? Three across the top, two sticks down the middle. A bed's three wool over three planks. [smirking]After that I run out.
+@intent day.craft_howto bonus=0.6
+~ how (do|can|to) (i|we|you)? (make|craft|create) *
+~ what (do i need|is the recipe) (for|to make) *
+
+@topic day.dragon_howto
+- [worried]Shoot the crystals on the pillars first, they heal it. Take a bow, take slow falling, and never look an enderman in the eye. [scared]That's what the books say. I'd also take someone braver than me.
+- [thinking]Twelve eyes of ender for the door. Then the crystals, then the dragon. [worried]And a bucket of water for the landing.
+@intent day.dragon_howto bonus=1.5
+~ how (do|can|to) (i|we)? (beat|kill|defeat|fight|find) (the)? (ender)? dragon
+
+@topic day.need_wood
+- (land=forest|taiga|dark_forest|jungle) [smirking]We're in the middle of it. Pick one that isn't an aunt.
+- [happy]Look for trees. [..][smirking]I'm full of good advice today.
+@intent day.need_wood
+~ (i|we) need (some|more)? (wood|logs|planks|sticks|trees)
+~ where (can|do) (i|we) (find|get) (some)? (wood|trees)
+
+@topic day.stuck
+- [curious]Stuck how? With your feet or with your head?
+  > With my feet. -> day.stuck_feet
+  > With my head. -> plans.suggest
+- [thinking]Take a step back, then. It's my best trick, and it works on walls too.
+@topic day.stuck_feet
+- [thinking]Dig. Down's quicker, up's wiser. And don't dig straight down. [worried]Please.
+@intent day.stuck
+~ i am stuck
+~ i (can not|do not know how to) get out
+
+# --- ups and downs of the player ---------------------------------------------------------------------------------------
+
+@topic day.lost_things
+- (death !at_death) [worried]All of it? [thinking]It's still lying there, about {death_dist} blocks {death_dir}. If we're quick we'll get it back.
+  > Show me the way. -> cmd.death_guide
+  > Leave it. -> cmd.death_leave
+- [worried]Oh, no. [..][happy]You've still got your boots and me. We've started with less.
+- [sad]That hurts. [happy]But you made it once, so you know how.
+@intent day.lost_things bonus=1
+~ i (lost|have lost) everything
+~ i (lost|have lost) (all)? my (stuff|things|items|tools|sword|pickaxe|armor|diamonds)
+~ (everything|all my stuff|all my things) is gone
+
+@topic day.give_up
+- [worried][*lean_in]Not today, you don't. Today we sit down, eat something, and complain about it together.
+- [happy]Then I'll carry on for both of us until you feel like it again. I'm told I'm stubborn.
+- [thinking]My mill burned once. My grandmother drank a cup of tea first, and then she started on the roof.
+@intent day.give_up
+~ i (give up|quit|can not do this|can not do it)
+~ (this|it) (game)? is (too|so|really|very)? (hard|difficult|impossible|frustrating)
+~ i (always)? (fail|failed)
+
+@topic day.reassured
+- [relieved]All right. I'll believe you until something moves.
+- [happy]You say it so calmly. [smirking]Is that real or are you practising?
+- [relieved]Thank you. [..]That helped, actually. | affection+1
+@intent day.reassured bonus=1
+~ (do not|no need to) (be)? (worry|scared|afraid|worried|panic|nervous|sad)
+~ (it|everything) (is|will be) (ok|alright|all right|fine|good)
+~ (you are|we are|you will be) (safe|ok|fine|going to be fine)
+~ (calm down|relax|i am here|i have got you)
+
+@topic day.welcome
+- [happy]And polite, too.
+- [happy]I'll remember that.
+@intent day.welcome
+~ (you are)? (very)? welcome
+~ no (problem|worries)
+~ (any time|anytime|do not mention it|my pleasure)
+
+@topic day.never_mind
+- [happy]Minded and forgotten.
+- [curious]Are you sure? [..][happy]All right. It'll come back if it's important.
+- [smirking]Too late, I've written it down. [..]I haven't.
+@intent day.never_mind bonus=0.5
+~ (never mind|nevermind|forget it|forget about it|forget that|it does not matter|not important)
+
+@topic day.kidding
+- [annoyed]Oh, you... [laughing]Fine. That was good.
+- [relieved]Don't do that! [smirking]I've got one of those coming for you, now.
+- [smirking]I knew that. [..][embarrassed]I didn't know that.
+@intent day.kidding bonus=0.5
+~ (i am|i was|just)? (just)? (kidding|joking|teasing)
+~ (it was|that was)? (just|only) a joke
+
+@topic day.wrong
+- [curious]Am I? [happy]Then tell me the right version. I collect them.
+- [thinking]It wouldn't be the first time. I once drew a lake that turned out to be a cow.
+- [annoyed]I'm not. [..][embarrassed]I might be.
+@intent day.wrong bonus=0.5
+~ (you are|that is) (wrong|incorrect|not true|not right|mistaken|a lie|false)
+~ you are (lying|a liar)
+~ i do not (believe|think so|agree)
+~ liar
+
+@topic day.dont_trust
+- [thinking]That's fair. We haven't had much time. [happy]I'll be here, doing nothing suspicious.
+- (bond>=2) [sad]Oh. [..]Did I do something? You can tell me.
+@intent day.dont_trust bonus=2
+~ i do not trust you
+~ why should i trust you
+
+@topic day.promise
+- [happy][*hand_on_heart]I promise. I don't do many, so they're still good.
+- [thinking]What exactly am I promising? [smirking]I read the small print. [..][happy]Yes. All right. I promise.
+@intent day.promise
+~ (do you)? promise
+~ promise me *
+~ (pinky|pinkie) (swear|promise)
+
+@topic day.player_promise
+- [happy]I'll hold on to that. | trust+1
+- [happy][*nod]Good. That's a serious word.
+@intent day.player_promise bonus=1
+~ i promise
+~ (you have|i give you) my word
+
+@topic day.player_secret
+- [curious][*lean_in]I'm very good with secrets. I still haven't told anyone about the baker.
+  > It's embarrassing. -> day.secret_embarrassing
+  > Never mind. -> day.never_mind
+- [curious][*lean_in]Go on. It goes no further than this page. [..]I mean, there's no page.
+@topic day.secret_embarrassing
+- [happy]Good, those are the best ones. I fell into the river once while bowing to a swan. Your turn.
+- [smirking]I've got ink on my face about half the time and I never know which half. Nothing you say can beat that.
+@intent day.player_secret bonus=1
+~ (can|may|do you want me to) i? (tell you|share) a secret
+~ i have a secret
+~ can you keep (a secret|secrets)
+
+@topic day.player_dream
+- [curious]What about? [happy]I like other people's dreams. Mine are all about missing a boat.
+- [happy]Tell me before it fades. They go out like candles.
+@intent day.player_dream bonus=1
+~ i (had|have) a (dream|nightmare|bad dream|strange dream|weird dream) *
+
+@topic day.player_quarrel
+- [worried]Oh. That sits in the stomach, doesn't it. [curious]Do you want to be right, or do you want them back?
+- [sad]I'm sorry. [thinking]I waited too long to write to somebody once. [..]Write, if you can.
+@intent day.player_quarrel bonus=1.5
+~ i (had|have) (a|an) (fight|argument|quarrel) (with)? *
+~ (my friend|my friends|my brother|my sister|my mom|my dad) (is|are) (mad|angry) (at|with) me
+
+@topic day.player_loss
+- [sad][*hand_on_heart]I'm so sorry. [..]You don't have to say anything. I'll just walk next to you for a while. | affection+1
+- [sad]Oh. [..]I'm sorry. [happy]If you want to tell me about them, I'd like to know who they were. | affection+1
+@intent day.player_loss bonus=2.5
+~ my {who} (died|passed away|is dead)
+~ i lost my (mother|father|mom|dad|grandmother|grandma|grandfather|grandpa|friend|dog|cat|brother|sister|wife|husband)
+
+@topic day.player_illness
+- [worried]Oh no. [..]Is somebody looking after them? [happy]And who's looking after you?
+- [worried]I'm sorry. I hope it passes quickly. Tell me how it goes, if you like.
+@intent day.player_illness bonus=2.5
+~ my {who} is (sick|ill|in hospital|in the hospital|not well)
+
+@topic day.player_news
+- [excited]That's news! [curious]Good news? You've got a good-news face.
+- [happy]Well! Tell me all of it, I've got time and a clean page.
+@intent day.player_news bonus=1.5
+~ i (got|have got|have|start|started) a new (job|house|dog|cat|car|friend|computer|school|phone)
+~ i (passed|finished|graduated) *
+
+@topic day.need_food
+- (land=ocean|beach|river) [happy]There's water, so there's fish. All we need is patience and a stick.
+- [thinking]Animals are quickest, bread's kindest. [happy]Break some tall grass, keep the seeds, and we'll never ask again.
+@intent day.need_food
+~ (i|we) need (some|more)? food
+~ (i|we) (have|are) (no|out of|running out of) food
+
+@topic day.speaks
+- [curious]Say something in it! [..][happy]I'd have understood none of that, but it sounded lovely.
+- [impressed]I only speak this one. And a little sheep.
+@intent day.speaks
+~ i (can)? speak (german|french|spanish|english|italian|dutch|polish|portuguese|russian|japanese|chinese|korean|turkish|arabic|hindi|swedish|norwegian|danish|finnish|greek|czech)
+
+# --- who the player is ---------------------------------------------------------------------------------------------------
+
+@topic learned.pet
+- [excited]{^you:value}! That's a perfect name. [curious]What's {^you:value} like?
+- [happy]{^you:value}. I'm writing that down next to your name. In the good ink.
+@intent learned.pet save=pet statement=1 bonus=3
+~ (i|we) have (a|an) {kind} (called|named) {value}
+~ my (dog|cat|pet|horse|hamster|rabbit|bird|parrot|wolf|fish) is (called|named) {value}
+~ my (dog|cat|pet|horse|hamster|rabbit|bird|parrot|wolf) (named|called) {value}
+
+@topic player.pet
+- (fact.pet) [happy]{^fact.pet}! Of course I remember. [curious]How is {^fact.pet}?
+  > Doing great. -> day.pet_good ; affection+1
+  > Being trouble. -> day.pet_trouble ; affection+1
+- (fact.pet) [happy]{^fact.pet}. I'd recognise that name anywhere, and I've never even met them.
+- (!fact.pet) [curious]You've never told me its name.
+@topic day.pet_good
+- [happy]Good. A scratch behind the ears from me, please.
+- (fact.pet) [happy]Good. Tell {^fact.pet} I said hello. Dogs and such always know who you mean.
+@topic day.pet_trouble
+- [laughing]Good. The best ones are.
+- (fact.pet) [laughing]I like {^fact.pet} more every time we talk.
+@intent player.pet bonus=2
+~ (do you)? remember my (dog|cat|pet|horse|hamster|rabbit|bird|parrot)
+~ what is my (dog|cat|pet|horse|hamster|rabbit|bird|parrot) (called|named)
+~ what is (the name of my|my) (dog|cat|pet|horse|hamster|rabbit|bird|parrot) (name)?
+
+@topic learned.age
+- [happy]{^value}! [thinking]That's a good number. You can do a lot with that number.
+- [curious]{^value}? [happy]I wouldn't have guessed. I'm terrible at guessing, though.
+@intent learned.age save=age statement=1 bonus=2
+~ i am {value} years old
+~ i am turning {value}
+
+@topic learned.job
+- (value) [curious]{^you:value}? [happy]Tell me the best part. Every job's got one, my grandmother says. Even hers.
+- [happy]Oh, that's a useful thing to be. I'm mostly a person with a pencil.
+@intent learned.job save=job statement=1 bonus=2
+~ i (work as|am studying to be|study to be) (a|an|the)? {value}
+~ i am (a|an) (student|nurse|teacher|doctor|programmer|engineer|farmer|artist|musician|cook|chef|writer|driver|builder|scientist|lawyer|developer|gardener|baker)
+~ my job is {value}
+
+@topic day.player_plays
+- [excited]You play {you:value}? [curious]For other people, or just for the walls?
+- [happy]{^you:value}! I can whistle and drum on a pot. We could start something terrible together.
+@intent day.player_plays save=plays statement=1 bonus=1.5
+~ i (can)? play (the)? {value}
+
+@topic day.player_family
+- [happy]That sounds loud. In the good way. [curious]Who's the troublemaker?
+- [curious]Do you get on? [happy]I only had a grandmother and a mill, so I ask everybody.
+@intent day.player_family bonus=1.5
+~ i have (a|an|one|two|three|four|five|many) (brother|sister|brothers|sisters|siblings|kid|kids|son|daughter|children|cousins)
+
+@topic day.birthday_player
+- [excited][*celebrate]Today?! [happy]Happy birthday, {player}! I haven't got a cake. I've got a very good feeling about you, though. | affection+1
+- [excited][*clap]Happy birthday! [happy]I'm drawing you a hill. It'll have your name on it. | affection+1
+@intent day.birthday_player bonus=2.5
+~ (it is|today is) my birthday
+~ i (have|had) (my)? birthday today
+
+# --- holidays --------------------------------------------------------------------------------------------------------------
+
+@topic day.christmas
+- (christmas) [excited][*clap]Merry Christmas, {player}! At home we'd float candles down the river tonight. One each. You'd have had one too.
+- (christmas) [happy]And to you! I tied a ribbon to my satchel. It's not much, but it's festive if you squint.
+- (!christmas) [confused]Is it? [..][smirking]My calendar's hand-drawn, but I don't think it's that far off. [happy]Merry Christmas anyway.
+@intent day.christmas bonus=1
+~ (merry|happy) (christmas|xmas|holidays)
+~ (it is|is it) christmas
+
+@topic day.new_year
+- (new_year) [excited][*celebrate]Happy new year! A whole clean page. I love those.
+- [happy]Happy new year! [thinking]Is it? [smirking]I'll take one whenever it's offered.
+@intent day.new_year bonus=1
+~ happy new year
+
+@topic day.halloween
+- (halloween) [smirking]Happy Halloween! I'd dress up as a creeper, but I like having friends.
+- [curious]Now? [smirking]There are skeletons walking about every night. How would you even tell?
+@intent day.halloween bonus=1
+~ happy halloween
+~ trick or treat
+
+# --- bigger questions ---------------------------------------------------------------------------------------------------------
+
+@topic day.meaning
+- [thinking]Oh, you've started with the small ones. [..][happy]I think it's looking at things properly. And having somebody to show them to.
+- [smirking]Honey on warm bread. [..][thinking]I'm only half joking.
+@intent day.meaning bonus=1
+~ what is the (meaning|purpose|point) (of)? (life|it all|everything|living)
+~ why (are we here|do we exist)
+
+@topic day.death_question
+- [thinking]My grandmother says you turn into whatever people tell about you. [happy]So we should do things worth telling.
+- [thinking]I don't know. [..]You go down and then you get up again, I've seen you do it. [curious]What's it like?
+  > Quick. And then very bright. -> day.death_bright
+  > I'd rather not talk about it. -> day.never_mind
+@topic day.death_bright
+- [surprised]Bright? [thinking]Hm. [happy]That's a better answer than I expected.
+@intent day.death_question bonus=1
+~ what happens (when|after) (we|you|i) (die|death)
+~ are you afraid of (death|dying)
+~ (can|will) you die
+
+@topic day.belief
+- [thinking]I leave a bit of bread on the doorstep when the wind howls. [smirking]I don't know who for. It's always gone in the morning.
+- [thinking]I believe something made the mornings on purpose. [happy]I haven't got further than that.
+@intent day.belief bonus=1
+~ do you believe in (god|gods|ghosts|magic|fate|destiny|luck|heaven|spirits|aliens|love)
+~ are you religious
+
+@topic day.know_all
+- [laughing]No! I know rivers, bread and about nineteen words for rain. [happy]Ask me one of those.
+- [smirking]Of course. Except the things people ask me.
+@intent day.know_all
+~ (do you|you) know everything
+~ are you (smarter|better|stronger|faster|braver|older|taller) than (me|i am)
+~ how smart are you
+
+@topic day.tall
+- [smirking]Tall enough to bang my head on every door between here and the coast.
+- [thinking]One block and three quarters. The quarter's hair.
+@intent day.tall
+~ how tall are you
+~ what is your height
+
+@topic day.your_look
+- [happy]Red hair, too many freckles, ink on at least one finger. [smirking]You're looking at me right now, though.
+@intent day.your_look
+~ what do you look like
+~ describe yourself
+
+@topic day.my_look
+- [happy]I do. You look like someone who'd share a torch.
+- [thinking]Let me see. [..][happy]Yes. Very drawable. Strong corners.
+- (armored) [impressed]All that armour! I feel safer just standing in your shadow.
+@intent day.my_look bonus=1
+~ (do you like|what do you think (of|about)) my (skin|outfit|clothes|armor|look|hair|face)
+~ do you like my (skin|outfit|clothes|armor|look|hair)
+~ how do i look
+~ am i (pretty|beautiful|handsome|ugly)
+
+@topic compliment.clothes
+- [embarrassed][*adjust_sleeve]This? I embroidered the hem myself. [smirking]You can tell by the one diamond that's crooked. | affection+1
+- [happy]Thank you! It used to be a curtain. [..]Don't look so surprised, it was a very good curtain. | affection+1
+@intent compliment.clothes bonus=2
+~ i (like|love) your (dress|clothes|outfit|scarf|boots|tunic|belt|bag|style|flower|daisy|freckles|eyes|smile)
+~ (nice|pretty|cool|beautiful|lovely|great) (dress|clothes|outfit|scarf|boots|tunic|belt|bag|flower|daisy|eyes|smile|freckles)
+~ your (dress|clothes|outfit|scarf|boots|eyes|smile|freckles) (is|are|look|looks) (nice|pretty|cool|beautiful|lovely|great|amazing)
+
+# --- doing things together ----------------------------------------------------------------------------------------------------------
+
+@topic day.lets_mine
+- [nervous]Down there? [..][happy]All right. You dig, I hold the torch and worry. | do:follow
+- (underground) [happy]We're already standing in it. Lead on. | do:follow
+@intent day.lets_mine bonus=2
+~ (let us|we should|do you want to|shall we|want to|i want to) (go)? (mining|mine|caving|to the mine|to a cave|into the cave)
+
+@topic day.lets_nether
+- (dim=nether) [scared]We're in it. I'd noticed. | do:follow
+- (bond<2) [scared]The Nether? [..]I read about it once and slept with the lamp on. [nervous]Fine. But you go first. | do:follow
+- (bond>=2) [nervous]With you? [..][happy]Yes. I'll complain the whole way, but yes. | do:follow
+@intent day.lets_nether bonus=2
+~ (let us|we should|do you want to|shall we|want to|can we|i want to) (go|travel) to the nether
+
+@topic day.play
+- [excited]Yes! First one to that tree. [..][smirking]I started already, in my head.
+- [happy]I know three games, and two of them need a goose. [curious]Riddles?
+  > Riddles, then. -> riddle
+  > What if... -> hypothetical
+  > What's the goose for? -> day.goose
+@topic day.goose
+- [thinking]Honestly? [..][laughing]Nobody's ever survived long enough to ask.
+@intent day.play bonus=1.5
+~ (do you)? (want to|let us|can we|shall we) (play|race) (a|some|something|with me)? (game|games)?
+~ (race you|i bet i am faster)
+
+@topic day.live_together
+- [happy]Is there a window? I need a window. [..]And a nail for the satchel. That's all I need.
+- (bond>=2) [happy]I thought I already did. [smirking]I've picked a corner.
+@intent day.live_together bonus=1
+~ (do you want to|you can|will you|would you) (live|stay|move in) (with|at) (me|my house|my place|our house)
+~ (move in|live) with me
+
+@topic day.made_for_you
+- (can_gift) [surprised]For me? [curious]That {holding}?
+  > Yes, take it. -> !gift
+  > No, something bigger. Look around. -> day.made_look
+- [surprised]For me? [happy][*look_around]Nobody's ever... Show me. | affection+1
+@topic day.made_look
+- [happy][*look_around]Oh. [..]Oh, that's lovely. Thank you, {player}. I'm going to draw it before I say anything silly. | affection+1
+@intent day.made_for_you bonus=2.5
+~ i (made|built|crafted|brought|got|baked) (this|something|it|a {thing}) for you
+
+@topic day.like_it
+- (did_building) [happy][*look_around]I do. It looks like you meant it. That's rarer than you'd think.
+- (holding) [curious]The {holding}? [happy]It suits you.
+- [happy]I do, yes. [smirking]I'm nodding on the inside too.
+@intent day.like_it
+~ (do|did) you like (it|this|that|them)
+~ what do you think (of|about) (it|this|that)
+~ (is|are) (it|this|they) (good|nice|ok|pretty)
+
+@topic day.interesting
+- [happy]A bee's knees are where it keeps the pollen. [smirking]So that's what they mean.
+- [thinking]Snow's never fallen on the tops of the clouds. I think about that a lot.
+- [curious]Endermen are afraid of water. Imagine being that tall and running from a puddle.
+- [happy]Foxes can hear a mouse under the snow. They jump straight up and come down nose first. I tried it. [embarrassed]Don't try it.
+- [thinking]If you put your ear on a portal it sounds like somebody breathing in, and never out.
+- [happy]Goats can't hold a grudge, but they can hold a sock. I learned both on the same day.
+@intent day.interesting
+~ (tell|teach) me (something|anything) (interesting|new|cool|i do not know)
+~ (do you know|tell me|any) (any|a|some)? (facts|fun fact|fun facts|fact)
+
+@topic day.math
+- [thinking][*think]Hang on. [..][confused]I ran out of fingers. [happy]I count blocks and days. For the rest I ask a merchant.
+- [smirking]That's a question for somebody with more fingers.
+@intent day.math
+~ (what is|calculate|how much is) * (plus|minus|times|divided by) *
++ math:1.4 calculate:1.4

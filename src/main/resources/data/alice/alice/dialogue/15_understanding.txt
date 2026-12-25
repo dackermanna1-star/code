@@ -87,6 +87,9 @@
 ~ i am (so|very|really)? (lonely|alone)
 ~ i feel (so|very)? (lonely|alone)
 ~ i have no friends
+@intent player.hurts answer=1
+~ i am (hurt|injured|bleeding|wounded)
+~ (that|it) hurts
 @intent player.hungry answer=1
 ~ i am (so|very|really)? (hungry|starving)
 @intent player.sick answer=1
@@ -116,6 +119,7 @@
 @intent compliment.hair bonus=1
 ~ i (like|love) your (hair|braid)
 ~ your (hair|braid) (is|looks) *
+~ (nice|pretty|cool|beautiful|lovely|great) (hair|braid)
 @intent compliment.smart bonus=1
 ~ you are (so|very|really)? (smart|clever|wise|brilliant)
 @intent love bonus=1
@@ -284,7 +288,8 @@
 ~ what do you think (of|about) me
 ~ do you like me
 @intent player.about
-~ what do you know about me
+~ what do you (know|remember) about me
+~ (do you)? remember my favorite *
 ~ what have i told you
 ~ do you know me
 @intent us
@@ -363,10 +368,12 @@
 ~ (what|where) (can|should) (i|we) eat
 @intent advice.mining
 ~ how (do|should) i mine
+~ (where|how) (do|can|should) (i|we) (find|get|look for) (iron|coal|gold|ore|ores|copper|redstone|lapis|emeralds)
 ~ where (do|can|is) (i find|i get|there|the) (iron|coal|gold|ore|ores|copper|redstone|lapis)
 ~ (mining) (tips|advice)
 @intent advice.diamonds bonus=0.5
-~ (where|how) (do|can|are|to) (i|we)? (find|get|the)? * (diamonds|diamond)
+~ (where|how) (do|can|should|are|to) (i|we)? (find|get|look for|the)? * (diamonds|diamond)
+~ what (y level|level|height|depth) * (diamonds|diamond) *
 @intent advice.building
 ~ how (do|should|can) i build
 ~ (building) (tips|advice|ideas)

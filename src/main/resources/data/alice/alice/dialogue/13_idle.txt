@@ -78,6 +78,14 @@
 - (christmas) [happy]I put a star on the corner of the map. It isn't a place. It's just that sort of day.
 - (halloween) [nervous]Did that pumpkin have a face before?
 
+@topic idle.stranger
+- [curious]We never did names, did we? | next=intro
+- [shy]I'm not following you, by the way. [..][embarrassed]I am, a bit. | next=intro
+- [happy]You walk like somebody who knows where they're going. [curious]Do you? | next=intro
+- [thinking]My grandmother says never travel with someone whose name you don't know. | next=intro
+- [happy]You're good company. Quiet, but good. | next=intro
+- [curious]Do you always go this way? [happy]I'm not complaining. I'm drawing it. | next=intro
+
 @topic idle.joke
 - [smirking]I've got one. What do you call a cow with no legs? [..][laughing]Ground beef. [embarrassed]Sorry, cow.
 - [smirking]I told the river a joke. [..][laughing]It's still running with it.
@@ -95,7 +103,7 @@
 - [curious]Can I ask you something? It's not important. It's just been going round in my head. | next=ask
 - [curious]{player}? I've got a question. | next=ask
 - [thinking]I've been wondering about something. Have you got a minute? | next=hypothetical
-- [curious]Here's one for you: | next=hypothetical
+- [smirking]I've got a strange one for you. Ready? | next=hypothetical
 - (fact.plan) [curious]Weren't you going to {you:fact.plan}? What happened to that? | next=plans
 - (fact.project) [curious]How far are you with {you:fact.project}? | next=plans
 - (doing=nothing) [curious]So, what's the plan? | ask=plan

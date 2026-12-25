@@ -56,6 +56,7 @@ public final class Responder {
 			return null;
 		}
 		this.memory.markSaid(line.id(), now);
+		this.visited.add(topicId);
 		this.noteTopic(resolved, now);
 
 		String markup = LineText.fill(line.text(), facts, this.random);
@@ -190,7 +191,7 @@ public final class Responder {
 				double score = Math.pow(1.7, Math.min(4, reply.when().specificity())) * (0.4 + this.random.nextDouble());
 				Long shown = this.memory.lastSaid(idOf(reply));
 				if (shown != null) {
-					score *= now - shown < 1200 ? 0.12 : now - shown < 24000 ? 0.45 : 0.9;
+					score *= now - shown < 1200 ? 0.05 : now - shown < 24000 ? 0.45 : 0.9;
 				}
 				if (this.visited.contains(reply.target())) {
 					score *= 0.02;

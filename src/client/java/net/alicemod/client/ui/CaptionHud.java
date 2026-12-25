@@ -11,17 +11,20 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** What she says in passing, as a quiet caption above the hotbar. Points to her when she is out of view. */
 public final class CaptionHud {
 	public static final CaptionHud INSTANCE = new CaptionHud();
-	private static final int MAX_WIDTH = 250;
+	private static final int MAX_WIDTH = 220;
 
 	private @Nullable AliceEntity speaker;
 	private boolean invites;
 	private @Nullable SpeechText text;
+	/** When she went out of sight in mid-sentence, for instance because the player died. 0 while she is there. */
+	private long lostAt;
 
 	private CaptionHud() {
 	}
@@ -30,6 +33,7 @@ public final class CaptionHud {
 		this.speaker = speaker;
 		this.invites = invites;
 		this.text = null;
+		this.lostAt = 0L;
 	}
 
 	public void clear() {
@@ -42,19 +46,31 @@ public final class CaptionHud {
 		return speech == null || !speech.isAmbient() ? "" : speech.text();
 	}
 
+	/** Whether what she said was meant to be answered. */
+	public boolean isInviting() {
+		return this.speaker != null && this.invites;
+	}
+
 	public void render(GuiGraphics graphics, DeltaTracker delta) {
 		Minecraft minecraft = Minecraft.getInstance();
 		if (this.speaker == null || minecraft.player == null || minecraft.options.hideGui) {
 			return;
 		}
-		if (this.speaker.isRemoved() || this.speaker.level() != minecraft.level) {
+		if (this.speaker.level() != minecraft.level) {
 			this.speaker = null;
 			return;
 		}
 		AliceAnimator animator = AliceAnimator.of(this.speaker);
 		// She may be behind the player and not drawn at all, but she still talks.
-		animator.update(this.speaker, delta.getGameTimeDeltaPartialTick(true));
 		SpeechPlayback speech = animator.speech();
+		if (!this.speaker.isRemoved()) {
+			animator.update(this.speaker, delta.getGameTimeDeltaPartialTick(true));
+			speech = animator.speech();
+		} else if (this.lostAt == 0L && speech != null) {
+			// Her last words stay a moment longer than the sight of her.
+			this.lostAt = Util.getMillis();
+			speech.skip();
+		}
 		if (speech == null || !speech.isAmbient()) {
 			if (speech == null) {
 				this.speaker = null;
@@ -65,7 +81,7 @@ public final class CaptionHud {
 			return;
 		}
 		float hold = 1.4f + Math.min(2.4f, speech.text().length() * 0.022f) + (this.invites ? 1.2f : 0.0f);
-		float alpha = Mth.clamp(speech.elapsed() / 0.2f, 0.0f, 1.0f) * Mth.clamp((hold - speech.secondsSinceEnd()) / 0.45f, 0.0f, 1.0f);
+		float alpha = Mth.clamp(speech.elapsed() / 0.2f, 0.0f, 1.0f) * Mth.clamp((hold - (this.lostAt == 0L ? speech.secondsSinceEnd() : (Util.getMillis() - this.lostAt) / 1000.0f)) / 0.45f, 0.0f, 1.0f);
 		if (alpha <= 0.0f) {
 			return;
 		}

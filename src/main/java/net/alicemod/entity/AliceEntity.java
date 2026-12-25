@@ -176,8 +176,7 @@ public class AliceEntity extends PathfinderMob {
 		if (mind != null) {
 			mind.tick();
 		}
-		if (this.holdingUntil > 0 && this.tickCount >= this.holdingUntil) {
-			this.holdingUntil = 0;
+		if (!this.getMainHandItem().isEmpty() && this.tickCount >= this.holdingUntil) {
 			this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
 		}
 		if (this.tickCount % 50 == 0 && this.getHealth() < this.getMaxHealth() && this.tickCount - this.getLastHurtByMobTimestamp() > 100) {

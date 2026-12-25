@@ -43,7 +43,8 @@ public enum Gesture {
 	SIGH,
 	THUMBS_UP,
 	SHIVER,
-	SHIELD_EYES;
+	SHIELD_EYES,
+	DANCE;
 
 	private static final Gesture[] VALUES = values();
 	private static final Map<String, Gesture> BY_NAME = new HashMap<>();

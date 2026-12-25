@@ -2,6 +2,7 @@
 
 @topic recall.nothing "Memories"
 - [thinking]We haven't got much of a past yet. [happy]Give it a day or two.
+- (knows_name) [happy]You're {player}. That's page one. [smirking]We're still working on page two.
 - [happy]Nothing worth telling so far. That's what the blank pages are for.
 @topic recall.unknown
 - [thinking][*think]No. I'm sorry, that one's not in here. [curious]Remind me?
