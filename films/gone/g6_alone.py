@@ -58,7 +58,7 @@ def candle(c, t):
 # ============================================================ every night
 @scene(T.s("q7") - .5, T.s("f1") - .3, 1.0, 1.2)
 def everynight(c, t):
-    a, b = T.s("q7") - .5, T.s("f1") - .3; ev = T.w("q7", "Every") - .2; u = max(0, t - ev); ph = u / 2.0; dy = max(0, math.sin(2 * math.pi * (ph - .08))) ** 1.2 * (u > 0) if ph < 2.55 else 0; hillfire(c, t, 200 + 3 * (t - a) + 360 * ph * .30, .92 * dy, 1 - S(dy, .1, .55), man=True, dogp="sit"); m = int(max(0, ph - .3)) + 1
+    a, b = T.s("q7") - .5, T.s("f1") - .3; ev = T.w("q7", "Every") - .2; u = max(0, t - ev); ph = u / 2.0; dy = max(0, math.sin(2 * math.pi * (ph - .08))) ** 1.2 * (u > 0) if ph < 2.58 else 0; hillfire(c, t, 200 + 3 * (t - a) + 360 * ph * .30, .92 * dy, 1 - S(dy, .1, .55), man=True, dogp="sit"); m = int(max(0, ph - .3)) + 1
 
 # ============================================================ meanwhile
 def birch(c, x, y, h, k, seed, t, col=1.0, leafc=None):

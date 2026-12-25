@@ -35,7 +35,7 @@ def elevator(c, t):
 # ============================================================ the balance
 @scene(T.s("p3") - .5, T.w("p4", "The") + .1, .8, .7)
 def balance(c, t):
-    a, b = T.s("p3") - .5, T.w("p4", "The") + .1; backdrop(c, .8); k = outc(seg(t, a + .1, a + 1.5)); wo = T.s("p4") - .1; tip = .055 * math.sin(t * .9) + .035 * math.sin(t * 2.1 + 1) if t < wo else 0; u = seg(t, wo, b); ang = tip * (1 - S(t, wo, wo + .3)) + .42 * inc(u) ** .7 + .05 * math.sin(t * 3) * S(t, wo, wo + .3); cx, cy, L_ = W / 2, 330, 560
+    a, b = T.s("p3") - .5, T.w("p4", "The") + .1; backdrop(c, .8); k = outc(seg(t, a + .1, a + 1.5)); wo = T.s("p4") - .1; tt = min(t, wo); tip = .055 * math.sin(tt * .9) + .035 * math.sin(tt * 2.1 + 1); u = seg(t, wo, b); ang = tip + .42 * inc(u) ** .7 + .05 * math.sin(t * 3) * S(t, wo, wo + .3); cx, cy, L_ = W / 2, 330, 560
     qr = T.w("p3", "people") - .5; pe = S(t, qr, qr + .9)
     with xf(c, W / 2, H / 2, lerp(1.05, 1, k), 0, px=W / 2, py=H / 2), layer(c, k):
         c.drawPath(poly([(cx, cy), (cx - 36, cy + 78), (cx + 36, cy + 78)], True), P(INK, .9)); ca, sa = math.cos(ang), math.sin(ang); line(c, cx - L_ * ca, cy - L_ * sa, cx + L_ * ca, cy + L_ * sa, INK, 1, 5)
@@ -44,7 +44,7 @@ def balance(c, t):
             line(c, x, y, x - 60, y + 86, INK, .5, 1.6); line(c, x, y, x + 60, y + 86, INK, .5, 1.6); c.drawRect(skia.Rect.MakeXYWH(x - 84, y + 86, 168, 5), P(INK, .9)); h_ = 92 + 26 * (tip * 6 * -s)
             for i in range(12): e = h_ * (.55 + .45 * h1(i, s, int(t * 2 + h1(i))) ); c.drawRect(skia.Rect.MakeXYWH(x - 76 + i * 13, y + 84 - e * .8, 9, e * .8), P(col, .92))
             label(c, "power " + nm, x, cy - 250 + 0 * y, t, a + .8 + (s > 0) * .5, 1e9, 20, col, .95)
-        hz = 50 - 1.2 * ang * (1 if t < wo else 2.6); text(c, f"{hz:.2f}", cx, cy - 96, 88, 200, mix(INK, EMBER, S(t, wo, wo + .6)), k); text(c, "Hz", cx + 150, cy - 96, 28, 400, INK, .7 * k, "l")
+        hz = 50 - 1.2 * ang * lerp(1, 2.6, S(t, wo, wo + .7)); text(c, f"{hz:.2f}", cx, cy - 96, 88, 200, mix(INK, EMBER, S(t, wo, wo + .6)), k); text(c, "Hz", cx + 150, cy - 96, 28, 400, INK, .7 * k, "l")
         # the control room
         for i in range(5): x = cx - 560 + i * 224; c.drawRoundRect(skia.Rect.MakeXYWH(x, 600, 216, 130), 4, 4, P((.075, .095, .115), pe)); q = [(x + 12 + j * 7.4, 672 - 34 * float(tremor(np.array([t * .8 + j * .07 + i * 9]))[0]) - (40 * u * j / 26 if t > wo else 0) * (-1 if i % 2 else 1)) for j in range(27)]; c.save(); c.clipRect(skia.Rect.MakeXYWH(x, 600, 216, 130)); c.drawPath(poly(q), P(mix(COLD, EMBER, S(t, wo + .3 * i, wo + .3 * i + .4)), .9 * pe, 2)); c.restore()
         glow(c, cx, 700, 760, (.35, .55, .65), .20 * pe)

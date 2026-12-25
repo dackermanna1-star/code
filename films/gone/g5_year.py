@@ -152,7 +152,7 @@ def halves(c, t):
 def swell(x, t, k): return 34 * k * math.sin(x * .0042 + t * 1.5) + 17 * k * math.sin(x * .0105 - t * 2.1 + 1) + 6 * k * math.sin(x * .027 + t * 3.3)
 @scene(T.s("s3") - .5, T.s("s4") + .1, 1.0, .9)
 def slocum(c, t):
-    a, b = T.s("s3") - .5, T.s("s4") + .1; m = T.w("s3", "man") - .5; pn = T.w("s3", "Pinta") - .4; z = lerp(1.0, 1.55, smoother(seg(t, T.w("s3", "sick") - .5, m + 1.6))); fl = max(0, math.sin(t * 1.7) * math.sin(t * 2.9 + 1)) ** 14 + .7 * (abs((t - a) % 7.3 - 5.1) < .09); bx = 960; by = 690 + swell(bx, t, 1.5) * .8; ang = math.degrees(math.atan((swell(bx + 90, t, 1.5) - swell(bx - 90, t, 1.5)) / 180)) * .85
+    a, b = T.s("s3") - .5, T.s("s4") + .1; m = T.w("s3", "man") - .5; pn = T.w("s3", "Pinta") - .4; z = lerp(1.0, 1.55, smoother(seg(t, T.w("s3", "sick") - .5, m + 1.6))); fl = max(0, math.sin(t * 1.7) * math.sin(t * 2.9 + 1)) ** 14 + .7 * (abs((t - a) % 7.3 - 5.1) < .09 and t < b - 1.2); bx = 960; by = 690 + swell(bx, t, 1.5) * .8; ang = math.degrees(math.atan((swell(bx + 90, t, 1.5) - swell(bx - 90, t, 1.5)) / 180)) * .85
     c.drawRect(skia.Rect.MakeWH(W, H), P(shader=lgrad((0, 0), (0, 760), [mix((.028, .036, .050), (.5, .58, .66), .30 * fl), mix((.075, .095, .115), (.6, .68, .74), .35 * fl)])))
     with xf(c, W / 2, 600, z, 0, px=lerp(W / 2, 880, seg(z, 1, 1.55)), py=lerp(600, 620, seg(z, 1, 1.55))):
         for i in range(9): c.drawPath(smooth_path([(x, 120 + i * 26 + 40 * math.sin(x * .003 + i * 1.3 + t * .16 * (1 + .1 * i)) - 200) for x in range(-300, 2300, 130)] + [(2300, -400), (-300, -400)], True), P((.045, .055, .070), .20))

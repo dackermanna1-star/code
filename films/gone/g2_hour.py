@@ -138,7 +138,7 @@ def lookup(c, t):
         an = math.degrees(math.atan2(dy_, dx)); 
         with xf(c, x, y, .9, an): c.drawPath(_plane(), P((.95, .97, .97)))
     c.save(); c.translate(0, dy); street_only = SKY["day"]; c.restore()
-    if k < 1: c.save(); c.translate(0, dy); street(c, p, 3300, hs=.72, bare=True); c.restore()
+    if k < 1: c.save(); c.translate(0, dy * 1.32); street(c, p, 3300, hs=.72, bare=True); c.restore()
 @functools.lru_cache(None)
 def _plane(): return svg_path("M26,0 C24,-2.4 18,-2.8 10,-2.8 L4,-2.8 L-8,-20 L-12,-20 L-5,-2.6 L-16,-2.4 L-21,-8 L-24,-8 L-21,0 L-24,8 L-21,8 L-16,2.4 L-5,2.6 L-12,20 L-8,20 L4,2.8 L10,2.8 C18,2.8 24,2.4 26,0 Z")
 @scene(T.s("h6") - .6, T.s("h7") + .1, .8, .6)
