@@ -1,0 +1,34 @@
+# Thirty Seconds
+
+*What if you could see thirty seconds into the future?* An animated essay. Every frame, note and sound is made by the code in this folder.
+
+| File | What it does |
+|---|---|
+| `narration.py` | the script, as beats with the silence that follows each |
+| `voice.py` | picks takes, opens pauses, writes `build/voice/` |
+| `timeline.py` | lays the beats end to end; everything else hangs off it |
+| `lib.py`, `engine.py` | drawing toolkit; scene scheduler |
+| `act1.py` … `act5.py` | the scenes |
+| `synth.py`, `score.py`, `foley.py` | instruments; the music; the sounds |
+| `mix.py`, `render.py` | soundtrack; picture |
+| `still.py` | contact sheets, e.g. `python still.py out.png t3+.6 z1+20` |
+
+Three things are exact, not approximate. The glass falls thirty seconds after the narrator says it will. When the window shows "this film, thirty seconds from now", it is drawing (and playing) the film's own future. And the film ends thirty seconds after it says it will.
+
+## Rebuild
+
+```
+python voice.py TAKES && python timeline.py
+python score.py && python foley.py && python mix.py
+python render.py --jobs 4
+ffmpeg -i build/picture.mp4 -i build/mix.wav -c:v copy -c:a aac -b:a 256k film.mp4
+```
+
+`score.py` and `foley.py` read samples from the folder named by the `VSCO` environment variable.
+
+## Credits
+
+- Narrator: a synthetic voice, designed and spoken with Qwen3-TTS (Apache-2.0). It isn't modelled on a real person.
+- Instruments: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0), plus synthesis.
+- Type: Jost and Caveat (SIL Open Font License).
+- Facts: see [SOURCES.md](SOURCES.md).
