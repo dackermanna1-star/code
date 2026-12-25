@@ -1,6 +1,6 @@
 """GLB -> one quantised container (positions u16 in mesh bbox, normals i8, uv u16) for the game."""
 import json, struct, glob, os, sys, gzip, numpy as np
-G = os.environ.get('GLB', '/tmp/claude-0/s/802124868758/scratchpad/glb'); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'data')
+G = os.environ.get('GLB', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'glb')); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'data')
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; NC = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4)
 def read(f):
     b = open(f, 'rb').read(); n = struct.unpack_from('<I', b, 12)[0]; j = json.loads(b[20:20+n]); bn = b[28+n:]
@@ -30,4 +30,4 @@ for f in sorted(glob.glob(G+'/*.glb')):
 head = dict(meta=meta, arrays={}); body = b''
 for k, a in dict(P=np.concatenate(P).T.copy(), N=np.concatenate(N).T.copy(), U=np.concatenate(U).T.copy() if U else np.zeros(0, np.uint16), I=np.concatenate(I)).items():
     body += b'\0'*((-len(body)) % 8); head['arrays'][k] = [a.dtype.name, len(body), a.size]; body += a.tobytes()
-h = json.dumps(head, separators=(',', ':')).encode(); h += b' '*((-(len(h)+4)) % 8); z = gzip.compress(struct.pack('<I', len(h))+h+body, 9, mtime=0); open(OUT+'/models.bin', 'wb').write(z); print('models.bin', len(z)//1024, 'KB', nv, 'verts')
+import container; container.save('models', head, body); print(nv, 'verts')

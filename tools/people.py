@@ -1,9 +1,9 @@
-"""MakeHuman CC0 base mesh -> clothed, skinned, decimated people with modelled eyes, lashes, brows and hair. people.bin"""
+"""MakeHuman CC0 base mesh -> clothed, skinned, decimated people with modelled eyes, lashes, brows and hair. Writes game/data/people.json"""
 import numpy as np, json, os, sys, bpy, bmesh, gzip, struct, collections
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-R = os.environ.get('RAW', '/tmp/claude-0/s/802124868758/scratchpad/raw')+'/mh'; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'data')
+R = os.environ.get('RAW', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'raw'))+'/mh'; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'data')
 V0, G, g = [], collections.defaultdict(list), None
 for l in open(R+'/base.obj'):
     if l[:2] == 'v ': V0.append([float(q) for q in l.split()[1:4]])
@@ -267,5 +267,5 @@ if __name__ == '__main__':
     head = dict(meta=meta, arrays={}); body = b''
     for k in 'PNKIBWT':
         a = np.concatenate(ar[k]); a = np.ascontiguousarray(a.T if a.ndim > 1 else a); body += b'\0'*((-len(body)) % 8); head['arrays'][k] = [a.dtype.name, len(body), a.size]; body += a.tobytes()
-    h = json.dumps(head, separators=(',', ':')).encode(); h += b' '*((-(len(h)+4)) % 8); z = gzip.compress(struct.pack('<I', len(h))+h+body, 9, mtime=0); open(OUT+'/people.bin', 'wb').write(z); print('people.bin', len(z)//1024, 'KB')
+    import container; container.save('people', head, body)
     import pickle; pickle.dump(prev, open(R+'/prev.pkl', 'wb'))

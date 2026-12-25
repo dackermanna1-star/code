@@ -1,6 +1,6 @@
 """Compose branch cards (fir bough, leaf clusters, hedge, grass, fern) from scanned CC0 twigs/leaves."""
 import numpy as np, os; from PIL import Image, ImageDraw, ImageFilter; from scipy.ndimage import label, find_objects
-P = os.environ.get('PH', '/tmp/claude-0/s/802124868758/scratchpad/ph')+'/leaf/'; OUT = os.path.dirname(os.path.abspath(__file__))+'/../game/tex/'; rng = np.random.default_rng(11); C = 512
+P = os.environ.get('PH', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'ph'))+'/leaf/'; OUT = os.path.dirname(os.path.abspath(__file__))+'/../game/tex/'; rng = np.random.default_rng(11); C = 512
 def cut(n, box=None, mn=900, mx=1e9, sq=1e9):
     d = Image.open(P+n+'_d.png').convert('RGB'); a = np.array(Image.open(P+n+'_a.png').convert('L').resize(d.size)); 
     if box: m = np.zeros_like(a); x0, y0, x1, y1 = box; m[y0:y1, x0:x1] = 255; a = np.minimum(a, m)

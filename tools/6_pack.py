@@ -1,5 +1,6 @@
-"""Pack the city into gzip'd typed-array containers the game streams (game/data/*.bin)."""
+"""Pack the city into gzip'd typed-array containers the game streams (game/data/*.json)."""
 import numpy as np, pickle, json, gzip, struct, os, collections, shapely, duckdb
+import container
 from geo import *
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'data'); os.makedirs(OUT, exist_ok=True)
 def save(name, arrs, meta={}):
@@ -7,8 +8,7 @@ def save(name, arrs, meta={}):
     for k, a in arrs.items():
         a = np.ascontiguousarray(a); pad = (-off) % 8; body.append(b'\0'*pad); off += pad
         head['arrays'][k] = [a.dtype.name, off, a.size]; body.append(a.tobytes()); off += a.nbytes
-    j = json.dumps(head, separators=(',', ':')).encode(); j += b' '*((-(len(j)+4)) % 8)
-    raw = struct.pack('<I', len(j))+j+b''.join(body); z = gzip.compress(raw, 9, mtime=0); open(f'{OUT}/{name}.bin', 'wb').write(z); print(name, len(raw)//1024, 'KB ->', len(z)//1024, 'KB')
+    container.save(name, head, b''.join(body))
 q = lambda v, s, t: np.clip(np.round(np.asarray(v, float)*s), np.iinfo(t).min, np.iinfo(t).max).astype(t)
 # ---- terrain
 H = np.load(RAW+'/h8.npy'); cls = np.load(RAW+'/cls.npy'); lev = np.load(RAW+'/lev.npy')

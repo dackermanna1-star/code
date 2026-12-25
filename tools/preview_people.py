@@ -1,5 +1,5 @@
 import bpy, pickle, numpy as np, os, math, sys; from mathutils import Vector
-R = os.environ.get('RAW', '/tmp/claude-0/s/802124868758/scratchpad/raw')+'/mh'; L = pickle.load(open(R+'/prev.pkl', 'rb')); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+R = os.environ.get('RAW', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'raw'))+'/mh'; L = pickle.load(open(R+'/prev.pkl', 'rb')); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 PAL = [(.62, .42, .32), (.10, .22, .30), (.06, .08, .13), (.05, .05, .05), (.09, .05, .03), (1, 1, 1), (.05, .05, .06), (.35, .12, .08)]
 for n, d in enumerate(L):
     hand = 'J' not in d; me = bpy.data.meshes.new('p'); s = 1 if not hand else 3.2; P = d['P']*s; off = Vector((n*.95-3.3, 0, 0)) if not hand else Vector(((n-8)*1.3-2, -1.6, .55)); me.from_pydata([(p[0]+off.x, -p[2]+off.y, p[1]+off.z) for p in P], [], [tuple(int(q) for q in t) for t in d['I']]); me.polygons.foreach_set('use_smooth', [True]*len(me.polygons))

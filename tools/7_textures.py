@@ -1,7 +1,7 @@
 """Poly Haven CC0 textures -> two packed texture-array sheets (colour; normal.xy + roughness)."""
 import requests, io, os, concurrent.futures as cf, numpy as np
 from PIL import Image
-CACHE = os.environ.get('PH', '/tmp/claude-0/s/802124868758/scratchpad/ph/raw'); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'tex')
+CACHE = os.environ.get('PH', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'ph/raw')); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'tex')
 # (id, tint) tint: 1 = neutral grey so geometry colours it, else mix factor
 WALL = [('white_stucco', 1), ('exterior_wall_cladding_03', 1), ('brick_wall_001', 0), ('brick_wall_10', 0), ('roof_slates_02', 1), ('grey_roof_01', 1), ('concrete_floor_worn_001', 1), ('corrugated_iron_03', 1),
         ('japanese_cedar_planks', 0), ('tarred_gravel', 0), ('stacked_stone_wall', 0), ('wood_planks_grey', 1), ('yellow_brick', 0), ('concrete_slab_wall', 1), ('PROC_carpet', 0), ('laminate_floor_02', 0),

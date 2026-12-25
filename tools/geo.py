@@ -1,6 +1,6 @@
 """Shared projection for the Seattle map compiler. World axes: x east, z south, metres."""
 import math, os
-RAW = os.environ.get('RAW', '/tmp/claude-0/s/802124868758/scratchpad/raw')
+RAW = os.environ.get('RAW', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'raw'))
 LAT0, LON0 = 47.6185, -122.353
 MX = 111320 * math.cos(math.radians(LAT0)); MZ = 111190
 HX, HZ = 5120, 8192          # half extents

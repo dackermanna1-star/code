@@ -1,7 +1,7 @@
-"""Poly Haven CC0 props -> decimated meshes sharing one texture atlas; plus a dog. Writes GLB-free pieces into props.bin"""
+"""Poly Haven CC0 props -> decimated meshes sharing one texture atlas; plus a dog. Writes GLB-free pieces into game/data/props.json"""
 import bpy, bmesh, requests, os, sys, io, json, gzip, struct, numpy as np, concurrent.futures as cf, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from PIL import Image
-C = os.environ.get('PH', '/tmp/claude-0/s/802124868758/scratchpad/ph')+'/mod'; os.makedirs(C, exist_ok=True); HERE = os.path.dirname(os.path.abspath(__file__))
+C = os.environ.get('PH', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'ph'))+'/mod'; os.makedirs(C, exist_ok=True); HERE = os.path.dirname(os.path.abspath(__file__))
 L = dict(fire_hydrant=900, potted_plant_01=2600, potted_plant_04=2200, modern_arm_chair_01=1600, sofa_02=2200, hand_truck=1500, metal_trash_can=900, trashbag=700, utility_box_01=700, modern_coffee_table_01=900, WetFloorSign_01=400, garden_gnome=1500, painted_wooden_bench=800, planter_box_01=700, concrete_road_barrier=300, korean_fire_extinguisher_01=900, wall_clock=600, rubber_boots=2600, plastic_crate_01=900, wicker_basket_01=1100, shrub_02=1400, fern_02=1500, standing_chalkboard_01=600, exterior_aircon_unit=700)
 def files(i):
     d = f'{C}/{i}'; os.makedirs(d+'/textures', exist_ok=True); j = requests.get(f'https://api.polyhaven.com/files/{i}', timeout=30).json(); g = j['gltf']['1k']['gltf']; f = f'{d}/{i}.gltf'
@@ -46,4 +46,4 @@ for k, (P, N, U) in out.items():
     arr['P'].append(np.round((P[f]-lo)/s*65535).astype(np.uint16)); arr['N'].append(np.round(N[f]*127).astype(np.int8)); arr['U'].append(np.round(U[f]*65535).astype(np.uint16)); arr['I'].append(ix.astype(np.uint16)); meta[k] = dict(v=[nv, len(f)], i=[ni, len(ix)], lo=lo.round(4).tolist(), s=s.round(4).tolist()); nv += len(f); ni += len(ix)
 head = dict(meta=meta, arrays={}); body = b''
 for k, a in arr.items(): a = np.concatenate(a); a = np.ascontiguousarray(a.T if a.ndim > 1 else a); body += b'\0'*((-len(body)) % 8); head['arrays'][k] = [a.dtype.name, len(body), a.size]; body += a.tobytes()
-h = json.dumps(head, separators=(',', ':')).encode(); h += b' '*((-(len(h)+4)) % 8); z = gzip.compress(struct.pack('<I', len(h))+h+body, 9, mtime=0); open(HERE+'/../game/data/props.bin', 'wb').write(z); print('props.bin', len(z)//1024, 'KB')
+import container; container.save('props', head, body)

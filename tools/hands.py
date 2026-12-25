@@ -1,5 +1,5 @@
 """First-person hands and arms. The CC0 MakeHuman hand is closed joint by joint until the skin meets the real object
-(steering-wheel rim, box, phone), so fingers actually rest on what they hold. Writes game/data/hands.bin"""
+(steering-wheel rim, box, phone), so fingers actually rest on what they hold. Writes game/data/hands.json"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from people import *
 from scipy.optimize import minimize
@@ -185,5 +185,5 @@ if __name__ == '__main__':
     for k, fn in (('wheel', pose_wheel), ('box', pose_box), ('phone', pose_phone)): q, m, ob, sd = fn(); D[k] = finish(q, ob, sd); M[k] = m
     for k, q in pose_free().items(): D[k] = finish(q); m = fk(q); R_, h, r = m['finger2-3'+SD]; M[k] = dict(tip=(R_@(tail['finger2-3'+SD]-r)+h).tolist(), kn=np.mean([m[f'finger{f}-1{SD}'][1] for f in (2, 3)], 0).tolist())
     D['fore'] = sleeve(.262, ([0, .16, .2, .5, .85, 1], [.0345, .036, .043, .049, .055, .055], [.030, .0315, .038, .046, .054, .055]), True, 4); D['upper'] = sleeve(.30, ([0, .2, .6, 1], [.055, .057, .062, .068], [.055, .058, .064, .070]), False, 9)
-    head_, body = write(D, M); print({k: (len(d['P']), len(d['I'])) for k, d in D.items()}); np.savez('/tmp/claude-0/s/802124868758/scratchpad/hands_dbg.npz', **{f'{k}_{a}': d[a] for k, d in D.items() for a in ('P', 'N', 'I', 'T')})
-    j = json.dumps(head_).encode(); j += b' '*((-4-len(j)) % 8); open(OUT+'/hands.bin', 'wb').write(gzip.compress(struct.pack('<I', len(j))+j+body, 9)); print(os.path.getsize(OUT+'/hands.bin'))
+    head_, body = write(D, M); print({k: (len(d['P']), len(d['I'])) for k, d in D.items()})
+    import container; container.save('hands', head_, body)

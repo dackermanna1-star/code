@@ -1,6 +1,6 @@
 import sys, os, json, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carlib import *; import carspecs
-OUT = os.environ.get('GLB', '/tmp/claude-0/s/802124868758/scratchpad/glb')
+OUT = os.environ.get('GLB', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'glb'))
 def Y(S, s): return S['fo']+S['wb']/2-s
 def details(S, lod):
     """lamps, handles, mirrors housing, wipers, plates, underbody, wheel wells"""

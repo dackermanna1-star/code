@@ -9,4 +9,4 @@ h = join('head', hd); h.location = (0, .40, .78); objs = [b, h]
 t = tube('tail', [(0, 0, 0), (0, -.10, .05), (0, -.19, .13), (0, -.24, .22)], [.034, .032, .026, .010], 8, 'fur'); t.location = (0, -.33, .55); objs.append(t)
 for n, x, y, f in (('FL', -.075, .24, 1), ('FR', .075, .24, 1), ('RL', -.07, -.24, 0), ('RR', .07, -.24, 0)):
     l = join('leg'+n, [tube('u', [(0, 0, .04), (0, -.01 if f else .035, -.12), (0, 0 if f else -.045, -.26), (0, .005 if f else -.02, -.44)], [.055, .042, .026, .022], 8, 'fur'), box('paw', (0, .02, -.455), (.055, .085, .04), 'fur2', .015)]); l.location = (x, y, .47); objs.append(l)
-o = os.environ.get('GLB', '/tmp/claude-0/s/802124868758/scratchpad/glb'); bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=o+'/dog.glb', use_selection=True, export_apply=True, export_yup=True, export_animations=False)
+o = os.environ.get('GLB', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'glb')); bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=o+'/dog.glb', use_selection=True, export_apply=True, export_yup=True, export_animations=False)

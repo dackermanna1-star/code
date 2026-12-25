@@ -1,16 +1,16 @@
 // Shared helpers: container loading, seeded randomness, small maths. Used on the main thread and in workers.
 export const TYPES = { int8: Int8Array, uint8: Uint8Array, int16: Int16Array, uint16: Uint16Array, int32: Int32Array, uint32: Uint32Array, float32: Float32Array };
-export async function gunzip(res, onBytes) {
-  const rd = res.body.getReader(), ds = new DecompressionStream('gzip');
-  const src = new ReadableStream({ async pull(c) { const { done, value } = await rd.read(); if (done) return c.close(); onBytes?.(value.length); c.enqueue(value); } });
-  return new Response(src.pipeThrough(ds)).arrayBuffer();
+const unpack = t => { const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
+export async function gunzip(chunks) {
+  let i = 0; const src = new ReadableStream({ pull(c) { i < chunks.length ? c.enqueue(unpack(chunks[i++])) : c.close(); } });
+  return new Response(src.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 export function parse(buf) {                                  // [u32 header length][json header][aligned arrays]
   const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), out = { meta: head.meta };
   for (const [k, [t, off, len]] of Object.entries(head.arrays)) out[k] = new TYPES[t](buf, 4 + n + off, len);
   return out;
 }
-export const loadBin = async (url, on) => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return gunzip(r, on); };
+export const load = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`Could not fetch ${url} (${r.status}).`); return parse(await gunzip((await r.json()).lines)); };
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
