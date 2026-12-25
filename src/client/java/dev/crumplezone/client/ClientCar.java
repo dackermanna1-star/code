@@ -70,6 +70,7 @@ public final class ClientCar implements CarView {
 	private Shell shell;
 	private final boolean[] wheelOn = new boolean[CarStatus.WHEELS];
 	private final double[] lastPose = new double[12];
+	private double lastNow;
 	private boolean moved;
 	/** Velocity in blocks per second. */
 	public Vec3 velocity = Vec3.ZERO;
@@ -269,7 +270,10 @@ public final class ClientCar implements CarView {
 		follow();
 		Vec3 step = new Vec3(pose[0] - lastPose[0], pose[1] - lastPose[1], pose[2] - lastPose[2]);
 		moved = step.lengthSqr() > 1e-9;
-		velocity = velocity.lerp(step.lengthSqr() > 400 ? Vec3.ZERO : step.scale(20), 0.6);
+		// After a hiccup several server ticks are replayed at once, so go by the server's time rather than this client's.
+		double span = Mth.clamp(now - lastNow, 0.5, 40);
+		lastNow = now;
+		velocity = velocity.lerp(step.lengthSqr() > 400 * span ? Vec3.ZERO : step.scale(20 / span), 0.6);
 		entity.setDeltaMovement(velocity.scale(1 / 20.0));
 		blink++;
 		LocalPlayer me = Minecraft.getInstance().player;

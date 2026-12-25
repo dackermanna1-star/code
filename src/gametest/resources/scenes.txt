@@ -31,6 +31,8 @@ reload
 wait 40
 damaged 3
 cmd execute as @p at @s run crumplezone repair
-wait 20
+wait 15
+below -59
+wait 45
 intact
 shot repaired

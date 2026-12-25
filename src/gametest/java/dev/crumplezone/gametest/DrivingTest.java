@@ -15,8 +15,12 @@ import dev.crumplezone.net.Payloads;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.Entity;
 
@@ -53,6 +57,16 @@ public class DrivingTest implements FabricClientGameTest {
 				c.getClientWorld().waitForChunksDownload();
 				play(lines);
 			}
+			return;
+		}
+		// "connect host:port" plays on a server that is already running; this player has to be an operator there.
+		if (!lines.isEmpty() && lines.get(0).startsWith("connect ")) {
+			String address = lines.get(0).substring(8).trim();
+			context.runOnClient(mc -> ConnectScreen.startConnecting(mc.screen, mc, ServerAddress.parseString(address), new ServerData("test", address, ServerData.Type.OTHER), false, null));
+			context.waitFor(mc -> mc.level != null && mc.player != null && mc.screen == null, 1200);
+			context.waitTicks(40);
+			play(lines.subList(1, lines.size()));
+			context.runOnClient(mc -> mc.disconnectFromWorld(Component.literal("Done")));
 			return;
 		}
 		// "reload" leaves the world and comes back to it.
@@ -103,7 +117,30 @@ public class DrivingTest implements FabricClientGameTest {
 		String[] a = line.split(" ", 2);
 		String rest = a.length > 1 ? a[1] : "";
 		switch (a[0]) {
-			case "cmd" -> server.runCommand(rest);
+			case "cmd" -> {
+				if (server != null) {
+					server.runCommand(rest);
+				} else {
+					context.runOnClient(mc -> mc.player.connection.sendCommand(rest));
+					context.waitTicks(2);
+				}
+			}
+			case "await" -> {
+				// Lets clients that share a server wait for each other: a player who holds the named item, or a car.
+				String[] v = rest.split(" ");
+				context.waitFor(mc -> switch (v[0]) {
+					case "players" -> mc.getConnection().getOnlinePlayers().size() >= Integer.parseInt(v[1]);
+					case "car" -> near(mc) != null;
+					case "nocar" -> near(mc) == null;
+					case "speed" -> near(mc) != null && Math.abs(near(mc).speed()) * 3.6 > Double.parseDouble(v[1]);
+					case "broken" -> near(mc) != null && count(near(mc)) >= Integer.parseInt(v[1]);
+					case "intact" -> near(mc) != null && count(near(mc)) == 0;
+					case "riders" -> near(mc) != null && near(mc).entity.getPassengers().size() >= Integer.parseInt(v[1]);
+					case "aboard" -> CarCamera.car(mc.player) != null;
+					case "alone" -> CarCamera.car(mc.player) == null;
+					default -> throw new IllegalArgumentException(rest);
+				}, 1200);
+			}
 			case "wait" -> context.waitTicks(Integer.parseInt(rest));
 			case "shot" -> context.takeScreenshot(TestScreenshotOptions.of(rest).disableCounterPrefix());
 			case "hold" -> context.getInput().holdKey(key(rest));
@@ -163,6 +200,12 @@ public class DrivingTest implements FabricClientGameTest {
 				}
 				System.out.println("[scene] broken beams: " + broken());
 			}
+			case "below" -> {
+				double y = context.computeOnClient(mc -> near(mc).pose()[1]);
+				if (y > Double.parseDouble(rest)) {
+					throw new AssertionError("The car is up at " + y);
+				}
+			}
 			case "intact" -> {
 				if (broken() > 0) {
 					throw new AssertionError("Still " + broken() + " broken beams");
@@ -173,13 +216,15 @@ public class DrivingTest implements FabricClientGameTest {
 	}
 
 	private int broken() {
-		return context.computeOnClient(mc -> {
-			int n = 0;
-			for (boolean b : near(mc).broken) {
-				n += b ? 1 : 0;
-			}
-			return n;
-		});
+		return context.computeOnClient(mc -> count(near(mc)));
+	}
+
+	private static int count(ClientCar c) {
+		int n = 0;
+		for (boolean b : c.broken) {
+			n += b ? 1 : 0;
+		}
+		return n;
 	}
 
 	/** Single player hands packets over as objects, so write them out and read them back here. */

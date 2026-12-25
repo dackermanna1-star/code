@@ -690,26 +690,58 @@ public class CarEntity extends Entity {
 		clearOfBlocks();
 	}
 
-	/** Raises the car until it no longer sits inside blocks. */
+	/**
+	 * Moves the car the shortest way out of any blocks it sits in. A repaired car is longer than its wreck was, so its
+	 * nose is often inside the wall it hit: backing off is better than climbing the wall.
+	 */
 	private void clearOfBlocks() {
-		for (int k = 0; k < 24; k++) {
-			boolean stuck = false;
-			for (int i : body.active) {
-				BlockPos p = BlockPos.containing(body.px[i], body.py[i], body.pz[i]);
-				if (level().getBlockState(p).isCollisionShapeFullBlock(level(), p)) {
-					stuck = true;
-					break;
+		double[] p = pose();
+		double fx = p[9];
+		double fz = p[11];
+		double len = Math.max(1e-6, Math.hypot(fx, fz));
+		fx /= len;
+		fz /= len;
+		double[] best = null;
+		// Cost in quarter blocks; going up counts double.
+		search:
+		for (int cost = 0; cost <= 40; cost++) {
+			for (int up = 0; up * 2 <= cost; up++) {
+				int out = cost - up * 2;
+				if (out > 14) {
+					continue;
+				}
+				for (int k = 0; k < (out == 0 ? 1 : 8); k++) {
+					double turn = Math.PI + k * Math.PI / 4;
+					double dx = (fx * Math.cos(turn) - fz * Math.sin(turn)) * out * 0.25;
+					double dz = (fz * Math.cos(turn) + fx * Math.sin(turn)) * out * 0.25;
+					if (!stuck(dx, up * 0.25, dz)) {
+						best = new double[] {dx, up * 0.25, dz};
+						break search;
+					}
 				}
 			}
-			if (!stuck) {
-				break;
-			}
+		}
+		if (best != null) {
 			for (int i : body.active) {
-				body.py[i] += 0.25;
+				body.px[i] += best[0];
+				body.py[i] += best[1];
+				body.pz[i] += best[2];
 			}
 		}
 		body.updateBounds();
 		sync();
+	}
+
+	/** Whether any part of the car would be inside a solid block if it were moved by this much. */
+	private boolean stuck(double dx, double dy, double dz) {
+		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+		for (int i : body.active) {
+			at.set(body.px[i] + dx, body.py[i] + dy, body.pz[i] + dz);
+			if (level().getBlockState(at).isCollisionShapeFullBlock(level(), at)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Makes the vehicle good as new, taking its lost parts back from wherever they ended up. */
