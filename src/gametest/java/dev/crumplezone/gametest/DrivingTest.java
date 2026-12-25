@@ -5,10 +5,19 @@ import dev.crumplezone.client.ClientCar;
 import dev.crumplezone.world.CarEntity;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import dev.crumplezone.net.Payloads;
+import io.netty.buffer.Unpooled;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.Entity;
 
 import java.io.IOException;
@@ -20,7 +29,7 @@ import java.util.Locale;
 /** Plays the scenes in a small script: spawning, driving and wrecking cars in a real client, with screenshots. */
 public class DrivingTest implements FabricClientGameTest {
 	private ClientGameTestContext context;
-	private TestSingleplayerContext world;
+	private TestServerContext server;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -38,16 +47,39 @@ public class DrivingTest implements FabricClientGameTest {
 			mc.options.fov().set(75);
 			mc.options.pauseOnLostFocus = false;
 		});
-		try (TestSingleplayerContext w = context.worldBuilder().create()) {
-			world = w;
-			w.getClientWorld().waitForChunksDownload();
-			context.getInput().resizeWindow(1280, 720);
-			context.waitTicks(5);
-			for (String line : lines) {
-				if (!line.isBlank() && !line.startsWith("#")) {
-					System.out.println("[scene] " + line);
-					run(line.trim());
-				}
+		if (lines.contains("dedicated")) {
+			try (TestDedicatedServerContext d = context.worldBuilder().createServer(); TestServerConnection c = d.connect()) {
+				server = d;
+				c.getClientWorld().waitForChunksDownload();
+				play(lines);
+			}
+			return;
+		}
+		// "reload" leaves the world and comes back to it.
+		TestWorldSave save = null;
+		int from = 0;
+		while (from <= lines.size()) {
+			int to = from;
+			while (to < lines.size() && !lines.get(to).equals("reload")) {
+				to++;
+			}
+			try (TestSingleplayerContext w = save == null ? context.worldBuilder().create() : save.open()) {
+				server = w.getServer();
+				save = w.getWorldSave();
+				w.getClientWorld().waitForChunksDownload();
+				play(lines.subList(from, to));
+			}
+			from = to + 1;
+		}
+	}
+
+	private void play(List<String> lines) {
+		context.getInput().resizeWindow(1280, 720);
+		context.waitTicks(5);
+		for (String line : lines) {
+			if (!line.isBlank() && !line.startsWith("#") && !line.equals("dedicated")) {
+				System.out.println("[scene] " + line);
+				run(line.trim());
 			}
 		}
 	}
@@ -71,7 +103,7 @@ public class DrivingTest implements FabricClientGameTest {
 		String[] a = line.split(" ", 2);
 		String rest = a.length > 1 ? a[1] : "";
 		switch (a[0]) {
-			case "cmd" -> world.getServer().runCommand(rest);
+			case "cmd" -> server.runCommand(rest);
 			case "wait" -> context.waitTicks(Integer.parseInt(rest));
 			case "shot" -> context.takeScreenshot(TestScreenshotOptions.of(rest).disableCounterPrefix());
 			case "hold" -> context.getInput().holdKey(key(rest));
@@ -84,6 +116,8 @@ public class DrivingTest implements FabricClientGameTest {
 				mc.player.setXRot(Float.parseFloat(v[1]));
 				mc.player.xRotO = mc.player.getXRot();
 			});
+			case "codecs" -> context.runOnClient(mc -> codecs(mc.level.registryAccess()));
+			case "click" -> context.getInput().pressMouse(Integer.parseInt(rest));
 			case "view" -> context.runOnClient(mc -> mc.options.setCameraType(CameraType.values()[Integer.parseInt(rest)]));
 			case "scale" -> context.runOnClient(mc -> {
 				mc.options.guiScale().set(Integer.parseInt(rest));
@@ -92,13 +126,13 @@ public class DrivingTest implements FabricClientGameTest {
 			case "gui" -> context.runOnClient(mc -> mc.options.hideGui = rest.equals("off"));
 			case "ride" -> {
 				int id = context.computeOnClient(mc -> near(mc).entity.getId());
-				world.getServer().runOnServer(s -> {
+				server.runOnServer(s -> {
 					var p = s.getPlayerList().getPlayers().get(0);
 					p.startRiding(p.level().getEntity(id), true, true);
 				});
 				context.waitFor(mc -> CarCamera.car(mc.player) != null);
 			}
-			case "leave" -> world.getServer().runOnServer(s -> s.getPlayerList().getPlayers().get(0).stopRiding());
+			case "leave" -> server.runOnServer(s -> s.getPlayerList().getPlayers().get(0).stopRiding());
 			case "info" -> context.runOnClient(mc -> {
 				ClientCar c = near(mc);
 				if (c == null) {
@@ -124,19 +158,53 @@ public class DrivingTest implements FabricClientGameTest {
 				}
 			}
 			case "damaged" -> {
-				int broken = context.computeOnClient(mc -> {
-					int n = 0;
-					for (boolean b : near(mc).broken) {
-						n += b ? 1 : 0;
-					}
-					return n;
-				});
-				if (broken < Integer.parseInt(rest)) {
-					throw new AssertionError("Expected at least " + rest + " broken beams, found " + broken);
+				if (broken() < Integer.parseInt(rest)) {
+					throw new AssertionError("Expected at least " + rest + " broken beams, found " + broken());
 				}
-				System.out.println("[scene] broken beams: " + broken);
+				System.out.println("[scene] broken beams: " + broken());
+			}
+			case "intact" -> {
+				if (broken() > 0) {
+					throw new AssertionError("Still " + broken() + " broken beams");
+				}
 			}
 			default -> throw new IllegalArgumentException(line);
+		}
+	}
+
+	private int broken() {
+		return context.computeOnClient(mc -> {
+			int n = 0;
+			for (boolean b : near(mc).broken) {
+				n += b ? 1 : 0;
+			}
+			return n;
+		});
+	}
+
+	/** Single player hands packets over as objects, so write them out and read them back here. */
+	private static void codecs(RegistryAccess registries) {
+		for (Payloads.Drive d : new Payloads.Drive[] {new Payloads.Drive(1, 0, -1, true, false), new Payloads.Drive(0, 1, 1, false, true)}) {
+			same(d, Payloads.Drive.CODEC, registries);
+		}
+		for (Payloads.Action.Kind k : Payloads.Action.Kind.values()) {
+			same(new Payloads.Action(k), Payloads.Action.CODEC, registries);
+		}
+		RegistryFriendlyByteBuf b = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+		Payloads.CarData.CODEC.encode(b, new Payloads.CarData(77, 123456, true, new byte[] {1, 2, -3}));
+		Payloads.CarData c = Payloads.CarData.CODEC.decode(b);
+		if (c.entity() != 77 || c.tick() != 123456 || !c.full() || !java.util.Arrays.equals(c.data(), new byte[] {1, 2, -3}) || b.isReadable()) {
+			throw new AssertionError("Car data was garbled: " + c);
+		}
+		System.out.println("[scene] codecs fine");
+	}
+
+	private static <T> void same(T value, StreamCodec<RegistryFriendlyByteBuf, T> codec, RegistryAccess registries) {
+		RegistryFriendlyByteBuf b = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+		codec.encode(b, value);
+		T back = codec.decode(b);
+		if (!value.equals(back) || b.isReadable()) {
+			throw new AssertionError(value + " came back as " + back);
 		}
 	}
 

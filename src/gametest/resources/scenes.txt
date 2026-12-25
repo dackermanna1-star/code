@@ -1,11 +1,11 @@
 # One command per line; see DrivingTest.
+codecs
 cmd time set noon
 cmd weather clear
 cmd gamemode creative @a
 wait 20
 cmd execute as @p at @s rotated 0 0 run crumplezone spawn stiletto
 wait 40
-info
 ride
 hold w
 wait 80
@@ -13,9 +13,24 @@ info
 faster 40
 release w
 hold space
-wait 80
+wait 150
 release space
 slower 8
 leave
-wait 10
-shot 01_parked
+cmd crumplezone clear all
+wait 5
+# A wall, a wreck, and the same wreck after leaving the world.
+cmd fill -20 -60 60 20 -50 62 minecraft:stone
+cmd execute positioned 0 -60 30 rotated 0 0 run crumplezone spawn pip 90
+cmd tp @p 6 -57 50 62 28
+wait 120
+damaged 3
+slower 3
+shot wreck
+reload
+wait 40
+damaged 3
+cmd execute as @p at @s run crumplezone repair
+wait 20
+intact
+shot repaired
