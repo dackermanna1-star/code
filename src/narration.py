@@ -113,6 +113,11 @@ LINES = [
 ]
 
 # Respellings used only for speech synthesis.
+# lines that are spoken in one go, so the intonation carries from one to the next
+PASSAGES = [p.split() for p in ("c1 c2 c3 c4|r1 r2 r3 r4 r5 r6 r7|g1 g2 g3 g4|g5 g6|w1 w2 w3|w4 w5 w6 w7|h1 h2 h3|h4 h5 h6|h7 h8|h9 h10 h11 h12|h13 h14 h15 h16|"
+    "d1 d2 d3 d4|d5 d6 d7 d8|d9|d10 d11 d12 d13|n1 n2 n3 n4|n5 n6|k1 k2 k3|k4 k5 k6|s1 s2 s3 s4|v1 v2|v3 v4 v5|o1 o2|o3 o4|o5 o6 o7|x1 x2 x3|l1 l2 l3|a1 a2 a3|a4 a5|a6 a7|e1 e2|e3 e4|e5 e6").split("|")]
+assert [i for p in PASSAGES for i in p] == [l[0] for l in LINES]
+
 SAY = {
     "Ötzi": "Ertzi",
     "Uruk": "Oorook",
