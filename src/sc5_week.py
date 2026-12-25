@@ -58,7 +58,7 @@ def loop(c, t):
         e = math.radians(an + 101); ex, ey = cx + R * math.cos(e), cy + R * math.sin(e); ta = e + math.pi / 2; kk2 = S(t, a + 1.1 + i * .32, a + 1.4 + i * .32); [line(c, ex, ey, ex - 15 * math.cos(ta + s * .5), ey - 15 * math.sin(ta + s * .5), INK, .8 * kk2, 2.2) for s in (-1, 1)]
         circle(c, x, y, 56 * kk, INK, .30, 1.4); label(c, tx, x, y + 96 if i else y - 82, t, a + .4 + i * .32, b, 19, INK, .85)
         if i == 0: icon(c, "drop", x, y - 2, .30, kk, COLD, 1, 2.4, fill=.35)
-        elif i == 1: circle(c, x, y - 20, 9 * kk, INK); q_ = skia.Path(); q_.moveTo(x - 20, y + 28); q_.quadTo(x - 20, y - 4, x, y - 4); q_.quadTo(x + 20, y - 4, x + 20, y + 28); q_.close(); c.drawPath(q_, P(INK, kk)); circle(c, x, y + 12, 6, EMBER, kk)
+        elif i == 1: q_ = skia.Path(); q_.addCircle(x, y, 55); c.save(); c.clipPath(q_, True); human(c, x, y + 158, 200, INK, kk); c.restore(); circle(c, x, y + 36, 6 * kk, EMBER, kk); glow(c, x, y + 36, 26, EMBER, .5 * kk)
         else: icon(c, "drop", x, y - 2, .30, kk, INK, .9, 2.2, dash=(6, 5))
     for j in range(6):
         an = math.radians(-90 + sp - j * 5); al = S(t, a + .6, a + 1.0) * (1 - j / 6); x, y = cx + R * math.cos(an), cy + R * math.sin(an); circle(c, x, y, 7 - j * .8, EMBER, al); (glow(c, x, y, 70, EMBER, .7 * al) if j == 0 else None)
