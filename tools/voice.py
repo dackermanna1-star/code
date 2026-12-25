@@ -2,7 +2,7 @@
 and writes build/narration.flac (and a compact audio/narration.m4a) plus audio/timeline.json (word times that every scene follows).
 usage: voice.py TAKES_DIR   (expects takes/ID_tN.wav, score_tN.json, align_tN.json)
 The script is recorded in passages, so takes are chosen passage by passage: the melody of a sentence then follows from the one before it.
-Speed is left alone unless a line is rushed, and the breath before a line is kept."""
+The voice itself is left alone: no time-stretching (it sounds metallic) and no silence spliced into sentences. A rushed or flat line needs a new take, not an edit."""
 import sys, os, json, glob, subprocess, tempfile, numpy as np, soundfile as sf, pyloudnorm as pyln
 from concurrent.futures import ThreadPoolExecutor
 from scipy import signal
@@ -11,20 +11,20 @@ from narration import LINES, PASSAGES; from timeline import LEAD
 D = sys.argv[1]; SR = 48000; GAP = 1.18
 takes = sorted(int(f.split("_t")[1][:-5]) for f in glob.glob(f"{D}/align_t*.json")); SC = {k: json.load(open(f"{D}/score_t{k}.json")) for k in takes}; AL = {k: json.load(open(f"{D}/align_t{k}.json")) for k in takes}
 PICK = json.load(open(f"{D}/pick.json")) if os.path.exists(f"{D}/pick.json") else {}      # manual overrides
-F0 = 206; BREATH = .50; PACE = json.load(open(f"{D}/pace.json")) if os.path.exists(f"{D}/pace.json") else {}      # median pitch of the voice (Hz), room for a breath, manual speeds
+F0 = 206; BREATH = .50      # median pitch of the voice (Hz), room for a breath
 rate = lambda W: len(W) / ([w for w in W if w[1] is not None][-1][2] - [w for w in W if w[1] is not None][0][1]) * 60
 NUM = set("0123456789")
 def badness(m):
     """Real word errors only: numbers and spelling variants are not errors."""
     a, b = m; j = lambda s: s.replace(" ", ""); a, b = j(a), j(b)
-    if not a and not b or (set(b) & NUM): return 0
+    if not a and not b or (set(b) & NUM) or (a, b) == ("and", ""): return 0      # the recogniser often swallows a soft "and"
     if a[:2] == b[:2] and abs(len(a) - len(b)) < 3: return 0
     return 1
 def quality(i, k):
     s, W = SC[k].get(i), AL[k].get(i)
     if not s or not W: return -99
     ok = [w[3] for w in W if w[1] is not None]; r = rate(W); err = sum(badness(m) for m in s["miss"])
-    return s["p808"] + .5 * s["ovr"] + .12 * min(s["sd"], 4.5) - .014 * max(0, r - 185) - .01 * max(0, 125 - r) - 1.2 * err - 1.5 * sum(q < .30 for q in ok) + .8 * float(np.mean(ok)) - .05 * abs(12 * np.log2(s["f0"] / F0))
+    return s["p808"] + .5 * s["ovr"] + .12 * min(s["sd"], 4.5) - .5 * max(0, 3.0 - s["sd"]) * (len(W) > 3) - .014 * max(0, r - 190) - .02 * max(0, r - 210) - .01 * max(0, 125 - r) - 1.2 * err - 1.5 * sum(q < .30 for q in ok) + .8 * float(np.mean(ok)) - .05 * abs(12 * np.log2(s["f0"] / F0))
 CH = {}
 for P in PASSAGES:                                             # one take per passage; a line with a real fault may borrow from another take
     best = max(takes, key=lambda k: np.mean([quality(i, k) for i in P]) + .5 * min(quality(i, k) for i in P))
@@ -35,23 +35,12 @@ def build(line):
     i, txt, gap = line; k = CH[i]; W = [list(w) for w in AL[k][i]]; f = f"{D}/takes/{i}_t{k}.wav"
     for n, w in enumerate(W):                                  # numerals the aligner skipped: fill the space between neighbours
         if w[1] is None: a = W[n - 1][2] if n else 0; b = next((q[1] for q in W[n + 1:] if q[1] is not None), a + .8); w[1], w[2] = a + .04, max(a + .1, b - .04)
-    r = rate(W); tempo = PACE.get(i) or float(np.clip(188 / r, .93, 1.0)); tmp = tempfile.mktemp(suffix=".wav")
-    run(["ffmpeg", "-y", "-i", f, "-af", f"aresample=48000:resampler=soxr,rubberband=tempo={tempo:.4f}:transients=smooth:formant=preserved:pitchq=quality:window=standard", "-c:a", "pcm_f32le", tmp]); y, sr = sf.read(tmp, dtype="float32"); os.remove(tmp); y = y if y.ndim == 1 else y.mean(1)
-    W = [[w[0], w[1] / tempo, w[2] / tempo] for w in W]; a = max(0, W[0][1] - BREATH); lead = W[0][1] - .09 - a; z = min(len(y) / SR, W[-1][2] + .30)
-    env = np.sqrt(signal.fftconvolve(y ** 2, np.ones(960) / 960, "same").clip(0)); out = []; pos = a; shift = -a - lead; NW = []
-    for n, w in enumerate(W):                                  # a little more air after each sentence
-        NW.append([w[0], w[1] + shift, w[2] + shift])
-        if n + 1 < len(W):
-            g = W[n + 1][1] - w[2]; end = w[0].rstrip('"')[-1:]; ell = w[0].endswith("..."); want = (1.0 if i == "e6" else .62) if ell else .46 if end in ".?!" else .24 if end in ",:;" else 0
-            if want and g > .10:
-                extra = max(0, want - g); s0, s1 = int((w[2] + .02) * SR), int((W[n + 1][1] - .02) * SR)
-                if extra > .03 and s1 - s0 > 960: c = s0 + int(np.argmin(env[s0:s1])); out += [(pos, c / SR, extra)]; pos = c / SR; shift += extra
-    out.append((pos, z, 0)); parts = []; F = 240
-    for p, q, ex in out:
-        seg = y[int(p * SR):int(q * SR)].copy(); n = min(F, len(seg) // 2); seg[:n] *= np.linspace(0, 1, n) if p != a else 1; seg[-n:] *= np.linspace(1, 0, n); parts += [seg, np.zeros(int(ex * SR), np.float32)]
-    y = np.concatenate(parts); fi, fo = int(.03 * SR), int(.22 * SR); y[:fi] *= np.linspace(0, 1, fi); y[-fo:] *= np.cos(np.linspace(0, np.pi / 2, fo)) ** 2
+    r = rate(W); y, sr = sf.read(f, dtype="float32"); y = y if y.ndim == 1 else y.mean(1); y = signal.resample_poly(y, SR // np.gcd(SR, sr), sr // np.gcd(SR, sr)).astype(np.float32)
+    a = max(0, W[0][1] - BREATH); lead = W[0][1] - .09 - a; z = min(len(y) / SR, W[-1][2] + .42)
+    NW = [[w[0], w[1] - a - lead, w[2] - a - lead] for w in W]; y = y[int(a * SR):int(z * SR)].copy()
+    fi, fo = int(.03 * SR), int(.14 * SR); y[:fi] *= np.linspace(0, 1, fi); y[-fo:] *= np.cos(np.linspace(0, np.pi / 2, fo)) ** 2
     act = y[np.abs(y) > .02]; lv = np.sqrt((act ** 2).mean()) if len(act) else .1; g = (.105 / lv) ** .6; y *= g       # even out the lines, but keep some of the natural loud and soft
-    return dict(id=i, take=k, wpm=r, tempo=tempo, q=quality(i, k), y=y, lead=lead, words=NW, end=NW[-1][2], gap=gap)
+    return dict(id=i, take=k, wpm=r, q=quality(i, k), y=y, lead=lead, words=NW, end=NW[-1][2], gap=gap)
 
 def polish(y):
     """High-pass, gentle warmth and presence, slow compression, de-ess, tiny room."""
