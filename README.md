@@ -55,6 +55,8 @@ These commands build 3000 BC. For another film, set `FILM=gone` or `FILM=fourth`
 | `films/fourth/dims.py` | four-dimensional shapes and the slices they leave in our space |
 | `tools/record.py`, `tools/mood.py` | records the narration passage by passage, with a mood note for each |
 | `tools/people/` | builds the human figures (`build.py`: bodies and clothes, `pack.py`: walks and gestures) into `assets/body/`; `src/body.py` poses and draws them |
+| `tools/record_clone.py`, `tools/one_take.py` | the shorts' narrator: records the whole script in one read, then only trims the ends and sets the level |
+| `src/shorts.py` | what the upright shorts share: captions, sea, globe, spacecraft |
 | `tools/voice.py`, `tools/mix.py`, `tools/srt.py` | narration edit, final mix, subtitles |
 
 ## Where the facts in 3000 BC come from
@@ -82,7 +84,7 @@ The ancestor grid is a small simulation written for the film (96 people, 40 gene
 
 ## Credits
 
-- **Voice:** Qwen3-TTS, Apache 2.0. Synthetic.
+- **Voices:** Qwen3-TTS, Apache 2.0. Synthetic. The shorts' second narrator is made from `assets/voice/narrator2.wav`, itself an AI voice designed from a written description, not a recording of a person.
 - **Piano and recorder samples:** [FreePats](https://freepats.zenvoid.org/), CC0.
 - **Night sky:** HYG star database; NASA/Goddard Scientific Visualization Studio, Deep Star Maps 2020; constellation lines from d3-celestial.
 - **Maps and terrain:** Natural Earth; Mapzen terrain tiles.
@@ -93,3 +95,9 @@ The ancestor grid is a small simulation written for the film (96 people, 40 gene
 ## Shorts
 
 **The Loneliest Place on Earth** (`films/nemo/`) is an upright, 58-second video about Point Nemo, with captions built into the picture. Render it with `FILM=nemo python src/render.py --h 1920`. The narrator is an AI-generated voice. The distances (1,670 miles to the nearest land, about 250 miles up to the Space Station) are drawn to scale on the curved Earth; the wrecks, the splashes and the Station's fall are illustrations.
+
+**The Loudest Sound in History** (`films/loudest/`) is about Krakatoa, 1883. Render it with `FILM=loudest python src/render.py --h 1920`. The narrator is an AI-generated voice, recorded in one read and left as he read it.
+
+- **Real:** the sound was heard on Rodrigues, about 3,000 miles away, some four hours later, and reported by its chief of police as the distant roar of heavy guns; over half of one ship's crew, 40 miles away, had their eardrums shattered; the words in the logbook are its captain's; a pressure gauge 100 miles away recorded the equivalent of over 172 decibels, against roughly 150 next to a jet engine; the pressure wave circled the Earth at least three times; at least 36,417 people died, most of them in the tsunamis; over 70% of the island disappeared; Anak Krakatau, "Child of Krakatoa", appeared in 1927 and still erupts.
+- **Dramatised:** telling it as "you", looking for a ship, and all the drawings. The island's outline before and after is a simplified sketch.
+- **Sources:** [Nautilus](https://nautil.us/the-sound-so-loud-that-it-circled-the-earth-four-times-2-236014/), [Discover](https://www.discovermagazine.com/environment/the-loudest-sound-ever-heard), [Guinness World Records](https://www.guinnessworldrecords.com/world-records/74129-farthest-distance-from-which-a-volcanic-eruption-has-been-heard), [NOAA](https://www.ncei.noaa.gov/news/day-historic-krakatau-eruption-1883), [Wikipedia](https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa).

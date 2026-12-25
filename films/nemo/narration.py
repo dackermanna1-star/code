@@ -21,3 +21,4 @@ PASSAGES = [p.split() for p in "a1 a2|b1 b2|b3 b4|c1 c2|c3 c4|d1 d2 d3".split("|
 assert [i for p in PASSAGES for i in p] == [l[0] for l in LINES]
 def say(text): return text
 SAY = {}
+SWAP = {"sixteen hundred": "1,600", "two hundred and fifty": "250"}      # how the captions write spoken numbers
