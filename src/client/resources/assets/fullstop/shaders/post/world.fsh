@@ -12,6 +12,7 @@ layout(std140) uniform WorldFx {
     vec4 PauseInfo;    // amount, edge glow, time, aspect
     vec4 Ripple[8];    // centre, radius
     vec4 RippleInfo[8];// strength, thickness, refract air (0/1), unused
+    vec4 Heroes[4];    // feet, present
 };
 
 in vec2 texCoord;
@@ -81,6 +82,11 @@ void main() {
         float grey = dot(col, vec3(0.3, 0.59, 0.11));
         vec3 still = mix(vec3(0.055, 0.07, 0.157), vec3(0.93, 0.945, 0.93), smoothstep(0.02, 0.9, grey));
         still = mix(still, col, 0.16);
+        for (int i = 0; i < 4 && !sky; i++) {
+            vec3 q = pos - Heroes[i].xyz;
+            float body = smoothstep(1.05, 0.8, length(q.xz)) * smoothstep(0.02, 0.06, q.y) * smoothstep(2.5, 2.2, q.y);
+            still = mix(still, col, body * Heroes[i].w);
+        }
         col = mix(col, still, inside * PauseInfo.x);
         if (!sky) {
             float edge = exp(-pow((d - Pause.w) / 0.55, 2.0));

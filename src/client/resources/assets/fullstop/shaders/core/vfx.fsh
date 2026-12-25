@@ -41,8 +41,10 @@ void main() {
         float behind = viewDistance(texelFetch(SceneDepth, ivec2(gl_FragCoord.xy), 0).r) - viewDistance(gl_FragCoord.z);
         a *= clamp(behind / (float(soft) * 0.25), 0.0, 1.0);
     }
+    float add = float(info.x & 255) / 255.0;
+    // smoke thins out right in front of the lens instead of blinding the player
+    if (soft > 0) a *= mix(smoothstep(0.5, 4.0, viewDistance(gl_FragCoord.z)), 1.0, add);
     if (a < 0.002) discard;
 
-    float add = float(info.x & 255) / 255.0;
     fragColor = vec4(tex.rgb * tint.rgb * a, a * (1.0 - add));
 }

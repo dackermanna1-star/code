@@ -129,7 +129,7 @@ public final class HeroHud {
 		if (cardAge < cardLife + 14) drawCard(g, mc.font, pt, cinematic);
 		TimeStop.Zone z = TimeStop.client;
 		if (z != null && z.left > 0) {
-			int w = 120, x = (g.guiWidth() - w) / 2, y = g.guiHeight() - 66;
+			int w = 120, x = (g.guiWidth() - w) / 2, y = g.guiHeight() - (narrow(g) ? 88 : 66);
 			float k = Mth.clamp((z.left - pt) / TimeStop.DURATION, 0, 1);
 			g.fill(x - 1, y - 1, x + w + 1, y + 3, ARGB.color(170, INK));
 			g.fill(x, y, x + (int) (w * k), y + 2, k < 0.2F ? VIOLET : TEAL);
@@ -137,7 +137,9 @@ public final class HeroHud {
 	}
 
 	private static void moves(GuiGraphics g, Font font, float pt) {
-		int y = g.guiHeight() - 40, x0 = 10;
+		int x0 = 10;
+		// on narrow windows, sit above the hotbar instead of on it
+		int y = g.guiHeight() - (narrow(g) ? 78 : 40);
 		HeroAnims.Track track = HeroAnims.of(Minecraft.getInstance().player.getId());
 		for (Move m : Move.ALL) {
 			int i = m.ordinal();
@@ -168,6 +170,10 @@ public final class HeroHud {
 				pose.popMatrix();
 			}
 		}
+	}
+
+	private static boolean narrow(GuiGraphics g) {
+		return 10 + Move.ALL.length * (ICON + GAP) > g.guiWidth() / 2 - 96;
 	}
 
 	private static boolean active(Move m, Anim a) {
@@ -212,7 +218,7 @@ public final class HeroHud {
 		in = 1 - (1 - in) * (1 - in) * (1 - in);
 		int a = (int) (255 * (1 - out));
 		if (a < 8) return;
-		float x = 14, y = g.guiHeight() * (cinematic ? 0.70F : 0.60F);
+		float x = 14, y = g.guiHeight() * (cinematic ? 0.70F : 0.24F);
 		int w = 210, h = 30, shownW = Math.max(1, (int) (w * in));
 		Matrix3x2fStack pose = g.pose();
 		pose.pushMatrix();

@@ -23,6 +23,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
@@ -90,7 +91,9 @@ public final class Director {
 		ClientLevel level = Minecraft.getInstance().level;
 		BlockPos at = BlockPos.containing(p.x, p.y - 0.4, p.z);
 		BlockState s = level.getBlockState(at);
-		int c = s.isAir() ? 0xB9B4AA : s.getMapColor(level, at).col;
+		if (!s.isAir() && !s.isCollisionShapeFullBlock(level, at)) s = level.getBlockState(at = at.below());
+		// turf is green on top, but what a blow throws up is soil
+		int c = s.isAir() ? 0xB9B4AA : s.is(BlockTags.DIRT) ? 0x8A6A4A : s.getMapColor(level, at).col;
 		return mix(c, 0xCFCBC2, 0.5F);
 	}
 
@@ -460,10 +463,10 @@ public final class Director {
 		float h = 46 + 50 * k;
 		tube(top, UP, h, (s, t) -> (0.7F + 2.8F * s) * (0.6F + 0.5F * k) * (1 - 0.75F * easeOut(t)), 24, 0xBFFFF6).texture(SOLID, 1, 0).grow(0.12F).rim(0.7F, 0.9F).taper(0.06F);
 		tube(top, UP, h * 0.96F, (s, t) -> (0.3F + 1.5F * s) * (0.6F + 0.5F * k) * (1 - 0.7F * easeOut(t)), 20, WHITE).texture(SOLID, 1, 0).grow(0.1F).rim(0.4F, 1).taper(0.05F);
-		sprite(GLOW, p.add(0, 2.2, 0)).size(r * 0.7F, r * 1.7F).life(20).color(WHITE, TEAL).fade(0, 1).soft(6);
+		sprite(GLOW, p.add(0, 2.2, 0)).size(r * 0.5F, r).life(16).color(WHITE, TEAL).alpha(0.6F).fade(0, 1).soft(6);
 		shell(p.add(0, 1, 0), 1, r * 2.0F, 14, TEAL);
 		shell(p.add(0, 1, 0), 0.5F, r * 1.4F, 18, VIOLET).texture(VEINS, 1, 0.02F).alpha(0.8F);
-		star(p.add(0, 1.5, 0), r * 1.1F, 9, TEAL);
+		star(p.add(0, 1.5, 0), r * 0.55F, 9, TEAL);
 		ring(p.add(0, 0.6, 0), UP, 1, r * 3.4F, 3.4F, 18, 0xDFFFFB);
 		ring(p.add(0, 1.2, 0), UP, 0.5F, r * 2.2F, 2.2F, 22, VIOLET).after(2);
 		dustRing(p, r * 0.5F, 0.75F + 0.5F * k, 44 + (int) (40 * k), 3 + 2.4F * k);
@@ -479,7 +482,7 @@ public final class Director {
 		if (camDist(p) < 40) {
 			PostFx.impact(p.add(0, 1, 0), 3 + 2 * k, 0.5F);
 			PostFx.blur(p, 0.4F, 0.05F);
-			PostFx.flash(0xD8FFFA, 0.45F);
+			PostFx.flash(0xD8FFFA, 0.15F);
 			CameraFx.punch(14);
 		}
 	}

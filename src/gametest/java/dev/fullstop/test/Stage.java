@@ -54,7 +54,11 @@ final class Stage {
 	}
 
 	void shot(String name) {
-		this.ctx.takeScreenshot(TestScreenshotOptions.of(String.format("%s%02d_%s", this.prefix, this.shot++, name)).withSize(1280, 720).disableCounterPrefix());
+		this.ctx.runOnClient(mc -> {
+			mc.gui.getChat().clearMessages(false);
+			mc.getToastManager().clear();
+		});
+		this.ctx.takeScreenshot(TestScreenshotOptions.of(String.format("%s%02d_%s", this.prefix, this.shot++, name)).disableCounterPrefix());
 	}
 
 	void wait(int ticks) {

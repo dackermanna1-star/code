@@ -361,24 +361,24 @@ def atlas():
     save("vfx/atlas.png", A)
 
 
-def cracks():
-    n = 512
+def cracks(name="cracks", n=512, spokes=13, width=1.0, seed=12):
     ss = 2
+    k = n / 512
     im = Image.new("L", (n * ss, n * ss), 0)
     d = ImageDraw.Draw(im)
-    r = np.random.default_rng(12)
+    r = np.random.default_rng(seed)
 
     def branch(px, py, a, ln, w, depth):
-        while ln > 0 and w > .5:
-            st = r.uniform(10, 26) * ss
+        while ln > 0 and w > .5 * k * width:
+            st = r.uniform(10, 26) * ss * (k if width == 1 else 1)
             a += r.normal(0, .28)
             qx, qy = px + np.cos(a) * st, py + np.sin(a) * st
             d.line([px, py, qx, qy], fill=255, width=max(1, int(w * ss)))
             if depth < 3 and r.random() < .3:
                 branch(qx, qy, a + r.choice([-1, 1]) * r.uniform(.4, 1.0), ln * .5, w * .6, depth + 1)
-            px, py, ln, w = qx, qy, ln - st, w * .9
-    for k in range(13):
-        branch(n * ss / 2, n * ss / 2, k / 13 * 2 * np.pi + r.uniform(-.2, .2), r.uniform(150, 235) * ss, r.uniform(5, 8), 0)
+            px, py, ln, w = qx, qy, ln - st, w * (.9 if width == 1 else .965)
+    for i in range(spokes):
+        branch(n * ss / 2, n * ss / 2, i / spokes * 2 * np.pi + r.uniform(-.2, .2), r.uniform(150, 235) * ss * k, r.uniform(5, 8) * k * width, 0)
     c = np.asarray(im.resize((n, n), Image.LANCZOS)) / 255
     v, u = np.mgrid[0:n, 0:n]
     rad = np.hypot(u - n / 2, v - n / 2) / (n / 2)
@@ -386,8 +386,8 @@ def cracks():
     c = c * fade
     g = ndi.gaussian_filter(c, 5) * 1.6
     # r = hard crack, g = soft glow. shader-free: two textures
-    save("vfx/cracks.png", np.dstack([np.zeros((n, n, 3)) + .02, np.clip(c + ndi.gaussian_filter(c, 2) * .5 + .35 * np.exp(-rad ** 2 * 14), 0, 1)]))
-    save("vfx/cracks_glow.png", np.dstack([np.ones((n, n, 3)), np.clip(c * .9 + g * .55, 0, 1) * (1 - smooth(.55, .95, rad))]))
+    save(f"vfx/{name}.png", np.dstack([np.zeros((n, n, 3)) + .02, np.clip(c + ndi.gaussian_filter(c, 2) * .5 + .35 * width ** 2 * np.exp(-rad ** 2 * 14), 0, 1)]))
+    save(f"vfx/{name}_glow.png", np.dstack([np.ones((n, n, 3)), np.clip(c * .9 + g * .55, 0, 1) * (1 - smooth(.55, .95, rad))]))
 
 
 # ======================================================================= boss
@@ -547,5 +547,5 @@ if __name__ == "__main__":
         s = suit(slim)
         save(f"entity/hero/suit_{name}.png", s.c)
         save(f"entity/hero/suit_{name}_glow.png", s.g)
-    scarf(); atlas(); cracks(); boss(); glyphs(); items(); icon()
+    scarf(); atlas(); cracks(); cracks("cracks_wide", 1024, 17, .36, 31); boss(); glyphs(); items(); icon()
     print("textures written")

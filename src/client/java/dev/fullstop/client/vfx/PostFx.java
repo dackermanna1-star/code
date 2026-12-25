@@ -11,6 +11,7 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import dev.fullstop.Config;
+import dev.fullstop.Hero;
 import dev.fullstop.FullStop;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MappableRingBuffer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.util.Mth;
@@ -26,7 +28,7 @@ import org.joml.Matrix4f;
 
 /** Full-screen passes: world-space refraction and stopped time, then screen-space impact effects. */
 public final class PostFx {
-	private static final int RIPPLES = 8;
+	private static final int RIPPLES = 8, HEROES = 4;
 	private static final RenderPipeline WORLD = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
 		.withLocation(FullStop.id("pipeline/world_fx"))
 		.withVertexShader("core/screenquad").withFragmentShader(FullStop.id("post/world"))
@@ -47,8 +49,8 @@ public final class PostFx {
 	private static MappableRingBuffer worldUbo, screenUbo;
 
 	// screen state; each decays on its own
-	private static float ink, inkSeed, lines, blur, chroma, vignette, vignetteTarget, bars, barsTarget, flash, desaturate;
-	private static float inkHold;
+	private static float ink, inkSeed, lines, blur, chroma, vignette, vignetteTarget, bars, barsTarget, flash;
+	private static float inkHold, lastImpact = -99;
 	private static boolean inkInverted;
 	private static int flashColor = Vfx.WHITE;
 	private static Vec3 focus;
@@ -78,6 +80,9 @@ public final class PostFx {
 	/** A few frames printed in two colours of ink, converging on {@code at}. */
 	public static void impact(Vec3 at, float ticks, float lineDensity) {
 		if (!flashesAllowed()) return;
+		// never a strobe: a flurry of kills shares one frame of ink, only the big finishes may cut in
+		if (time - lastImpact < (ticks > 4 ? 6 : 16)) return;
+		lastImpact = time;
 		ink = 1;
 		inkHold = Math.max(inkHold, ticks);
 		lines = lineDensity;
@@ -121,7 +126,8 @@ public final class PostFx {
 
 	public static void reset() {
 		LIVE.clear();
-		ink = inkHold = blur = chroma = vignette = bars = flash = desaturate = 0;
+		ink = inkHold = blur = chroma = vignette = bars = flash = 0;
+		lastImpact = -99;
 	}
 
 	static void advance(float dt) {
@@ -155,7 +161,7 @@ public final class PostFx {
 		copyColor(main);
 		if (worldUbo == null) {
 			Std140SizeCalculator size = new Std140SizeCalculator().putMat4f().putVec4().putVec4();
-			for (int i = 0; i < RIPPLES * 2; i++) size.putVec4();
+			for (int i = 0; i < RIPPLES * 2 + HEROES; i++) size.putVec4();
 			worldUbo = new MappableRingBuffer(() -> "Full Stop world fx", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, size.get());
 		}
 		Vec3 eye = camera.position();
@@ -182,6 +188,7 @@ public final class PostFx {
 				float t = r.age / r.life;
 				b.putVec4(r.strength * (1 - t) * (1 - t * 0.5F), r.width, r.air ? 1 : 0, 0);
 			}
+			putHeroes(b, camera);
 		}
 		try (RenderPass pass = pass("Full Stop world fx", main)) {
 			pass.setPipeline(WORLD);
@@ -194,9 +201,26 @@ public final class PostFx {
 		worldUbo.rotate();
 	}
 
+	/** Heroes keep their colour in stopped time. */
+	private static void putHeroes(Std140Builder b, Camera camera) {
+		int n = 0;
+		Minecraft mc = Minecraft.getInstance();
+		if (Pause.amount > 0.001F && mc.level != null) {
+			float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+			for (AbstractClientPlayer p : mc.level.players()) {
+				if (n == HEROES) break;
+				if (!Hero.is(p) || p == mc.player && !camera.isDetached()) continue;
+				Vec3 at = p.getPosition(pt).subtract(camera.position());
+				b.putVec4((float) at.x, (float) at.y, (float) at.z, 1);
+				n++;
+			}
+		}
+		for (; n < HEROES; n++) b.putVec4(0, 0, 0, 0);
+	}
+
 	/** After the hand, before the HUD. */
 	public static void screen() {
-		if (ink + blur + chroma + vignette + bars + flash + desaturate < 0.004F) return;
+		if (ink + blur + chroma + vignette + bars + flash < 0.004F) return;
 		if (!Config.get().screenShaders) return;
 		Minecraft mc = Minecraft.getInstance();
 		RenderTarget main = mc.getMainRenderTarget();
@@ -220,7 +244,7 @@ public final class PostFx {
 				.putVec4(main.width, main.height, time, (float) main.width / main.height)
 				.putVec4(fx, fy, blur, chroma)
 				.putVec4(ink, inkInverted ? 1 : 0, inkSeed, lines)
-				.putVec4(vignette, bars, flash, desaturate)
+				.putVec4(vignette, bars, flash, 0)
 				.putVec4((flashColor >> 16 & 255) / 255F, (flashColor >> 8 & 255) / 255F, (flashColor & 255) / 255F, 1);
 		}
 		try (RenderPass pass = pass("Full Stop screen fx", main)) {

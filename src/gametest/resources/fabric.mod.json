@@ -6,6 +6,7 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"dev.fullstop.test.RulesTest",
+			"dev.fullstop.test.OnlineTest",
 			"dev.fullstop.test.Gallery"
 		]
 	},

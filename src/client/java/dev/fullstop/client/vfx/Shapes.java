@@ -608,6 +608,7 @@ public final class Shapes {
 
 	// ----------------------------------------------------------------- ground decals
 	private static final Identifier CRACKS = FullStop.id("textures/vfx/cracks.png"), CRACKS_GLOW = FullStop.id("textures/vfx/cracks_glow.png");
+	private static final Identifier WIDE = FullStop.id("textures/vfx/cracks_wide.png"), WIDE_GLOW = FullStop.id("textures/vfx/cracks_wide_glow.png");
 
 	/** Fractures painted over whatever the ground looks like right now, including a crater that is still forming. */
 	public static final class Cracks extends Element {
@@ -637,6 +638,7 @@ public final class Shapes {
 
 		@Override
 		Identifier texture() {
+			if (this.r > 9) return this.glowing ? WIDE_GLOW : WIDE;
 			return this.glowing ? CRACKS_GLOW : CRACKS;
 		}
 

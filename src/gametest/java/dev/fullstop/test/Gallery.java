@@ -10,23 +10,27 @@ import net.minecraft.client.CloudStatus;
 /** Plays every move in a generated world and photographs it. */
 @SuppressWarnings("UnstableApiUsage")
 public class Gallery implements FabricClientGameTest {
+	/** Quick preview on a flat world with a stone wall to hit. */
+	private static final boolean FLAT = Boolean.getBoolean("fullstop.flat");
+
 	private Stage s;
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
-		String[] scenes = {"look", "jab", "period", "ellipsis", "dash", "comma", "exclamation", "story", "boss"};
+		String[] scenes = {"look", "poses", "jab", "period", "ellipsis", "dash", "comma", "exclamation", "story", "clouds", "boss"};
 		boolean any = false;
 		for (String x : scenes) any |= Stage.wanted(x);
 		if (!any) return;
 		Stage.quick(ctx);
 		ctx.runOnClient(mc -> {
-			mc.options.renderDistance().set(10);
+			mc.options.renderDistance().set(Integer.getInteger("fullstop.distance", 6));
 			mc.options.cloudStatus().set(CloudStatus.FANCY);
 			mc.options.fov().set(80);
-			mc.options.guiScale().set(3);
+			mc.options.guiScale().set(Integer.getInteger("fullstop.gui", 2));
 		});
-		try (TestSingleplayerContext game = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(w -> {
-			w.setSeed("fullstop");
+		ctx.getInput().resizeWindow(Integer.getInteger("fullstop.width", 854), Integer.getInteger("fullstop.width", 854) * 9 / 16);
+		try (TestSingleplayerContext game = ctx.worldBuilder().setUseConsistentSettings(FLAT).adjustSettings(w -> {
+			if (!FLAT) w.setSeed("fullstop");
 			w.setAllowCommands(true);
 		}).create()) {
 			this.s = new Stage(ctx, game);
@@ -45,12 +49,42 @@ public class Gallery implements FabricClientGameTest {
 		}
 	}
 
+	/** Stands the player on the flattest dry patch of the nearest plains. */
 	private void place(int index, float yaw, float pitch) {
-		this.s.cmd("spreadplayers " + index * 400 + " 0 0 30 false @p");
-		this.s.wait(4);
-		this.s.as("tp @s ~ ~ ~ " + yaw + " " + pitch);
+		if (FLAT) {
+			this.s.cmd("tp @p 0.5 -60 0.5 " + yaw + " " + pitch);
+			for (int i = 0; i < 5; i++) this.s.cmd("fill " + (-30 + i * 3) + " " + (-60 + i * 3) + " " + (34 + i * 3) + " " + (30 - i * 3) + " " + (-58 + i * 3) + " 64 " + (i == 4 ? "grass_block" : i == 3 ? "dirt" : "stone"));
+			this.s.wait(6);
+			this.s.game.getClientWorld().waitForChunksRender(2400);
+			return;
+		}
+		net.minecraft.core.BlockPos spot = this.s.game.getServer().computeOnServer(server -> {
+			var level = server.overworld();
+			var found = level.findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.PLAINS), new net.minecraft.core.BlockPos(index * 700, 70, 0), 3000, 64, 64);
+			net.minecraft.core.BlockPos c = found == null ? new net.minecraft.core.BlockPos(index * 700, 70, 0) : found.getFirst();
+			net.minecraft.core.BlockPos best = c;
+			int low = Integer.MAX_VALUE;
+			for (int x = -48; x <= 48; x += 16) for (int z = -48; z <= 48; z += 16) {
+				int min = 999, max = -999;
+				for (int dx = -14; dx <= 14; dx += 7) for (int dz = -8; dz <= 32; dz += 8) {
+					level.getChunk(c.offset(x + dx, 0, z + dz));
+					int h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, c.getX() + x + dx, c.getZ() + z + dz);
+					if (level.getBlockState(new net.minecraft.core.BlockPos(c.getX() + x + dx, h - 1, c.getZ() + z + dz)).liquid()) max = 400;
+					min = Math.min(min, h);
+					max = Math.max(max, h);
+				}
+				if (max - min < low) {
+					low = max - min;
+					best = new net.minecraft.core.BlockPos(c.getX() + x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX() + x, c.getZ() + z), c.getZ() + z);
+				}
+			}
+			return best;
+		});
+		this.s.cmd("tp @p " + (spot.getX() + 0.5) + " " + spot.getY() + " " + (spot.getZ() + 0.5) + " " + yaw + " " + pitch);
+		this.s.wait(6);
 		this.s.game.getClientWorld().waitForChunksRender(2400);
-		this.s.wait(10);
+		this.s.cmd("kill @e[type=!player]");
+		this.s.wait(4);
 	}
 
 	private void scene(String name, ClientGameTestContext ctx) {
@@ -87,11 +121,69 @@ public class Gallery implements FabricClientGameTest {
 				s.shot("inventory");
 				ctx.setScreen(() -> null);
 			}
+			case "poses" -> {
+				this.place(1, 0, 0);
+				s.hero();
+				ctx.runOnClient(mc -> mc.options.hideGui = true);
+				s.wait(110);
+				Orbit.set(140, 8, 3.2F, 1.05F);
+				s.view(CameraType.THIRD_PERSON_BACK);
+				s.wait(2);
+				s.shot("idle_front");
+				Orbit.set(-60, 8, 3.2F, 1.05F);
+				s.wait(2);
+				s.shot("idle_side");
+				Orbit.set(90, 5, 3.6F, 1.0F);
+				ctx.getInput().holdControl();
+				ctx.getInput().holdKey(o -> o.keyUp);
+				s.wait(8);
+				for (int i = 0; i < 3; i++) {
+					s.wait(2);
+					s.shot("run");
+				}
+				ctx.getInput().releaseKey(o -> o.keyUp);
+				ctx.getInput().releaseControl();
+				s.wait(20);
+				Orbit.set(70, 6, 3.6F, 1.0F);
+				for (int k = 0; k < 2; k++) {
+					ctx.getInput().pressMouse(0);
+					for (int i = 0; i < 4; i++) {
+						s.wait(1);
+						s.shot("jab");
+					}
+					s.wait(8);
+				}
+				Orbit.set(110, 4, 3.8F, 1.0F);
+				ctx.getInput().holdKey(s.mapping(Move.PERIOD));
+				s.wait(30);
+				s.shot("charge");
+				ctx.getInput().releaseKey(s.mapping(Move.PERIOD));
+				for (int i = 0; i < 3; i++) {
+					s.wait(2);
+					s.shot("period");
+				}
+				s.wait(40);
+				ctx.getInput().holdKey(s.mapping(Move.ELLIPSIS));
+				s.wait(9);
+				s.shot("flurry");
+				s.wait(3);
+				s.shot("flurry");
+				ctx.getInput().releaseKey(s.mapping(Move.ELLIPSIS));
+				s.wait(60);
+				Orbit.set(90, 0, 6F, 1.0F);
+				s.key(Move.EXCLAMATION);
+				for (int i = 0; i < 6; i++) {
+					s.wait(3);
+					s.shot("leap");
+				}
+				Orbit.off();
+				ctx.runOnClient(mc -> mc.options.hideGui = false);
+			}
 			case "jab" -> {
 				this.place(1, 0, 5);
 				s.hero();
 				s.wait(60);
-				s.as("summon iron_golem ^ ^ ^3 {NoAI:1b,Rotation:[180f,0f]}");
+				s.as("summon iron_golem ^ ^ ^3 {Rotation:[180f,0f]}");
 				s.wait(5);
 				s.shot("before");
 				ctx.getInput().pressMouse(0);
@@ -102,7 +194,7 @@ public class Gallery implements FabricClientGameTest {
 				s.wait(6);
 				s.shot("fp_after");
 				s.view(CameraType.THIRD_PERSON_BACK);
-				s.as("summon ravager ^ ^ ^4 {NoAI:1b,Rotation:[180f,0f]}");
+				s.as("summon ravager ^ ^ ^4 {Rotation:[180f,0f]}");
 				s.wait(8);
 				ctx.getInput().pressMouse(0);
 				for (int i = 0; i < 6; i++) {
@@ -221,6 +313,20 @@ public class Gallery implements FabricClientGameTest {
 				s.as("tp @s ~ ~ ~ 0 -50");
 				s.wait(10);
 				s.shot("sky");
+			}
+			case "clouds" -> {
+				this.place(7, 0, -62);
+				s.hero();
+				s.cmd("setblock 0 139 0 stone");
+				s.cmd("tp @p 0.5 140 0.5 0 -62");
+				s.wait(40);
+				s.shot("before");
+				s.key(Move.END_OF_STORY);
+				s.wait(78);
+				for (int i = 0; i < 8; i++) {
+					s.wait(6);
+					s.shot("parting");
+				}
 			}
 			case "boss" -> {
 				this.place(8, 0, -12);
