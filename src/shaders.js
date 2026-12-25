@@ -1,0 +1,241 @@
+// All GLSL for the deferred pipeline.
+const H = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler3D; precision highp sampler2DArrayShadow;
+`;
+const COMMON = `
+layout(std140) uniform Frame { mat4 VP, VPj, iVPj, pVP, V, iV; vec4 cam, scr, tm, fogA, fogB, fogP, ambLo, ambHi, misc, foc; };
+// cam.xyz pos, w=tan(fovy/2) | scr w,h,1/w,1/h | tm: time, frame, dt, rain | fogP: start, density, heightFalloff, heightBase
+// misc: near, far, wetGlobal, exposure | foc: focus distance, dof strength, planeZ, aspect
+const float PI = 3.14159265;
+float ign(vec2 p){ p += 5.588238 * mod(tm.y, 64.); return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+vec2 vogel(int i, float n, float a){ float r = sqrt((float(i) + .5) / n), t = float(i) * 2.399963 + a; return r * vec2(cos(t), sin(t)); }
+vec2 octE(vec3 n){ n /= abs(n.x) + abs(n.y) + abs(n.z); vec2 s = vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return n.z >= 0. ? n.xy : (1. - abs(n.yx)) * s; }
+vec3 octD(vec2 e){ vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.); n.x += n.x >= 0. ? -t : t; n.y += n.y >= 0. ? -t : t; return normalize(n); }
+vec3 wpos(vec2 uv, float d){ vec4 p = iVPj * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
+float linZ(float d){ float n = misc.x, f = misc.y; return 2. * n * f / (f + n - (d * 2. - 1.) * (f - n)); }
+float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+`;
+const NOISE = `uniform sampler2D tNoise;
+float fbm2(vec2 p){ return texture(tNoise, p).r; }
+`;
+const FOG = `
+vec4 fogAt(vec3 w){ // rgb colour, a = transmittance
+  vec3 d = w - cam.xyz; float L = length(d); float s = max(L - fogP.x, 0.);
+  float k = max(fogP.z, 1e-4), y0 = cam.y - fogP.w, dy = d.y / max(L, 1e-3);
+  float h = abs(dy) < 1e-3 ? exp(-k * y0) : exp(-k * y0) * (1. - exp(-k * dy * L)) / (k * dy * L);
+  float t = exp(-s * fogP.y * (.35 + 1.3 * clamp(h, 0., 6.)));
+  return vec4(mix(fogA.rgb, fogB.rgb, smoothstep(-.12, .42, dy + (w.y - fogP.w) * .018)), t); }
+`;
+export const S = {};
+S.fsv = H + `out vec2 uv; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+
+// ---------------------------------------------------------------- geometry
+S.geoV = H + COMMON + `
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aC; layout(location=4) in vec4 aM;
+uniform mat4 uM, uMp; out vec3 vW; out vec3 vN; out vec2 vU; out vec4 vC; out vec4 vM; out float vD; out vec4 vCur, vPrv; out vec3 vL;
+void main(){ vec4 w = uM * vec4(aP, 1.), pw = uMp * vec4(aP, 1.); vW = w.xyz; vL = aP; vN = mat3(uM) * aN.xyz; vD = aN.w; vU = aU; vC = aC; vM = aM; vCur = VP * w; vPrv = pVP * pw; gl_Position = VPj * w; }`;
+S.geoF = H + COMMON + NOISE + `
+in vec3 vW; in vec3 vN; in vec2 vU; in vec4 vC; in vec4 vM; in float vD; in vec4 vCur, vPrv; in vec3 vL;
+layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2;
+uniform sampler2DArray tA, tN; uniform vec2 uWet; uniform float uEm;  // uWet: amount, floor height bias
+void main(){
+  vec3 N = normalize(vN); int layer = int(vM.x * 255. + .5); vec3 c = vC.rgb * vC.rgb; float rough = vM.y, metal = vM.z, em = vM.w * vM.w * 40. * uEm;
+  float det = vD; vec3 tn = vec3(0., 0., 1.);
+  if(layer == 40){ vec2 q = abs(N.x) > .7 ? vW.zy : vW.xy; q = vec2(q.x + q.y, q.x - q.y) * 11.; vec2 f = abs(fract(q) - .5); if(max(f.x, f.y) < .43) discard; }
+  if(layer == 41){ if(abs(N.y) > .7){ vec2 f = abs(fract(vW.xz * vec2(9., 9.)) - .5); if(max(f.x, f.y) < .36) discard; } }
+  if(layer < 32 && det > 0.01){
+    vec3 t = texture(tA, vec3(vU, layer)).rgb; t *= t; c *= mix(vec3(1.), t * 4., det);
+    vec3 nr = texture(tN, vec3(vU, layer)).rgb; tn.xy = (nr.xy * 2. - 1.) * det * 1.15; rough = clamp(rough + (nr.z - .6) * det * .8, .05, 1.);
+    vec3 dpx = dFdx(vW), dpy = dFdy(vW); vec2 dux = dFdx(vU), duy = dFdy(vU);
+    vec3 a = cross(dpy, N), b = cross(N, dpx); vec3 T = a * dux.x + b * duy.x, B = a * dux.y + b * duy.y; float m = 1. / sqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
+    N = normalize(T * m * tn.x + B * m * tn.y + N * sqrt(max(1. - dot(tn.xy, tn.xy), .05)));
+  }
+  // grime, water streaks and dust: large scale, world locked, so no two surfaces repeat
+  float g = vC.a; vec3 Ng = normalize(vN);
+  if(g > .003){
+    vec2 q = abs(Ng.y) > .7 ? vW.xz : vec2(vW.x + vW.z * .83, vW.y);
+    float big = fbm2(q * .037 + .13), mid = fbm2(q * .21), fine = fbm2(q * .93);
+    float side = 1. - smoothstep(.3, .8, abs(Ng.y));
+    float streak = side * smoothstep(.42, .85, fbm2(vec2(q.x * .55, q.y * .045)) * .7 + mid * .45) ;
+    float soot = smoothstep(.35, .80, big * .75 + mid * .35);
+    c *= 1. - g * (.55 * soot + .50 * streak) ; c *= mix(1., .78 + .44 * fine, g);
+    c = mix(c, c * vec3(1.06, 1., .88), g * soot * .8);
+    float dust = smoothstep(.55, 1., Ng.y) * smoothstep(.40, .75, mid) * g; c = mix(c, vec3(.050, .048, .044) + c * .5, dust * .45); rough = mix(rough, .95, dust * .5);
+    rough = clamp(rough - streak * g * .16, .05, 1.);
+  }
+  float wet = uWet.x;
+  if(wet > .01){
+    float up = smoothstep(.80, .98, Ng.y), pn = fbm2(vW.xz * .052 + .37) * .72 + fbm2(vW.xz * .23) * .28;
+    float pud = up * smoothstep(.60 - wet * .20, .64 - wet * .16, pn);
+    float damp_ = wet * (.35 + .65 * up); c *= 1. - .48 * damp_; rough = mix(rough, rough * .42, damp_);
+    vec3 pN = vec3(0., 1., 0.);
+    if(tm.w > .01 && pud > .01){ vec2 r = vec2(0.); for(int i = 0; i < 3; i++){ vec2 p = vW.xz * (2.6 + float(i)) + float(i) * 3.7, ip = floor(p), fp = fract(p) - .5; float h = fract(sin(dot(ip, vec2(12.99, 78.23))) * 43758.5); float t = fract(tm.x * 1.1 + h); vec2 o = (vec2(fract(h * 17.), fract(h * 31.)) - .5) * .5; float dd = length(fp - o); r += normalize(fp - o + 1e-4) * sin((dd - t * .5) * 55.) * smoothstep(.05, 0., abs(dd - t * .5)) * (1. - t); } pN = normalize(vec3(r.x * .22 * tm.w, 1., r.y * .22 * tm.w)); }
+    N = normalize(mix(N, pN, pud * .96)); rough = mix(rough, .045, pud); c *= 1. - .55 * pud; metal *= 1. - pud;
+  }
+  float ao = 1.; vec2 a = vCur.xy / vCur.w, b = vPrv.xy / vPrv.w;
+  g0 = vec4(sqrt(clamp(c, 0., 1.)), ao); g1 = vec4(octE(N), rough, 0.); g2 = vec4((a - b) * .5, em, metal);
+}`;
+const BONES = `uniform sampler2D tB; uniform ivec2 uB; // row, bone count
+mat4 bone(int i, int o){ int x = i * 3 + o; vec4 a = texelFetch(tB, ivec2(x, uB.x), 0), b = texelFetch(tB, ivec2(x + 1, uB.x), 0), c = texelFetch(tB, ivec2(x + 2, uB.x), 0); return mat4(a.x, b.x, c.x, 0., a.y, b.y, c.y, 0., a.z, b.z, c.z, 0., a.w, b.w, c.w, 1.); }
+mat4 skin(ivec4 i, vec4 w, int o){ return bone(i.x, o) * w.x + bone(i.y, o) * w.y + bone(i.z, o) * w.z + bone(i.w, o) * w.w; }
+`;
+S.skinV = H + COMMON + BONES + `
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in ivec4 aI; layout(location=4) in vec4 aW; layout(location=5) in vec4 aE;
+out vec3 vW, vN; out vec2 vU; out vec4 vCur, vPrv; out vec4 vE;
+void main(){ vec4 w = aW / dot(aW, vec4(1.)); mat4 m = skin(aI, w, 0); vec4 p = m * vec4(aP, 1.), q = skin(aI, w, uB.y * 3) * vec4(aP, 1.); vW = p.xyz; vN = mat3(m) * aN.xyz; vU = aU; vE = aE; vCur = VP * p; vPrv = pVP * q; gl_Position = VPj * p; }`;
+S.skinF = H + COMMON + `
+in vec3 vW, vN; in vec2 vU; in vec4 vCur, vPrv; in vec4 vE; uniform sampler2D tA, tN; uniform vec4 uTint; uniform vec4 uSk; // uSk: wetness, waterline y, dirt, -
+layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2;
+void main(){
+  vec3 N = normalize(gl_FrontFacing ? vN : -vN), c = texture(tA, vU).rgb; c *= c; c *= uTint.rgb; vec3 nr = texture(tN, vU).rgb; vec2 t = nr.xy * 2. - 1.;
+  vec3 dpx = dFdx(vW), dpy = dFdy(vW); vec2 dux = dFdx(vU), duy = dFdy(vU); vec3 a = cross(dpy, N), b = cross(N, dpx); vec3 T = a * dux.x + b * duy.x, B = a * dux.y + b * duy.y; float m = 1. / sqrt(max(max(dot(T, T), dot(B, B)), 1e-14));
+  N = normalize(T * m * t.x + B * m * t.y + N * sqrt(max(1. - dot(t, t), .05)));
+  float kind = floor(vE.y * 255. / 80. + .5), rough = nr.z, wet = max(uSk.x, smoothstep(.03, -.05, vW.y - uSk.y));
+  if(kind < .5){ c *= 1. - .45 * wet; rough = mix(rough, rough * .55, wet); } else if(kind > 1.5){ c *= 1. - .4 * wet; rough = mix(rough, .28, wet); } else rough = mix(rough, .3, wet);
+  g0 = vec4(sqrt(c), vE.x); g1 = vec4(octE(N), rough, kind); vec2 p = vCur.xy / vCur.w, q = vPrv.xy / vPrv.w; g2 = vec4((p - q) * .5, 0., 0.);
+}`;
+// geometry decals: stains, puddles, graffiti, posters. Blended straight into the G-buffer.
+S.decV = H + COMMON + `
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aC; layout(location=4) in vec4 aM; out vec2 vU; out vec4 vC, vM; out vec3 vN, vW;
+void main(){ vU = aU; vC = aC; vM = aM; vN = aN.xyz; vW = aP; gl_Position = VPj * vec4(aP, 1.); gl_Position.z -= 2.5e-5 * gl_Position.w; }`;
+S.decF = H + COMMON + NOISE + `
+in vec2 vU; in vec4 vC, vM; in vec3 vN, vW; uniform sampler2D tG; layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2;
+void main(){ int k = int(vM.x * 255. + .5); float a = vC.a; vec3 c = vC.rgb * vC.rgb; float r = vM.y; vec2 q = vU * 2. - 1.; vec2 w = abs(vN.y) > .7 ? vW.xz : vec2(vW.x + vW.z, vW.y);
+  float n = fbm2(w * .31 + vM.zw), f = fbm2(w * 1.3 + vM.wz);
+  if(k == 0){ float d = length(q); a *= smoothstep(1., .25, d + (n - .5) * .9); }                                    // blotch
+  else if(k == 1){ float s = fbm2(vec2(w.x * .9, w.y * .05) + vM.zw); a *= smoothstep(1., .5, abs(q.x)) * smoothstep(-1.05, .9, q.y) * smoothstep(.35, .7, s + .28 * vU.y) * smoothstep(1., .96, q.y); } // leak
+  else if(k == 2){ float d = length(q); a *= smoothstep(1., .82, d + (n - .5) * .8 + (f - .5) * .25); }                  // hard puddle
+  else if(k == 3){ vec4 t = texture(tG, vU); a *= t.a * smoothstep(.18, .42, f + .10) ; c *= mix(vec3(1.), t.rgb, 1.); }   // painted lettering / graffiti atlas
+  else if(k == 4){ a *= smoothstep(.0, .5, 1. - abs(q.x)) * smoothstep(0., .5, 1. - abs(q.y)); }                       // soft box
+  else if(k == 5){ a *= smoothstep(1., .0, length(q)); }                                                              // round contact shadow
+  if(a < .004) discard; g0 = vec4(sqrt(c), a); g1 = vec4(octE(vN), r, a * (k == 2 ? 1. : k == 3 ? .6 : .35)); g2 = vec4(0.); }`;
+S.shV = H + `layout(location=0) in vec3 aP; uniform mat4 uM, uL; void main(){ gl_Position = uL * uM * vec4(aP, 1.); }`;
+S.shSkV = H + BONES + `layout(location=0) in vec3 aP; layout(location=3) in ivec4 aI; layout(location=4) in vec4 aW; uniform mat4 uL; void main(){ gl_Position = uL * skin(aI, aW / dot(aW, vec4(1.)), 0) * vec4(aP, 1.); }`;
+S.nullF = H + `void main(){}`;
+
+// ---------------------------------------------------------------- screen space
+S.aoF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tD, tG1;
+vec3 vp(vec2 u, float z){ return vec3((u * 2. - 1.) * cam.w * vec2(foc.w, 1.) * z, -z); }
+void main(){ float d = texture(tD, uv).r; if(d >= 1.){ o = vec4(1., 1e4, 0., 0.); return; } float z = linZ(d); vec3 P = vp(uv, z), N = mat3(V) * octD(texture(tG1, uv).xy), Vd = normalize(-P);
+  float nA = ign(gl_FragCoord.xy), nB = fract(nA * 7.31 + .37), occ = 0.; float R = clamp(.75 / (z * cam.w * 2.), .008, .22);
+  for(int s = 0; s < 2; s++){ float a = (float(s) + nA) * PI * .5; vec2 dir = vec2(cos(a) / foc.w, sin(a)); vec3 D = vec3(cos(a), sin(a), 0.); vec3 oD = D - dot(D, Vd) * Vd, ax = normalize(cross(D, Vd)); vec3 pN = N - ax * dot(N, ax); float pl = length(pN) + 1e-5; float cN = clamp(dot(pN, Vd) / pl, 0., 1.), n = sign(dot(oD, pN)) * acos(cN); float hs[2];
+    for(int k = 0; k < 2; k++){ float sg = k == 0 ? -1. : 1.; float lo = cos(n + sg * PI * .5), h = lo;
+      for(int j = 0; j < 5; j++){ float t = (float(j) + nB) / 5.; t = t * t + .012; vec2 u = uv + dir * sg * t * R; vec3 S = vp(u, linZ(textureLod(tD, u, 0.).r)) - P; float l = length(S); float f = clamp(1. - l * l / .72, 0., 1.); h = max(h, mix(lo, dot(S / l, Vd), f)); }
+      hs[k] = acos(clamp(h, -1., 1.)); }
+    float h0 = n + max(-hs[0] - n, -PI * .5), h1 = n + min(hs[1] - n, PI * .5);
+    occ += pl * .25 * ((cN + 2. * h0 * sin(n) - cos(2. * h0 - n)) + (cN + 2. * h1 * sin(n) - cos(2. * h1 - n))); }
+  o = vec4(clamp(occ * .5, 0., 1.), z, 0., 0.); }`;
+S.aoBlurF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tX; void main(){ vec2 px = 1. / vec2(textureSize(tX, 0)); vec2 c = texture(tX, uv).rg; float s = 0., w = 0.; for(int y = -2; y < 2; y++) for(int x = -2; x < 2; x++){ vec2 q = texture(tX, uv + (vec2(x, y) + .5) * px).rg; float k = exp(-abs(q.y - c.y) * 7. / max(c.y * .12, .1)) + 1e-4; s += q.x * k; w += k; } o = vec4(s / w, c.y, 0., 0.); }`;
+
+const BRDF = `
+struct Sf { vec3 p, n, v, c; float r, m, k, ao; };
+float D_G(float h, float a){ float a2 = a * a, d = h * h * (a2 - 1.) + 1.; return a2 / (PI * d * d + 1e-7); }
+float V_S(float l, float v, float a){ float k = a * .5; return .25 / ((l * (1. - k) + k) * (v * (1. - k) + k) + 1e-5); }
+vec3 shade(Sf s, vec3 L, float wrap, float spec){
+  float nl = dot(s.n, L), nv = max(dot(s.n, s.v), 1e-3); float df = clamp((nl + wrap) / ((1. + wrap) * (1. + wrap)), 0., 1.);
+  vec3 dif = s.c * (1. - s.m) * df;
+  if(s.k > .5 && s.k < 1.5){ float w = .22; float d2 = clamp((nl + w) / (1. + w), 0., 1.); dif = s.c * mix(vec3(df), vec3(d2, mix(df, d2, .55), mix(df, d2, .42)), .55); }
+  float l = clamp(nl, 0., 1.); if(l <= 0. || spec <= 0.) return dif;
+  vec3 h = normalize(L + s.v); float a = max(s.r * s.r, .003), lh = clamp(dot(L, h), 0., 1.); vec3 F0 = mix(vec3(.04), s.c, s.m); vec3 F = F0 + (1. - F0) * pow(1. - lh, 5.);
+  float sp = D_G(clamp(dot(s.n, h), 0., 1.), a) * V_S(l, nv, a); return dif + F * min(sp, 60.) * l * spec; }
+`;
+const GB = `uniform sampler2D tG0, tG1, tG2, tD, tAO; in vec2 uv;
+bool load(out Sf s){ float d = texture(tD, uv).r; if(d >= 1.) return false; vec4 a = texture(tG0, uv), b = texture(tG1, uv); s.c = a.rgb * a.rgb; s.n = octD(b.xy); s.r = b.z; s.k = b.w; s.m = texture(tG2, uv).a; s.p = wpos(uv, d); s.v = normalize(cam.xyz - s.p); s.ao = a.a * texture(tAO, uv).r; return true; }
+`;
+S.ambF = H + COMMON + BRDF + GB + `out vec4 o; void main(){ Sf s; if(!load(s)){ o = vec4(0.); return; } float h = s.n.y * .5 + .5; vec3 a = mix(ambLo.rgb, ambHi.rgb, h * h); float fr = pow(1. - max(dot(s.n, s.v), 0.), 4.);
+  float ao = s.ao; vec3 m = max(vec3(ao), ((ao * (2.0404 * s.c - .3324) + (-4.7951 * s.c + .6417)) * ao + (2.7552 * s.c + .6903)) * ao); 
+  vec3 c = s.c * a * m + a * fr * (1. - s.r * .6) * .25 * ao; c += (s.c * .85 + .15) * texture(tG2, uv).b; o = vec4(c, 1.); }`;
+S.lightF = H + COMMON + BRDF + GB + `out vec4 o; uniform vec4 uL0, uL1, uL2, uL3; uniform ivec4 uLi; uniform mat4 uLM; uniform sampler2DArray tSh; uniform sampler2DArrayShadow tShC;
+// L0 pos,radius | L1 color, spec | L2 dir, cosOuter  | L3 cosInner, soft, len/wrap, aoPower | Li type, shadow slot, cookie, bias
+float shadow(vec3 p, vec3 n, vec3 L){ int sl = uLi.y; float dist = length(uL0.xyz - p); vec3 q0 = p + n * (.012 + .004 * dist); vec4 q = uLM * vec4(q0, 1.); vec3 s = q.xyz / q.w * .5 + .5; if(any(lessThan(s.xy, vec2(.001))) || any(greaterThan(s.xy, vec2(.999)))) return 1.;
+  float a = ign(gl_FragCoord.xy) * 6.283, rad = uL3.y; float bias = .00004 + .00003 * float(uLi.w); float zR = s.z - bias; float nr = .15; float lz = q.w; // light-space linear depth
+  float bl = 0., bn = 0.; for(int i = 0; i < 6; i++){ float d = textureLod(tSh, vec3(s.xy + vogel(i, 6., a) * rad * 3.2, sl), 0.).r; if(d < zR){ float z = uL0.w * nr / (uL0.w - d * (uL0.w - nr)); bl += z; bn += 1.; } }
+  if(bn < .5) return 1.; bl /= bn; float pen = max(clamp((lz - bl) / bl * 5., .12, 3.2) * rad, 1.6 / float(textureSize(tSh, 0).x)); float v = 0.; for(int i = 0; i < 12; i++) v += texture(tShC, vec4(s.xy + vogel(i, 12., a) * pen, float(sl), zR)); return v / 12.; }
+void main(){ Sf s; if(!load(s)) discard; vec3 d = uL0.xyz - s.p; int ty = uLi.x;
+  if(ty == 4){ // occluder blob
+    vec3 q = d / max(uL1.xyz, .01); float k = max(0., 1. - dot(q, q)); float f = max(0., dot(s.n, normalize(d + 1e-4)) * .5 + .5); o = vec4(vec3(k * k * uL1.w * f), 1.); return; }
+  if(ty == 2){ vec3 ax = uL2.xyz * uL3.z; float t = clamp(dot(s.p - uL0.xyz, uL2.xyz) / max(uL3.z, .01), -1., 1.); d = uL0.xyz + ax * t - s.p; }
+  float r2 = dot(d, d), r = sqrt(r2); if(r > uL0.w) discard; vec3 L = d / r; float x = r / uL0.w, win = 1. - x * x * x * x; float att = win * win / (r2 + .25);
+  if(ty == 0){ float c = dot(-L, uL2.xyz); float k = smoothstep(uL2.w, uL3.x, c); if(k <= 0.) discard; att *= k * k * (3. - 2. * k); }
+  if(ty == 3){ float c = max(dot(-L, uL2.xyz), 0.); att *= c; }                                  // window / panel: emits along its normal
+  float wr = ty == 1 || ty == 3 ? uL3.z : 0.; float sp = uL1.w; float sh = 1.; if(uLi.y >= 0) sh = dot(s.n, L) > -.05 || s.k > .5 ? shadow(s.p, s.n, L) : 0.;
+  if(sh <= 0.) discard; vec3 c = shade(s, L, wr, sp) * uL1.rgb * att * sh; c *= mix(1., s.ao, uL3.w); o = vec4(min(c, vec3(60.)), 1.); }`;
+
+S.ssrF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tD, tG1, tG2, tH; ${NOISE}
+void main(){ vec4 g = texture(tG1, uv); float d = texture(tD, uv).r; if(d >= 1. || g.z > .62){ o = vec4(0.); return; } vec3 P = wpos(uv, d), n = octD(g.xy), v = normalize(P - cam.xyz);
+  float u1 = ign(gl_FragCoord.xy), u2 = fract(u1 * 11.7 + .61); float a = g.z * g.z; vec3 T = normalize(cross(n, abs(n.y) < .99 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), B = cross(n, T); float th = a * sqrt(u1 / (1. - u1 * .92)) * .6, ph = 6.283 * u2; vec3 h = normalize(n + (T * cos(ph) + B * sin(ph)) * min(th, .9)); vec3 R = reflect(v, h); if(dot(R, n) < 0.) R = reflect(v, n);
+  float F = .035 + .965 * pow(1. - max(dot(-v, n), 0.), 5.); F = mix(F, .75, texture(tG2, uv).a * .8); vec4 hit = vec4(0.); float st = .10, t = .04 + u2 * .10, pt = 0.; vec3 S0 = P + n * .02;
+  for(int i = 0; i < 26; i++){ vec3 q = S0 + R * t; vec4 c = VPj * vec4(q, 1.); if(c.w < .05) break; vec3 s = c.xyz / c.w * .5 + .5; if(s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1.) break; float z = linZ(textureLod(tD, s.xy, 0.).r), dz = c.w - z;
+    if(dz > 0. && dz < st * 2.2 + .06){ float lo = pt, hi = t; for(int k = 0; k < 4; k++){ float m = (lo + hi) * .5; c = VPj * vec4(S0 + R * m, 1.); s = c.xyz / c.w * .5 + .5; if(c.w > linZ(textureLod(tD, s.xy, 0.).r)) hi = m; else lo = m; } vec2 e = smoothstep(vec2(0.), vec2(.08), s.xy) * smoothstep(vec2(1.), vec2(.92), s.xy); hit = vec4(min(textureLod(tH, s.xy, 0.).rgb, vec3(8.)), e.x * e.y); break; }
+    pt = t; t += st; st *= 1.22; }
+  float rf = 1. - smoothstep(.40, .62, g.z); vec3 miss = mix(fogA.rgb, fogB.rgb, clamp(R.y * 1.5, 0., 1.)) * .8; o = vec4(mix(miss, hit.rgb, hit.a) * F * rf, 1.); }`;
+S.volF = H + COMMON + `in vec2 uv; out vec4 o; uniform vec4 uL0, uL1, uL2, uL3; uniform ivec4 uLi; uniform mat4 uLM; uniform sampler2D tD; uniform sampler2DArrayShadow tShC; uniform sampler3D tV; uniform float uVol;
+void main(){ float d = texture(tD, uv).r; vec3 e = wpos(uv, min(d, .99999)), rd = e - cam.xyz; float L = length(rd); rd /= L; vec3 oc = cam.xyz - uL0.xyz; float b = dot(oc, rd), c = dot(oc, oc) - uL0.w * uL0.w, h = b * b - c; if(h <= 0.) discard; h = sqrt(h); float t0 = max(-b - h, 0.), t1 = min(-b + h, L);
+  if(uLi.x == 0){ // clip to cone
+    vec3 ax = uL2.xyz; float ca = uL2.w - .01, c2 = ca * ca; float dv = dot(rd, ax), co = dot(oc, ax); float A = dv * dv - c2, B = 2. * (dv * co - b * c2), C = co * co - dot(oc, oc) * c2; float D = B * B - 4. * A * C;
+    if(D < 0.) { if(A < 0.) discard; } else { D = sqrt(D); float r0 = (-B - D) / (2. * A), r1 = (-B + D) / (2. * A); if(r0 > r1){ float q = r0; r0 = r1; r1 = q; } 
+      if(A < 0.){ t0 = max(t0, r0); t1 = min(t1, r1); } else { bool i0 = co > 0. && co * co > dot(oc, oc) * c2; if(i0) t1 = min(t1, r0 > 0. ? r0 : t1); else if(dot(oc + rd * r1, ax) > 0.) t0 = max(t0, r1); else if(dot(oc + rd * r0, ax) > 0.) t1 = min(t1, r0); } } }
+  if(t1 <= t0) discard; const int N = 18; float dt = (t1 - t0) / float(N), t = t0 + dt * ign(gl_FragCoord.xy); float s = 0.; float g = .45; 
+  for(int i = 0; i < N; i++, t += dt){ vec3 p = cam.xyz + rd * t, q = uL0.xyz - p; float r2 = dot(q, q), r = sqrt(r2); vec3 l = q / r; float x = r / uL0.w, w = 1. - x * x * x * x; float a = w * w / (r2 + .6); if(uLi.x == 0){ float k = smoothstep(uL2.w, uL3.x, dot(-l, uL2.xyz)); a *= k * k; } else if(uLi.x == 3) a *= max(dot(-l, uL2.xyz), 0.); if(a <= 0.) continue;
+    if(uLi.y >= 0){ vec4 c = uLM * vec4(p, 1.); vec3 u = c.xyz / c.w * .5 + .5; if(u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) a *= texture(tShC, vec4(u.xy, float(uLi.y), u.z - .00005)); }
+    float ns = texture(tV, p * .085 + vec3(tm.x * .010, -tm.x * .006, tm.x * .004)).r * .6 + texture(tV, p * .31 - vec3(tm.x * .021, 0., 0.)).r * .4; a *= .25 + 1.5 * smoothstep(.25, .75, ns);
+    float cs = dot(-l, -rd); a *= (1. - g * g) / pow(1. + g * g - 2. * g * -cs, 1.5) * .25; s += a; }
+  o = vec4(uL1.rgb * s * dt * uVol, 1.); }`;
+S.compF = H + COMMON + FOG + `in vec2 uv; out vec4 o; uniform sampler2D tH, tR, tVo, tD, tAO;
+vec3 up(sampler2D t, float z){ vec2 r = vec2(textureSize(t, 0)), p = uv * r - .5, f = fract(p), b = (floor(p) + .5) / r; vec3 s = vec3(0.); float w = 0.; for(int i = 0; i < 4; i++){ vec2 q = vec2(i & 1, i >> 1), u = b + q / r; float k = (q.x > .5 ? f.x : 1. - f.x) * (q.y > .5 ? f.y : 1. - f.y) + .02; float zz = texture(tAO, u).g; k *= 1. / (.04 + abs(zz - z) / max(z, .1)); s += texture(t, u).rgb * k; w += k; } return s / w; }
+void main(){ float d = texture(tD, uv).r; vec3 c = texture(tH, uv).rgb; float z = linZ(d); if(d < 1.) c += up(tR, z); vec3 w = wpos(uv, min(d, .99999)); vec4 f = fogAt(w); if(d >= 1.) f.a = 0.; c = c * f.a + f.rgb * (1. - f.a); c += texture(tVo, uv).rgb; o = vec4(c, 1.); }`;
+
+// ---------------------------------------------------------------- transparents
+S.fxV = H + COMMON + `layout(location=0) in vec4 aA; layout(location=1) in vec4 aB; layout(location=2) in vec4 aC; out vec2 vU; out vec4 vC; flat out vec4 vB; out vec3 vW; flat out int vK;
+// A: pos, size | B: axis/vel xyz, kind | C: colour, alpha
+void main(){ int id = gl_VertexID; vec2 q = vec2(id == 1 || id == 2 || id == 4 ? 1. : -1., id == 2 || id == 4 || id == 5 ? 1. : -1.); vU = q; vC = aC; vB = aB; vK = int(floor(aB.w)); vec3 R = vec3(V[0][0], V[1][0], V[2][0]), U = vec3(V[0][1], V[1][1], V[2][1]); vec3 p = aA.xyz;
+  if(vK == 1){ vec3 d = aB.xyz; float l = length(d); d /= l; vec3 s = normalize(cross(d, p - cam.xyz)); p += d * q.y * l * .5 + s * q.x * aA.w; } // streak
+  else { float a = aB.x; vec2 r = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); p += (R * r.x + U * r.y) * aA.w; }
+  vW = p; gl_Position = VPj * vec4(p, 1.); }`;
+S.fxF = H + COMMON + NOISE + FOG + `in vec2 vU; in vec4 vC; flat in vec4 vB; in vec3 vW; flat in int vK; out vec4 o; uniform sampler2D tD;
+void main(){ float a = vC.a; float z = linZ(texelFetch(tD, ivec2(gl_FragCoord.xy), 0).r), mz = linZ(gl_FragCoord.z); float soft = 1.;
+  if(vK == 0){ a *= smoothstep(1., .1, length(vU)); soft = .06; } else if(vK == 1){ a *= (1. - vU.x * vU.x) * smoothstep(1., .3, abs(vU.y)); soft = .05; }
+  else if(vK == 2){ float r = length(vU); float n = texture(tNoise, vU * .16 + vB.yz).r * .65 + texture(tNoise, vU * .41 + vB.zy).r * .35; a *= smoothstep(1., .15, r) * smoothstep(.22, .72, n); soft = .7; } // smoke
+  else if(vK == 3){ a *= exp(-dot(vU, vU) * 5.) ; soft = .3; } // glow
+  a *= clamp((z - mz) / soft, 0., 1.); if(a < .002) discard; vec4 f = fogAt(vW); if(vK == 3 || vK == 0) { o = vec4(vC.rgb * a * f.a, 0.); } else o = vec4(vC.rgb * a * f.a + f.rgb * (1. - f.a) * a * .5, a * (vK == 2 ? 1. : .35)); }`;
+S.watV = H + COMMON + `layout(location=0) in vec3 aP; layout(location=2) in vec2 aU; uniform mat4 uM; out vec3 vW; out vec2 vU; void main(){ vec4 w = uM * vec4(aP, 1.); vW = w.xyz; vU = aU; gl_Position = VPj * w; }`;
+S.watF = H + COMMON + NOISE + FOG + `in vec3 vW; in vec2 vU; out vec4 o; uniform sampler2D tD, tH; uniform vec4 uCol, uW; uniform vec4 uRp[12]; uniform vec4 uLt[4]; uniform vec4 uLc[4]; // uW: kind, amp, flow, opacity
+float hgt(vec2 p){ float t = tm.x; float h = (texture(tNoise, p * .045 + vec2(t * .011 * uW.z, t * .007)).g + texture(tNoise, p * .11 - vec2(t * .013, -t * .010 * uW.z)).g * .5 + texture(tNoise, p * .29 + t * .017).g * .22) * uW.y; for(int i = 0; i < 12; i++){ vec4 r = uRp[i]; if(r.w <= 0.) continue; float d = length(p - r.xy), a = r.z; float x = d - a * 1.25; h += r.w * sin(x * 16.) * exp(-x * x * 5.) * exp(-a * 1.6) * .030; } return h; }
+void main(){ float zS = linZ(texelFetch(tD, ivec2(gl_FragCoord.xy), 0).r), z = linZ(gl_FragCoord.z); vec2 uv = gl_FragCoord.xy * scr.zw; vec3 v = normalize(vW - cam.xyz);
+  if(uW.x < .5){ // water surface
+    float e = .05; float h = hgt(vW.xz); vec3 n = normalize(vec3(h - hgt(vW.xz + vec2(e, 0.)), e, h - hgt(vW.xz + vec2(0., e)))); bool under = cam.y < vW.y; if(under) n = -n;
+    float dep = max(zS - z, 0.); vec2 ru = uv + n.xz * vec2(1., -1.) * .055 * min(dep * 1.5, 1.); float z2 = linZ(texture(tD, ru).r); if(z2 < z) { ru = uv; z2 = zS; } dep = max(z2 - z, 0.); vec3 ref = texture(tH, ru).rgb; vec3 T = exp(-dep * uCol.a * vec3(1.35, 1., .92)); vec3 c = ref * T + uCol.rgb * (1. - T);
+    float F = .03 + .97 * pow(1. - clamp(abs(dot(v, n)), 0., 1.), 5.); vec3 R = reflect(v, n); if(!under) R.y = abs(R.y); vec3 rc = mix(fogA.rgb, fogB.rgb, clamp(R.y * 1.5, 0., 1.)) * .9; float t = .12, st = .16, pt = 0.; 
+    for(int i = 0; i < 22; i++){ vec4 q = VPj * vec4(vW + R * t, 1.); if(q.w < .05) break; vec2 s = q.xy / q.w * .5 + .5; if(s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1.) break; float dz = q.w - linZ(textureLod(tD, s, 0.).r); if(dz > 0. && dz < st * 2.5 + .1){ vec2 ed = smoothstep(vec2(0.), vec2(.1), s) * smoothstep(vec2(1.), vec2(.9), s); rc = mix(rc, min(textureLod(tH, s, 0.).rgb, vec3(6.)), ed.x * ed.y); break; } pt = t; t += st; st *= 1.25; }
+    c = mix(c, rc, F); for(int i = 0; i < 4; i++){ vec3 l = uLt[i].xyz - vW; float r2 = dot(l, l); if(uLt[i].w <= 0. || r2 > uLt[i].w * uLt[i].w) continue; vec3 hh = normalize(normalize(l) - v); c += uLc[i].rgb * pow(max(dot(n, hh), 0.), 420.) * 14. / (r2 + 1.) * (F + .05); }
+    float foam = smoothstep(.10, .0, zS - z) * smoothstep(.45, .75, texture(tNoise, vW.xz * .7 + n.xz).r); c += foam * uCol.rgb * 2.5; vec4 f = fogAt(vW); o = vec4(c * f.a + f.rgb * (1. - f.a), 1.); }
+  else if(uW.x < 1.5){ // glass sheet: grime, reflection, slight tint
+    vec2 q = vec2(vW.x + vW.z, vW.y); float g = texture(tNoise, q * .19).r * .6 + texture(tNoise, vec2(q.x * .7, q.y * .06)).r * .5; float edge = smoothstep(.12, .0, min(min(vU.x, 1. - vU.x), min(vU.y, 1. - vU.y))); g = smoothstep(.45, .95, g + edge * .5) * uW.y; float F = .04 + .6 * pow(1. - abs(dot(v, normalize(cross(dFdx(vW), dFdy(vW))))), 4.); vec4 f = fogAt(vW); vec3 c = uCol.rgb * (g + F * .8) ; float a = clamp(g * .75 + F * .35 + uW.w, 0., 1.); o = vec4((c * f.a + f.rgb * (1. - f.a)) * a, a); }
+  else if(uW.x < 2.5){ // falling water column
+    float t = tm.x; vec2 q = vec2(vU.x, vU.y * uW.y); float n = texture(tNoise, vec2(q.x * .45 + .1, q.y * .035 + t * .42)).r * .6 + texture(tNoise, vec2(q.x * 1.6, q.y * .09 + t * .73)).r * .55; float a = smoothstep(.52, .95, n) * smoothstep(0., .22, vU.x) * smoothstep(1., .78, vU.x) * smoothstep(0., .04, vU.y) * uW.w; a *= clamp((zS - z) / .15, 0., 1.); vec4 f = fogAt(vW); o = vec4(uCol.rgb * a * f.a, a * .4); }
+  else { // light card: glow plane for windows
+    vec2 q = vU * 2. - 1.; float a = pow(max(0., 1. - dot(q, q)), 2.) * uW.w * clamp((zS - z) / .8, 0., 1.); o = vec4(uCol.rgb * a, 0.); } }`;
+
+// ---------------------------------------------------------------- resolve + post
+S.taaF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tC, tHs, tG2, tD; uniform float uReset;
+vec3 T(vec3 c){ return c / (1. + lum(c)); } vec3 I(vec3 c){ return c / max(1. - lum(c), 1e-3); }
+vec3 Y(vec3 c){ return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0., -.5)), dot(c, vec3(-.25, .5, -.25))); } vec3 iY(vec3 c){ return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
+vec3 cr(vec2 u){ vec2 r = scr.xy, p = u * r, c = floor(p - .5) + .5, f = p - c; vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w12 = w1 + w2; vec2 a = (c - 1.) / r, b = (c + w2 / w12) / r, d = (c + 2.) / r;
+  vec4 s = vec4(texture(tHs, vec2(b.x, a.y)).rgb, 1.) * w12.x * w0.y + vec4(texture(tHs, vec2(a.x, b.y)).rgb, 1.) * w0.x * w12.y + vec4(texture(tHs, b).rgb, 1.) * w12.x * w12.y + vec4(texture(tHs, vec2(d.x, b.y)).rgb, 1.) * w3.x * w12.y + vec4(texture(tHs, vec2(b.x, d.y)).rgb, 1.) * w12.x * w3.y; return max(s.rgb / s.a, vec3(0.)); }
+void main(){ vec2 px = scr.zw; vec3 m1 = vec3(0.), m2 = vec3(0.), c = vec3(0.); float zb = 1e9; vec2 zo = vec2(0.); float wS = 0.; vec3 cS = vec3(0.);
+  for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 of = vec2(x, y); vec3 s = Y(T(max(texture(tC, uv + of * px).rgb, vec3(0.)))); m1 += s; m2 += s * s; float w = exp(-dot(of, of) * 1.9); cS += s * w; wS += w; float d = texture(tD, uv + of * px).r; if(d < zb){ zb = d; zo = of; } }
+  c = cS / wS; m1 /= 9.; m2 = sqrt(max(m2 / 9. - m1 * m1, vec3(0.))); vec2 vel = texture(tG2, uv + zo * px).xy; if(zb >= 1.){ vec3 w = wpos(uv, .99999); vec4 q = pVP * vec4(w, 1.); vel = uv - (q.xy / q.w * .5 + .5); }
+  vec2 hu = uv - vel; if(uReset > .5 || hu.x < 0. || hu.x > 1. || hu.y < 0. || hu.y > 1.){ o = vec4(max(I(iY(c)), vec3(0.)), 1.); return; }
+  vec3 h = Y(T(cr(hu))); vec3 lo = m1 - m2 * 1.25, hi = m1 + m2 * 1.25; vec3 e = (hi - lo) * .5 + 1e-4, ce = (hi + lo) * .5, k = (h - ce) / e; float mx = max(abs(k.x), max(abs(k.y), abs(k.z))); if(mx > 1.) h = ce + (h - ce) / mx;
+  float sp = length(vel * scr.xy); float al = mix(.055, .16, clamp(sp / 24., 0., 1.)); o = vec4(max(I(iY(mix(h, c, al))), vec3(0.)), 1.); }`;
+S.downF = H + `in vec2 uv; out vec4 o; uniform sampler2D tX; uniform vec4 uP; void main(){ vec2 p = 1. / vec2(textureSize(tX, 0)); vec3 a = texture(tX, uv).rgb * 4.; a += texture(tX, uv + p * vec2(1., 1.)).rgb + texture(tX, uv + p * vec2(-1., 1.)).rgb + texture(tX, uv + p * vec2(1., -1.)).rgb + texture(tX, uv - p).rgb; a /= 8.; if(uP.x > 0.){ float l = dot(a, vec3(.3, .6, .1)); a *= smoothstep(uP.x, uP.y, l) * .85 + .15; a = min(a, vec3(30.)); } o = vec4(a, 1.); }`;
+S.upF = H + `in vec2 uv; out vec4 o; uniform sampler2D tX; uniform vec4 uP; void main(){ vec2 p = uP.x / vec2(textureSize(tX, 0)); vec3 a = texture(tX, uv).rgb * 4.; for(int i = 0; i < 4; i++){ vec2 d = vec2(i < 2 ? 1. : -1., (i & 1) == 0 ? 1. : -1.); a += texture(tX, uv + p * d).rgb; a += texture(tX, uv + p * (i < 2 ? vec2(d.y * 1.4, 0.) : vec2(0., d.y * 1.4))).rgb * 2.; } o = vec4(a / 16. * uP.y, 1.); }`;
+S.dofF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tC, tD; float coc(float z){ float f = foc.x; float s = z > f ? (z - f - 3.) / z : (f - 1.6 - z) / z * 1.7; return clamp(s, 0., 1.) * foc.y; }
+void main(){ float z = linZ(texture(tD, uv).r), c0 = coc(z); float a = ign(gl_FragCoord.xy) * 6.283; vec3 s = texture(tC, uv).rgb; float w = 1.; float mx = foc.y; for(int i = 0; i < 20; i++){ vec2 u = uv + vogel(i, 20., a) * mx * vec2(1. / foc.w, 1.) * .012; float zz = linZ(texture(tD, u).r), c = coc(zz); float r = sqrt((float(i) + .5) / 20.) * mx; float k = smoothstep(r - .15, r + .15, zz < z - .4 ? c : min(c, c0) ) ; s += min(texture(tC, u).rgb, vec3(12.)) * k; w += k; } o = vec4(s / w, clamp(max(c0, (w - 1.) / 20.) * 2.5, 0., 1.)); }`;
+S.finF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tC, tBl, tDo; uniform vec4 uG0, uG1, uG2, uFd; // G0 lift/tint shadows, G1 highlights tint + sat, G2 vignette, grain, contrast, sharpen ; Fd fade rgb+a
+vec3 tone(vec3 x){ x *= misc.w; vec3 a = x * (2.51 * x + .03), b = x * (2.43 * x + .59) + .14; return clamp(a / b, 0., 1.); }
+void main(){ vec2 q = uv - .5, px = scr.zw; vec2 ca = q * dot(q, q) * .0035; vec3 c; c.r = texture(tC, uv + ca).r; c.g = texture(tC, uv).g; c.b = texture(tC, uv - ca).b; vec3 bl = (texture(tC, uv + vec2(px.x, 0.)).rgb + texture(tC, uv - vec2(px.x, 0.)).rgb + texture(tC, uv + vec2(0., px.y)).rgb + texture(tC, uv - vec2(0., px.y)).rgb) * .25; vec3 sh = c - bl; c += clamp(sh, -.25 * c, .25 * c + .01) * uG2.w; vec4 df = texture(tDo, uv); c = mix(c, df.rgb, smoothstep(.05, .6, df.a));
+  c = max(c, 0.) + texture(tBl, uv).rgb * .10; float vg = 1. - uG2.x * smoothstep(.18, .95, length(q * vec2(foc.w * .62, 1.)) * 1.25); c *= vg; c = tone(c); c = pow(c, vec3(1. / 2.2));
+  float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, uG1.a); c = mix(c, c * c * (3. - 2. * c), uG2.z); c = c * mix(vec3(1.), uG1.rgb, smoothstep(.1, .8, l)) + uG0.rgb * (1. - smoothstep(0., .45, l));
+  float n1 = ign(gl_FragCoord.xy * 1.37 + 17.), n2 = ign(gl_FragCoord.yx * 1.91 + 5.); float gr = (n1 + n2 - 1.); c += gr * uG2.y * (.35 + .65 * (1. - l)); c = mix(c, uFd.rgb, uFd.a); c += (n1 - .5) / 255.; o = vec4(c, 1.); }`;
+S.blitF = H + `in vec2 uv; out vec4 o; uniform sampler2D tX; void main(){ o = texture(tX, uv); }`;

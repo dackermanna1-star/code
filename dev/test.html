@@ -1,0 +1,27 @@
+<!DOCTYPE html><body style="margin:0;background:#000"><canvas id=c></canvas><script type=module>
+import {Renderer} from '../src/renderer.js'; import {Kit,MAT} from '../src/kit.js'; import {Rig,decodeChar,decodeClips} from '../src/rig.js'; import {v3,quat} from '../src/math.js';
+const Q=new URLSearchParams(location.search), W=+Q.get('w')||640,Hh=+Q.get('h')||960;
+try{
+const R=new Renderer(document.getElementById('c'),{preserve:true,quality:{shSize:1024}}); R.resize(W,Hh);
+const bm=async u=>createImageBitmap(await(await fetch(u)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+const [A,N]=await Promise.all([Promise.all([...Array(16)].map((_,i)=>bm(`../assets/tex/a${i}.webp`))),Promise.all([...Array(16)].map((_,i)=>bm(`../assets/tex/n${i}.jpg`)))]);
+R.tAlb=R.imageArray(A,1024);R.tNrm=R.imageArray(N,1024);
+const g=document.createElement('canvas');g.width=g.height=4;R.tGraf=R.image(g);
+const cj=await(await fetch('../assets/char/girl.json')).json(),aj=await(await fetch('../assets/char/anim.json')).json();const ch=decodeChar(cj),rig=new Rig(ch.bones,decodeClips(aj));
+const mesh=R.skinMesh(ch),tA=R.image(await bm('../assets/char/girl_a.webp')),tN=R.image(await bm('../assets/char/girl_n.webp'));
+const k=new Kit(4);k.mat('concPale').floor(-12,12,-3.0,8,0);k.mat('castDark').wall(-12,12,-1,9,-3.0,.3,[]);k.mat('concDark').bx(-9,-5.2,0,6,-3,-2.6);k.mat('smoothDark').beam([-6,7,-2.8],[1.5,0,-2.8],.25,.4);
+const chunks=k.geos().map(x=>({...R.mesh(x),wet:x.wet}));
+const view=Q.get('view')||'ref',clip=Q.get('clip')||'Crouch_Idle',ct=+(Q.get('t')||0),yaw=+(Q.get('yaw')??90)*Math.PI/180;
+const spot=(p,t,deg,r,I,c,o={})=>({type:0,p,d:v3.norm(v3.sub(t,p)),r,co:Math.cos(deg*Math.PI/180),ci:Math.cos(deg*.6*Math.PI/180),I,c,shadow:1,soft:.0025,...o});
+const sc={chunks,decals:[],dyn:[],water:[],lights:[spot([13,5.2,2.6],[-1,0,.3],17,40,430,[1,.93,.80],{vol:.004,soft:.0016}),{type:1,p:[-2,3,4],r:12,I:.25,c:[.5,.7,.9],wrap:1,spec:0}],env:{fogA:[.006,.007,.007],fogB:[.004,.0055,.006],fogP:[8,.02,.1,0],ambLo:[.020,.022,.020],ambHi:[.020,.026,.030],exposure:1.1,lift:[.004,.010,.012,0],gain:[1.02,1.0,.95,.85],haze:1},cam:{eye:[.2,1.35,7.2],at:[-.25,1.18,0],fov:.34,focus:7.2,dof:.4},skins:[],ripples:new Float32Array(48),fxN:0,fade:[0,0,0,0]};
+if(view==='close'){sc.cam={eye:[1.2,1.35,2.3],at:[0,1.12,0],fov:.42,focus:2.5,dof:0};}
+if(view==='head'){sc.cam={eye:[.75,1.45,.95],at:[0,1.36,0],fov:.36,focus:1.2,dof:0};}
+if(view==='full'){sc.cam={eye:[.8,1.0,4.6],at:[0,.78,0],fov:.38,focus:4.6,dof:0};}
+if(view!=='ref')sc.lights[0]=spot([4,4.5,5],[0,.9,0],16,20,95,[1,.95,.86]),sc.env.ambLo=[.10,.11,.12],sc.env.ambHi=[.12,.14,.17],sc.env.lift=[0,0,0,0];
+const p=rig.pose();rig.sample(clip,ct,p);
+if(clip==='bind'){}
+rig.fk(p,{p:[0,0,0],q:quat.y(yaw),s:1});let y=1e9;for(const b of['footL','footR','toeL','toeR'])y=Math.min(y,rig.gp[rig.ix[b]][1]-(b[0]=='f'?.078:.026));p.h[1]-=y;rig.fk(p,{p:[0,0,0],q:quat.y(yaw),s:1});
+R.setBones(0,rig.matrices());R.setBones(0,rig.matrices());sc.skins.push({mesh,row:0,bones:rig.n,tA,tN,c:[0,.8,0]});
+const nf=+Q.get('n')||10;const t0=performance.now();for(let i=0;i<nf;i++)R.render(sc,i/60,1/60);R.gl.finish();window.info=JSON.stringify([R.stats,(performance.now()-t0)/nf,R.gl.getError()]);window.done=1;
+}catch(e){window.info=e.stack;window.done=1;}
+</script>

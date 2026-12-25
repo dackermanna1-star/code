@@ -1,0 +1,21 @@
+// Plays the game without rendering: proves every chapter can be finished and measures how long a clean run takes.
+// node dev/bot.mjs [fromChapter] [toChapter] [-v]
+import { Game, Kit } from '../src/game.js'; import { buildWorld, CH } from '../src/levels/index.js'; import * as routes from './routes.mjs';
+Kit.dry = true; const a = process.argv.slice(2), v = a.includes('-v'), nn = a.filter(x => /^\d+$/.test(x)).map(Number), from = nn[0] ?? 0, to = nn[1] ?? CH.length - 1; let R0 = 7; Math.random = () => (R0 = (R0 * 16807) % 2147483647) / 2147483647;
+const g = new Game({}); await buildWorld(g); g.finish(); const D = 1 / 60; const evs = {};
+class Bot {
+  constructor(c) { this.g = g; this.c = c; this.ox = CH[c][1]; this.oy = CH[c][2]; this.P = g.player; this.log = []; } get x() { return this.P.x - this.ox; } get y() { return this.P.y - this.oy; } at() { return `x=${this.x.toFixed(2)} y=${this.y.toFixed(2)} st=${this.P.st} mv=${this.P.mv.toFixed(1)} dead=${this.P.dead} cp=${g.cp}`; }
+  fail(m) { throw new Error(`ch${this.c + 1} ${m}: ${this.at()}`); }
+  *until(f, I = {}, T = 10, m = 'until') { let t = 0; while (!f()) { yield typeof I === 'function' ? I() : I; if ((t += D) > T) this.fail('timeout ' + m + ' ' + f); } }
+  *wait(s, I = {}) { for (let t = 0; t < s; t += D) yield I; }
+  *go(x, o = {}) { const T = o.T || 4 + Math.abs(x - this.x) / 1.1; let t = 0; const d = Math.sign(x - this.x); while ((x - this.x) * d > (o.tol ?? .12)) { const l = (x - this.x) * d; yield { x: d * (o.stop && l < .6 ? .4 : 1), sprint: o.sprint, crouch: o.crouch }; if ((t += D) > T) this.fail(`go ${x} stuck`); } if (o.stop) yield* this.wait(.25, { crouch: o.crouch }); }
+  *hop(d = 1, o = {}) { yield { x: d, jumpP: 1, jump: 1, sprint: o.sprint }; let t = 0, off = 0; while (t < (o.T || 4)) { yield { x: o.rel && t > o.rel ? 0 : d, jump: 1, y: this.P.st === 'hang' ? 1 : 0, sprint: o.sprint }; t += D; if (this.P.st !== 'ground') off = 1; else if (off) return; } if (!off) this.fail('hop did nothing'); }
+  *jumpAt(x, o = {}) { const d = o.d || Math.sign(x - this.x) || 1; yield* this.go(x, { ...o, tol: .05 }); yield* this.hop(d, o); }
+  *climb(y, o = {}) { const d = Math.sign(y - this.y); yield* this.until(() => (y - this.y) * d < .1 || (this.P.st === 'ground' && this.P.lad && Math.abs(this.y - y) < .6), () => ({ y: d, x: 0 }), o.T || 20, 'climb'); }
+  *push(e, x, o = {}) { const bx = () => e.b.getPosition().x - this.ox; const d = Math.sign(x - bx()); let t = 0; yield { grab: 1, grabP: 1 }; while ((x - bx()) * d > .05) { yield { grab: 1, x: d }; if (this.P.st !== 'push' && t > .3) this.fail('push lost'); if ((t += D) > (o.T || 25)) this.fail('push timeout ' + bx()); } yield* this.wait(.2); }
+  *use(o = {}) { yield { grab: 1, grabP: 1 }; if (this.P.st !== 'use') this.fail('nothing to use'); yield* this.until(() => this.P.st !== 'use', { grab: o.hold ? 1 : 0 }, 12, 'use'); }
+  mark(s) { this.log.push(`${s}@${(g.time - this.t0).toFixed(0)}s`); }
+}
+let ok = 1; const start = g.checks.findIndex(c => c.ch === from); g.respawn(start); const tot = [];
+for (let c = from; c <= to; c++) { const f = routes['ch' + (c + 1)]; if (!f) { console.log('no route for', c + 1); ok = 0; break; } const b = new Bot(c), t0 = g.time, w0 = Date.now(), d0 = g.deaths; b.t0 = t0; const it = f(b); let last = 0; try { for (;;) { const s = it.next(); if (s.done) break; g.update(D, { x: 0, y: 0, ...s.value }); for (const e of g.ev) evs[e.n] = (evs[e.n] || 0) + 1; g.ev.length = 0; if (process.env.TR && g.time - t0 > +process.env.TR) console.log((g.time - t0).toFixed(2), b.at()); if (v && g.time - last > 2) { last = g.time; console.log(`  ${(g.time - t0).toFixed(1)}s ${b.at()}`); } if (g.deaths > d0) b.fail('died'); if (g.time - t0 > 600) b.fail('too long'); } console.log(`ch${c + 1} ${g.chap[c].name}: ${(g.time - t0).toFixed(1)}s, deaths ${g.deaths - d0}, end ${b.at()} [${b.log.join(' ')}] (${Date.now() - w0} ms)`); tot.push(g.time - t0); } catch (e) { console.log('FAIL', e.message, `after ${(g.time - t0).toFixed(1)}s [${b.log.join(' ')}]`, e.message.startsWith('ch') ? '' : e.stack); ok = 0; break; } }
+console.log(`total ${(tot.reduce((x, y) => x + y, 0) / 60).toFixed(1)} min`); if (v) console.log(JSON.stringify(evs)); process.exit(ok ? 0 : 1);
