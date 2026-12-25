@@ -41,8 +41,8 @@ def lathe(name, prof, n=32, axis='X', m='rubber', c=(0, 0, 0)):
         j = (i+1) % n
         for q in range(k-1): F.append((i*k+q, i*k+q+1, j*k+q+1, j*k+q) if axis != 'Y' else (i*k+q, j*k+q, j*k+q+1, i*k+q+1))
     o = obj(name, [Vector(v)+Vector(c) for v in V], F, m); return o
-def tube(name, pts, r, n=8, m='black', closed=False):
-    P = [Vector(p) for p in pts]; V, F = [], []; N = len(P); up = Vector((0, 0, 1))
+def tube(name, pts, r, n=8, m='black', closed=False, up=(0, 0, 1)):
+    P = [Vector(p) for p in pts]; V, F = [], []; N = len(P); up = Vector(up)
     for i, p in enumerate(P):
         t = ((P[(i+1) % N] if closed or i < N-1 else p)-(P[i-1] if closed or i else p)).normalized(); a = t.cross(up); a = a.normalized() if a.length > .05 else t.cross(Vector((1, 0, 0))).normalized(); b = a.cross(t)
         rr = r[i] if hasattr(r, '__len__') else r

@@ -104,7 +104,7 @@ def interior(S):
         for sx in (-1, 1): L.append(box('ctrim', (sx*(c[1]+.05), y((c[2]+c[3])/2-.03), c[4]+.16), (.10, c[3]-c[2]-.02, .34), 'idark', .03))
     return L, dict(phone=[px, y(ps)-.012, pz+.075], gauge=[ex, y(gs), gz], wheelc=[ex, y(s0+.53), z0-.125], shift=[.02, y(s0+.638), cz+.135], pw=(s0, z0))
 def steering(S, c):
-    L = [tube('rim', [(math.cos(t)*.183, 0, math.sin(t)*.183) for t in [2*math.pi*i/64 for i in range(64)]], .0155, 12, 'isoft', True)]
+    L = [tube('rim', [(math.cos(t)*.183, 0, math.sin(t)*.183) for t in [2*math.pi*i/64 for i in range(64)]], .0155, 14, 'isoft', True, (0, 1, 0))]
     hub = loft('hub', [[(math.copysign(abs(math.cos(t))**.75, math.cos(t))*a, h, math.copysign(abs(math.sin(t))**.75, math.sin(t))*b-.01) for t in [2*math.pi*i/16 for i in range(16)]] for h, a, b in ((.05, .05, .045), (.012, .082, .068), (-.012, .078, .064), (-.02, .055, .044))], 'isoft', 1); L.append(hub)
     for a, w in ((math.radians(8), .05), (math.radians(172), .05), (math.radians(270), .045)):
         P = []

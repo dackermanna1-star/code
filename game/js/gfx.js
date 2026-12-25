@@ -17,8 +17,10 @@ vec3 toView(vec3 n){return normalize((viewMatrix*vec4(n,0.)).xyz);}
 vec3 poolLight(vec3 p, vec3 n){ vec2 q=(p.xz-uPoolO.xy)*uPoolO.z+.5; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return vec3(0.); vec4 l=texture2D(uPool,q); float gy=l.a/max(l.r,1e-4)*100.; float e=p.y-gy; return l.rgb*smoothstep(10.5,5.,e)*smoothstep(-5.,-1.5,e)*(.55+.45*n.y); }
 vec3 ripple(vec2 p,float t){ vec2 s=vec2(0.); for(int k=0;k<2;k++){ vec2 q=p*(k==0?5.:7.3)+float(k)*9.; vec2 i=floor(q),f=fract(q)-.5; vec2 r=h22(i+floor(t*1.6+h21(i)))*.5-.25; float a=fract(t*1.6+h21(i)); vec2 d=f-r; float l=length(d); float w=sin((l-a*.45)*42.)*smoothstep(.09,0.,abs(l-a*.45))*(1.-a); s+=d/max(l,.01)*w; } return vec3(s.x,0.,s.y); }`;
 export const MATS = [];
+// see-through things must not mark the pixel as a wet mirror, so they leave the reflectivity channel (alpha) alone
+export const seeThrough = m => { m.blending = T.CustomBlending; m.blendSrc = T.SrcAlphaFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor; return m; };
 export function std(params, o = {}) {
-  const m = new T.MeshStandardMaterial({ roughness: .8, metalness: 0, ...params }); m.userData.o = o; MATS.push(m);
+  const m = new T.MeshStandardMaterial({ roughness: .8, metalness: 0, ...params }); m.userData.o = o; MATS.push(m); if (m.transparent && params.blending === undefined) seeThrough(m);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.uniforms ?? {}); const df = Object.entries(o.def ?? {}).map(([k, v]) => `#define ${k} ${v}\n`).join('');
     s.vertexShader = df + s.vertexShader.replace('#include <common>', '#include <common>\nvarying highp vec3 vWP; varying vec3 vWN; uniform float uTime,uWind; uniform vec3 uCam;\n' + (o.vp ?? '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vb ?? '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vn ?? ''))

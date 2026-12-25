@@ -3,7 +3,7 @@ import * as T from '../lib/three.module.js';
 import { Kit, kitMat, propGeo } from './models.js';
 import { std, U, ROOM } from './gfx.js';
 import { IT } from './tile.js';
-const ST = [.42, .43, .43], DK = [.05, .055, .055], WD = [.2, .15, .11], CR = [.35, .34, .32];
+const ST = [.42, .43, .43], DK = [.05, .055, .055], WD = [.115, .095, .078], CR = [.35, .34, .32];
 export function lamp() { const k = new Kit(); k.cyl(0, .25, 0, .17, .15, .5, ST, .5, .5).cyl(0, 4.6, 0, .1, .06, 9.2, ST, .5, .5).tube([[0, 8.7, 0], [0, 9.2, .5], [0, 9.35, 1.9]], .035, ST, .5, .5).box(0, 9.33, 2.2, .24, .09, .62, ST, .4, .5).box(0, 9.275, 2.25, .19, .02, .44, [.9, .9, .88], 0, .3, 10); return k.done(); }
 export function lampTown() { const k = new Kit(); k.cyl(0, .35, 0, .22, .13, .7, DK, .3, .5).cyl(0, 2.6, 0, .07, .055, 4.2, DK, .3, .5).box(0, 4.7, 0, 1.1, .05, .06, DK, .3, .5); for (const s of [-.52, .52]) k.sph(s, 4.95, 0, .19, [.92, .9, .84], 0, .3, 10).cyl(s, 4.76, 0, .08, .1, .08, DK, .3, .5); return k.done(); }
 export function signal() {                                     // faces +z, arm reaches toward -x over the lanes

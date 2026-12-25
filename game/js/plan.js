@@ -44,7 +44,7 @@ function big(C, b, p, r) {
   for (const [x, z, q, o] of MARK) if (Math.hypot(b.x - x, b.z - z) < q) Object.assign(p, o);
   if (b.part) { p.y = null; return; }
   const w = Math.min(b.wall, nP - 1), A = P[w], B = P[(w + 1) % nP], len = Math.hypot(B[0] - A[0], B[1] - A[1]), t = [(B[0] - A[0]) / len, (B[1] - A[1]) / len], n = [t[1], -t[0]]; p.w = w; p.len = len; p.t = t; p.n = n;
-  const s = clamp(b.k === 8 && b.poi > 1 ? Math.min(len * .5, 3.4) : len * r.range(.35, .65), Math.min(1.7, len / 2), Math.max(len - 1.7, len / 2)), dx = A[0] + t[0] * s, dz = A[1] + t[1] * s; p.ds = s; const g = p.gd = C.hAt(dx + n[0] * 1.4, dz + n[1] * 1.4); p.y = g + .03;
+  const s = clamp(b.k === 8 && b.poi > 1 ? Math.min(len * .5, 3.4) : len * r.range(.35, .65), Math.min(1.7, len / 2), Math.max(len - 1.7, len / 2)), dx = A[0] + t[0] * s, dz = A[1] + t[1] * s; p.ds = s; const g = p.gd = C.hAt(dx + n[0] * 1.4, dz + n[1] * 1.4); let gm = g; for (const u of [-1.4, 0, 1.4]) for (const v of [.15, .9, 1.6]) gm = Math.max(gm, C.hAt(dx + t[0] * u + n[0] * v, dz + t[1] * u + n[1] * v)); p.y = Math.min(gm, g + .5) + .035;
   let lo = p.y; for (const q of P) lo = Math.min(lo, C.hAt(q[0], q[1])); p.lo = lo; p.top = Math.max(p.y + b.h, lo + b.h * .8); p.hasDoor = len > 2.2 && b.k !== 14 && b.ed >= 0;
   const type = b.k === 2 || (b.k === 3 && b.h < 7) ? 0 : 1; p.door = { x: dx, z: dz, y: p.y, nx: n[0], nz: n[1], w: type ? 1.9 : 1, h: type ? 2.35 : 2.08, i: b.i, type }; p.doorTint = r.pick(DOOR); p.nS = 0; p.name = bldName(b, b.i); p.roof = [90, 92, 94];
 }

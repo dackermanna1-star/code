@@ -32,6 +32,7 @@ export class World {
   has(t, l) { return !!this.tiles.get(t)?.[l]; }
   loaded(x, z) { const t = clamp(Math.floor((z + HZ) / TS), 0, TZ - 1) * TX + clamp(Math.floor((x + HX) / TS), 0, TX - 1); return this.has(t, 0); }
   progress() { if (!this.queue) return 0; const q = this.queue.filter(a => a[2] === 0 || a[0] < 500); return q.length ? q.filter(a => this.has(a[1], a[2])).length / q.length : 1; }
+  nearReady() { return !!this.queue && !this.queue.some(a => a[0] < 300 && !this.has(a[1], a[2])) && this.has(this.queue[0]?.[1], 0); }
   mesh(ox, oz, g, m, cast) { const q = new T.Mesh(g, m); q.position.set(ox, 0, oz); q.castShadow = cast; q.receiveShadow = true; q.matrixAutoUpdate = false; q.updateMatrix(); g.computeBoundingSphere(); this.scene.add(q); return q; }
   install({ t, lod, o }) {
     let q = this.tiles.get(t); if (!q) this.tiles.set(t, q = []); if (q[lod]) return; const M = [], { ox, oz } = o; let g;

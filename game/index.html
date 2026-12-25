@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Last Block</title>
+<meta name="claude:search" content="A first-person delivery driving game set in Seattle, played in the browser. You reserve a block, load packages into your own car at a pickup station, drive a real street map in the rain and carry each package to a porch, locker, front desk or unit door. It has a phone app you operate by hand, car physics, enterable buildings and a day cycle with money and standing.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+@font-face { font-family: Figtree; src: url(fonts/figtree-latin-wght-normal.woff2); font-weight: 300 900; }
+@font-face { font-family: Overpass; src: url(fonts/overpass-latin-700-normal.woff2); font-weight: 700; }
+:root { --ink: #0c2226; --spruce: #0f3b36; --mist: #eef3f1; --lime: #d8f24a; --mut: #a9c0ba; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0c1618; color: var(--mist); font: 500 16px/1.45 Figtree, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+button, select, input { font: inherit; color: inherit; }
+/* heads-up text: nothing sits on screen unless it is needed */
+#hud { position: fixed; inset: 0; pointer-events: none; transition: opacity .25s; }
+#hud.off { opacity: 0; }
+#dot { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 2px rgba(0,0,0,.6); transition: transform .12s, background .12s; }
+#dot.hot { transform: scale(2); background: var(--lime); }
+#prompt { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); display: flex; gap: 18px; white-space: nowrap; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 12px rgba(0,0,0,.5); }
+kbd { font: 700 13px/1 Overpass, sans-serif; display: inline-block; padding: 5px 7px 3px; margin-right: 8px; border-radius: 5px; background: var(--mist); color: var(--ink); text-shadow: none; }
+#sub { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: max-content; max-width: min(640px, 86vw); text-align: center; font-size: 18px; font-weight: 600; text-shadow: 0 1px 3px #000, 0 0 14px rgba(0,0,0,.7); opacity: 0; transition: opacity .25s; }
+#sub b { color: var(--lime); margin-right: 9px; font-weight: 700; }
+#hint { position: absolute; left: 28px; top: 28px; max-width: min(360px, 60vw); padding: 13px 17px; background: rgba(12,34,38,.84); border-radius: 12px; opacity: 0; transform: translateY(-8px); transition: .3s; }
+#note { position: absolute; right: 28px; top: 28px; max-width: min(320px, 70vw); padding: 12px 17px; background: rgba(12,34,38,.84); border-radius: 12px; opacity: 0; transform: translateX(12px); transition: .25s; }
+#note-t { display: block; font-weight: 700; }
+#note-b { color: var(--mut); font-size: 15px; }
+#sub.on, #hint.on, #note.on { opacity: 1; transform: none; }
+#sub.on { transform: translateX(-50%); }
+#fade { position: fixed; inset: 0; background: #070d0e; opacity: 0; pointer-events: none; transition: opacity .6s; display: grid; place-items: center; font-size: 24px; font-weight: 600; text-align: center; padding: 24px; }
+#fade.on { opacity: 1; }
+/* menus */
+.panel { position: fixed; inset: 0; display: none; padding: clamp(20px, 5vw, 64px); align-items: flex-end; overflow: auto; }
+.panel.on { display: flex; }
+#title { background: linear-gradient(78deg, rgba(7,20,22,.82), rgba(7,20,22,.28) 48%, transparent 70%); }
+.panel:not(#title) { background: rgba(8,22,25,.80); align-items: center; }
+.in { width: min(520px, 100%); margin-block: auto 0; }
+.panel:not(#title) .in { margin: auto 0; }
+h1 { font: 700 clamp(54px, 10vw, 118px)/.86 Overpass, sans-serif; letter-spacing: -.035em; margin: 0 0 14px; }
+h2 { font: 700 40px/1 Overpass, sans-serif; letter-spacing: -.02em; margin: 0 0 20px; }
+p { margin: 0 0 22px; max-width: 46ch; color: #d5e1dd; text-wrap: pretty; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button { border: 0; border-radius: 12px; padding: 13px 20px; font-weight: 700; background: rgba(238,243,241,.13); cursor: pointer; transition: background .15s; }
+button:hover { background: rgba(238,243,241,.24); }
+button.main { background: var(--lime); color: #17280a; padding-inline: 28px; }
+button.main:hover { background: #e6fa74; }
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+#state { font-weight: 600; }
+#sets { display: grid; gap: 4px; margin-bottom: 24px; }
+#sets label { display: grid; grid-template-columns: 1fr 210px; align-items: center; min-height: 40px; }
+#sets select { background: #17363a; border: 0; border-radius: 8px; padding: 8px 10px; }
+#sets input { accent-color: var(--lime); margin: 0; }
+#sets input[type=checkbox] { width: 22px; height: 22px; }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 4px 40px; margin: 0 0 24px; }
+.keys h3 { font-size: 17px; margin: 10px 0 6px; color: var(--lime); }
+.keys div div { display: grid; grid-template-columns: 118px 1fr; padding: 4px 0; align-items: center; }
+#controls .in { width: min(860px, 100%); }
+#credits li { margin-bottom: 6px; } #credits ul { padding-left: 18px; margin: 0 0 24px; color: #d5e1dd; max-width: 62ch; } #credits .in { width: min(680px, 100%); } a { color: var(--lime); }
+#boot { position: fixed; inset: 0; background: #0c1f22; display: grid; align-content: end; padding: clamp(20px, 5vw, 64px); transition: opacity .8s; }
+#boot.off { opacity: 0; pointer-events: none; }
+#load-t { min-height: 1.5em; margin: 0 0 10px; }
+.track { width: min(420px, 100%); height: 5px; border-radius: 3px; background: rgba(238,243,241,.16); overflow: hidden; }
+#bar { height: 100%; background: var(--lime); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
+#tf, #td, #tz { display: none; }
+.touch #tf, .touch #td { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: 18px; display: grid; grid-template-columns: repeat(2, auto); gap: 9px; justify-items: stretch; }
+.touch #tz { display: block; position: fixed; left: 14px; top: 14px; }
+.touch #tf button, .touch #td button, .touch #tz { background: rgba(12,34,38,.62); min-height: 50px; padding: 10px 15px; }
+.touch #td .ped { min-height: 86px; } .touch #td .go { background: rgba(216,242,74,.78); color: #17280a; }
+.touch #hint { left: 90px; } .touch #hud.off ~ #tui { display: none; }
+@media (max-width: 560px) { #sets label { grid-template-columns: 1fr 150px; } #hint { left: 14px; right: 14px; max-width: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="-1" aria-label="Last Block, a first-person delivery game set in Seattle"></canvas>
+<div id="hud" class="off"><i id="dot"></i><div id="prompt"></div><div id="sub" role="status"></div><div id="hint"></div><div id="note"><span id="note-t"></span><span id="note-b"></span></div></div>
+<div id="tui"><div id="tf"></div><div id="td"></div><button id="tz">Pause</button></div>
+<div id="fade"><span id="fade-t"></span></div>
+
+<section id="title" class="panel"><div class="in">
+<h1>Last<br>Block</h1>
+<p>Seattle, in the rain, with a car full of other people's packages. Reserve a block, load up, find the door.</p>
+<p id="state"></p>
+<div class="row"><button id="go" class="main">Start</button><button id="t-con">Controls</button><button id="t-set">Settings</button><button id="t-cre">Credits</button><button id="fresh">New career</button></div>
+</div></section>
+
+<section id="pause" class="panel"><div class="in">
+<h2>Paused</h2><p id="p-day"></p>
+<div class="row"><button id="res" class="main">Resume</button><button id="p-con">Controls</button><button id="p-set">Settings</button><button id="p-home">Return home</button><button id="p-quit">Quit to title</button></div>
+</div></section>
+
+<section id="settings" class="panel"><div class="in"><h2>Settings</h2><div id="sets"></div><button class="back main">Done</button></div></section>
+
+<section id="controls" class="panel"><div class="in"><h2>Controls</h2><div class="keys">
+<div><h3>On foot</h3>
+<div><kbd>W A S D</kbd><span>Walk. Hold Shift to run</span></div><div><kbd>E</kbd><span>Use what you are looking at</span></div><div><kbd>Click</kbd><span>Take, place, press a key</span></div><div><kbd>R</kbd><span>Turn a package (or wheel)</span></div><div><kbd>G</kbd><span>Toss a package</span></div><div><kbd>T</kbd><span>Throw a dog treat</span></div><div><kbd>Space</kbd><span>Jump. C to crouch</span></div></div>
+<div><h3>Phone</h3>
+<div><kbd>Tab</kbd><span>Take out or put away</span></div><div><kbd>Mouse</kbd><span>Moves your thumb. Click to tap</span></div><div><kbd>F</kbd><span>Package scanner</span></div><div><kbd>Wheel</kbd><span>Scroll, or zoom the map</span></div></div>
+<div><h3>Driving</h3>
+<div><kbd>W</kbd><span>Accelerate</span></div><div><kbd>S</kbd><span>Brake, then reverse</span></div><div><kbd>A D</kbd><span>Steer</span></div><div><kbd>Space</kbd><span>Handbrake</span></div><div><kbd>Z X</kbd><span>Turn signals. B for hazards</span></div><div><kbd>K L</kbd><span>Wipers, headlights</span></div><div><kbd>M</kbd><span>Radio. H for the horn</span></div><div><kbd>V</kbd><span>Look over your shoulder</span></div><div><kbd>N</kbd><span>Skip a long drive</span></div><div><kbd>E</kbd><span>Get out</span></div></div>
+</div><p>A gamepad works too: sticks to move and look, triggers to drive, A to use, Y for the phone, X to scan.</p><button class="back main">Done</button></div></section>
+
+<section id="credits" class="panel"><div class="in"><h2>Credits</h2>
+<p>Heron is a made-up delivery company. The people, shops and house numbers are invented; the streets, hills, buildings and trees come from open data.</p>
+<ul><li>Streets, footprints and shoreline: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL</li><li>Building heights: Overture Maps Foundation, ODbL</li><li>Street trees and city layers: City of Seattle Open Data</li><li>Tree canopy: University of Vermont Spatial Analysis Lab and City of Seattle</li><li>Elevation: USGS 3DEP, through Terrain Tiles on AWS</li><li>Surface textures and props: Poly Haven, CC0</li><li>Human body base: MakeHuman, CC0</li><li>three.js (MIT), Rapier physics (Apache 2.0)</li><li>Figtree and Overpass typefaces, SIL Open Font License</li></ul><button class="back main">Done</button></div></section>
+
+<div id="boot"><h1>Last<br>Block</h1><p id="load-t" role="status">Loading</p><div class="track"><div id="bar"></div></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
