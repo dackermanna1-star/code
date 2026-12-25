@@ -23,13 +23,17 @@ def cut(x, sr, m):
     for a, b in zip(w, w[1:]):
         end = re.search(r"(\.\.\.|[.?,:])[\"']?$", a[0]); add = 0
         if end:
-            want = GAP[end[1]]; i0, i1 = int((a[2] - .10) * SR), int((b[1] + .10) * SR); i0, i1 = max(pos, i0), min(len(x), max(i1, i0 + 10)); seg = lv[i0:i1]; quiet = seg < top - 26; best = (0, 0); st = None
-            for j, z in enumerate(list(quiet) + [False]):
-                if z and st is None: st = j
-                if not z and st is not None:
-                    if j - st > best[1] - best[0]: best = (st, j)
-                    st = None
-            have = (best[1] - best[0]) / SR
+            want = GAP[end[1]]; i0, i1 = int((a[2] - .10) * SR), int((b[1] + .10) * SR); i0, i1 = max(pos, i0), min(len(x), max(i1, i0 + 10)); seg = lv[i0:i1]; best = (0, 0)
+            for floor in (48, 40, 30):          # the deepest silence available, so a breath is never cut in half
+                quiet = seg < top - floor; st = None
+                for j, z in enumerate(list(quiet) + [False]):
+                    if z and st is None: st = j
+                    if not z and st is not None:
+                        if j - st > best[1] - best[0]: best = (st, j)
+                        st = None
+                if best[1] - best[0] > .05 * SR: break
+            loud = seg > top - 24; have = (best[1] - best[0]) / SR if best[1] <= best[0] else (len(loud) - loud.sum()) / SR
+            if best[1] - best[0] < .03 * SR: have = 9
             if have > .05 and have < want:
                 mid = i0 + (best[0] + best[1]) // 2; add = want - have; n = int(add * SR); f = min(int(.012 * SR), (best[1] - best[0]) // 2 - 1); L, R = x[pos:mid].copy(), None; L[-f:] *= np.linspace(1, .0, f); x[mid:mid + f] *= np.linspace(0, 1, f); out += [L, np.zeros(n, "float32")]; pos = mid
         shift += add; W.append([b[0], b[1] + shift, b[2] + shift])

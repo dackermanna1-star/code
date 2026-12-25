@@ -342,7 +342,7 @@ def stood_still(c, T):
         s = lerp(.62, 1.25, (y - 745) / 285); f = 1 if i % 2 else -1; pal = other(i + 40)
         if abs(x - 960) < 120 and y > 900: continue
         walker(c, x - f * 60 * mv, y, s, pal, T.g * .9 * mv + i, face=f, stride=.8 * mv, arm=(30, -186), hd=dict(hair=("short", "long", "bun")[i % 3], look=(.4, .7), eyes=True)); glow(c, x - f * 60 * mv + f * 34 * s, y - 196 * s, 110 * s, WARM, .7); rect(c, x - f * 60 * mv + f * 34 * s - 5 * s, y - 206 * s, 10 * s, 18 * s, "#FFF1CC", r=2)
-    standing_front(c, 960, 985, 1.55, YOU, T.g, arms=((-46, -110), (40, -180)), look=(0, .3 - .5 * kn), brow=.7, blink=bump(T.w("l9", "Mentally") if True else 0, 0, .9, .3)); glow(c, 1026, 690, 150, WARM, .3)
+    glow(c, 960, 570, 260, "#7E78B8", .75); standing_front(c, 960, 985, 1.55, YOU, T.g, arms=((-13, -142), (13, -142)), look=(0, .55 - .75 * kn), brow=.7, blink=bump(T.w("l9", "Mentally") if True else 0, 0, .9, .3)); rect(c, 943, 742, 34, 46, "#0B1022", r=5); rect(c, 946, 745, 28, 40, "#FFE9C0", r=3); glow(c, 960, 752, 150, WARM, .32)
     sk = ease(T.b("l10"), 3.4, 5.4); 
     if sk > 0: wash(c, "#1A1D46", .0)
 

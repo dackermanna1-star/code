@@ -59,7 +59,7 @@ def draw_at(c, g, depth=0):
             if k < h: run(i - 1, c); wash(c, BLACK, smooth(k / h))
             else: run(i, c); wash(c, BLACK, 1 - smooth((k - h) / h))
         elif kind == "iris":
-            run(i - 1, c); x, y = getattr(fn, "iris", (W / 2, H / 2))
+            run(i - 1, c); x, y = getattr(S[i - 1][7], "iris", (W / 2, H / 2))    # opens from a point in the outgoing scene
             p = skia.Path(); p.addCircle(x, y, 1 + 2250 * ein(k / xf) ** .8)
             with clip(c, p): run(i, c)
         elif kind == "push":
