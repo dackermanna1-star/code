@@ -1,7 +1,7 @@
 """Renders the film in parallel. usage: render.py [--fps 30] [--h 1080] [--workers 4] [--a T0 --b T1] [--crf 16]
 The timeline is cut into short chunks; finished chunks are kept in build/v_*/ so an interrupted render resumes."""
 import sys, os, time, argparse, subprocess, multiprocessing as mp
-ap = argparse.ArgumentParser(); ap.add_argument("--fps", type=int, default=30); ap.add_argument("--h", type=int, default=1080); ap.add_argument("--workers", type=int, default=4); ap.add_argument("--a", type=float, default=0); ap.add_argument("--b", type=float, default=None); ap.add_argument("--crf", type=int, default=15); ap.add_argument("--preset", default="medium"); ap.add_argument("--chunk", type=int, default=240)
+ap = argparse.ArgumentParser(); ap.add_argument("--fps", type=int, default=30); ap.add_argument("--h", type=int, default=1080); ap.add_argument("--workers", type=int, default=4); ap.add_argument("--a", type=float, default=0); ap.add_argument("--b", type=float, default=None); ap.add_argument("--crf", type=int, default=18); ap.add_argument("--preset", default="medium"); ap.add_argument("--chunk", type=int, default=240)
 O = ap.parse_args(); ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from timeline import T
 W_, H_ = O.h * 16 // 9, O.h; D = f"{ROOT}/build/v_{O.h}p{O.fps}"; os.makedirs(D, exist_ok=True); F0, F1 = int(O.a * O.fps), int((O.b or T.dur) * O.fps)
@@ -11,7 +11,7 @@ def work(q, wid):
         k = q.get()
         if k is None: return
         out = f"{D}/{k:05d}.mp4"; tmp = out + ".part.mp4"; t0 = time.time(); n = min(O.chunk, F1 - k)
-        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W_}x{H_}", "-r", str(O.fps), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", O.preset, "-crf", str(O.crf), "-threads", "1", "-tune", "film", "-x264-params", f"keyint={O.fps*4}:aq-mode=3:aq-strength=1.0:deblock=0,0", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", tmp], stdin=subprocess.PIPE)
+        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W_}x{H_}", "-r", str(O.fps), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", O.preset, "-crf", str(O.crf), "-threads", "1", "-x264-params", f"keyint={O.fps*4}:aq-mode=3:aq-strength=0.9:deblock=-1,-1", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", tmp], stdin=subprocess.PIPE)
         for f in range(k, k + n): c = cv.begin(); scenes.draw(c, f / O.fps); p.stdin.write(finish(cv.arr, f).tobytes())
         p.stdin.close()
         if p.wait(): raise SystemExit(f"encoder failed on {k}")

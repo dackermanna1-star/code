@@ -378,7 +378,7 @@ def _finish(src, bloom, grain, vig, out, gox, goy, gamt):
                 out[y, x, i] = 0 if q < 0 else 255 if q > 255 else int(q)
 
 _VIG = {}
-def finish(arr16, frame, bloom=.6, grain=.0085, vig=.30, thr=.94):
+def finish(arr16, frame, bloom=.6, grain=.0045, vig=.30, thr=.94):
     h, w = arr16.shape[:2]
     src = arr16 if arr16.dtype == np.float32 else arr16.astype(np.float32)
     small = cv2.resize(src, (w // 4, h // 4), interpolation=cv2.INTER_AREA)[..., :3]
