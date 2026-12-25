@@ -42,7 +42,7 @@ CHAPTERS = [
 
 ("visit", "Visitors", 3.8, [
  ("visit1", "The first possibility is that they came, and we forgot.", 1.2),
- ("visit2", "The idea has a poor reputation, but it started respectably. In 1963, in a scientific journal, Carl Sagan worked out that if travel between the stars was possible, the Earth had probably been visited. Perhaps ten thousand times.", 0.9),
+ ("visit2", "The idea has a poor reputation, but it had a respectable start. In 1963, in a scientific journal, Carl Sagan worked out that if travel between the stars was possible, the Earth had probably been visited. Perhaps ten thousand times.", 0.9),
  ("visit3", "He even named a legend worth looking into: the Babylonian Apkallu, part man and part fish, who came out of the sea, and taught people how to live in cities.", 1.0),
  ("visit4", "But a legend, he said, might never be enough. Years later he made a phrase famous: extraordinary claims require extraordinary evidence. He'd made one of the claims himself.", 1.6),
  ("visit6", "As for the pyramids, we have the paperwork. In 2013, archaeologists found the logbook of a man named Merer, who spent one summer, about four and a half thousand years ago, moving limestone to Giza. There are no visitors in it. It's mostly about boats.", 2.2),
@@ -70,7 +70,7 @@ CHAPTERS = [
  ("under4", "We aren't hiding from them. We've built motorways across their cities, and if you'd asked the engineers why, they wouldn't have understood the question.", 1.6),
  ("under5", "It's been suggested that this is our position too. That something has noticed us, the way you notice ants, with about as much interest as the situation deserves.", 1.8),
  ("under6", "And we might not be able to tell. An ant can walk across a printed page. It can feel the ink. Given time, it could map every letter. What it can't do is suspect that there's something there to read.", 3.0),
- ("under7", "There are people who study ants, of course. It's a comforting thought, until you remember the pins.", 3.4),
+ ("under7", "There are people who study ants, of course. It's a comforting thought, until you remember the pins.", 5.0),
 ]),
 
 ("narrow", "The Narrow Places", 3.8, [
@@ -98,7 +98,7 @@ CHAPTERS = [
 ("sand", "Grains of Sand", 3.8, [
  ("sand1", "Or perhaps they do last. Perhaps they're just too far away.", 1.4),
  ("sand2", "In November of 2026, after forty-nine years, Voyager 1 became the first thing we've ever made to travel one light day. The nearest star is more than four light years off. At that speed, it would take over seventy thousand years.", 1.6),
- ("sand3", "Let the Sun be a grain of sand, one millimetre wide. The Earth is a speck of dust, ten centimetres away. The next grain of sand is in another town, nearly thirty kilometres down the road.", 0.9),
+ ("sand3", "Let the Sun be a grain of sand, one millimetre wide. The Earth is a speck of dust, ten centimetres away. The next grain of sand is in another town, nearly thirty kilometres down the road.", 1.7),
  ("sand4", "And that's what a galaxy is. Grains of sand, thirty kilometres apart, in the dark.", 2.6),
  ("sand5", "As far as anyone knows, nothing crosses that faster than light. There are equations that offer a way round it, using a kind of matter that nobody has ever found.", 1.4),
  ("sand6", "And if it holds, it holds for everyone. However old. However clever. You could send a question to the centre of the galaxy. The answer would arrive, at the earliest, in about fifty-two thousand years.", 1.8),

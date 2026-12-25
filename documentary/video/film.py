@@ -70,7 +70,7 @@ CITES = [
     ("narrow6", "minds", "imagined", "After Stern (2017)", 6),
     ("narrow7", "Hanson", "argued", "Hanson, The Great Filter (1998)", 7),
     ("narrow9", "hope", "argued", "Bostrom, Where Are They? (2008)", 6),
-    ("paper1", "paper", "measured", "Fermi, My Observations During the Explosion at Trinity (1945)", 7),
+    ("paper1", "measured", "measured", "Fermi, My Observations During the Explosion at Trinity (1945)", 7),
     ("paper4", "model", "argued", "Balbi & Lingam, Waste Heat and Habitability (2024)", 5.5),
     ("paper7", "million", "imagined", "Illustrative numbers", 6),
     ("sand2", "Voyager", "measured", "NASA. 18 November 2026", 6),

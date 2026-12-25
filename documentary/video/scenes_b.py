@@ -231,7 +231,7 @@ def tower(t, d, T): f = clip("trintower", tone="archive_dark", start=1.0).full(t
 
 @shot("paper1", ("word", "light", -.12), x=0)
 def flash(t, d, T):
-    c = clip("trinblast", tone="archive", start=6.6).full(t * .85, 1.04, .5, .42); k = math.exp(-t / 2.1); f = c * lerp(.68, 1.0, k); f = f * (1 - .75 * k) + np.float32([1.0, .985, .95]) * .75 * k; return f
+    c = clip("trinblast", tone="archive", start=6.6).full(t * .85, 1.04, .5, .42); k = math.exp(-t / 2.1); f = c * lerp(.68, 1.0, k); f = f * (1 - .75 * k) + np.float32([1.0, .985, .95]) * .75 * k; return f * lerp(.13, 1.0, math.exp(-(t / 2.0) ** 1.5))
 
 @functools.lru_cache(1)
 def _scraps(): r = np.random.default_rng(14); return [dict(x=r.uniform(-120, 90), d=r.uniform(0, 1.1), s=r.uniform(17, 31), r=r.uniform(1.6, 3.2), p=r.random() * 6.28, q=r.uniform(.6, 1.0), k=r.uniform(.72, 1.24), n=r.normal(0, 1, (6, 2)) * .13) for _ in range(9)]
