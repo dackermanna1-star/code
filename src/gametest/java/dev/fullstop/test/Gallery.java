@@ -45,6 +45,8 @@ public class Gallery implements FabricClientGameTest {
 				if (!Stage.wanted(x)) continue;
 				this.s.prefix = x + "_";
 				this.scene(x, ctx);
+				long worst = this.s.game.getServer().computeOnServer(server -> java.util.Arrays.stream(server.getTickTimesNanos()).max().orElse(0));
+				System.out.printf("[fullstop-test] %s: worst server tick in the last 100 was %.1f ms%n", x, worst / 1e6);
 			}
 		}
 	}
@@ -116,6 +118,9 @@ public class Gallery implements FabricClientGameTest {
 				ctx.getInput().releaseControl();
 				s.wait(20);
 				s.shot("idle_fp");
+				s.cmd("gamemode survival @a");
+				for (String i : new String[]{"sigil", "unfinished_sentence", "run_on_spawn_egg"}) s.cmd("give @p fullstop:" + i);
+				s.wait(4);
 				ctx.getInput().pressKey(o -> o.keyInventory);
 				s.wait(5);
 				s.shot("inventory");
@@ -317,16 +322,22 @@ public class Gallery implements FabricClientGameTest {
 			case "clouds" -> {
 				this.place(7, 0, -62);
 				s.hero();
-				s.cmd("setblock 0 139 0 stone");
-				s.cmd("tp @p 0.5 140 0.5 0 -62");
+				// thickest patch of vanilla's cloud texture
+				s.cmd("tp @p 396.5 100 560.5 0 -50");
+				s.wait(3);
+				s.cmd("setblock 396 99 560 stone");
+				s.cmd("tp @p 396.5 100 560.5 0 -50");
+				s.game.getClientWorld().waitForChunksRender(2400);
 				s.wait(40);
 				s.shot("before");
 				s.key(Move.END_OF_STORY);
 				s.wait(78);
-				for (int i = 0; i < 8; i++) {
-					s.wait(6);
+				for (int i = 0; i < 5; i++) {
+					s.wait(9);
 					s.shot("parting");
 				}
+				s.wait(90);
+				s.shot("after");
 			}
 			case "boss" -> {
 				this.place(8, 0, -12);
@@ -349,6 +360,12 @@ public class Gallery implements FabricClientGameTest {
 					s.shot("fight");
 				}
 				s.view(CameraType.THIRD_PERSON_BACK);
+				for (int i = 0; i < 6; i++) {
+					Orbit.set(100 + i * 25, 6, 9, 2.2F);
+					s.wait(9);
+					s.shot("wide");
+				}
+				Orbit.set(75, 4, 9, 2);
 				s.as("tp @s ~ ~ ~ facing entity @e[type=fullstop:run_on,limit=1,sort=nearest] eyes");
 				s.wait(3);
 				ctx.getInput().holdKeyFor(s.mapping(Move.PERIOD), 14);
@@ -356,6 +373,7 @@ public class Gallery implements FabricClientGameTest {
 					s.wait(i < 6 ? 2 : 5);
 					s.shot("finish");
 				}
+				Orbit.off();
 			}
 			default -> {
 			}

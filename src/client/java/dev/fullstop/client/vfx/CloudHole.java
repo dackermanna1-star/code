@@ -44,7 +44,7 @@ public final class CloudHole {
 			Vec3 at = from.add(dir.scale(t));
 			h.ax = h.bx = at.x + shift;
 			h.az = h.bz = at.z + 3.96;
-			h.radius = 110;
+			h.radius = (float) Math.max(110, t * 0.45);    // reads the same from a valley
 		} else {
 			// a level punch parts them like a road instead
 			Vec3 flat = dir.horizontal().normalize();

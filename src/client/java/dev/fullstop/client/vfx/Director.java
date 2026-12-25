@@ -93,7 +93,7 @@ public final class Director {
 		BlockState s = level.getBlockState(at);
 		if (!s.isAir() && !s.isCollisionShapeFullBlock(level, at)) s = level.getBlockState(at = at.below());
 		// turf is green on top, but what a blow throws up is soil
-		int c = s.isAir() ? 0xB9B4AA : s.is(BlockTags.DIRT) ? 0x8A6A4A : s.getMapColor(level, at).col;
+		int c = s.isAir() ? 0xF2F6FA : s.is(BlockTags.DIRT) ? 0x8A6A4A : s.getMapColor(level, at).col;
 		return mix(c, 0xCFCBC2, 0.5F);
 	}
 
@@ -546,9 +546,10 @@ public final class Director {
 		star(p, 46, 18, TEAL);
 		shell(p, 4, 58, 26, TEAL);
 		shell(p, 2, 42, 34, VIOLET).texture(VEINS, 2, 0.02F);
+		int c = ground(p, 14) == null ? 0xF6F9FC : 0xC9C4B8;    // nothing up there to burn but cloud
 		for (int i = 0; i < count(70); i++) {
 			Vec3 o = onSphere();
-			smoke(p.add(o.scale(rnd() * 14)), 0xC9C4B8).vel(o.scale(0.4 + rnd() * 0.9)).life(70 + rnd() * 90).size(8, 20 + rnd() * 10).alpha(0.6F);
+			smoke(p.add(o.scale(rnd() * 14)), c).vel(o.scale(0.4 + rnd() * 0.9)).life(70 + rnd() * 90).size(8, 20 + rnd() * 10).alpha(0.6F);
 		}
 		PostFx.ripple(p, 0.08F, 2, 160, 7, 40, true);
 		CameraFx.shakeAt(p, 0.9F, 360);

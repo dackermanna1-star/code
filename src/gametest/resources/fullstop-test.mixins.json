@@ -3,6 +3,6 @@
 	"package": "dev.fullstop.test.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": ["MinecraftServerMixin"],
-	"client": ["CameraMixin"],
+	"client": ["CameraMixin", "VfxMixin"],
 	"injectors": {"defaultRequire": 1}
 }

@@ -33,6 +33,30 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods fabricApi.module("fabric-client-gametest-api-v1", project.fabric_api_version)
+}
+
+// ./gradlew runProductionClientGameTest runs the same tests against the finished jar, outside the dev environment
+tasks.register("gametestJar", Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = "gametest"
+	destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+
+tasks.register("remapGametestJar", net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = gametestJar.archiveFile
+	classpath.from sourceSets.gametest.compileClasspath
+	archiveClassifier = "gametest-remapped"
+	destinationDirectory = layout.buildDirectory.dir("devlibs")
+	addNestedDependencies = false
+}
+
+tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from remapGametestJar.archiveFile
+	jvmArgs.add "-Dfabric.client.gametest"
+	jvmArgs.add "-Dfullstop.scene=${project.findProperty('scene') ?: 'rules'}"
+	runDir = layout.buildDirectory.dir("run/production")
 }
 
 processResources {

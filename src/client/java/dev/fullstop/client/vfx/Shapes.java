@@ -35,6 +35,9 @@ public final class Shapes {
 		Level level = Minecraft.getInstance().level;
 		if (level == null) return 1;
 		BlockPos at = BlockPos.containing(p.x, p.y + 0.6, p.z);
+		if (!level.hasChunkAt(at)) return Mth.clamp(1 - level.getSkyDarken() / 15F, 0.16F, 1);
+		// smoke often starts inside the block that is about to vanish, so look a little higher as well
+		if (level.getBlockState(at).canOcclude()) at = at.above(2);
 		float sky = level.getBrightness(LightLayer.SKY, at) - level.getSkyDarken();
 		return Mth.clamp(0.16F + 0.84F * Math.max(sky, level.getBrightness(LightLayer.BLOCK, at)) / 15F, 0.16F, 1);
 	}
