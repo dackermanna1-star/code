@@ -44,6 +44,7 @@ ffmpeg -i build/video_1080p30.mp4 -i build/mix.wav -c:v copy -c:a aac -b:a 320k 
 | `src/engine.py`, `world.py`, `geo.py`, `stars.py`, `icons.py` | drawing, landscapes, maps, night sky, icons |
 | `src/synth.py`, `src/score.py` | instruments and ambience, then the score itself |
 | `tools/record.py`, `tools/mood.py` | records the narration passage by passage, with a mood note for each |
+| `tools/people/` | builds the human figures (`build.py`: bodies and clothes, `pack.py`: walks and gestures) into `assets/body/`; `src/body.py` poses and draws them |
 | `tools/voice.py`, `tools/mix.py`, `tools/srt.py` | narration edit, final mix, subtitles |
 
 ## Where the facts come from
@@ -75,5 +76,6 @@ The ancestor grid is a small simulation written for the film (96 people, 40 gene
 - **Piano and recorder samples:** [FreePats](https://freepats.zenvoid.org/), CC0.
 - **Night sky:** HYG star database; NASA/Goddard Scientific Visualization Studio, Deep Star Maps 2020; constellation lines from d3-celestial.
 - **Maps and terrain:** Natural Earth; Mapzen terrain tiles.
+- **Human figures:** body shape from the [MakeHuman](http://www.makehumancommunity.org/) base mesh (CC0), as packaged in Naver Labs' [anny](https://pypi.org/project/anny/). Clothes, hair and shoes are generated in `tools/people/build.py`. How they walk and stand is motion capture: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu/). The database was created with funding from NSF EIA-0196217.
 - **Animal silhouettes:** [PhyloPic](https://www.phylopic.org/), mostly CC0. Cow by Ivan Iofrida, CC BY 4.0.
 - **Typefaces:** Jost and Inter, SIL Open Font License.

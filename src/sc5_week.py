@@ -145,16 +145,36 @@ def smokeline(c, t):
 # ============================================================ the X-ray
 def skeleton(c, x, y, h, col, a=1.0):
     c.save(); c.translate(x, y); c.scale(h, h); p = lambda w, al=1.0: P(col, a * al, w)
-    c.drawOval(skia.Rect.MakeLTRB(-.040, -.990, .040, -.905), P(col, a * .38)); c.drawOval(skia.Rect.MakeLTRB(-.040, -.990, .040, -.905), p(.0035)); [c.drawOval(skia.Rect.MakeLTRB(s * .0155 - .0095, -.955, s * .0155 + .0095, -.936), P((.03, .055, .075), a)) for s in (-1, 1)]; c.drawPath(poly([(0, -.934), (.005, -.920), (-.005, -.920)], True), P((.03, .055, .075), a)); c.drawPath(poly([(-.024, -.905), (-.018, -.885), (.018, -.885), (.024, -.905)]), p(.0035))
-    for i in range(22): yy = -.872 + i * .0185; w = .008 + .006 * (i / 22); c.drawLine(-w, yy, w, yy, p(.0085, .85))
+    def sym(pts, close=True):                                # right half as cubic segments, mirrored
+        q = skia.Path(); q.moveTo(*pts[0]); r = pts[1:]
+        for k in range(0, len(r), 3): q.cubicTo(*r[k], *r[k + 1], *r[k + 2])
+        b = [(-u, v) for u, v in pts[::-1]]; q.lineTo(*b[0])
+        for k in range(1, len(b), 3): q.cubicTo(*b[k], *b[k + 1], *b[k + 2])
+        if close: q.close()
+        return q
+    dark = (.03, .055, .075); sk = sym([(0, -.992), (.024, -.992), (.0415, -.977), (.0415, -.952), (.0415, -.944), (.037, -.938), (.0365, -.931), (.0395, -.928), (.0385, -.917), (.034, -.914), (.029, -.911), (.026, -.905), (.0245, -.899), (.018, -.897), (.009, -.896), (0, -.896)])
+    jaw = sym([(0, -.872), (.013, -.872), (.0165, -.876), (.0225, -.884), (.028, -.890), (.032, -.899), (.0335, -.921), (.031, -.921), (.029, -.915), (.028, -.907), (.0245, -.897), (.018, -.8915), (0, -.8915)])
+    for q in (sk, jaw): c.drawPath(q, P(col, a * .42)); c.drawPath(q, p(.0030))
+    for s in (-1, 1):
+        q = skia.Path(); q.moveTo(s * .0065, -.941); q.cubicTo(s * .008, -.951, s * .024, -.953, s * .0275, -.944); q.cubicTo(s * .029, -.934, s * .022, -.927, s * .0155, -.928); q.cubicTo(s * .009, -.929, s * .006, -.934, s * .0065, -.941); q.close(); c.drawPath(q, P(dark, a)); c.drawPath(q, p(.0014, .7))
+        q = skia.Path(); q.moveTo(s * .0385, -.930); q.quadTo(s * .030, -.921, s * .017, -.918); c.drawPath(q, p(.0018, .55))
+    q = sym([(0, -.930), (.003, -.929), (.0062, -.917), (.0058, -.913), (.004, -.911), (.002, -.912), (0, -.9135)]); c.drawPath(q, P(dark, a)); c.drawPath(q, p(.0012, .6))
+    for k in range(-4, 5): c.drawLine(k * .0042, -.9015 + abs(k) * .0003, k * .0042, -.8885 + abs(k) * .0002, P(dark, a * .8, .0011))
+    c.drawLine(-.0185, -.8945, .0185, -.8945, P(dark, a, .0013))
+    for i in range(22): yy = -.866 + i * .0182; w = .008 + .006 * (i / 22); c.drawLine(-w, yy, w, yy, p(.0085, .85))
     for i in range(10):
-        yy = -.815 + i * .0225; w = .052 + .046 * math.sin(min(1, (i + 1.5) / 7) * math.pi / 2) - .010 * max(0, i - 7); dr = .030 + .006 * i
+        yy = -.815 + i * .0225; w = .047 + .026 * math.sin(min(1, (i + 1.5) / 7) * math.pi / 2) - .007 * max(0, i - 7); dr = .030 + .006 * i
         for s in (-1, 1): q = skia.Path(); q.moveTo(s * .010, yy); q.cubicTo(s * w * .8, yy - .014, s * w * 1.16, yy + dr * .5, s * w * .88, yy + dr); q.quadTo(s * w * .5, yy + dr * 1.45, s * .018, yy + dr * 1.1 if i < 7 else yy + dr * 1.5); c.drawPath(q, p(.0042, .8))
     for s in (-1, 1):
         q = skia.Path(); q.moveTo(s * .010, -.822); q.quadTo(s * .06, -.846, s * .108, -.822); c.drawPath(q, p(.0062)); c.drawPath(poly([(s * .060, -.812), (s * .110, -.806), (s * .078, -.715)], True), p(.0036, .7))
-        for (x0, y0, x1, y1, w) in ((.115, -.805, .124, -.640, .012), (.121, -.628, .142, -.505, .0062), (.130, -.628, .152, -.505, .0062), (.050, -.500, .060, -.292, .015), (.056, -.268, .048, -.055, .010), (.066, -.262, .056, -.055, .005)): c.drawLine(s * x0, y0, s * x1, y1, p(w, .8))
-        for f in range(4): c.drawLine(s * (.146 + f * .005), -.495, s * (.150 + f * .008), -.425, p(.0034, .7))
-        c.drawCircle(s * .061, -.280, .012, p(.004)); q = skia.Path(); q.moveTo(s * .008, -.520); q.cubicTo(s * .09, -.575, s * .096, -.50, s * .052, -.492); q.quadTo(s * .03, -.455, s * .008, -.462); c.drawPath(q, p(.0055, .85)); c.drawLine(s * .052, -.040, s * .066, -.012, p(.008, .8))
+        B = body_joints(); n = "Left" if (B["LeftArm"][0] > 0) == (s > 0) else "Right"; sh_, el, wr, hd, hip, kn, an = (B[n + q] for q in ("Arm", "ForeArm", "Hand", "HandFinger1", "UpLeg", "Leg", "Foot"))
+        def bone(A, C, w, o0=0.0, o1=0.0, t0=.03, t1=.97): c.drawLine(lerp(A[0], C[0], t0) + s * o0, lerp(A[1], C[1], t0), lerp(A[0], C[0], t1) + s * o1, lerp(A[1], C[1], t1), p(w, .8))
+        bone(sh_, el, .0115); bone(el, wr, .0058, -.006, -.005); bone(el, wr, .0058, .006, .005); bone(hip, kn, .015, .010, 0, .02, .94); bone(kn, an, .0100, -.003, -.002, .06, .97); bone(kn, an, .0048, .013, .009, .08, .97)
+        ux, uy = hd[0] - wr[0], hd[1] - wr[1]; ln = math.hypot(ux, uy); ux, uy = ux / ln, uy / ln
+        for f in range(4):
+            q0, q1 = (f - 1.5) * .0052, (f - 1.5) * .0078
+            for a0, a1, w in ((.006, .040, .0033), (.043, .061 + .004 * (f in (1, 2)), .0030), (.066 + .004 * (f in (1, 2)), .078 + .005 * (f in (1, 2)), .0026)): o0, o1 = lerp(q0, q1, a0 / .08), lerp(q0, q1, a1 / .08); c.drawLine(wr[0] + ux * a0 - uy * o0, wr[1] + uy * a0 + ux * o0, wr[0] + ux * a1 - uy * o1, wr[1] + uy * a1 + ux * o1, p(w, .75))
+        c.drawCircle(kn[0], kn[1], .0115, p(.004)); q = skia.Path(); q.moveTo(s * .008, -.520); q.cubicTo(s * .09, -.575, s * .096, -.50, s * .052, -.492); q.quadTo(s * .03, -.455, s * .008, -.462); c.drawPath(q, p(.0055, .85)); c.drawLine(an[0], an[1] + .004, an[0] + s * .012, -.012, p(.008, .8))
     c.restore()
 @scene(T.s("s3") - .3, T.s("s4") + .1, .8, .7)
 def xray(c, t):

@@ -1,4 +1,4 @@
-"""Real human figures. The bodies come from the MakeHuman base mesh (public domain), dressed by tools/people.py; the walks and idle
+"""Real human figures. The bodies come from the MakeHuman base mesh (public domain), dressed by tools/people/; the walks and idle
 movement are recordings from the CMU motion capture database. Seated, kneeling and reaching poses are built here with joint limits.
 Everything is drawn as a silhouette with a little form in the clothes, so it sits in the flat, minimal pictures."""
 import math, os, functools

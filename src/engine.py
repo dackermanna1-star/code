@@ -266,6 +266,10 @@ def body_path():
         if len(q) < 60: continue
         q = q[:, 0].astype(float); q = np.stack([np.convolve(np.r_[q[-4:, k], q[:, k], q[:4, k]], np.ones(9) / 9, "valid") for k in (0, 1)], 1)[::3]; pts = [((x + .5 - ox) / 1400, (y + .5 - oy) / 1400) for x, y in q]; p.addPoly([skia.Point(*v) for v in pts], True)
     p.setFillType(skia.PathFillType.kEvenOdd); return p
+def body_joints():
+    """Where the joints of that outline are, in the same units."""
+    R, root = _B.built("bare", **_POSES["front"]); X, J = _B.skin(R, "bare", root); lo = X[:, 1].min(); hh = X[:, 1].max() - lo; return {n: (J[k, 0] / hh, -(J[k, 1] - lo) / hh) for n, k in _B.ix.items()}
+@functools.lru_cache(None)
 def body_path_plain():
     """Front-facing human outline, unit height, feet at y=0, centred on x=0."""
     half = [(.022, .888), (.027, .866), (.062, .846), (.108, .826), (.132, .790), (.141, .72), (.150, .63), (.163, .54), (.170, .475), (.171, .43), (.160, .405), (.149, .432), (.141, .50),
