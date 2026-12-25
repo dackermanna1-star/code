@@ -10,6 +10,8 @@ public final class CarSim {
 	public final Wheel[] wheels = new Wheel[4];
 	public final Drivetrain drivetrain;
 	public final Controls controls = new Controls();
+	/** Whatever represents this car in the game. */
+	public Object owner;
 	private final double[] wheelOmega = new double[4];
 	private final double[] steerOffset = new double[4];
 
@@ -33,6 +35,7 @@ public final class CarSim {
 	public double damage;
 	public double restTime;
 	private double prevVelX, prevVelY, prevVelZ;
+	private double joltTime;
 
 	public CarSim(CarModel model) {
 		this.model = model;
@@ -64,7 +67,6 @@ public final class CarSim {
 	public void repair() {
 		this.updateFrame();
 		double yaw = Math.atan2(-this.fwdX, this.fwdZ);
-		double gx = this.x - this.leftX * 0 - this.upX * 0;
 		this.body.restoreShape();
 
 		for (Wheel w : this.wheels) {
@@ -79,7 +81,132 @@ public final class CarSim {
 		this.fire = 0;
 		this.damage = 0;
 		double back = this.model.frameZ;
-		this.place(gx + Math.sin(yaw) * back, this.y - this.model.frameY + 0.12, this.z - Math.cos(yaw) * back, yaw);
+		this.place(this.x + Math.sin(yaw) * back, this.y - this.model.frameY + 0.12, this.z - Math.cos(yaw) * back, yaw);
+	}
+
+	/** Sets the car back on its wheels where it is, bent as it may be. */
+	public void upright() {
+		this.updateFrame();
+		SoftBody b = this.body;
+		double lx = this.fwdZ;
+		double lz = -this.fwdX;
+		double l = Math.sqrt(lx * lx + lz * lz);
+
+		if (l < 0.05) {
+			// Standing on its nose: there is no heading to keep, so fall towards the roof.
+			lx = this.upZ;
+			lz = -this.upX;
+			l = Math.sqrt(lx * lx + lz * lz) + 1e-9;
+		}
+
+		lx /= l;
+		lz /= l;
+
+		for (int i = 0; i < b.n; i++) {
+			if (b.frozen[i]) {
+				continue;
+			}
+
+			double dx = b.px[i] - this.x;
+			double dy = b.py[i] - this.y;
+			double dz = b.pz[i] - this.z;
+			double a = dx * this.leftX + dy * this.leftY + dz * this.leftZ;
+			double u = dx * this.upX + dy * this.upY + dz * this.upZ;
+			double f = dx * this.fwdX + dy * this.fwdY + dz * this.fwdZ;
+			b.px[i] = this.x + lx * a - lz * f;
+			b.py[i] = this.y + u;
+			b.pz[i] = this.z + lz * a + lx * f;
+			b.vx[i] = b.vy[i] = b.vz[i] = 0;
+		}
+
+		// Rolling over needs headroom above whatever the car was lying on.
+		b.translate(0, 0.6, 0);
+
+		for (Wheel w : this.wheels) {
+			w.omega = 0;
+			w.locate(b);
+		}
+
+		this.updateFrame();
+		this.prevVelX = this.prevVelY = this.prevVelZ = 0;
+		this.restTime = 0;
+	}
+
+	/** Shock wave: every node is thrown away from a point, less so with distance. */
+	public void blast(double x, double y, double z, double strength) {
+		SoftBody b = this.body;
+
+		for (int i = 0; i < b.n; i++) {
+			if (b.frozen[i]) {
+				continue;
+			}
+
+			double dx = b.px[i] - x;
+			double dy = b.py[i] - y;
+			double dz = b.pz[i] - z;
+			double d2 = dx * dx + dy * dy + dz * dz;
+			double dv = Math.min(45, strength / (0.8 + d2)) / (Math.sqrt(d2) + 0.2);
+			b.vx[i] += dx * dv;
+			b.vy[i] += dy * dv + Math.abs(dv) * 0.35;
+			b.vz[i] += dz * dv;
+		}
+
+		this.restTime = 0;
+	}
+
+	/** Adds the same velocity to every node. */
+	public void addVelocity(double x, double y, double z) {
+		SoftBody b = this.body;
+
+		for (int i = 0; i < b.n; i++) {
+			b.vx[i] += x;
+			b.vy[i] += y;
+			b.vz[i] += z;
+		}
+
+		this.restTime = 0;
+	}
+
+	/** Hits the bodywork at a point with an impulse shared by the nodes near it. */
+	public void strike(double x, double y, double z, double jx, double jy, double jz) {
+		SoftBody b = this.body;
+		double sum = 0;
+
+		for (int pass = 0; pass < 2; pass++) {
+			for (int i = 0; i < b.n; i++) {
+				double dx = b.px[i] - x;
+				double dy = b.py[i] - y;
+				double dz = b.pz[i] - z;
+				double w = Math.max(0, 1 - (dx * dx + dy * dy + dz * dz) / 0.36);
+
+				if (w > 0) {
+					if (pass == 0) {
+						sum += w;
+					} else {
+						b.push(i, w / sum, jx, jy, jz);
+					}
+				}
+			}
+		}
+
+		this.restTime = 0;
+	}
+
+	public void wake() {
+		this.restTime = 0;
+	}
+
+	/** Parks pieces that the car has left behind, and picks them up again if it comes back. */
+	public void freezeStragglers() {
+		SoftBody b = this.body;
+
+		for (int i = 0; i < b.n; i++) {
+			double dx = b.px[i] - this.x;
+			double dy = b.py[i] - this.y;
+			double dz = b.pz[i] - this.z;
+			double d2 = dx * dx + dy * dy + dz * dz;
+			b.frozen[i] = d2 > (b.frozen[i] ? 100 : 144);
+		}
 	}
 
 	/** Gives every node the same velocity. */
@@ -320,6 +447,11 @@ public final class CarSim {
 
 	/** Water: buoyancy that fades as the cabin floods, and heavy drag. */
 	public void buoyancy(VoxelGrid grid, double dt) {
+		if (!grid.hasFluid) {
+			this.submerged = false;
+			return;
+		}
+
 		SoftBody b = this.body;
 		int wet = 0;
 
@@ -345,13 +477,21 @@ public final class CarSim {
 	public void endTick(double dt) {
 		this.updateFrame();
 		SoftBody b = this.body;
-		double dx = this.velX - this.prevVelX;
-		double dy = this.velY - this.prevVelY + SoftBody.GRAVITY * dt * 0;
-		double dz = this.velZ - this.prevVelZ;
-		this.jolt = Math.sqrt(dx * dx + dy * dy + dz * dz);
-		this.prevVelX = this.velX;
-		this.prevVelY = this.velY;
-		this.prevVelZ = this.velZ;
+		this.joltTime += dt;
+		this.jolt = 0;
+
+		// Always judged over a twentieth of a second of simulated time, however slowly that passes.
+		if (this.joltTime > 0.0499) {
+			double dx = this.velX - this.prevVelX;
+			double dy = this.velY - this.prevVelY;
+			double dz = this.velZ - this.prevVelZ;
+			this.jolt = Math.sqrt(dx * dx + dy * dy + dz * dz);
+			this.prevVelX = this.velX;
+			this.prevVelY = this.velY;
+			this.prevVelZ = this.velZ;
+			this.joltTime = 0;
+		}
+
 		this.damage += b.plasticWork;
 
 		if (b.plasticWork > 500) {

@@ -467,13 +467,9 @@ public final class CarMeshes {
 		this.b.part(part).uv(new double[] {r[2], r[3], r[0], r[1]}).inside(0, c[1], 0);
 		this.b.patch(Mat.PLATE, 1, 1, (u, v) -> new double[] {(u * 2 - 1) * hw * -s * -1, c[1] + (v * 2 - 1) * hh, c[2] + s * 0.006});
 
-		if (front) {
-			// Mirror the picture so that it reads correctly from ahead.
-			int at = this.b.vertexCount - 4;
-
-			for (int i = at; i < at + 4; i++) {
-				this.b.u[i] = (float) (r[0] + r[2] - this.b.u[i]);
-			}
+		// Mirror the picture so that it reads correctly from outside.
+		for (int i = this.b.vertexCount - 4; i < this.b.vertexCount; i++) {
+			this.b.u[i] = (float) (r[0] + r[2] - this.b.u[i]);
 		}
 
 		this.b.part(part).box(Mat.TRIM, c[0], c[1], c[2] - s * 0.002, hw * 2 + 0.03, hh * 2 + 0.03, 0.012, 0.003, 0);

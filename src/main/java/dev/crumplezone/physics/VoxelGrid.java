@@ -14,6 +14,8 @@ public final class VoxelGrid {
 	/** Cells destroyed during the current step, in order. */
 	public int[] broken = new int[32];
 	public int brokenCount;
+	/** Whether any cell holds liquid, so that dry cars can skip buoyancy. */
+	public boolean hasFluid;
 
 	private double[] slopes = new double[0];
 	private int[] slopeIndex = new int[0];
@@ -43,6 +45,22 @@ public final class VoxelGrid {
 		Arrays.fill(this.slopeIndex, 0, size, -1);
 		this.slopeCount = 0;
 		this.brokenCount = 0;
+		this.hasFluid = false;
+	}
+
+	/** Fingerprint of the solid cells, to notice when blocks near a sleeping car change. */
+	public long fingerprint() {
+		long h = 1469598103934665603L;
+
+		for (int i = 0, n = this.sx * this.sy * this.sz; i < n; i++) {
+			CellType c = this.cells[i];
+
+			if (c != CellType.AIR) {
+				h = (h ^ (long) i << 24 ^ Double.hashCode(c.top) * 31L + c.surface.ordinal()) * 1099511628211L;
+			}
+		}
+
+		return h;
 	}
 
 	public int index(int x, int y, int z) {
@@ -74,6 +92,7 @@ public final class VoxelGrid {
 
 		if (i >= 0) {
 			this.cells[i] = type;
+			this.hasFluid |= type.fluid;
 		}
 	}
 

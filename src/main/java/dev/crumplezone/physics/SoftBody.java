@@ -16,6 +16,8 @@ public final class SoftBody {
 	public final double[] px, py, pz, vx, vy, vz, fx, fy, fz, inv;
 	public final double[] rest, yieldTension, yieldCompression;
 	public final boolean[] broken;
+	/** Nodes of pieces left far behind. They hold still so that they cost nothing and cannot fall out of the world. */
+	public final boolean[] frozen;
 	/** Distance each node may travel before it could possibly touch anything. */
 	private final double[] clear;
 	private final double[] clearExtra;
@@ -51,6 +53,7 @@ public final class SoftBody {
 		this.yieldTension = s.yieldTension.clone();
 		this.yieldCompression = s.yieldCompression.clone();
 		this.broken = new boolean[s.beamCount];
+		this.frozen = new boolean[this.n];
 
 		for (int i = 0; i < this.n; i++) {
 			this.inv[i] = 1 / s.mass[i];
@@ -68,6 +71,19 @@ public final class SoftBody {
 			this.py[i] = y + s.y[i];
 			this.pz[i] = z + s.x[i] * sin + s.z[i] * cos;
 			this.vx[i] = this.vy[i] = this.vz[i] = 0;
+			this.clear[i] = 0;
+			this.frozen[i] = false;
+		}
+
+		java.util.Arrays.fill(this.clearExtra, 0);
+	}
+
+	/** Moves everything by the same amount, keeping shape and speed. */
+	public void translate(double x, double y, double z) {
+		for (int i = 0; i < this.n; i++) {
+			this.px[i] += x;
+			this.py[i] += y;
+			this.pz[i] += z;
 			this.clear[i] = 0;
 		}
 
@@ -192,6 +208,17 @@ public final class SoftBody {
 		return s.stiffness[i] * (d - this.rest[i]);
 	}
 
+	/** Recreates the work hardening that goes with the current rest lengths, after loading a saved shape. */
+	public void rehardenFromRest() {
+		Structure s = this.structure;
+
+		for (int i = 0; i < s.beamCount; i++) {
+			double strain = this.rest[i] / s.rest[i] - 1;
+			this.yieldTension[i] = s.yieldTension[i] * (1 + 1.2 * Math.max(0, strain));
+			this.yieldCompression[i] = s.yieldCompression[i] * (1 + 0.9 * Math.max(0, -strain));
+		}
+	}
+
 	public void snap(int i) {
 		if (!this.broken[i]) {
 			this.broken[i] = true;
@@ -202,6 +229,12 @@ public final class SoftBody {
 	/** Turns accumulated forces and gravity into velocity, then clears the accumulators. */
 	public void integrateVelocity(double dt) {
 		for (int i = 0; i < this.n; i++) {
+			if (this.frozen[i]) {
+				this.vx[i] = this.vy[i] = this.vz[i] = 0;
+				this.fx[i] = this.fy[i] = this.fz[i] = 0;
+				continue;
+			}
+
 			double s = this.inv[i] * dt;
 			this.vx[i] += this.fx[i] * s;
 			this.vy[i] += this.fy[i] * s - GRAVITY * dt;
@@ -226,7 +259,7 @@ public final class SoftBody {
 			double speed = Math.abs(this.vx[i]) + Math.abs(this.vy[i]) + Math.abs(this.vz[i]);
 			this.clear[i] -= speed * dt;
 
-			if (this.clear[i] > 0) {
+			if (this.clear[i] > 0 || this.frozen[i]) {
 				continue;
 			}
 
