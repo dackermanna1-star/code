@@ -16,17 +16,22 @@ def key(shot, k):
 @functools.lru_cache(16)
 def nkeys(shot): return len([f for f in glob.glob(f'{KD}{shot}/???.npz')])
 def rays(h, P): x, y = np.meshgrid((np.arange(W, dtype=np.float32) + .5) / W * 2 - 1, 1 - (np.arange(h, dtype=np.float32) + .5) / h * 2); return (x + P[0, 2]) / P[0, 0], (y + P[1, 2]) / P[1, 1]
-def carry(k, cam, proj):
-    """Moves one path-traced picture to a slightly different camera, using its depth. Returns the picture, its depth there, and where it had nothing to show"""
+def splat(k, cam, proj):
+    """How far away everything in this picture is when seen from another camera; 0 where the picture has nothing to say"""
     h = k['z'].shape[0]; z = k['z']; rx, ry = rays(h, k['proj']); M = np.linalg.inv(cam) @ k['cam']; q = [M[i, 0] * rx * z + M[i, 1] * ry * z - M[i, 2] * z + M[i, 3] for i in range(3)]; zn = -q[2]; X = ((q[0] / zn * proj[0, 0] - proj[0, 2]) * .5 + .5) * W - .5; Y = (.5 - (q[1] / zn * proj[1, 1] - proj[1, 2]) * .5) * h - .5
-    # splat the depth into the new view, nearest last
     ok = (zn > .02) & (X > -1) & (X < W) & (Y > -1) & (Y < h); o = np.argsort(-zn[ok], kind='stable'); xi, yi, zz = X[ok][o], Y[ok][o], zn[ok][o]; D2 = np.zeros((h, W), np.float32)
     for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)): a, b = np.clip(np.floor(xi).astype(np.int32) + dx, 0, W - 1), np.clip(np.floor(yi).astype(np.int32) + dy, 0, h - 1); t_ = np.zeros((h, W), np.float32); t_[b, a] = zz; D2 = np.where((D2 == 0) | ((t_ > 0) & (t_ < D2)), t_, D2)
-    hole = D2 == 0
-    if hole.any(): f = D2.copy(); f[hole] = 0; f = cv2.dilate(f, np.ones((7, 7))); D2 = np.where(hole, np.where(f > 0, f, 6e4), D2)
-    # look every new pixel up in the old picture
-    nx, ny = rays(h, proj); M = np.linalg.inv(k['cam']) @ cam; q = [M[i, 0] * nx * D2 + M[i, 1] * ny * D2 - M[i, 2] * D2 + M[i, 3] for i in range(3)]; zo = np.maximum(-q[2], 1e-3); P = k['proj']; mx = (((q[0] / zo * P[0, 0] - P[0, 2]) * .5 + .5) * W - .5).astype(np.float32); my = ((.5 - (q[1] / zo * P[1, 1] - P[1, 2]) * .5) * h - .5).astype(np.float32)
-    c = cv2.remap(k['c'], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); zc = cv2.remap(z, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); miss = (hole | (np.abs(zc - zo) > .06 * zo + .15) | (mx < 0) | (my < 0) | (mx > W - 1) | (my > h - 1)).astype(np.float32); miss = np.maximum(miss, .97 * cv2.remap(k['mixed'], mx, my, cv2.INTER_LINEAR)); return np.maximum(c, 0), D2, cv2.GaussianBlur(miss, (0, 0), .7)
+    for n in (3, 5, 9):                                     # close-up things spread out as they come nearer; join them up again
+        v = (D2 > 0).astype(np.float32); b = cv2.blur(v, (n, n)); D2 = np.where((D2 == 0) & (b > .30), cv2.blur(D2, (n, n)) / np.maximum(b, 1e-3), D2)
+    return D2
+def fill(d):
+    """Closes the last gaps in a depth picture from what lies around them, farther things first"""
+    if (d > 0).all(): return d
+    if min(d.shape) < 4: return np.where(d > 0, d, d.max())
+    h, w = d.shape; H2, W2 = (h + 1) // 2, (w + 1) // 2; e_ = np.zeros((H2 * 2, W2 * 2), np.float32); e_[:h, :w] = d; q = e_.reshape(H2, 2, W2, 2); n = (q > 0).sum((1, 3)); low = q.sum((1, 3)) / np.maximum(n, 1); return np.where(d > 0, d, cv2.resize(fill(low.astype(np.float32)), (W2 * 2, H2 * 2), interpolation=cv2.INTER_LINEAR)[:h, :w])
+def look_up(k, cam, proj, D2):
+    h = k['z'].shape[0]; z = k['z']; nx, ny = rays(h, proj); M = np.linalg.inv(k['cam']) @ cam; q = [M[i, 0] * nx * D2 + M[i, 1] * ny * D2 - M[i, 2] * D2 + M[i, 3] for i in range(3)]; zo = np.maximum(-q[2], 1e-3); P = k['proj']; mx = (((q[0] / zo * P[0, 0] - P[0, 2]) * .5 + .5) * W - .5).astype(np.float32); my = ((.5 - (q[1] / zo * P[1, 1] - P[1, 2]) * .5) * h - .5).astype(np.float32); out = np.maximum(np.maximum(-mx, mx - W + 1), np.maximum(-my, my - h + 1))
+    c = cv2.remap(k['c'], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); zc = cv2.remap(z, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); miss = ((np.abs(zc - zo) > .06 * zo + .15) | (out > 0)).astype(np.float32); miss = np.maximum(miss, .97 * cv2.remap(k['mixed'], mx, my, cv2.INTER_LINEAR)); return np.maximum(c, 0), cv2.GaussianBlur(miss, (0, 0), .7), clamp(1 + out / 160).astype(np.float32)      # last: 1 at this picture's border and beyond, 0 well inside
 def slerp(A, B, u):
     from scipy.spatial.transform import Rotation as R, Slerp; o = np.eye(4); o[:3, 3] = A[:3, 3] * (1 - u) + B[:3, 3] * u; o[:3, :3] = Slerp([0, 1], R.from_matrix([A[:3, :3], B[:3, :3]]))(u).as_matrix(); return o
 def view(shot, u):
@@ -34,19 +39,19 @@ def view(shot, u):
     n = nkeys(shot); p = min(max(u, 0), 1) * (n - 1); i = min(int(p), n - 2); f = p - i; A = key(shot, i)
     if f < 1e-4: return A['c'].copy(), A['z'], A
     if f > .9999: B = key(shot, i + 1); return B['c'].copy(), B['z'], B
-    B = key(shot, i + 1); cam = slerp(A['cam'], B['cam'], f); pr = A['proj'] * (1 - f) + B['proj'] * f; ca, za, ha = carry(A, cam, pr); cb, zb, hb = carry(B, cam, pr); wa, wb = (1 - f) * (1 - ha) ** 2 + 1e-4, f * (1 - hb) ** 2 + 1e-4; near = np.where(ha < .5, za, zb); q = (wa / (wa + wb))[..., None]; return ca * q + cb * (1 - q), near, dict(view=np.linalg.inv(cam), proj=pr, cam=cam)
+    B = key(shot, i + 1); cam = slerp(A['cam'], B['cam'], f); pr = A['proj'] * (1 - f) + B['proj'] * f; da, db = splat(A, cam, pr), splat(B, cam, pr); D_ = fill(np.where(da == 0, db, np.where(db == 0, da, np.minimum(da, db)))); ca, ha, oa = look_up(A, cam, pr, D_); cb, hb, ob = look_up(B, cam, pr, D_); wa, wb = (1 - f) * (1 - ha) ** 2 * (1.0005 - st(oa, 0, 1)) + 1e-5 * (1.001 - oa), f * (1 - hb) ** 2 * (1.0005 - st(ob, 0, 1)) + 1e-5 * (1.001 - ob); q = (wa / (wa + wb))[..., None]; return ca * q + cb * (1 - q), D_, dict(view=np.linalg.inv(cam), proj=pr, cam=cam)
 # ------------------------------------------------------------------- weather
 def ripple(c, d, z, t, amp=2.2):
     """Lets still water move a little"""
     p, r = world(d, z); m = ((p[..., 2] < .02) & (d < 3e4)).astype(np.float32); m = cv2.GaussianBlur(cv2.erode(m, np.ones((5, 5))), (0, 0), 2); k = amp * m * clamp(30 / np.maximum(r, 1), .12, 1.4); X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(c.shape[0], dtype=np.float32)); a = np.sin(p[..., 0] * 2.1 + p[..., 1] * 1.3 + t * 2.0) + .6 * np.sin(p[..., 1] * 3.7 - p[..., 0] * 1.9 - t * 2.9); b = np.sin(p[..., 0] * 1.7 - p[..., 1] * 2.3 + t * 1.6); return cv2.remap(c, (X + k * a).astype(np.float32), (Y + k * .6 * b).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-def snow(c, d, t, n=900, wind=(-260, 90), size=1.0, a=.7, seed=1, far=60, col=(.85, .92, 1), blur=1 / 50, turb=30):
+def snow(c, d, t, n=900, wind=(-260, 90), size=1.0, a=.7, seed=1, far=60, col=(.85, .92, 1), blur=1 / 50, turb=30, soft=.8):
     """Falling flakes at many distances, hidden by whatever stands in front of them. wind: pixels per second for a flake 10 m away"""
     r = np.random.default_rng(seed); h = c.shape[0]; z = 1.6 * (far / 1.6) ** (r.random(n) ** .55); k = np.minimum(10 / z, 3.2); x0, y0, ph = r.random(n) * (W + 300), r.random(n) * (h + 300), r.random(n) * 6.28; vx, vy = wind[0] * k * r.uniform(.8, 1.2, n), wind[1] * k * r.uniform(.8, 1.2, n); x = (x0 + vx * t + turb * k * np.sin(t * 1.7 + ph)) % (W + 300) - 150; y = (y0 + vy * t + turb * .5 * k * np.cos(t * 1.3 + ph)) % (h + 300) - 150; o = np.zeros((h, W), np.float32); rad = np.clip(2.1 * k * size, .6, 7)
     for X, Y, VX, VY, R, Z in zip(x, y, vx, vy, rad, z):
         xi, yi = int(min(max(X, 0), W - 1)), int(min(max(Y, 0), h - 1))
         if d[yi, xi] < Z: continue
         b = a * min(1, R / 1.1) * (1 if R < 3 else (3 / R) ** 1.1); p, q = (int((X - VX * blur / 2) * 16), int((Y - VY * blur / 2) * 16)), (int((X + VX * blur / 2) * 16), int((Y + VY * blur / 2) * 16)); cv2.line(o, p, q, float(b), max(1, int(round(R * 1.4))), cv2.LINE_AA, 4) if abs(VX * blur) + abs(VY * blur) > R else cv2.circle(o, (int(X * 16), int(Y * 16)), int(R * 16), float(b), -1, cv2.LINE_AA, 4)
-    o = np.maximum(cv2.GaussianBlur(o, (0, 0), .8), 0); return c + o[..., None] * np.array(col, np.float32)
+    o = np.maximum(cv2.GaussianBlur(o, (0, 0), soft), 0); return c + o[..., None] * np.array(col, np.float32)
 @functools.lru_cache(4)
 def cloudmap(seed): n = noise(1536, 1536, 5, 5, seed, 6); n = cv2.GaussianBlur(np.tile(n, (2, 2)), (0, 0), 1); q = np.linspace(0, 1, 1536); return ((n[:1536, :1536] - n.mean()) / n.std()).astype(np.float32)
 def sheets(c, t, k, col, speed=900, seed=3, sx=.55, sy=1.3):
@@ -72,7 +77,7 @@ def hook(t):
 @shot(B1, B2)
 def model(t):
     c = slate().copy(); u = lin(t, B1, B1 + 3.4); g = photo(D + '/ref/p1.jpg')[70:800, 8:1252]; bt = w('b1', 'A') - .15; q = outq((t - bt) / .8); n = nkeys('model'); i = min(n - 1, int(round(clamp((t - bt) / (B2 - bt)) * (n - 1)))); K = key('model', i); al = clamp(K['c'][..., 3:4]); m = tone(K['c'][..., :3] / np.maximum(al, 1e-3), 3.4); y0 = 700; mh = m.shape[0]; dy = int(60 * (1 - q)); al = al * q; c[y0 + dy:y0 + dy + mh] = c[y0 + dy:y0 + dy + mh] * (1 - al) + resharp(m, .3) * al; sv, k = canvas(finish(c, .10, .8, .35, .016, seed=int(t * 30)))
-    p = outq((t - B1 + .15) / .7); f = 1 - outq((t - bt + .25) / .9); k.save(); k.translate(W / 2, 500 + 330 * f + 50 * (1 - p)); k.scale(1 + .10 * f + .012 * (t - B1), 1 + .10 * f + .012 * (t - B1)); print_(k, g, 0, 0, 900, -1.2 - 1.2 * f, 16, 1); k.restore(); pop(k, 'THE REAL SHIP, 1931', 92, 180, 30, t, bt + .2, 3, PALE, .16, 'l')
+    p = outq((t - B1 + .15) / .7); f = 1 - outq((t - bt + .25) / .9); k.save(); k.translate(W / 2, 500 + 330 * f + 50 * (1 - p)); k.scale(1 + .05 * f + .008 * (t - B1), 1 + .05 * f + .008 * (t - B1)); print_(k, g, 0, 0, 900, -1.2 - 1.2 * f, 16, 1); k.restore(); pop(k, 'THE REAL SHIP, 1931', 92, 180, 30, t, bt + .2, 3, PALE, .16, 'l')
     def pj(x, zz): v = K['proj'] @ (K['view'] @ np.array([35 - x, 0, zz, 1.])); return (v[0] / v[3] * .5 + .5) * W, y0 + (.5 - v[1] / v[3] * .5) * mh
     g0 = w('b1', 'cargo') + .1; q = sm(t, g0, g0 + .7); yb = pj(0, -4.4)[1] + 46
     if q > 0: xa, xb = pj(0, -4.4)[0], pj(70, -4.4)[0]; m_ = (xa + xb) / 2; ln(k, m_ - (m_ - xa) * q, yb, m_ + (xb - m_) * q, yb, .85, 2); [ln(k, x, yb - 13, x, yb + 13, .85 * q, 2) for x in (m_ - (m_ - xa) * q, m_ + (xb - m_) * q)]; pop(k, '230 FEET', W / 2, yb + 50, 36, t, g0 + .3, 4, (1, 1, 1), .14)
@@ -82,8 +87,13 @@ def model(t):
     return sv, k
 @shot(B2, C1)
 def aerial(t):
-    c, d, z = view('aerial', U(t, B2, C1)); c = tone(c[..., :3], 1.45); c = resharp(finish(c, .10, .92, .42, .014, (.0, .014, .030), (.022, .006, -.022), 1.08, 1.10, seed=int(t * 30))); c = shade(shade(c, 500, 210, .42), 1480, 180, .45); sv, k = canvas(c); x, y = project((8.2, 1.5, 9), z); q = sm(t, B2 + .35, B2 + .9); ln(k, x, y, x + (W / 2 - x) * q * .4, y + (560 - y) * q, .95 * q, 2.5); dot(k, x, y, 7, GOLD, q); pop(k, 'OCTOBER 1931', W / 2, 526, 60, t, B2 + .5, 4, (1, 1, 1), .10, sh=.9); pop(k, 'NORTH COAST OF ALASKA', W / 2, 462, 30, t, B2 + .7, 4, (1, 1, 1), .20, sh=.9); return sv, k
-def man(k, x, y, h, col, a): u = h / 100; p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(*col, a)); k.drawCircle(x, y - 88 * u, 11 * u, p); k.drawRoundRect(skia.Rect.MakeLTRB(x - 17 * u, y - 74 * u, x + 17 * u, y - 26 * u), 13 * u, 13 * u, p); [k.drawRoundRect(skia.Rect.MakeLTRB(x + q * u, y - 40 * u, x + (q + 13) * u, y), 5 * u, 5 * u, p) for q in (-14.5, 1.5)]
+    c, d, z = view('aerial', .5 + .5 * U(t, B2, C1)); c = tone(c[..., :3], 1.45); c = resharp(finish(c, .10, .92, .42, .014, (.0, .014, .030), (.022, .006, -.022), 1.08, 1.10, seed=int(t * 30))); c = shade(shade(c, 500, 210, .42), 1480, 180, .45); sv, k = canvas(c); x, y = project((8.2, 1.5, 9), z); q = sm(t, B2 + .35, B2 + .9); ln(k, x, y, x + (W / 2 - x) * q * .4, y + (560 - y) * q, .95 * q, 2.5); dot(k, x, y, 7, GOLD, q); pop(k, 'OCTOBER 1931', W / 2, 526, 60, t, B2 + .5, 4, (1, 1, 1), .10, sh=.9); pop(k, 'NORTH COAST OF ALASKA', W / 2, 462, 30, t, B2 + .7, 4, (1, 1, 1), .20, sh=.9); return sv, k
+@functools.lru_cache(2)
+def manpath(h):
+    u = h / 100; q = skia.Path(); q.addCircle(0, -88 * u, 11 * u); b = skia.Path(); b.addRoundRect(skia.Rect.MakeLTRB(-17 * u, -74 * u, 17 * u, -26 * u), 12 * u, 12 * u); q = skia.Op(q, b, skia.kUnion_PathOp)
+    for x in (-14.5, 1.5): g = skia.Path(); g.addRoundRect(skia.Rect.MakeLTRB(x * u, -44 * u, (x + 13) * u, 0), 5 * u, 5 * u); q = skia.Op(q, g, skia.kUnion_PathOp)
+    return q
+def man(k, x, y, h, col, a): k.save(); k.translate(x, y); k.drawPath(manpath(h), skia.Paint(AntiAlias=True, Color4f=skia.Color4f(*col, a))); k.restore()
 @shot(C1, HUTT)
 def crew(t):
     c = slate(9); sv, k = canvas(finish(c, .1, .8, .4, .016, seed=int(t * 30))); g = photo(D + '/ref/p4.jpg'); g = g[20:955, 8:606]; p = outq((t - C1 + .1) / .6); k.save(); k.translate(W / 2, 560 + 40 * (1 - p)); zz = 1 + .010 * (t - C1); k.scale(zz, zz); print_(k, g, 0, 0, 560, 1.0, 16, p); k.restore(); fl = w('c1', 'got') - .1; fi = w('c1', 'Fifteen') - .05
@@ -91,25 +101,24 @@ def crew(t):
         row, cl = divmod(i, 13) if i < 26 else (2, i - 26); nrow = (13, 13, 11)[row]; x = W / 2 + (cl - (nrow - 1) / 2) * 66; y = 1178 + row * 96; stay = i % 37 in STAY; a0 = outq((t - C1 - .15 - i * .012) / .4); q = sm(t, fl + .035 * (i % 9), fl + .9 + .035 * (i % 9))
         if stay: r = sm(t, fi, fi + .4); man(k, x, y, 74, tuple(p_ * (1 - r) + g_ * r for p_, g_ in zip(PALE, GOLD)), a0)
         elif q < 1: man(k, x, y - 150 * q * q, 74, PALE, a0 * (1 - q))
-        else: man(k, x, y, 74, PALE, .10)
+        else: man(k, x, y, 74, PALE, .14)
     return sv, k
 STAY = set(np.random.default_rng(2).permutation(37)[:15].tolist())
 def camp_(t, shot_, u, storm, seed=1):
-    c, d, z = view(shot_, u); c = c[..., :3].copy(); p, r = world(d, z); fl = .86 + .14 * math.sin(t * 7.1) * math.sin(t * 3.3 + 1); hot = (c.max(-1) > .55) & (c[..., 0] > c[..., 2] * 1.6); c[hot] *= fl; c = fog(np.dstack([c, c[..., :1] * 0 + 1]), d, z, (.125, .135, .175), 330, 0, 9, .5, 25, .55, t=t); c = cv2.GaussianBlur(np.where(c.max(-1, keepdims=True) > .7, c, 0), (0, 0), 22) * .5 + c
-    if storm > 0: k = 1 - np.exp(-np.maximum(np.minimum(r, 400) - 2, 0) / (90 - 74 * storm)); k = k[..., None] * min(1, storm * 1.6); c = c * (1 - k) + np.array((.155, .175, .215), np.float32) * k; c = sheets(c, t, .80 * storm, (.20, .225, .27), 1500, seed); c = snow(c, d, t, int(500 + 2600 * storm), (-1500 * storm - 60, 260), 1.1, .16 + .10 * storm, 3, 50, blur=1 / 45)
+    c, d, z = view(shot_, u); c = c[..., :3].copy(); p, r = world(d, z); fl = .86 + .14 * math.sin(t * 7.1) * math.sin(t * 3.3 + 1); hot = (c.max(-1) > .55) & (c[..., 0] > c[..., 2] * 1.6); c[hot] *= fl; c = fog(np.dstack([c, c[..., :1] * 0 + 1]), d, z, (.110, .115, .150), 620, 0, 9, .5, 25, .35, t=t); c = cv2.GaussianBlur(np.where(c.max(-1, keepdims=True) > .7, c, 0), (0, 0), 22) * .5 + c
+    if storm > 0: k = 1 - np.exp(-np.maximum(np.minimum(r, 400) - 2, 0) / (90 - 74 * storm)); k = k[..., None] * min(1, storm * 1.6); c = c * (1 - k) + np.array((.085, .102, .135), np.float32) * k; c = sheets(c, t, .78 * storm, (.125, .148, .188), 1500, seed); c = snow(c, d, t, int(500 + 4200 * storm), (-1900 * storm - 60, 80 + 250 * storm), .40, .012 + .063 * storm, 3, 50, blur=1 / 28, soft=1.0 + .6 * storm)
     else: c = snow(c, d, t, 380, (-60, 80), .8, .10, 5, 40)
     return c, d, z
 @shot(HUTT, C2)
-def camp(t): c, d, z = camp_(t, 'camp', U(t, HUTT, C2) * .7, .0); sv, k = canvas(resharp(finish(tone(c, 4.4), .32, .60, .50, .018, (.0, .010, .024), (.01, 0, -.01), 1.05, 1.08, seed=int(t * 30)))); return sv, k
+def camp(t): c, d, z = camp_(t, 'camp', U(t, HUTT, C2) * .7, .0); sv, k = canvas(resharp(finish(tone(c, 3.5), .32, .60, .50, .018, (.0, .010, .024), (.01, 0, -.01), 1.05, 1.08, seed=int(t * 30)))); return sv, k
 @shot(C2, C3 - .55, .30)
-def blizzard(t): q = sm(t, C2 - .2, C2 + .8); c, d, z = camp_(t, 'camp', .7 + .3 * U(t, C2, C3), .25 + .75 * q); return canvas(finish(tone(c, 4.4), .15, .75, .50, .024, seed=int(t * 30)))
+def blizzard(t): q = sm(t, C2 - .2, C2 + .8); c, d, z = camp_(t, 'camp', .7 + .3 * U(t, C2, C3), .25 + .75 * q); return canvas(finish(tone(c, 3.5), .15, .75, .50, .024, seed=int(t * 30)))
 @shot(C3 - .55, D2, 1.1)
 def gone(t):
-    q = 1 - sm(t, C3 - .4, C3 + 1.5); c, d, z = camp_(t, 'gone', .25 + .75 * U(t, C3 - .5, D2), q if q > .02 else 0); sv, k = canvas(resharp(finish(tone(c, 4.4), .32, .60, .50, .018, (.0, .010, .024), (.01, 0, -.01), 1.05, 1.08, seed=int(t * 30))))
-    tn = w('c3', 'No') - .05; a = sm(t, tn, tn + .25) * (1 - sm(t, D2 - .4, D2 - .1))
-    if a > 0:                                                  # where the ship had been
-        x0, y0 = project((-35, 0, 2), z); x1, y1 = project((35, 0, 2), z); xm, top = project((16.4, 0, 21), z); p = skia.Paint(AntiAlias=True, Color4f=skia.Color4f(*GOLD, .9 * a), Style=skia.Paint.kStroke_Style, StrokeWidth=2.6); p.setPathEffect(skia.DashPathEffect.Make([12, 11], 0)); P = skia.Path(); pts = [project(q_, z) for q_ in ((-35, 0, 5.6), (-31, 0, 1), (33.5, 0, 1), (35, 0, 7.6), (27, 0, 7.0), (24, 0, 5.2), (21, 0, 5.2), (16.6, 0, 5), (16.4, 0, 20), (16.2, 0, 5), (4.6, 0, 5), (4.4, 0, 9.6), (-.6, 0, 9.4), (-.8, 0, 5), (-2.0, 0, 5), (-2.1, 0, 20), (-2.3, 0, 5), (-11, 0, 5.2), (-11, 0, 7.6), (-17.7, 0, 7.6), (-17.8, 0, 16.5), (-19.4, 0, 16.5), (-19.5, 0, 7.6), (-30, 0, 7.6), (-31, 0, 5.8), (-35, 0, 5.6))]; P.moveTo(*pts[0]); [P.lineTo(*q_) for q_ in pts[1:]]; k.drawPath(P, p)
-    return sv, k
+    q = 1 - sm(t, C3 - .4, C3 + 1.5); c, d, z = camp_(t, 'gone', .25 + .75 * U(t, C3 - .5, D2), q if q > .02 else 0); c = resharp(finish(tone(c, 3.5), .32, .60, .50, .018, (.0, .010, .024), (.01, 0, -.01), 1.05, 1.08, seed=int(t * 30))); tn = w('c3', 'No') - .05; a = sm(t, tn, tn + .25) * (1 - sm(t, tn + .35, D2 - .15))
+    if a > 0:                                                  # the outline of the ship where it had been, behind the hut
+        u = .25 + .75 * U(t, C3 - .5, D2); cc, dc, zc = camp_(t, 'camp', u, 0); p, r = world(dc, zc); m = ((np.abs(p[..., 1]) < 7.5) & (np.abs(p[..., 0]) < 36.5) & (p[..., 2] > 1.4) & (dc < 3e4) & (dc > 45)).astype(np.float32); m = clamp(cv2.GaussianBlur(cv2.dilate(m, np.ones((2, 2))), (0, 0), .8)) * clamp((p[..., 2] - 1.4) / 2.5 + (dc > 3e4)); g = (m * .62 * a * (.86 + .14 * math.sin(t * 5)))[..., None]; cc = finish(tone(cc, 3.5), .32, .60, .50, .018, (.0, .010, .024), (.01, 0, -.01), 1.05, 1.08, seed=int(t * 30)); c = c * (1 - g) + cc * g
+    return canvas(c)
 # ------- the map
 LA0, LO0 = math.radians(70.6), math.radians(-157.5)
 def xy(lo, la): la, lo = math.radians(la), math.radians(lo); r = math.acos(math.sin(LA0) * math.sin(la) + math.cos(LA0) * math.cos(la) * math.cos(lo - LO0)); n = 6371 * (r / math.sin(r) if r else 1); return n * math.cos(la) * math.sin(lo - LO0), n * (math.cos(LA0) * math.sin(la) - math.sin(LA0) * math.cos(la) * math.cos(lo - LO0))
@@ -138,10 +147,10 @@ def furs(t):
     sv, k = canvas(finish(slate(9), .1, .8, .4, .016, seed=int(t * 30))); g = photo(D + '/ref/h3.jpg'); g = g[8:-8, 8:-8]; p = outq((t - D3 + .1) / .6); k.save(); k.translate(W / 2, 760 + 40 * (1 - p)); zz = 1 + .014 * (t - D3); k.scale(zz, zz); print_(k, g, 0, 0, 960, -1.0, 16, p); k.restore(); pop(k, 'TAKING SUPPLIES OFF THE BAYCHIMO', W / 2, 1150, 31, t, D3 + .3, 3, PALE, .12); return sv, k
 @shot(LEFT, E1, .15)
 def deck(t):
-    c, d, z = view('deck', U(t, LEFT, E1)); c = fog(np.dstack([c[..., :3], c[..., 3:]]), d, z, (.15, .19, .225), 60, 0, 30, .7, 5, 1.0, seed=11, t=t); c = snow(c, d, t, 900, (-210, 190), .9, .38, 6, 40); return canvas(resharp(finish(tone(c, 1.75), .16, .75, .55, .020, seed=int(t * 30))))
+    c, d, z = view('deck', U(t, LEFT, E1)); c = fog(np.dstack([c[..., :3], c[..., 3:]]), d, z, (.15, .19, .225), 60, 0, 30, .7, 5, 1.0, seed=11, t=t); c = snow(c, d, t, 900, (-210, 190), .75, .28, 6, 40); return canvas(resharp(finish(tone(c, 1.75), .16, .75, .55, .020, seed=int(t * 30))))
 @shot(E1, E2, .15)
 def drift(t):
-    c, d, z = view('drift', U(t, E1, E2)); c = ripple(c, d, z, t, 2.6); c = fog(np.dstack([c[..., :3], c[..., 3:]]), d, z, (.40, .285, .215), 420, 0, 8, .4, 60, .35, seed=21, t=t); return canvas(resharp(finish(tone(c, 1.25), .24, .70, .50, .018, (.0, .010, .024), (.02, .004, -.02), 1.06, 1.08, seed=int(t * 30))))
+    c, d, z = view('drift', .30 + .45 * U(t, E1, E2)); c = ripple(c, d, z, t, 2.6); c = fog(np.dstack([c[..., :3], c[..., 3:]]), d, z, (.36, .22, .15), 700, 0, 8, .4, 60, .25, seed=21, t=t); return canvas(resharp(finish(tone(c, .62), .30, .55, .55, .020, (.0, .010, .030), (.02, .004, -.02), 1.15, 1.12, seed=int(t * 30))))
 @shot(E2, STILL)
 def portrait(t):
     sv, k = canvas(finish(slate(9), .1, .8, .4, .016, seed=int(t * 30))); g = photo(D + '/ref/h1.jpg')[4:456, 3:336]; p = outq((t - E2 + .1) / .6); k.save(); k.translate(W / 2, 660 + 40 * (1 - p)); zz = 1 + .010 * (t - E2); k.scale(zz, zz); print_(k, g, 0, 0, 610, 1.1, 18, p); k.restore(); pop(k, 'ISOBEL WYLIE HUTCHISON', W / 2, 1166, 38, t, w('e2', 'explorer') - .3, 4, (1, 1, 1), .16); pop(k, 'Scottish botanist and explorer', W / 2, 1212, 31, t, w('e2', 'explorer') - .1, 3, PALE, .02); q0 = w('e2', 'rusty') - .5; ln(k, W / 2 - 34 * sm(t, q0, q0 + .4), 1252, W / 2 + 34 * sm(t, q0, q0 + .4), 1252, .9 * sm(t, q0, q0 + .1), 3, GOLD); pop(k, '\u201cRust-stained and battered', W / 2, 1316, 42, t, q0 + .1, 2, (1, 1, 1), .01); pop(k, 'by the frozen seas.\u201d', W / 2, 1368, 42, t, q0 + .25, 2, (1, 1, 1), .01); return sv, k
@@ -171,13 +180,13 @@ def empty(t):
     for q in range(4): sx, sy = ((-1, -1), (1, -1), (1, 1), (-1, 1))[q]; X, Y = cx + sx * R, cy + sy * R; ln(k, X, Y, X - sx * 56, Y, .95 * a, 4, col); ln(k, X, Y, X, Y - sy * 56, .95 * a, 4, col)
     ln(k, cx - 14, cy, cx + 14, cy, .9 * a, 2.5, col); ln(k, cx, cy - 14, cx, cy + 14, .9 * a, 2.5, col); yy = cy - R + (t * .55 % 1) * 2 * R; ln(k, cx - R, yy, cx + R, yy, .35 * a * (1 - f), 2); pop(k, 'THE SEARCH', W / 2, 262, 40, t, G1 - .1, 4, (1, 1, 1), .28, sh=.9); pop(k, '2006', W / 2, 400, 150, t, G1 + .05, 4, (1, 1, 1), .03, sh=.8); pop(k, 'NOT FOUND', cx, cy + R + 62, 40, t, nv, 4, GOLD, .18, sh=.9); return sv, k
 def deep(c, d, z, t):
-    p, r = world(d, z); far = d > 3e4; r = np.where(far, 300, r); k = 1 - np.exp(-np.maximum(r - 8, 0) / 46); up = clamp(.45 + .55 * (np.linspace(1.15, -.35, c.shape[0])[:, None])); col = np.array((.004, .030, .045)) + up[..., None] * np.array((.016, .125, .165)); c = c * np.array((.50, .90, 1.0)) * (1 - k[..., None]) + col * k[..., None]; X, Y = np.meshgrid(np.linspace(0, 1, W), np.linspace(0, 1, c.shape[0])); a = np.arctan2(X - .62, Y + .35); ry = sum(np.sin(a * f + t * v + o) for f, v, o in ((41, .33, 0), (67, -.45, 2), (103, .6, 4))) / 3; return c + (clamp(ry) ** 1.6 * np.exp(-Y * 2.3) * .13)[..., None] * np.array((.25, .85, 1.0))
+    p, r = world(d, z); far = d > 3e4; r = np.where(far, 300, r); k = 1 - np.exp(-np.maximum(r - 8, 0) / 34); up = clamp(.45 + .55 * (np.linspace(1.15, -.35, c.shape[0])[:, None])); col = np.array((.002, .010, .020)) + up[..., None] ** 1.6 * np.array((.008, .060, .092)); c = c * np.array((.24, .46, .58)) * (1 - k[..., None]) + col * k[..., None]; X, Y = np.meshgrid(np.linspace(0, 1, W), np.linspace(0, 1, c.shape[0])); a = np.arctan2(X - .62, Y + .35); ry = sum(np.sin(a * f + t * v + o) for f, v, o in ((41, .33, 0), (67, -.45, 2), (103, .6, 4))) / 3; return c + (clamp(ry) ** 1.6 * np.exp(-Y * 2.3) * .055)[..., None] * np.array((.25, .80, 1.0))
 @shot(G2, FIRST, .25)
 def wreck(t):
-    c, d, z = view('wreck', U(t, G2, FIRST)); c = deep(c[..., :3], d, z, t); c = snow(c, d, t, 520, (16, 22), .55, .09, 9, 24, (.6, .95, 1), 1 / 60, 26); return canvas(resharp(finish(tone(c, 3.4), .24, .60, .62, .022, (.0, .012, .022), (0, 0, 0), 1.05, 1.08, seed=int(t * 30))))
+    c, d, z = view('wreck', U(t, G2, FIRST)); c = deep(c[..., :3], d, z, t); c = snow(c, d, t, 520, (16, 22), .40, .06, 9, 24, (.5, .85, 1), 1 / 60, 26); return canvas(resharp(finish(tone(c, 2.6), .24, .60, .62, .022, (.0, .012, .022), (0, 0, 0), 1.05, 1.08, seed=int(t * 30))))
 @shot(FIRST, 1e9, .5)
 def ghost(t):
-    c, d, z = view('ghost', U(t, FIRST, DUR)); c = ripple(c, d, z, t, 2.4); q = sm(t, FIRST - .2, H1 + .3); c = fog(np.dstack([c[..., :3], c[..., 3:]]), d, z, (.050, .074, .092), 22 + 26 * q, 0, 22, .7, 22, 1.0, 31, t=t); c = snow(c, d, t, 420, (-60, 60), .8, .06, 5, 40); sv, k = canvas(resharp(finish(tone(c, 5.0), .22, .62, .55, .022, seed=int(t * 30)) * float(1 - .92 * sm(t, DUR - .5, DUR - .02)))); f = 1 - sm(t, DUR - .5, DUR - .1); lk, fo = w('h1', 'Like') - .1, w('h1', 'follow') - .1; pop(k, 'LIKE', W / 2 - 40, 420, 104, t, lk, 4, (1, 1, 1), .06, 'r', a=f); pop(k, '&', W / 2, 420, 84, t, lk + .15, 2, PALE, .0, a=f); pop(k, 'FOLLOW', W / 2 + 46, 420, 104, t, fo, 4, GOLD, .06, 'l', a=f); return sv, k
+    c, d, z = view('ghost', U(t, FIRST, DUR)); c = ripple(c, d, z, t, 2.4); q = sm(t, FIRST - .2, H1 + .3); c = fog(np.dstack([c[..., :3], c[..., 3:]]), d, z, (.050, .074, .092), 22 + 26 * q, 0, 22, .7, 22, 1.0, 31, t=t); c = snow(c, d, t, 420, (-60, 60), .8, .06, 5, 40); sv, k = canvas(resharp(finish(tone(c, 5.0), .22, .62, .55, .022, seed=int(t * 30)) * float(1 - .92 * sm(t, DUR - .5, DUR - .02)))); f = 1 - sm(t, DUR - .5, DUR - .1); lk, fo = w('h1', 'Like') - .1, w('h1', 'follow') - .1; wl, wa_, wf = width('LIKE', 112, 4, .06), width('&', 88, 2, 0), width('FOLLOW', 112, 4, .06); x0 = W / 2 - (wl + wa_ + wf + 68) / 2; pop(k, 'LIKE', x0, 420, 112, t, lk, 4, (1, 1, 1), .06, 'l', a=f); pop(k, '&', x0 + wl + 34, 420, 88, t, lk + .15, 2, PALE, .0, 'l', a=f); pop(k, 'FOLLOW', x0 + wl + wa_ + 68, 420, 112, t, fo, 4, GOLD, .06, 'l', a=f); return sv, k
 # ----------------------------------------------------------------- captions
 def _caps():
     out = []
@@ -188,18 +197,23 @@ def _caps():
             ks = a.split(); lw = [q[0].lower().strip('.,?!') for q in Q]
             for j in range(len(Q) - len(ks) + 1):
                 if lw[j:j + len(ks)] == ks: tail = Q[j + len(ks) - 1][0][-1]; Q[j:j + len(ks)] = [[v + (tail if tail in '.,?!' else ''), Q[j][1], Q[j + len(ks) - 1][2]]]; break
-        cur = []
-        for q in Q:
-            if cur and (len(' '.join(x[0] for x in cur + [q])) > 27 or cur[-1][0][-1] in '.?!' or (cur[-1][0][-1] == ',' and len(' '.join(x[0] for x in cur)) > 12)): out.append(cur); cur = []
-            cur.append(q)
-        out.append(cur)
+        ph = [[]]
+        for q in Q: ph[-1].append(q); ph[-1][-1][0][-1] in '.?!' and ph.append([])
+        for g in filter(None, ph):                          # one sentence at a time, split as evenly as it goes
+            ln_ = lambda a: len(' '.join(x[0] for x in a)); best = None
+            for n in range(1, 5):
+                for cut in __import__('itertools').combinations(range(1, len(g)), n - 1):
+                    e_ = (0, *cut, len(g)); parts = [g[a:b] for a, b in zip(e_, e_[1:])]; m = max(map(ln_, parts))
+                    if m <= 28: sc = m - min(map(ln_, parts)) - 9 * sum(a[-1][0][-1] == ',' for a in parts[:-1]) + 6 * sum(a[-1][0].lower() in ('a', 'the', 'an', 'to', 'of', 'and', 'in') for a in parts[:-1]); best = (sc, parts) if best is None or sc < best[0] else best
+                if best: break
+            out += best[1] if best else [g]
     return out
 CAPS = _caps()
 def captions(k, t, y=1530, size=70):
     for n, g in enumerate(CAPS):
         a = g[0][1] - .06; nx = CAPS[n + 1][0][1] - .06 if n + 1 < len(CAPS) else 1e9; b = min(nx, g[-1][2] + .55)
         if not a <= t < b: continue
-        ws = [q[0].rstrip(',') for q in g]; sp = size * .27; wd = [width(q, size, 4, 0) for q in ws]; tot = sum(wd) + sp * (len(ws) - 1); f = min(1, 960 / tot); q_ = outq((t - a) / .16); k.save(); k.translate(W / 2, y + 8 * (1 - q_)); k.scale(f, f); x = -tot / 2
+        ws = [q[0] for q in g]; sp = size * .27; wd = [width(q, size, 4, 0) for q in ws]; tot = sum(wd) + sp * (len(ws) - 1); f = min(1, 960 / tot); q_ = outq((t - a) / .16); k.save(); k.translate(W / 2, y + 8 * (1 - q_)); k.scale(f, f); x = -tot / 2
         for q, z, d in zip(g, ws, wd): text(k, z, x, 0, size, 4, GOLD if q[1] - .05 <= t < q[2] + .08 else (1, 1, 1), q_, 0, 'l', .95); x += d + sp
         k.restore()
 def snap(sv): return sv.toarray(colorType=skia.kRGBA_8888_ColorType)[..., :3]
