@@ -3,7 +3,7 @@
 | Film | About | Length |
 |---|---|---|
 | **3000 BC** (`src/`, `audio/`) | You are dropped into 3000 BC, alone, with no way back: your first hour, first day and, if you're lucky, first week | about 15 and a half minutes |
-| **Everyone's Gone** (`films/gone/`) | You are the last person alive | about 16 minutes |
+| **Everyone's Gone** (`films/gone/`) | You are the last person alive | about 14 minutes |
 | **The Fourth Direction** (`films/fourth/`) | Somebody has been watching from a direction we can't point to | about 10 minutes |
 
 They are inspired by the calm, minimal style of LEMMiNO's documentaries. They are not made by or connected to LEMMiNO, and they use none of their voice, footage, music or branding.
