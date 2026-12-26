@@ -41,6 +41,8 @@ export function line(g, ox, oy) {
     if (!mine()) return; const x = px(), y = py(); let z = 0, w = 0; for (const [a, b, d, m] of side) { const k = smooth(a - .55, a + .55, x) * (1 - smooth(b - .55, b + .55, x)); if (y < 1.5 && k > 0) { z = k * d; if (k > .5) w = m; } }
     if (x > 157 && x < 167 && S.bulge) z += S.bulge(x) * .8; P.zt = damp(P.zt || 0, P.st === 'climb' || P.st === 'ladder' ? 0 : z, 14, h); P.z = Math.abs(P.zt) < .002 ? 0 : P.zt / Math.exp(-7 * h); // the player's own damping comes after this and brings it back to where it should be
     const roof = y > 1.4 && x > 9 && x < 190; P.maxWalk = roof ? (P.st === 'ground' ? 2.6 : 0) : w ? lerp(3, w, T.v / NOM) : x > 60.6 && x < 80.6 ? 2.75 : x > 216.6 && x < 240 ? 2.9 : 0; if (x > 81.2 && x < 108.4 && y > 2.4 && P.I && P.I.crouch) { this.lie = (this.lie || 0) + h; P.lowT = .45; if (this.lie > .30) P.crT = .18; } else this.lie = 0; // on a roof she does not crouch, she lies down on it
+    // stepping down off a load or a roof without jumping, the wind holds her back enough to land on the platform and not in the gap behind it
+    if (P.st !== 'air') this.up = 0; else { if (P.vy > .5) this.up = 1; if (!this.up && y > .02) for (const [a, b] of [[30.9, 32.65], [107.9, 108.95]]) if (x > a && x < b + .3) { const G = 20, v = Math.max(0, (b - x) / Math.max(.05, (P.vy + Math.sqrt(P.vy * P.vy + 2 * G * y)) / G)); if (P.vx > v) { P.vx = lerp(P.vx, v, 1 - Math.exp(-12 * h)); P.body.setLinearVelocity({ x: P.vx, y: P.body.getLinearVelocity().y }); } } }
     this.g9 = damp(this.g9, gale(), 3, h); if (g.hero) g.hero.gale = this.g9;
   } });
 
@@ -61,7 +63,7 @@ export function line(g, ox, oy) {
 
   // ---------------------------------------------------------------- bridges. Each is told by a whistle, then a lamp and hanging cords that show how low it is, then it comes
   const hit = why => { if (P.dead || g.god) return; P.kill('caught'); g.shake = 1; g.fadeTo(1, 12, 0); g.snd('metalhit', { v: .5 }); }; S.hit = hit;
-  L.trig(9.35, 9.9, () => M.bridge('first', 28)); L.trig(18.2, 24, () => M.bridge('girder', 68), { y0: 1.5 }); L.trig(86.6, 92, () => M.bridge('truss', 66), { y0: 2 }); L.trig(98.8, 106, () => { S.arch = 1; M.bridge('arch', 110); }, { y0: 2 }); L.ent({ reset() { S.arch = 0; } });
+  L.trig(9.35, 9.9, () => M.bridge('first', 28)); L.trig(18.2, 24, () => M.bridge('girder', 68), { y0: 1.5 }); L.trig(86.6, 92, () => M.bridge('truss', 66), { y0: 2 }); L.trig(98.8, 106, () => { S.arch = 1; M.bridge('arch', 120); }, { y0: 2 }); L.ent({ reset() { S.arch = 0; } });
 
   // she must not come down between two wagons
   L.ent({ update() { const x = px(); if (!mine() || P.dead || x < 9.4 || x > 215.8 || py() > -.62) return; P.kill('caught'); g.fadeTo(1, 14, 0); g.snd('trainby', { v: .5 }); g.shake = .8; } });
