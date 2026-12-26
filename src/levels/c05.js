@@ -30,7 +30,7 @@ export function overpass(g, ox, oy) {
   L.solid(117.2, 117.35, 1.2, 1.38, { surf: 'wood' }); L.solid(117.2, 123.8, 3.3, 3.6, { climb: false });
   // a car that cries out when it is touched: k is how bright its lamps are just now
   const alarm = (x, z) => { const a = { x, z, t: -1, dur: 0, k: 0, n: 0, go(d) { a.t = 0; a.dur = Math.max(d, a.dur); a.n = 0; } }; L.ent({ reset() { a.t = -1; a.dur = 0; a.k = 0; }, update(h) { if (a.t < 0) { a.k = 0; return; } a.t += h; const p = a.t % .72; a.k = p < .36 ? 1 : 0; const n = Math.floor(a.t / .36); if (n !== a.n) { a.n = n; g.snd('carAlarm', { v: .8, x: X(x), y: Y(1), z, r: 90 }); g.snd('horn', { v: .34, pr: n % 2 ? 1.55 : 1.24, x: X(x), y: Y(1), z, r: 90 }); } if (a.t > a.dur) { a.t = -1; a.dur = 0; } } }); return a; };
-  const A = g.flags.alarm = alarm(105.78, 0), A2 = g.flags.alarm2 = alarm(71.3, -3.1);
+  const A = g.flags.alarm = alarm(105.78, 0), A2 = g.flags.alarm2 = alarm(58.75, -3.1);
   const piano = g.flags.piano = L.body(115.6, 1.2, 1.5, 1.24, { mass: 120, grab: 1, fr: .02, sp: .95, hit: 'woodhit', surf: 'wood', mesh: pianoMesh, adamp: 1.5, z: -.1 }); let struck = 0;
   L.ent({ reset() { struck = 0; }, update() {
     const lx = P.x - ox, p = piano.b.getPosition(), v = piano.b.getLinearVelocity();
@@ -76,7 +76,7 @@ export function overpass(g, ox, oy) {
   const mode = (m, o = {}) => { if (H.m === m) return; H.m = m; H.t = 0; Object.assign(H, o); };
   // where it hangs, how eagerly it gets there; where its light goes, and how fast
   const plan = { far: t => [[104 + 9 * Math.sin(t * .31), 27, -24], .6, [96 + 15 * Math.sin(t * .42), 0, -14 + 3 * Math.sin(t * .27)], 9],
-    show: () => { const a = A2.t >= 0 ? [A2.x, .8, A2.z] : [66.4, 1.2, -3.1]; return [[a[0] + 3, 23, -7], 1.0, a, 17]; },
+    show: () => { const a = A2.t >= 0 ? [A2.x, .8, A2.z] : [53.85, 1.2, -3.1]; return [[a[0] + 3, 23, -7], 1.0, a, 17]; },
     beat: (t, lx, h) => { const c = lx < 56 ? 58.5 : lx < 70 ? 71.5 : lx < 84 ? 83.5 : 79.5; H.c += clamp(c - H.c, -3.2 * h, 3.2 * h); const x = H.c + 11 * swing(t, 3.1, .7); return [[lerp(H.c, x, .5) + 2, 23, -5], 1.2, [x, 0, 0], 14]; },
     hold: t => { const far = Math.abs(H.b[0] - X(133.5)) > 5; return [[131, 21, -6], .9, far ? [133.5, 0, -7.5] : [133.5 + 1.2 * Math.sin(t * .5), 0, .2], far ? 13 : 3]; },
     alarm: t => { const far = Math.abs(H.b[0] - X(A.x)) > 3; return [[108, 20, -6], 1.1, far ? [A.x, 0, -6.5] : [A.x + (t > 4 ? 2.4 * Math.sin((t - 4) * 1.1) : 0), .5, 0], far ? 16 : 6]; },
@@ -87,15 +87,17 @@ export function overpass(g, ox, oy) {
   // light on her, and nothing between her and it
   const lit = () => { if (g.grace > 0 || P.dead || H.k < .5 || H.m === 'drop' || H.m === 'off') return 0; let n = 0; for (const y of [.35, .85, 1.25]) { if (P.crouch && y > .9) continue; const q = [P.x, P.y + y, P.z || 0], d = v3.sub(q, l.p), D = v3.len(d); if (v3.dot(d, l.d) / D < Math.cos(.0977 * .82)) continue; if (H.m === 'bus' ? IN(P.x - ox) && (P.crouch || Math.abs(P.x - H.b[0]) > 2.6) : !g.los(l.p[0], l.p[1], q[0], q[1])) continue; n++; } return n; };
   L.ent({ always: 0, reset() {
-    const cx = g.checks[g.cp].x - ox, m = cx < 50 ? 'far' : cx < 100 ? 'beat' : cx < 130 ? 'hold' : cx < 190 ? 'gone' : cx < 250 ? 'up' : 'off'; Object.assign(H, { m, t: cx > 90 ? 2 : 0, see: 0, c: cx > 90 ? 79.5 : 71.5, chop: 0 }); show.t = -1; show.done = cx > 50 ? 1 : 0; bus.t = -1; bus.done = cx > 150 ? 1 : 0; drop.t = -1; drop.wet = cx > 250 ? 20 : 0; H.k = m === 'off' ? 0 : 1;
+    const cx = g.checks[g.cp].x - ox, m = cx < 50 ? 'far' : cx < 100 ? 'beat' : cx < 130 ? 'hold' : cx < 190 ? 'gone' : cx < 250 ? 'up' : 'off'; Object.assign(H, { m, t: cx > 90 ? 2 : 0, see: 0, c: cx > 90 ? 79.5 : 71.5, chop: 0 }); H.wide = false; show.t = -1; show.done = cx > 50 ? 1 : 0; bus.t = -1; bus.done = cx > 150 ? 1 : 0; drop.t = -1; drop.wet = cx > 250 ? 20 : 0; H.k = m === 'off' ? 0 : 1;
     const [p, , b] = plan[m === 'up' ? 'gone' : m](H.t, cx, 0); if (m === 'up') { H.x = X(186.6); H.y = Y(-10); H.z = -6.5; H.t = -.6; } else { H.x = X(p[0]); H.y = Y(p[1]); H.z = p[2]; } if (b) H.b = [X(b[0]), Y(b[1]), b[2]];
   }, update(h) {
     const lx = P.x - ox, ly = P.y - oy, m = H.m; H.t += h;
     // what it does next depends on her, and on what it hears
-    if (m === 'far' && lx > 40.4 && !show.done) { mode('show'); show.t = -1; } if (m === 'show') { if (show.t < 0 && (Math.abs(H.b[0] - X(66.4)) < 3.4 || H.t > 5)) show.t = 0; if (show.t >= 0) { show.t += h; if (show.t > 2.15 && !show.hit) { show.hit = 1; A2.go(5.4); g.snd('metalhit', { v: .7, x: X(70.4), y: Y(.5), z: -3 }); } } if (show.hit && A2.t < 0) { show.hit = 0; show.done = 1; mode('beat', { c: 58.5 }); } }
+    if (m === 'far' && lx > 40.4 && !show.done) { mode('show'); show.t = -1; } if (m === 'show') { if (show.t < 0 && (Math.abs(H.b[0] - X(53.85)) < 3.4 || H.t > 5)) show.t = 0; if (show.t >= 0) { show.t += h; if (show.t > 2.15 && !show.hit) { show.hit = 1; A2.go(5.4); g.snd('metalhit', { v: .7, x: X(57.85), y: Y(.5), z: -3 }); } } if (show.hit && A2.t < 0) { show.hit = 0; show.done = 1; mode('beat', { c: 58.5 }); } }
     if (m === 'beat' && lx > 96.6) mode('hold'); if ((m === 'hold' || m === 'alarm') && lx > 138.6) mode('gone'); if (m === 'hold' && A.t >= 0) mode('alarm'); if (m === 'alarm' && A.t < 0) mode('hold');
     if (m === 'gone' && !bus.done && lx > 147.6 && IN(lx)) mode('bus'); if (m === 'bus' && H.t > 9.6) { bus.done = 1; mode('gone'); } if (m === 'gone' && lo.boom && lx > 190) mode('up', { x: X(186.6), y: Y(-11), z: -6.5, b: [X(187.5), Y(20), -9], t: -1.3 }); if (m === 'up' && H.t > 2.3) mode('hunt', { b: [Math.min(H.b[0], P.x - 6.4), Y(0), 0] });
     if ((m === 'hunt' || m === 'up') && drop.t >= 0) mode('drop'); if (H.m === 'hunt' || (H.m === 'up' && H.t > 1.7)) g.hunt(H.b[0]);
+    // the first time, the picture opens so that she and what it hears are in it together
+    const wide = H.m === 'show' && show.t >= 0 && show.t < 5 && lx < 58; if (wide !== !!H.wide) { H.wide = wide; g.camO = wide ? { d: 9.6, h: .6, ty: 1.45, lead: 4.0, yaw: -.14, dof: .1 } : null; }
     // it does not jump from place to place: hull and light both travel
     let [p, r, b, sp] = plan[H.m](Math.max(0, H.t), lx, h); H.vx = (H.vx || 0) * .96 + (X(p[0]) - H.x) * .04; H.x = damp(H.x, X(p[0]), r, h); H.y = damp(H.y, Y(p[1]), r, h); H.z = damp(H.z, p[2], r, h);
     if (b) { let T = [X(b[0]), Y(b[1]), b[2]]; if (H.see > .12) { T = [P.x, P.y + .6, 0]; sp = 9; } const d = v3.sub(T, H.b), D = v3.len(d); if (D > 1e-4) H.b = v3.mad(H.b, d, Math.min(1, sp * h / D)); }
