@@ -35,6 +35,10 @@ Detail (Low, Medium, High) is in the pause menu. The game also lowers its own re
 
 `node dev/bot.mjs` plays the whole game without a screen and reports each chapter. `SEED=11` changes its timing; `node dev/bot.mjs 3 3 -v` plays only the fourth chapter.
 
+`node dev/respawn.mjs` wakes at every checkpoint, in a fresh world and again after a death, and finishes the chapter from there. `node dev/stealth.mjs` checks that every light, guard and dog is fair.
+
+`node dev/gauntlet.mjs` runs her through eighteen moves and measures foot sliding, sinking, joint pops, hip jumps, knees and grip. `node dev/motion.mjs` looks for the same snaps while the bot plays the real chapters.
+
 `node dev/page.cjs <outdir>` drives the real page: title, play, pause, chapter select, ending, restart. It needs Playwright.
 
 Credits are in [CREDITS.md](CREDITS.md).

@@ -108,7 +108,8 @@ void main(){
   float kind = floor(vE.y * 255. / 80. + .5), rough = nr.z, wet = max(uSk.x, smoothstep(.03, -.05, vW.y - uSk.y));
   if(kind < .5){ c *= 1. - .45 * wet; rough = mix(rough, rough * .55, wet); } else if(kind > 1.5){ c *= 1. - .4 * wet; rough = mix(rough, .28, wet); } else rough = mix(rough, .3, wet);
   float aa = rough * rough; vec3 nx = dFdx(N), ny = dFdy(N); rough = sqrt(sqrt(aa * aa + min(.5 * (dot(nx, nx) + dot(ny, ny)), .18))); // widen the lobe by how much the normal turns inside the pixel
-  g0 = vec4(sqrt(c), vE.x); g1 = vec4(octE(N), rough, kind); vec2 p = vCur.xy / vCur.w, q = vPrv.xy / vPrv.w; g2 = vec4((p - q) * .5, 0., 0.);
+  g0 = vec4(sqrt(c), vE.x); g1 = vec4(octE(N), rough, kind); vec2 p = vCur.xy / vCur.w, q = vPrv.xy / vPrv.w; // a held-back fill and a rim from above, on the heroine only: swamped by any real light, it just keeps her from vanishing in the dark
+  float nv = max(dot(N, normalize(cam.xyz - vW)), 0.), up = N.y * .5 + .5; float fl = uSk.w * (.22 + .30 * up * up + 1.5 * up * pow(1. - nv, 2.5)) * (.45 + .55 * vE.x); g2 = vec4((p - q) * .5, -fl, 0.); /* negative: takes her own colour, see ambF */
 }`;
 // geometry decals: stains, puddles, graffiti, posters. Blended straight into the G-buffer.
 S.decV = H + COMMON + `
@@ -160,7 +161,7 @@ bool load(out Sf s){ float d = texture(tD, uv).r; if(d >= 1.){ s.p = vec3(0.); r
 `;
 S.ambF = H + COMMON + BRDF + GB + `out vec4 o; void main(){ Sf s; if(!load(s)){ o = vec4(0.); return; } float h = s.n.y * .5 + .5; vec3 a = mix(ambLo.rgb, ambHi.rgb, h * h); float fr = pow(1. - max(dot(s.n, s.v), 0.), 4.);
   float ao = s.ao; vec3 m = max(vec3(ao), ((ao * (2.0404 * s.c - .3324) + (-4.7951 * s.c + .6417)) * ao + (2.7552 * s.c + .6903)) * ao); 
-  vec3 c = s.c * a * m + a * fr * (1. - s.r * .6) * .25 * ao; c += (s.c * .85 + .15) * texture(tG2, uv).b; o = vec4(c, 1.); }`;
+  vec3 c = s.c * a * m + a * fr * (1. - s.r * .6) * .25 * ao; float em = texture(tG2, uv).b; c += em >= 0. ? (s.c * .85 + .15) * em : -em * (s.c / (dot(s.c, vec3(.3, .6, .1)) + .12) * .55 + .025); o = vec4(c, 1.); }`;
 S.lightF = H + COMMON + BRDF + GB + `out vec4 o; uniform vec4 uL0, uL1, uL2, uL3; uniform ivec4 uLi; uniform mat4 uLM; uniform sampler2DArray tSh; uniform sampler2DArrayShadow tShC;
 // L0 pos,radius | L1 color, spec | L2 dir, cosOuter  | L3 cosInner, soft, len/wrap, aoPower | Li type, shadow slot, cookie, bias
 // every tap is compared against the plane of the lit surface at that tap, so the blur needs no big offset and shadows stay attached to feet
