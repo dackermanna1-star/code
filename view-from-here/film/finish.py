@@ -1,7 +1,7 @@
 """Picture + mix + subtitles + chapter markers -> finished files.
 
 usage: finish.py OUTDIR [START END]     the-view-from-here-1080p.mp4 and the-view-from-here-720p.mp4: H.264, AAC, selectable subtitles, chapters
-MB=490 also makes a 1080p file of about that many megabytes; ONLY_FIT=1 makes nothing else.
+MB=410 also makes a 1080p file of about that many megabytes; ONLY_FIT=1 makes nothing else.
 """
 import json, os, shutil, subprocess, sys
 WORK = os.environ.get("DOC_WORK", "work"); out, cut = sys.argv[1], [float(x) for x in sys.argv[2:4]]; os.makedirs(out, exist_ok=True)

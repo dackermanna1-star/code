@@ -49,7 +49,7 @@ python film/paint.py && python film/depth.py && python film/touchup.py && python
 python film/diorama.py intro $DOC_WORK/dio/intro --fps 7      # and the other shots; then solids.py moon, atlantic
 python sound/score.py && python sound/mix.py
 JOBS=4 python film/render.py && python film/render.py --join
-MB=385 python film/finish.py out
+MB=410 python film/finish.py out
 ```
 
 ## Sources for the main claims
