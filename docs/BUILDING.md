@@ -110,5 +110,6 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - `node dev/motion.mjs 0 17 -v` every frame of her limbs through the whole game; `TR=75.9,76.2` prints the feet, frame by frame, of the last chapter named.
 - `JIT=3 node dev/bot.mjs 0 17` a player with unsteady hands; `T0=500` the same with the world's clock moved on; `SEED=n` other dice.
 - `node dev/leap.mjs` jumps from the middle of each chapter to others, as the menu allows. `TR=5,9` traces one that failed.
+- `node dev/stray.mjs from to` (0-based) plays each chapter from its own start, as after a death there, and lists what other chapters do within her hearing. A trigger written `x > 146` also holds in every later chapter: give it an end (`x > 146 && x < 262`).
 - `node dev/watch.cjs outdir [ch,ch]` films the game: a picture every `STEP=4` seconds, a sheet for each chapter, and a list of the black, the flat, and those she is not in. Look at the sheets: this is the only test that sees.
 - `node dev/ship.mjs outdir` makes the copy that goes out; `ROOT=outdir node dev/page.cjs shots` plays the real page of it: menu, pause, jumps, the end, going on.
