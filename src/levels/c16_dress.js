@@ -114,8 +114,8 @@ export function wire(L) {
 // ------------------------------------------------------------------ the wood. It is never seen to move
 export function forest(L) {
   const R = rng(44), geo = [0, 1, 2, 3, 4, 5].map(i => prop(q => { N.tree(q, 0, 0, 0, { kind: ['spruce', 'pine', 'spruce', 'dead', 'pine', 'oak'][i], lod: 1, h: [13, 15, 10, 8, 12, 9][i], seed: i * 7 + 2, f: () => 0, roots: 5 }); })), T = [];
-  for (let i = 0; i < 74; i++) { const x = 40 + 186 * Math.pow((i + .5) / 74, .8) + R.r(-1, 1), road = i % 3 !== 0, z = road ? (R() < .68 ? R.r(-3.6, -.95) : R.r(1.3, 3.6)) : R.r(-13, -4), d = L.dyn(geo[Math.floor(R() * 6)], [x, H(x, z) - .05, z], { ry: R() * TAU, hide: 1 }); T.push({ x, d }); }
-  return X => { for (const t of T) { if (t.d.hide && X > t.x + 21) t.d.hide = false; else if (!t.d.hide && X < t.x - 24) t.d.hide = true; } };
+  for (let i = 0; i < 74; i++) { const x = 40 + 186 * Math.pow((i + .5) / 74, .8) + R.r(-1, 1), road = i % 3 !== 0, z = road ? (R() < .68 ? R.r(-3.6, -.95) : R.r(1.3, 3.6)) : R.r(-13, -4), d = L.dyn(geo[Math.floor(R() * 6)], [x, H(x, z) - .05, z], { ry: R() * TAU, hide: 1 }); T.push({ x, d, far: road ? 11 : 15.5 }); }
+  return (X, looking) => { for (const t of T) { if (t.d.hide && !looking && X > t.x + t.far) t.d.hide = false; else if (!t.d.hide && X < t.x - 24) t.d.hide = true; } };
 }
 // ------------------------------------------------------------------ light
 export function light(L, S) {

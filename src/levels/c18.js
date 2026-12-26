@@ -14,10 +14,10 @@ export function again(g, ox, oy) {
   L.check(74.6, .02); L.power(77.0, 5); const E = D.shards(L, 78, -2.7), city = D.city(L), cloud = D.clouds(L), star = D.star(L), far = D.far(L);
   const K = { air: null, base: null }; D.light(L, K); S.K = K;
   // up: how high she really is grows much faster than how far she has flown, because the world below her shrinks
-  const Z0 = -2.75, ROOF = 17, TOP = 172, SKY = 196; let z = 0, u = 0, gone = 0, T = 0, mor = 0, px = 0, still = null;
-  const reset = () => { S.end = S.gone = 0; z = u = gone = T = mor = px = 0; still = null; g.camF = null; g.solo = undefined; g.faceBias = undefined; g.tint0 = undefined; g.done = 0; g.bare = 0; g.hl && (g.hl.r = 2.7); P.z = 0; P.flyV = 0; P.maxWalk = 0; city.show(true); city.set(0, 0, 0, 0, 0); cloud.show(false); star(0); far.hide = true; K.dawn ? K.dawn(0) : 0; };
+  const Z0 = -2.75, ROOF = 17, TOP = 172, SKY = 196; let near = null, z = 0, u = 0, gone = 0, T = 0, mor = 0, px = 0, still = null;
+  const reset = () => { S.end = S.gone = 0; z = u = gone = T = mor = px = 0; still = null; g.camF = null; g.solo = undefined; g.faceBias = undefined; g.tint0 = undefined; g.done = 0; g.bare = 0; g.hl && (g.hl.r = 2.7); P.z = 0; P.flyV = 0; P.maxWalk = 0; near = null; city.set(0, 0, 0, 0, 0); cloud.show(false); star(0); far.hide = true; K.dawn ? K.dawn(0) : 0; };
   L.ent({ reset, update(h) {
-    const x = X(), y = Y(); if (mor || S.end) return; P.maxWalk = x > 10 ? 1.9 : 0; if (x < 60) { P.z = 0; return; }
+    const x = X(), y = Y(); if (mor || S.end) return; const here = x > 2.5; if (here !== near) { near = here; city.show(here); } /* the model of the city stands across the streets of the chapter before */ if (!here) return; P.maxWalk = x > 10 ? 1.9 : 0; if (x < 60) { P.z = 0; return; }
     z = P.st === 'fly' ? damp(z, Z0, 1.2, h) : lerp(0, Z0, smooth(75.2, 77.9, x)); P.z = z; E(h, P.st === 'fly' || y > 1 ? 1 : 0, y); if (P.st !== 'fly' && y < 2) { g.camF = null; g.faceBias = undefined; return; }
     if (y > 2.4 && !g.camF) g.camF = view; if (!gone) P.flyV = lerp(2.4, 6.4, smooth(6, 40, y)); g.faceBias = damp(g.faceBias ?? .16, y > 9 ? -1.25 : .3, .5, h);
     // through the hole and not beside it; after that wherever she likes, within reason
