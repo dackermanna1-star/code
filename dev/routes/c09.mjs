@@ -3,7 +3,7 @@ const S = b => b.g.flags.line, up = (b, y, T = 5) => b.until(() => b.P.st === 'g
 const low = (b, kind, after) => b.until(() => { const w = S(b).way.find(q => q.kind === kind); return !w || (w.x + (w.bars ? w.bars * w.gap : w.len / 2)) < b.x - .6; }, { crouch: 1, ...after }, 14, 'under the ' + kind);
 const near = (b, kind, d) => () => { const w = S(b).way.find(q => q.kind === kind); return w && w.x - (w.bars ? 0 : w.len / 2) - b.x < d; };
 export default [
-  [1.2, function* (b) { yield* b.go(4.6, { stop: 1 }); yield* b.wait(6); b.mark('nothing'); yield* b.go(9.25); }],
+  [1.2, function* (b) { yield* b.go(4.6, { stop: 1 }); yield* b.wait(5.6); b.mark('nothing'); yield* b.go(9.25); }],
   [9.25, function* (b) { yield* b.jumpAt(9.45); yield* land(b); yield* b.go(11.9, { stop: 1 }); yield* b.hop(1); yield* up(b, .9); yield* b.go(12.8, { stop: 1 }); yield* b.hop(1); yield* up(b, 1.9); b.mark('load'); yield* b.go(18.6); yield* b.until(near(b, 'girder', 14), { x: 1 }, 6, 'girder comes'); yield* low(b, 'girder'); yield* b.go(33.0); yield* b.jumpAt(33.05); yield* land(b); yield* b.go(34.9); }],
   [34.9, function* (b) { yield* b.go(58.2); yield* b.jumpAt(58.2); yield* land(b); yield* b.go(60.4); }],
   [60.4, function* (b) { yield* b.go(80.75, { stop: 1 }); b.mark('ladder'); yield* b.until(() => b.P.st === 'ladder', { y: 1 }, 3, 'ladder'); yield* b.until(() => b.P.st === 'ground' && b.y > 2.8, { y: 1 }, 9, 'roof'); yield* b.go(82.2); }],
