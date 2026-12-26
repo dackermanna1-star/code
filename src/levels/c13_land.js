@@ -9,9 +9,9 @@ export const BED = -3.1, CUT = [113, 117.6];
 const ALL = [[-40, 0], ...PATH, ...PATH2, [300, -6]]; let j = 0;
 export const line = x => { if (x < ALL[j][0]) j = 0; while (j < ALL.length - 2 && ALL[j + 1][0] < x) j++; const a = ALL[j], b = ALL[j + 1]; return lerp(a[1], b[1], sat((x - a[0]) / (b[0] - a[0]))); };
 // how far a point is from the edge of the cut: below zero is inside. It runs away from us to the left and round
-export const cut = (x, z) => { const c = 115.3 + z * .16 + (z < -6 ? Math.pow(-z - 6, 1.5) * .06 : 0) + Math.sin(z * .4) * .35 * sat(Math.abs(z) / 4), w = 2.3 + sat((Math.abs(z) - 1) / 9) * .9; return Math.abs(x - c) - w; };
+export const cut = (x, z) => { const c = 115.3 + z * .16 + (z < -6 ? Math.pow(-z - 6, 1.5) * .06 : 0) + Math.sin(z * .4) * .35 * sat(Math.abs(z) / 4), w = 2.3 + sat((Math.abs(z) - 1) / 9) * .9; return Math.abs(x - c) - w + 9 * smooth(-15, -21, z); };
 // where rock comes through: 0 grass .. 1 rock
-const ROCK = [[32, 2.3, 4.2], [73, 2.6, 4.6], [93.7, 1.5, 3.4], [111.4, 1.8, 6], [119.4, 1.8, 6], [149, 1.6, 4]];
+const ROCK = [[32, 2.3, 4.2], [73, 2.6, 4.6], [93.7, 1.5, 3.4], [111.4, 2.2, 13], [119.4, 2.2, 13], [149, 1.6, 4]];
 export const rock = (x, z) => { let r = 0; for (const [c, w, d] of ROCK) { const q = Math.hypot(Math.max(0, Math.abs(x - c - z * .10) - w + .4), Math.max(0, Math.abs(z + .8) - d * .5) * .8) + .5 * fbm(x * .6, z * .6, 2); r = Math.max(r, smooth(1.0, .3, q)); } return r; };
 // Exactly the walked line near z = 0; behind her it rolls and rises, in front it always falls away
 export function H(x, z) {

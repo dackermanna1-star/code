@@ -71,6 +71,14 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - `k.poly` needs uvs and shows one side only; `quad`, `face` and `mat(.., { two: 1 })` do not.
 - A narrow beam with much `vol` looks like a sheet of paper: `inn` .1 to .3 (soft edge), `vol` under .02 for wide and under .035 for narrow lamps, and its start outside the picture or inside a lamp housing.
 - Close pictures during the true play: `rs=..&ev=g.camF=c=>{...}` (`cam=` does nothing together with `rs=`; for a free test camera use `x=..&y=..&sim=..&cam=`).
+- Everything that moves, shines, collides or thinks (`dyn`, lights, bodies, people) must be made before any `if (Kit.dry) return`, and in the same order in both builds. Only still geometry may come after it.
+- `reset()` runs before she is put back: `P.x` is still where she died. Ask `g.checks[g.cp].x`. And only things made after a checkpoint are reset by it: put all `L.check` calls first if the things of a chapter hang together.
+- The chapters on both sides are drawn too. Something huge near your end (a crane, a hill, a flying house) stands in their picture: hide it until she is with you, and close the view past your ends.
+- Custom `n.hands` must call the one that was there before (clothes are hung on it).
+- `grass`, `grassD`, `fern`, `needle` and `leaf*` are cards with holes, never the ground itself. Laid as ground they give black patches.
+- Moonlight or a low lamp on wet ground (`k.wet` over .1) gives blinding white puddles. Keep earth and grass dry.
+- `lamp()` adds white to what it emits, so strong warm colours turn pink. A negative `d.em` keeps the colour (lit tents, paper lanterns).
+- `g.lay` (a flat list of x, z, how flat, ground height; at most 20 points) presses long grass flat along a line: see `low` in `c13_tall.js`.
 - A dark dog in front of a dark wall cannot be read. Light the wall behind the path of everything that threatens her.
 
 ## Done means
