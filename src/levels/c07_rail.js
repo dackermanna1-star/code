@@ -31,12 +31,12 @@ export class Rail {
   }
   // every hanger is a pendulum: it stays behind when the rail starts, runs on when it stops, leans out of a bend and turns into it late
   swing(h, g) {
-    const P = g.player, L = this.L, X = g.cam ? (g.cam.at[0] + P.x) / 2 : P.x, me = this.mine, mp = me && me.w;
+    const P = g.player, L = this.L, X = g.cam ? (g.cam.at[0] + P.x) / 2 : P.x, me = this.mine, mp = me && me.w, walk = !me && P.st !== 'rope' && Math.abs(P.z || 0) < .4 ? [P.x - L.ox, P.y - L.oy + 1.36] : null;
     for (const c of this.all) { if (!c.seg) continue; const p = c.seg.at(c.s), near = Math.abs(p[0] + L.ox - X) < 25; c.d.hide = !near; c.w = p; if (!near) { c.th = c.om = c.ro = c.rm = 0; c.yw = null; continue; }
       const t = c.seg.dir(c.s), psi = Math.atan2(-t[2], t[0]); c.t = t; const v1 = damp(c.vs, c.v, 9, h), acc = (v1 - c.vs) / h; c.vs = v1; const turn = c.yw === null ? 0 : wrapPi(psi - (c.psi ?? psi)) / h; c.psi = psi; if (c.yw === null) c.yw = psi; c.tr = damp(c.tr || 0, turn, 6, h);
       const load = c === me ? 1 : 0, q = load && P.I ? P.I.x * Math.sign(t[0] || 1) * 1.1 : 0; c.om += (-17 * Math.sin(c.th) - (load ? 1.6 : 1.1) * c.om - acc * 1.05 + q + (load ? 0 : noise1(g.t * .8 + c.i * 7.3) * .35 * sat(this.V))) * h; c.th = clamp(c.th + c.om * h, -.7, .7); const out = clamp(-c.tr * c.vs * .16, -.42, .42); c.rm += ((out - c.ro) * 20 - 2.2 * c.rm) * h; c.ro += c.rm * h; c.yw += wrapPi(psi - c.yw) * (1 - Math.exp(-2.6 * h));
       // they part round her
-      let pu = 0; if (mp && c !== me) { const d = v3.sub(p, mp), l = v3.dot(d, t), r = Math.hypot(d[0], d[1], d[2]); if (r < .85) pu = (l < 0 ? -1 : 1) * (1 - r / .85); } c.pu = damp(c.pu, pu, 5, h);
+      let pu = 0; if (mp && c !== me) { const d = v3.sub(p, mp), l = v3.dot(d, t), r = Math.hypot(d[0], d[1], d[2]); if (r < .85) pu = (l < 0 ? -1 : 1) * (1 - r / .85); } else if (walk && !c.bar && Math.abs(p[2]) < .4 && p[1] - 1.5 < walk[1] && p[1] > walk[1]) { const d = (p[0] - walk[0]) * (t[0] < 0 ? -1 : 1); if (Math.abs(d) < .5) pu = (d < 0 ? -1 : 1) * (1 - Math.abs(d) / .5) * 1.1; } /* and round her head when she walks below them */ c.pu = damp(c.pu, pu, 5, h);
       const a = [Math.sin(psi), 0, Math.cos(psi)], th = c.th + c.pu * .30, A = quat.mul(quat.axis(...a, th), quat.mul(quat.axis(Math.cos(psi), 0, -Math.sin(psi), c.ro), quat.y(c.yw + (c.bar ? Math.PI / 2 : .92 + (c.seed - .5) * .5)))); const o = c.pu * .24; c.d.set([p[0] + L.ox + t[0] * o, p[1] + L.oy + t[1] * o, p[2] + t[2] * o], A); }
   }
   // the bar of hanger c in the world, and how it moves
