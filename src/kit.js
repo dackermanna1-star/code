@@ -21,6 +21,9 @@ export const MAT = {
   steel: T(9, [.055, .058, .060], .46, { m: .55, s: .6, d: .5 }), black: T(9, [.012, .013, .014], .55, { s: .5, d: .4, g: .3 }), blackM: T(99, [.0045, .005, .0055], .95, { g: 0, dry: 1 }), plate: T(10, [.095, .098, .098], .5, { m: .5, s: .8 }), corr: T(11, [.115, .125, .125], .55, { m: .3, s: .42 }), corrD: T(11, [.045, .050, .052], .6, { m: .3, s: .42 }), tile: T(12, [.36, .38, .355], .44, { s: .7, d: .55 }), tileD: T(12, [.105, .120, .116], .46, { s: .7, d: .55 }),
   wood: T(13, [.135, .108, .080], .80, { s: .6 }), woodD: T(13, [.055, .046, .038], .80, { s: .6 }), dirt: T(14, [.090, .084, .072], .95, { s: .45, d: 1 }), dust: T(1, [.225, .235, .225], .92, { s: .2, d: .3, g: .35 }), paper: T(99, [.50, .49, .44], .9, { g: .3 }), card: T(1, [.215, .160, .105], .9, { s: .8, d: .5 }), rub: T(99, [.014, .014, .015], .75, { g: .4 }),
   white: T(99, [.52, .53, .51], .55, { g: .5 }), beige: T(99, [.36, .345, .285], .55, { g: .55 }), glassD: T(99, [.010, .013, .015], .08, { g: .25 }), red: T(9, [.18, .030, .022], .5, { d: .4 }), yellow: T(9, [.33, .235, .055], .55, { d: .6, g: .8 }), olive: T(9, [.095, .100, .058], .55, { d: .6, g: .8 }), blue: T(9, [.050, .085, .115], .5, { d: .5, g: .8 }),
+  bark: T(16, [.150, .135, .118], .92, { s: .55, d: .95, g: .35 }), barkD: T(16, [.060, .056, .050], .93, { s: .55, d: .95, g: .4 }), leafy: T(17, [.120, .100, .062], .95, { s: .36, d: 1, g: .25 }), rock: T(18, [.150, .152, .150], .88, { s: .22, d: .95, g: .4 }), rockD: T(18, [.048, .050, .052], .90, { s: .22, d: .95, g: .4 }), moss: T(19, [.075, .098, .045], .95, { s: .40, d: 1, g: .25 }), mud: T(20, [.082, .070, .054], .80, { s: .36, d: 1, g: .3 }), gravel: T(21, [.130, .130, .125], .92, { s: .42, d: 1, g: .3 }), mosaic: T(22, [.300, .320, .310], .38, { s: .85, d: .9, g: .5 }), mosaicD: T(22, [.090, .105, .108], .42, { s: .85, d: .9, g: .5 }), linen: T(23, [.300, .295, .270], .95, { s: 1.2, d: .8, g: .35 }), denim: T(23, [.049, .089, .123], .92, { s: 1.6, d: .8, g: .3 }), wool: T(23, [.060, .058, .055], .97, { s: 1.1, d: .9, g: .3 }),
+  // leaves, needles, grass: d is how freely the tip moves
+  leaf: T(42, [.095, .150, .040], .62, { g: 0, d: 1, dry: 1 }), leafD: T(42, [.034, .058, .022], .66, { g: 0, d: 1, dry: 1 }), leafB: T(42, [.150, .085, .030], .75, { g: 0, d: 1, dry: 1 }), grass: T(43, [.110, .135, .050], .75, { g: 0, d: 1, dry: 1 }), grassD: T(43, [.170, .140, .080], .85, { g: 0, d: 1, dry: 1 }), fern: T(44, [.080, .130, .035], .70, { g: 0, d: 1, dry: 1 }), needle: T(45, [.040, .066, .034], .75, { g: 0, d: 1, dry: 1 }),
   mesh: T(40, [.075, .080, .080], .5, { m: .5, g: 0 }), grate: T(41, [.085, .090, .092], .45, { m: .5, g: 0 }),
 };
 export const lamp = (c, e) => ({ ...T(99, c, .5, { g: 0 }), e });
@@ -31,7 +34,7 @@ export class Kit {
   mat(m, o) { m = typeof m === 'string' ? MAT[m] : m; this.m = o ? { ...m, ...o } : m; this.mb = matBytes(this.m); return this; }
   // local frame for props: everything added inside fn is rotated about Y and moved to p
   at(p, ry, fn, s = 1, q) { const old = this.xf, r = q || quat.y(ry || 0); this.xf = old ? { p: v3.add(old.p, quat.rot(old.q, v3.mul(p, old.s))), q: quat.mul(old.q, r), s: old.s * s } : { p, q: r, s }; fn(this); this.xf = old; return this; }
-  buf(x) { const st = this.m.l >= 40 && this.m.l < 50 ? 'a' : this.stream, k = this.one ? 'one' : `${st}|${this.m.dry ? 0 : this.wet}|${Math.floor(x / 22)}`; let b = this.bufs.get(k); if (!b) this.bufs.set(k, b = new Buf()); return b; }
+  buf(x) { const st = this.m.l === 40 || this.m.l === 41 ? 'a' : this.m.l >= 42 && this.m.l < 46 ? 'f' : this.stream, k = this.one ? 'one' : `${st}|${this.m.dry ? 0 : this.wet}|${Math.floor(x / 22)}`; let b = this.bufs.get(k); if (!b) this.bufs.set(k, b = new Buf()); return b; }
   P(p) { const f = this.xf; return f ? v3.add(f.p, quat.rot(f.q, v3.mul(p, f.s))) : p; }
   N(n) { return this.xf ? quat.rot(this.xf.q, n) : n; }
   // convex polygon, counter-clockwise seen from outside
@@ -91,6 +94,16 @@ export class Kit {
   wallX(x, z0, z1, y0, y1, f) { return this.face([[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]], [f, 0, 0]); }
   floor(x0, x1, z0, z1, y) { for (let x = x0; x < x1; x += 20) { const e = Math.min(x1, x + 20); this.face([[x, y, z0], [e, y, z0], [e, y, z1], [x, y, z1]], [0, 1, 0]); } return this; }
   ceil(x0, x1, z0, z1, y) { for (let x = x0; x < x1; x += 20) { const e = Math.min(x1, x + 20); this.face([[x, y, z0], [e, y, z0], [e, y, z1], [x, y, z1]], [0, -1, 0]); } return this; }
+  // any smooth surface: f(u, v) → [x, y, z] for u, v in 0..1, nu x nv cells, smooth normals. o.two: both sides, o.flip: other side only, o.uv: [scale u, scale v] in texture metres
+  surf(nu, nv, f, o = {}) {
+    if (Kit.dry && !this.one) return this; const e = 1e-3, B = this.buf(this.P(f(0, 0))[0]), s = this.m.s, uv = o.uv || [1, 1]; for (const g of o.two ? [1, -1] : [o.flip ? -1 : 1]) { const id = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v), a = v3.sub(f(u + e, v), f(u - e, v)), b = v3.sub(f(u, v + e), f(u, v - e)), n = v3.mul(v3.norm(v3.cross(a, b)), g), P = this.P(p), N = this.N(n); id.push(B.v(P[0], P[1], P[2], N[0], N[1], N[2], u * uv[0] * s, v * uv[1] * s, this.mb)); } const w = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = id[j * w + i], b = id[j * w + i + 1], c = id[(j + 1) * w + i + 1], d = id[(j + 1) * w + i]; if (g > 0) { B.t(a, b, c); B.t(a, c, d); } else { B.t(a, c, b); B.t(a, d, c); } } } return this;
+  }
+  // a card with something growing on it (materials leaf, grass, fern, needle): from b along d (its length), s to each side. k0, k1: how freely root and tip move. n: which way it faces the light
+  card(b, d, s, k0 = 0, k1 = .5, n = [0, 1, 0], seed = 0, bend) {
+    if (Kit.dry && !this.one) return this; this.two = 1; const B = this.buf(this.P(b)[0]), m0 = this.mb.slice(), m1 = this.mb.slice(), N = this.N(v3.norm(n)), u0 = Math.floor(seed * 40) * 2; m0[0] = Math.round(clamp(k0, 0, 1) * 127); m1[0] = Math.round(clamp(k1, 0, 1) * 127); const put = (p, u, v, m) => { const q = this.P(p); return B.v(q[0], q[1], q[2], N[0], N[1], N[2], u0 + u, v, m); };
+    const lo = [put(v3.sub(b, s), .002, 0, m0), put(v3.add(b, s), .998, 0, m0)]; let a = lo; if (bend) { const h = v3.add(v3.mad(b, d, .5), bend), mm = this.mb.slice(); mm[0] = m0[0] + m1[0] >> 1; const mid = [put(v3.sub(h, s), .002, .5, mm), put(v3.add(h, s), .998, .5, mm)]; B.t(a[0], a[1], mid[1]); B.t(a[0], mid[1], mid[0]); a = mid; }
+    const t = v3.add(b, d), e = [put(v3.sub(t, s), .002, 1, m1), put(v3.add(t, s), .998, 1, m1)]; B.t(a[0], a[1], e[1]); B.t(a[0], e[1], e[0]); return this;
+  }
   // painted, stained or printed overlay. n: 'z' wall facing camera, 'y' floor, 'x'/'X' side walls
   decal(kind, x, y, z, w, h, c, a, o = {}) {
     const m = this.m, mb = this.mb, st = this.stream; this.stream = 'd'; const s = k => clamp(Math.round(Math.sqrt(k) * 255), 0, 255), R = this.R; this.m = { ...m, l: 99 }; this.mb = [0, s(c[0]), s(c[1]), s(c[2]), Math.round(clamp(a, 0, 1) * 255), kind, Math.round((o.r ?? .85) * 255), Math.round(R() * 255), Math.round(R() * 255)];
@@ -123,4 +136,4 @@ export class Kit {
   geos() { return [...this.bufs.entries()].filter(([, b]) => b.in).map(([k, b]) => { const [st, wet] = k.split('|'); return { ...b.out(), stream: st, wet: +wet || 0 }; }); }
 }
 // single rigid mesh, centred on its own origin
-export function prop(fn, seed = 3) { const k = new Kit(seed); k.one = 1; fn(k); const b = k.bufs.get('one'), g = b.out(); g.rad = Math.max(v3.len(g.lo), v3.len(g.hi)); return g; }
+export function prop(fn, seed = 3) { if (Kit.still) return { v: new ArrayBuffer(0), i: new Uint32Array(0), lo: [0, 0, 0], hi: [0, 0, 0], rad: 1 }; const k = new Kit(seed); k.one = 1; fn(k); const b = k.bufs.get('one'), g = b.out(); g.two = k.two; g.rad = Math.max(v3.len(g.lo), v3.len(g.hi)); return g; }
