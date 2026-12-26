@@ -2,7 +2,7 @@
 import { P } from '../../src/levels/c03_dress.js';
 const S = b => b.g.flags.c03;
 export default [
-  [1.2, function* (b) { yield* b.go(11.2, { stop: 1 }); yield* b.wait(1.6); yield* b.go(18.3); b.mark('table'); yield* b.push(S(b).ward, 21.95); yield* b.hop(); yield* b.go(22.3, { tol: .1 }); yield* b.hop(); yield* b.until(() => b.P.st === 'ground' && b.y > 2.9, {}, 3, 'upstairs'); }],
+  [1.2, function* (b) { yield* b.go(13.3, { stop: 1, tol: .1 }); yield* b.wait(2.2); yield* b.go(18.3); b.mark('table'); yield* b.push(S(b).ward, 21.95); yield* b.hop(); yield* b.go(22.3, { tol: .1 }); yield* b.hop(); yield* b.until(() => b.P.st === 'ground' && b.y > 2.9, {}, 3, 'upstairs'); }],
   [23.1, function* (b) { yield* b.go(24, { stop: 1 }); b.mark('child'); yield* b.until(() => S(b).floor > 0, { x: 1 }, 8, 'floor gives way'); yield* b.until(() => b.y < .4 && b.P.st === 'ground', {}, 3, 'one storey down'); yield* b.wait(1.2); }],
   [29.6, function* (b) { b.mark('fallen'); yield* b.go(36, { stop: 1 }); yield* b.wait(.8); yield* b.go(44.72, { stop: 1, tol: .06 }); yield* b.climb(3); yield* b.until(() => b.P.st === 'ground' && b.y > 2.9, { y: 1 }, 3, 'kitchen'); }],
   // something heavy in the car, over it, on to the weight, and the catch

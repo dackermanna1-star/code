@@ -14,6 +14,8 @@ export function block(g, ox, oy) {
   // an open and shut piece of the world
   const flap = (shape, o) => { const f = L.fix(shape, o); let s = 1; return v => { if (v !== s) { s = v; f.setFilterData({ groupIndex: 0, categoryBits: v ? 1 : 0, maskBits: v ? 6 : 0 }); } }; }, box = (x0, x1, y0, y1, o) => flap(new pl.Box((x1 - x0) / 2, (y1 - y0) / 2, V(ox + (x0 + x1) / 2, oy + (y0 + y1) / 2), 0), o), flight = (a, b) => flap(new pl.Edge(V(ox + a[0], oy + a[1]), V(ox + b[0], oy + b[1])), { surf: 'conc' });
   D.house(L);
+  // the stairs lie at the foot of the stairs. One goes up them once more, a metre, and there stands the whole house
+  L.line([[P.heap[0], 0], [P.heap[2], P.heap[1]], [P.heap[3], P.heap[1] - .06], [P.heap[3] + .16, 0]], { surf: 'conc' }); L.look(11.5, 15.6, [23, 9, -2]);
   // ---------------------------------------------------------------- a table laid for three. The wardrobe goes under the hole
   S.ward = L.body(P.ward, 0, 1.1, 1.7, { mass: 62, grab: 1, sp: 1.25, mesh: D.wardrobe, surf: 'wood', hit: 'woodhit', drag: 'scrape', fixR: 1 });
   // ---------------------------------------------------------------- upstairs a child's room, then a floor that has been wet for years
@@ -97,7 +99,7 @@ function crane(L, g, S, { X, Y, cp, snd }) {
     if (!c.did && x > C.shift && x < C.shift + 8) { c.did = 1; c.dv = 0; snd('groan', 80, 16, 1, { r: 60 }); snd('crash', 88, 15, .7, { r: 60 }); g.shake = .8; H.land = .9; g.cine = { t: 0, fn: t => t < .75 ? { x: 0, y: 0 } : false }; } if (c.did) { c.dv += ((1 - c.drop) * 60 - c.dv * 7) * h; c.drop += c.dv * h; }
     // the last length lets go behind her. She runs by herself
     if (!c.ph && x > C.slide && x < 131 && !H.dead) { c.ph = 1; c.t = 0; snd('crack', 112, 14.5, 1, { r: 60 }); snd('groan', 112, 14.5, 1, { r: 60 }); g.shake = .6; } if (c.ph === 1) { const a = c.t; c.t += h; if (x > 100 && x < 131) { g.hunt(ox + 105); g.shake = Math.max(g.shake, .12 + .3 * sat(c.t / 5)); } if (a < 1.05 && c.t >= 1.05) { snd('crash', 113, 14, .9, { r: 60 }); snd('groan', 120, 14, 1, { r: 60 }); } if (a < 2.6 && c.t >= 2.6) snd('groan', 124, 14, 1, { r: 60 }); if (!c.go && (c.t > 5.7 || x > 131.35 && H.st === 'ground')) { c.go = .001; snd('groan', 128, 13, 1, { r: 70 }); snd('crash', 130, 13, .8, { r: 70 }); } }
-    if (c.go && c.go < 30) { const a = c.go; c.go += h; if (a < 2.9 && c.go >= 2.9) { snd('crash', 118, -10, .9, { r: 90 }); snd('collapse', 112, -12, 1, { r: 90 }); g.shake = Math.max(g.shake, .5); c.end = 1; } if (a < 4.6 && c.go >= 4.6) c.end = 2; }
+    if (c.go && c.go < 30) { const a = c.go; c.go += h; if (a < 2.9 && c.go >= 2.9) { snd('crash', 118, -10, .9, { r: 90 }); snd('collapse', 112, -12, 1, { r: 90 }); g.shake = Math.max(g.shake, .5); c.end = 1; } if (a < 3.7 && c.go >= 3.7) snd('carAlarm', 116.6, -14, .7, { r: 90 }); if (a < 9 && c.go >= 9) snd('bark', 96, -12, .35, { r: 80 }); if (a < 4.6 && c.go >= 4.6) c.end = 2; }
     say.v = damp(say.v, out ? .25 + .6 * G + (c.ph ? .6 : 0) : 0, 2, h); say.x = H.x; say.y = H.y; pose(); if (!(c.go > 12)) all.forEach(e => e.drive(h)); else if (!c.rest) { c.rest = 1; all.forEach(e => { e.b.setLinearVelocity(V(0, 0)); e.b.setAngularVelocity(0); }); }
   } });
   L.check(133.2, 13.02, { ry: 2 });
