@@ -24,17 +24,30 @@ def splat(k, cam, proj):
     h = k['z'].shape[0]; z = k['z']; rx, ry = rays(h, k['proj']); M = np.linalg.inv(cam) @ k['cam']; q = [M[i, 0] * rx * z + M[i, 1] * ry * z - M[i, 2] * z + M[i, 3] for i in range(3)]; zn = -q[2]; X = ((q[0] / zn * proj[0, 0] - proj[0, 2]) * .5 + .5) * W - .5; Y = (.5 - (q[1] / zn * proj[1, 1] - proj[1, 2]) * .5) * h - .5
     ok = (zn > .02) & (X > -1) & (X < W) & (Y > -1) & (Y < h); o = np.argsort(-zn[ok], kind='stable'); xi, yi, zz = X[ok][o], Y[ok][o], zn[ok][o]; D2 = np.zeros((h, W), np.float32)
     for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)): a, b = np.clip(np.floor(xi).astype(np.int32) + dx, 0, W - 1), np.clip(np.floor(yi).astype(np.int32) + dy, 0, h - 1); t_ = np.zeros((h, W), np.float32); t_[b, a] = zz; D2 = np.where((D2 == 0) | ((t_ > 0) & (t_ < D2)), t_, D2)
-    for n in (3, 5, 9):                                     # close-up things spread out as they come nearer; join them up again
-        v = (D2 > 0).astype(np.float32); b = cv2.blur(v, (n, n)); D2 = np.where((D2 == 0) & (b > .30), cv2.blur(D2, (n, n)) / np.maximum(b, 1e-3), D2)
+    for n in (3, 5, 9):                                     # close-up things spread out as they come nearer; join them up again, but never across an edge
+        v = (D2 > 0).astype(np.float32); b = cv2.blur(v, (n, n)); K = np.ones((n, n), np.uint8); hi = cv2.dilate(D2, K); lo = cv2.erode(np.where(D2 > 0, D2, 1e9).astype(np.float32), K); D2 = np.where((D2 == 0) & (b > .30) & (hi < lo * 1.12 + .1), cv2.blur(D2, (n, n)) / np.maximum(b, 1e-3), D2)
     return D2
 def fill(d):
     """Closes the last gaps in a depth picture from what lies around them, farther things first"""
     if (d > 0).all(): return d
     if min(d.shape) < 4: return np.where(d > 0, d, d.max())
     h, w = d.shape; H2, W2 = (h + 1) // 2, (w + 1) // 2; e_ = np.zeros((H2 * 2, W2 * 2), np.float32); e_[:h, :w] = d; q = e_.reshape(H2, 2, W2, 2); n = (q > 0).sum((1, 3)); low = q.sum((1, 3)) / np.maximum(n, 1); return np.where(d > 0, d, cv2.resize(fill(low.astype(np.float32)), (W2 * 2, H2 * 2), interpolation=cv2.INTER_LINEAR)[:h, :w])
+def behind(d):
+    """What an edge uncovers as it moves aside lies as far away as the farther side"""
+    for n in (3, 7, 15, 31, 63):
+        if (d > 0).all(): break
+        d = np.where(d > 0, d, cv2.dilate(d, np.ones((n, n), np.uint8)))
+    return fill(d)
 def look_up(k, cam, proj, D2):
     h = k['z'].shape[0]; z = k['z']; nx, ny = rays(h, proj); M = np.linalg.inv(k['cam']) @ cam; q = [M[i, 0] * nx * D2 + M[i, 1] * ny * D2 - M[i, 2] * D2 + M[i, 3] for i in range(3)]; zo = np.maximum(-q[2], 1e-3); P = k['proj']; mx = (((q[0] / zo * P[0, 0] - P[0, 2]) * .5 + .5) * W - .5).astype(np.float32); my = ((.5 - (q[1] / zo * P[1, 1] - P[1, 2]) * .5) * h - .5).astype(np.float32); out = np.maximum(np.maximum(-mx, mx - W + 1), np.maximum(-my, my - h + 1))
-    c = cv2.remap(k['c'], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); zc = cv2.remap(z, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); miss = ((np.abs(zc - zo) > .06 * zo + .15) | (out > 0)).astype(np.float32); miss = np.maximum(miss, .97 * cv2.remap(k['mixed'], mx, my, cv2.INTER_LINEAR)); return np.maximum(c, 0), cv2.GaussianBlur(miss, (0, 0), .7), clamp(1 + out / 160).astype(np.float32)      # last: 1 at this picture's border and beyond, 0 well inside
+    c = cv2.remap(k['c'], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); zc = cv2.remap(z, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); miss = ((np.abs(zc - zo) > .06 * zo + .15) | (out > 0)).astype(np.float32); gone_ = miss > .5; miss = np.maximum(miss, .97 * cv2.remap(k['mixed'], mx, my, cv2.INTER_LINEAR)); return np.maximum(c, 0), cv2.GaussianBlur(miss, (0, 0), .7), clamp(1 + out / 160).astype(np.float32), gone_      # last: 1 at this picture's border and beyond, 0 well inside
+def patch(c, none, d):
+    """Strips that neither picture ever saw take on the colours just behind them"""
+    none = cv2.morphologyEx((none & (d < 30)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))        # wide strips close by only: wires and rails keep what they have
+    if not none.any(): return c
+    none = cv2.dilate(none, np.ones((5, 5), np.uint8)) > 0; ys, xs = np.where(none); y0, y1, x0, x1 = max(ys.min() - 90, 0), ys.max() + 91, max(xs.min() - 90, 0), xs.max() + 91; s_ = np.s_[y0:y1, x0:x1]; C, N, Z = c[s_][..., :3], none[s_], np.minimum(d[s_], 2000); far = cv2.dilate(np.where(N, 0, Z).astype(np.float32), np.ones((41, 41), np.uint8)); wt = (~N).astype(np.float32) * np.exp(-6 * np.maximum(cv2.blur(far, (15, 15)) / np.maximum(Z, .1) - 1, 0)); o = np.zeros_like(C); got = np.zeros(N.shape, np.float32)
+    for sg in (2, 5, 12, 30): v = cv2.GaussianBlur(wt, (0, 0), sg); q = cv2.GaussianBlur(C * wt[..., None], (0, 0), sg) / np.maximum(v, 1e-6)[..., None]; k = (clamp(v / .08) * (1 - got))[..., None]; o += q * k; got += k[..., 0]
+    o += q * (1 - got)[..., None]; m = cv2.GaussianBlur(N.astype(np.float32), (0, 0), .8)[..., None]; c = c.copy(); c[s_][..., :3] = C * (1 - m) + o * m; return c
 def slerp(A, B, u):
     from scipy.spatial.transform import Rotation as R, Slerp; o = np.eye(4); o[:3, 3] = A[:3, 3] * (1 - u) + B[:3, 3] * u; o[:3, :3] = Slerp([0, 1], R.from_matrix([A[:3, :3], B[:3, :3]]))(u).as_matrix(); return o
 def view(shot, u):
@@ -42,7 +55,7 @@ def view(shot, u):
     n = nkeys(shot); p = min(max(u, 0), 1) * (n - 1); i = min(int(p), n - 2); f = p - i; A = key(shot, i)
     if f < 1e-4: return A['c'].copy(), A['z'], A
     if f > .9999: B = key(shot, i + 1); return B['c'].copy(), B['z'], B
-    B = key(shot, i + 1); cam = slerp(A['cam'], B['cam'], f); pr = A['proj'] * (1 - f) + B['proj'] * f; da, db = splat(A, cam, pr), splat(B, cam, pr); D_ = fill(np.where(da == 0, db, np.where(db == 0, da, np.minimum(da, db)))); ca, ha, oa = look_up(A, cam, pr, D_); cb, hb, ob = look_up(B, cam, pr, D_); wa, wb = (1 - f) * (1 - ha) ** 2 * (1.0005 - st(oa, 0, 1)) + 1e-5 * (1.001 - oa), f * (1 - hb) ** 2 * (1.0005 - st(ob, 0, 1)) + 1e-5 * (1.001 - ob); q = (wa / (wa + wb))[..., None]; return ca * q + cb * (1 - q), D_, dict(view=np.linalg.inv(cam), proj=pr, cam=cam)
+    B = key(shot, i + 1); cam = slerp(A['cam'], B['cam'], f); pr = A['proj'] * (1 - f) + B['proj'] * f; da, db = splat(A, cam, pr), splat(B, cam, pr); D_ = behind(np.where(da == 0, db, np.where(db == 0, da, np.minimum(da, db)))); ca, ha, oa, na = look_up(A, cam, pr, D_); cb, hb, ob, nb = look_up(B, cam, pr, D_); wa, wb = (1 - f) * (1 - ha) ** 2 * (1.0005 - st(oa, 0, 1)) + 1e-5 * (1.001 - oa), f * (1 - hb) ** 2 * (1.0005 - st(ob, 0, 1)) + 1e-5 * (1.001 - ob); q = (wa / (wa + wb))[..., None]; return patch(ca * q + cb * (1 - q), na & nb, D_), D_, dict(view=np.linalg.inv(cam), proj=pr, cam=cam)
 # ------------------------------------------------------------------- weather
 def ripple(c, d, z, t, amp=2.2):
     """Lets still water move a little"""
