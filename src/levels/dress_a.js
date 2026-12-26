@@ -39,21 +39,22 @@ function beam(L, x, y, z, a0, a1, T, ph) { const s = L.sheet(3, -12, -1.5, 0, 74
 // a file of people crossing between two doors, all in step. dir 1 = to the right
 export function march(L, x0, x1, y, z, n, o = {}) { const span = x1 - x0, v = .925 * (o.rate || .8), dir = o.dir || 1, N = []; for (let i = 0; i < n; i++) { const p = L.npc({ x: x0 + span * i / n, y, z: z + (i % 2) * (o.w ?? .1), yaw: dir * Math.PI / 2, clip: 'Walk', t: .015 * i, rate: o.rate || .8, bend: 7, tint: o.tint || [.20, .21, .22, 1], far: o.far || 34, s: .97 + (i * 7 % 5) * .015 }); p.head = [.4, 0]; N.push(p); } let t = o.t0 || 0; L.ent({ update(h) { t += h; N.forEach((p, i) => { const u = (t * v + span * i / n) % span; p.x = L.ox + (dir > 0 ? x0 + u : x1 - u); }); } }); return N; }
 
+// Stops at world x 232-262, where the third chapter's own city takes over.
 // everything on the horizon. Built once by the first chapter in world metres (floor of the city at y = 3) and shared with the second
 export function city(L) {
   const k = L.k, G = 3; far(k, () => {
-    k.mat('dirt', { c: [.030, .033, .032] }).bx(-170, 330, 0, G - .2, -200, -40, { bev: 0, skip: '-y-z' });
-    rampart(k, -170, 330, -168, G, 24); for (const x of [-60, 34, 130, 262]) wallTower(k, x, -168, G, 26.5);
+    k.mat('dirt', { c: [.030, .033, .032] }).bx(-170, 262, 0, G - .2, -200, -40, { bev: 0, skip: '-y-z' });
+    rampart(k, -170, 262, -168, G, 24); for (const x of [-60, 34, 130, 178]) wallTower(k, x, -168, G, 26.5);
     // the gate the marching street leads to
     k.mat('castDark', { c: [.045, .05, .053] }); k.bx(208, 236, -2, G + 20, -168, -160, FAR); k.mat('blackM'); quadZ(k, 215, 229, G - 1, G + 13, -159.9); k.mat(lamp(SOD, 3)); for (const x of [213.6, 230.4]) quadZ(k, x - .3, x + .3, G + 3, G + 12, -159.85); quadZ(k, 215, 229, G + 14.2, G + 14.6, -159.85);
     works(k, 50, -136, G); works(k, 190, -136, G, -1);
-    for (const [x, h] of [[-104, 14.2], [-68, 14.2], [-32, 14.2], [4, 14.2], [96, 14.2], [130, 14.2], [160, 14.2], [246, 14.2], [282, 14.2]]) block(k, x, -106, G, 30, h);
-    for (const x of [-86, -50, -14, 22, 82, 116, 148, 184, 240, 272, 306]) block(k, x, -68, G, 28, 11.4);
-    for (let x = -118, i = 0; x < 320; x += 42, i++) { pylon(k, x, -84, G, 22); k.mat('steel', { c: [.026, .028, .030] }); for (const [t, l] of [[.70, 4.2], [.82, 5.2], [.94, 3.6]]) for (const s of [-1, 1]) k.cable([x + s * l * .96, G + 22 * t - .9, -84], [x + 42 + s * l * .96, G + 22 * t - .9, -84], 1.5, .035, 8); }
-    viaduct(k, -140, 320, -46, 9.6, G - 1);
+    for (const [x, h] of [[-104, 14.2], [-68, 14.2], [-32, 14.2], [4, 14.2], [96, 14.2], [130, 14.2], [160, 14.2]]) block(k, x, -106, G, 30, h);
+    for (const x of [-86, -50, -14, 22, 82, 116, 148, 184, 240]) block(k, x, -68, G, 28, 11.4);
+    for (let x = -118, i = 0; x < 230; x += 42, i++) { pylon(k, x, -84, G, 22); k.mat('steel', { c: [.026, .028, .030] }); for (const [t, l] of [[.70, 4.2], [.82, 5.2], [.94, 3.6]]) for (const s of [-1, 1]) k.cable([x + s * l * .96, G + 22 * t - .9, -84], [x + 42 + s * l * .96, G + 22 * t - .9, -84], 1.5, .035, 8); }
+    viaduct(k, -140, 232, -46, 9.6, G - 1);
   });
-  train(L, -150, 330, 9.6, -46, { t0: 46 }); for (const [X, m] of [[50, 1], [190, -1]]) { smoke(L, X - 8, G + 29.5, -137, { n: 5, a: .55 }); smoke(L, X + 6, G + 29.5, -137, { n: 5, a: .5, sp: .9 }); smoke(L, X + 35 * m, G + 18, -144, { n: 4, s: 1.7, a: .4, sp: .7 }); }
-  beam(L, 34, G + 30, -160, 24, 74, 31, 3); beam(L, 130, G + 30, -160, 108, 160, 37, 9); beam(L, 262, G + 30, -160, 100, 156, 34, 20); beam(L, -60, G + 30, -160, 20, 66, 29, 14);
+  train(L, -150, 290, 9.6, -46, { t0: 46 }); for (const [X, m] of [[50, 1], [190, -1]]) { smoke(L, X - 8, G + 29.5, -137, { n: 5, a: .55 }); smoke(L, X + 6, G + 29.5, -137, { n: 5, a: .5, sp: .9 }); smoke(L, X + 35 * m, G + 18, -144, { n: 4, s: 1.7, a: .4, sp: .7 }); }
+  beam(L, 34, G + 30, -160, 24, 74, 31, 3); beam(L, 130, G + 30, -160, 108, 160, 37, 9); beam(L, 178, G + 30, -160, 100, 156, 34, 20); beam(L, -60, G + 30, -160, 20, 66, 29, 14);
 }
 
 // ------------------------------------------------------------------ the channel's leaning bank (foot at y -3 z -7, crest at y 4 z -11.6)
