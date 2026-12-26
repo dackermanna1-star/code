@@ -14,6 +14,7 @@ export function cistern(g, ox, oy) {
   L.solid(139.4, 145.4, -12, DOCK); L.solid(158, 166.2, -12, DOCK); L.solid(163.6, 166.2, DOCK, -1.3); L.solid(166.2, 171, -12, GAL); L.solid(171, 175.6, -12, -2.55, { climb: false }); L.solid(186.6, 188.4, -12, GAL); L.line([[188.4, GAL], [191.4, -1.36], [195, -1.36], [203.6, 1.5], [206.2, 1.5], [216.6, 5], [222, 5]]); wall(7.6, 8, 2.4, 12); wall(216.6, 217, 7.7, 14);
   L.ladder(94.56, FL, DOCK, -1, { top: [94.0, DOCK, 'conc'], art: 0, m: 'rustD' });
   L.zone('space', 8, 216, { n: 'cistern', y0: -14, y1: 14 });
+  L.ent({ update() { const x = X(); if (x > 7 && x < 213) g.solo = L.ch; else if (g.solo === L.ch) g.solo = undefined; } }); // down here there is nothing else: the camp of the Overpass would show through the arch at the end of the nave
   // ---------------------------------------------------------------- the water. One surface; three heights; it takes its time
   const W = L.water(8, 217, MID, -11.5, { z0: -120, z1: 34, amp: .16, flow: .6, col: [.0050, .0092, .0098], dens: .11, cur: (x, y) => [0, P.I && P.I.crouch ? 0 : 1.1 * sat((W.y - 1.12 - y) / .5)] }); S.W = W;
   S.pass = 0; S.level = Y0 => { S.y = Y0; W.set(oy + Y0); }; const run = L.sound('torrent', 46, -3, -8, { v: 0, r: 60 }), suck = L.sound('stream', 46, -3, -2, { v: 0, r: 40 });
