@@ -60,19 +60,24 @@ SKYF = COMMON + '''in vec2 uv; out vec4 o; uniform mat4 uIVP; void main(){ vec4 
 QV = '''#version 330
 in vec2 in_pos; out vec2 uv; void main(){uv=in_pos; gl_Position=vec4(in_pos,.99999,1);}'''
 POST = '''#version 330
-in vec2 uv; out vec4 o; uniform sampler2D tC, tB, tD; uniform vec4 uG; uniform vec4 uDof; uniform vec3 uTint, uLift; uniform float uExp, uSat, uSeed, uNear, uFar, uGrain;
+in vec2 uv; out vec4 o; uniform sampler2D tC, tB, tK, tM; uniform vec4 uG; uniform vec4 uDof; uniform vec3 uTint, uLift; uniform float uExp, uSat, uSeed, uNear, uFar, uGrain;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float lz(vec2 t){float z=texture(tD,t).r*2.-1.;return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear));}
-float coc(float z){return clamp(abs(1./uDof.x-1./z)*uDof.y,0.,uDof.z);}
 vec3 tone(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){ vec2 t=uv*.5+.5; vec3 c;
- if(uDof.y>0.){ float z=lz(t), r=coc(z); vec3 s=vec3(0); float w=0.; vec2 px=1./vec2(textureSize(tC,0)); float a0=h(gl_FragCoord.xy)*6.283; float R=uDof.z;
-  for(int i=0;i<40;i++){ float f=sqrt((float(i)+.5)/40.)*R; float a=a0+float(i)*2.39996; vec2 q=t+vec2(cos(a),sin(a))*f*px; float zq=lz(q), rq=coc(zq); if(zq>z) rq=min(rq,r*1.2+.6); float k=smoothstep(f-1.2,f+1.2,rq)/(rq*rq+1.); s+=min(texture(tC,q).rgb,vec3(12.))*k; w+=k; } float k0=1./(r*r+1.); s+=texture(tC,t).rgb*k0; w+=k0; c=s/w; }
+ if(uDof.y>0.){ ivec2 P=ivec2(gl_FragCoord.xy), M=textureSize(tK,0)-1; vec4 m=texelFetch(tK,P,0); float R=texelFetch(tM,P/16,0).r; c=m.rgb;
+  if(R>.55){ float r=min(abs(m.a),uDof.z); int n=int(clamp(8.+34.*R/uDof.z,12.,40.)); vec3 s=vec3(0); float w=0.; float a0=h(gl_FragCoord.xy)*6.283;
+  for(int i=0;i<n;i++){ float f=sqrt((float(i)+.5)/float(n))*R; float a=a0+float(i)*2.39996; vec4 q=texelFetch(tK,clamp(P+ivec2(round(vec2(cos(a),sin(a))*f)),ivec2(0),M),0); float rq=min(abs(q.a),uDof.z); if(q.a>m.a) rq=min(rq,r*1.2+.6); float k=smoothstep(f-1.2,f+1.2,rq)/(rq*rq+1.); s+=q.rgb*k; w+=k; } float k0=1./(r*r+1.); s+=m.rgb*k0; w+=k0; c=s/w; } }
  else c=texture(tC,t).rgb;
  c+=texture(tB,t).rgb*uG.x; c*=uExp*uTint; c*=1.-uG.y*pow(length(uv*vec2(.8,.62)),2.6); c=tone(c); c=pow(c,vec3(1./2.2)); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); c=c*(1.-uLift)+uLift;
  float g=(h(gl_FragCoord.xy+uSeed*17.3)+h(gl_FragCoord.yx*1.7+uSeed*31.1)-1.); c+=g*uGrain*(.35+.65*(1.-abs(2.*l-1.))); o=vec4(c,1); }'''
 BLUR = '''#version 330
 in vec2 uv; out vec4 o; uniform sampler2D t; uniform vec2 d; uniform float th; void main(){ vec2 p=uv*.5+.5; vec3 s=vec3(0); float w=0.; for(int i=-6;i<=6;i++){ float k=exp(-float(i*i)/14.); vec3 c=min(texture(t,p+d*float(i)).rgb,vec3(30.)); if(th>0.) c=max(c-th,0.); s+=c*k; w+=k; } o=vec4(s/w,1); }'''
+COCF = '''#version 330
+in vec2 uv; out vec4 o; uniform sampler2D tC, tD; uniform vec4 uDof; uniform float uNear, uFar; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); float z=texelFetch(tD,p,0).r*2.-1.; z=2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); o=vec4(min(texelFetch(tC,p,0).rgb,vec3(12.)),clamp((1./uDof.x-1./z)*uDof.y,-200.,200.)); }'''
+TILE = '''#version 330
+in vec2 uv; out vec4 o; uniform sampler2D tK; uniform float uR; void main(){ ivec2 b=ivec2(gl_FragCoord.xy)*16, M=textureSize(tK,0)-1; float m=0.; for(int y=0;y<16;y++) for(int x=0;x<16;x++) m=max(m,abs(texelFetch(tK,min(b+ivec2(x,y),M),0).a)); o=vec4(min(m,uR)); }'''
+DILA = '''#version 330
+in vec2 uv; out vec4 o; uniform sampler2D tM; void main(){ ivec2 b=ivec2(gl_FragCoord.xy), M=textureSize(tM,0)-1; float m=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++) m=max(m,texelFetch(tM,clamp(b+ivec2(x,y),ivec2(0),M),0).r); o=vec4(m); }'''
 PLAIN = 'void surf(inout Surf s){}'
 
 class Mesh:
@@ -97,7 +102,9 @@ class Stage:
         s.b = [c.texture((w // 6, h // 6), 4, dtype='f2') for _ in range(2)]; s.bf = [c.framebuffer([t]) for t in s.b]
         for t in s.b: t.repeat_x = t.repeat_y = False; t.filter = (gl.LINEAR, gl.LINEAR)
         s.out = c.framebuffer([c.texture((w, h), 3)]); s.sh = c.depth_texture((shadow, shadow)); s.sh.compare_func = '<='; s.sh.repeat_x = s.sh.repeat_y = False; s.sh.filter = (gl.LINEAR, gl.LINEAR); s.shf = c.framebuffer(depth_attachment=s.sh)
-        q = c.buffer(np.array([-1, -1, 3, -1, -1, 3], 'f4')); s.q = {k: c.vertex_array(c.program(vertex_shader=QV, fragment_shader=f), [(q, '2f', 'in_pos')]) for k, f in dict(sky=SKYF, post=POST, blur=BLUR).items()}
+        s.k = [c.texture(z, 4, dtype='f2') for z in ((w, h), ((w + 15) // 16, (h + 15) // 16), ((w + 15) // 16, (h + 15) // 16))]; s.kf = [c.framebuffer([x]) for x in s.k]
+        for x in s.k: x.filter = (gl.NEAREST, gl.NEAREST)
+        q = c.buffer(np.array([-1, -1, 3, -1, -1, 3], 'f4')); s.q = {k: c.vertex_array(c.program(vertex_shader=QV, fragment_shader=f), [(q, '2f', 'in_pos')]) for k, f in dict(sky=SKYF, post=POST, blur=BLUR, coc=COCF, tile=TILE, dila=DILA).items()}
         s.shp = [c.program(vertex_shader='#version 330\n' + d + 'in vec3 in_pos;\n#ifdef INST\nin vec4 i0,i1,i2;\n#endif\nuniform mat4 uM,uSM; void main(){\n#ifdef INST\n mat4 m=transpose(mat4(i0,i1,i2,vec4(0,0,0,1)));\n#else\n mat4 m=uM;\n#endif\n gl_Position=uSM*m*vec4(in_pos,1);}', fragment_shader='#version 330\nvoid main(){}') for d in ('', '#define INST\n')]
     def prog(s, surf, inst=False, disp=''):
         k = (surf, inst, disp)
@@ -112,7 +119,7 @@ class Stage:
         else:
             if name in s.tex: s.tex[name].release()
             t = s.ctx.texture((a.shape[1], a.shape[0]), a.shape[2], a.tobytes(), dtype='f4' if f else 'f1', alignment=1)
-        if mip: t.build_mipmaps(); t.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); t.anisotropy = 8.
+        if mip: t.build_mipmaps(); t.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); t.anisotropy = float(os.environ.get('ANI', 8))
         else: t.filter = (gl.LINEAR, gl.LINEAR) if linear else (gl.NEAREST, gl.NEAREST)
         t.repeat_x = t.repeat_y = repeat; s.tex[name] = t; return t
     def begin(s, eye, at, fov=35, near=.1, far=2000, roll=0, up=(0, 1, 0), sun=(.4, .6, .3), sunc=(2.6, 2.5, 2.3), amb=((.30, .34, .40), (.12, .12, .12)), fog=(0, 0, 0, 0), fogc=(0, 0, 0), sky=None, shadow=None, soft=1.4, bias=.02, lights=(), time=0., cloud=0.):
@@ -135,6 +142,17 @@ class Stage:
             if m.inst is not None: B = [('i0', 4), ('i1', 4), ('i2', 4), ('icol', 4)]; fm = ' '.join('4f' if a in prog else '16x' for a, _ in B); L.append((m.ivb, fm + '/i', *[a for a, _ in B if a in prog]))
             m.va[prog] = c.vertex_array(prog, L, m.ibo)
         return m.va[prog]
+    def _draw(s, m, p, M, PV):
+        va = s._va(m, p)
+        if m.inst is not None: return va.render(instances=len(m.inst))
+        if len(m.f) < 400000: return va.render()
+        if not hasattr(m, 'tiles'):
+            P_ = m.a[:, :3]; c = P_[m.f[:, 0]]; lo, hi = P_.min(0), P_.max(0); g = np.minimum(((c - lo) / np.maximum(hi - lo, 1e-9) * 24).astype(int), 23); k = g[:, 0] * 24 + g[:, 2]; o = np.argsort(k, kind='stable'); m.f = m.f[o]; k = k[o]; m.ibo.write(m.f.astype('i4').tobytes()); e = np.flatnonzero(np.diff(k)) + 1; a, b = np.r_[0, e], np.r_[e, len(k)]; m.tiles = []
+            for i, j in zip(a, b): q = P_[m.f[i:j].ravel()]; l, h = q.min(0), q.max(0); m.tiles.append((i, j, np.array([[x, y, z, 1.] for x in (l[0], h[0]) for y in (l[1], h[1]) for z in (l[2], h[2])]).T))
+        X = PV @ np.asarray(M, float)
+        for i, j, c in m.tiles:
+            q = X @ c; w = q[3]
+            if not ((q[0] > w).all() or (q[0] < -w).all() or (q[1] > w).all() or (q[1] < -w).all() or (q[2] > w).all() or (q[2] < -w).all()): va.render(vertices=3 * int(j - i), first=3 * int(i))
     @staticmethod
     def _set(p, k, v):
         if k in p:
@@ -147,7 +165,7 @@ class Stage:
         if s.shadow:
             s.shf.use(); s.shf.clear(depth=1.); c.enable(gl.DEPTH_TEST); c.disable(gl.CULL_FACE); c.polygon_offset = (1.5, 2.)
             for m, M, surf, disp, cast, show, tex, bl, u in s.items:
-                if cast: p = s.shp[m.inst is not None]; s._set(p, 'uSM', s.SM); s._set(p, 'uM', M); s._va(m, p).render(instances=1 if m.inst is None else len(m.inst))
+                if cast: p = s.shp[m.inst is not None]; s._set(p, 'uSM', s.SM); s._set(p, 'uM', M); s._draw(m, p, M, s.SM)
             c.polygon_offset = (0, 0)
         s.fbo.use(); s.fbo.clear(*s.clear, 1.); c.enable(gl.DEPTH_TEST); VP = s.Pm @ s.V
         if s.skyon:
@@ -161,14 +179,20 @@ class Stage:
             for i, (k, t) in enumerate(tex.items()):
                 if k in p: t.use(i + 1); p[k].value = i + 1
             if bl: c.enable(gl.BLEND); c.blend_func = {'add': (gl.ONE, gl.ONE), 'mul': (gl.ZERO, gl.SRC_COLOR), 'alpha': (gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)}[bl]; s.fbo.depth_mask = False
-            s._va(m, p).render(instances=1 if m.inst is None else len(m.inst))
+            s._draw(m, p, M, VP)
             if bl: c.disable(gl.BLEND); s.fbo.depth_mask = True
         c.copy_framebuffer(s.res, s.fbo)
     def finish(s, exp=1., bloom=.12, th=1., vig=.35, dof=None, tint=(1, 1, 1), sat=1., lift=(0, 0, 0), grain=.028, seed=0, raw=False):
         s.scene(); c = s.ctx; c.disable(gl.DEPTH_TEST); b = s.q['blur']; p = b.program; w, h = s.b[0].size
         for f, t, d, k in ((0, s.tC, (1.5 / w, 0), th), (1, s.b[0], (0, 1.5 / h), 0), (0, s.b[1], (3.2 / w, 0), 0), (1, s.b[0], (0, 3.2 / h), 0)): s.bf[f].use(); t.use(0); p['t'].value = 0; p['d'].value = d; p['th'].value = k; b.render()
-        s.out.use(); a = s.q['post']; p = a.program; s.tC.use(0); s.b[1].use(1); s.tD.use(2)
-        for k, v in dict(tC=0, tB=1, tD=2).items(): p[k].value = v
+        if dof:
+            for f, q, tx, U in ((0, 'coc', dict(tC=s.tC, tD=s.tD), dict(uDof=(dof[0], dof[1], dof[2], 0), uNear=s.near, uFar=s.far)), (1, 'tile', dict(tK=s.k[0]), dict(uR=dof[2])), (2, 'dila', dict(tM=s.k[1]), {})):
+                s.kf[f].use(); a = s.q[q]; p = a.program
+                for i, (k, x) in enumerate(tx.items()): x.use(i); p[k].value = i
+                for k, v in U.items(): s._set(p, k, v)
+                a.render()
+        s.out.use(); a = s.q['post']; p = a.program; s.tC.use(0); s.b[1].use(1); s.k[0].use(2); s.k[2].use(3)
+        for k, v in dict(tC=0, tB=1, tK=2, tM=3).items(): p[k].value = v
         for k, v in dict(uG=(bloom, vig, 0, 0), uDof=(dof[0], dof[1], dof[2], 0) if dof else (1, 0, 0, 0), uTint=tint, uLift=lift, uExp=exp, uSat=sat, uSeed=float(seed % 997), uNear=s.near, uFar=s.far, uGrain=grain).items(): s._set(p, k, v)
         a.render(); return np.frombuffer(s.out.read(components=3, alignment=1), np.uint8).reshape(s.h, s.w, 3)[::-1].copy()
 

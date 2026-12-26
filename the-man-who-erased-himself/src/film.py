@@ -21,6 +21,7 @@ if __name__ == '__main__':
             if s['a'] > e + .05: print('   gap', round(e, 2), round(s['a'], 2))
             e = max(e, s['b'])
         print(N, 'frames', X.END)
+    elif c == 'json': import json; json.dump([[s['name'], s['a'], s['b']] for s in SHOTS], open('/opt/m/work/shots.json', 'w'))
     elif c == 'sheet':
         a, b, n, o = float(sys.argv[2]), float(sys.argv[3]), int(sys.argv[4]), sys.argv[5]; T_ = np.linspace(a, b, n); L = []; q = time.time()
         for t in T_: im = cv2.resize(frame(int(t * FPS)), (560, 315), interpolation=cv2.INTER_AREA); cv2.putText(im, f'{t:.1f}', (8, 306), 0, .5, (255, 220, 90), 1, cv2.LINE_AA); L.append(im)
