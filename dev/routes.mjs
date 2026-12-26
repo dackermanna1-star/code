@@ -18,5 +18,6 @@ import c16 from './routes/c16.mjs';
 import c17 from './routes/c17.mjs';
 import c18 from './routes/c18.mjs';
 export const PARTS = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15, c16, c17, c18];
-const all = P => function* (b) { for (const [, f] of P) yield* f(b); };
+// JIT=seed: she dawdles for up to two seconds before each part, so that whatever goes by the clock is met at another moment
+let J = +(globalThis.process?.env?.JIT || 0); const rnd = () => (J = (J * 48271) % 2147483647) / 2147483647, all = P => function* (b) { for (const [, f] of P) { if (J && !(b.g.huntT > 0) && !b.g.checks[b.g.cp].chase) yield* b.wait(rnd() * 2); yield* f(b); } };
 export const ch1 = all(c01), ch2 = all(c02), ch3 = all(c03), ch4 = all(c04), ch5 = all(c05), ch6 = all(c06), ch7 = all(c07), ch8 = all(c08), ch9 = all(c09), ch10 = all(c10), ch11 = all(c11), ch12 = all(c12), ch13 = all(c13), ch14 = all(c14), ch15 = all(c15), ch16 = all(c16), ch17 = all(c17), ch18 = all(c18);
