@@ -16,7 +16,7 @@ def low(h, bones):
     return out
 def heads():
     if TOPS and TOPS['up'].users >= 0 and TOPS['up'].name in bpy.data.meshes: return TOPS
-    hide, gum, tooth, nose, tong = paint('hide', (.016, .014, .013), .55), paint('gum', (.045, .012, .013), .25, coat=.6), paint('tooth', (.50, .44, .32), .22, coat=.5), paint('nose', (.006, .006, .007), .18, coat=.8), paint('tongue', (.12, .035, .038), .3, coat=.6)
+    hide, gum, tooth, nose, tong = paint('hide', (.012, .010, .009), .95), paint('gum', (.045, .012, .013), .25, coat=.6), paint('tooth', (.50, .44, .32), .22, coat=.5), paint('nose', (.006, .006, .007), .18, coat=.8), paint('tongue', (.12, .035, .038), .3, coat=.6)
     u = Shape('up'); u.ball((0, .834, .490), (.063, .055, .078), hide); u.ball((0, .800, .455), (.060, .060, .060), hide)
     for i in (-1, 1): u.ball((i * .036, .806, .505), (.034, .040, .050), hide).ball((i * .024, .852, .542), (.021, .018, .030), hide).ball((i * .018, .797, .600), (.0145, .016, .056), hide).ball((i * .013, .797, .645), (.013, .015, .022), hide)
     u.ball((0, .820, .568), (.032, .029, .050), hide).ball((0, .815, .620), (.0265, .023, .050), hide).ball((0, .813, .658), (.021, .019, .019), hide)
@@ -43,6 +43,10 @@ def fur(o, ao, root, n=40000, seed=2):
     if len(tr): f = np.sign((N_[:len(tr)] * nv[I[:, 0]]).sum(1)); N_[:len(tr)] *= np.where(f == 0, 1, f)[:, None]
     leg = np.array([k[:3] in ('flo', 'fpa', 'hlo', 'hme', 'hpa') for k in names]); up = np.array([k[:3] in ('fup', 'hup', 'sca') for k in names]); tail = np.char.startswith(names, 'tail'); neck = names == 'neck'; ear = hd & (C[:, 1] > .885); muz = hd & (C[:, 2] > .55)
     ln = np.full(len(A), .024); ln[neck] = .036; ln[up] = .017; ln[leg] = .008; ln[tail] = .034; ln[hd] = .013; ln[muz] = .0045; ln[ear] = .006; ln[(names == 'spine2') & (C[:, 1] > .62)] = .034; belly = ~leg & ~hd & (N_[:, 1] < -.5); ln[belly] = .016; D = np.tile([0., -.35, -1.], (len(A), 1)); D[neck] = [0, -.75, -.8]; D[leg | tail] = [0, -1, -.15]; D[up] = [0, -.9, -.45]; D[hd] = [0, .05, -1]; D[ear] = [0, 1, -.1]
+    # no parting where one region ends and the next begins
+    D /= np.linalg.norm(D, axis=1)[:, None]; from mathutils.kdtree import KDTree; kd = KDTree(len(C)); [kd.insert(c, i) for i, c in enumerate(C)]; kd.balance(); same = hd * 2 + (leg | up); sm = []
+    for i in range(len(C)): q = [j for _, j, e in kd.find_n(C[i], 26) if e < .05 and same[j] == same[i]]; sm.append((D[q].mean(0), ln[q].mean(), N_[q].mean(0)))
+    D, ln, Ns = np.array([x[0] for x in sm]), np.array([x[1] for x in sm]), np.array([x[2] for x in sm]); Ns /= np.maximum(np.linalg.norm(Ns, axis=1), 1e-6)[:, None]; N_ = np.where(((Ns * N_).sum(1) > .3)[:, None], Ns, N_)
     w = ar * np.where(muz, 5, np.where(hd, 3, np.where(leg, 1.3, 1.))); f = R.choice(len(A), n, p=w / w.sum()); u = R.random((n, 2)); fl = u.sum(1) > 1; u[fl] = 1 - u[fl]; p = A[f, 0] + (A[f, 1] - A[f, 0]) * u[:, :1] + (A[f, 2] - A[f, 0]) * u[:, 1:]; nn = N_[f]; d = D[f] + R.normal(0, .16, (n, 3)); d -= nn * (d * nn).sum(1, keepdims=True); d /= np.maximum(np.linalg.norm(d, axis=1), 1e-5)[:, None]; clump = np.sin(p[:, 0] * 170 + p[:, 2] * 60) * np.sin(p[:, 1] * 150 + p[:, 2] * 110); L = ln[f] * (.55 + .6 * R.random(n)) * (1 + .25 * clump); K = 5; S = np.zeros((n, K, 3))
     for k in range(K): t = k / (K - 1); S[:, k] = p + d * (L * t)[:, None] + nn * (L * (.62 * t - .40 * t * t) - .0008)[:, None] + np.array([0, -1, 0]) * (L * .10 * t * t)[:, None]
     V_ = S.reshape(-1, 3); e0 = (np.arange(n)[:, None] * K + np.arange(K - 1)).reshape(-1); me = bpy.data.meshes.new('fur'); me.vertices.add(len(V_)); me.vertices.foreach_set('co', V_.astype(np.float32).reshape(-1)); me.edges.add(len(e0)); me.edges.foreach_set('vertices', np.column_stack([e0, e0 + 1]).astype(np.int32).reshape(-1)); me.update(); ob = new('fur', me, root); sh = np.clip(.35 + .25 * clump + .5 * (R.random(n) - .5), 0, 1) * np.where(muz[f], .4, 1); t = me.attributes.new('strand', 'FLOAT', 'POINT'); t.data.foreach_set('value', np.repeat(sh, K).astype(np.float32)); t = me.attributes.new('thick', 'FLOAT', 'POINT'); t.data.foreach_set('value', (np.tile(np.linspace(1, .15, K), n) * np.repeat(np.where(hd[f], .00042, .00078), K)).astype(np.float32))
@@ -54,6 +58,6 @@ def fur(o, ao, root, n=40000, seed=2):
         for z in np.unique(q[q > 0]): g.add((np.nonzero(q == z)[0][:, None] * K + np.arange(K)).reshape(-1).tolist(), float(z / 20), 'REPLACE')
     return strands(ob, ao, root, (.034, .026, .021), .32, .12)
 def dress(take, q):
-    T = heads(); root = take.root; q['hair'] = fur(q['o'], q['arm'], root); q['o'].data.materials[0] = paint('hide', (.016, .014, .013), .55)
+    T = heads(); root = take.root; q['hair'] = fur(q['o'], q['arm'], root); q['o'].data.materials[0] = paint('hide', (.012, .010, .009), .95)
     for k, b in (('up', 'head'), ('jaw', 'jaw')): o = new('dog_' + k, T[k], q['arm']); o.parent_type = 'BONE'; o.parent_bone = b; h = q['h'][q['names'].index(b)]; o.matrix_parent_inverse = Matrix(); o.location = (-h[0], -h[1] - .05, -h[2]); q['parts'] = q.get('parts', []) + [o]
 PRE[2] = low; POST[2] = dress

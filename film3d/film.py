@@ -16,6 +16,8 @@ def follow(o, f, n):
 ease = lambda x: (lambda u: u * u * (3 - 2 * u))(min(1, max(0, x)))
 def back(at, d, power, colour=BLUE, size=.4, angle=45): return lamp(V(*at) + d, at, power, colour, 'SPOT', size, angle, .5)
 def fog(d=.03, x=0, y=0, sky=(.005, .008, .013), g=.55, up=24): air(d, g=g, box=((x - 60, y - 4, -45), (x + 60, y + up, 16)), sky=sky)
+def key(s, n, off=(2.4, .9, 1.7), power=45, colour=(.95, .90, .85), size=.7, who=GIRL): # a soft light that runs along with someone
+    l = lamp([0, 0, 0], [0, 0, 0], power, colour, 'AREA', size); l.rotation_euler = W(-V(*off)).to_track_quat('-Z', 'Y').to_euler(); follow(l, lambda i: s.h(i, 7, who) + V(*off), n)
 # ---- dread
 @shot('01queue', 2.8)
 def _(n):
@@ -31,13 +33,13 @@ def _(n):
     s = Set('07turn', .8, 1., .8); fog(.032, 0, 3); back(V(6, 4, -.6), V(9, 4, -2), 9000); return lambda t, p: (V(-1.25 + t * .10, 4.28, .55), V(4, 3.95, -.45), V(2.6, 4, -.7)), 42, 2., .3, .5
 # ---- hunted
 def squad_run(s, n, x=5., **k):
-    s.hide(2); c = s.c(1); return squad(s.k, REC + 'squad_run.json', at=(c[0] - x, -.2, 0), torch=260., beam=24, lit=4, **k)
+    s.hide(2); c = s.c(1); return squad(s.k, REC + 'squad_run.json', at=(c[0] - x, -.2, 0), torch=260., beam=24, lit=2, **k)
 @shot('05squad', 2.3)
 def _(n):
-    s = Set('11dog', .0, 1., 1.3); squad_run(s, n); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 15000, BLUE, 'SPOT', .3, 40, .4); return lambda t, p: (s.c(p, 6) * [1, 0, 0] + V(3.4, .32, .75), s.c(p, 6) * [1, .6, 1] + V(-1.5, .48, 0), s.c(p)), 32, 2., .7, .5
+    s = Set('11dog', .0, 1., 1.3, 3); squad_run(s, n); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 15000, BLUE, 'SPOT', .3, 40, .4); key(s, n); return lambda t, p: (s.c(p, 6) * [1, 0, 0] + V(3.4, .32, .75), s.c(p, 6) * [1, .6, 1] + V(-1.5, .48, 0), s.c(p)), 32, 2., .7, .5
 @shot('06feet', 1.1)
 def _(n):
-    s = Set('11dog', .1, 1., 1.2); squad_run(s, n, 3.6); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 16000, BLUE, 'SPOT', .3, 40, .4); return lambda t, p: (s.c(p, 8) * [1, 0, 0] + V(1.5, -.05, .8), s.c(p, 8) * [1, 0, 0] + V(-.8, .22, 0), s.c(p) * [1, 0, 0] + V(.1, .1, .1)), 28, 2.4, .8, .5
+    s = Set('11dog', .1, 1., 1.2, 3); squad_run(s, n, 3.6); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 16000, BLUE, 'SPOT', .3, 40, .4); return lambda t, p: (s.c(p, 8) * [1, 0, 0] + V(1.5, -.05, .8), s.c(p, 8) * [1, 0, 0] + V(-.8, .22, 0), s.c(p) * [1, 0, 0] + V(.1, .1, .1)), 28, 2.4, .8, .5
 @shot('07dog', 1.1)
 def _(n):
     s = Set('12gate', .05, 1.25, 1.2); d = (2, 1); fog(.032); back(V(0, .5, 0), V(-20, 6, -4), 14000, size=.3); return lambda t, p: (s.c(p, 6, d) * [1, 0, 0] + V(2.25 - t * .35, .12, .62), s.h(p, 3, d) + V(-.10, -.10, 0), s.h(p, 0, d)), 40, 2., .8, .5
@@ -46,7 +48,7 @@ def _(n):
     s = Set('12gate', .35, 1.15, 1.1); d = (2, 1); fog(.030); back(V(0, .5, 0), V(-20, 6, -4), 14000, size=.3); l = lamp([0, 0, 0], [0, 0, 0], 40, COLD, 'AREA', .6); l.rotation_euler = W([-1, -.3, -.5]).to_track_quat('-Z', 'Y').to_euler(); follow(l, lambda i: s.c(i, 8) + V(2.2, .8, 1.6), n); return lambda t, p: (s.c(p, 8) * [1, 0, 0] + V(2.5, .22, 1.15), s.c(p, 8) * [1, .86, 1] + V(-.8, 0, 0), s.c(p) * .5 + s.h(p, 0, d) * .5), 28, 4., .9, .5
 @shot('08face', 1.2)
 def _(n):
-    s = Set('11dog', .0, 1., 1.3); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 15000, BLUE, 'SPOT', .3, 40, .4); return lambda t, p: (s.h(p, 7) + V(1.15, -.20, .55), s.h(p, 4) + V(-.05, -.05, 0), s.h(p) + V(.1, -.05, .05)), 42, 2., .8, .5
+    s = Set('11dog', .0, 1., 1.3, 3); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 15000, BLUE, 'SPOT', .3, 40, .4); key(s, n, power=30); return lambda t, p: (s.h(p, 7) + V(1.15, -.20, .55), s.h(p, 4) + V(-.05, -.05, 0), s.h(p) + V(.1, -.05, .05)), 42, 2., .8, .5
 @shot('09crowd', 1.8)
 def _(n):
     s = Set('10crowd', .1, 1., .9); fog(.032, 0, 3); back(V(12, 4, 0), V(8, 5, -2), 14000); return lambda t, p: (s.c(p, 8) * [1, .5, 0] + V(-2.3, 2.2, .75), s.c(p, 8) * [1, .8, 0] + V(3, .9, -.1), s.c(p)), 26, 2., .9, .5
@@ -61,7 +63,7 @@ def _(n):
     s = Set('11dog', .0, 1., .7); Q = squad_run(s, n); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 15000, BLUE, 'SPOT', .3, 40, .4); l = lamp([0, 0, 0], [0, 0, 0], 26, COLD, 'AREA', .25); l.rotation_euler = (W([-1, .1, -.5])).to_track_quat('-Z', 'Y').to_euler(); follow(l, lambda i: s.h(i, 6, Q[0]) + V(1.7, -.1, 1.0), n); return lambda t, p: (s.h(p, 6, Q[0]) + V(1.45, -.34, .70), s.h(p, 4, Q[0]) + V(0, -.10, 0), s.h(p, 0, Q[0]) + V(.1, 0, .05)), 40, 2., .8, .5
 @shot('13bridge', 1.8)
 def _(n):
-    s = Set('13bridge', .5, 1., 1.2); fog(.026, 5, 9); back(V(4, 10, 0), V(-18, 6, -6), 16000); return lambda t, p: (s.c(p, 8) * [1, 0, 0] + V(3.0, 9.75, 1.5), s.c(p, 8) * [1, .7, 1] + V(-1.6, 3.2, 0), s.c(p)), 28, 2., .8, .5
+    s = Set('13bridge', .5, 1., 1.2); fog(.026, 5, 9); back(V(4, 10, 0), V(-18, 6, -6), 16000); key(s, n, power=30, colour=COLD); return lambda t, p: (s.c(p, 8) * [1, 0, 0] + V(3.0, 9.75, 1.5), s.c(p, 8) * [1, .7, 1] + V(-1.6, 3.2, 0), s.c(p)), 28, 2., .8, .5
 @shot('14glass', 1.7)
 def _(n):
     s = Set('15glass', 1.45, 1.5, 1.); fog(.026, 9, 6); back(V(8, 9, 0), V(-5, 8, -7), 9000); return lambda t, p: (V(12.4, 5.0, 2.4), s.c(p, 5), s.c(p)), 28, 2., .8, .5
@@ -109,7 +111,7 @@ if __name__ == '__main__':
     what = sys.argv[1]
     if what == 'list': print(*[f'{k} {n}' for k, (f, n) in SHOTS.items()], sum(n for f, n in SHOTS.values()), sep='\n'); sys.exit()
     for name in sys.argv[2].split(','):
-        T = time.time(); look = what == 'look'; d = OUT + ('look/' if look else name + '/'); os.makedirs(d, exist_ok=True); full = SHOTS[name][1]; pics = ([int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else [2, full // 2, full]) if look else range(1, full + 1); todo = [p for p in pics if look or not os.path.exists(d + f'{p:04d}.png')]
+        T = time.time(); look = what == 'look'; d = OUT + ('look/' if look else name + '/'); os.makedirs(d, exist_ok=True); full = SHOTS[name][1]; pics = ([int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else [2, full // 2, full]) if look else range(1, min(full, next((round(q[1] * FPS) for q in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/edit.json'))['shots'] if q[0] == name), full)) + 1); todo = [p for p in pics if look or not os.path.exists(d + f'{p:04d}.png')]
         if not todo: continue
         try: build(name, int(E_('W', 480 if look else 1280)), int(E_('N', 6 if look else MORE.get(name, 12))))
         except Exception as e: import traceback; print(name, 'FAILED', traceback.format_exc()[-500:], flush=True); continue
