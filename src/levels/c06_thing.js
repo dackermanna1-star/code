@@ -9,7 +9,7 @@ export function shape(s, u) {
   return a * Math.exp(-Math.pow(u / w, 2));
 }
 const hump = a => prop(k => {
-  const s0 = -13.5, s1 = 6.6, U = 4.4; k.mat('blackM', { c: [.0052, .0092, .0098], r: .055 }); k.surf(76, 26, (p, q) => { const s = lerp(s0, s1, p), u = lerp(U, -U, q), h = shape(s, u); return [s, a * h - .012 - .55 * Math.pow(1 - sat(h * a / .035), 2), -u]; });
+  const s0 = -13.5, s1 = 6.6, U = 4.4; k.mat('blackM', { c: [.0052, .0092, .0098], r: .055 }); k.surf(76, 26, (p, q) => { const s = lerp(s0, s1, p), u = lerp(U, -U, q), h = shape(s, u); return [s, a * h - .012 - .55 * Math.pow(1 - sat(h * a / .035), 2), u]; });
 });
 export function thing(L, S) {
   const g = L.g, P = g.player, ox = L.ox, oy = L.oy, T = { x: 100, z: -30, yaw: Math.PI, v: 0, a: 0, k: 1, at: .2, sp: 2, way: null, i: 0, goal: null, hold: 0, deaf: 0, mine: 0, take: 0, near: 0, ns: [], self: 0, selfT: 9 };

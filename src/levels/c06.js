@@ -16,7 +16,7 @@ export function cistern(g, ox, oy) {
   L.zone('space', 8, 216, { n: 'cistern', y0: -14, y1: 14 });
   // ---------------------------------------------------------------- the water. One surface; three heights; it takes its time
   const W = L.water(8, 217, MID, -11.5, { z0: -120, z1: 34, amp: .16, flow: .6, col: [.0035, .0060, .0066], dens: .30, cur: (x, y) => [0, P.I && P.I.crouch ? 0 : 1.1 * sat((W.y - 1.12 - y) / .5)] }); S.W = W;
-  S.level = Y0 => { S.y = Y0; W.set(oy + Y0); }; const run = L.sound('torrent', 46, -3, -8, { v: 0, r: 60 }), suck = L.sound('stream', 46, -3, -2, { v: 0, r: 40 });
+  S.pass = 0; S.level = Y0 => { S.y = Y0; W.set(oy + Y0); }; const run = L.sound('torrent', 46, -3, -8, { v: 0, r: 60 }), suck = L.sound('stream', 46, -3, -2, { v: 0, r: 40 });
   // where there is room for something large
   S.deep = (x, z) => { if (S.y > MID - .6) return smooth(33, 38, x) * (1 - smooth(196, 203, x)); return Math.max(z < 0 ? smooth(-7.5, -11, z) : 0, z > 3 ? smooth(5, 8, z) : 0, smooth(74.6, 76.4, x) * (1 - smooth(77.8, 79.6, x)), smooth(103, 108, x)); };
   const T = S.T = thing(L, S);
@@ -33,13 +33,13 @@ export function cistern(g, ox, oy) {
   // ---------------------------------------------------------------- the boat, keel up, on the floor before the trench
   const boat = S.boat = L.body(70.6, FL, 3.7, .70, { mass: 110, grab: 1, sp: 1.35, fixR: 1, float: 0, fr: .42, surf: 'wood', hit: null, drag: 'drag' }); boat.f = { b: boat.b, x: 70.6, a: 0, wet: 0, dip: 0 }; S.floats.push(boat.f);
   // ---------------------------------------------------------------- the raft and its chain
-  const RY = 1.50, RX0 = 97.4, RX1 = 136.9; S.chain = MID + .26 + RY; const raft = S.raft = float(RX0, 3.5, .34, .08, FL, null, { sag: .035, tip: .035, k: 40, f: { v: 0, ph: 0, gx: {} } });
+  const RY = 1.50, RX0 = 97.4, RX1 = 136.9; S.chain = MID + .26 + RY; const raft = S.raft = float(RX0, 3.5, .34, .08, FL, D.raft(RY + .17), { sag: .035, tip: .035, k: 40, f: { v: 0, ph: 0, gx: {} } });
   const pull = S.pull = L.use(RX0, FL, () => { }, { r: 1.75, dur: .3, handAt: () => [P.x + P.face * .12, oy + S.chain, -.12], hold: () => { raft.hand = .05; } });
   // ---------------------------------------------------------------- the windlass: an iron tub on a chain. What is wound up comes down
   const tub = S.tub = { h: 0, v: 0, x: 127, z: -4.2, loud: 0, a: 0, top: 4.6 };
   L.use(142.3, DOCK, () => { }, { r: .8, dur: .3, hand: [142.6, DOCK + 1.05, -.50], hold: h => { if (tub.loud > .5) return; tub.on = .06; tub.v = 0; const u = tub.h; tub.h = Math.min(tub.top, tub.h + h * 1.75); if (tub.h > u) { tub.a -= h * 5.2; tub.c = (tub.c || 0) - h; if (tub.c < 0) { tub.c = .20; g.snd('latch', at(142.6, -1.4, { v: .35 })); } } }, rim: () => ({ x: ox + 142.6, y: oy + DOCK + 1.05, z: -.50, r: .27, a: tub.a }) });
   // ---------------------------------------------------------------- the gap in the gallery, and the furniture that comes up to fill it
-  float(173.4, 2.1, .80, .45, -2.55, D.chest, { a: .05, sag: .10 }); float(177.9, 3.0, .34, .10, -11 + 7.4, D.doorRaft, { a: -.04, sag: .12 }); float(182.7, 3.5, .62, .45, -11 + 6.9, D.bed, { a: .06, sag: .08 });
+  float(173.4, 2.1, .80, .45, -2.55, D.chest, { a: .05, sag: .10 }); float(177.9, 3.0, .34, .10, -11 + 7.4, D.doorRaft, { a: -.04, sag: .12 }); float(182.7, 3.5, .62, .45, -11 + 6.9, D.pew, { a: .06, sag: .08 });
   // ---------------------------------------------------------------- where she wakes, and how the water stood then
   L.check(1.2, .02); L.check(43.0, FL + .02, { cam: 1 }); L.check(91.0, DOCK + .02); L.check(116.0, MID + .30, { ry: 1.2 }); L.check(140.2, DOCK + .02); L.check(158.8, DOCK + .02, { ry: 1 }); L.check(172.8, HI + .37, { ry: .7 });
   const c0 = g.checks.length - 7, LV = [MID, LO, LO, MID, MID, MID, HI];
