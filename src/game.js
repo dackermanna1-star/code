@@ -11,7 +11,7 @@ const mixO = (a, b, t) => { const o = {}; for (const k in a) o[k] = Array.isArra
 
 export class Game {
   constructor(d) {
-    this.d = d; this.pw = new pl.World({ gravity: V(0, -G), allowSleep: true }); this.st = this.pw.createBody(); this.t = 0; this.acc = 0; this.kits = []; for (const k of ['lights', 'ents', 'ladders', 'ropes', 'inter', 'waters', 'camK', 'envK', 'checks', 'trigs', 'emit', 'npcs', 'dyn', 'surf', 'looks', 'fx', 'ev', 'camZ', 'chap']) this[k] = [];
+    this.d = d; this.pw = new pl.World({ gravity: V(0, -G), allowSleep: true }); this.st = this.pw.createBody(); this.t = 0; this.acc = 0; this.kits = []; for (const k of ['lights', 'ents', 'ladders', 'ropes', 'inter', 'waters', 'camK', 'envK', 'checks', 'trigs', 'emit', 'npcs', 'dyn', 'surf', 'looks', 'fx', 'ev', 'camZ', 'chap', 'zones']) this[k] = [];
     this.ripples = new Float32Array(48); this.ri = 0; this.player = new Player(this); this.hero = d.girl ? new Hero(d.girl, d.clips, this) : null; this.cam = { eye: [0, 2, 9], at: [0, 1, 0], fov: .5, focus: 9, dof: .5, roll: 0 }; this.cs = { ...CAM }; this.env = { ...ENV }; this.fade = [0, 0, 0, 1]; this.fadeT = 1; this.fadeR = .5; this.fx0 = 0; this.fy = 0; this.killY = -1e4; this.cp = 0; this.deaths = 0; this.time = 0; this.cine = null; this.alarm = 0; this.shake = 0; this.cut = true; this.done = false; this.wind = 0; this.flags = {}; this.skins = [];
     // she never shoves anything with her body: a loose thing at her side is met by the controller (Player.side), not by the solver
     this.pw.on('pre-solve', c => { const P = this.player, a = c.getFixtureA().getBody(), b = c.getFixtureB().getBody(), D = a === P.body ? b : b === P.body ? a : null; if (!D || !D.isDynamic() || P.st === 'swim') return; const m = c.getWorldManifold(null); if (m && Math.abs(m.normal.x) > .55) c.setEnabled(false); });
@@ -23,6 +23,7 @@ export class Game {
   splash(x, y, v) { this.snd('splash', { x, y, v: sat(v / 9) }); this.ripple(x, 0, 1 + v * .25); this.fxBurst && this.fxBurst('splash', x, y, v); }
   bubble(x, y) { this.fxBurst && this.fxBurst('bubble', x, y, 1); }
   waterAt(x, y) { for (const w of this.waters) if (x > w.x0 && x < w.x1 && y < w.y && y > w.yb - .5) return w; return null; }
+  zoneAt(kind, x, y) { for (const z of this.zones) if (z.kind === kind && x > z.x0 && x < z.x1 && y > z.y0 && y < z.y1) return z; return null; }
   groundAt(x, y0, y1) { const h = this.player.ray(x, y0, x, y1); return h ? h.y : null; }
   los(x0, y0, x1, y1) { return !this.player.ray(x0, y0, x1, y1, f => !(f.getUserData() || {}).see); }
   onDeath(why) { this.deaths++; this.dieT = 0; this.snd('die_' + why, { v: .8 }); this.fadeTo(1, why === 'caught' ? .8 : why === 'drown' ? .55 : 1.5, why === 'caught' ? .55 : .12); }
@@ -110,6 +111,8 @@ export class Level {
   look(x0, x1, p, o = {}) { this.g.looks.push({ x0: x0 + this.ox, x1: x1 + this.ox, p: typeof p === 'function' ? p : v3.add(p, [this.ox, this.oy, 0]), ...o }); return this; }
   fxe(kind, p, o = {}) { const e = { kind, p: v3.add(p, [this.ox, this.oy, 0]), ch: this.ch, ...o }; this.g.fx.push(e); return e; }
   npc(o) { const g = this.g; o = { ...o, x: o.x + this.ox, y: (o.y || 0) + this.oy }; const n = g.d.man ? new Npc(g.d.man, g.d.clips, o) : { ...o, head: [0, 0], update() { } }; n.ch = this.ch; g.npcs.push(n); return n; }
+  // a stretch of ground with a property: squeeze (narrow gap, she goes sideways), mood (how she carries herself), space (how it sounds)
+  zone(kind, x0, x1, o = {}) { const z = { ...o, kind, x0: x0 + this.ox, x1: x1 + this.ox, y0: (o.y0 ?? -99) + this.oy, y1: (o.y1 ?? 99) + this.oy }; this.g.zones.push(z); return z; }
   rope(x, y, len, o = {}) { // chain of small bodies on a fixed anchor
     const g = this.g, n = o.n || Math.round(len / .3), seg = len / n, X = x + this.ox, Y = y + this.oy, links = [], an = g.pw.createBody({ position: V(X, Y) }); let pv = an; for (let i = 0; i < n; i++) { const b = g.pw.createDynamicBody({ position: V(X, Y - seg * (i + .5)), angularDamping: 1.1, linearDamping: .10 }); b.createFixture({ shape: new pl.Box(.02, seg / 2), density: o.den || 260, filterCategoryBits: 8, filterMaskBits: 0 }); g.pw.createJoint(new pl.RevoluteJoint({}, pv, b, V(X, Y - seg * i))); links.push(b); pv = b; } const r = { x: X, y: Y, links, seg, snd: o.snd }; g.ropes.push(r); const geo = prop(k => o.cable ? k.mat('rub').cyl([0, -seg / 2, 0], [0, seg / 2, 0], .017, { seg: 7 }) : (() => { k.mat('rust'); const m = Math.round(seg / .065); for (let i = 0; i < m; i++) { const c = -seg / 2 + seg * (i + .5) / m; if (i % 2) k.box(0, c, 0, .010, .078, .042, { bev: .004 }); else k.box(0, c, 0, .042, .078, .010, { bev: .004 }); } })()); links.forEach((b, i) => g.dyn.push(this.tag({ b, z: 0, geo, m: mat4.id(), rad: geo.rad }))); this.ent({ reset: () => links.forEach((b, i) => { b.setPosition(V(X, Y - seg * (i + .5))); b.setAngle(0); b.setLinearVelocity(V(0, 0)); b.setAngularVelocity(0); }) }); return r;
   }

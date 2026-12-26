@@ -23,3 +23,5 @@ button.s { font-size: 14px; color: var(--dim); }
 #menu { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); width: 44px; height: 44px; display: none; opacity: .35; justify-content: center; align-items: center; gap: 5px; } #menu i { width: 3px; height: 14px; background: var(--ink); } @media (pointer: coarse) { body[data-s=play] #menu { display: flex; } }
 body[data-s=play] canvas { cursor: none; }
 @media (prefers-reduced-motion: reduce) { #ui section { transition-duration: .01s; } }
+
+#end a { color: inherit; }

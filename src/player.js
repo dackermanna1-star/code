@@ -1,7 +1,7 @@
 // Floating-capsule character controller in the gameplay plane. Origin is between the feet.
 import * as pl from '../vendor/planck.mjs';
 import { clamp, lerp, sat, smooth, damp, v3 } from './math.js';
-export const G = 20, MASS = 44; const R = .155, STAND = 1.36, CROUCH = .84, HANG = 1.60;
+export const G = 20, MASS = 44; const R = .155, STAND = 1.36, CROUCH = .84, CRAWL = .64, HANG = 1.60;
 const V = (x, y) => new pl.Vec2(x, y);
 export class Player {
   constructor(g) { this.g = g; this.body = g.pw.createDynamicBody({ position: V(0, 0), fixedRotation: true, bullet: true, allowSleep: false }); this.h = 0; this.shape(STAND); this.reset(0, 0); }
@@ -12,7 +12,7 @@ export class Player {
   ray(x0, y0, x1, y1, ok) { let best = null, bf = 1; this.g.pw.rayCast(V(x0, y0), V(x1, y1), (f, p, n, fr) => { if (f.isSensor() || f.getBody() === this.body || (f.getFilterCategoryBits() & 3) === 0) return -1; if (ok && !ok(f, n)) return -1; if (fr < bf) { bf = fr; best = { x: p.x, y: p.y, nx: n.x, ny: n.y, f, b: f.getBody(), ud: f.getUserData() || {} }; } return fr; }); return best; }
   ground(reach) { let b = null; for (const o of [0, -.11, .11]) { const h = this.ray(this.x + o, this.y + .56, this.x + o, this.y - reach, (f, n) => n.y > .5); if (h && h.y < this.y + .42 && (!b || h.y > b.y + .001)) b = h; } return b; }
   // the nearest upright face towards d. Whatever is loose counts as a wall: things only move while she holds them
-  side(d, reach) { let b = null; for (const y of this.crouch ? [.45, .75] : [.45, .62, .95, 1.2]) { const h = this.ray(this.x, this.y + y, this.x + d * (R + reach), this.y + y, (f, n) => n.x * d < -.7 && (y > .5 || f.getBody().isDynamic())); if (h && (!b || h.x * d < b.x * d)) b = h; } if (b) b.gap = Math.abs(b.x - this.x) - R - .03; return b; }
+  side(d, reach) { let b = null; for (const y of this.crawl ? [.45] : this.crouch ? [.45, .75] : [.45, .62, .95, 1.2]) { const h = this.ray(this.x, this.y + y, this.x + d * (R + reach), this.y + y, (f, n) => n.x * d < -.7 && (y > .5 || f.getBody().isDynamic())); if (h && (!b || h.x * d < b.x * d)) b = h; } if (b) b.gap = Math.abs(b.x - this.x) - R - .03; return b; }
   ceil(h) { return this.ray(this.x - .1, this.y + .5, this.x - .1, this.y + h) || this.ray(this.x + .1, this.y + .5, this.x + .1, this.y + h); }
   ledge(d, lo, hi) { // climbable edge ahead
     for (const r of [.30, .46]) { const X = this.x + d * r, t = this.ray(X, this.y + hi + .04, X, this.y + lo, (f, n) => n.y > .75); if (!t || t.ud.climb === false) continue; if (this.ray(this.x, t.y + .10, X, t.y + .10)) continue; if (this.ray(this.x, Math.max(this.y + .6, this.y), this.x, t.y + .25)) continue; const e = this.ray(this.x, t.y - .05, this.x + d * .75, t.y - .05); if (!e) continue; if (this.ray(e.x + d * .16, t.y + .06, e.x + d * .16, t.y + CROUCH + .04)) continue; const roomy = !this.ray(e.x + d * .16, t.y + .06, e.x + d * .16, t.y + STAND + .05); return { x: e.x, y: t.y, h: t.y - this.y, b: t.b, ud: t.ud, roomy, d }; } return null; }
@@ -21,6 +21,7 @@ export class Player {
   step(dt, I) {
     const b = this.body, g = this.g; this.stT += dt; this.ropeCd = this.st === 'ground' ? 0 : Math.max(0, (this.ropeCd || 0) - dt); this.noL = Math.max(0, (this.noL || 0) - dt); { const h = this.st === 'use' ? (this.useI.handAt ? this.useI.handAt() : this.usePt) : null; this.z = damp(this.z || 0, h ? clamp(h[2] + .38, -.45, 0) : 0, 7, dt); if (!h && Math.abs(this.z) < .002) this.z = 0; } if (this.noCtl > 0) { this.noCtl -= dt; I = { ...I, x: 0, y: 0, jump: 0, jumpP: 0, grab: 0, grabP: 0, crouch: 0 }; }
     const p = b.getPosition(), v = b.getLinearVelocity(); if (b.isActive()) { this.x = p.x; this.y = p.y; this.vx = v.x; this.vy = v.y; }
+    this.sq = g.zoneAt('squeeze', this.x, this.y); this.crawl = this.st === 'ground' && this.crawl; if (this.sq || this.crawl) I = { ...I, jumpP: 0, sprint: 0 };
     this.jb = I.jumpP ? .13 : Math.max(0, this.jb - dt); this.land = Math.max(0, this.land - dt); this.I = I; this.water = g.waterAt(this.x, this.y); this.wet = this.water && this.y < this.water.y - .15 ? 1 : Math.max(0, this.wet - dt * .012); const f = this['s_' + this.st]; f.call(this, dt, I);
     this.speed = Math.hypot(this.vx, this.vy); this.still = Math.abs(this.vx) < .12 && Math.abs(this.vy) < .4 ? this.still + dt : 0; if (this.st !== 'swim') this.breath = Math.min(1, this.breath + dt * .6);
   }
@@ -35,8 +36,8 @@ export class Player {
     if (this.interact(I)) return;
     if (I.y > .5 && this.tryLadder(I)) return; if (I.y < -.5 && this.tryLadderDown()) return;
     if (I.grab && this.tryGrab()) return;
-    const la = this.x + Math.sign(this.mv) * (R + .03 + Math.abs(this.mv) * .06); if (this.ceil(STAND + .06) || (Math.abs(this.mv) > .3 && this.ray(la, this.y + .5, la, this.y + STAND + .06))) this.lowT = .12; else this.lowT = (this.lowT || 0) - dt; const low = this.lowT > 0, wantC = I.crouch || low; if (wantC !== this.crouch) { this.crouch = wantC; } this.shape(this.crouch ? CROUCH : STAND);
-    let top = this.crouch ? 1.35 : I.sprint ? 5.5 : 3.95; const deep = this.water ? sat((this.water.y - this.y) / .9) : 0; top *= 1 - deep * .55; if (this.maxWalk) top = Math.min(top, this.maxWalk); if (this.land > 0) top *= 1 - sat(this.land / .35) * .75; const want = I.x * top;
+    const la = this.x + Math.sign(this.mv) * (R + .03 + Math.abs(this.mv) * .06); if (this.ceil(STAND + .06) || (Math.abs(this.mv) > .3 && this.ray(la, this.y + .5, la, this.y + STAND + .06))) this.lowT = .12; else this.lowT = (this.lowT || 0) - dt; const low = this.lowT > 0, wantC = (I.crouch || low) && !this.sq; if (wantC !== this.crouch) { this.crouch = wantC; } { const c1 = CROUCH + .05; if (this.crouch && !this.sq && (this.ceil(c1) || (Math.abs(this.mv) > .05 || I.x) && this.ray(this.x + Math.sign(I.x || this.mv) * (R + .20), this.y + .5, this.x + Math.sign(I.x || this.mv) * (R + .20), this.y + c1))) this.crT = .18; else this.crT = Math.max(0, (this.crT || 0) - dt); this.crawl = this.crT > 0; } this.shape(this.crawl ? CRAWL : this.crouch ? CROUCH : STAND);
+    let top = this.crawl ? .58 : this.sq ? .60 : this.crouch ? 1.35 : I.sprint ? 5.5 : 3.95; const deep = this.water ? sat((this.water.y - this.y) / .9) : 0; top *= 1 - deep * .55; if (this.maxWalk) top = Math.min(top, this.maxWalk); if (this.land > 0) top *= 1 - sat(this.land / .35) * .75; const want = I.x * top;
     // weight: slow to start, slower to stop from a sprint, a planted skid on reversal
     const cur = this.mv, rev = want * cur < -.3, acc = rev ? 15 : Math.abs(want) > Math.abs(cur) ? lerp(8.5, 5.5, sat(Math.abs(cur) / 4)) : lerp(9, 12.5, sat(1 - Math.abs(cur) / 5)); this.mv += clamp(want - cur, -acc * dt, acc * dt); this.skid = rev && Math.abs(cur) > 2.4 ? 1 : damp(this.skid || 0, 0, 9, dt); if (Math.abs(I.x) > .15 && !this.maxFace) this.face = Math.sign(I.x);
     const n = gd, tx = n.ny, ty = -n.nx, steep = n.ny < .74; let mv = this.mv * (1 - .35 * Math.max(0, ty * Math.sign(this.mv)) - 0); if (steep) { const s = Math.sign(ty) * -1; this.sl = damp(this.sl || 0, s * 5.2, 2.2, dt); mv = this.sl + mv * .15; this.sliding = true; } else { this.sl = damp(this.sl || 0, 0, 3, dt); this.sliding = false; }
