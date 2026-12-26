@@ -12,7 +12,7 @@ const B0 = { bev: 0 }, FRESH = [.120, .190, .050], PALE = [.235, .225, .150], y 
 export const green = x => smooth(20, 200, x);
 
 // what lives here: the lamp of the engine, birds on the sign
-export function alive(L) { L.point([11.42, 3.22, -3.70], 2.4, 1.1, [1, .74, .42], { spec: .2 }); L.glow(15.7, 2.06, -5.3, 1.5, 1.5, .22, [1, .82, .55]); const Y = ROAD + 7.87; birds(L, [[GANTRY + .32, Y, -7.4], [GANTRY + .32, Y, -6.9], [GANTRY - .32, Y, -5.6], [GANTRY + .32, Y, -4.9], [GANTRY - .32, Y, -3.4], [GANTRY - .32, Y, -3.1], [GANTRY + .32, Y, -.6], [GANTRY - .32, Y, .8], [GANTRY + .32, Y, 1.5]], 41.5, { c: [.030, .032, .034], dir: 1, dz: -1.6, s: 2.1 }); }
+export function alive(L) { L.point([11.42, 3.22, -3.70], 2.4, .7, [1, .74, .42], { spec: .2 }); L.glow(15.7, 2.06, -5.3, 1.5, 1.5, .22, [1, .82, .55]); const Y = ROAD + 7.87; birds(L, [[GANTRY + .32, Y, -7.4], [GANTRY + .32, Y, -6.9], [GANTRY - .32, Y, -5.6], [GANTRY + .32, Y, -4.9], [GANTRY - .32, Y, -3.4], [GANTRY - .32, Y, -3.1], [GANTRY + .32, Y, -.6], [GANTRY - .32, Y, .8], [GANTRY + .32, Y, 1.5]], 41.5, { c: [.030, .032, .034], dir: 1, dz: -1.6, s: 2.1 }); }
 
 export function road(L) { const k = L.k; k.wet = .30; bridge(L); lie(L); jam(L); gantry(L); pileup(L); through(L); crossing(L); far(L); weeds(L); front(L); k.wet = 0; }
 // close to us, dark and out of focus, seldom: things that slid down the verge
@@ -33,7 +33,7 @@ function bridge(L) {
   for (let i = 0; i < 9; i++) k.leak(12.76, 5.8, -1 - i * 1.6, 1.1, 1.6, .8, { n: 'x' }); for (let i = 0; i < 5; i++) k.leak(8.6 + i * .9, 5.6, 2.345, .7, 1.3, .7); k.mat('steel').rail([[12.45, 5.9, 2.1], [12.45, 5.9, -44]], 1.0, { gap: 2.2, bars: [.4, .7, 1] });
   // grass has got hold of the edge of the deck
   grass(k, 12.0, 12.8, -20, 2.3, () => 5.88, 170, { h: .34, c: PALE }); ivy(k, 12.8, 3.1, -9, 9, 2.8, { hang: 1, f: 'x', n: 16, c: [.05, .075, .032] });
-  k.mat('concDark', { c: [.05, .053, .052] }).bx(7.35, 8.5, -.6, 4.4, 2.35, 3.1, { bev: .04 }); k.bx(6.9, 9.0, -.6, .35, 2.2, 3.3, { bev: .05 }); // a pier, right in front of us
+  k.mat('concDark', { c: [.05, .053, .052] }).bx(7.62, 8.3, -.6, 4.4, 2.35, 3.1, { bev: .04 }); k.bx(7.2, 8.8, -.6, .30, 2.2, 3.3, { bev: .05 }); // a pier, right in front of us
   // the engine. It has stopped where the line ends; the door is open, and there is only a coat over the seat
   k.at([15.0, .04, -5.6], Math.PI / 2, q => loco(q)); const z = -4.09; k.mat('blackM').bx(11.05, 11.95, 1.35, 3.42, z - .01, z, B0); k.mat('steel', { c: [.13, .14, .145] }); k.bx(10.98, 11.05, 1.3, 3.5, z, z + .05, B0); k.bx(11.95, 12.02, 1.3, 3.5, z, z + .05, B0); k.bx(10.98, 12.02, 3.42, 3.5, z, z + .05, B0);
   k.at([10.98, 0, z + .03], .7, q => { q.mat('paint', { c: [.115, .125, .13], r: .5, g: .9 }).bx(-.92, 0, 1.35, 3.40, -.03, .03, { bev: .02 }); q.mat('glassD').bx(-.74, -.18, 2.4, 3.15, .03, .036, B0); }); k.mat('steel'); for (let i = 0; i < 4; i++) k.bx(11.1, 11.9, .30 + i * .30, .34 + i * .30, z, z + .26, B0); for (const X of [11.02, 11.98]) k.cyl([X, .3, z + .1], [X, 2.3, z + .1], .018, { seg: 6 });
@@ -68,7 +68,7 @@ function jam(L) {
   k.at([48, H(48, -13.6), -13.4], .04, q => { q.mat('black'); }); // the other carriageway stays empty
   // what they left behind when they went on without the cars: a case, a child's seat, a pram
   k.mat('wood', { c: [.12, .078, .045], d: .3 }).box(41.6, line(41.6) + .2, -1.55, .64, .40, .2, { bev: .025, ry: .3, rx: -.1 }); k.mat('blue', { c: [.055, .09, .12] }).box(58.9 - 16, ROAD + .22, -1.9, .44, .40, .20, { bev: .03, ry: -.4 });
-  guard(k, 33, 101, -7.55, 1, [[58, 61], [84.5, 88.5]]); guard(k, 33, 101, -9.45, -1, [[66, 73]]); guard(k, 33, 100, 3.25, -1, [[33, 37], [49, 55], [63, 78], [88, 93]]);
+  guard(k, 33, 101, -7.55, 1, [[58, 61], [84.5, 88.5]]); guard(k, 33, 101, -9.45, -1, [[66, 73]]); guard(k, 33, 100, 3.25, -1, [[33, 37], [49, 55], [63, 78], [88, 101]]);
   for (const x of [37.5, 65.5, 93.5]) { const Y = H(x, -8.5), h = 10.5, a = x === 65.5 ? .10 : 0; k.mat('steel', { c: [.13, .137, .14] }); k.cyl([x, Y, -8.5], [x + a * h, Y + h, -8.5], .11, { r2: .06, seg: 9 }); for (const s of [-1, 1]) { const e = [x + a * h, Y + h + .35, -8.5 + s * 2.2]; k.beam([x + a * h, Y + h, -8.5], e, .07, .07, B0); k.box(e[0], e[1], e[2] + s * .3, .26, .11, .8, { bev: .03 }); } }
 }
 // ------------------------------------------------------------------ the big sign over the road. Its words have come off; the arrows are left
@@ -137,7 +137,7 @@ function far(L) {
   for (let i = 0; i < 44; i++) { const x = -74 + i * 2.7 + R.r(-2, 2), z = R.r(-100, -84), h = (6 + 17 * Math.pow(R(), 1.6)) * (1 - .55 * sat((x + 20) / 60)), w = R.r(2.6, 6.5); k.mat('concDark', { c: [.075, .082, .086] }).bx(x - w / 2, x + w / 2, -4, h, z - 3, z + 3, B0); if (R() < .5) k.bx(x - w * .2, x + w * .15, h, h + R.r(.6, 1.8), z - 1, z + 1, B0); if (R() < .4) k.bx(x + w * .3, x + w * .3 + .16, h, h + R.r(1.5, 4), z, z + .16, B0); }
   for (const [x, z, h] of [[-22, -64, 34], [-6, -88, 30]]) { k.mat('concDark', { c: [.07, .077, .08] }); k.cyl([x, 0, z], [x, h, z], 1.5, { r2: 1.0, seg: 14 }); }
   // dead trees along the fields, wide apart
-  for (let i = 0; i < 30; i++) { const x = R.r(20, 104), z = R.r(-64, -22), h = R.r(5, 10); tree(k, x, H(x, z) - .1, z, { kind: 'dead', h, lod: z > -30 ? 1 : 2, r: h * .018, bark: ['bark', { c: [.085, .084, .078] }] }); } for (let i = 0; i < 26; i++) { const x = R.r(24, 104), z = R.r(-52, -18.5), w = R.r(1.2, 3); bush(k, x, H(x, z) - .1, z, w, w * .55, { m: 'leafD', c: [.075, .082, .046], n: 12, s: .5, stems: 0 }); }
+  for (let i = 0; i < 30; i++) { const x = R.r(20, 104), z = R.r(-64, -22), h = R.r(5, 10); if (Math.abs(x - 98.2) < 3) continue; tree(k, x, H(x, z) - .1, z, { kind: 'dead', h, lod: z > -30 ? 1 : 2, r: h * .018, bark: ['bark', { c: [.085, .084, .078] }] }); } for (let i = 0; i < 26; i++) { const x = R.r(24, 104), z = R.r(-52, -18.5), w = R.r(1.2, 3); if (Math.abs(x - 98.2) < 3) continue; bush(k, x, H(x, z) - .1, z, w, w * .55, { m: 'leafD', c: [.075, .082, .046], n: 12, s: .5, stems: 0 }); }
 }
 // ------------------------------------------------------------------ what pushes up between: more of it with every hundred metres
 function weeds(L) {

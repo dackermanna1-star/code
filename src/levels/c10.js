@@ -40,7 +40,7 @@ export function verge(g, ox, oy) {
   // ---------------------------------------------------------------- it is always a little nearer than it was
   L.ent({ reset() { const x = g.checks[g.cp].x - ox; if (g.checks[g.cp].ch !== L.ch) return; if (x < 100) T.set(0); else if (x < 140) T.set(x < 130 ? 0 : 2, 131); else if (x < 170) T.set(2, 143); else if (x < 210) T.set(3, x < 170 ? 155.6 : 158.6); else { T.set(4, 215.8); T.lim = 215.8; } S.see3 = 0; S.put = x; S.wait = 0; }, update(h) {
     const x = X(); if (S.put !== undefined) { if (S.put > 140) { S.cart.b.setPosition(V(ox + WALL - 1.1, oy + ROAD + .61)); S.cart.b.setAngle(0); } S.put = undefined; } if (x < -5 || x > 255) return;
-    if (T.ph === 0 && x > 118.4 && x < 124) T.set(1); // the kiosk stands between them
+    if (T.ph === 0 && x > 122.4 && x < 124.6) T.set(1); // the kiosk stands between them
     if (T.ph === 1 && x > 129.6) T.set(2); if (T.ph === 0 && x > 130 && x < 200) T.set(2);
     if (T.ph === 2) { T.lim = x > GATE && S.cart.b.getPosition().x - ox > GATE + .9 ? 144.7 : 135.6; if (x > 167.4 && x < 200) T.set(3, 156); }
     if (T.ph === 3) { T.lim = x > 204.3 ? 200 : x > 179 ? PLATE : 159.4; S.see3 = T.stir ? 1 : Math.max(0, S.see3 - h); if (x > 208 && x < 230) { T.set(4, 215.8); T.lim = 215.8; T.n.B = .75; } }

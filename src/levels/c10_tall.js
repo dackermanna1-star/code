@@ -3,6 +3,7 @@ import { v3, clamp, lerp, sat, smooth, damp, wrapPi } from '../math.js';
 import { H, line, over, TOP } from './c10_land.js';
 const DEG = 180 / Math.PI, WALK = 'Walk_Slow', FAR = 34;
 // the way it takes: [x, z]. Out of the field, over the verge, along the road, over the wall, down where she went down, and through the grass
+export const FIRST = [98.2, -27]; // where it stands when one sees it for the first time: at the far end of a crossing
 const WAY = [[125.6, -17], [127.6, -11.5], [130.2, -6], [133, -2.6], [136, -1.35], [140, -1.1], [150, -1.1], [156.4, -1.1], [157.6, -1.15], [160.1, -1.05], [169, -1.0], [186, -1.05], [193, -1.0], [196.4, -.5], [197.6, -.28], [200, -.7]];
 const WAY2 = [[215.8, -.98], [218, -1.06], [224, -1.05], [232, -1.3], [240, -1.5]];
 const track = W => { const S = [0]; for (let i = 1; i < W.length; i++) S.push(S[i - 1] + Math.hypot(W[i][0] - W[i - 1][0], W[i][1] - W[i - 1][1])); return { len: S[S.length - 1], at(s) { let i = 0; while (i < W.length - 2 && S[i + 1] < s) i++; const u = sat((s - S[i]) / (S[i + 1] - S[i])), a = W[i], b = W[i + 1]; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), Math.atan2(b[0] - a[0], b[1] - a[1])]; }, of(x) { let i = 0; while (i < W.length - 2 && W[i + 1][0] < x) i++; return lerp(S[i], S[i + 1], sat((x - W[i][0]) / (W[i + 1][0] - W[i][0]))); } }; };
@@ -12,11 +13,11 @@ const foot = (x, z) => x > 156.4 && x < 169 ? lerp(3.4, over(x), smooth(156.4, 1
 
 export function tall(L, S) {
   const g = L.g, P = g.player, s = S.tall = { ph: 0, s: 0, v: 0, un: 0, stir: 0, seen: 1, lim: 0, min: 3.3 };
-  const n = s.n = L.thing({ x: 120.6, y: H(120.6, -47), z: -47, clip: 'Idle', rate: 0, t: 1.3, bend: 7, stand: 1, far: 120, s: 1.5, tint: [.40, .41, .42, 1], yaw: .1 }), up = n.update; n.B = 0;
+  const n = s.n = L.thing({ x: FIRST[0], y: H(...FIRST), z: FIRST[1], clip: 'Idle', rate: 0, t: 1.3, bend: 7, stand: 1, far: 120, s: 1.5, tint: [.40, .41, .42, 1], yaw: .1 }), up = n.update; n.B = 0;
   // arms that hang to the knees; when it is as near as it goes it bows, and that is all it does
   n.pose = m => { const b = smooth(0, 1, n.B), w = sat(s.v * 1.2); m.arm('L', 7 + 14 * b, 6, 10, 1 - w * .55); m.arm('R', 2 + 8 * b, 7, 13, 1 - w * .55); m.add('spine1', 8 * b); m.add('spine2', 12 * b); m.add('chest', 9 * b); m.add('neck', 9 + 15 * b); m.add('head', 4 + 18 * b); };
   if (n.r) n.update = function (dt) { const M = up.call(this, dt); this.c = [this.x, this.y + .85 * this.s, this.z]; return M; };
-  const put = () => { if (s.ph < 2) { const [x, z] = s.ph ? WAY[0] : [120.6, -47]; n.x = L.ox + x; n.z = z; n.y = L.oy + H(x, z); n.yaw = n.yw = s.ph ? .3 : .1; return; } const [x, z, yaw] = (s.ph > 3 ? B : A).at(s.s); n.x = L.ox + x; n.z = z; n.y = L.oy + foot(x, z); s.yaw = yaw; };
+  const put = () => { if (s.ph < 2) { const [x, z] = s.ph ? WAY[0] : FIRST; n.x = L.ox + x; n.z = z; n.y = L.oy + H(x, z); n.yaw = n.yw = s.ph ? .3 : .1; return; } const [x, z, yaw] = (s.ph > 3 ? B : A).at(s.s); n.x = L.ox + x; n.z = z; n.y = L.oy + foot(x, z); s.yaw = yaw; };
   s.x = () => n.x - L.ox;
   // ph 0: among the dead trees, far off. 1: nearer. 2: it follows. 3: over the wall. 4: beyond the drain. to: where on its way it stands
   s.set = (ph, x) => { s.ph = ph; s.s = x === undefined ? 0 : (ph > 3 ? B : A).of(x); s.v = s.un = 0; s.stir = 0; n.B = 0; n.clip = 'Idle'; n.rate = 0; n.head = [0, 0]; s.gy = 0; put(); n.yaw = n.yw = s.yaw ?? n.yaw; if (ph < 2) n.yaw = n.yw = ph ? .3 : .1; if (n.r) n.r.first = true; };
