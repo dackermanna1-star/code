@@ -19,5 +19,6 @@ if "MB" in os.environ:       # a 1080p version that fits a size limit: two passe
     fit = f"{out}/the-long-quiet-1080p-{os.environ['MB']}mb.mp4"; k = int(float(os.environ["MB"]) * 8000 / (b - a) - 256 - 25); v = [x for x in video(0, "medium")]; i = v.index("-crf"); v[i:i + 2] = ["-b:v", f"{k}k", "-maxrate", f"{k * 5}k", "-bufsize", f"{k * 10}k", "-passlogfile", f"{WORK}/pass"]; pic = [*s, "-f", "concat", "-safe", "0", "-i", f"{WORK}/seg/list.txt"]
     subprocess.check_call(["ffmpeg", "-v", "error", "-y", *pic, *v, "-pass", "1", "-an", "-t", str(b - a), "-f", "null", "/dev/null"]); print("pass 1 done", flush=True)
     subprocess.check_call(["ffmpeg", "-v", "error", "-stats", "-stats_period", "20", "-y", *pic, *s, "-i", f"{WORK}/mix.wav", *s, "-i", f"{WORK}/subs.srt", "-i", f"{WORK}/chapters.txt", "-map", "0:v", "-map", "1:a", "-map", "2:s", *v, "-pass", "2", *rest("256k"), fit]); print(fit, os.path.getsize(fit) // 1000000, "MB")
-for f in (big, small): print(f, os.path.getsize(f) // 1000000, "MB")
+for f in (big, small):
+    if os.path.exists(f): print(f, os.path.getsize(f) // 1000000, "MB")
 print("FINISH DONE")
