@@ -29,7 +29,7 @@ export function overpass(g, ox, oy) {
   L.check(94.8, .02); car(98.2); L.solid(100.7, 104.6, 0, 2.36, { surf: 'metal' }); L.solid(104.95, 106.6, 0, 1.47, { surf: 'metal' }); L.line([[109, 0], [112, 1.2], [112.2, 1.2]], { surf: 'wood' }); L.solid(112.1, 124, .9, 1.2, { surf: 'wood' }); L.check(113.4, 1.22);
   L.solid(117.2, 117.35, 1.2, 1.38, { surf: 'wood' }); L.solid(117.2, 123.8, 3.3, 3.6, { climb: false });
   // a car that cries out when it is touched: k is how bright its lamps are just now
-  const alarm = (x, z) => { const a = { x, z, t: -1, dur: 0, k: 0, n: 0, go(d) { a.t = 0; a.dur = Math.max(d, a.dur); a.n = 0; } }; L.ent({ reset() { a.t = -1; a.dur = 0; a.k = 0; }, update(h) { if (a.t < 0) { a.k = 0; return; } a.t += h; const p = a.t % .72; a.k = p < .36 ? 1 : 0; const n = Math.floor(a.t / .36); if (n !== a.n) { a.n = n; g.snd('carAlarm', { v: .8, x: X(x), y: Y(1), z, r: 90 }); g.snd('horn', { v: .34, pr: n % 2 ? 1.55 : 1.24, x: X(x), y: Y(1), z, r: 90 }); } if (a.t > a.dur) { a.t = -1; a.dur = 0; } } }); return a; };
+  const alarm = (x, z) => { const a = { x, z, t: -1, dur: 0, k: 0, n: 0, go(d) { a.t = 0; a.dur = Math.max(d, a.dur); a.n = 0; } }; L.ent({ reset() { a.t = -1; a.dur = 0; a.k = 0; }, update(h) { if (a.t < 0) { a.k = 0; return; } a.t += h; const p = a.t % .72; a.k = p < .36 ? 1 : 0; const n = Math.floor(a.t / .36); if (n !== a.n) { a.n = n; g.snd('carAlarm', { v: .5, x: X(x), y: Y(1), z, r: 90 }); g.snd('horn', { v: .34, pr: n % 2 ? 1.55 : 1.24, x: X(x), y: Y(1), z, r: 90 }); } if (a.t > a.dur) { a.t = -1; a.dur = 0; } } }); return a; };
   const A = g.flags.alarm = alarm(105.78, 0), A2 = g.flags.alarm2 = alarm(58.75, -3.1);
   const piano = g.flags.piano = L.body(115.6, 1.2, 1.5, 1.24, { mass: 120, grab: 1, fr: .02, sp: .95, hit: 'woodhit', surf: 'wood', mesh: pianoMesh, adamp: 1.5, z: -.1 }); let struck = 0;
   L.ent({ reset() { struck = 0; }, update() {
@@ -106,7 +106,7 @@ export function overpass(g, ox, oy) {
     const n = lit(); H.see = n ? H.see + h * (.5 + n * .4) : Math.max(0, H.see - h * 1.3); if (H.see > .10 && !H.nt) { H.nt = 1; g.snd('notice', { v: .5 }); } if (H.see <= 0) H.nt = 0; if (H.see > .46 && !P.dead) { g.alarm = 1; g.snd('alarm', { v: .8 }); P.kill('caught'); }
     // its wind, on her and on everything loose
     const dx = P.x - H.x, dz = H.z, up = clamp((30 - Math.abs(H.y - P.y)) / 14, 0, 1); H.wash = damp(H.wash, up * Math.exp(-(dx * dx + dz * dz) / 170), 3, h); if (P.x < ox + 268 && P.x > ox) g.env.wind = 1.05 + H.wash * 2.6; if (drop.wet && P.x < ox + 268) { g.env.wind = 0; g.env.lp = Math.min(1, .12 + Math.max(0, drop.wet - 3) * .12); }
-    H.chop = (H.chop || 0) - h; if (H.chop < 0 && !drop.wet) { H.chop = .102; const D = Math.hypot(dx, H.y - P.y, dz * .8); g.snd('dirt', { v: .5 * Math.exp(-D / 34), pr: .36, x: H.x, y: P.y + 1, z: H.z * .3, r: 200 }); }
+    H.chop = (H.chop || 0) - h; if (H.chop < 0 && !drop.wet) { H.chop = .102; const D = Math.hypot(dx, H.y - P.y, dz * .8); g.snd('dirt', { v: .32 * Math.exp(-D / 34), pr: .36, x: H.x, y: P.y + 1, z: H.z * .3, r: 200 }); }
   } });
 
   // ---------------------------------------------------------------- inside the bus she goes softly; over the edge everything is slower than it ought to be

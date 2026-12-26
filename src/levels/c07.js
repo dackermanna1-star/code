@@ -72,7 +72,7 @@ export function property(g, ox, oy) {
   const seg = () => R.mine && R.mine.seg ? R.mine.seg.id : '';
   L.ent({ reset() { S.sw1 = S.sw2 = 1; S.auto = 0; R.reset(); Q.reset(); S.quiet = 0; S.hum.forEach(e => e.v = 0); }, update(h, g, I) { if (Q.on && X() > 134.5) I.jumpP = 1; /* where the coats turn off into the wall she lets go by herself */ R.step(h, g); Q.step(h, I); S.on = Q.on; const x = X();
     if (Q.on && !S.auto && seg() === 'B0' && x > 101.4) { S.auto = 1; S.sw2 = 0; snd('couple', 111, 7.4, .7); }
-    const v = R.V / RUN * (1 - S.quiet); S.hum[0].x = P.x; S.hum[0].v = v * (x > 56 && x < 138 ? .42 : x < 30 ? .16 : .06); S.hum[1].v = .30 * (1 - S.quiet); S.hum[1].x = P.x; } });
+    const v = R.V / RUN * (1 - S.quiet); S.hum[0].x = P.x; S.hum[0].v = v * (x > 56 && x < 138 ? .42 : x < 30 ? .16 : .06); S.hum[1].v = x > 4 && x < 208 ? .26 * (1 - S.quiet) : 0; S.hum[1].x = P.x; } });
   S.hum = [L.sound('rail', 60, 7, -.5, { v: 0, r: 30 }), L.sound('machine', 60, 3, -9, { v: 0, r: 60, lp: 320 })];
   // the points. A tongue of rail lies towards the one track or the other; the lever moves it, and so does the ring that hangs beside the track
   { const tongue = (x, y, a) => { const d = L.dyn(M.tongue, [x, y, 0]); let u = 1; return (h, on) => { u = damp(u, on ? 1 : 0, 7, h); d.set([x + ox, y + oy, 0], quat.y((1 - u) * a)); }; }, t1 = tongue(100.4, 6.85, .62), t2 = tongue(110.9, 7.3, .62), lv = L.dyn(M.lever, [99.0, PL + .95, -.52]), rg = L.dyn(M.ring, [108.4, 7.1, .30]); let a = 1, sw = 0, pull = 0;

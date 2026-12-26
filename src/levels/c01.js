@@ -11,7 +11,7 @@ export function baths(g, ox, oy) {
   L.check(-86, .15); const dream = D.dream(L); L.solid(-101, -99, -2, 9, { climb: false }); L.solid(-38, -36, -2, 9, { climb: false }); L.zone('mood', -100, -40, { n: 'Walk_Slow', k: .9 }); L.zone('space', -100, -40, { n: 'forest' });
   const low = L.sound('pad_low', -70, 3, -30, { v: 0, r: 200 }), man = L.npc({ x: -60, y: 0, z: .1, yaw: Math.PI / 2, clip: 'Idle', tint: [.05, .05, .055, 1] }); man.hide = true; let hand = 0; man.hands = (N, r) => { if (hand > 0) r.ik('uarmR', 'farmR', 'handR', [P.x - .02, P.y + 1.10, .13], [-.3, -1, .4], smooth(0, .5, hand)); };
   L.ent({ reset() { man.hide = true; hand = 0; S.woke = 0; low.v = 0; }, update(h) {
-    const x = X(); if (x > -30) { low.v = 0; P.maxWalk = P.maxWalk === 1.45 ? 0 : P.maxWalk; return; } P.maxWalk = 1.45; const u = sat((x + 86) / 32); low.v = lerp(.25, 1, u); dream.at(P.x - ox, u, g.t);
+    const x = X(); if (x > -30) { low.v = 0; P.maxWalk = P.maxWalk === 1.45 ? 0 : P.maxWalk; return; } P.maxWalk = 1.45; const u = sat((x + 86) / 32); low.v = lerp(.13, .55, u); dream.at(P.x - ox, u, g.t);
     if (x > -53 && !S.woke) { S.woke = 1; man.hide = false; man.x = P.x - .62; man.y = P.y; man.yaw = Math.PI / 2; hand = .001; g.snd('gasp', { v: .7 }); let gone = 0; g.cine = { t: 0, fn(t, h) { hand += h * 5; man.x = P.x - .60; if (t > .42 && !gone) { gone = 1; g.fade[3] = 1; g.fadeTo(1, 60); g.snd('notice', { v: .6 }); } if (t > 2.2) { man.hide = true; return false; } return { x: t < .1 ? .3 : 0 }; }, then: wake }; }
   } });
   // she wakes on a cot: the torch goes over her once while she lies still, and so shows how it is done
