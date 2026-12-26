@@ -1,1 +1,30 @@
-export function light(L) { L.cam(0, {}); L.env(0, { ambLo: [.05, .055, .035], ambHi: [.13, .16, .14] }); }
+// The Forest: the light. One sun, low and to the right, behind the trees: everything is seen against it, leaves glow, and she walks toward it.
+// The engine has no sun, so it is a row of far lamps in the same direction; only the one or two over her are lit, and they hand over as she walks.
+import { v3, smooth } from '../math.js';
+const S = v3.norm([.44, .60, -.67]), W = [1, .80, .52];
+// x, y: what it shines on. rad: how wide. E: how bright. on: where she is while it is lit
+const SUNS = [
+  { x: 18, y: 1, rad: 15, E: 3.2, on: [-20, 25], vol: .012, z: -2 }, { x: 40, y: 1, rad: 30, E: 4.4, on: [25, 47], vol: .0042, z: -6 }, { x: 60, y: 4, rad: 20, E: 4.6, on: [47, 70], vol: .013, z: -3, S: [.52, .70, -.50] },
+  { x: 88, y: 0, rad: 34, E: 4.2, on: [70, 101], vol: .0034, z: -8 }, { x: 116, y: 0, rad: 25, E: 4.4, on: [101, 129], vol: .0045, z: -5 }, { x: 142, y: 1, rad: 23, E: 4.4, on: [129, 155], vol: .0055, z: -5 },
+  { x: 166, y: 4, rad: 24, E: 4.8, on: [155, 176], vol: .006, z: -5 }, { x: 190, y: 2, rad: 28, E: 4.2, on: [176, 204], vol: .006, z: -6 }, { x: 221, y: 0, rad: 30, E: 5.6, on: [204, 236], vol: .0024, z: -6 }, { x: 248, y: 0, rad: 22, E: 3.6, on: [236, 262], vol: .008, z: -3 },
+];
+export function light(L) {
+  const g = L.g, sun = SUNS.map(q => { const s = q.S ? v3.norm(q.S) : S, D = 78, t = [q.x, q.y, q.z]; const l = L.spot(v3.mad(t, s, D), t, D + 70, Math.atan(q.rad / D) * 180 / Math.PI, q.E * D * D, W, { inn: .86, vol: q.vol, soft: .0016, pri: 5, spec: .5, k: 0 }); l.on = q.on; return l; });
+  const at = x => { for (const l of sun) l.k = smooth(l.on[0] - 3, l.on[0] + 3, x) * (1 - smooth(l.on[1] - 3, l.on[1] + 3, x)); };
+  L.ent({ reset() { at(g.player.x - L.ox); }, update() { at(g.player.x - L.ox); } });
+  // the sky, from above and from our side: cool, without shadows
+  for (const [x, y, I] of [[14, 6, 9], [40, 9, 60], [62, 10, 26], [90, 9, 60], [120, 8, 55], [146, 8, 50], [168, 11, 60], [192, 9, 55], [220, 9, 75], [246, 7, 30]]) L.panel([x, y, 11], [0, -.75, -.7], 34, I, [.60, .78, 1], { spec: .08, wrap: .8 });
+  const day = { fogA: [.20, .25, .13], fogB: [.52, .58, .40], fogP: [10, .013, .05, 0], ambLo: [.070, .080, .040], ambHi: [.17, .21, .19], exposure: .95, haze: 1, sky: 1, skyH: [.95, .92, .70], skyZ: [.26, .40, .62], cloud: .30, sunD: S, sunR: .010, sunC: [2.2, 1.7, 1.0], wind: .45, hero: .04, fill: .10, contrast: .26, vig: .32, lift: [0, .002, .004, 0], gain: [1.02, 1, .95, .95], motes: 3, rev: .16, quiet: 0 };
+  const E = (x, o) => L.env(x, { ...day, ...o });
+  E(0, { fogA: [.020, .030, .018], fogB: [.05, .07, .04], fogP: [6, .05, .08, 0], ambLo: [.018, .022, .014], ambHi: [.035, .045, .035], sky: .3, wind: .15, exposure: 1.1 }); E(9, { fogA: [.030, .045, .022], fogB: [.10, .14, .07], fogP: [7, .045, .06, 0], ambLo: [.028, .036, .020], ambHi: [.055, .070, .050], sky: .6, wind: .25, exposure: 1.05 }); E(20, { fogA: [.06, .085, .035], fogB: [.26, .32, .18], fogP: [8, .028, .05, 0], ambLo: [.040, .050, .026], ambHi: [.09, .115, .085], exposure: 1.0 });
+  E(29, {}); E(42, {}); const old = { fogA: [.075, .098, .082], fogB: [.25, .32, .25], fogP: [8, .018, .030, 2], ambLo: [.030, .040, .028], ambHi: [.075, .098, .090], wind: .2, motes: 5 }; E(51, old); E(66, old);
+  E(74, { fogP: [14, .0085, .04, -2] }); E(100, { fogP: [12, .011, .05, -2] }); E(140, { fogP: [11, .014, .05, -2] }); E(158, { fogA: [.26, .31, .17], fogB: [.66, .70, .50], fogP: [10, .017, .04, 0], wind: .7 }); E(178, { fogP: [12, .013, .04, 0], wind: .8 }); E(196, { fogA: [.17, .20, .12], fogB: [.50, .54, .40], fogP: [10, .020, .05, 0], wind: .7 });
+  E(204, { fogA: [.30, .33, .18], fogB: [.78, .78, .54], exposure: 1.08, wind: .9, motes: 6 }); E(212, { fogA: [.30, .33, .18], fogB: [.78, .78, .54], exposure: 1.12, wind: 1.0, quiet: 1, motes: 1 }); E(234, { fogA: [.28, .31, .18], fogB: [.72, .72, .50], exposure: 1.08, wind: .9, quiet: 1, motes: 0 });
+  E(246, { fogA: [.10, .12, .08], fogB: [.34, .36, .27], fogP: [9, .03, .05, -2], ambLo: [.035, .042, .032], ambHi: [.09, .105, .10], wind: .3, quiet: 1, motes: 0 }); E(258, { fogA: [.018, .022, .020], fogB: [.06, .07, .062], fogP: [6, .06, .08, -3], ambLo: [.012, .015, .014], ambHi: [.028, .033, .034], sky: .5, wind: 0, quiet: .9, motes: 0, hero: .10 }); E(270, { fogA: [.006, .008, .009], fogB: [.012, .015, .017], fogP: [5, .09, .1, -4], ambLo: [.006, .008, .008], ambHi: [.013, .016, .018], sky: 0, wind: 0, quiet: .8, motes: 0, hero: .14, exposure: 1.15 });
+  // how it is seen
+  const C = (x, d, o = {}) => L.cam(x, { d, ...o });
+  C(0, 6.5, { h: .5 }); C(9, 6.2, { h: .4, yaw: .06 }); C(20, 6.4, { h: .5, yaw: .10 }); C(26, 9, { h: .9, yaw: .06 }); C(33, 17, { h: 2.6, ty: 2.6, yaw: -.05, lead: 2 }); C(41, 14, { h: 1.8, ty: 2.0, yaw: -.04 }); C(48, 8.2, { h: 1.1, yaw: .05 }); C(58, 7.6, { h: .8, yaw: .08 }); C(63, 7.6, { h: .9, ty: 1.7, yaw: .04 }); C(67, 7.6, { h: .8, ty: 1.5, yaw: 0 }); C(70, 10, { h: 1.6, ty: 1.4, yaw: -.10 });
+  C(74, 21, { h: 5.5, ty: -.6, yaw: -.16, lead: 6 }); C(82, 15, { h: 4, ty: .2, yaw: -.12, lead: 3 }); C(93, 11, { h: 2.4, ty: .9, yaw: -.04 }); C(103, 10.5, { h: 2.2, ty: .9, yaw: .02 }); C(112, 11, { h: 1.7, ty: 1.2, yaw: .04 }); C(118, 13, { h: 1.6, ty: .2, yaw: .06 }); C(130, 13, { h: 1.6, ty: .4, yaw: .05 }); C(135, 10, { h: 1.2, yaw: .02 }); C(141, 14, { h: 1.8, ty: 1.5, yaw: -.04 }); C(149, 13, { h: 1.7, ty: 1.4, yaw: -.03 });
+  C(153, 7.4, { h: .7, yaw: 0 }); C(161, 9, { h: .9, yaw: -.06 }); C(171, 10, { h: 1.0, yaw: -.08 }); C(177.6, 16, { h: 3.4, ty: 1.0, yaw: -.08, lead: 4 }); C(182, 19, { h: 2.4, ty: .8, yaw: -.03, lead: 2 }); C(188, 13, { h: 1.3, ty: 1.7, yaw: .03 }); C(194, 7.6, { h: .6, ty: 1.35, yaw: .08 }); C(200, 10, { h: 1.1, yaw: .04 });
+  C(207, 21, { h: 3.0, ty: 3.0, yaw: -.03, lead: 2 }); C(214, 17, { h: 3.4, ty: 1.6, yaw: 0 }); C(222.6, 11.5, { h: 3.4, ty: .9, yaw: .03, lead: .4 }); C(230, 14, { h: 2.4, ty: 1.4, yaw: .05 }); C(238, 11, { h: 1.6, ty: 1.2, yaw: .10 }); C(247, 12, { h: 2.4, ty: .7, yaw: .13 }); C(254, 9, { h: 1.5, ty: .9, yaw: .12 }); C(260, 5.6, { h: .4, ty: .95, yaw: .05 }); C(272, 6.4, { h: .5, yaw: 0 });
+}
