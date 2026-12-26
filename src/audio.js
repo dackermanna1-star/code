@@ -74,7 +74,10 @@ export class Audio {
     const first = (j.first || j.all).filter(n => this.files.has(n)), f1 = new Set(first), late = j.all.filter(n => !f1.has(n)).sort((a, b) => !!j.loops[a] - !!j.loops[b]); let k = 0; this.first = first; await this.pull(first, 8, () => prog && prog(++k / first.length)); this.late = this.pull(late, 3);
   }
   async pull(list, n, done) { const q = list.slice(), w = async () => { while (q.length) { await this.grab(q.shift()); done && done(); } }; await Promise.all(Array.from({ length: n }, w)); }
-  grab(n) { return this.wait[n] ||= (async () => { try { const r = await fetch(this.base + n + '.mp3'); if (!r.ok) throw 0; this.raw[n] = await r.arrayBuffer(); if (this.on && !this.big(n)) await this.thaw(n); } catch (e) { setTimeout(() => { delete this.wait[n]; }, 5000); } })(); }
+  grab(n) { return this.wait[n] ||= (async () => { try { this.raw[n] = await this.bytes(n); if (this.on && !this.big(n)) await this.thaw(n); } catch (e) { setTimeout(() => { delete this.wait[n]; }, 5000); } })(); }
+  // published, the recordings travel together in a few large files (dev/ship.mjs); here each is a file of its own
+  async file(u) { const r = await fetch(this.base + u + '.mp3'); if (!r.ok) throw 0; return r.arrayBuffer(); }
+  async bytes(n) { const a = this.meta.at && this.meta.at[n]; if (!a) return this.file(n); const [k, o, l] = a, P = this.packs ||= {}; try { return (await (P[k] ||= this.file('pack' + k))).slice(o, o + l); } catch (e) { delete P[k]; throw e; } }
   // loops and long sounds stay packed until somebody is near them, and are let go when nobody has been for a while: unpacked they are ten times the size
   big(n) { return !!this.loops[n] || this.long.has(n); }
   thaw(n) { return this.buf[n] || !this.raw[n] ? Promise.resolve() : (this.busy ||= {})[n] ||= (async () => { try { const l = this.big(n); this.buf[n] = await this.C.decodeAudioData(l ? this.raw[n].slice(0) : this.raw[n]); if (!l) this.raw[n] = null; this.used[n] = this.t; } catch (e) { this.raw[n] = null; } delete this.busy[n]; })(); }
