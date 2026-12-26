@@ -144,6 +144,17 @@ void main(){ float d = texture(tD, uv).r; if(d >= 1.){ o = vec4(1., 1e4, 0., 0.)
   o = vec4(clamp(occ * .5, 0., 1.), z, 0., 0.); }`;
 S.aoBlurF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tX; void main(){ vec2 px = 1. / vec2(textureSize(tX, 0)); vec2 c = texture(tX, uv).rg; float s = 0., w = 0.; for(int y = -2; y < 2; y++) for(int x = -2; x < 2; x++){ vec2 q = texture(tX, uv + (vec2(x, y) + .5) * px).rg; float k = exp(-abs(q.y - c.y) * 7. / max(c.y * .12, .1)) + 1e-4; s += q.x * k; w += k; } o = vec4(s / w, c.y, 0., 0.); }`;
 
+// Light that has already landed somewhere lights what is next to it. Along a few directions the lit picture of the last frame is
+// gathered wherever a surface rises above the horizon found so far; a quarter of the resolution, smoothed over time and space.
+S.giF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tD, tG1, tG2, tH, tHs; uniform float uReset;
+vec3 vp(vec2 u, float z){ return vec3((u * 2. - 1.) * cam.w * vec2(foc.w, 1.) * z, -z); }
+void main(){ float d = texture(tD, uv).r; if(d >= 1.){ o = vec4(0., 0., 0., 1e4); return; } float z = linZ(d); if(uReset > .5){ o = vec4(0., 0., 0., z); return; } vec3 P = vp(uv, z), N = mat3(V) * octD(texture(tG1, uv).xy); float nA = ign(gl_FragCoord.xy), nB = fract(nA * 7.31 + .37), R = clamp(3.0 / (z * cam.w * 2.), .04, .40); vec3 s = vec3(0.);
+  for(int i = 0; i < 3; i++){ float a = (float(i) + nA) * PI / 3.; vec2 dir = vec2(cos(a) / foc.w, sin(a)); for(int k = 0; k < 2; k++){ float sg = k == 0 ? -1. : 1., mx = .04;
+    for(int j = 0; j < 6; j++){ float t = (float(j) + nB) / 6.; t = t * t + .008; vec2 u = uv + dir * sg * t * R; if(u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break; float sd = textureLod(tD, u, 0.).r; if(sd >= 1.) continue; vec3 S = vp(u, linZ(sd)) - P; float l = length(S); S /= l; float c = dot(N, S); if(c <= mx) continue;
+      vec3 Ns = mat3(V) * octD(textureLod(tG1, u, 0.).xy); vec2 pu = u - textureLod(tG2, u, 0.).xy; vec3 L = textureLod(tH, pu, 0.).rgb; float m = max(L.r, max(L.g, L.b)); L *= 1. / (1. + m * .22); s += L * (c * c - mx * mx) * smoothstep(-.05, .45, -dot(Ns, S)) * clamp(1.25 - l * l / 14., 0., 1.); mx = c; } } }
+  s /= 6.; vec2 hu = uv - texture(tG2, uv).xy; vec4 h = texture(tHs, hu); float ok = hu.x < 0. || hu.x > 1. || hu.y < 0. || hu.y > 1. || abs(h.a - z) > .06 * z + .1 ? 0. : 1.; if(!(dot(h.rgb, h.rgb) < 1e8)) ok = 0.; o = vec4(mix(s, h.rgb, .93 * ok), z); }`;
+S.giBF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tX, tG1; void main(){ vec2 px = 1. / vec2(textureSize(tX, 0)); vec4 c = texture(tX, uv); vec3 n = octD(textureLod(tG1, uv, 0.).xy), s = c.rgb; float w = 1.; for(int i = 1; i < 14; i++){ vec2 u = uv + vogel(i, 14., 1.1) * px * 3.6; vec4 q = texture(tX, u); float k = exp(-abs(q.a - c.a) * 9. / max(c.a * .12, .1)) * pow(max(dot(n, octD(textureLod(tG1, u, 0.).xy)), 0.), 6.); s += q.rgb * k; w += k; } o = vec4(s / w, c.a); }`;
+
 const BRDF = `
 struct Sf { vec3 p, n, v, c; float r, m, k, ao; };
 float D_G(float h, float a){ float a2 = a * a, d = h * h * (a2 - 1.) + 1.; return a2 / (PI * d * d + 1e-7); }
@@ -159,9 +170,11 @@ vec3 shade(Sf s, vec3 L, float wrap, float spec){
 const GB = `uniform sampler2D tG0, tG1, tG2, tD, tAO; in vec2 uv;
 bool load(out Sf s){ float d = texture(tD, uv).r; if(d >= 1.){ s.p = vec3(0.); return false; } vec4 a = texture(tG0, uv), b = texture(tG1, uv); s.c = a.rgb * a.rgb; s.n = octD(b.xy); s.r = b.z; s.k = b.w; s.m = texture(tG2, uv).a; s.p = wpos(uv, d); s.v = normalize(cam.xyz - s.p); s.ao = a.a * texture(tAO, uv).r; return true; }
 `;
-S.ambF = H + COMMON + BRDF + GB + `out vec4 o; void main(){ Sf s; if(!load(s)){ o = vec4(0.); return; } float h = s.n.y * .5 + .5; vec3 a = mix(ambLo.rgb, ambHi.rgb, h * h); float fr = pow(1. - max(dot(s.n, s.v), 0.), 4.);
+S.ambF = H + COMMON + BRDF + GB + `out vec4 o; uniform sampler2D tGI; uniform float uGI;
+vec3 bounce(float z){ vec2 r = vec2(textureSize(tGI, 0)), p = uv * r - .5, f = fract(p), b = (floor(p) + .5) / r; vec3 c = vec3(0.); float w = 0.; for(int i = 0; i < 4; i++){ vec2 q = vec2(i & 1, i >> 1); vec4 g = texture(tGI, b + q / r); float k = ((q.x > .5 ? f.x : 1. - f.x) * (q.y > .5 ? f.y : 1. - f.y) + .02) / (.03 + abs(g.a - z) / max(z, .1)); c += g.rgb * k; w += k; } return c / w; }
+void main(){ Sf s; if(!load(s)){ o = vec4(0.); return; } float h = s.n.y * .5 + .5; vec3 a = mix(ambLo.rgb, ambHi.rgb, h * h); float fr = pow(1. - max(dot(s.n, s.v), 0.), 4.);
   float ao = s.ao; vec3 m = max(vec3(ao), ((ao * (2.0404 * s.c - .3324) + (-4.7951 * s.c + .6417)) * ao + (2.7552 * s.c + .6903)) * ao); 
-  vec3 c = s.c * a * m + a * fr * (1. - s.r * .6) * .25 * ao; float em = texture(tG2, uv).b; c += em >= 0. ? (s.c * .85 + .15) * em : -em * (s.c / (dot(s.c, vec3(.3, .6, .1)) + .12) * .55 + .025); o = vec4(c, 1.); }`;
+  vec3 c = s.c * a * m + a * fr * (1. - s.r * .6) * .25 * ao; if(uGI > 0.) c += s.c * (1. - s.m) * bounce(linZ(texture(tD, uv).r)) * uGI * mix(vec3(1.), m, .6); float em = texture(tG2, uv).b; c += em >= 0. ? (s.c * .85 + .15) * em : -em * (s.c / (dot(s.c, vec3(.3, .6, .1)) + .12) * .55 + .025); o = vec4(c, 1.); }`;
 S.lightF = H + COMMON + BRDF + GB + `out vec4 o; uniform vec4 uL0, uL1, uL2, uL3; uniform ivec4 uLi; uniform mat4 uLM; uniform sampler2DArray tSh; uniform sampler2DArrayShadow tShC;
 // L0 pos,radius | L1 color, spec | L2 dir, cosOuter  | L3 cosInner, soft, len/wrap, aoPower | Li type, shadow slot, cookie, bias
 // every tap is compared against the plane of the lit surface at that tap, so the blur needs no big offset and shadows stay attached to feet
@@ -173,6 +186,8 @@ float shadow(vec3 p, vec3 n, vec3 L){ int sl = uLi.y; vec4 q = uLM * vec4(p + n 
   // the search starts on the pixel itself: a thin thing right above it must not be missed
   for(int i = 0; i < 6; i++){ float t = float(i) * 2.399963 + a; vec2 u = uv0 + vec2(cos(t), sin(t)) * float(i) * rad * .58; float d = textureLod(tSh, vec3(u, sl), 0.).r; if(d < ZR(u)){ bl += K * nr / (K - d); bn += 1.; } }
   if(bn < .5) return 1.; bl /= bn; float pen = max(clamp((lz - bl) / bl * 5., .12, 3.2) * rad, .8 * tx); float v = 0.; for(int i = 0; i < 12; i++){ vec2 u = uv0 + vogel(i, 12., a) * pen; v += texture(tShC, vec4(u, float(sl), ZR(u))); } return v / 12.; }
+// the last hand's breadth before a surface: marched through the depth buffer, for lamps that have no shadow map and for what a map is too coarse to hold
+float contact(vec3 p, vec3 n, vec3 L, float r){ float len = min(uLi.z == 2 ? .16 : .55, r * .8), a = ign(gl_FragCoord.xy + 23.); vec4 c0 = VPj * vec4(p + n * .010, 1.), c1 = VPj * vec4(p + n * .010 + L * len, 1.); for(int i = 0; i < 9; i++){ float t = (float(i) + .25 + a * .75) / 9.; t *= mix(t, 1., .35); vec4 c = mix(c0, c1, t); if(c.w < .1) break; vec2 u = c.xy / c.w * .5 + .5; if(u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break; float dz = c.w - linZ(textureLod(tD, u, 0.).r); if(dz > .006 + c.w * .0012 && dz < .05 + len * .22) return smoothstep(.45, 1., t); } return 1.; }
 void main(){ Sf s; bool ok = load(s); vec3 ng = normalize(cross(dFdx(s.p), dFdy(s.p)) + 1e-20); if(!ok) discard; vec3 d = uL0.xyz - s.p; int ty = uLi.x; // ng: the true face, without the normal map
   if(ty == 4){ // occluder blob
     vec3 q = d / max(uL1.xyz, .01); float k = max(0., 1. - dot(q, q)); float f = max(0., dot(s.n, normalize(d + 1e-4)) * .5 + .5); o = vec4(vec3(k * k * uL1.w * f), 1.); return; }
@@ -181,7 +196,7 @@ void main(){ Sf s; bool ok = load(s); vec3 ng = normalize(cross(dFdx(s.p), dFdy(
   if(ty == 0){ float c = dot(-L, uL2.xyz); float k = smoothstep(uL2.w, uL3.x, c); if(k <= 0.) discard; att *= k * k * (3. - 2. * k); }
   if(ty == 3){ float c = max(dot(-L, uL2.xyz), 0.); att *= c; }                                  // window / panel: emits along its normal
   float wr = ty == 1 || ty == 3 ? uL3.z : 0.; float sp = uL1.w; float sh = 1.; if(uLi.y >= 0) { float kg = dot(ng, s.n); sh = dot(s.n, L) > -.05 || s.k > .5 ? shadow(s.p, s.k < .5 && kg > .75 ? ng : s.n, L) : 0.; }
-  if(sh <= 0.) discard; vec3 c = shade(s, L, wr, sp) * uL1.rgb * att * sh; c *= mix(1., s.ao, uL3.w); o = vec4(min(c, vec3(60.)), 1.); }`;
+  if(sh <= 0.) discard; if(uLi.z > 0 && dot(s.n, L) > 0.) sh *= contact(s.p, ng, L, r); vec3 c = shade(s, L, wr, sp) * uL1.rgb * att * sh; c *= mix(1., s.ao, uL3.w); o = vec4(min(c, vec3(60.)), 1.); }`;
 
 S.ssrF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tD, tG1, tG2, tH; ${NOISE}
 void main(){ vec4 g = texture(tG1, uv); float d = texture(tD, uv).r; if(d >= 1. || g.z > .62){ o = vec4(0.); return; } vec3 P = wpos(uv, d), n = octD(g.xy), v = normalize(P - cam.xyz);
