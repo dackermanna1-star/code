@@ -98,10 +98,13 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - Any sudden noise from `g.snd(name, { x })` listed in `LOUD` (src/game.js) makes her start and look there by herself; give it a true place.
 - `cam=ex,ey,ez,ax,ay,az,fov` takes the opening angle in radians. A `g.camF` set through `ev=` stays for all later pictures of the same page.
 - The triangle count in a picture's numbers leaves out what `L.dyn` makes. `lamp()` with no light on it still shows about 15 % grey: use `blackM` for a hole.
-- `g.solo` hides the neighbours' things, not their lamps. A thing of a neighbour that starts hidden is seen until its first update: hide it when it is made.
+- `g.solo` hides the neighbours' things, not their lamps. `g.soloL = L.ch` puts those out as well. A thing of a neighbour that starts hidden is seen until its first update: hide it when it is made.
 - `quat.axis` takes `(x, y, z, angle)` or `([x, y, z], angle)`. A rotation that is not a number does not throw: the thing is simply not there. `bot.mjs` now fails on it.
 - `reset()` is also called when somebody jumps in from the menu: a scene that was half over must be able to start again, and must not run for a checkpoint of another chapter.
 - A body that comes into a narrow place at a run is faster than the animation there may be: hold the pace of the legs to what a person can do (`clamp`), not to the body's speed.
+- `N.cliff` sets its own colour: a `k.mat('rock', { c })` before it does nothing. Pass `c` in its options, or let it stand.
+- `pit: [y, rate]` in an environment lets daylight die below height `y` (ambient, fog and sky panels alike). Off by default. Used for the great view of the hole (14) and for the last look at it from the sky (18).
+- A closed ring of triangles seen from inside needs the opposite winding from the ground beside it. If a wall "is not there", look at that first.
 
 ## The long tests (before a release)
 - `node dev/motion.mjs 0 17 -v` every frame of her limbs through the whole game; `TR=75.9,76.2` prints the feet, frame by frame, of the last chapter named.
