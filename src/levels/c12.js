@@ -29,7 +29,7 @@ export function camp(g, ox, oy) {
     flood(L, 110.4, 7.8, -4.2, [115.4, 1.4, .3], { deg: 32, I: 640 }), flood(L, 124.6, 7.6, -4.3, [129.4, 1.3, .3], { deg: 32, I: 640 }), flood(L, 136.4, 7.9, -4.3, [141.6, 1.6, .3], { deg: 34, I: 660 }),
   ];
   const c0 = new Cable(L, { root: [98.1, H(98.1, -3.7) + .25, -3.7], T: 9.4 }), c1 = new Cable(L, { root: [110.3, H(110.3, -4) + .25, -4], T: 14.6, seg: .32 }), c2 = new Cable(L, { root: [124.5, H(124.5, -4) + .25, -4], T: 7.6 }), c3 = new Cable(L, { root: [135.9, H(135.9, -1.5) + .30, -1.5], T: 19, seg: .32, reel: 1, paid: 3.2 });
-  const cables = [c0, c1, c2, c3], T = hands(L, cables), post = D.post(L, 92.4), s0 = T.socket(...post.at, { throw: -2 }), sA = T.socket(...B.at(0), { throw: -2.6, on: (g, s, c) => load(c) }), sB = T.socket(...B.at(1), { throw: 2.6, on: (g, s, c) => load(c) }); T.all = [s0, sA, sB];
+  const cables = [c0, c1, c2, c3], T = hands(L, cables), post = D.post(L, 92.4), s0 = T.socket(...post.at, { throw: -2 }), sA = T.socket(...B.at(0), { throw: -2.6, on: (g, s, c) => load(c) }), sB = T.socket(...B.at(1), { throw: 2.6, on: (g, s, c) => load(c) }); T.all = [s0, sA, sB]; T.cables = cables; S.hands = T;
   // two loads on it for the first time: the lamp comes on, the machine groans, and everything is gone
   const load = c => { if (c && sA.c && sB.c && !S.trip && S.main) S.fuse = .85; };
   const lever = L.use(119.75, line(119.75) + 1.05, g => { S.main = 1; g.snd('breaker', { v: 1, x: ox + 119.75 }); g.snd('lever2', { v: .7 }); }, { hand: [119.75, line(119.75) + 1.12, -.72], r: .5 });
@@ -76,12 +76,13 @@ export function camp(g, ox, oy) {
   const sw = L.use(155.4, line(155.4) + 1.05, g => { S.dark = 1; S.t = 0; g.snd('breaker', { v: 1, x: ox + 155.4 }); g.snd('lever', { v: .8 }); }, { hand: [155.4, line(155.4) + 1.2, -.60], r: .62 });
   const bend = bender(L, S, 166.7, -.92), hold = D.last(L, S, 172.6);
   let went = 0, tug = 0; L.ent({
-    reset() { went = 0; S.t = S.dark ? 99 : 0; S.gen = S.dark ? 0 : 1; }, update(h, g, I) {
+    reset() { went = 0; S.twig = 0; S.t = S.dark ? 99 : 0; S.gen = S.dark ? 0 : 1; }, update(h, g, I) {
       const x = P.x - ox; sw.off = !!S.dark || !!T.c; if (S.dark) { S.t += h; S.gen = Math.exp(-Math.max(0, S.t - .25) * .75) * (S.t < 6 ? 1 : 0); } S.eye = damp(S.eye, S.dark ? 1 : 0, S.t > 1.2 ? .55 : .1, h);
       // it will not be shaken open
       if (!S.dark && P.wall > 0 && Math.abs(x - 159.7) < .5 && I.x > .5) { tug += h; if (tug > .3 && tug < .3 + h * 1.5) { g.snd('gate', { v: .35, x: ox + 160 }); G.rattle = 1; } if (tug > 2) tug = 0; } else tug = 0;
       // through the dark she goes step by step
       const q = x > 149 && x < 172.4 && S.dark ? (x < 159 ? 1.7 : 1.15) : x > 172.4 && x < 197 ? 2.1 : x > 199 && x < 218 ? 1.9 : 0; if (q) { P.maxWalk = q; I.sprint = 0; went = 1; } else if (went) { P.maxWalk = 0; went = 0; }
+      if (S.dark && !S.twig && S.t > 3.1 && S.t < 9 && x > 150) { S.twig = 1; g.snd('twig', { x: P.x - 4.5, y: P.y + .2, z: -1, v: .55 }); } // the only sound there is, and she did not make it
       if (S.dark && x > 157 && x < 172) { S.br = (S.br ?? 1) - h; if (S.br < 0) { S.br = 2.6; g.snd('breath', { v: .8 }); } }
     }
   });

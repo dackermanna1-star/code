@@ -42,7 +42,7 @@ export function post(L, x) {
 export function reel(L, x, z, c) {
   const k = L.k, y = H(x, z) + .74, w = .36; k.mat('steel', { c: [.10, .035, .025] }); for (const s of [-1, 1]) { k.beam([x - .42, y - .74, z + s * .30], [x, y + .03, z + s * .30], .045, .045); k.beam([x + .42, y - .74, z + s * .30], [x, y + .03, z + s * .30], .045, .045); k.beam([x - .42, y - .70, z + s * .30], [x + .42, y - .70, z + s * .30], .04, .04); } k.cyl([x, y, z - .38], [x, y, z + .38], .022, { seg: 8 });
   const d = L.dyn(k => { for (const s of [-1, 1]) { k.mat('steel', { c: [.10, .035, .025] }).lathe([0, 0, s * w / 2 - .01], [0, 0, s * w / 2 + .01], [[0, .50], [0, .53], [1, .53], [1, .50]], 24); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.beam([0, 0, s * w / 2], [Math.cos(a) * .51, Math.sin(a) * .51, s * w / 2], .035, .012, B0); } } k.mat('rub', { c: ORANGE, r: .62 }); for (let i = 0; i < 7; i++) { const a = -w / 2 + .03 + i * .05; k.lathe([0, 0, a - .024], [0, 0, a + .024], [[0, .40], [.2, .425], [.5, .435], [.8, .425], [1, .40]], 26); } k.mat('paint').box(.2, .2, w / 2 + .02, .05, .05, .10, { bev: .01 }); }, [x, y, z]); let last = 0;
-  L.ent({ update(h, g) { d.set(d.p, quat.z(-c.turn / .42)); if (Math.abs(c.turn - last) > .7) { last = c.turn; g.snd('creak', { x: x + L.ox, y: y + L.oy, v: .22, pr: 1.4 }); } } });
+  L.ent({ update(h, g) { d.set(d.p, quat.z(-c.turn / .42)); if (Math.abs(c.turn - last) > 2.1) { last = c.turn; g.snd('creak', { x: x + L.ox, y: y + L.oy, v: .18, pr: 1.4 }); } } });
 }
 
 // The gate. It hangs in a tall frame and would go up by itself: its counterweight is heavier. Two magnets hold it down, and they are on the line of the lamps.
