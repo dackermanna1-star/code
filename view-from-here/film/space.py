@@ -51,7 +51,7 @@ def drift_globe(t, d, q):
     dry = ramp(u, 20, 235)
     for i in range(6):
         a, m, e = _keys()[i]; s = _sl(a, m, smooth(u / 80)) if u < 80 else _sl(m, e, smoother((u - 80) / 170)); N_ = _m(s).T @ V; T = look(plates()[i][0], x, y, z, N_); al = T[..., 3:]; c_ = T[..., :3] * (1 - dry) + look(plates()[i][1], x, y, z, N_) * dry; col = col * (1 - al) + c_ * al
-    f = shade(f, col * 1.35, (x, y, z, cov), cx, cy, R, (-.42, .40, .95)); a = ramp(t, .4, 1.4) * (1 - ramp(t, d - .8, d)); text(f, f"+ {int(round(u / 5)) * 5} million years", 100, H - 81, 19, "sans", (.80, .795, .77), a); return note(f, "after C. R. Scotese, Pangaea Proxima. One of four proposals", a * ramp(u, 40, 90))
+    f = shade(f, col * 1.35, (x, y, z, cov), cx, cy, R, (-.42, .40, .95)); a = ramp(t, .4, 1.4) * (1 - ramp(t, d - .8, d)); text(f, f"+ {int(round(u / 5)) * 5} million years", 100, H - 81, 24, "sans", (.80, .795, .77), a); return note(f, "after C. R. Scotese, Pangaea Proxima. One of four proposals", a * ramp(u, 40, 90))
 
 @functools.lru_cache(1)
 def _day():
@@ -81,8 +81,8 @@ def oldersun(t, d, q):
     """A tenth brighter, every billion years."""
     f = black(); u = clamp((t - q("p29", "gains") + .3) / 3.6); cx, cy, R = 960, 440, 232 * (1 + .03 * u); sunball(f, cx, cy, R, t, 1.0, glow_=.7 + 1.0 * u); f *= .84 + .26 * u; a = ramp(t, q("p29", "brighter") - .6, q("p29", "brighter") + .6); x0, x1, y = 560, 1360, 900; polyline(f, [(x0, y), (x1, y)], BONE, .5 * a, 1.0)
     for i in range(6):
-        x = x0 + (x1 - x0) * i / 5; k = a * ramp(t, q("p29", "brighter") + .25 * i, q("p29", "brighter") + .25 * i + .8); disc(f, x, y - 58, 13 + 1.4 * i, tuple(np.float32([1, .84, .58]) * (.42 + .15 * i)), k, 1.2); glow(f, x, y - 58, 20 + 3 * i, (1, .8, .5), .05 * i * k); polyline(f, [(x, y - 8), (x, y)], BONE, .6 * k, 1.0); text(f, "now" if i == 0 else f"+{i}", x, y + 36, 18, "sans", AMBER if i == 0 else (.7, .695, .67), k, anchor="c")
-    text(f, "billion years", x1 + 34, y + 36, 18, "sans", DIM, a * ramp(t, q("p29", "brighter") + 1.4, q("p29", "brighter") + 2.2)); return f
+        x = x0 + (x1 - x0) * i / 5; k = a * ramp(t, q("p29", "brighter") + .25 * i, q("p29", "brighter") + .25 * i + .8); disc(f, x, y - 58, 13 + 1.4 * i, tuple(np.float32([1, .84, .58]) * (.42 + .15 * i)), k, 1.2); glow(f, x, y - 58, 20 + 3 * i, (1, .8, .5), .05 * i * k); polyline(f, [(x, y - 8), (x, y)], BONE, .6 * k, 1.0); text(f, "now" if i == 0 else f"+{i}", x, y + 36, 24, "sans", AMBER if i == 0 else (.7, .695, .67), k, anchor="c")
+    text(f, "billion years", x1 + 34, y + 36, 24, "sans", DIM, a * ramp(t, q("p29", "brighter") + 1.4, q("p29", "brighter") + 2.2)); return f
 def swell(t, d, q):
     """Dawn, seven and a half billion years from now."""
     f = black(); hy = 800; k = ramp(t, q("p36", "swells") - 1.0, q("p36", "half") + 1.4); k2 = smooth((t - q("p36", "then") + .3) / max(1.5, d - q("p36", "then") - 1.6)); R = math.exp(lerp(math.log(46), math.log(700), k)) * (1 + 1.6 * k2); rise = smooth((t + 1.2) / 6.5); cy = hy + R * lerp(1.05, -.02, rise * (1 - .0 * k)) - 520 * k2 * .4; heat = 1 - smooth(k * 1.25); sky = np.exp(-np.clip(hy - YY, 0, None) / (170 + 500 * k)) * (.10 + .30 * k); f += sky[..., None] * (np.float32([1, .55, .28]) * heat + np.float32([1, .16, .04]) * (1 - heat)); stars(9000, 33).draw(f, .2, .4, a=.5 * (1 - k) * (1 - .5 * rise), t=t); sunball(f, 960, cy, R, t * .7, heat, glow_=1.0 + .4 * k)
@@ -119,7 +119,7 @@ def ember(t, d, q):
     """Today's Sun as a thin circle; the ember that is left, to scale; and the shells it threw off."""
     f = black(); cx, cy = 960, 540; stars(9000, 42).draw(f, .4 + t * .002, .1, a=.6, t=t); R = np.hypot(XX - cx, (YY - cy) * 1.06); th = np.arctan2(YY - cy, XX - cx); u = clamp((t + 1) / (d + 1)); n = drift(141, t * 5, 0, .8, 4, 6); n2 = drift(142, -t * 4, t * 3, .4, 5, 5)
     for k, (r0, w, col, a) in enumerate((((.30 + .42 * u) * H, 46, (.16, .62, .62), .50), ((.40 + .60 * u) * H, 74, (.85, .22, .12), .34), ((.18 + .30 * u) * H, 30, (.35, .55, .95), .28))): rr = r0 * (1 + .09 * np.cos(2 * th + k) + .20 * (n - .5)); m = np.exp(-((R - rr) / (w * (1 + 1.4 * u))) ** 2) * (.25 + 1.1 * n * n2 * 2) * a * (1 - .75 * smooth(u)); f += m[..., None] * np.float32(col)
-    s = ramp(t, .3, 1.5); ring(f, cx, cy, 436, BONE, .45 * s, 1.0); text(f, "the Sun, this evening", cx + 316, cy - 316, 19, "sans", (.75, .745, .72), s, anchor="l"); glow(f, cx, cy, 40, (.75, .86, 1), .16); glow(f, cx, cy, 9, (.92, .96, 1), .75); disc(f, cx, cy, 4.0, (1, 1, 1), 1.0, 1.0); return f
+    s = ramp(t, .3, 1.5); ring(f, cx, cy, 436, BONE, .45 * s, 1.0); text(f, "the Sun, this evening", cx + 316, cy - 316, 24, "sans", (.75, .745, .72), s, anchor="l"); glow(f, cx, cy, 40, (.75, .86, 1), .16); glow(f, cx, cy, 9, (.92, .96, 1), .75); disc(f, cx, cy, 4.0, (1, 1, 1), 1.0, 1.0); return f
 @functools.lru_cache(1)
 def _gal():
     out = []; r = np.random.default_rng(9)

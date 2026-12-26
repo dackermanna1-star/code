@@ -83,3 +83,7 @@ P = {
 "city_lights": dict(p="A living European city from the air just after sunset, thousands of warm windows, street lamps and moving car lights, bridges over a river, deep blue sky with a last orange band, trams, life everywhere."),
 "bench_close": dict(p="An empty old wooden bench on a grassy hill at blue dusk seen from behind, soft glowing out of focus city lights far below, a few lime leaves on the seat, warm and quiet." + NOBODY),
 }
+
+# the big views are painted large; close views, dark ones and ones that are only seen briefly a little smaller, which saves a quarter of the time
+for _n in "icecore strata city_tall city_green city_drowned door table metro gutter bank birch ice_cave brick million_night fox crows icefront cliff_close volcano dunes_night burrow eclipse_land forest_dead moss deep_rock red_dwarf last_window bench_close rushmore".split(): P[_n]["size"] = (1360, 768)
+SKIP = ("root", "sun_half", "ember_land", "f_reef")      # drawn or modelled instead

@@ -38,7 +38,7 @@ def open_hill(t, d, q): return D.open_hill(t, d, q)
 @shot("p2", -.8, 2.6)
 def evening(t, d, q):
     f, dd = D.evening(t, d, q, start=.30, rate=20); k0 = q("p2", "ten") - .4; a = ramp(t, k0, k0 + .8) * (1 - ramp(t, d - .9, d - .1)); footlight(f, .6 * a, .62)
-    for i, v in enumerate((10, 100, 1000, 10000, 100000, 1000000)): al = window(t, k0 + .32 * i, d, .5, .9); text(f, commas(v), 430 + i * 212, H - 118, 26, "serif", BONE, al * (1 - .09 * i), anchor="c")
+    for i, v in enumerate((10, 100, 1000, 10000, 100000, 1000000)): al = window(t, k0 + .32 * i, d, .5, .9); text(f, commas(v), 400 + i * 225, H - 112, 38, "serif", BONE, al * (1 - .07 * i), anchor="c")
     return f
 @shot("p3", ("pictures", -1.4), 1.0)
 def points(t, d, q): return D.points(t, d, q)
@@ -50,7 +50,7 @@ def starlight(t, d, q): return D.starlight(t, d, q)
 def thursday(t, d, q): return D.thursday(t, d, q)
 def title(f, t, d, q):
     a = window(t, 2.6, d - 1.0, 1.8, 1.0); text(f, "The View From Here", W / 2, 208, 92, "serif2", BONE, a, track=22, anchor="c", blur=3.0 * (1 - ramp(t, 2.6, 4.2))); return f
-blk("intro", "p4", ("end", .9), 1.4, speed=1.0, oy=80, after=title)
+blk("intro", "p4", ("end", .9), 1.4, speed=1.0, zoom=.95, oy=66, after=title)
 # ------------------------------------------------------------------ ten, a hundred
 blk("ten", "p5", -.6, 1.6, speed=.9, oy=40)
 @shot("p6", -.7, 1.2)
@@ -230,15 +230,15 @@ def overlay(f, t, name):
 
 CREDITS_ = [("The View From Here", None), ("Pictures", "Painted for this film by a machine (FLUX.2 klein), and built in three dimensions (Blender). They are guesses. No photographs."), ("Data", "Relief and sea floor: ETOPO, NOAA. Star positions and motions: Hipparcos. Earth map: Solar System Scope, CC BY 4.0."), ("Science", "Scotese. Farnsworth et al. 2023. Ozaki and Reinhard 2021. Schroeder and Smith 2008. Sawala et al. 2025. Adams and Laughlin 1997. Zalasiewicz 2008. Ganopolski et al. 2016."), ("Music", "Composed and synthesised for this film. Piano: Salamander Grand by Alexander Holm, CC BY 3.0."), ("Voice", "A synthetic narrator.")]
 def credits(f, t):
-    a = window(t, .8, TOTAL - STORY_END - .5, 1.2, 1.4); y = 300
+    a = window(t, .8, TOTAL - STORY_END - .5, 1.2, 1.4); y = 236
     if a <= 0: return
     for h, b in CREDITS_:
-        if b is None: text(f, h, 500, y, 38, "serif", BONE, a); y += 84; continue
-        text(f, h, 500, y, 19, "sans", (.72, .715, .69), a); cur = ""
+        if b is None: text(f, h, 430, y, 46, "serif", BONE, a); y += 84; continue
+        text(f, h, 430, y, 23, "sans", (.72, .715, .69), a); cur = ""
         for w_ in b.split():
-            if len(cur) + len(w_) > 88: text(f, cur, 650, y, 19, "sans", DIM, a); y += 30; cur = ""
+            if len(cur) + len(w_) > 84: text(f, cur, 610, y, 23, "sans", DIM, a); y += 34; cur = ""
             cur = (cur + " " + w_).strip()
-        text(f, cur, 650, y, 19, "sans", DIM, a); y += 58
+        text(f, cur, 610, y, 23, "sans", DIM, a); y += 62
 
 def run(s, t): return s["fn"](t - s["start"], s["end"] - s["start"], Q(s["start"]))
 def frame(i):

@@ -8,6 +8,7 @@ import cv2, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../documentary/video"))
 import engine
 from engine import *                                                        # noqa: F401,F403
+STANDIN = "STANDIN" in os.environ      # for checking the edit before every picture exists
 IMG, DEP, DIO = f"{WORK}/up", f"{WORK}/depth", f"{WORK}/dio"
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 smarr = lambda x: (lambda c: c * c * (3 - 2 * c))(np.clip(x, 0, 1))
@@ -43,7 +44,7 @@ class Paint:
         if ripple is not None: x = (x + ripple[0]).astype(np.float32); y = (y + ripple[1]).astype(np.float32)
         q = s.w / W; f = cv2.remap(s.im, x * q, y * q, cv2.INTER_LINEAR if q >= 1.4 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101); return np.clip(f, 0, 1), cv2.remap(s.dfull, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 @functools.lru_cache(7)
-def paint(name): return Paint(name)
+def paint(name): return Paint(name if not STANDIN or os.path.exists(f"{IMG}/{name}.png") else "hill_now")
 
 def grade(f, gain=1.0, gamma=1.0, sat=1.0, tint=(1, 1, 1), lift=0.0):
     l = (f @ L3)[..., None]; f = l + (f - l) * sat; return np.power(np.clip(f * gain, 0, 1), gamma) * np.float32(tint) + lift
@@ -135,7 +136,7 @@ def lights(name, *a): return Lights(name, *a)
 
 # ------------------------------------------------------------------ the block of world, rendered by diorama.py
 class Block:
-    def __init__(s, shot): s.f = sorted(glob.glob(f"{DIO}/{shot}/[0-9]*.png")); s.f = [x for x in s.f if "tmp" not in x]; assert s.f, shot; q = f"{DIO}/{shot}/fps"; s.fps = float(open(q).read()) if os.path.exists(q) else 8; s.sec = (len(s.f) - 1) / s.fps
+    def __init__(s, shot): s.f = sorted(glob.glob(f"{DIO}/{shot}/[0-9]*.png")); s.f = [x for x in s.f if ".tmp." not in x]; assert s.f, shot; q = f"{DIO}/{shot}/fps"; s.fps = float(open(q).read()) if os.path.exists(q) else 8; s.sec = (len(s.f) - 1) / s.fps
     @functools.lru_cache(4)
     def raw(s, i): im = cv2.imread(s.f[int(clamp(i, 0, len(s.f) - 1))]); return im
     @functools.lru_cache(3)
@@ -149,7 +150,7 @@ class Block:
         else: q = a
         z = W / w * zoom; M = np.float32([[z, 0, W / 2 - z * w / 2 + ox], [0, z, H / 2 - z * h / 2 + oy]]); q = cv2.warpAffine(q, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)[..., ::-1].astype(np.float32) / 255; return np.clip(q, 0, 1)
 @functools.lru_cache(4)
-def block(shot): return Block(shot)
+def block(shot): return Block(shot if not STANDIN or glob.glob(f"{DIO}/{shot}/[0-9]*.png") else "intro")
 
 
 # ------------------------------------------------------------------ the ruler: every age is ten times the last, so the whole past slides into the first tenth
@@ -161,19 +162,19 @@ def ruler(f, t, k, dur=4.6, y=RY, a=1.0):
     al = window(t, 0, dur, .9, 1.0) * a
     if al <= 0: return f
     v, name = AGES[k]; v0 = AGES[k - 1][0] if k else 1.0; u = smoother((t - .55) / 2.0); span = v0 * (v / v0) ** u; X = lambda q: RX0 + (RX1 - RX0) * min(q / span, 1.15); f *= 1 - al * .42 * smarr((YY - y + 230) / 260)[..., None]
-    polyline(f, [(RX0, y), (RX1, y)], BONE, .62 * al, 1.1)
+    polyline(f, [(RX0, y), (RX1, y)], BONE, .8 * al, 1.7)
     for q, _ in AGES[:k + 1]:
         x = X(q)
         if x > RX1 + 2: continue
-        e = 1 if q == v else .55; polyline(f, [(x, y - (15 if q == v else 9)), (x, y)], BONE, .85 * al * e * clamp((x - RX0) / 14), 1.1)
-        if q == v0 and k: text(f, commas(q), x, y + 34, 17, "sans", DIM, al * clamp((x - RX0 - 130) / 260), anchor="c")
-    point(f, RX0, y, AMBER, al, 3.0); text(f, "this evening", RX0, y + 38, 18, "sans", AMBER, al * .9, anchor="c"); q = al * ramp(t, 1.7, 2.6); text(f, commas(v), RX1, y - 38, 58, "serif2", BONE, q, anchor="r", track=8); text(f, "years", RX1, y + 38, 18, "sans", (.74, .735, .71), q, anchor="r"); return f
+        e = 1 if q == v else .55; polyline(f, [(x, y - (15 if q == v else 9)), (x, y)], BONE, .95 * al * e * clamp((x - RX0) / 14), 1.6)
+        if q == v0 and k: text(f, commas(q), x, y + 42, 24, "sans", (.62, .615, .59), al * clamp((x - RX0 - 170) / 260), anchor="c")
+    point(f, RX0, y, AMBER, al, 3.0); text(f, "this evening", RX0, y + 42, 25, "sans", AMBER, al * .9, anchor="c"); q = al * ramp(t, 1.7, 2.6); text(f, commas(v), RX1, y - 34, 84, "serif2", BONE, q, anchor="r", track=8); text(f, "years", RX1, y + 42, 25, "sans", (.74, .735, .71), q, anchor="r"); return f
 def yearmark(f, s, a):
     """Where we are, small, lower left."""
-    if a > 0 and s: point(f, 100, H - 87, AMBER, .8 * a, 2.0); text(f, s, 118, H - 81, 19, "sans", (.80, .795, .77), a * .95)
+    if a > 0 and s: f[H - 170:, :760] *= 1 - .38 * a * (smarr((YY[H - 170:, :760] - (H - 170)) / 90) * smarr((760 - XX[H - 170:, :760]) / 300))[..., None]; point(f, 100, H - 90, AMBER, .9 * a, 2.6); text(f, s, 122, H - 81, 26, "sans", (.90, .89, .86), a)
     return f
 def note(f, s, a, x=W - 96, y=H - 81, anchor="r"):
-    if a > 0: text(f, s, x, y, 18, "sans", (.70, .695, .67), a * .9, anchor=anchor)
+    if a > 0: text(f, s, x, y, 23, "sans", (.80, .795, .77), a * .95, anchor=anchor)
     return f
 
 def path_reveal(f, pts, k, color=BONE, a=1.0, w=1.6, glow_=0.0):

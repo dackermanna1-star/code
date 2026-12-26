@@ -92,14 +92,14 @@ def starlight(t, d, q):
     return f
 def thursday(t, d, q):
     """The far end is sharp; next week is a blur."""
-    f = black(); y = 560; a = ramp(t, .2, 1.4); polyline(f, [(220, y), (220 + 1480 * smoother(t / 2.2), y)], BONE, .6 * a, 1.1); point(f, 220, y, AMBER, a, 3); k = ramp(t, q("p4", "end") - .4, q("p4", "end") + .8); polyline(f, [(1700, y - 26 * k), (1700, y)], BONE, k, 1.3); text(f, "the end of the world", 1700, y - 48, 26, "serif", BONE, k, anchor="r")
-    j = ramp(t, q("p4", "Thursday") - .5, q("p4", "Thursday") + .5); m = np.exp(-((XX - 262) / 20) ** 2) * np.clip((26 - np.abs(YY - y + 13)) / 14, 0, 1); f += (m * .5 * j)[..., None] * np.float32(AMBER); text(f, "next Thursday", 262, y + 66, 26, "serif", AMBER, j, anchor="l", blur=5.5 - 1.5 * j); return f
+    f = black(); y = 560; a = ramp(t, .2, 1.4); polyline(f, [(220, y), (220 + 1480 * smoother(t / 2.2), y)], BONE, .6 * a, 1.1); point(f, 220, y, AMBER, a, 3); k = ramp(t, q("p4", "end") - .4, q("p4", "end") + .8); polyline(f, [(1700, y - 26 * k), (1700, y)], BONE, k, 1.3); text(f, "the end of the world", 1700, y - 48, 34, "serif", BONE, k, anchor="r")
+    j = ramp(t, q("p4", "Thursday") - .5, q("p4", "Thursday") + .5); m = np.exp(-((XX - 262) / 20) ** 2) * np.clip((26 - np.abs(YY - y + 13)) / 14, 0, 1); f += (m * .5 * j)[..., None] * np.float32(AMBER); text(f, "next Thursday", 262, y + 66, 34, "serif", AMBER, j, anchor="l", blur=5.5 - 1.5 * j); return f
 
 # ------------------------------------------------------------------ 6. everyone alive, one dot for a million people
 def everyone(t, d, q):
     cols, rows = 128, 64; n = cols * rows; r = rnd(7); born = r.permutation(n) / n; life = np.clip(np.where(r.random(n) < .5, r.beta(2.2, 2.4, n), r.random(n)), 0, .985); a0, a1 = q("p6", "nearly") - .5, q("p6", "gone") + .5; yr = clamp((t - a0) / (a1 - a0)) * 100; x = 250 + (W - 500) * (np.arange(n) % cols + .5) / cols; y = 176 + 640 * (np.arange(n) // cols + .5) / rows
     out = np.clip((yr / 100 - life) / .02, 0, 1); new = np.clip((yr / 100 - life - .03 - .10 * born) / .04, 0, 1); on = np.clip((t * 1.4 - born * 1.2) / .4, 0, 1); f = black(); A = (np.float32(AMBER) * 1.15)[None] * ((1 - out) * on)[:, None] + (np.float32(COLD) * .85)[None] * new[:, None]; splat(f, x.astype(np.float32), y.astype(np.float32), np.full(n, 1.25, np.float32), np.full(n, 1.75, np.float32), A.astype(np.float32))
-    al = ramp(t, .5, 1.5) * (1 - ramp(t, d - 1, d)); text(f, f"{2026 + int(round(yr))}", 250, 908, 44, "serif2", BONE, al, track=10); text(f, "one dot is a million people", W - 250, 902, 19, "sans", (.72, .715, .69), al, anchor="r"); text(f, "alive this evening", W - 250, 872, 19, "sans", AMBER, al * (1 - yr / 130), anchor="r"); return f
+    al = ramp(t, .5, 1.5) * (1 - ramp(t, d - 1, d)); text(f, f"{2026 + int(round(yr))}", 250, 908, 44, "serif2", BONE, al, track=10); text(f, "one dot is a million people", W - 250, 908, 24, "sans", (.72, .715, .69), al, anchor="r"); text(f, "alive this evening", W - 250, 872, 24, "sans", AMBER, al * (1 - yr / 130), anchor="r"); return f
 
 def triptych(t, d, q):
     """Three cities, side by side. Which one is up to us."""
@@ -188,7 +188,7 @@ def plough(t, d, q):
         polyline(f, [p[i], p[j]], BONE, .50 * al, 1.1)
     for i in range(7):
         polyline(f, [a[i], p[i]], AMBER, .5 * al * ramp(u, .02, .2), 1.0); g = 10 ** (-.4 * (PLOUGH[i][5] - 1.8)); glow(f, *p[i], 11, (.85, .92, 1), .26 * g); glow(f, *p[i], 3.0, (.95, .98, 1), 1.0 * g ** .5)
-    ridge(f, t); text(f, "the Plough", 1500, 220, 24, "serif", BONE, al * ramp(t, 3, 4) * .9, anchor="l"); text(f, "this evening" if u < .02 else f"{int(round(u * 1000)) * 100:,} years later", 1500, 254, 18, "sans", (.70, .695, .67), al * ramp(t, 3, 4), anchor="l"); return f
+    ridge(f, t); text(f, "the Plough", 1500, 220, 30, "serif", BONE, al * ramp(t, 3, 4) * .9, anchor="l"); text(f, "this evening" if u < .02 else f"{int(round(u * 1000)) * 100:,} years later", 1500, 262, 24, "sans", (.78, .775, .75), al * ramp(t, 3, 4), anchor="l"); return f
 
 # ------------------------------------------------------------------ 21. the tree of life, cut back, and coming again
 @functools.lru_cache(1)
@@ -225,8 +225,8 @@ def mirror(t, d, q):
     f = black(); y, R, cx = 700, 520, 960; a = ramp(t, 0, 1); k1 = smoother((t - q("p23", "ahead") + .6) / 1.8); k2 = smoother((t - q("p23", "dinosaurs") + .9) / 1.6); polyline(f, [(cx - R - 160, y), (cx + R + 160, y)], BONE, .5 * a, 1.1)
     for sg, k, l, sub in ((1, k1, "here", "+100 million years"), (-1, k2, "the dinosaurs", "\u2212100 million years")):
         if k <= 0: continue
-        th = np.linspace(math.pi, math.pi - math.pi * k, 90); x = cx + sg * (R / 2 + R / 2 * np.cos(th)); path = np.stack([x, y - R * .40 * np.sin(th)], 1); polyline(f, path, BONE, .85, 1.3, .3); point(f, *path[-1], BONE, .9, 2.4); e = ramp(k, .8, 1); text(f, l, cx + sg * R, y + 52, 30, "serif", BONE, e, anchor="c"); text(f, sub, cx + sg * R, y + 86, 18, "sans", (.70, .695, .67), e, anchor="c")
-    point(f, cx, y, AMBER, a, 3.4); text(f, "this evening", cx, y + 52, 19, "sans", AMBER, a, anchor="c"); return f
+        th = np.linspace(math.pi, math.pi - math.pi * k, 90); x = cx + sg * (R / 2 + R / 2 * np.cos(th)); path = np.stack([x, y - R * .40 * np.sin(th)], 1); polyline(f, path, BONE, .85, 1.3, .3); point(f, *path[-1], BONE, .9, 2.4); e = ramp(k, .8, 1); text(f, l, cx + sg * R, y + 52, 30, "serif", BONE, e, anchor="c"); text(f, sub, cx + sg * R, y + 86, 24, "sans", (.78, .775, .75), e, anchor="c")
+    point(f, cx, y, AMBER, a, 3.4); text(f, "this evening", cx, y + 52, 24, "sans", AMBER, a, anchor="c"); return f
 
 # ------------------------------------------------------------------ 28. the Moon leaves
 def shadowcone(t, d, q):
@@ -236,7 +236,7 @@ def shadowcone(t, d, q):
     for sg in (-1, 1): polyline(f, [(-10, y + sg * 330 * 1.0), (mx, y + sg * mr), (tip, y)], AMBER, .42 * al, 1.0)
     for cx, r, tone in ((mx, mr, .62), (ex, er, .30)):
         R = np.hypot(XX - cx, YY - y) / r; z = np.sqrt(np.clip(1 - R * R, 0, 1)); li = np.clip(-(XX - cx) / r * .92 + z * .30, 0, 1); n = drift(71 if r > 60 else 72, cx, 0, .22 if r > 60 else .08, 5, 5); col = np.float32([.80, .79, .76]) if r < 60 else np.float32([.42, .60, .80]) * (1 - (n > .56)[..., None] * np.float32([.1, .35, .62])); c = np.clip((1 - R) * r + .5, 0, 1)[..., None]; f = f * (1 - c) + c * (li * (.55 + .6 * n))[..., None] * col * al
-    g = ramp(t, 1.5, 2.6); polyline(f, [(mx, y + 86), (ex - er, y + 86)], BONE, .5 * g, 1.0); polyline(f, [(mx, y + 78), (mx, y + 94)], BONE, .6 * g, 1.0); polyline(f, [(ex - er, y + 78), (ex - er, y + 94)], BONE, .6 * g, 1.0); text(f, "+ 3.8 cm a year", (mx + ex - er) / 2, y + 126, 22, "serif", BONE, g, anchor="c"); return f * ramp(t, 0, .6)
+    g = ramp(t, 1.5, 2.6); polyline(f, [(mx, y + 86), (ex - er, y + 86)], BONE, .5 * g, 1.0); polyline(f, [(mx, y + 78), (mx, y + 94)], BONE, .6 * g, 1.0); polyline(f, [(ex - er, y + 78), (ex - er, y + 94)], BONE, .6 * g, 1.0); text(f, "+ 3.8 cm a year", (mx + ex - er) / 2, y + 134, 32, "serif", BONE, g, anchor="c"); return f * ramp(t, 0, .6)
 
 @functools.lru_cache(2)
 def _corona():
@@ -274,7 +274,7 @@ def swallow(t, d, q):
     f = black(); cx, cy = 960, 560; ti = [q("p37", "Mercury") + .3, q("p37", "Venus") + .3, q("p37", "doesn't") + .1]; O = [150, 280, 388]; ks = [0, ti[0], ti[1], ti[2], ti[2] + 2.5]; rs = np.interp(t, ks, [96, 158, 288, 398, 470]) if t < 1e9 else 0; stars(8000, 6).draw(f, .2, .1, a=.5, t=t)
     for i, (r, n, per) in enumerate(((O[0], "Mercury", 2.6), (O[1], "Venus", 5.2), (O[2], "Earth", 8.0))):
         gone = ramp(t, ti[i] - .3, ti[i] + .5); ring(f, cx, cy, r, BONE, .34 * (1 - gone) * ramp(t, 0, 1), 1.0); a = t / per * 6.2832 + [1, 2.6, 5.2][i]; x, y = cx + r * math.cos(a), cy - r * math.sin(a)
-        if gone < 1: c = AMBER if i == 2 else BONE; point(f, x, y, c, 1 - gone, 3.4 if i == 2 else 2.4); text(f, n, x + 16, y + 6, 19, "sans", c, (1 - gone) * .9 * ramp(t, .5, 1.4))
+        if gone < 1: c = AMBER if i == 2 else BONE; point(f, x, y, c, 1 - gone, 3.4 if i == 2 else 2.4); text(f, n, x + 16, y + 6, 24, "sans", c, (1 - gone) * .9 * ramp(t, .5, 1.4))
     R = np.hypot(XX - cx, YY - cy); n = drift(95, t * 5, t * 3, .32, 5, 5) * .6 + drift(96, -t * 7, t * 2, .14, 6, 4) * .4; rr = rs + 5 * (n - .5); m = np.clip((rr - R) / 1.6, 0, 1); mu = np.sqrt(np.clip(1 - (R / rs) ** 2, 0, 1)); c = np.float32([1.0, .36, .12]) * (.42 + .75 * mu)[..., None] * (.62 + .62 * n)[..., None]; f = f * (1 - m[..., None]) + c * m[..., None]; f += (np.exp(-np.clip(R - rs, 0, None) / 70) * .40 * (1 - m))[..., None] * np.float32([1, .30, .10]); return f * ramp(t, 0, .8)
 
 # ------------------------------------------------------------------ 41. the last stars
@@ -288,7 +288,7 @@ def laststars(t, d, q):
 def longline(t, d, q):
     """All of time as one line. The part with any light in it is the first point, and it is drawn far too large."""
     f = black(); y = 540; k = smoother((t - .2) / (d * .55)); x0 = lerp(330, 330, k); polyline(f, [(x0, y), (x0 + 2200 * k, y)], (.60, .595, .57), .75, 1.0); s = q("p43", "part") if True else 0; g = .8 + .2 * math.sin(t * 2.4); b = ramp(t, 0, .6); glow(f, x0, y, 30, AMBER, .20 * b * g); glow(f, x0, y, 7, (1, .85, .6), .8 * b); disc(f, x0, y, 2.2, (1, .95, .85), b); e = q("p43", "flash") - .4
-    a = ramp(t, s - .3, s + .8); text(f, "everything that ever shone", x0 - 6, y + 62, 24, "serif", AMBER, a, anchor="l"); text(f, "the rest", 1610, y + 62, 24, "serif", DIM, ramp(t, s + 1.4, s + 2.6), anchor="r"); return f
+    a = ramp(t, s - .3, s + .8); text(f, "everything that ever shone", x0 - 6, y + 62, 30, "serif", AMBER, a, anchor="l"); text(f, "the rest", 1610, y + 62, 30, "serif", DIM, ramp(t, s + 1.4, s + 2.6), anchor="r"); return f
 def spark(t, d, q, names=()):
     """Into the first point of the line, where all the pictures are."""
     f = black(); u = smoother(t / d); n = len(names); z = math.exp(lerp(math.log(.018), math.log(1.0), u)); cols = 9; w, h, g = 300, 169, 14; rows = -(-n // cols); X0, Y0 = lerp(330, 960, ramp(u, 0, .7)), 540

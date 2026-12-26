@@ -5,10 +5,10 @@ usage: DOC_WORK=... paint.py [name ...]        name -> WORK/img/name.png; a pict
 import gc, os, sys, time, hashlib, torch
 from PIL import Image
 from diffusers import Flux2KleinPipeline
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pictures import P, STYLE
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pictures import P, STYLE, SKIP
 WORK = os.environ["DOC_WORK"]; M = f"{WORK}/models/klein"; I, E = f"{WORK}/img", f"{WORK}/emb"; os.makedirs(I, exist_ok=True); os.makedirs(E, exist_ok=True); torch.set_num_threads(4)
 key = lambda n: hashlib.md5((P[n]["p"] + STYLE).encode()).hexdigest()[:10]
-names = [n for n in (sys.argv[1:] or P) if not os.path.exists(f"{I}/{n}.png")]; need = [n for n in names if not os.path.exists(f"{E}/{key(n)}.pt")]
+names = [n for n in (sys.argv[1:] or [n for n in P if n not in SKIP]) if not os.path.exists(f"{I}/{n}.png")]; need = [n for n in names if not os.path.exists(f"{E}/{key(n)}.pt")]
 if need:
     p = Flux2KleinPipeline.from_pretrained(M, transformer=None, vae=None, torch_dtype=torch.bfloat16)
     with torch.no_grad():
