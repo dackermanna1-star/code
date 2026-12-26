@@ -203,7 +203,7 @@ def hole(t, d, q): return S.hole(t, d, q)
 @shot("p43", -1.6, 2.2)
 def longline(t, d, q): return D.longline(t, d, q)
 REEL = ["hill_now", "hill_100", "city_green", "city_drowned", "metro", "bank", "birch", "hill_1000", "street_leaves", "dam", "cathedral", "rushmore", "sahara_green", "pyramids", "icefront", "ice_cave", "hill_lake", "brick", "fox", "crows", "f_hall", "f_flowers", "city_lights", "f_canopy", "f_herd", "f_night", "f_falls", "f_birds", "cliff", "dunes", "dunes_dawn", "burrow", "moss", "sea_steam", "seabed", "deep_rock", "galaxy_salt", "red_dwarf", "volcano", "forest_dead", "sea_orange", "hill_10m", "hill_ice", "strata", "gutter"]
-@shot("p43", ("All", -1.0), 1.0)
+@shot("p43", ("All", -1.0, 1), 1.0)
 def spark(t, d, q): return D.spark(t, d, q, REEL)
 add_shot("city_lights", "p44", ("late", -2.4), 2.0, dx=(-18, 18), zoom=(1.03, 1.12), c=(.5, .6), fx=dict(do=lambda f, dd, t, d, q: f))
 @shot("p45", -.6, 2.4)
