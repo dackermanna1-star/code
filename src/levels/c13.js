@@ -34,10 +34,10 @@ export function hollow(g, ox, oy) {
   const path = [A.n, ...C1.n, ...C2.n, ...C3.n, B.n, ...last.map(w => w.n)], T = low(L, { x0: 27, x1: 181, zones: [[34.4, 70.2], [75.8, 92], [95.4, 109.6]], tall: () => path, hold: () => !S.doe });
   const T3 = low(L, { x0: 121.4, x1: 184, n: 3, zones: [[121.6, 147.3], [150.5, 177.4]], tall: () => path }); T3.off = 1;
   // it takes a hind, so that she knows
-  const S = g.flags.hollow = { doe: 0, t: 0, give: 0, T, T3 }, doe = deer(L, 46.5, -2.9, { H, yaw: 2.7, near: 0, far: 0, stay: 1e9, look: .8, s: 1.05 });
+  const S = g.flags.hollow = { doe: 0, t: 0, give: 0, T, T3 }, doe = deer(L, 42.4, -2.7, { H, yaw: 2.7, near: 0, far: 0, stay: 1e9, look: .8, s: 1.05 });
   L.ent({ reset() { S.doe = X0() > 33 ? 2 : 0; S.got = 0; S.t = 0; doe.gone = S.doe ? 1 : 0; doe.sink = 0; }, update(h) {
-    const x = X(); if (!S.doe && x > 29 && x < 60) { S.doe = 1; S.t = 0; T.send(T.all[0], 64, -5.2, Math.PI); T.goal = [46.9, -2.8]; T.gv = 6.4; } if (S.doe !== 1) return; S.t += h; const m = T.all[0], d = Math.hypot(m.x - 46.5, m.z + 2.9);
-    if (d < 11 && doe.st === 'graze') { doe.st = 'look'; doe.t = 0; g.snd('twig', { x: ox + 50, y: P.y, v: .5 }); } if (!S.got && d < 1.1) { S.got = 1; S.t = 0; g.snd('thud', { x: 46.5 + ox, y: P.y, z: -2.9, v: 1.1 }); g.snd('leaves', { x: 46.5 + ox, y: P.y, z: -2.9, v: 1.3 }); g.fxBurst && g.fxBurst('dust', 46.5 + ox, oy + .5, .8, -2.9); T.gv = .4; }
+    const x = X(); if (!S.doe && x > 29 && x < 60) { S.doe = 1; S.t = 0; T.send(T.all[0], 60, -5.6, Math.PI); T.goal = [42.8, -2.6]; T.gv = 6.4; } if (S.doe !== 1) return; S.t += h; const m = T.all[0], d = Math.hypot(m.x - 42.4, m.z + 2.7);
+    if (d < 11 && doe.st === 'graze') { doe.st = 'look'; doe.t = 0; g.snd('twig', { x: ox + 50, y: P.y, v: .5 }); } if (!S.got && d < 1.1) { S.got = 1; S.t = 0; g.snd('thud', { x: 42.4 + ox, y: P.y, z: -2.7, v: 1.1 }); g.snd('leaves', { x: 42.4 + ox, y: P.y, z: -2.7, v: 1.3 }); g.fxBurst && g.fxBurst('dust', 42.4 + ox, oy + .5, .8, -2.7); T.gv = .4; }
     if (S.got) { doe.sink = 1.5 * smooth(0, .22, S.t); if (S.t > .25) doe.gone = 1; if (S.t > 1.7) { S.doe = 2; S.got = 0; T.goal = null; } }
   } });
 
@@ -52,7 +52,7 @@ export function hollow(g, ox, oy) {
   // --- how she goes, what she looks at, where she is
   L.zone('mood', 12, 29.5, { n: 'Walk_Slow', k: .3 }); L.zone('mood', 183, 211, { n: 'Walk_Slow', k: .8 }); L.zone('space', 8, 212, { n: 'forest' });
   let set = 0; L.ent({ reset() { set = 0; }, update() { const x = X(), q = x > 181 && x < 211 ? 1.75 : 0; if (q) { P.maxWalk = q; set = 1; } else if (set) { P.maxWalk = 0; set = 0; } } });
-  L.look(29, 40, () => S.doe === 1 && !doe.gone ? [46.5 + ox, P.y + .9, -2.9] : null, { if: () => S.doe === 1 }); L.look(30, 178, () => { let n = null, d = 7; for (const q of path) { const e = Math.hypot(q.x - P.x, q.z); if (!q.hide && e < d) { d = e; n = q; } } return n ? [n.x, n.y + 1.65 * n.s, n.z] : null; }); L.look(181, 211, () => { const n = rows.find(n => n.x > P.x + .6); return n ? [n.x, n.y + 1.5 * n.s, n.z] : null; });
+  L.look(29, 40, () => S.doe === 1 && !doe.gone ? [42.4 + ox, P.y + .9, -2.7] : null, { if: () => S.doe === 1 }); L.look(30, 178, () => { let n = null, d = 7; for (const q of path) { const e = Math.hypot(q.x - P.x, q.z); if (!q.hide && e < d) { d = e; n = q; } } return n ? [n.x, n.y + 1.65 * n.s, n.z] : null; }); L.look(181, 211, () => { const n = rows.find(n => n.x > P.x + .6); return n ? [n.x, n.y + 1.5 * n.s, n.z] : null; });
   dress(L, S, { A, B, G, kid, rows });
 }
 
