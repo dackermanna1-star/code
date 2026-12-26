@@ -1,8 +1,8 @@
 // What comes after her: people, dogs, and the ones among the trees. They see with their eyes, hesitate, run, lose her and go home.
 import { v3, quat, lerp, sat, smooth, damp, clamp, noise1 } from './math.js';
 const G9 = 9.8, sgn = (x, d = 1) => x > 0 ? 1 : x < 0 ? -1 : d;
-// is she in plain view of an eye at (x, y)? crouched in a 'hide' zone she is not, unless they are on top of her
-export function sees(g, x, y, r, near = 1.3) { const P = g.player, d = Math.abs(P.x - x); if (P.dead || g.dieT !== undefined || g.grace > 0 || d > r || Math.abs(P.y - y) > 7) return 0; const low = P.crouch || P.crawl; if (low && g.zoneAt('hide', P.x, P.y) && d > near) return 0; let k = 0; for (const h of low ? [.35, .70] : [.35, .85, 1.25]) if (g.los(x, y, P.x, P.y + h)) k++; return k / (low ? 2 : 3); }
+// is she in plain view of an eye at (x, y)? crouched in a 'hide' zone she is not, unless they are on top of her (never, if the zone is `deep`: under a table, in a pipe)
+export function sees(g, x, y, r, near = 1.3) { const P = g.player, d = Math.abs(P.x - x); if (P.dead || g.dieT !== undefined || g.grace > 0 || d > r || Math.abs(P.y - y) > 7) return 0; const low = P.crouch || P.crawl; if (low) { const z = g.zoneAt('hide', P.x, P.y); if (z && (z.deep || d > near)) return 0; } let k = 0; for (const h of low ? [.35, .70] : [.35, .85, 1.25]) if (g.los(x, y, P.x, P.y + h)) k++; return k / (low ? 2 : 3); }
 const blocked = (g, x, y, f, h, w) => { const q = g.player.ray(x, y + h, x + f * w, y + h, u => !(u.getUserData() || {}).see); return !!q; };
 // one body on the ground: walks, stops at walls and edges. o.step: highest step, o.w: how far ahead it feels
 function walker(g, n, o) {

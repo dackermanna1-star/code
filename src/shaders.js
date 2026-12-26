@@ -69,6 +69,7 @@ float holes(vec2 q, float h){ vec2 w = max(fwidth(q), 1e-4); h *= 1. - .45 * smo
 void main(){
   vec3 N = normalize(vN); int layer = int(vM.x * 255. + .5); vec3 c = vC.rgb * vC.rgb; float rough = vM.y, metal = vM.z, em = vM.w * vM.w * 40. * uEm;
   float det = vD; vec3 tn = vec3(0., 0., 1.); float lost = 0., leaf = 0.;
+  if(layer == 46){ leaf = 3.; layer = 23; } // thin cloth: light comes through it, and the shadow of whatever stands behind
   if(layer >= 42 && layer < 46){ float id, rib, sd = floor(vU.x * .5); vec2 u = vec2(vU.x - sd * 2., vU.y); float m = leafCard(layer, u, sd, max(abs(dFdx(u)) + abs(dFdy(u)), 1e-4), id, rib); if(m < .15 + .7 * ign(gl_FragCoord.xy)) discard; leaf = 3.; det = 0.; N = normalize(N + (fract(vec3(id * 7.3, id * 13.7, id * 29.1)) - .5) * .7); c *= (.55 + .9 * id) * (.80 + .4 * fbm2(vW.xz * .31 + vW.y * .17)); if(layer == 43) c *= .35 + .75 * u.y; else c *= .82 + .30 * smoothstep(.0, .5, rib); }
   if(layer == 40){ vec2 q = abs(N.x) > .7 ? vW.zy : vW.xy; if(ign(gl_FragCoord.xy) > holes(vec2(q.x + q.y, q.x - q.y) * 11., .07)) discard; }
   if(layer == 41){ if(abs(N.y) > .7 && ign(gl_FragCoord.xy) > holes(vW.xz * 9., .14)) discard; }
@@ -186,7 +187,7 @@ vec3 shade(Sf s, vec3 L, float wrap, float spec){
   float nl = dot(s.n, L), nv = max(dot(s.n, s.v), 1e-3); float df = clamp((nl + wrap) / ((1. + wrap) * (1. + wrap)), 0., 1.);
   vec3 dif = s.c * (1. - s.m) * df;
   if(s.k > .5 && s.k < 1.5){ float w = .22; float d2 = clamp((nl + w) / (1. + w), 0., 1.); dif = s.c * mix(vec3(df), vec3(d2, mix(df, d2, .55), mix(df, d2, .42)), .55); }
-  if(s.k > 2.5){ float b = clamp((-nl + .25) / 1.25, 0., 1.), g = pow(clamp(dot(-L, s.v), 0., 1.), 5.); return s.c * (df * .75 + vec3(1.15, 1.25, .55) * b * (.42 + 1.5 * g)); } // leaves: light comes through them
+  if(s.k > 2.5){ float b = clamp((-nl + .25) / 1.25, 0., 1.), g = pow(clamp(dot(-L, s.v), 0., 1.), 5.); return s.c * (df * .75 + mix(vec3(1.), vec3(1.15, 1.25, .55), clamp((s.c.g - s.c.r) * 30., 0., 1.)) * b * (.42 + 1.5 * g)); } // leaves: light comes through them
   float l = clamp(nl, 0., 1.); if(l <= 0. || spec <= 0.) return dif;
   vec3 h = normalize(L + s.v); float a = max(s.r * s.r, .003), lh = clamp(dot(L, h), 0., 1.); vec3 F0 = mix(vec3(.04), s.c, s.m); vec3 F = F0 + (1. - F0) * pow(1. - lh, 5.);
   if(s.k > 1.5){ vec3 t = normalize(vec3(0., 1., 0.) - s.n * s.n.y + vec3(1e-3, 0., 0.)); float th = dot(t, normalize(h + s.n * .12)), k = sqrt(max(1. - th * th, 0.)); dif += s.c * (pow(k, 90.) * .9 + pow(k, 14.) * .22) * l * spec; } // strands: the light lies across them in a band
