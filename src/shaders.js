@@ -98,14 +98,18 @@ S.skinV = H + COMMON + BONES + `
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in ivec4 aI; layout(location=4) in vec4 aW; layout(location=5) in vec4 aE;
 out vec3 vW, vN; out vec2 vU; out vec4 vCur, vPrv; out vec4 vE;
 void main(){ vec4 w = aW / dot(aW, vec4(1.)); mat4 m = skin(aI, w, 0); vec4 p = m * vec4(aP, 1.), q = skin(aI, w, uB.y * 3) * vec4(aP, 1.); vW = p.xyz; vN = mat3(m) * aN.xyz; vU = aU; vE = aE; vCur = VP * p; vPrv = pVP * q; gl_Position = VPj * p; }`;
-S.skinF = H + COMMON + `
+S.skinF = H + COMMON + NOISE + `
 in vec3 vW, vN; in vec2 vU; in vec4 vCur, vPrv; in vec4 vE; uniform sampler2D tA, tN; uniform vec4 uTint; uniform vec4 uSk; // uSk: wetness, waterline y, dirt, -
 layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2;
 void main(){
   vec3 N = normalize(gl_FrontFacing ? vN : -vN), c = texture(tA, vU).rgb; c *= c; c *= uTint.rgb; vec3 nr = texture(tN, vU).rgb; vec2 t = nr.xy * 2. - 1.;
   vec3 dpx = dFdx(vW), dpy = dFdy(vW); vec2 dux = dFdx(vU), duy = dFdy(vU); vec3 a = cross(dpy, N), b = cross(N, dpx); vec3 T = a * dux.x + b * duy.x, B = a * dux.y + b * duy.y; float m = 1. / sqrt(max(max(dot(T, T), dot(B, B)), 1e-14));
-  N = normalize(T * m * t.x + B * m * t.y + N * sqrt(max(1. - dot(t, t), .05)));
-  float kind = floor(vE.y * 255. / 80. + .5), rough = nr.z, wet = max(uSk.x, smoothstep(.03, -.05, vW.y - uSk.y));
+  float kind = floor(vE.y * 255. / 80. + .5);
+  if(kind < .5 && uSk.w > 0.){ // cloth is never smooth: soft lumps, and creases where they meet; fades out before it can shimmer
+    float far = smoothstep(.0045, .0012, max(length(dpx), length(dpy))); vec2 q = vU * 3.1; const float e = .006; vec3 h = vec3(0.); for(int i = 0; i < 3; i++){ vec2 u = q + (i == 1 ? vec2(e, 0.) : i == 2 ? vec2(0., e) : vec2(0.)); float a0 = textureLod(tNoise, u * vec2(.55, 1.), 0.).r, a1 = textureLod(tNoise, u * 2.3 + .4, 0.).g; h[i] = 1. - abs(a0 * 2. - 1.) + .35 * a1; }
+    t += (h.xx - h.yz) * vec2(1., 1.) * 2.6 * far; c *= 1. + (h.x - .85) * .16 * far; }
+  t *= min(1., .9 / max(length(t), 1e-3)); N = normalize(T * m * t.x + B * m * t.y + N * sqrt(max(1. - dot(t, t), .05)));
+  float rough = nr.z, wet = max(uSk.x, smoothstep(.03, -.05, vW.y - uSk.y));
   if(kind < .5){ c *= 1. - .45 * wet; rough = mix(rough, rough * .55, wet); } else if(kind > 1.5){ c *= 1. - .4 * wet; rough = mix(rough, .28, wet); } else rough = mix(rough, .3, wet);
   float aa = rough * rough; vec3 nx = dFdx(N), ny = dFdy(N); rough = sqrt(sqrt(aa * aa + min(.5 * (dot(nx, nx) + dot(ny, ny)), .18))); // widen the lobe by how much the normal turns inside the pixel
   g0 = vec4(sqrt(c), vE.x); g1 = vec4(octE(N), rough, kind); vec2 p = vCur.xy / vCur.w, q = vPrv.xy / vPrv.w; // a held-back fill and a rim from above, on the heroine only: swamped by any real light, it just keeps her from vanishing in the dark
@@ -165,6 +169,7 @@ vec3 shade(Sf s, vec3 L, float wrap, float spec){
   if(s.k > .5 && s.k < 1.5){ float w = .22; float d2 = clamp((nl + w) / (1. + w), 0., 1.); dif = s.c * mix(vec3(df), vec3(d2, mix(df, d2, .55), mix(df, d2, .42)), .55); }
   float l = clamp(nl, 0., 1.); if(l <= 0. || spec <= 0.) return dif;
   vec3 h = normalize(L + s.v); float a = max(s.r * s.r, .003), lh = clamp(dot(L, h), 0., 1.); vec3 F0 = mix(vec3(.04), s.c, s.m); vec3 F = F0 + (1. - F0) * pow(1. - lh, 5.);
+  if(s.k > 1.5){ vec3 t = normalize(vec3(0., 1., 0.) - s.n * s.n.y + vec3(1e-3, 0., 0.)); float th = dot(t, normalize(h + s.n * .12)), k = sqrt(max(1. - th * th, 0.)); dif += s.c * (pow(k, 90.) * .9 + pow(k, 14.) * .22) * l * spec; } // strands: the light lies across them in a band
   float sp = D_G(clamp(dot(s.n, h), 0., 1.), a) * V_S(l, nv, a); return dif + F * min(sp, 60.) * l * spec; }
 `;
 const GB = `uniform sampler2D tG0, tG1, tG2, tD, tAO; in vec2 uv;
@@ -227,17 +232,25 @@ void main(){ float d = texture(tD, uv).r; vec3 c = texture(tH, uv).rgb; float z 
 
 // ---------------------------------------------------------------- transparents
 S.fxV = H + COMMON + `layout(location=0) in vec4 aA; layout(location=1) in vec4 aB; layout(location=2) in vec4 aC; out vec2 vU; out vec4 vC; flat out vec4 vB; out vec3 vW; flat out int vK;
+uniform sampler2D tD, tG1; uniform sampler2DArrayShadow tShC; uniform vec4 fA[8], fB[8], fC[8], fD[8]; uniform mat4 fM[4]; uniform int fN;
+// every drop, mote and puff is lit by the lamps around it, and only where their light really reaches
+vec3 lamps(vec3 p, float fw){ vec3 s = vec3(0.), e = normalize(cam.xyz - p); for(int i = 0; i < fN; i++){ vec3 d = fA[i].xyz - p; float r2 = dot(d, d), r = sqrt(r2); if(r > fA[i].w) continue; vec3 l = d / r; float x = r / fA[i].w, w = 1. - x * x * x * x, a = w * w / (r2 + .5); int ty = int(fD[i].y); if(ty == 0){ float k = smoothstep(fC[i].w, fD[i].x, dot(-l, fC[i].xyz)); a *= k * k * (3. - 2. * k); } else if(ty == 3) a *= max(dot(-l, fC[i].xyz), 0.); if(a <= 0.) continue;
+  int sl = int(fB[i].w); if(sl >= 0){ vec4 c = fM[sl] * vec4(p, 1.); vec3 u = c.xyz / c.w * .5 + .5; if(u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) a *= texture(tShC, vec4(u.xy, float(sl), u.z - .00005)); }
+  s += fB[i].rgb * a * mix(1., .55 + 1.5 * pow(max(dot(-l, e), 0.), 5.), fw); } return s / (1. + .22 * max(s.r, max(s.g, s.b))); }
 // A: pos, size | B: axis/vel xyz, kind | C: colour, alpha
 void main(){ int id = gl_VertexID; vec2 q = vec2(id == 1 || id == 2 || id == 4 ? 1. : -1., id == 2 || id == 4 || id == 5 ? 1. : -1.); vU = q; vC = aC; vB = aB; vK = int(floor(aB.w)); vec3 R = vec3(V[0][0], V[1][0], V[2][0]), U = vec3(V[0][1], V[1][1], V[2][1]); vec3 p = aA.xyz;
   if(vK == 1){ vec3 d = aB.xyz; float l = length(d); d /= l; vec3 s = normalize(cross(d, p - cam.xyz)); p += d * q.y * l * .5 + s * q.x * aA.w; } // streak
   else { float a = aB.x; vec2 r = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)); p += (R * r.x + U * r.y) * aA.w; }
+  if(vK == 4){ vec4 c = VPj * vec4(aA.xyz, 1.); vec2 u = c.xy / c.w * .5 + .5; bool ok = c.w > .2 && u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.; if(ok && aB.z < .5) ok = abs(linZ(textureLod(tD, u, 0.).r) - c.w) < .30 && octD(textureLod(tG1, u, 0.).xy).y > .6; if(!ok){ gl_Position = vec4(2., 2., 2., 1.); return; } p = aA.xyz + (R * q.x + vec3(0., 1., 0.) * (q.y * .5 + .5) * 1.1) * aA.w; }
+  if(vK != 3 && max(aC.r, max(aC.g, aC.b)) < .6) vC.rgb = aC.rgb * ((ambHi.rgb * 3.2 + .22) + lamps(vK == 1 || vK == 4 ? aA.xyz : p, vK == 2 ? .5 : 1.) * (vK == 2 ? .8 : 1.6));
   vW = p; gl_Position = VPj * vec4(p, 1.); }`;
 S.fxF = H + COMMON + NOISE + FOG + `in vec2 vU; in vec4 vC; flat in vec4 vB; in vec3 vW; flat in int vK; out vec4 o; uniform sampler2D tD;
 void main(){ float a = vC.a; float z = linZ(texelFetch(tD, ivec2(gl_FragCoord.xy), 0).r), mz = linZ(gl_FragCoord.z); float soft = 1.;
   if(vK == 0){ a *= smoothstep(1., .1, length(vU)); soft = .06; } else if(vK == 1){ a *= (1. - vU.x * vU.x) * smoothstep(1., .3, abs(vU.y)); soft = .05; }
   else if(vK == 2){ float r = length(vU); float n = texture(tNoise, vU * .16 + vB.yz).r * .65 + texture(tNoise, vU * .41 + vB.zy).r * .35; a *= smoothstep(1., .15, r) * smoothstep(.22, .72, n); soft = .7; } // smoke
   else if(vK == 3){ a *= exp(-dot(vU, vU) * 5.) ; soft = .3; } // glow
-  a *= clamp((z - mz) / soft, 0., 1.); if(a < .002) discard; vec4 f = fogAt(vW); if(vK == 3 || vK == 0) { o = vec4(vC.rgb * a * f.a, 0.); } else o = vec4(vC.rgb * a * f.a + f.rgb * (1. - f.a) * a * .5, a * (vK == 2 ? 1. : .35)); }`;
+  else if(vK == 4){ float t = vB.x, m = 0.; vec2 q = vec2(vU.x, vU.y * .5 + .5); for(int i = 0; i < 6; i++){ float h = fract(sin(vB.y * 91.7 + float(i) * 12.99) * 43758.5), k = fract(h * 37.1), sx = (float(i) + .5) / 3. - 1.; vec2 c = vec2(sx * (.25 + .75 * t) * (.6 + .4 * h), (3.2 + k) * t * (1. - t) * (.55 + .45 * h) * (1. - .45 * sx * sx)); vec2 d = (q - c) / vec2(.055, .10); m += exp(-dot(d, d)) * (.35 + .65 * k); } vec2 g = vec2(abs(vU.x) - t * .8, q.y * 3.) / vec2(.22, .30); m += exp(-dot(g, g)) * .28; a *= min(m, 1.) * (1. - t); soft = .02; z += .12; } // a drop breaking on the ground
+  a *= clamp((z - mz) / soft, 0., 1.); if(a < .002) discard; vec4 f = fogAt(vW); if(vK == 3 || vK == 0 || vK == 4) { o = vec4(vC.rgb * a * f.a, 0.); } else o = vec4(vC.rgb * a * f.a + f.rgb * (1. - f.a) * a * .5, a * (vK == 2 ? 1. : .35)); }`;
 S.watV = H + COMMON + `layout(location=0) in vec3 aP; layout(location=2) in vec2 aU; uniform mat4 uM; out vec3 vW; out vec2 vU; void main(){ vec4 w = uM * vec4(aP, 1.); vW = w.xyz; vU = aU; gl_Position = VPj * w; }`;
 S.watF = H + COMMON + NOISE + FOG + `in vec3 vW; in vec2 vU; out vec4 o; uniform sampler2D tD, tH; uniform vec4 uCol, uW; uniform vec4 uRp[12]; uniform vec4 uLt[4]; uniform vec4 uLc[4]; uniform vec4 uLd[4]; // uW: kind, amp, flow, opacity
 float hgt(vec2 p){ float t = tm.x; float h = (texture(tNoise, p * .045 + vec2(t * .011 * uW.z, t * .007)).g + texture(tNoise, p * .11 - vec2(t * .013, -t * .010 * uW.z)).g * .5 + texture(tNoise, p * .29 + t * .017).g * .22) * uW.y; for(int i = 0; i < 12; i++){ vec4 r = uRp[i]; if(r.w <= 0.) continue; float d = length(p - r.xy), a = r.z; float x = d - a * 1.25; h += r.w * sin(x * 16.) * exp(-x * x * 5.) * exp(-a * 1.6) * .030; } return h; }
@@ -275,10 +288,10 @@ S.downF = H + `in vec2 uv; out vec4 o; uniform sampler2D tX; uniform vec4 uP; vo
 S.upF = H + `in vec2 uv; out vec4 o; uniform sampler2D tX; uniform vec4 uP; void main(){ vec2 p = uP.x / vec2(textureSize(tX, 0)); vec3 a = texture(tX, uv).rgb * 4.; for(int i = 0; i < 4; i++){ vec2 d = vec2(i < 2 ? 1. : -1., (i & 1) == 0 ? 1. : -1.); a += texture(tX, uv + p * d).rgb; a += texture(tX, uv + p * (i < 2 ? vec2(d.y * 1.4, 0.) : vec2(0., d.y * 1.4))).rgb * 2.; } o = vec4(a / 16. * uP.y, 1.); }`;
 S.dofF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tC, tD; float coc(float z){ float f = foc.x; float s = z > f ? (z - f - 3.) / z : (f - 1.6 - z) / z * 1.7; return clamp(s, 0., 1.) * foc.y; }
 void main(){ float z = linZ(texture(tD, uv).r), c0 = coc(z); float a = ign(gl_FragCoord.xy) * 6.283; vec3 s = texture(tC, uv).rgb; float w = 1.; float mx = foc.y; for(int i = 0; i < 20; i++){ vec2 u = uv + vogel(i, 20., a) * mx * vec2(1. / foc.w, 1.) * .012; float zz = linZ(texture(tD, u).r), c = coc(zz); float r = sqrt((float(i) + .5) / 20.) * mx; float k = smoothstep(r - .15, r + .15, zz < z - .4 ? c : min(c, c0) ) ; s += min(texture(tC, u).rgb, vec3(12.)) * k; w += k; } o = vec4(s / w, clamp(max(c0, (w - 1.) / 20.) * 2.5, 0., 1.)); }`;
-S.finF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tC, tBl, tDo; uniform vec4 uG0, uG1, uG2, uFd; // G0 lift/tint shadows, G1 highlights tint + sat, G2 vignette, grain, contrast, sharpen ; Fd fade rgb+a
+S.finF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tC, tBl, tDo, tRn; uniform float uRn; uniform vec4 uG0, uG1, uG2, uFd; // G0 lift/tint shadows, G1 highlights tint + sat, G2 vignette, grain, contrast, sharpen ; Fd fade rgb+a
 vec3 tone(vec3 x){ x *= misc.w; vec3 a = x * (2.51 * x + .03), b = x * (2.43 * x + .59) + .14; return clamp(a / b, 0., 1.); }
 void main(){ vec2 q = uv - .5, px = scr.zw; vec2 ca = q * dot(q, q) * .0035; vec3 c; c.r = texture(tC, uv + ca).r; c.g = texture(tC, uv).g; c.b = texture(tC, uv - ca).b; vec3 bl = (texture(tC, uv + vec2(px.x, 0.)).rgb + texture(tC, uv - vec2(px.x, 0.)).rgb + texture(tC, uv + vec2(0., px.y)).rgb + texture(tC, uv - vec2(0., px.y)).rgb) * .25; vec3 sh = c - bl; c += clamp(sh, -.25 * c, .25 * c + .01) * uG2.w; vec4 df = texture(tDo, uv); c = mix(c, df.rgb, smoothstep(.05, .6, df.a));
-  c = max(c, 0.) + texture(tBl, uv).rgb * .10; float vg = 1. - uG2.x * smoothstep(.18, .95, length(q * vec2(foc.w * .62, 1.)) * 1.25); c *= vg; c = tone(c); c = pow(c, vec3(1. / 2.2));
+  if(uRn > 0.){ vec4 rn = texture(tRn, uv); c = c * (1. - rn.a) + rn.rgb; } c = max(c, 0.) + texture(tBl, uv).rgb * .10; float vg = 1. - uG2.x * smoothstep(.18, .95, length(q * vec2(foc.w * .62, 1.)) * 1.25); c *= vg; c = tone(c); c = pow(c, vec3(1. / 2.2));
   float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, uG1.a); c = mix(c, c * c * (3. - 2. * c), uG2.z); c = c * mix(vec3(1.), uG1.rgb, smoothstep(.1, .8, l)) + uG0.rgb * (1. - smoothstep(0., .45, l));
   float n1 = hash(gl_FragCoord.xy, 0.), n2 = hash(gl_FragCoord.xy, 2.); float gr = (n1 + n2 - 1.); c += gr * uG2.y * .8 * (.35 + .65 * (1. - l)); c = mix(c, uFd.rgb, uFd.a); c += (n1 + n2 - 1.) / 255.; o = vec4(c, 1.); }`;
 S.blitF = H + `in vec2 uv; out vec4 o; uniform sampler2D tX; void main(){ o = texture(tX, uv); }`;

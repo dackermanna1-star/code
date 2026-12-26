@@ -6,6 +6,8 @@ import { Fx } from './fx.js';
 import { atlas } from './atlas.js';
 import { buildWorld } from './levels/index.js';
 const J = async u => (await fetch(u)).json(), bmp = async u => createImageBitmap(await (await fetch(u)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), tick = () => new Promise(r => setTimeout(r, 0));
+// a sky with lightning behind it: the air and everything open to it brighten, the lamps do not
+const lit = (E, f) => { const m = (c, k) => c.map((x, i) => x * (1 + f * k * (.92 + i * .08))); return { ...E, fogA: m(E.fogA, .9), fogB: m(E.fogB, 1.5), ambLo: m(E.ambLo, .7), ambHi: m(E.ambHi, 1.3) }; };
 export class App {
   constructor(canvas, opt = {}) { this.R = new Renderer(canvas, opt); this.opt = opt; this.base = opt.base || './assets/'; }
   async load(prog = () => { }) {
@@ -21,7 +23,7 @@ export class App {
   }
   step(dt, I) { this.g.update(dt, I); }
   draw(dt) {
-    const g = this.g, R = this.R, sc = this.sc, ci = g.ci || 0, near = o => Math.abs(o.ch - ci) < 2; sc.dyn = g.dyn.filter(near); sc.water = g.surf; sc.env = g.env; sc.cam = g.cam; sc.fade = g.fade; if (g.cut) { sc.cut = true; g.cut = false; }
-    sc.skins = g.skins.map((s, i) => { const w = this.who[s.who]; R.setBones(i, s.M); return { mesh: w.mesh, row: i, bones: w.bones, tA: w.tA, tN: w.tN, c: s.c, tint: s.tint, sk: s.sk }; }); sc.fxN = this.fx.update(dt, g.t, g.cam, g.env, this.opt.fx ?? 1); R.render(sc, g.t, dt);
+    const g = this.g, R = this.R, sc = this.sc, ci = g.ci || 0, near = o => Math.abs(o.ch - ci) < 2; sc.dyn = g.dyn.filter(near); sc.water = g.surf; sc.env = g.flash > .004 ? lit(g.env, g.flash) : g.env; sc.cam = g.cam; sc.fade = g.fade; if (g.cut) { sc.cut = true; g.cut = false; }
+    sc.skins = g.skins.map((s, i) => { const w = this.who[s.who]; R.setBones(i, s.M); return { mesh: w.mesh, row: i, bones: w.bones, tA: w.tA, tN: w.tN, c: s.c, tint: s.tint, sk: s.sk }; }); sc.fxN = this.fx.update(dt, g.t, g.cam, g.env, this.opt.fx ?? 1); sc.fxR = this.fx.nR; R.render(sc, g.t, dt);
   }
 }

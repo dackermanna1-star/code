@@ -6,7 +6,7 @@ import { Kit, prop, MAT, lamp } from './kit.js';
 import { v3, quat, mat4, clamp, lerp, sat, smooth, damp, noise1, wrapPi, TAU, RAD } from './math.js';
 export const V = (x, y) => new pl.Vec2(x, y); const H = 1 / 120;
 const CAM = { d: 9, h: .9, ty: 1.15, yaw: 0, fov: 30, roll: 0, lead: 1.1, dof: .55, tz: 0, sm: 3.2 };
-const ENV = { fogA: [.012, .016, .018], fogB: [.016, .022, .026], fogP: [9, .045, .10, 0], ambLo: [.010, .012, .012], ambHi: [.018, .024, .028], exposure: 1.15, haze: 1, rain: 0, wet: 0, wind: 0, lift: [.004, .008, .011, 0], gain: [1, 1, .97, .80], vig: .55, contrast: .30, grain: .020, rev: .3, lp: 1, hero: .16, motes: 1 };
+const ENV = { fogA: [.012, .016, .018], fogB: [.016, .022, .026], fogP: [9, .045, .10, 0], ambLo: [.010, .012, .012], ambHi: [.018, .024, .028], exposure: 1.15, haze: 1, rain: 0, wet: 0, wind: 0, storm: 0, lift: [.004, .008, .011, 0], gain: [1, 1, .97, .80], vig: .55, contrast: .30, grain: .020, rev: .3, lp: 1, hero: .16, motes: 1 };
 const mixO = (a, b, t) => { const o = {}; for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((x, i) => lerp(x, b[k][i], t)) : lerp(a[k], b[k], t); return o; };
 
 export class Game {
@@ -51,10 +51,18 @@ export class Game {
     // atmosphere
     const E = this.interp(this.envK, ENV, this.camF ? this.envX ?? P.x : P.x); this.env = snap ? E : mixO(this.env, E, dm(1.6)); this.wind = this.env.wind * (.6 + .5 * noise1(t * .3));
     if (!this.hl) this.lights.push(this.hl = { type: 1, p: [0, 0, 0], r: 2.7, c: [.80, .92, 1], I: 0, spec: .15, wrap: .8, ao: .2, soften: 1 }); this.hl.p = [P.x - P.face * .25, P.y + 1.55, 1.35]; this.hl.I = this.env.hero;
+    this.weather(dt, snap);
     if (this.fadeD > 0) this.fadeD -= dt; else { const a = this.fade[3]; this.fade[3] = a < this.fadeT ? Math.min(this.fadeT, a + dt * this.fadeR) : Math.max(this.fadeT, a - dt * this.fadeR); }
-    this.lookAt = null; for (const l of this.looks) if (P.x > l.x0 && P.x < l.x1 && (!l.if || l.if(this))) this.lookAt = typeof l.p === 'function' ? l.p(this) : l.p; for (const l of this.lights) if (l.fl) l.I = l.I0 * l.fl(t, l) * (l.k ?? 1); else if (l.k !== undefined) l.I = l.I0 * l.k;
+    this.lookAt = null; for (const l of this.looks) if (P.x > l.x0 && P.x < l.x1 && (!l.if || l.if(this))) this.lookAt = typeof l.p === 'function' ? l.p(this) : l.p; for (const l of this.lights) if (l.fl) l.I = l.I0 * l.fl(t, l) * (l.k ?? 1); else if (l.k !== undefined) l.I = l.I0 * l.k; for (const l of this.lights) if (l.sky) l.I = l.I0 * (l.k ?? 1) * (1 + this.flash * l.sky);
     // skinned characters
-    this.skins.length = 0; if (this.hero && !this.noHero) { const M = this.hero.update(dt, P); this.skins.push({ who: 0, M, c: this.hero.c, tint: this.tint0 || (this.tint0 = [.90, .90, .90, 1]), sk: [P.wet, P.water ? P.water.y : -1e3, 0, this.fill ?? .12] }); } else if (this.hero && this.noHero) this.hero.update(dt, P); for (const n of this.npcs) { n.vis = !n.hide && Math.abs(n.ch - this.ci) < 2 && Math.abs(n.x - this.cam.at[0]) < (n.far || 30); if (n.vis && this.skins.length < 62) { const M = n.update(dt); this.skins.push({ who: 1, M, c: n.c, tint: n.tint }); } else if (n.r) n.r.first = true; }
+    this.skins.length = 0; if (this.hero && !this.noHero) { const M = this.hero.update(dt, P); this.skins.push({ who: 0, M, c: this.hero.c, tint: this.tint0 || (this.tint0 = [.96, .98, 1.0, 1]), sk: [P.wet, P.water ? P.water.y : -1e3, 0, this.fill ?? .12] }); } else if (this.hero && this.noHero) this.hero.update(dt, P); for (const n of this.npcs) { n.vis = !n.hide && Math.abs(n.ch - this.ci) < 2 && Math.abs(n.x - this.cam.at[0]) < (n.far || 30); if (n.vis && this.skins.length < 62) { const M = n.update(dt); this.skins.push({ who: 1, M, c: n.c, tint: n.tint }); } else if (n.r) n.r.first = true; }
+  }
+  // Lightning behind the clouds: two soft pulses and a long tail, and the thunder when it gets here
+  strike(v = 1, far = 1.6) { this.bolt = { t: 0, v }; this.after = { t: far, v }; }
+  weather(dt, snap) {
+    const s = this.env.storm; this.nS = this.nS || 0; if (snap) this.boltT = 9; if (s > .05) { this.boltT = (this.boltT ?? 9) - dt * s; if (this.boltT < 0) { const h = k => { const x = Math.sin(++this.nS * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }; this.strike(.45 + h(1) * .55, .8 + h(2) * 2.6); this.boltT = 13 + h(3) * 19; } }
+    const b = this.bolt; this.flash = 0; if (b) { b.t += dt; const p = (a, k) => b.t < a ? 0 : Math.min(1, (b.t - a) / .04) * Math.exp(-(b.t - a) * k); this.flash = b.v * (p(0, 10) * .7 + p(.36, 6) + p(.36, 1.7) * .22); if (b.t > 3) this.bolt = null; }
+    const a = this.after; if (a && (a.t -= dt) < 0) { this.snd('thunder', { v: .30 + a.v * .35, r: 200, x: this.player.x + 14 }); this.after = null; }
   }
   interp(K, D, x) { if (!K.length) return D; let i = 0; while (i < K.length && K[i].x <= x) i++; if (i === 0) return { ...D, ...K[0].k }; if (i === K.length) return { ...D, ...K[i - 1].k }; const a = K[i - 1], b = K[i], t = smooth(a.x, b.x, x); return mixO({ ...D, ...a.k }, { ...D, ...b.k }, t); }
   finish() { for (const k of ['camK', 'envK']) this[k].sort((a, b) => a.x - b.x); for (const k of ['ents', 'trigs', 'inter']) for (const e of this[k]) e.cp = this.checks.findLastIndex(c => c.ch === e.ch); // a chapter's things all reset when she wakes anywhere in it
