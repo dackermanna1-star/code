@@ -29,6 +29,7 @@ def shot(a, b, fi=0., fo=0.):
     return reg
 def zoom(im, z, cx=.5, cy=.5, dx=0., dy=0.):
     """Crop in smoothly."""
+    m = .5 / max(z, 1.); cx = clamp(cx, m, 1 - m); cy = clamp(cy, m, 1 - m)
     M = np.array([[z, 0, W * .5 - z * W * cx + dx], [0, z, H * .5 - z * H * cy + dy]], np.float32); return cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_CUBIC if z > 1.02 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 def fade(im, k): return im if k >= 1 else (im.astype(np.float32) * clamp(k)).astype(np.uint8)
 def lay(a, b, k): return a if k <= 0 else b if k >= 1 else cv2.addWeighted(a, 1 - k, b, k, 0)
@@ -44,11 +45,11 @@ def tag(im, s, t, d, on=.5):
 VOID = dict(sun=(-.5, .8, .3), sunc=(0, 0, 0), amb=((.02, .022, .027), (.006, .006, .007)), fogc=(0, 0, 0))
 def stamp(im, a, b, k_=1.):
     k = Ink(); k.text(a, 74, 84, 'mono', 32, (.95, .95, .95), .92 * k_); k.text(b, W - 74, 84, 'mono', 32, (.95, .95, .95), .92 * k_, 'r'); return k.over(im, .5)
-def day(im, name, date, t, a=0., d=4.2):
+def day(im, name, date, t, a=0., d=4.2, y0=0):
     """The day, large, over the first seconds of a part."""
     x = t - a; k = Ink(); q = ss(0, 1.1, x) * (1 - ss(d - 1., d, x))
     if q <= 0: return im
-    w = width(name, 'sansl', 92, .42); k.text(name, W / 2 - w / 2 + .06 * 92 * (1 - x / d), H / 2 + 18, 'sansl', 92, INK, q, tr=.42 + .012 * x); k.text(date, W / 2, H / 2 + 86, 'sans', 28, (.85, .85, .83), q * ss(.5, 1.5, x), 'c', tr=.12); return k.over(im, .55 * q)
+    im = (im.astype(np.float32) * (1 - .52 * q)).astype(np.uint8); w = width(name, 'sansl', 92, .42); k.text(name, W / 2 - w / 2 + .06 * 92 * (1 - x / d), H / 2 + 18 + y0, 'sansl', 92, INK, q, tr=.42 + .012 * x); k.text(date, W / 2, H / 2 + 86 + y0, 'sans', 28, (.85, .85, .83), q * ss(.5, 1.5, x), 'c', tr=.12); return k.over(im, .55 * q)
 def proj(st, p):
     """Where a point of the scene falls on the screen, and how far away it is."""
     v = st.Pm @ st.V @ np.append(np.asarray(p, float), 1); return (v[0] / v[3] * .5 + .5) * W, (.5 - v[1] / v[3] * .5) * H, v[3]

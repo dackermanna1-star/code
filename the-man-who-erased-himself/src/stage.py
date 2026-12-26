@@ -16,13 +16,13 @@ def R(ax, d):
 
 COMMON = '''#version 330
 uniform mat4 uV, uP, uSM; uniform vec3 uEye, uSun, uSunC, uAmbT, uAmbB, uFogC; uniform vec4 uFog; uniform float uTime, uShadow, uBias; uniform sampler2DShadow tSh;
-uniform vec3 uZen, uHor, uGlow; uniform vec4 uSkyP; uniform int uNL; uniform vec4 uLP[12]; uniform vec4 uLC[12];
+uniform float uCloud, uAdd; uniform vec3 uZen, uHor, uGlow; uniform vec4 uSkyP; uniform int uNL; uniform vec4 uLP[12]; uniform vec4 uLC[12];
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 vec3 sky(vec3 d){float y=max(d.y,0.);vec3 c=mix(uHor,uZen,1.-exp(-y*uSkyP.x));vec2 a=normalize(d.xz+1e-5),s=normalize(uSun.xz+1e-5);float k=max(dot(a,s),0.);float near=pow(k*.5+.5,uSkyP.w);
- c+=uGlow*(near*exp(-y*uSkyP.y));float sd=max(dot(d,uSun),0.);c+=uSunC*uSkyP.z*(pow(sd,900.)*2.5+pow(sd,60.)*.07);return c;}
+ c+=uGlow*(near*exp(-y*uSkyP.y));float sd=max(dot(d,uSun),0.);c+=uSunC*uSkyP.z*(pow(sd,900.)*2.5+pow(sd,60.)*.07); if(uCloud>0.&&d.y>.004){ vec2 q=d.xz/(d.y+.09)*1.1+vec2(uTime*.006,uTime*.0025); float a=fbm(q*vec2(.55,1.)+3.), b=fbm(q*2.3+7.); float m=smoothstep(.46,.78,a*.72+b*.36)*uCloud*smoothstep(.004,.10,d.y); vec3 lit=mix(uHor*1.12,uHor*.62+uZen*.25,smoothstep(.5,.9,a+b*.3)); lit+=uGlow*.8*near*exp(-y*2.2)*(1.-a); c=mix(c,lit,m*.85);} return c;}
 '''
 VS = COMMON + '''
 in vec3 in_pos; in vec3 in_nrm; in vec4 in_col; in vec2 in_uv;
@@ -55,7 +55,7 @@ void main(){ Surf s; s.alb=vC.rgb*vI.rgb; s.emi=vec3(0); s.n=normalize(vN); s.ao
  surf(s); vec3 V=normalize(uEye-vP); float nl=dot(s.n,uSun); float sh=shadow(vP,s.n); vec3 c=uSunC*(max(nl,0.)+max(-nl,0.)*s.trans)*sh; c+=mix(uAmbB,uAmbT,s.n.y*.5+.5)*s.ao; vec3 sp=vec3(0);
  vec3 h=normalize(V+uSun); sp+=uSunC*pow(max(dot(s.n,h),0.),s.gloss)*sh*step(0.,nl);
  for(int i=0;i<uNL;i++){ vec3 l=uLP[i].xyz-vP; float d2=dot(l,l); l/=sqrt(d2); float k=uLP[i].w/(d2+.02); vec3 lc=uLC[i].rgb*k; if(uLC[i].a>0.) lc*=smoothstep(uLC[i].a,1.,-l.y+0.); c+=lc*(max(dot(s.n,l),0.)+max(-dot(s.n,l),0.)*s.trans); sp+=lc*pow(max(dot(s.n,normalize(V+l)),0.),s.gloss); }
- vec3 r=s.alb*c+s.spec*sp+s.emi; o=vec4(fogged(r,vP),1.); }'''
+ vec3 r=s.alb*c+s.spec*sp+s.emi; o=vec4(fogged(r,vP)-(uAdd>.5?fogged(vec3(0),vP):vec3(0)),1.); }'''
 SKYF = COMMON + '''in vec2 uv; out vec4 o; uniform mat4 uIVP; void main(){ vec4 a=uIVP*vec4(uv,1,1); vec3 d=normalize(a.xyz/a.w-uEye); o=vec4(sky(d),1); }'''
 QV = '''#version 330
 in vec2 in_pos; out vec2 uv; void main(){uv=in_pos; gl_Position=vec4(in_pos,.99999,1);}'''
@@ -115,9 +115,9 @@ class Stage:
         if mip: t.build_mipmaps(); t.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); t.anisotropy = 8.
         else: t.filter = (gl.LINEAR, gl.LINEAR) if linear else (gl.NEAREST, gl.NEAREST)
         t.repeat_x = t.repeat_y = repeat; s.tex[name] = t; return t
-    def begin(s, eye, at, fov=35, near=.1, far=2000, roll=0, up=(0, 1, 0), sun=(.4, .6, .3), sunc=(2.6, 2.5, 2.3), amb=((.30, .34, .40), (.12, .12, .12)), fog=(0, 0, 0, 0), fogc=(0, 0, 0), sky=None, shadow=None, soft=1.4, bias=.02, lights=(), time=0.):
+    def begin(s, eye, at, fov=35, near=.1, far=2000, roll=0, up=(0, 1, 0), sun=(.4, .6, .3), sunc=(2.6, 2.5, 2.3), amb=((.30, .34, .40), (.12, .12, .12)), fog=(0, 0, 0, 0), fogc=(0, 0, 0), sky=None, shadow=None, soft=1.4, bias=.02, lights=(), time=0., cloud=0.):
         s.eye = np.asarray(eye, float); s.V = look(eye, at, up, roll); s.Pm = persp(fov, s.w / s.h, near, far); s.near, s.far = near, far; s.sun = norm(sun); s.items = []; s.skyon = sky is not None; s.shadow = shadow; s.L = lights
-        k = sky or dict(zen=(0, 0, 0), hor=(0, 0, 0), glow=(0, 0, 0), p=(3, 6, 0, 4)); s.U = dict(uEye=s.eye, uSun=s.sun, uSunC=sunc, uAmbT=amb[0], uAmbB=amb[1], uFogC=fogc, uFog=fog, uTime=time, uShadow=soft if shadow else 0., uBias=bias, uZen=k['zen'], uHor=k['hor'], uGlow=k['glow'], uSkyP=k['p'], uNL=len(lights)); s.clear = fogc
+        k = sky or dict(zen=(0, 0, 0), hor=(0, 0, 0), glow=(0, 0, 0), p=(3, 6, 0, 4)); s.U = dict(uEye=s.eye, uSun=s.sun, uSunC=sunc, uAmbT=amb[0], uAmbB=amb[1], uFogC=fogc, uFog=fog, uTime=time, uShadow=soft if shadow else 0., uBias=bias, uZen=k['zen'], uHor=k['hor'], uGlow=k['glow'], uSkyP=k['p'], uNL=len(lights)); s.clear = fogc; s.U['uCloud'] = float(cloud)
         if shadow: c, r = shadow; e = np.asarray(c, float) + s.sun * r * 3; s.SM = ortho(r, .1, r * 6) @ look(e, c, (0, 1, 0) if abs(s.sun[1]) < .99 else (0, 0, 1))
         else: s.SM = np.eye(4)
     def add(s, mesh, M=None, surf=PLAIN, disp='', cast=True, show=True, tex=None, blend=None, **u): s.items.append((mesh, np.eye(4) if M is None else M, surf, disp, cast, show, tex or {}, blend, u))
@@ -139,7 +139,7 @@ class Stage:
     def _set(p, k, v):
         if k in p:
             v = np.asarray(v, np.float32) if not isinstance(v, (int, float)) else v
-            if isinstance(v, np.ndarray) and v.shape == (4, 4): p[k].write(v.T.astype('f4').tobytes())
+            if isinstance(v, np.ndarray) and v.shape == (4, 4) and p[k].array_length == 1: p[k].write(v.T.astype('f4').tobytes())
             elif isinstance(v, np.ndarray) and v.ndim >= 1 and p[k].array_length > 1: b = np.zeros((p[k].array_length, p[k].dimension), 'f4'); v = v.reshape(-1, p[k].dimension); b[:len(v)] = v; p[k].write(b.tobytes())
             else: p[k].value = tuple(float(x) for x in v) if isinstance(v, np.ndarray) and v.ndim else (v if isinstance(v, int) else float(v))
     def scene(s):
@@ -155,7 +155,7 @@ class Stage:
         LP = [[*l['p'], l.get('k', 1.)] for l in s.L]; LC = [[*l['c'], l.get('cone', 0.)] for l in s.L]
         for m, M, surf, disp, cast, show, tex, bl, u in s.items:
             if not show: continue
-            p = s.prog(surf, m.inst is not None, disp); [s._set(p, k, v) for k, v in s.U.items()]; s._set(p, 'uV', s.V); s._set(p, 'uP', s.Pm); s._set(p, 'uSM', s.SM); s._set(p, 'uM', M); [s._set(p, k, v) for k, v in u.items()]
+            p = s.prog(surf, m.inst is not None, disp); [s._set(p, k, v) for k, v in s.U.items()]; s._set(p, 'uV', s.V); s._set(p, 'uAdd', float(bl == 'add')); s._set(p, 'uP', s.Pm); s._set(p, 'uSM', s.SM); s._set(p, 'uM', M); [s._set(p, k, v) for k, v in u.items()]
             if s.L: s._set(p, 'uLP', np.array(LP)); s._set(p, 'uLC', np.array(LC))
             if 'tSh' in p: s.sh.use(0); p['tSh'].value = 0
             for i, (k, t) in enumerate(tex.items()):
