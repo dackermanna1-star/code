@@ -107,7 +107,7 @@ def door_shot(t, d, T, kind, op, zz, hold=0.):
     """A door in a dark wall. Behind it, whatever he wants to look at first."""
     s = G.st; wl, lf = G('dw', doorway_); z, x, y = zz; bk = dict(shadow=None)
     if kind == 'sea': L, ex = light(12.2, .1); s.begin((x, y, z), (x * .2, y - .03 - .05 * max(0, 1 - z), z - 6), fov=42, near=.05, far=9000, fog=(.001, 60, 0, 1), time=t + 70, cloud=1., shadow=((0, 1, 0), 6), bias=.01, soft=2, **{**L, 'sun': norm(np.array([-.4, .5, -.6]))}); G.beach.add(tide=-.02, x=0.) ; exx = ex * .66; amb = 1.
-    elif kind == 'flat': s.begin((x, y, z), (x * .2, y - .06, z - 6), fov=42, near=.05, far=60, sun=(.18 + .05 * math.sin(t), .52, -.75), sunc=(5.5, 5.0, 4.2), shadow=((0, 1.2, -2.4), 4.2), bias=.012, soft=2.4, amb=((.26, .28, .31), (.15, .14, .13)), fogc=(.85, .9, .95)); s.add(G('flat', flat_)); exx = .95
+    elif kind == 'flat': s.begin((x, y, z), (x * .2, y - .06, z - 6), fov=42, near=.05, far=60, sun=(.18 + .05 * math.sin(t), .52, -.75), sunc=(5.5, 5.0, 4.2), shadow=((0, 1.2, -1.2), 8.5), bias=.024, soft=1.4, amb=((.26, .28, .31), (.15, .14, .13)), fogc=(.85, .9, .95)); s.add(G('flat', flat_)); exx = .95
     else: s.begin((x, y, z), (x * .2, y - .10, z - 6), fov=42, near=.05, far=60, sun=(0, 1, 0), sunc=(0, 0, 0), amb=((.055, .045, .04), (.03, .024, .02)), lights=[dict(p=(a, 1.72, b), c=(1., .66, .36), k=.85) for a, b in ((-1.5, -2.4), (1.5, -2.7), (-1.6, -4.8), (1.5, -5.1), (0, -6.6))], fogc=(0, 0, 0)); s.add(G('resto', resto), surf='void surf(inout Surf s){ s.spec=.12; s.gloss=30.; }'); exx = 1.35
     dk = dict(flat=.42, resto=1.4, sea=.30)[kind]; sf = 'uniform float uDk; void surf(inout Surf s){ float r=length((vP.xy-vec2(0,1.2))*vec2(1.,.8)); s.alb*=uDk*(1.+3.4*exp(-r*r*.55)); s.ao*=.6; }'; Q = Tr(0, 0, 0)
     if z > -.3: s.add(wl, Q, surf=sf, uDk=float(dk), cast=kind != 'resto'); s.add(lf, Q @ Tr(-.5, 0, -.05) @ R('y', op), surf=sf, uDk=float(dk) * 1.4, cast=False); s.add(G('dfl', lambda: moved(plane(20, 9, col=(.10, .10, .105)), Tr(0, .004 if kind != 'sea' else .30, 4.58))), Q, surf=sf, uDk=float(dk), cast=False)
@@ -115,7 +115,7 @@ def door_shot(t, d, T, kind, op, zz, hold=0.):
 K1, K2, K3 = P(33) - .4, at(33, 'restaurant') - 1.25, at(33, 'You', 2) - .35
 KA = at(33, 'You', 0) - .9
 @shot(K1, KA, fi=.5, fo=.5)
-def closed(t, d, T): return door_shot(t, d, T, 'flat', 3. + 9. * ss(0, d, t), (path([(0, 5.6), (d, 4.3)], t)[0], .25 * math.sin(t * .3) + .5 * (1 - t / d), 1.5))
+def closed(t, d, T): return door_shot(t, d, T, 'flat', 3. + 9. * ss(0, d, t), (path([(0, 6.9), (d, 4.3)], t)[0], -1.25 * (1 - t / d) + .1, 1.5))
 @shot(KA, K2, fi=.3)
 def flat(t, d, T): return door_shot(t, d, T, 'flat', 12. + 92 * sss(0, 2.2, t), (path([(0, 4.3), (d, 2.3)], t)[0], .1 * (1 - t / d), 1.5))
 @shot(K2, K3)
