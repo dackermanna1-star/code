@@ -64,7 +64,7 @@ export function overpass(g, ox, oy) {
   } });
 
   // ---------------------------------------------------------------- the run: over, under, up, across, and no more road
-  L.check(197.4, .02, { chase: 1 }); L.solid(194.6, 200, -1.4, 0); L.line([[200, 0], [235.2, road(235.2)]]); L.line([[235.2, road(235.2)], [235.2, .6]]); L.line([[237.6, .8], [237.6, road(237.6)], [END, road(END)], [END, 3.4]]);
+  L.check(197.4, .02, { chase: 1 }); L.zone('trip', 208.6, 209.2, { k: .8 }); /* the road jumps under her */ L.solid(194.6, 200, -1.4, 0); L.line([[200, 0], [235.2, road(235.2)]]); L.line([[235.2, road(235.2)], [235.2, .6]]); L.line([[237.6, .8], [237.6, road(237.6)], [END, road(END)], [END, 3.4]]);
   L.solid(205.6, 206.4, 0, road(206) + .52, { surf: 'soft' }); L.solid(213, 214.5, road(213.75) + 1.12, road(214) + 3.2, { climb: false }); for (const [a, b] of [[221.3, 225.0], [226.8, 230.5]]) L.fix(new pl.Polygon([[a, road(a) - .3], [b, road(b) - .3], [b, road(b) + 2.0], [a, road(a) + 2.0]].map(([x, y]) => V(X(x), Y(y)))), { surf: 'metal' });
 
   // ---------------------------------------------------------------- the hole under it

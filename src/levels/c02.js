@@ -107,7 +107,7 @@ function passage(L, S) {
 // ---------------------------------------------------------------- the dog without a chain, the road, the gate
 function chase(L, S) {
   const g = L.g, Y = P.Y, X = x => x + L.ox, s = S.run = { ph: 0, t: 0 }, dog = s.dog = hound(L, { x: 150.6, y: Y, z: P.back, face: 1, rest: 'stand', r: 18, run: 6.2, leap: 2.9, reach: [140, 216] }), d = dog.d; dog.on = false;
-  const TR = P.trench;
+  const TR = P.trench; L.zone('trip', 186.5, 187, { k: .9 }); // a bar somebody pulled out of the fence lies across the road
   const G = s.gate = mover(L, 212, Y, .18, 2.5, gateMesh, { climb: false, dy0: 2.45, acc: 9, stop: e => { if (e.dy < .1) { g.snd('slam', { x: X(212), y: L.oy + Y, v: 1, r: 60 }); g.shake = Math.max(g.shake, .5); } } });
   const mot = L.sound('machine', 212, Y + 2.6, -1, { v: 0, r: 30, rate: 1.3 });
   const say = (n, v = 1) => g.snd(n, { x: d.x, y: d.y + .6, z: d.z, v, r: 60 }), past = () => g.checks[g.cp].ch > L.ch || (g.checks[g.cp].ch === L.ch && g.checks[g.cp].x > X(212));
