@@ -20,7 +20,7 @@ export const v3 = {
 };
 export const quat = {
   id: () => [0, 0, 0, 1],
-  axis: (x, y, z, a) => { const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)]; },
+  axis: (x, y, z, a) => { if (x.length) { a = y; [x, y, z] = x; } /* (axis, angle) is as good as (x, y, z, angle) */ const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)]; },
   x: a => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], y: a => [0, Math.sin(a / 2), 0, Math.cos(a / 2)], z: a => [0, 0, Math.sin(a / 2), Math.cos(a / 2)],
   mul: (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]],
   inv: q => [-q[0], -q[1], -q[2], q[3]],

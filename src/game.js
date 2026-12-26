@@ -117,7 +117,7 @@ export class Level {
   sound(n, x, y, z, o = {}) { const e = { n, x: x + this.ox, y: y + this.oy, z, v: 1, r: 12, ch: this.ch, ...o }; this.g.emit.push(e); return e; }
   look(x0, x1, p, o = {}) { this.g.looks.push({ x0: x0 + this.ox, x1: x1 + this.ox, p: typeof p === 'function' ? p : v3.add(p, [this.ox, this.oy, 0]), ...o }); return this; }
   fxe(kind, p, o = {}) { const e = { kind, p: v3.add(p, [this.ox, this.oy, 0]), ch: this.ch, ...o }; this.g.fx.push(e); return e; }
-  npc(o) { const g = this.g; o = { ...o, x: o.x + this.ox, y: (o.y || 0) + this.oy }; const n = g.d.man ? new Npc(g.d.man, g.d.clips, o) : { ...o, head: [0, 0], update() { } }; n.ch = this.ch; g.npcs.push(n); return n; }
+  npc(o) { const g = this.g; o = { ...o, x: o.x + this.ox, y: (o.y || 0) + this.oy }; const n = g.d.man ? new Npc(g.d.man, g.d.clips, o) : { ...o, head: [0, 0], yaw: o.yaw || 0, yw: o.yaw || 0, update() { this.yw = this.yaw; } }; n.ch = this.ch; g.npcs.push(n); return n; }
   dog(o) { const g = this.g; o = { ...o, x: o.x + this.ox, y: (o.y || 0) + this.oy, g }; const n = g.d.dog ? new Dog(g.d.dog, o) : { yaw: 0, vx: 0, mode: 'stand', ...o, bark() { }, update() { } }; n.ch = this.ch; g.npcs.push(n); return n; }
   thing(o) { const g = this.g; o = { clip: 'Idle', who: 3, ...o, x: o.x + this.ox, y: (o.y || 0) + this.oy }; const n = g.d.thing ? new Npc(g.d.thing, g.d.clips, o) : { ...o, head: [0, 0], update() { } }; n.ch = this.ch; g.npcs.push(n); return n; }
   // from x on (to x1) she has the power, at this level (see power.js)
