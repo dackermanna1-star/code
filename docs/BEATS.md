@@ -132,7 +132,7 @@ Every chapter has: a wide picture, a close picture, ten seconds of nothing, one 
 ## 15. The Climb
 
 - She is already on her feet: lying on the floor, the stone that moves away and getting up are the end of chapter 14.
-- She lies, gets up (heavy, slow: a body that has forgotten). The first stone trembles when she comes near. E.
+- The first stone trembles when she comes near. E.
 - **Lifting, level 1**: one stone to step up; a stone to weigh down a bridge; a stone held in the way of falling water so that she can pass; two stones on a beam. Always a thing in the world, never a switch.
 - The dead lamps of the measuring men go out as she uses it, one after another.
 - **Level 2** halfway up: she can walk while holding. A slab carried overhead against falling rocks. A slab placed as a step over nothing.
