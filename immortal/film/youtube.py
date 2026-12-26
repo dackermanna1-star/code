@@ -28,7 +28,7 @@ Engraving: Ferdinand Keller, The Lake Dwellings of Switzerland, 1866 (public dom
 Relief: Mapzen/AWS terrain tiles and Natural Earth. Roman roads are a simplified network computed for this film.
 Stars: Yale Bright Star Catalogue.
 Piano: Upright Piano KW, FreePats project (CC0). Cello: University of Iowa Electronic Music Studios.
-The voice is synthetic. Several still pictures were made with an image model (FLUX.2 klein). Everything else was modelled, drawn, composed and rendered for this film.
+The voice is synthetic. The still scenes were made with an image model (FLUX.2 klein). Everything else was modelled, drawn, composed and rendered for this film.
 
 WHEN UPLOADING
 YouTube asks whether the video contains altered or synthetic content: answer yes.

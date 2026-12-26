@@ -25,8 +25,8 @@ def empire(t, reach, dark, cam, K, warm=1.0):
     for a, b, q, u, v, g in net:
         on = clamp((reach * mx_ - u) / (v - u)); al = 1 - ss(dark, g - .04, g + .02)
         for c, x in ((a, u), (b, v)):
-            if reach * mx_ >= x: act[c] = max(act.get(c, 0), al)
-    if reach * mx_ >= 0: act["Roma"] = max(act.get("Roma", 0), 1 - ss(dark, .97, 1.08))
+            if reach * mx_ >= x: act[c] = max(act.get(c, 0), al * ss(reach * mx_, x, x + .05 * mx_))      # each town comes up like a lamp
+    if reach * mx_ >= 0: act["Roma"] = max(act.get("Roma", 0), (1 - ss(dark, .97, 1.08)) * ss(reach, 0, .05))
     for c, al in act.items():
         if al > .02: lit.append((*CITY[c], 190 if c == "Roma" else 120, al))
     im = m.base(m.light(lit, t) * warm, dim=.26)
@@ -39,7 +39,7 @@ def empire(t, reach, dark, cam, K, warm=1.0):
     return m, im, act
 @shot(start(23) - .9, 1.2, "dip")
 def rome(s):
-    t = s.t; K = ink(); w = s.w(23, "rome"); k = ss(t, 0, s.d); m, im, act = empire(t, ss(t, w - .1, s.d - .4) * 1.02 if t > w - .1 else -1, 0, (lerp(10.6, 8.6, k), lerp(43.2, 44.6, k), lerp(74, 47, k)), K); x, y = m.xy(*CITY["Roma"]); a = ss(t, w, w + .9); K.text("ROMA", x + 16, y + 34, 30, (250, 230, 195), a, "caps", track=5)
+    t = s.t; K = ink(); w = s.w(23, "rome"); k = ss(t, 0, s.d); m, im, act = empire(t, ss(t, w - .1, s.d - .4) * 1.06 if t > w - .1 else -1, 0, (lerp(10.6, 8.6, k), lerp(43.2, 44.6, k), lerp(74, 47, k)), K); x, y = m.xy(*CITY["Roma"]); a = ss(t, w, w + .9); K.text("ROMA", x + 16, y + 34, 30, (250, 230, 195), a, "caps", track=5)
     x, y = m.xy(*CITY["Aventicum"]); a = ss(t, s.w(23, "stay") - .4, s.w(23, "stay") + .6); K.text("AVENTICVM", x - 18, y + 34, 28, (250, 230, 195), a, "caps", "r", track=5); return grade(K.over(im), "rome")
 @shot(start(24) - .4, .9)
 def street1(s): im = pic("street1", s, "rome", (1.0, 1.08), .025, (-7, 7), c=(.5, .5)); return motes(im, s.t, 70, .18, 4, (1, .9, .7))
