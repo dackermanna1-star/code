@@ -45,8 +45,8 @@ function playground(L, S) {
 
 // ---------------------------------------------------------------- men round a drum. They stop talking and turn their heads, all together, and that is all
 function men(L, S) {
-  const g = L.g, X = P.fire, Y = P.Y1, face = (x, z) => Math.atan2(X - x, -1.75 - z), at = [[-1.45, -1.9, 0, 'Wait_A'], [-.95, -3.0, 0, 'Idle'], [.35, -3.35, 0, 'Wait_B'], [1.35, -2.75, 0, 'Idle'], [1.75, -1.55, .15, 'Wait_C'], [.55, 1.18, 0, 'Idle']], tint = [[.26, .25, .24, 1], [.33, .29, .25, 1], [.22, .24, .27, 1], [.30, .30, .28, 1], [.24, .21, .20, 1], [.12, .12, .125, 1]];
-  const s = S.men = { hush: 0, f: 1 }, N = at.map(([x, z, d, clip], i) => { const yaw = i === 5 ? Math.PI + .35 : face(X + x, z) + d; const n = L.npc({ x: X + x, y: Y, z, yaw, clip, t: i * 3.7, s: [1, 1.04, .97, 1.02, .95, 1.03][i], bend: [10, 6, 9, 5, 12, 6][i], stand: i % 2, tint: tint[i], far: 34 }); n.yaw0 = yaw; n.i = i; return n; }); s.N = N;
+  const g = L.g, X = P.fire, Y = P.Y1, face = (x, z) => Math.atan2(X - x, -1.75 - z), at = [[-1.45, -1.9, 0, 'Wait_A'], [-.95, -3.0, 0, 'Idle'], [.35, -3.35, 0, 'Wait_B'], [1.35, -2.75, 0, 'Idle'], [1.75, -1.55, .15, 'Wait_C'], [1.95, 1.30, 0, 'Idle']], tint = [[.115, .10, .085, 1], [.13, .095, .07, 1], [.08, .09, .105, 1], [.12, .11, .09, 1], [.105, .08, .07, 1], [.07, .07, .075, 1]];
+  const s = S.men = { hush: 0, f: 1 }, N = at.map(([x, z, d, clip], i) => { const yaw = i === 5 ? Math.PI + .75 : face(X + x, z) + d; const n = L.npc({ x: X + x, y: Y, z, yaw, clip, t: i * 3.7, s: [1, 1.04, .97, 1.02, .95, 1.03][i], bend: [10, 6, 9, 5, 12, 6][i], stand: i % 2, tint: tint[i], far: 34 }); n.yaw0 = yaw; n.i = i; return n; }); s.N = N;
   s.talk = L.sound('murmur', X, Y + 1.5, -2.2, { v: .5, r: 17 });
   L.ent({ reset() { s.hush = 0; for (const n of N) { n.yaw = n.yaw0; n.head = [0, 0]; } if (s.slow) { s.slow = 0; g.player.maxWalk = 0; } }, update(h) {
     const x = g.player.x - L.ox, d = x - X; if (Math.abs(d) > 45) return; if (!s.hush && d > -6.2) s.hush = .001; if (s.hush) s.hush += h; s.talk.k = s.hush ? 0 : 1;
@@ -99,13 +99,13 @@ function yard(L, S) {
 // ---------------------------------------------------------------- the passage: a car burnt out across it. The door screams, and something hears
 function passage(L, S) {
   const g = L.g, X = P.car, Y = P.Y, s = S.door = { a: 0, on: 0 }, blk = mover(L, X - .95, Y + .3, .12, 1.0, null, { climb: false, see: 1, acc: 300 }); // the shut door
-  const d = L.dyn(carDoorMesh, [X - .84, Y, -.42]); L.ent({ reset() { s.a = s.on = 0; }, update(h) { s.a = damp(s.a, s.on, 2.6, h); blk.to(0, s.on ? 3 : 0, 30); d.set([L.ox + X - .86, L.oy + Y - .1, -.92], quat.y(-1.25 * s.a)); } });
+  const d = L.dyn(carDoorMesh, [X - .84, Y, -.42]); L.ent({ reset() { s.a = s.on = 0; }, update(h) { s.a = damp(s.a, s.on, 2.6, h); blk.to(0, s.on ? 3 : 0, 30); d.set([L.ox + X - .86, L.oy + Y - .06, -.43], quat.y(-Math.PI / 2 - 1.2 * s.a)); } });
   L.use(X - 1.35, Y + .5, () => { s.on = 1; g.snd('squeal', { v: 1, r: 40 }); g.snd('platehit', { v: .5 }); }, { hand: [X - .9, Y + .82, -.1], dur: 1.5, once: 1, r: .9 });
 }
 
 // ---------------------------------------------------------------- the dog without a chain, the road, the gate
 function chase(L, S) {
-  const g = L.g, Y = P.Y, X = x => x + L.ox, s = S.run = { ph: 0, t: 0 }, dog = s.dog = hound(L, { x: 150.6, y: Y, z: P.back, face: 1, rest: 'stand', r: 18, run: 5.65, leap: 2.9, reach: [140, 216] }), d = dog.d; dog.on = false;
+  const g = L.g, Y = P.Y, X = x => x + L.ox, s = S.run = { ph: 0, t: 0 }, dog = s.dog = hound(L, { x: 150.6, y: Y, z: P.back, face: 1, rest: 'stand', r: 18, run: 6.2, leap: 2.9, reach: [140, 216] }), d = dog.d; dog.on = false;
   const TR = P.trench;
   const G = s.gate = mover(L, 212, Y, .18, 2.5, gateMesh, { climb: false, dy0: 2.45, acc: 9, stop: e => { if (e.dy < .1) { g.snd('slam', { x: X(212), y: L.oy + Y, v: 1, r: 60 }); g.shake = Math.max(g.shake, .5); } } });
   const mot = L.sound('machine', 212, Y + 2.6, -1, { v: 0, r: 30, rate: 1.3 });
@@ -118,9 +118,9 @@ function chase(L, S) {
     else if (s.ph === 3) {
       if (x < 212 && !p.dead) g.hunt(d.x);
       // it balks at the water
-      if (!s.hold && dx > TR[0] - 1.0 && dx < TR[0]) { s.hold = .01; dog.on = false; } if (s.hold > 0 && s.hold < 1) { s.hold += h; d.mode = 'low'; d.vx = 0; d.look = [p.x, p.y + .9, 0]; if (s.hold > .75) { s.hold = 2; dog.on = true; dog.w.v = 4.5; dog.hop = { t: 0, T: .55, a: [d.x, d.y], b: [X(TR[1] + .7), L.oy + Y], k: .5 }; say('bark'); } }
+      if (!s.hold && dx > TR[0] - 1.0 && dx < TR[0]) { s.hold = .01; dog.on = false; } if (s.hold > 0 && s.hold < 1) { s.hold += h; d.mode = 'low'; d.vx = 0; d.look = [p.x, p.y + .9, 0]; if (s.hold > .4) { s.hold = 2; dog.on = true; dog.w.v = 4.5; dog.hop = { t: 0, T: .55, a: [d.x, d.y], b: [X(TR[1] + .7), L.oy + Y], k: .5 }; say('bark'); } }
       // never quite: as long as she runs it stays a length behind
-      if (p.mv > 3.2 && !p.dead && p.x - d.x < 1.7 && p.x > d.x && !dog.hop) { d.x = p.x - 1.7; }
+      if ((p.mv > 3.2 || (x > 209 && p.mv > .4)) && !p.dead && p.x - d.x < 1.7 && p.x > d.x && !dog.hop) { d.x = p.x - 1.7; }
       if (s.slam && dx > 208 && s.t0 === undefined) s.t0 = g.t; if (s.slam && g.t - (s.t0 ?? g.t) > 5) { s.ph = 9; s.t = 0; s.t0 = undefined; dog.on = false; }
     } else if (s.ph === 9) { d.mode = 'sniff'; d.look = null; if (!d.hide) { go(196, 2.2); if (dx < 198) d.hide = true; } }
     // the gate comes down as she comes near, and behind her it falls
@@ -130,10 +130,10 @@ function chase(L, S) {
 
 // ---------------------------------------------------------------- the foot of the tower. She rings. Somebody lets her in
 function foot(L, S) {
-  const g = L.g, X = 222.5, Y = P.Y, s = S.in = { a: 0, on: 0, t: -1, win: 1 }, blk = mover(L, X, Y, .10, 2.15, null, { climb: false, acc: 300 }), d = L.dyn(doorMesh, [X, Y, -.55]);
-  L.ent({ reset() { s.a = s.on = 0; s.t = -1; s.win = 1; }, update(h) { // a buzz; far up something goes past the light; the lock
-    if (s.t >= 0) { const t0 = s.t, at = q => t0 < q && s.t >= q; s.t += h; if (at(.9)) g.snd('buzz', { v: .5 }); s.win = 1 - .92 * smooth(1.9, 2.3, s.t) * (1 - smooth(2.9, 3.4, s.t)); g.camO = s.t < 3.7 && !g.player.dead ? { ...P.up } : null; if (at(4.1)) { g.snd('latch', { v: 1 }); g.snd('lever', { v: .5 }); s.on = 1; } if (at(4.4)) g.snd('creakdoor', { v: .7, r: 30 }); if (s.t > 6) s.t = -1; }
+  const g = L.g, X = 222.5, Y = P.Y, s = S.in = { a: 0, on: 0, t: -1 }, blk = mover(L, X, Y, .10, 2.15, null, { climb: false, acc: 300 }), d = L.dyn(doorMesh, [X, Y, -.55]);
+  L.ent({ reset() { s.a = s.on = 0; s.t = -1; }, update(h) { // a buzz; far up somebody goes past the light, and stops; the lock
+    if (s.t >= 0) { const t0 = s.t, at = q => t0 < q && s.t >= q; s.t += h; if (at(.7)) g.snd('buzz', { v: .5 }); if (at(6.9)) { g.snd('latch', { v: 1 }); g.snd('lever', { v: .5 }); s.on = 1; } if (at(7.1)) g.snd('creakdoor', { v: .7, r: 30 }); if (s.t > 9) s.t = -1; }
     s.a = damp(s.a, s.on, 1.5, h); blk.to(0, s.a > .3 ? 4 : 0, 30); d.set([L.ox + X, L.oy + Y, -.62], quat.y(-Math.PI / 2 + 1.35 * s.a));
   } });
-  L.use(X - .62, Y + .6, () => { s.t = 0; g.snd('flickon', { v: .5 }); }, { hand: [X - .10, Y + 1.12, .30], dur: 1.0, once: 1, r: .7 });
+  L.use(X - .62, Y + .6, () => { s.t = 0; g.snd('flickon', { v: .5 }); g.cine = { t: 0, fn(t, h, g) { g.camRate = 1.7; g.camO = t > .9 && t < 5.1 ? { ...P.up, fx: L.ox + 217.6 } : null; return t < 7.2 ? { x: 0, y: 0 } : false; }, then(g) { g.camO = null; g.camRate = 0; } }; }, { hand: [X - .10, Y + 1.15, .62], dur: 1.5, once: 1, r: .7 });
 }
