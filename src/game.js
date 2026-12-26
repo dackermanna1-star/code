@@ -55,7 +55,8 @@ export class Game {
     this.skins.length = 0; if (this.hero && !this.noHero) { const M = this.hero.update(dt, P); this.skins.push({ who: 0, M, c: this.hero.c, tint: this.tint0 || (this.tint0 = [.90, .90, .90, 1]), sk: [P.wet, P.water ? P.water.y : -1e3, 0, 0] }); } else if (this.hero && this.noHero) this.hero.update(dt, P); for (const n of this.npcs) { n.vis = !n.hide && Math.abs(n.ch - this.ci) < 2 && Math.abs(n.x - this.cam.at[0]) < (n.far || 30); if (n.vis && this.skins.length < 62) { const M = n.update(dt); this.skins.push({ who: 1, M, c: n.c, tint: n.tint }); } else if (n.r) n.r.first = true; }
   }
   interp(K, D, x) { if (!K.length) return D; let i = 0; while (i < K.length && K[i].x <= x) i++; if (i === 0) return { ...D, ...K[0].k }; if (i === K.length) return { ...D, ...K[i - 1].k }; const a = K[i - 1], b = K[i], t = smooth(a.x, b.x, x); return mixO({ ...D, ...a.k }, { ...D, ...b.k }, t); }
-  finish() { for (const k of ['camK', 'envK']) this[k].sort((a, b) => a.x - b.x); for (const k of ['ents', 'trigs', 'inter']) for (const e of this[k]) e.cp = e.keep ? this.checks.findIndex(c => c.ch === e.ch) : this.checks.findLastIndex(c => c.ch === e.ch); this.respawn(0); }
+  finish() { for (const k of ['camK', 'envK']) this[k].sort((a, b) => a.x - b.x); for (const k of ['ents', 'trigs', 'inter']) for (const e of this[k]) e.cp = this.checks.findLastIndex(c => c.ch === e.ch); // a chapter's things all reset when she wakes anywhere in it
+    this.respawn(0); }
 }
 
 // Authoring context: chapters are written in local coordinates and placed at (ox, oy).
