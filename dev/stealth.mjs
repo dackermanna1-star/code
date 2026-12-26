@@ -1,0 +1,7 @@
+// Fairness checks. 1: respawn at every checkpoint and stand still. 2: crouch behind each searchlight barrier for two sweeps.
+import { Game } from '../src/game.js'; import { Kit } from '../src/kit.js'; import { buildWorld } from '../src/levels/index.js';
+Kit.dry = true; const g = new Game({}); await buildWorld(g); g.finish(); const D = 1 / 60; let bad = 0;
+const hold = (n, secs, I) => { for (let t = 0; t < secs; t += D) { g.update(D, { x: 0, y: 0, ...I }); g.ev.length = 0; if (g.player.dead) { bad++; console.log(`${n}: ${g.player.dead} after ${t.toFixed(1)}s`); return false; } } return true; };
+g.checks.forEach((c, i) => { if (c.ch === 7 && c.x - g.chap[7].x0 > 61 && c.x - g.chap[7].x0 < 62) return; /* a chase: standing still should lose */ g.respawn(i); hold(`stand at checkpoint ${i} (${g.chap[c.ch].name}, x ${(c.x - g.chap[c.ch].x0).toFixed(1)})`, 16, {}); });
+const c0 = g.checks.findIndex(c => c.ch === 0 && c.x > 90 && c.x < 91); for (const c of g.covers.filter(c => c.ch === 0)) for (const u of [.05, .25, .5, .75, .95]) for (const wait of [0, 3, 6]) { g.respawn(c0); g.god = 1; for (let t = 0; t < wait; t += D) { g.update(D, { x: 0, y: 0 }); g.ev.length = 0; } g.god = 0; const x = c.x0 + (c.x1 - c.x0) * u; g.player.reset(x, c.gy ?? 3.02, 1); hold(`crouched behind barrier ${(c.x0).toFixed(1)}-${(c.x1).toFixed(1)} at x ${x.toFixed(1)}`, 21, { crouch: 1 }); }
+console.log(bad ? `${bad} unfair` : 'fair'); process.exit(bad ? 1 : 0);
