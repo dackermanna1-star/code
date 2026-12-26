@@ -12,7 +12,7 @@ export class Fx {
     this.n = 0; const g = this.g, R = Math.random, cx = cam.at[0], cy = cam.at[1], wind = g.wind || 0;
     if (env.rain > .01) {
       const up = env.up > .5 ? -1 : 1 /* it can also fall the other way */, N = Math.floor(1700 * env.rain * scale), W = 34, Hh = 17, D = 17, ez = cam.eye[2]; for (let i = 0; i < N; i++) {
-        const near = i % 9 === 0, z = near ? 7 + hs(i, 3) * Math.max(0, ez - 10) : 7 - hs(i, 3) * D, sp = 10.5 + hs(i, 4) * 3, x = cx - W / 2 + (((hs(i, 1) * W + t * wind * 2.2 - cx) % W) + W) % W, y = cy - 6 + (((hs(i, 2) * Hh - t * sp * (up < 0 ? -.16 : 1) - cy) % Hh) + Hh) % Hh; if (Math.abs(z) < 4 && y < this.cover(x)) continue;
+        const near = i % 9 === 0, z = near ? 7 + hs(i, 3) * Math.max(0, ez - 10) : 7 - hs(i, 3) * D, sp = 10.5 + hs(i, 4) * 3, x = cx - W / 2 + (((hs(i, 1) * W + t * wind * 2.2 - cx) % W) + W) % W, y = cy - 6 + (((hs(i, 2) * Hh - t * sp * (up < 0 ? -.16 : 1) - cy) % Hh) + Hh) % Hh; if (Math.hypot(x - cam.eye[0], z - ez) < 2.8 || (Math.abs(z) < 4 && y < this.cover(x))) continue; /* a drop right at the lens would be a bar across the picture */
         this.put(x, y, z, .0045 + (z > 3 ? .002 : 0), wind * .06, (near ? -.55 : -.42) * (up < 0 ? .10 : 1), 0, 1, .17, .195, .21, near ? .13 : .22);
       }
       // where it lands
