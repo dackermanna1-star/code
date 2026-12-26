@@ -331,10 +331,11 @@ _ca = .0011; _mR = (cv2.convertMaps(((_xx - W / 2) * (1 + _ca) + W / 2), ((_yy -
 _gr = [cv2.GaussianBlur(np.random.default_rng(90 + i).normal(0, 1, (H + 128, W + 128)).astype(np.float32), (0, 0), .75) for i in range(4)]
 _gr = [g / g.std() for g in _gr]
 def finish(rgba, n, grain=.017, bloom=.16):
-    im = rgba[..., :3].astype(np.float32) / 255
-    im[..., 0] = cv2.remap(im[..., 0], *_mR, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); im[..., 2] = cv2.remap(im[..., 2], *_mB, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    ch = list(cv2.split(rgba)[:3]); ch[0] = cv2.remap(ch[0], *_mR, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); ch[2] = cv2.remap(ch[2], *_mB, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    im = cv2.merge(ch).astype(np.float32); im *= 1 / 255
     if bloom:
-        s = cv2.resize(im, (W // 8, H // 8), interpolation=cv2.INTER_AREA); s = cv2.GaussianBlur(np.maximum(s - .25, 0), (0, 0), 9); im += cv2.resize(s, (W, H)) * bloom
-    im *= VIG; r = random.Random(n); g = _gr[n % 4]; x, y = r.randrange(128), r.randrange(128); g = g[y:y + H, x:x + W, None]
-    im += g * grain * (.55 + .9 * np.sqrt(np.clip(im.mean(2, keepdims=True), 0, 1)))
-    return (np.clip(im + .006, 0, 1) * 255 + .5).astype(np.uint8)
+        s = cv2.resize(im, (W // 8, H // 8), interpolation=cv2.INTER_AREA); s = cv2.GaussianBlur(np.maximum(s - .25, 0), (0, 0), 9); im = cv2.scaleAdd(cv2.resize(s, (W, H)), bloom, im)
+    cv2.multiply(im, _VG, im); r = random.Random(n); g = _gr[n % 4]; x, y = r.randrange(128), r.randrange(128)
+    lum = cv2.sqrt(cv2.max(cv2.transform(im, _M3), 0)); lum *= .9 * grain; lum += .55 * grain; lum *= g[y:y + H, x:x + W]; lum += .006 + .5 / 255; cv2.add(im, cv2.merge([lum] * 3), im); im *= 255
+    return np.clip(im, 0, 255, out=im).astype(np.uint8)
+_VG = np.repeat(VIG, 3, 2); _M3 = np.full((1, 3), 1 / 3, np.float32)

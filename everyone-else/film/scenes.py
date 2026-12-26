@@ -61,7 +61,8 @@ def a02(c, t, d, g):
 W1 = S("a04") - .45
 @scene(S("a03") - .5, W1, .35, 0)
 def a03(c, t, d, g):
-    clay(c, "walk", t * fit_("walk", d)); k = ss(t, 3.0, d - .5); dashed(c, road("walk", t * fit_("walk", d), 2, 30), k, EMBER, ss(t, 2.8, 3.4) * .95, 4.5)
+    clay(c, "walk", t * fit_("walk", d)); k = ss(t, 3.0, d - .5); tt = t * fit_("walk", d); u = (tt * .92 + 1.15) / 1.5; i = int(u); front = lerp(pt("walk", f"l{i}", tt)[0], pt("walk", f"l{i + 1}", tt)[0], u - i)      # the road still ahead of them
+    c.save(); c.clipRect(skia.Rect.MakeLTRB(front, 0, W, H)); dashed(c, road("walk", tt, 2, 30), k, EMBER, ss(t, 2.8, 3.4) * .95, 4.5); c.restore()
     x, y = pt("walk", "house", t * fit_("walk", d)); pin(c, g, "Woolsthorpe", max(230, x), max(90, y - 60), ss(t, .8, 1.5)); x, y = pt("walk", "church", t * fit_("walk", d)); pin(c, g, "North Witham", min(W - 230, x), max(90, y - 50), ss(t, WD("a03", "next") - S("a03"), WD("a03", "next") - S("a03") + .7)); snow(c, t + 20, 130, .5)
 @scene(W1, S("a06") - .7, 0, .5)
 def a04(c, t, d, g): clay(c, "sit", t * fit_("sit", d)); snow(c, t + 33, 150, .55)
@@ -385,7 +386,7 @@ def f06(c, t, d, g):
     text(c, f"{int(m)} m", W / 2, H / 2 + 14, 74, PAPER, ss(t, .6, 1.3), "Light", "c"); text(c, "Bruniquel Cave, France", 74, 96, 25, PAPER, ss(t, .3, 1), "Medium"); status(c, t, "record")
 @scene(RG, S("f07") - .3, .5, .3)
 def f06b(c, t, d, g):
-    clay(c, "rings", t, gain=1.15); dust(c, t, 80, .4, col=(255, 170, 110)); a = ss(t, .9, 1.6); x0, y0 = pt("rings", "bl", t); x1, y1 = pt("rings", "br", t); X, Y = pt("rings", "st", t); pin(c, g, "6.7 m", (x0 + x1) / 2, min(y0, y1) - 170, a, 26); pin(c, g, "2.2 m", X, Y - 95, ss(t, 1.4, 2.1), 24); tf = WD("f06", "stalagmite") - RG; text(c, "about 400 pieces, about 2.2 tonnes", 74, 100, 25, PAPER, ss(t, tf - .6, tf + .2), "Medium"); text(c, "reconstruction, layout simplified", W - 74, H - 62, 20, GREY, .7, align="r")
+    clay(c, "rings", t, gain=1.15); dust(c, t, 80, .4, col=(255, 170, 110)); a = ss(t, 6.0, 6.7); x0, y0 = pt("rings", "bl", t); x1, y1 = pt("rings", "br", t); X, Y = pt("rings", "st", t); pin(c, g, "6.7 m", (x0 + x1) / 2, min(y0, y1) - 170, a, 26); pin(c, g, "2.2 m", X, Y - 95, ss(t, 6.8, 7.4), 24); tf = WD("f06", "stalagmite") - RG; text(c, "about 400 pieces, about 2.2 tonnes", 74, 100, 25, PAPER, ss(t, tf - .6, tf + .2), "Medium"); text(c, "reconstruction, layout simplified", W - 74, H - 62, 20, GREY, .7, align="r")
 @scene(S("f07") - .3, S("f08") - .3, .3, .3)
 def f07(c, t, d, g):
     o = S("f07") - .3; x0, x1, y = 170, 1750, 600; X = lambda a: x1 - (x1 - x0) * a / 185000; k = eo(t, .2, 2.4); rule(c, x0, x1, y, k, 1, 4, GREY); q = ss(t, .5, 1.1); dot(c, X(176500), y, 12, EMBER, q, 20); tag(c, g, "the rings", X(176500) + 90, y - 90, 32, q); text(c, "176,500 years ago", X(176500) - 20, y + 60, 24, PAPER, q)

@@ -46,6 +46,11 @@ def inbetween(only=None):
                 for k in range(1, K): u = k / K; A = cv2.remap(p[0], xx - u * f1[..., 0], yy - u * f1[..., 1], 1, borderMode=1).astype(np.float32); B = cv2.remap(q, xx - (1 - u) * f2[..., 0], yy - (1 - u) * f2[..., 1], 1, borderMode=1).astype(np.float32); cv2.imwrite(s + "i/%05d.jpg" % (p[2] + k), (A * (1 - u) + B * u).astype(np.uint8), [1, 95])
             cv2.imwrite(s + "i/%05d.jpg" % n, q, [1, 95]); p = (q, g, n)
         json.dump(len(F), open(done, "w")); print(name, len(F), "->", p[2] + 1, flush=True)
+def dissolve(shot, a, b, first, last):
+    """Two renders of the same camera move, one state each, melted together over 24 fps frames a..b."""
+    import scenes; d = f"{WORK}/clay/"
+    for n in range(a, b + 1):
+        k = scenes.ss(n, a, b); x, y = (cv2.imread(f"{d}{shot}_{q}/i/{n:05d}.jpg").astype(np.float32) for q in (first, last)); cv2.imwrite(f"{d}{shot}/i/{n:05d}.jpg", (x * (1 - k) + y * k).astype(np.uint8), [1, 95])
 if __name__ == "__main__":
     k, a = sys.argv[1], sys.argv[2:]; opt = {}
     for o in ("--jobs", "--mix", "--crf"):
@@ -54,3 +59,4 @@ if __name__ == "__main__":
     elif k == "video": video(a[0], *(float(q) for q in a[1:3]), **opt)
     elif k == "sheet": v = [float(q) for q in a[1:]]; sheet(a[0], list(np.arange(v[0], v[1], v[2])) if len(v) == 3 and v[2] < v[0] + 1e9 and v[2] < v[1] - v[0] else v)
     elif k == "inbetween": inbetween(a or None)
+    elif k == "dissolve": dissolve("sit", 108, 128, "stand", "seat"); dissolve("rise", 60, 84, "seat", "stand")

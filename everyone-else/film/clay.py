@@ -132,7 +132,7 @@ def walk(i, x, sp=1.25, t=0, side=.42, dx=-.38):      # dx: how far the second w
     y = lane(x) + (side if i == 0 else -side * .6) ; h = math.atan2(lane(x + .1) - lane(x), .1) * (1 if sp > 0 else 1) + (0 if sp > 0 else math.pi); b = abs(math.sin(t * 5.6 + i * 1.3)) * .028
     return (x + (0 if i == 0 else dx), y, gz(x, y) + b), h + .05 * math.sin(t * 5.6 + i), False
 sm = lambda x: max(0, min(1, x)) ** 2 * (3 - 2 * max(0, min(1, x)))
-CAM = None; D = 10
+CAM = None; D = 10; POSE = A[A.index('--pose') + 1] if '--pose' in A else None
 def cam(keys, lens=50, fstop=1.4):
     """keys: [(t, pos, look)] eased between"""
     c = bpy.data.cameras.new("c"); global CAM; CAM = bpy.data.objects.new("c", c); S.collection.objects.link(CAM); S.camera = CAM; c.lens = lens; c.dof.use_dof = True; c.dof.aperture_fstop = fstop
@@ -154,8 +154,8 @@ elif SHOT == "walk":
     cam([(0, (-6, -13, 10.5), (4.5, 1, .6)), (13, (6, -10, 7.2), (12.2, 1.5, .7))], 42, .8)
 elif SHOT == "sit":
     D = 24; countryside(); area((STX - 5.5, SITY - 6.5, 5.5), (STX, SITY, 1), 620, 2.2, (.93, .96, 1)); w = two(); s = two(True); T0 = 4.6
-    bake(w, lambda i, t: (*walk(i, min(STX - (.15 if i else .30), STX - 5.2 + t * 1.13), 1, t, dx=.45)[:2], t >= T0 + i * .35), D * FPS + 1)
-    bake(s, lambda i, t: ((seat(i)[0][0], seat(i)[0][1], seat(i)[0][2] + .008 * math.sin(t * 1.5 + i)), seat(i)[1] + .10 * math.sin(t * .55 + i * 2.2) * (1 if t > T0 + 1.5 else 0), t < T0 + i * .35), D * FPS + 1)
+    bake(w, lambda i, t: (*walk(i, min(STX - (.15 if i else .30), STX - 5.2 + t * 1.13), 1, t, dx=.45)[:2], POSE == 'seat' if POSE else t >= T0 + i * .35), D * FPS + 1)
+    bake(s, lambda i, t: ((seat(i)[0][0], seat(i)[0][1], seat(i)[0][2] + .008 * math.sin(t * 1.5 + i)), seat(i)[1] + .10 * math.sin(t * .55 + i * 2.2) * (1 if t > T0 + 1.5 else 0), POSE == 'stand' if POSE else t < T0 + i * .35), D * FPS + 1)
     cam([(0, (STX - 6.4, SITY - 7.6, 3.0), (STX - 1.6, SITY - .3, .95)), (10, (STX - 3.0, SITY - 6.0, 2.1), (STX, SITY, 1.05)), (24, (STX - 1.5, SITY - 4.3, 1.65), (STX, SITY, 1.02))], 50, .7)
 elif SHOT == "back":     # over their shoulders, the house still lit far behind
     D = 14; countryside(power=30); area((STX - 5.5, SITY - 6.5, 5.5), (STX, SITY, 1), 620, 2.2, (.93, .96, 1)); s = two(True)
@@ -166,8 +166,8 @@ elif SHOT == "pass":     # this time they do not sit down
     cam([(0, (STX - 4.6, SITY - 7.4, 2.9), (STX - 2.5, SITY - .5, 1.0)), (15, (STX + 1.5, SITY - 7.0, 2.7), (STX + 3.4, SITY - .8, 1.0))], 46, .8)
 elif SHOT == "rise":     # they get up, and walk home, not hurrying
     D = 17; countryside(power=26); area((STX - 5.5, SITY - 6.5, 5.5), (STX, SITY, 1), 620, 2.2, (.93, .96, 1)); w = two(); s = two(True); T0 = 2.6
-    bake(s, lambda i, t: (*seat(i), t >= T0 + i * .5), D * FPS + 1)
-    bake(w, lambda i, t: (*walk(i, STX - max(0, t - T0 - 1.2 - i * .3) * .74 + (.35 if i else -.1), -1, max(0, t - T0 - 1.2), .3)[:2], t < T0 + i * .5), D * FPS + 1)
+    bake(s, lambda i, t: (*seat(1 - i), POSE == 'stand' if POSE else t >= T0 + i * .5), D * FPS + 1)
+    bake(w, lambda i, t: (*walk(i, STX - max(0, t - T0 - 1.2 - i * .3) * .74 + (.35 if i else -.1), -1, max(0, t - T0 - 1.2), .3)[:2], POSE == 'seat' if POSE else t < T0 + i * .5), D * FPS + 1)
     cam([(0, (STX + 2.2, SITY - 4.6, 1.75), (STX, SITY, 1.0)), (17, (STX + 5.4, SITY - 3.6, 3.3), (STX - 7.0, SITY - .2, 1.0))], 48, .8)
 elif SHOT == "other":    # another village, that same winter
     D = 10; lane = lambda x: -1.6 * math.sin(x * .10 + 2) + .9 * math.sin(x * .23); countryside(ICE, 26, 11, False, True); w = two()[:1]
