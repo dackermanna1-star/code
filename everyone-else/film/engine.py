@@ -328,9 +328,9 @@ def place(c, t, l1, l2=None, a=1.0, x=74, y=100):
 _yy, _xx = np.mgrid[0:H, 0:W].astype(np.float32); _r = np.sqrt(((_xx - W / 2) / (W / 2)) ** 2 + ((_yy - H / 2) / (H / 2)) ** 2)
 VIG = (1 - .34 * np.clip(_r - .45, 0, 1) ** 1.6)[..., None].astype(np.float32)
 _ca = .0011; _mR = (cv2.convertMaps(((_xx - W / 2) * (1 + _ca) + W / 2), ((_yy - H / 2) * (1 + _ca) + H / 2), cv2.CV_16SC2)); _mB = (cv2.convertMaps(((_xx - W / 2) * (1 - _ca) + W / 2), ((_yy - H / 2) * (1 - _ca) + H / 2), cv2.CV_16SC2))
-_gr = [cv2.GaussianBlur(np.random.default_rng(90 + i).normal(0, 1, (H + 128, W + 128)).astype(np.float32), (0, 0), .75) for i in range(4)]
+_gr = [cv2.GaussianBlur(np.random.default_rng(90 + i).normal(0, 1, (H + 128, W + 128)).astype(np.float32), (0, 0), 1.1) for i in range(4)]
 _gr = [g / g.std() for g in _gr]
-def finish(rgba, n, grain=.017, bloom=.16):
+def finish(rgba, n, grain=.0055, bloom=.16):
     ch = list(cv2.split(rgba)[:3]); ch[0] = cv2.remap(ch[0], *_mR, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); ch[2] = cv2.remap(ch[2], *_mB, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     im = cv2.merge(ch).astype(np.float32); im *= 1 / 255
     if bloom:
