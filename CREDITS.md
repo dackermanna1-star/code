@@ -318,29 +318,32 @@ Single clips of [FSD50K](https://zenodo.org/records/4060432) (E. Fonseca, X. Fav
 
 ## Music (CC BY 4.0)
 
-Real recordings by two composers. Changed only by cutting an excerpt, fading its ends, bringing all of them to one loudness and packing them smaller (`tools/build_music.py`). Licence: <https://creativecommons.org/licenses/by/4.0/>. Whoever shows footage of the game with this music has to pass these credits on.
+Real recordings by two composers, changed as said below (`tools/build_music.py`). Licence: <https://creativecommons.org/licenses/by/4.0/>. Whoever shows footage of the game with this music has to pass these credits on.
 
-- Penumbra by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (dream, flight)
-- Unraveling by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (baths)
 - Shadows and Dust by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (overpass)
 - Decoherence by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (cistern)
-- Signal to Noise by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (line)
-- Permafrost by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (forest)
+- Memories Of Stone by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (forest)
 - Eyes In The Void by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (camp)
-- Memories Of Stone by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (hollow)
 - The Weight of Air – Katabasis I by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (hole)
 - The Weight of Air – Katabasis II by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (climb)
 - Balefire by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (cordon)
-- Incantation by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (city)
-- Hiraeth by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (home)
+- Machina by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (city)
+- Undertow by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (home)
+- Incantation by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (flight)
 - Hour Of The Witch by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (run_dog)
 - Nightfall by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (run_crowd)
 - Juggernaut by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (run_long)
+- "Ossuary 6 - Air" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (dream)
+- "Deep Noise" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (baths)
 - "Dark Times" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (estate)
-- "Spider Eyes" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (block)
+- "SCP-x2x (Unseen Presence)" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (block)
 - "Oppressive Gloom" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (queue)
-- "Redletter" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (dread)
-- "SCP-x6x (Hopes)" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (lost)
+- "Spider Eyes" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (dread)
+- "Gagool" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (lost)
 - "Decay" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (station)
+- "Long Note Three" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (line)
 - "Long Note Two" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (verge)
+- "Unnatural Situation" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (hollow)
 - "Interloper" Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0 License. http://creativecommons.org/licenses/by/4.0/ (run_thing)
+
+Changed: a short passage of each, slowed down three to eight times by smearing, lowered, muffled and brought to one loudness (`tools/build_music.py`).

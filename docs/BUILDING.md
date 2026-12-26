@@ -57,7 +57,7 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 
 ## The score (`src/music.js`, `assets/mus`)
 
-Recorded pieces, never made in code. `SCORE` holds one line a chapter, `[from this x on, cue or 0, how loud]`; `HUNT` names the cue for when something is after her there. A piece fades into another, a chase starts within a second and is followed by silence, and a piece that comes back goes on where it stopped. **Leave silences**: half the walk has no music, and that is why the other half works. `node dev/hear.cjs outdir ch,ch` prints when each cue begins and ends. New pieces: only under a licence that allows it, cut by `tools/build_music.py`, named in `CREDITS.md` and on the last screen of the game.
+Recorded pieces, never made in code, and never a tune: **no piano, no melody, no beat**. Each is a passage of a dark recording slowed until no note is left, and so quiet that one misses it when it stops rather than notices it. `SCORE` holds one line a chapter, `[from this x on, cue or 0, how loud]`; `HUNT` names the cue for when something is after her there. A piece fades into another, a chase starts within a second and is followed by silence, and a piece that comes back goes on where it stopped. **Leave silences**: half the walk has no music, and that is why the other half works. `node dev/hear.cjs outdir ch,ch` prints when each cue begins and ends. New pieces: only under a licence that allows it, cut by `tools/build_music.py`, named in `CREDITS.md` and on the last screen of the game.
 
 ## Her body
 

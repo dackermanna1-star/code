@@ -20,8 +20,8 @@ const SCORE = [
   [[-9, 0], [12, 'climb', .85], [152, 0]],
   [[-9, 0], [16, 'cordon', .85], [222, 0]],
   [[-9, 0], [10, 'city', .95]],
-  [[-9, 0], [4, 'home', .85], ['fly', 'flight', 1.15]],
-], HUNT = { 1: 'run_dog', 2: 'run_thing', 3: 'run_crowd', 4: 'run_thing', 7: 'run_long', 12: 'dread' }, BED = .46, RUN = .80;
+  [[-9, 0], [4, 'home', .85], ['fly', 'flight', 2.4]],
+], HUNT = { 1: 'run_dog', 2: 'run_thing', 3: 'run_crowd', 4: 'run_thing', 7: 'run_long', 12: 'dread' }, BED = .28, RUN = .44; // hardly there: one should miss it when it stops, not notice it
 export class Music {
   constructor(a) { this.a = a; this.buf = {}; this.raw = {}; this.wait = {}; this.used = {}; this.pos = {}; this.v = []; this.now = 0; this.i = 0; this.ch = -1; this.h = 0; this.calm = 9; this.rest = 0; this.t = 0; this.level = 1; this.mute = 0; }
   async load(base) { try { this.base = base; this.meta = await (await fetch(base + 'index.json')).json(); } catch { this.meta = {}; } }
