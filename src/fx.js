@@ -11,12 +11,12 @@ export class Fx {
   update(dt, t, cam, env, scale = 1) {
     this.n = 0; const g = this.g, R = Math.random, cx = cam.at[0], cy = cam.at[1], wind = g.wind || 0;
     if (env.rain > .01) {
-      const N = Math.floor(1700 * env.rain * scale), W = 34, Hh = 17, D = 17, ez = cam.eye[2]; for (let i = 0; i < N; i++) {
-        const near = i % 9 === 0, z = near ? 7 + hs(i, 3) * Math.max(0, ez - 10) : 7 - hs(i, 3) * D, sp = 10.5 + hs(i, 4) * 3, x = cx - W / 2 + (((hs(i, 1) * W + t * wind * 2.2 - cx) % W) + W) % W, y = cy - 6 + (((hs(i, 2) * Hh - t * sp - cy) % Hh) + Hh) % Hh; if (Math.abs(z) < 4 && y < this.cover(x)) continue;
-        this.put(x, y, z, .0045 + (z > 3 ? .002 : 0), wind * .06, near ? -.55 : -.42, 0, 1, .17, .195, .21, near ? .13 : .22);
+      const up = env.up > .5 ? -1 : 1 /* it can also fall the other way */, N = Math.floor(1700 * env.rain * scale), W = 34, Hh = 17, D = 17, ez = cam.eye[2]; for (let i = 0; i < N; i++) {
+        const near = i % 9 === 0, z = near ? 7 + hs(i, 3) * Math.max(0, ez - 10) : 7 - hs(i, 3) * D, sp = 10.5 + hs(i, 4) * 3, x = cx - W / 2 + (((hs(i, 1) * W + t * wind * 2.2 - cx) % W) + W) % W, y = cy - 6 + (((hs(i, 2) * Hh - t * sp * (up < 0 ? -.16 : 1) - cy) % Hh) + Hh) % Hh; if (Math.abs(z) < 4 && y < this.cover(x)) continue;
+        this.put(x, y, z, .0045 + (z > 3 ? .002 : 0), wind * .06, (near ? -.55 : -.42) * (up < 0 ? .10 : 1), 0, 1, .17, .195, .21, near ? .13 : .22);
       }
       // where it lands
-      const T = .24, K = Math.floor(420 * env.rain * scale); for (let i = 0; i < K; i++) { const u = t / T + hs(i, 21), n = Math.floor(u), x = cx + (hs(i + n * 1.37, 22) - .5) * 26, z = 4.5 - hs(i + n * 2.11, 23) * 11, y = this.cover(x); if (y > -90 && Math.abs(y - cy) < 9) this.put(x, y + .004, z, .04 + hs(i, 24) * .07, u - n, hs(i + n, 25), 0, 4, .24, .27, .29, .16 + hs(i + n, 26) * .30); }
+      const T = .24, K = up < 0 ? 0 : Math.floor(420 * env.rain * scale); for (let i = 0; i < K; i++) { const u = t / T + hs(i, 21), n = Math.floor(u), x = cx + (hs(i + n * 1.37, 22) - .5) * 26, z = 4.5 - hs(i + n * 2.11, 23) * 11, y = this.cover(x); if (y > -90 && Math.abs(y - cy) < 9) this.put(x, y + .004, z, .04 + hs(i, 24) * .07, u - n, hs(i + n, 25), 0, 4, .24, .27, .29, .16 + hs(i + n, 26) * .30); }
       // and on her
       const h = g.hero, P = g.player; if (h && h.r && P.y + 1.3 > this.cover(P.x) - .2) for (let i = 0; i < 7 * env.rain; i++) { const u = t / .17 + hs(i, 31), n = Math.floor(u), b = h.r.gp[h.r.ix[['head', 'uarmL', 'uarmR', 'chest', 'head'][Math.floor(hs(i + n, 32) * 5)]]]; if (b) this.put(b[0] + (hs(i + n, 33) - .5) * .14, b[1] + .10, b[2] + (hs(i + n, 34) - .5) * .12, .035, u - n, hs(i + n, 35), 1, 4, .30, .34, .36, .40); }
     }

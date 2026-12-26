@@ -6,8 +6,8 @@ import { Kit, prop, MAT, lamp } from './kit.js';
 import { v3, quat, mat4, clamp, lerp, sat, smooth, damp, noise1, wrapPi, rng, TAU, RAD } from './math.js';
 export const V = (x, y) => new pl.Vec2(x, y); const H = 1 / 120;
 const CAM = { d: 9, h: .9, ty: 1.15, yaw: 0, fov: 30, roll: 0, lead: 1.1, dof: .55, tz: 0, sm: 3.2 };
-const ENV = { fogA: [.012, .016, .018], fogB: [.016, .022, .026], fogP: [9, .045, .10, 0], ambLo: [.010, .012, .012], ambHi: [.018, .024, .028], exposure: 1.15, haze: 1, rain: 0, wet: 0, wind: 0, storm: 0, fill: .12, lift: [.004, .008, .011, 0], gain: [1, 1, .97, .80], vig: .55, contrast: .30, grain: .020, rev: .3, lp: 1, hero: .16, motes: 1, sky: 0, skyH: [.03, .04, .05], skyZ: [.008, .012, .02], cloud: 0, sunD: [.4, .5, -1], sunR: 0, sunC: [0, 0, 0], stars: 0 };
-const mixO = (a, b, t) => { const o = {}; for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((x, i) => lerp(x, b[k][i], t)) : lerp(a[k], b[k], t); return o; };
+const ENV = { fogA: [.012, .016, .018], fogB: [.016, .022, .026], fogP: [9, .045, .10, 0], ambLo: [.010, .012, .012], ambHi: [.018, .024, .028], exposure: 1.15, haze: 1, rain: 0, wet: 0, wind: 0, storm: 0, fill: .12, lift: [.004, .008, .011, 0], gain: [1, 1, .97, .80], vig: .55, contrast: .30, grain: .020, rev: .3, lp: 1, hero: .16, motes: 1, sky: 0, skyH: [.03, .04, .05], skyZ: [.008, .012, .02], cloud: 0, sunD: [.4, .5, -1], sunR: 0, sunC: [0, 0, 0], stars: 0, up: 0, space: '', quiet: 0 };
+const mixO = (a, b, t) => { const o = {}; for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((x, i) => lerp(x, b[k][i], t)) : typeof a[k] === 'number' ? lerp(a[k], b[k], t) : t < .5 ? a[k] : b[k]; return o; };
 
 export class Game {
   constructor(d) {
@@ -18,7 +18,7 @@ export class Game {
     this.pw.on('begin-contact', c => { const a = c.getFixtureA(), b = c.getFixtureB(), A = a.getBody(), B = b.getBody(); if (A === this.player.body || B === this.player.body) return; const dy = A.isDynamic(), u = (dy ? a : b).getUserData(), D = dy ? A : B; if (!u || !u.hit || !D.isDynamic() || this.t < 1.5 || this.t - (u.ht || -9) < .22) return; const p = D.getPosition(), va = A.getLinearVelocity(), vb = B.getLinearVelocity(), w = D.getAngularVelocity(), s = Math.hypot(va.x - vb.x, va.y - vb.y) + Math.abs(w) * .5; if (s < .85) return; u.ht = this.t; this.snd(u.hit, { v: sat(s / 6) * sat(.35 + D.getMass() / 120), x: p.x, y: p.y }); if (s > 2 && Math.abs(p.x - this.player.x) < 14) { const k = sat((s - 1.5) / 6) * sat(D.getMass() / 80); this.fxBurst && this.fxBurst('dust', p.x, p.y - (u.hh || .3), k * 1.6); this.shake = Math.max(this.shake, k * .55); } });
   }
   snd(name, o = {}) { if (this.ev.length < 64) this.ev.push({ n: name, x: this.player.x, y: this.player.y + .8, z: 0, v: 1, ...o }); }
-  step(k, surf, v = .5) { this.snd('step', { k, surf: this.player.wet > .5 || (this.player.water && this.player.water.y > this.player.y + .02) ? 'water' : surf || 'conc', v }); if (this.player.water) this.ripple(this.player.x, 0, .5 + v * .5); }
+  step(k, surf, v = .5) { this.snd('step', { k, me: 1, on: surf || 'conc', surf: this.player.wet > .5 || (this.player.water && this.player.water.y > this.player.y + .02) ? 'water' : surf || 'conc', v }); if (this.player.water) this.ripple(this.player.x, 0, .5 + v * .5); }
   ripple(x, z, a) { const i = this.ri++ % 12 * 4; this.ripples[i] = x; this.ripples[i + 1] = z; this.ripples[i + 2] = 0; this.ripples[i + 3] = a; }
   hunt(x) { this.huntT = .5; this.huntX = x; }
   splash(x, y, v) { this.snd('splash', { x, y, v: sat(v / 9) }); this.ripple(x, 0, 1 + v * .25); this.fxBurst && this.fxBurst('splash', x, y, v); }

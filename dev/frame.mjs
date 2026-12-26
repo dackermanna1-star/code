@@ -6,7 +6,7 @@ const s = fs.readFileSync(new URL('bot.mjs', import.meta.url), 'utf8'), Bot = ne
 for (let c = nn[0] ?? 0; c <= (nn[1] ?? CH.length - 1); c++) {
   g.respawn(g.checks.findIndex(k => k.ch === c)); const b = new Bot(c), it = routes['ch' + (c + 1)](b), out = []; b.t0 = g.time; let t = 0;
   for (;;) {
-    const q = it.next(); if (q.done) break; g.update(D, { x: 0, y: 0, ...q.value }); g.ev.length = 0; t += D; const C = g.cam, P = g.player; if (!C || t < 1 || g.noHero || g.cine) continue;
+    const q = it.next(); if (q.done) break; g.update(D, { x: 0, y: 0, ...q.value }); g.ev.length = 0; t += D; const C = g.cam, P = g.player; if (!C || t < 1 || g.noHero || g.cine || g.fade[3] >= .98) continue;
     const f = v3.norm(v3.sub(C.at, C.eye)), r = v3.norm(v3.cross(f, [0, 1, 0])), u = v3.cross(r, f), d = v3.sub([P.x, P.y + .8, P.z || 0], C.eye), z = v3.dot(d, f), k = 1 / Math.tan(C.fov / 2), sx = v3.dot(d, r) / z * k / (16 / 9), sy = v3.dot(d, u) / z * k;
     if (z < 0 || Math.abs(sx) > EDGE || Math.abs(sy) > EDGE) { const l = out[out.length - 1], x = P.x - b.ox; if (l && t - l.t1 < .5) { l.t1 = t; l.x1 = x; l.m = Math.max(l.m, Math.abs(sx), Math.abs(sy)); } else out.push({ t0: t, t1: t, x0: x, x1: x, m: Math.max(Math.abs(sx), Math.abs(sy)) }); }
   }
