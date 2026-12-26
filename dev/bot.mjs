@@ -14,6 +14,7 @@ class Bot {
   *climb(y, o = {}) { const d = Math.sign(y - this.y); yield* this.until(() => (y - this.y) * d < .1 || (this.P.st === 'ground' && this.P.lad && Math.abs(this.y - y) < .6), () => ({ y: d, x: 0 }), o.T || 20, 'climb'); }
   *push(e, x, o = {}) { const bx = () => e.b.getPosition().x - this.ox; const d = Math.sign(x - bx()); let t = 0; yield { grab: 1, grabP: 1 }; while ((x - bx()) * d > .05) { yield { grab: 1, x: d }; if (this.P.st !== 'push' && t > .3) { if (o.edge) break; this.fail('push lost'); } if ((t += D) > (o.T || 25)) this.fail('push timeout ' + bx()); } yield* this.wait(.2); }
   *use(o = {}) { yield { grab: 1, grabP: 1 }; if (this.P.st !== 'use') this.fail('nothing to use'); yield* this.until(() => this.P.st !== 'use', { grab: o.hold ? 1 : 0 }, 12, 'use'); }
+  *use0(f, T) { yield { grab: 1, grabP: 1 }; if (this.P.st !== 'use') this.fail('nothing to use'); yield* this.until(f, { grab: 1 }, T, 'hold'); yield* this.wait(.1); }
   mark(s) { this.log.push(`${s}@${(g.time - this.t0).toFixed(0)}s`); }
 }
 let ok = 1; const start = g.checks.findIndex(c => c.ch === from); g.respawn(start); const tot = [];
