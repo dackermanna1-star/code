@@ -67,7 +67,7 @@ CITES = [
     ("under3", "single", "measured", "Giraud, Pedersen & Keller, PNAS 99, 6075 (2002)", 5.5),
     ("under5", "suggested", "imagined", "The \u201czoo hypothesis\u201d. Ball, Icarus 19, 347 (1973)", 6.5),
     ("narrow3", "one", "measured", "Origin of complex cells, c. 2 billion years ago", 6),
-    ("narrow6", "minds", "imagined", "After Stern (2017)", 6),
+    ("narrow6", "mind", "imagined", "After Stern (2017)", 6),
     ("narrow7", "Hanson", "argued", "Hanson, The Great Filter (1998)", 7),
     ("narrow9", "hope", "argued", "Bostrom, Where Are They? (2008)", 6),
     ("paper1", "measured", "measured", "Fermi, My Observations During the Explosion at Trinity (1945)", 7),

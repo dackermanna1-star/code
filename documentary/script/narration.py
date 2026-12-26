@@ -78,7 +78,7 @@ CHAPTERS = [
  ("narrow2", "Life started early here, at least three and a half billion years ago. If it happened quickly, perhaps it happens easily.", 0.9),
  ("narrow3", "But then, for something like two billion years, there was very little to see. Until one cell swallowed another, and didn't digest it. Every animal, and every tree, descends from that one accident.", 1.2),
  ("narrow4", "As far as we can tell, it only worked once. We don't know if that was luck.", 1.7),
- ("narrow6", "Most of the liquid water we know about, beyond the Earth, is in dark oceans, under kilometres of ice. If there are minds in a place like that, they could have a whole history, and no word for sky.", 2.4),
+ ("narrow6", "Most of the liquid water we know about, beyond the Earth, is in dark oceans, under kilometres of ice. If there is a mind in a place like that, it could have a whole history, and no word for sky.", 2.4),
  ("narrow7", "The economist Robin Hanson put it this way. Somewhere between dead rock, and a civilisation that fills the galaxy, there must be at least one step that almost nothing survives. He called it the Great Filter.", 1.2),
  ("narrow8", "If it's behind us, then we were lucky, and we're probably alone. If it's ahead of us, then it's still coming.", 2.0),
  ("narrow9", "Which is why some people hope we find nothing on Mars. Not a fossil. Not a cell. Every living thing we find out there makes the early steps look easier. And moves the filter a little closer to us.", 3.4),

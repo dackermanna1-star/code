@@ -30,6 +30,7 @@ Amber is used only for us. Cold blue is used only for them.
 | `video/film.py` | Edit list, chapter cards, source lines, credits. |
 | `video/scenes_a.py`, `video/scenes_b.py` | The shots. Each is a function of time. |
 | `video/render.py` | Parallel renderer. Resumes if interrupted. |
+| `video/finish.py` | Encodes the film with sound, subtitles and chapter markers. |
 | `video/preview.py` | Contact sheets for checking shots. |
 | `fetch_assets.py` | Downloads all source material and writes `CREDITS.md`. |
 
@@ -42,6 +43,7 @@ python audio/narrate.py narr         # needs voxcpm, faster-whisper, and ref.wav
 python video/timeline.py
 python audio/score.py && python audio/mix.py
 JOBS=4 python video/render.py && python video/render.py --join
+python video/finish.py the-long-quiet.mp4 20
 ```
 
 `python video/timeline.py --draft` stands in silence for lines that have no take yet, so shots can be cut early.

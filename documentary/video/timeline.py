@@ -9,10 +9,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../script")
 from narration import CHAPTERS, spoken
 WORK = os.environ.get("DOC_WORK", "work"); SR = 48000
 SENT_GAP, COMMA_GAP = 0.56, 0.24        # target silence after a sentence / minimum after a comma
-TEMPO = 1.04                            # the takes are pitch-preservingly tightened by this much
-TARGET = 19 * 60 + 44                   # written pauses are scaled (within reason) so that the film runs this long
+def tempo(bid): return 1.04 if re.match("open|arith|visit|window|under", bid) else 1.0      # the first takes were read slower; this evens them out
+PAUSE = 0.92                            # written pauses, scaled; the film has to stay under twenty minutes
 DRAFT = "--draft" in sys.argv
 HOLD = {"open9", "under7", "cat8", "ctrl7", "ctrl8"}      # silences that are never squeezed
+SLOT = {"visit2": 19.4}                               # beat: fixed distance to the next line, so that a retake moves nothing after it
 SLOW = {"open5": 1.05, "ctrl7": 1.05, "ctrl5": .95, "paper8": 1.0, "arith8": .75, "narrow9": .72, "sand6": .72, "ctrl1": .72}
 
 def key(s): return re.sub(r"[^a-z0-9]", "", s.lower()).replace("z", "s").replace("metre", "meter").replace("catalogue", "catalog")
@@ -25,14 +26,14 @@ def draft_beat(text, wpm=142):
 
 def load_beat(bid, text):
     if DRAFT and not os.path.exists(f"{WORK}/narr/{bid}.json"): return draft_beat(text)
-    src, tmp = f"{WORK}/narr/{bid}.wav", f"{WORK}/narr_t/{bid}_{TEMPO:.3f}.wav"; meta = json.load(open(f"{WORK}/narr/{bid}.json"))
-    if TEMPO != 1:
+    k = tempo(bid); src, tmp = f"{WORK}/narr/{bid}.wav", f"{WORK}/narr_t/{bid}_{k:.3f}.wav"; meta = json.load(open(f"{WORK}/narr/{bid}.json"))
+    if k != 1:
         os.makedirs(f"{WORK}/narr_t", exist_ok=True)
-        if not os.path.exists(tmp) or os.path.getmtime(tmp) < os.path.getmtime(src): subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", f"atempo={TEMPO}", "-c:a", "pcm_s24le", tmp], check=True)
+        if not os.path.exists(tmp) or os.path.getmtime(tmp) < os.path.getmtime(src): subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", f"atempo={k}", "-c:a", "pcm_s24le", tmp], check=True)
         src = tmp
     w, sr = sf.read(src, dtype="float32"); assert sr == SR
     if w.ndim > 1: w = w.mean(1)
-    words = [(a, float(s) / TEMPO, float(e) / TEMPO) for a, s, e in meta["words"]]
+    words = [(a, float(s) / k, float(e) / k) for a, s, e in meta["words"]]
     e = np.convolve(w ** 2, np.ones(480) / 480, "same") ** .5; th = max(e.max() * .012, 1e-4); on = np.where(e > th)[0]
     a, b = max(0, on[0] - int(.06 * SR)), min(len(w), on[-1] + int(.16 * SR))
     # sentence ends, located by walking the written words against the transcript in proportion
@@ -65,18 +66,17 @@ def load_beat(bid, text):
     return y, [(x, max(0, mv(s)), max(0, mv(z - .03) + .03)) for x, s, z in words]
 
 def build():
-    global PAUSE; t = 0.0; ch, beats, parts = [], {}, []; loaded = {b[0]: load_beat(b[0], b[1]) for c in CHAPTERS for b in c[3]}
-    pause = {b[0]: b[2] for c in CHAPTERS for b in c[3]}; held = sum(v for k, v in pause.items() if k in HOLD); fixed = sum(len(y) for y, _ in loaded.values()) / SR + sum(c[2] for c in CHAPTERS) + CREDITS + held; PAUSE = min(1.08, max(.80, (TARGET - fixed) / (sum(pause.values()) - held)))
+    t = 0.0; ch, beats, parts = [], {}, []; loaded = {b[0]: load_beat(b[0], b[1]) for c in CHAPTERS for b in c[3]}
     for ck, title, lead, bs in CHAPTERS:
         ch.append(dict(key=ck, title=title, start=t, lead=lead)); t += lead
         for bid, text, pause in bs:
             y, words = loaded[bid]; d = len(y) / SR
-            beats[bid] = dict(start=round(t, 3), end=round(t + d, 3), text=text, words=[(x, round(t + s, 3), round(t + e, 3)) for x, s, e in words]); parts.append((t, y)); t += d + pause * (1 if bid in HOLD else PAUSE)
+            beats[bid] = dict(start=round(t, 3), end=round(t + d, 3), text=text, words=[(x, round(t + s, 3), round(t + e, 3)) for x, s, e in words]); parts.append((t, y)); t += SLOT[bid] if bid in SLOT else d + pause * (1 if bid in HOLD else PAUSE)
         ch[-1]["end"] = t
     total = t + CREDITS; v = np.zeros(int(total * SR) + SR, np.float32)
     for s, y in parts: i = int(s * SR); v[i:i + len(y)] += y
     return dict(total=round(total, 3), story_end=round(t, 3), chapters=ch, beats=beats), v
-CREDITS = 17.0; PAUSE = 1.0
+CREDITS = 17.0
 
 def ts(x): x = max(0, x); return f"{int(x//3600):02d}:{int(x%3600//60):02d}:{int(x%60):02d},{int(x%1*1000):03d}"
 
