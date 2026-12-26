@@ -57,19 +57,19 @@ CHAPTERS = [
  ("window1", "Turn it round, then. Perhaps they never needed to come.", 1.0),
  ("window2", "Our oldest broadcasts have travelled about a hundred light years. Against the whole galaxy, that's this.", 3.0),
  ("window3", "But the Earth was visible long before that. There's been oxygen in this atmosphere for more than two billion years. To anyone with a good enough telescope, it's a lamp left on in a window.", 2.0),
- ("window4", "Some seventeen hundred nearby stars have been in the right place to notice us, in the last five thousand years, as a small, regular dimming of the Sun.", 1.3),
+ ("window4", "Some seventeen hundred nearby stars have been in the right place to notice us, as a small, regular dimming of the Sun.", 1.3),
  ("window7", "But light is slow. From four and a half thousand light years away, they'd be watching the pyramids go up. They'd be in a better position than we are to settle the argument.", 1.5),
- ("window8", "And from most of the galaxy, they'd be looking at forests. An unremarkable planet, with something green growing on it, and nobody home.", 1.8),
+ ("window8", "And from most of the galaxy, they'd be looking at forests. Something green, and nobody home.", 1.8),
  ("window9", "Unless someone noticed the forests a long time ago. And sent something slow, to wait.", 3.4),
 ]),
 
 ("under", "Underfoot", 3.8, [
  ("under1", "Suppose they do know. It's natural to ask what they'd want. It may be more honest to ask whether they'd care.", 1.7),
- ("under2", "Along the coast of southern Europe, there's a civilisation, of a sort. It runs for some six thousand kilometres, from Italy, round Gibraltar, to the Atlantic, and it has billions of citizens. Take one from the Italian end, set it down at the Spanish end, and it's treated as family.", 1.2),
+ ("under2", "Along the coast of southern Europe, there's a civilisation, of a sort. It runs for some six thousand kilometres, and it has billions of citizens. Take one from the Italian end, set it down at the Spanish end, and it's treated as family.", 1.2),
  ("under3", "They're ants. It's a single colony. And most of the people who live on top of it have no idea that it's there.", 1.7),
  ("under4", "We aren't hiding from them. We've built motorways across their cities, and if you'd asked the engineers why, they wouldn't have understood the question.", 1.6),
- ("under5", "It's been suggested that this is our position too. That something has noticed us, the way you notice ants, with about as much interest as the situation deserves.", 1.8),
- ("under6", "And we might not be able to tell. An ant can walk across a printed page. It can feel the ink. Given time, it could map every letter. What it can't do is suspect that there's something there to read.", 3.0),
+ ("under5", "It's been suggested that this is our position too. That something has noticed us, with about as much interest as the situation deserves.", 1.8),
+ ("under6", "And we might not be able to tell. An ant can walk across a printed page. Given time, it could map every letter. What it can't do is suspect that there's something there to read.", 3.0),
  ("under7", "There are people who study ants, of course. It's a comforting thought, until you remember the pins.", 5.0),
 ]),
 
@@ -77,11 +77,11 @@ CHAPTERS = [
  ("narrow1", "There's a much simpler explanation. There might not be anyone.", 1.6),
  ("narrow2", "Life started early here, at least three and a half billion years ago. If it happened quickly, perhaps it happens easily.", 0.9),
  ("narrow3", "But then, for something like two billion years, there was very little to see. Until one cell swallowed another, and didn't digest it. Every animal, and every tree, descends from that one accident.", 1.2),
- ("narrow4", "As far as we can tell, it only worked once. We don't know if that was luck.", 1.7),
+ ("narrow4", "As far as we can tell, it only worked once.", 1.7),
  ("narrow6", "Most of the liquid water we know about, beyond the Earth, is in dark oceans, under kilometres of ice. If there is a mind in a place like that, it could have a whole history, and no word for sky.", 2.4),
  ("narrow7", "The economist Robin Hanson put it this way. Somewhere between dead rock, and a civilisation that fills the galaxy, there must be at least one step that almost nothing survives. He called it the Great Filter.", 1.2),
  ("narrow8", "If it's behind us, then we were lucky, and we're probably alone. If it's ahead of us, then it's still coming.", 2.0),
- ("narrow9", "Which is why some people hope we find nothing on Mars. Not a fossil. Not a cell. Every living thing we find out there makes the early steps look easier. And moves the filter a little closer to us.", 3.4),
+ ("narrow9", "Which is why some people hope we find nothing on Mars. Every living thing we find out there makes the early steps look easier. And moves the filter a little closer to us.", 3.4),
 ]),
 
 ("paper", "Paper in the Desert", 3.8, [
@@ -97,10 +97,10 @@ CHAPTERS = [
 
 ("sand", "Grains of Sand", 3.8, [
  ("sand1", "Or perhaps they do last. Perhaps they're just too far away.", 1.4),
- ("sand2", "In November of 2026, after forty-nine years, Voyager 1 became the first thing we've ever made to travel one light day. The nearest star is more than four light years off. At that speed, it would take over seventy thousand years.", 1.6),
+ ("sand2", "In November of 2026, Voyager 1 became the first thing we've ever made to travel one light day. The nearest star is more than four light years off. At that speed, it would take over seventy thousand years.", 1.6),
  ("sand3", "Let the Sun be a grain of sand, one millimetre wide. The Earth is a speck of dust, ten centimetres away. The next grain of sand is in another town, nearly thirty kilometres down the road.", 1.7),
  ("sand4", "And that's what a galaxy is. Grains of sand, thirty kilometres apart, in the dark.", 2.6),
- ("sand5", "As far as anyone knows, nothing crosses that faster than light. There are equations that offer a way round it, using a kind of matter that nobody has ever found.", 1.4),
+ ("sand5", "As far as anyone knows, nothing crosses that faster than light. There are equations that offer a way round it, using matter that nobody has ever found.", 1.4),
  ("sand6", "And if it holds, it holds for everyone. However old. However clever. You could send a question to the centre of the galaxy. The answer would arrive, at the earliest, in about fifty-two thousand years.", 1.8),
  ("sand7", "Perhaps every civilisation that survives ends up the same way. Very old, and very wise, and by itself, around one star.", 1.7),
  ("sand8", "But distance only explains why nobody has come. It doesn't explain why nobody can be heard.", 3.2),
@@ -120,7 +120,7 @@ CHAPTERS = [
  ("cat1", "There's one more possibility. Its disadvantage is that it can't be tested.", 1.4),
  ("cat2", "In 1967, a student at Cambridge called Jocelyn Bell noticed a pulse in her data. Every one and a third seconds, as steady as a clock. Not entirely seriously, it was labelled LGM. Little green men.", 1.3),
  ("cat3", "It was a dead star, spinning. We're quite good at catching that mistake now.", 1.6),
- ("cat4", "But there's another mistake, that goes the other way. And I don't know how we'd catch it.", 2.0),
+ ("cat4", "But there's another mistake, that goes the other way.", 2.0),
  ("cat5", "Suppose that something out there is old, and very large, and has no more use for radio than we have for smoke signals. It might look like a star that flickers, for no clear reason. Or a little more heat than there ought to be. Or a rule that the universe just seems to follow.", 1.5),
  ("cat6", "And we'd do what we always do. We'd describe it, carefully. We'd give it a number. And we'd put it in the catalogue.", 2.8),
  ("cat8", "None of this is evidence. A universe full of minds that we can't detect, and a universe with none at all, would look exactly the same from here. That's a good reason to ignore the idea. It may also be the worst thing about it.", 4.2),
@@ -128,9 +128,9 @@ CHAPTERS = [
 
 ("control", "The Control", 4.2, [
  ("ctrl1", "So there isn't one silence. There are several, and they all sound the same. Nobody was ever there. Or they were, and they've gone. Or they're too far away for it to matter. Or they know about us already, and there's nothing they want to say.", 2.8),
- ("ctrl2", "The spacecraft that found life in 1990 was called Galileo. It did reach Jupiter, and it worked there for almost eight years. On one of the moons, Europa, under the ice, it found the signs of an ocean.", 1.6),
+ ("ctrl2", "The spacecraft that found life in 1990 was called Galileo. It worked at Jupiter for almost eight years. On one of the moons, Europa, under the ice, it found the signs of an ocean.", 1.6),
  ("ctrl3", "By 2003, it was running out of fuel. Left alone, it might one day have drifted into that moon, and carried something with it, from home. So on the twenty-first of September, it was steered into Jupiter, at forty-eight kilometres a second, and destroyed.", 2.2),
- ("ctrl4", "It was done in case there was something alive down there. There was only a chance, and nobody could say how large. It would have been something small, most likely. Something that would never know that we'd been there, or that there had been anything to decide.", 2.2),
+ ("ctrl4", "It was done in case there was something alive down there. It would have been something small, most likely. Something that would never know that we'd been there, or that there had been anything to decide.", 2.2),
  ("ctrl5", "We had never met anyone. We stepped around them anyway.", 4.2),
  ("ctrl6", "I don't know if anyone has ever done the same for us.", 7.5),
  ("ctrl7", "Tonight, from the dark side of the Earth, the signal is still going out. Narrow. Modulated. Stopping, and starting.", 3.4),

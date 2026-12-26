@@ -68,7 +68,7 @@ for g in passages():
             m = dict(acc=round(acc, 3), like=round(like, 3), f0=round(p, 1), wpm=round(rate), gap=gap, score=round(float(s), 3)); print("PASSAGE", name, n, "words", m, round(time.time() - t), "s", flush=True)
             if best is None or s > best[0]: best = (s, w, m, ws, at)
         same = accs.count(best[2]["acc"]) > 1 and best[2]["acc"] == max(accs) and best[2]["acc"] > .9       # takes that agree differ from the script only in how the transcriber spells
-        if (best[2]["acc"] > .97 or same) and best[4] and best[0] - 3 * best[2]["acc"] > -.3: break
+        if (best[2]["acc"] > .97 or same) and best[4] and best[0] - 3 * best[2]["acc"] > -.6: break
     s, w, m, ws, at = best
     if at is None: print("FAILED", name, flush=True); continue
     w = librosa.resample(w, orig_sr=sr, target_sr=48000, res_type="soxr_vhq")
