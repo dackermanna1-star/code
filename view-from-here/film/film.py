@@ -60,8 +60,8 @@ add_shot("hill_100", "p6", ("There", -.5), 1.6, dx=(18, -18), zoom=(1.04, 1.12),
 @shot("p7", -.5, 1.2)
 def triptych(t, d, q): return D.triptych(t, d, q)
 # ------------------------------------------------------------------ a thousand
-blk("empty", "p8", -.9, 1.4, speed=.8, oy=40)
-add_shot("door", "p8", ("Nobody", -.3), 1.4, dx=(-16, 16), zoom=(1.05, 1.13), c=(.55, .5), fx=dict(do=lambda f, dd, t, d, q: motes(f, t, 170, .6, (1, .9, .72), (1, 3.4), 5, -3, 18, d=dd)))
+blk("empty", "p8", -.9, 1.4, speed=1.4, t0=.9, oy=40)
+add_shot("door", "p8", ("Nobody", .1), 1.4, dx=(-16, 16), zoom=(1.05, 1.13), c=(.55, .5), fx=dict(do=lambda f, dd, t, d, q: motes(f, t, 170, .6, (1, .9, .72), (1, 3.4), 5, -3, 18, d=dd)))
 add_shot("table", "p8", ("People", -.4), 1.2, dx=(16, -16), zoom=(1.10, 1.04), fx=dict(do=lambda f, dd, t, d, q: motes(f, t, 140, .5, (1, .93, .8), (1, 3.4), 6, -3, 16, 5, d=dd)))
 def flood(f, dd, t, d, q): return caustics(f, t, .10, (.6, 1, .85), (YY < 520).astype(np.float32) * .8)
 add_shot("metro", "p9", -.5, 1.2, dx=(-20, 20), zoom=(1.03, 1.12), fx=dict(do=flood, water=lambda: smarr((YY - 640) / 120), amp=5.0))
@@ -166,7 +166,7 @@ add_shot("sea_steam", "p32", -.5, 1.6, dx=(-18, 18), dy=(-14, 14), zoom=(1.03, 1
 @shot("p32", ("while", -1.2), 1.8)
 def whiteglobe(t, d, q): return S.whiteglobe(t, d, q)
 blk("salt", "p33", -.8, 1.6, speed=0, oy=20)
-blk("atlantic", "p33", ("deep", -1.0), 1.6, speed=0, after=lambda f, t, d, q: note(f, "the real floor of the Atlantic, heights exaggerated", window(t, 1.5, d - .5, .8, .8)))
+blk("atlantic", "p33", ("deep", -1.0), 1.6, speed=0, after=lambda f, t, d, q: note(footlight(f, .42 * window(t, 1.3, d - .4, .9, .9), .74), "the real floor of the Atlantic, heights exaggerated", window(t, 1.5, d - .5, .8, .8)))
 add_shot("seabed", "p33", ("mountains", -.9), 1.8, dx=(-20, 20), dy=(18, -10), zoom=(1.03, 1.11), fx=dict(do=lambda f, dd, t, d, q: motes(haze(f, dd, .15, (1, .86, .66)), t, 60, .35, wind=30)))
 add_shot("deep_rock", "p34", -.5, 1.6, dx=(-18, 18), zoom=(1.03, 1.14), push=(0, .1), fx=dict(do=lambda f, dd, t, d, q: caustics(f, t, .06, (.5, 1, .9)), water=lambda: band(760, 1080, 90), amp=2.0))
 @shot("p34", ("last", -.6), 1.6)
@@ -221,9 +221,15 @@ STEPS = [(when("p5", -1.9), 0), (when("p6", -1.8), 1), (when("p8", -3.6), 2), (w
 LONG = {3, 4, 5, 6, 7, 8, 10, 11, 2}
 MARK = [(STEPS[i][0] + 4.4, (STEPS[i + 1][0] if i + 1 < len(STEPS) else when("p42", -1)), "in " + AGES[STEPS[i][1]][1]) for i in range(len(STEPS))]
 NOMARK = {"red_dwarf", "mirror", "drift_globe", "treeoflife", "ember", "recede", "everyone", "swallow", "dark", "laststars", "block_recall", "triptych", "shadowcone", "oldersun"}
-def overlay(f, t, name):
+def quiet(t, k):
+    """Shots with a caption of their own carry no date; around them it goes before the cut and returns after the dissolve."""
+    s = SHOTS[k]; g = 0.0 if s["name"] in NOMARK else 1.0
+    if k and SHOTS[k - 1]["name"] in NOMARK: g *= ramp(t, s["start"] + s["x"], s["start"] + s["x"] + .7)
+    if k + 1 < len(SHOTS) and SHOTS[k + 1]["name"] in NOMARK: g *= 1 - ramp(t, SHOTS[k + 1]["start"] - .6, SHOTS[k + 1]["start"])
+    return g
+def overlay(f, t, k):
     for a, b, s in MARK:
-        if a < t < b and name not in NOMARK: yearmark(f, s, window(t, a, b, .8, .8))
+        if a < t < b: yearmark(f, s, window(t, a, b, .8, .8) * quiet(t, k))
     for a, k in STEPS:
         if k in LONG and a < t < a + 5.2: ruler(f, t - a, k, 5.0)
     return f
@@ -244,6 +250,6 @@ def run(s, t): return s["fn"](t - s["start"], s["end"] - s["start"], Q(s["start"
 def frame(i):
     t = i / FPS; k = max(0, bisect.bisect_right(_st, t) - 1); s = SHOTS[k]; f = run(s, t)
     if k and t < s["start"] + s["x"]: u = smooth((t - s["start"]) / s["x"]); f = run(SHOTS[k - 1], t) * (1 - u) + f * u
-    f = overlay(np.ascontiguousarray(f, np.float32), t, s["name"])
+    f = overlay(np.ascontiguousarray(f, np.float32), t, k)
     if t > STORY_END - 4: f *= 1 - ramp(t, STORY_END - 4, STORY_END); credits(f, t - STORY_END) if t > STORY_END else None
     return finish(f, i, bloom=.12, grain=.012)

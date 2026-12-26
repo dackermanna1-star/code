@@ -27,7 +27,7 @@ if SHOT == "moon":
     a = math.radians(-24); u, v = (X - .15) * math.cos(a) + (Y + 1.5) * math.sin(a), -(X - .15) * math.sin(a) + (Y + 1.5) * math.cos(a)           # sole: v along the foot, length about 1.6
     wd = .27 + .055 * np.sin((v + .25) * 2.6) - .03 * np.exp(-((v + .15) / .16) ** 2); L_ = .82; sdf = np.maximum(np.abs(u) - wd * np.sqrt(np.clip(1 - np.clip((np.abs(v) - .46) / (L_ - .46), 0, 1) ** 2, 0, 1)), np.abs(v) - L_); tread = .5 + .5 * np.sin(v * 2 * math.pi / .128)
     def ground(age):       # age 0: just made; 1: a million years of dust
-        e = .012 + .05 * age; ins = sm(-sdf / e); t = np.clip((tread - .5) * lerp(5, 1.3, age) + .5, 0, 1); rim = np.exp(-((sdf - .03) / (.045 + .04 * age)) ** 2) * (sdf > -.02) * (.035 - .014 * age); return und + cr * (1 - .25 * age) + fine * (1 - ins * .7) + rim - ins * (.075 - .030 * age) + ins * t * (.036 - .021 * age)
+        e = .012 + .05 * age; ins = sm(-sdf / e); t = np.clip((tread - .5) * lerp(2.6, 1.2, age) + .5, 0, 1); rim = np.exp(-((sdf - .03) / (.045 + .04 * age)) ** 2) * (sdf > -.02) * (.035 - .014 * age); return und + cr * (1 - .25 * age) + fine * (1 - ins * .96) + rim - ins * (.075 - .030 * age) + ins * t * (.036 - .021 * age)
     g = grid(ground(0), sx, sy); g.data.materials.append(mat()); base = .20 + .025 * noise((n, n), 8, 3, 60, 1.4); colours(g, np.repeat(np.clip(base, .1, .32)[..., None], 3, 2) * np.array([1, .975, .94])); rk = mat(attr=False, col=(.20, .195, .185))
     for i in range(70):
         x, y, q = r.uniform(-4.2, 4.2), r.uniform(-4.2, 4.4), .015 + .10 * r.random() ** 6

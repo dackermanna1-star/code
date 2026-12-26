@@ -146,7 +146,10 @@ class Block:
         """Frames between the rendered ones follow the motion of the picture."""
         x = clamp(t * s.fps, 0, len(s.f) - 1.001); i = int(x); k = x - i; a, b = s.raw(i), s.raw(i + 1); h, w = a.shape[:2]
         if k > .02:
-            fa, fb = (cv2.resize(q, (w, h)) * (w / 960) for q in s.flow(i)); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); A = cv2.remap(a, xx - fa[..., 0] * k, yy - fa[..., 1] * k, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); B = cv2.remap(b, xx - fb[..., 0] * (1 - k), yy - fb[..., 1] * (1 - k), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); q = cv2.addWeighted(A, 1 - k, B, k, 0)
+            fa, fb = (cv2.resize(q, (w, h)) * (w / 960) for q in s.flow(i)); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); P = []
+            for im, fl, m in ((a, fa, k), (b, fb, 1 - k)):       # what has just come into the picture exists in one of the two frames only
+                u, v = xx - fl[..., 0] * m, yy - fl[..., 1] * m; P.append((cv2.remap(im, u, v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32), (1 - m) * np.clip(np.minimum(np.minimum(u, w - 1 - u), np.minimum(v, h - 1 - v)) / 6 + 1, 1e-3, 1)))
+            n = P[0][1] + P[1][1]; q = P[0][0] * (P[0][1] / n)[..., None] + P[1][0] * (P[1][1] / n)[..., None]
         else: q = a
         z = W / w * zoom; M = np.float32([[z, 0, W / 2 - z * w / 2 + ox], [0, z, H / 2 - z * h / 2 + oy]]); q = cv2.warpAffine(q, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)[..., ::-1].astype(np.float32) / 255; return np.clip(q, 0, 1)
 @functools.lru_cache(4)
