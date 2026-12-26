@@ -3,7 +3,7 @@
 import fs from 'fs'; import { Game, Kit } from '../src/game.js'; import { buildWorld, CH } from '../src/levels/index.js'; import * as routes from './routes.mjs'; import { v3 } from '../src/math.js';
 Kit.dry = true; let R0 = 7; Math.random = () => (R0 = (R0 * 16807) % 2147483647) / 2147483647; const nn = process.argv.slice(2).map(Number), D = 1 / 60, EDGE = .93, g = new Game({}); await buildWorld(g); g.finish(); let bad = 0;
 const s = fs.readFileSync(new URL('bot.mjs', import.meta.url), 'utf8'), Bot = new Function('g', 'CH', 'D', 'process', s.slice(s.indexOf('class Bot'), s.indexOf('let ok = 1')) + ';return Bot')(g, CH, D, process);
-for (let c = nn[0] ?? 0; c <= (nn[1] ?? 9); c++) {
+for (let c = nn[0] ?? 0; c <= (nn[1] ?? CH.length - 1); c++) {
   g.respawn(g.checks.findIndex(k => k.ch === c)); const b = new Bot(c), it = routes['ch' + (c + 1)](b), out = []; b.t0 = g.time; let t = 0;
   for (;;) {
     const q = it.next(); if (q.done) break; g.update(D, { x: 0, y: 0, ...q.value }); g.ev.length = 0; t += D; const C = g.cam, P = g.player; if (!C || t < 1 || g.noHero || g.cine) continue;

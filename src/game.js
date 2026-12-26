@@ -77,7 +77,7 @@ export class Game {
 
 // Authoring context: chapters are written in local coordinates and placed at (ox, oy).
 export class Level {
-  constructor(g, name, ox, oy, seed) { this.g = g; this.ox = ox; this.oy = oy; this.ch = g.chap.length; this.k = new Kit(seed); this.k.xf = { p: [ox, oy, 0], q: [0, 0, 0, 1], s: 1 }; this.R = rng(seed * 7919 + 13); this.name = name; g.chap.push({ name, x0: ox }); g.kits.push(this.k); }
+  constructor(g, name, ox, oy, seed) { this.g = g; this.ox = ox; this.oy = oy; this.ch = g.chap.length; this.k = new Kit(seed); this.k.xf = { p: [ox, oy, 0], q: [0, 0, 0, 1], s: 1 }; this.R = rng(seed * 7919 + 13); this.name = name; this.slot = g.slot || null; g.chap.push({ name, x0: ox }); g.kits.push(this.k); }
   tag(o) { o.ch = this.ch; o.cp = Math.max(0, this.g.checks.length - 1); return o; }
   ent(o) { this.g.ents.push(this.tag(o)); return o; }
   fix(shape, o = {}) { return this.g.st.createFixture({ shape, friction: .75, filterCategoryBits: 1, filterMaskBits: 6, userData: { surf: 'conc', ...o } }); }

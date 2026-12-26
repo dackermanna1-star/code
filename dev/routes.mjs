@@ -1,43 +1,22 @@
-// One generator per chapter. Coordinates are local to the chapter.
-export function* ch1(b) {
-  yield* b.go(23.4); yield* b.hop(1); yield* b.go(32.9); yield* b.hop(1); yield* b.jumpAt(38.6); yield* b.go(49, {}); yield* b.go(53.4, { crouch: 1 }); b.mark('gate'); yield* b.go(67.4); yield* b.go(76); b.mark('plank');
-  yield* b.go(79.4, { stop: 1 }); const e = b.g.ents.find(e => e.b && e.d.w === 1.25); yield* b.push(e, 87.3); yield* b.hop(1); yield* b.hop(1); yield* b.go(91.5); b.mark('wall');
-  const l = b.g.lights.find(l => l.r === 60), hit = () => l.p[0] + l.d[0] / -l.d[1] * (l.p[1] - 3 - b.oy) - b.ox; let ph = hit(), dir = 0; const past = (x, d) => { const h = hit(); dir = Math.sign(h - ph) || dir; ph = h; return d < 0 ? h < x && dir < 0 : h > x && dir > 0; };
-  yield* b.until(() => past(97, 1), {}, 14); yield* b.go(97.2, { stop: 1 }); yield* b.until(() => past(95, -1), { crouch: 1 }, 14); yield* b.go(104.2, { sprint: 1, stop: 1 }); yield* b.until(() => past(101.5, -1), { crouch: 1 }, 14); yield* b.go(119.6, { sprint: 1 }); b.mark('light'); yield* b.go(124.5, { crouch: 1 }); yield* b.go(130);
-}
-export function* ch2(b) {
-  const v = b.g.flags.van; yield* b.go(45.5, { stop: 1 }); yield* b.until(() => v.x < 45, { crouch: 1 }, 30); b.mark('van'); yield* b.hop(1); yield* b.go(52.3); yield* b.hop(1); yield* b.go(57, { stop: 1 });
-  yield* b.push(b.g.flags.dump, 67.9); b.mark('dumpster'); yield* b.hop(1); yield* b.go(68.35, { stop: 1 }); yield { jumpP: 1, jump: 1, y: 1 }; yield* b.until(() => b.P.st === 'ladder', { y: 1 }, 2); yield* b.climb(6.5); b.mark('ladder'); yield* b.go(75.8); yield* b.go(84.1); yield* b.hop(1); b.mark('gap'); yield* b.go(97.5);
-}
-export function* ch3(b) {
-  yield* b.go(-.5); yield* b.hop(1); yield* b.go(16.4, { T: 12 }); yield* b.until(() => b.y < -3 && b.P.st === 'ground', { x: 0 }, 6); b.mark('fell'); yield* b.wait(.6); yield* b.go(21.7, { stop: 1 });
-  yield* b.push(b.g.flags.wardrobe, 17.25); b.mark('wardrobe'); yield* b.hop(1); yield* b.go(17.35, { stop: 1 }); yield* b.hop(1); yield* b.go(20, {});
-  const l = b.g.lights.find(l => l.I0 === 4400), hit = () => l.p[0] + l.d[0] / l.d[2] * -l.p[2] - b.ox; yield* b.go(29.2, { crouch: 1, stop: 1 }); let ph = hit(), d = 0; yield* b.until(() => { const h = hit(); d = Math.sign(h - ph); ph = h; return d < 0 && h < 28; }, { crouch: 1 }, 12); yield* b.go(33); b.mark('windows'); yield* b.go(34.6); yield* b.hop(1); yield* b.until(() => b.P.st === 'rope', { x: 1 }, 2); b.mark('rope'); yield* b.until(() => b.P.st === 'ground' && b.y < -7, { y: -1 }, 20); yield* b.until(() => b.y < -12.35, {}, 14); yield* b.wait(.5); b.mark('car');
-  yield* b.go(45.7, { stop: 1 }); yield { grab: 1, grabP: 1 }; yield* b.until(() => b.g.flags.shutter.dy > 2.2, { grab: 1 }, 6); yield* b.go(52.4, { sprint: 1 }); b.mark('shutter'); yield* b.go(56.6); yield* b.hop(1); yield* b.go(61.5, { crouch: 1 }); yield* b.go(65);
-}
-export function* ch4(b) {
-  const l = b.g.flags.line; yield* b.go(8.8); yield* b.hop(1); yield* b.go(14.8, { stop: 1 }); yield* b.until(() => l.ph === 1 && l.t > 2.75, {}, 9); b.mark('line'); let T = 0;
-  while (b.x < 49.0) { const go = l.ph === 0 ? l.t < 2.35 : l.t > 2.86; yield { x: go ? (b.P.mv > 1.75 ? 0 : 1) : 0 }; if ((T += 1 / 60) > 150) b.fail('line too slow'); } b.mark('gate'); yield* b.go(62.8, { crouch: 1 }); yield* b.go(64.4); yield* b.hop(1); yield* b.go(67.4); yield* b.hop(1); yield* b.go(68.65, { stop: 1 }); yield* b.push(b.g.flags.crates[0], 72.35, { edge: 1 }); yield* b.wait(1.2); b.mark('crate');
-  const c = b.g.flags.crates, X = i => c[i].b.getPosition().x - b.ox; globalThis.DBG = b => c.map(q => [q.b.getPosition().x - b.ox, q.b.getPosition().y - b.oy, q.b.getAngle()].map(v => v.toFixed(2)).join(",")); yield* b.go(75.4, { T: 9 }); yield* b.push(c[1], 81.2); yield* b.go(X(0) + 1.05, { stop: 1 }); yield* b.push(c[0], 77.2); yield* b.hop(-1); yield* b.go(X(0) - .95, { stop: 1 }); yield* b.push(c[0], 79.9); b.mark('scale'); yield* b.hop(1); yield* b.go(86.3, { T: 9 }); yield* b.until(() => b.g.flags.door4.dy > 1.7, {}, 8); yield* b.go(111);
-}
-export function* ch5(b) {
-  yield* b.go(17, { stop: 1 }); yield* b.wait(2); b.mark('engine'); yield* b.go(40.4, {}); yield* b.go(47, { crouch: 1, stop: 1 }); yield* b.wait(3, { crouch: 1 }); yield* b.go(53.8, { crouch: 1 }); b.mark('wagon'); yield* b.go(59.9); yield* b.hop(1); yield* b.go(64.75, { stop: 1 }); yield* b.use(); b.mark('ride'); const hz = [[104, 0], [122, 0], [140, 1], [156, 0], [171, 1], [184, 0]]; let T = 0; while (b.x < 206 && b.P.st !== 'swim') { let I = {}; for (const [x, h] of hz) { const d = x - b.x; if (!h && d < 3 && d > -.6) I.crouch = 1; if (h && d < 2.2 && d > 1.9) I = { jumpP: 1, jump: 1 }; } yield I; if ((T += 1 / 60) > 60) b.fail('ride'); } b.mark('end'); yield* b.wait(2);
-}
-export function* ch6(b) {
-  const P = b.P, sw = (x, y, o = {}) => b.until(() => Math.abs(b.x - x) < .35 && (o.any || Math.abs(b.y - y) < .4), () => ({ x: Math.abs(x - b.x) > .15 ? Math.sign(x - b.x) : 0, y: o.any ? (y > b.y ? 1 : -1) * (Math.abs(y - b.y) > .25 ? 1 : 0) : Math.abs(y - b.y) > .15 ? Math.sign(y - b.y) : 0 }), o.T || 30, 'swim ' + x);
-  yield* b.wait(1); yield* sw(21, -1.0, { any: 1 }); yield* sw(23, -4.2); yield* sw(33.8, -4.2); b.mark('under'); yield* sw(40.2, -1.0); yield* b.until(() => P.st === 'ground' && b.y > .6, { x: -1, y: 1 }, 8); yield* b.go(36.5, { stop: 1 }); yield* b.use0(() => b.g.flags.sluice.h > 2.02, 16); b.mark('raised'); yield* b.until(() => P.st === 'ground' && b.y > 2.5, { x: 1, y: b.x > 56 ? 1 : 0 }, 30); b.mark('sill'); yield* b.go(65.5); yield* b.until(() => P.st === 'swim', { x: 1 }, 5); yield* sw(69, -5.4); yield* sw(89.6, -5.2); yield* b.until(() => b.y > -3.7, { y: 1 }, 6); b.mark('pocket ' + P.breath.toFixed(2)); yield* b.wait(1.5); yield* sw(90.6, -5.3); yield* sw(115, -5.2); yield* b.until(() => b.y > .6, { y: 1 }, 9); b.mark('air ' + P.breath.toFixed(2)); yield* b.until(() => P.st === 'ladder', { x: 1, y: 1 }, 6); yield* b.until(() => P.st === 'ground', { y: 1 }, 9); yield* b.go(140.8);
-}
-export function* ch7(b) {
-  const P = b.P, W = b.g.flags.works, behind = () => { let q = null; for (const e of W.slabs) { const p = e.b.getPosition(), x = p.x - b.ox, y = p.y - b.oy - 1.575; if (y < 1.7 && x > b.x - .5 && (q === null || x < q)) q = x; } return q; };
-  yield* b.go(23, { stop: 1 }); yield* b.until(() => { const q = behind(); return q !== null && q > 28.6 && q < 29.6; }, {}, 20); b.mark('slab'); let T = 0; while (b.x < 55) { const q = behind(), gap = b.x > 45 ? 2.4 : 4.6; const d = q === null ? 9 : q - b.x; let I = { x: d > gap + .25 ? 1 : d > gap ? .38 : 0 }; if (b.x > 37.2 && b.x < 37.8 && P.st === 'ground' && b.y < .3) I = { x: 1, jumpP: 1, jump: 1 }; yield I; if ((T += 1 / 60) > 60) b.fail('slabs'); }
-  b.mark('lamp'); yield* b.go(59.2); yield* b.hop(1); const PR = b.g.flags.press, hold = x => ({ x: b.x < x - .15 ? 1 : b.x < x ? .26 : .1 }); for (const [i, x] of [64.2, 68.7, 73.2].entries()) { yield* b.until(() => b.x > x - 1.65 && PR[i].u > 1.95 && PR[i].u < 2.5, () => hold(x - 1.55), 12); yield* b.until(() => b.x > x + 1.25, { x: 1, sprint: 1 }, 2); } b.mark('press'); yield* b.go(80.5); yield* b.go(84.25, { sprint: 1 }); yield* b.hop0(); b.mark('chain'); yield* b.go(114);
-}
-export function* ch8(b) {
-  const P = b.P, G = b.g.flags.guard8, gx = () => G.n.x - b.ox; yield* b.go(20.6); yield* b.go(22.2, { crouch: 1, stop: 1 }); yield* b.until(() => gx() < 27.2, { crouch: 1 }, 30); yield* b.until(() => G.face > 0 && gx() > 29, { crouch: 1 }, 12); b.mark('patrol'); yield* b.go(22.6); yield* b.hop(1); yield* b.go(32.6, { stop: 1 }); yield* b.hop(1); yield* b.go(34.6, { crouch: 1, stop: 1 }); b.mark('rack'); yield* b.until(() => G.face < 0 && gx() < 27.4, { crouch: 1 }, 40); yield* b.go(32.9, {}); yield* b.until(() => b.y < .2 && P.st === 'ground', { x: -1 }, 3); yield* b.go(49.0, { sprint: 1 }); b.mark('past'); yield* b.go(60.9, { crouch: 1 }); b.mark('screens'); yield* b.go(68.6, { sprint: 1 }); yield* b.hop(1, { sprint: 1 }); let T = 0; while (b.x < 86.4) { yield { x: 1, sprint: 1, crouch: P.ceil(1.42) ? 1 : 0 }; if ((T += 1 / 60) > 20) b.fail('shutters'); } yield* b.hop(1, { sprint: 1 }); while (b.x < 98) { yield { x: 1, sprint: 1 }; if ((T += 1 / 60) > 30) b.fail('last shutter'); } b.mark('lift'); yield* b.go(100.2, { stop: 1 }); yield* b.use(); yield* b.until(() => b.g.flags.lift.dy > 13.99, {}, 30); yield* b.wait(1.6); b.mark('top'); yield* b.go(102);
-}
-export function* ch9(b) {
-  const P = b.P, S = b.g.flags.crowd; yield* b.go(20); b.mark('hall'); yield* b.go(40); b.mark('glass'); yield* b.go(63); b.mark('lit'); yield* b.go(65.6, { stop: 1 }); yield* b.until(() => S.st > 1, {}, 8); b.mark('turned'); yield* b.go(66.0, { stop: 1 }); yield* b.until(() => b.x > 68.0, { x: 1, grab: 1 }, 30); yield* b.wait(.3); yield* b.hop(1); yield* b.until(() => P.st === 'ground' && b.y > .8, { x: .3 }, 4); yield* b.hop(1); yield* b.until(() => b.y > 2.8 && P.st === 'ground', { x: 1 }, 6); b.mark('up'); yield* b.go(73.2);
-}
-export function* ch10(b) {
-  const P = b.P, S = b.g.flags.stage; yield* b.go(12.5, { stop: 1 }); yield* b.use(); yield* b.wait(1.2); b.mark('street'); yield* b.go(27.4, { walk: 1 }); yield* b.hop(1); yield* b.go(33.3, { stop: 1 }); yield* b.use(); yield* b.until(() => S.t > 7.2, {}, 12); b.mark('seen'); yield* b.go(37.8, { sprint: 1 }); yield* b.hop(1); yield* b.until(() => b.x > 39.4 && P.st === 'ground' && b.y < .2, { x: 1 }, 8); b.mark('wall'); yield* b.go(43.8, { stop: 1 }); yield* b.use(); yield* b.wait(3.6); b.mark('down'); yield* b.go(66.8); b.mark('out'); yield* b.until(() => b.g.done, {}, 50); b.mark('end');
-}
+// One file per chapter, one part per checkpoint: [checkpoint x, function* (b)]. A whole chapter is its parts one after the other.
+import c01 from './routes/c01.mjs';
+import c02 from './routes/c02.mjs';
+import c03 from './routes/c03.mjs';
+import c04 from './routes/c04.mjs';
+import c05 from './routes/c05.mjs';
+import c06 from './routes/c06.mjs';
+import c07 from './routes/c07.mjs';
+import c08 from './routes/c08.mjs';
+import c09 from './routes/c09.mjs';
+import c10 from './routes/c10.mjs';
+import c11 from './routes/c11.mjs';
+import c12 from './routes/c12.mjs';
+import c13 from './routes/c13.mjs';
+import c14 from './routes/c14.mjs';
+import c15 from './routes/c15.mjs';
+import c16 from './routes/c16.mjs';
+import c17 from './routes/c17.mjs';
+import c18 from './routes/c18.mjs';
+export const PARTS = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15, c16, c17, c18];
+const all = P => function* (b) { for (const [, f] of P) yield* f(b); };
+export const ch1 = all(c01), ch2 = all(c02), ch3 = all(c03), ch4 = all(c04), ch5 = all(c05), ch6 = all(c06), ch7 = all(c07), ch8 = all(c08), ch9 = all(c09), ch10 = all(c10), ch11 = all(c11), ch12 = all(c12), ch13 = all(c13), ch14 = all(c14), ch15 = all(c15), ch16 = all(c16), ch17 = all(c17), ch18 = all(c18);

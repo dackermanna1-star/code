@@ -29,7 +29,7 @@ export class App {
   // everything within one chapter of i is on the card, everything else is not
   async near(i, prog) { this.at = i; const n = this.g.chap.length, want = [i, i + 1, i - 1].filter(k => k >= 0 && k < n); for (const k of [...this.pics.keys()]) if (!want.includes(k)) { const o = this.pics.get(k); this.pics.delete(k); if (o) for (const m of [...o.c, ...o.d]) this.R.free(m); this.things(k, false); } this.gather(); let f = 0; for (const k of want) this.things(k, true); for (const k of want) { await this.pic(k); prog && prog(++f / want.length); } }
   ready(i) { return !!this.pics.get(i); }
-  step(dt, I) { this.g.update(dt, I); }
+  step(dt, I) { const g = this.g, c = g.chapAt(g.player.x); if (c !== this.at) this.near(c); if (!this.ready(c)) return; /* the world waits until there is something to see */ g.update(dt, I); }
   draw(dt) {
     const g = this.g, R = this.R, sc = this.sc, ci = g.ci || 0, near = o => o.mesh && Math.abs((o.ch ?? 0) - ci) < 2; if (ci !== this.at) this.near(ci); sc.dyn = g.dyn.filter(near); sc.water = g.surf.filter(near); sc.lights = g.lit(); sc.env = g.flash > .004 ? lit(g.env, g.flash) : g.env; sc.cam = g.cam; sc.fade = this.ready(ci) ? g.fade : [0, 0, 0, 1]; { const P = g.player; sc.feet = [P.x, P.y, P.z || 0, P.st === 'ground' || P.st === 'push' ? 1 : .25]; } if (g.cut) { sc.cut = true; g.cut = false; }
     sc.skins = g.skins.map((s, i) => { const w = this.who[s.who]; R.setBones(i, s.M); return { mesh: w.mesh, row: i, bones: w.bones, tA: w.tA, tN: w.tN, c: s.c, tint: s.tint, sk: s.sk }; }); sc.fxN = this.fx.update(dt, g.t, g.cam, g.env, this.opt.fx ?? 1); sc.fxR = this.fx.nR; R.render(sc, g.t, dt);
