@@ -16,10 +16,10 @@ export const lantern = k => { // origin at its ring
 };
 // an upturned rowing boat, clinker planked. Length 3.7; the keel lies at +.35
 export const boat = k => {
-  k.wet = .55; const N = 7, H = (u, v) => { const e = Math.pow(1 - Math.pow(Math.abs(u), 3.2), .62), w = .78 * e + .02, a = v * Math.PI / 2, y = .30 - .62 * (1 - Math.pow(Math.cos(a), .62)) - .16 * Math.pow(Math.abs(u), 4); return [u * 1.85, y, Math.sin(a) * w * (1 + .02 * Math.sin(v * 40))]; };
+  k.wet = .55; const N = 7, H = (u, v) => { const e = Math.pow(1 - Math.pow(Math.abs(u), 3.2), .62), w = .78 * e + .02, a = v * Math.PI / 2, y = .30 - .66 * (1 - Math.pow(Math.cos(a), .92)) - .10 * Math.pow(Math.abs(u), 5); return [u * 1.85, y, Math.sin(a) * w * (1 + .02 * Math.sin(v * 40))]; };
   for (let j = 0; j < N * 2; j++) { const a = -1 + j / N, b = a + 1 / N, t = [.8, 1.12, .92, 1.05, .78, 1.0, .9][j % 7], c = [.090 * t, .098 * t, .088 * t], out = j < N ? [b, a] : [a, b]; k.mat('wood', { c, r: .62 }); k.surf(22, 2, (p, q) => { const u = p * 2 - 1, v = lerp(a, b, q), P = H(u, v), f = (j < N ? 1 - q : q) * .022; return [P[0], P[1] - f * .2, P[2] + (j < N ? -f : f)]; }, { two: true }); }
-  k.mat('woodD', { c: [.050, .044, .036] }); let p = null; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, h = H(u * .985, 0), q = [h[0], h[1] + .025, 0]; if (p) k.beam(p, q, .065, .06, B0); p = q; }
-  k.mat('mud', { c: [.050, .050, .036] }); for (const [u, v, s] of [[.4, .5, .2], [-.5, .42, .26], [.1, -.4, .3], [-.2, .7, .22]]) { const h = H(u, v); k.box(h[0], h[1] + .004, h[2], s * 1.6, .02, s, { rx: v * 1.2, bev: .008 }); }
+  k.mat('woodD', { c: [.050, .044, .036] }); let p = null; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, h = H(u * .985, 0), q = [h[0], h[1] + .025, 0]; if (p) k.beam(p, q, .075, .10, B0); p = q; }
+  k.mat('steel', { c: [.075, .062, .045] }); for (const s of [-1, 1]) k.lathe([s * 1.90 - .012, .16, 0], [s * 1.90 + .012, .16, 0], [[0, .045], [0, .07], [1, .07], [1, .045], [0, .045]], 12);
 };
 // a chest of drawers that lies on its back
 export const chest = k => {
@@ -29,7 +29,7 @@ export const chest = k => {
 };
 // a double door with its hinges on, lying on two casks
 export const doorRaft = k => {
-  k.wet = .5; k.mat('wood', { c: [.044, .066, .062], r: .66 }); for (const s of [-1, 1]) { k.bx(s * .76 - .73, s * .76 + .73, .10, .165, -.98, .98, { bev: .01 }); for (const z of [-.5, .42]) { k.mat('wood', { c: [.058, .084, .078], r: .66 }).bx(s * .76 - .56, s * .76 + .56, .16, .176, z - .34, z + .34, { bev: .012 }); k.mat('wood', { c: [.044, .066, .062], r: .66 }); } k.mat('rust').bx(s * 1.46 - .10, s * 1.46 + .06, .165, .178, -.72, -.62, B0); k.bx(s * 1.46 - .10, s * 1.46 + .06, .165, .178, .55, .65, B0); }
+  k.wet = .5; k.mat('wood', { c: [.044, .066, .062], r: .66 }); for (const s of [-1, 1]) { k.mat('wood', { c: [.044, .066, .062], r: .66 }); k.bx(s * .76 - .73, s * .76 + .73, .10, .165, -.98, .98, { bev: .01 }); for (const z of [-.5, .42]) { k.mat('wood', { c: [.058, .084, .078], r: .66 }).bx(s * .76 - .56, s * .76 + .56, .16, .176, z - .34, z + .34, { bev: .012 }); k.mat('wood', { c: [.044, .066, .062], r: .66 }); } k.mat('rust').bx(s * 1.46 - .10, s * 1.46 + .06, .165, .178, -.72, -.62, B0); k.bx(s * 1.46 - .10, s * 1.46 + .06, .165, .178, .55, .65, B0); }
   k.mat('steel', { c: [.15, .115, .06], r: .35 }).bx(-.07, -.03, .165, .18, -.16, .12, B0); k.cyl([-.05, .17, .02], [-.05, .235, .02], .012, { seg: 6 }); k.lathe([-.05, .225, .02], [-.05, .27, .02], [[0, .012], [.3, .030], [.8, .030], [1, 0]], 10);
   k.mat('woodD', { c: WET }); for (const x of [-1.05, 1.05]) { k.lathe([x, -.14, -.75], [x, -.14, .75], [[0, 0], [0, .20], [.2, .25], [.5, .27], [.8, .25], [1, .20], [1, 0]], 16); k.mat('rustD'); for (const z of [-.5, -.25, .25, .5]) k.lathe([x, -.14, z - .025], [x, -.14, z + .025], [[0, .255], [0, .272], [1, .272], [1, .255]], 16); k.mat('woodD', { c: WET }); }
 };
