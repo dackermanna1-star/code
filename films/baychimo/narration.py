@@ -27,3 +27,17 @@ def say(text):
     for k, v in SAY.items(): text = text.replace(k, v)
     return text
 SWAP = {"thirty-eight years": "38 years", "fifteen": "15", "forty-five miles": "45 miles"}      # how the captions write spoken numbers
+# The same words, marked with the places where he should take his time. Only the reading uses this; captions follow LINES.
+READ = dict(
+    b1="It's called the Baychimo. A cargo ship. It bought furs... in the Arctic.",
+    b2="Then, in 1931, the ice... closed in.",
+    c1="Planes came, and got most of the crew. Fifteen men... stayed behind. They built a hut on the ice... to keep an eye on the ship.",
+    c2="Then... a blizzard hit.",
+    c3="When it cleared... they went outside. No ship.",
+    d2="It didn't. A few days later... a hunter saw it. Forty-five miles away.",
+    d3="So they went, and got the best furs. And they left it... to die. They didn't think it would last... the winter.",
+    f2="The last time was 1969. It was stuck in the ice... again.",
+    g1="In 2006, Alaska went looking for it. They never found it.",
+    g2="It's probably... at the bottom of the ocean. But that's what they said... the first time.",
+    h1="Anyway. Like and follow. If you see a ship... tell someone.",
+)
