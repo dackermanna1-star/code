@@ -29,7 +29,7 @@ export function line(g, ox, oy) {
   leave(L);
 
   // while she is on the train nothing else is drawn, neither the neighbours nor the still things of this chapter: all she sees moves
-  L.ent({ always: 1, update() { const s = mine() && S.ext && (!S.stop || px() < 217) && px() < 233 ? L.ch : undefined; if (s !== undefined) { g.solo = s; g.bare = S.stop && px() > 216.9 ? 0 : 1; this.on = 1; } else if (this.on) { this.on = 0; g.solo = undefined; g.bare = 0; } } });
+  L.ent({ always: 1, update() { const s = mine() && S.ext && px() < 233 ? L.ch : undefined; if (s !== undefined) { g.solo = s; g.bare = S.stop && px() > 216.9 ? 0 : 1; this.on = 1; } else if (this.on) { this.on = 0; g.solo = undefined; g.bare = 0; } } });
 
   // ---------------------------------------------------------------- how it feels to be up there
   L.zone('space', 0, 8.7, { n: 'wagon', tone: 0 }); L.zone('space', 8.7, 60.4, { n: 'field', far: 0 }); L.zone('space', 60.4, 81.9, { n: 'wagon', y1: X.ceil + .1, tone: 0 }); L.zone('space', 170.7, 178, { n: 'wagon', tone: 0 }); L.zone('space', 60.4, 170.7, { n: 'field', far: 0 }); L.zone('space', 178, 232, { n: 'field', far: 0 });
