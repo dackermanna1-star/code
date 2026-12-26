@@ -18,7 +18,7 @@ export function clearing(L, pts) {
   const H = (x, z) => line(clamp(x, 8, 59.4)) + smooth(.8, 4, Math.abs(z)) * .30 * N.fbm(x * .21, z * .23, 3) * 1.6 * smooth(0, 3.5, Math.abs(rim(x) - z)) + Math.max(0, -z - 6) * .012 - .25 * smooth(1.2, 0, Math.abs(rim(x) - z)) * (x > 45 ? 1 : 0);
   const zf = x => Math.min(9, rim(x) - .15); for (const [a, b] of [[-8, 14], [14, 36], [36, 59.4]]) { k.mat('leafy', { c: [.135, .148, .138] }); k.surf(Math.round((b - a) / .5), 46, (u, v) => { const x = lerp(a, b, u), z1 = x > 59 ? Math.min(zf(x), 1.6) : zf(x), t = Math.max(0, 1 - v), z = z1 - Math.pow(t, 2.2) * (z1 + 62); return [x, H(x, z), z]; }, { uv: [(b - a) * .3, 22], flip: 1 }); }
   const keep = (x, z) => z < rim(x) - .5 && Math.abs(z) > .5 ? .8 : 0; N.grass(k, 26, 59, -14, 8, H, 5200, { keep, h: .38, m: 'grassD', c: [.12, .125, .085] }); N.grass(k, 8, 28, -8, 3, H, 900, { keep, h: .3, m: 'grassD', c: [.10, .11, .075] }); N.ferns(k, 8, 34, -9, -1.3, H, 40, { c: [.045, .06, .038] });
-  N.wood(L, 6, 34, H, { kinds: [['oak', 1.5], ['pine', 1], ['spruce', 1]], n: 9, z0: -58, z1: -3, near: .5, nz0: 4, nz1: 6 }); N.wood(L, 34, 66, H, { kinds: [['pine', 1.4], ['spruce', 1.4], ['oak', .8]], n: 7, z0: -58, z1: -19, near: 0 });
+  N.wood(L, 6, 34, H, { kinds: [['oak', 1.5], ['pine', 1], ['spruce', 1]], n: 9, z0: -58, z1: -3, near: .5, nz0: 4, nz1: 6, keep: x => x > 5 ? 1 : 0 }); N.wood(L, 34, 66, H, { kinds: [['pine', 1.4], ['spruce', 1.4], ['oak', .8]], n: 7, z0: -58, z1: -19, near: 0 });
   // grass grows toward it. Nothing else does: a ring of bare trunks, all leaning a little away
   for (const [x, z] of [[33, -11], [37.5, -14.5], [41, -13], [46, -17], [51, -16], [55.5, -19]]) N.tree(k, x, H(x, z), z, { kind: 'dead', f: H, h: 11, lod: 0 }); for (let i = 0; i < 9; i++) { const x = R.r(30, 58), z = R.r(-12, -2.5); if (z > rim(x) - 1) continue; N.boulder(k, x, H(x, z) + .1, z, R.r(.4, 1.3), R.r(.3, .7), R.r(.4, 1), { m: 'rock' }); }
   // pegs and a line the men left, going up to the edge and over it
@@ -55,7 +55,7 @@ export function stair(L) {
 export function wall(L) {
   const k = L.k; k.wet = .35; k.mat('rock', { c: [.060, .064, .066] }); const lean = (x, y) => rim(clamp(x, 58, 164)) - .6 + .055 * Math.max(0, -y - 14) * 0; for (let x = 50; x < 170; x += 15) N.cliff(k, x, x + 15.2, x < 60 ? -14 : -78, x < 60 ? -.35 : -.2, 0, { f: lean, amp: 1.05, step: .62, seed: 4, m: 'rock' });
   // roots come down from the top and give up one after another
-  const R = rng(31); k.mat('barkD'); for (let i = 0; i < 34; i++) { const x = R.r(60, 130), z = lean(x) + 1.2, l = R.r(3, 13), P = []; let X = x, Z = z; for (let j = 0; j <= 7; j++) { X += R.r(-.35, .35); Z += R.r(-.12, .16); P.push([X, .2 - l * j / 7, Math.min(Z, -1.35)]); } N.limb(k, P, R.r(.05, .14), .012, 6); }
+  const R = rng(31); k.mat('barkD'); for (let i = 0; i < 34; i++) { const x = R.r(60, 130), z = lean(x, 0) + 1.2, l = R.r(3, 13), P = []; let X = x, Z = z; for (let j = 0; j <= 7; j++) { X += R.r(-.35, .35); Z += R.r(-.12, .16); P.push([X, .2 - l * j / 7, Math.min(Z, -1.35)]); } N.limb(k, P, R.r(.05, .14), .012, 6); }
   L.fxe('drip', [71, -5, -1.0], { h: 2.4, T: 1.7 }); L.fxe('drip', [97, -9, -1.2], { h: 7, T: 2.6 });
 }
 // a work lamp on three legs, left on

@@ -85,6 +85,8 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - `tower()` puts a stair head and aerials on its roof: in the way if she walks there.
 - Far scenery of the chapters on both sides is drawn as well. `L.env` keys go by x only: where she falls or climbs far, change the air by a small ent of your own.
 - `L.zone('trip', x0, x1, y0, y1)` makes her stumble there once if she runs (a kerb, a root, a cable on the ground); she also stumbles by herself after a hard landing at speed where there is flat ground ahead.
+- `check.mjs` now counts corners that are not numbers. Woods and other scenery that widen with depth must stay on their own side of the join (`keep: x => x > 5 ? 1 : 0`): the lamps of the neighbour chapter shine on them.
+- What lies far from the camera and low is hidden by what stands in front: something that passes in the grass must pass on our side of her.
 - A dark dog in front of a dark wall cannot be read. Light the wall behind the path of everything that threatens her.
 
 ## Done means

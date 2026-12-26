@@ -54,7 +54,7 @@ S.fsv = H + `out vec2 uv; void main(){ vec2 p = vec2(gl_VertexID == 1 ? 3. : -1.
 S.geoV = H + COMMON + SWAY + `
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aC; layout(location=4) in vec4 aM;
 uniform mat4 uM, uMp; out vec3 vW; out vec3 vN; out vec2 vU; out vec4 vC; out vec4 vM; out float vD; out vec4 vCur, vPrv; out vec3 vL;
-void main(){ vec4 w = uM * vec4(aP, 1.), pw = uMp * vec4(aP, 1.); int fl = int(aM.x * 255. + .5); if(fl >= 42 && fl < 46){ w.xyz = sway(w.xyz, aN.w, uW.y); pw.xyz = sway(pw.xyz, aN.w, uW.z); } vW = w.xyz; vL = aP; vN = mat3(uM) * aN.xyz; vD = aN.w; vU = aU; vC = aC; vM = aM; vCur = VP * w; vPrv = pVP * pw; gl_Position = VPj * w; }`;
+void main(){ vec4 w = uM * vec4(aP, 1.), pw = uMp * vec4(aP, 1.); int fl = int(aM.x * 255. + .5); float pr = 0.; if(fl >= 42 && fl < 46){ float y0 = w.y; w.xyz = sway(w.xyz, aN.w, uW.y); pw.xyz = sway(pw.xyz, aN.w, uW.z); if(fl == 43 && uW.w > .5) pr = clamp((y0 - w.y - .10) * 3., 0., 1.); } vW = w.xyz; vL = aP; vN = mat3(uM) * aN.xyz; vD = aN.w; vU = aU; vC = aC; vC.rgb = mix(vC.rgb, vec3(.80, .86, .83), pr * .85); /* laid flat it shows its pale side */ vM = aM; vCur = VP * w; vPrv = pVP * pw; gl_Position = VPj * w; }`;
 S.geoF = H + COMMON + NOISE + LEAF + `
 in vec3 vW; in vec3 vN; in vec2 vU; in vec4 vC; in vec4 vM; in float vD; in vec4 vCur, vPrv; in vec3 vL;
 layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2;
@@ -190,7 +190,7 @@ vec3 shade(Sf s, vec3 L, float wrap, float spec){
   float nl = dot(s.n, L), nv = max(dot(s.n, s.v), 1e-3); float df = clamp((nl + wrap) / ((1. + wrap) * (1. + wrap)), 0., 1.);
   vec3 dif = s.c * (1. - s.m) * df;
   if(s.k > .5 && s.k < 1.5){ float w = .22; float d2 = clamp((nl + w) / (1. + w), 0., 1.); dif = s.c * mix(vec3(df), vec3(d2, mix(df, d2, .55), mix(df, d2, .42)), .55); }
-  if(s.k > 2.5){ float b = clamp((-nl + .25) / 1.25, 0., 1.), g = pow(clamp(dot(-L, s.v), 0., 1.), 5.); return s.c * (df * .75 + mix(vec3(1.), vec3(1.15, 1.25, .55), clamp((s.c.g - s.c.r) * 30., 0., 1.)) * b * (.42 + 1.5 * g)); } // leaves: light comes through them
+  if(s.k > 2.5){ float b = clamp((-nl + .25) / 1.25, 0., 1.), g = pow(clamp(dot(-L, s.v), 0., 1.), 5.); return s.c * (df * .75 + mix(vec3(1.), vec3(1.15, 1.25, .55), clamp((s.c.g - s.c.r) * 30., 0., 1.) * smoothstep(.045, .12, s.c.g)) * b * (.42 + 1.5 * g)); } // leaves: light comes through them, and turns green in fresh ones
   float l = clamp(nl, 0., 1.); if(l <= 0. || spec <= 0.) return dif;
   vec3 h = normalize(L + s.v); float a = max(s.r * s.r, .003), lh = clamp(dot(L, h), 0., 1.); vec3 F0 = mix(vec3(.04), s.c, s.m); vec3 F = F0 + (1. - F0) * pow(1. - lh, 5.);
   if(s.k > 1.5){ vec3 t = normalize(vec3(0., 1., 0.) - s.n * s.n.y + vec3(1e-3, 0., 0.)); float th = dot(t, normalize(h + s.n * .12)), k = sqrt(max(1. - th * th, 0.)); dif += s.c * (pow(k, 90.) * .9 + pow(k, 14.) * .22) * l * spec; } // strands: the light lies across them in a band

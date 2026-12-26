@@ -36,16 +36,16 @@ export function hollow(g, ox, oy) {
   // it takes a hind, so that she knows
   const S = g.flags.hollow = { doe: 0, t: 0, give: 0, T, T3 }, doe = deer(L, 42.4, -2.7, { H, yaw: 2.7, near: 0, far: 0, stay: 1e9, look: .8, s: 1.05 });
   L.ent({ reset() { S.doe = X0() > 33 ? 2 : 0; S.got = 0; S.t = 0; doe.gone = S.doe ? 1 : 0; doe.sink = 0; }, update(h) {
-    const x = X(); if (!S.doe && x > 29 && x < 60) { S.doe = 1; S.t = 0; T.send(T.all[0], 60, -5.6, Math.PI); T.goal = [42.8, -2.6]; T.gv = 6.4; } if (S.doe !== 1) return; S.t += h; const m = T.all[0], d = Math.hypot(m.x - 42.4, m.z + 2.7);
-    if (d < 11 && doe.st === 'graze') { doe.st = 'look'; doe.t = 0; g.snd('twig', { x: ox + 50, y: P.y, v: .5 }); } if (!S.got && d < 1.1) { S.got = 1; S.t = 0; g.snd('thud', { x: 42.4 + ox, y: P.y, z: -2.7, v: 1.1 }); g.snd('leaves', { x: 42.4 + ox, y: P.y, z: -2.7, v: 1.3 }); g.fxBurst && g.fxBurst('dust', 42.4 + ox, oy + .5, .8, -2.7); T.gv = .4; }
+    const x = X(); if (!S.doe && x > 29 && x < 60) { S.doe = 1; S.t = 0; T.send(T.all[0], 35.4, 2.9, .1); S.way = [[38.6, 2.7], [42.4, 1.7], [43.6, -.4], [42.5, -2.6]]; T.goal = S.way.shift(); T.gv = 1.7; } /* it lay in the short grass before her rock all the time */ if (S.doe !== 1) return; S.t += h; const m = T.all[0], d = Math.hypot(m.x - 42.4, m.z + 2.7); if (S.way.length && Math.hypot(m.x - T.goal[0], m.z - T.goal[1]) < 1.5) { T.goal = S.way.shift(); T.gv = S.way.length > 1 ? 3 : 7.2; }
+    if (d < 5.4 && doe.st === 'graze') { doe.st = 'look'; doe.t = 0; g.snd('twig', { x: ox + 50, y: P.y, v: .5 }); } if (!S.got && d < 1.1) { S.got = 1; S.t = 0; g.snd('thud', { x: 42.4 + ox, y: P.y, z: -2.7, v: 1.1 }); g.snd('leaves', { x: 42.4 + ox, y: P.y, z: -2.7, v: 1.3 }); g.fxBurst && g.fxBurst('dust', 42.4 + ox, oy + .5, .8, -2.7); T.gv = .4; }
     if (S.got) { doe.sink = 1.5 * smooth(0, .22, S.t); if (S.t > .25) doe.gone = 1; if (S.t > 1.7) { S.doe = 2; S.got = 0; T.goal = null; } }
   } });
 
   // --- one kneels, so that she can go over
   const G = kneel(L, S);
   // --- rows
-  const rows = []; for (let i = 0; i < 7; i++) for (const [z, dx] of i % 2 ? [[-1.75, 0], [-4.6, .9], [-8.6, -.6]] : [[-2.3, 0], [-6.2, .7], [2.9, 1.3]]) { const x = 184.6 + i * 3.35 + dx; rows.push(one(L, x, z, { s: 1.5 + ((i * 3 + (z < -3 ? 1 : 0)) % 5) * .13, t: i * 2.3 + z, yaw: Math.PI / 2 - (z > 0 ? -.12 : .10) })); }
-  const kid = one(L, 209.6, -1.25, { s: .66, t: 4, bend: 0 });
+  const rows = []; for (let i = 0; i < 7; i++) for (const [z, dx] of i === 6 ? [[-3.4, -.4], [-6.2, .7]] : i % 2 ? [[-1.75, 0], [-4.6, .9], [-8.6, -.6]] : [[-2.3, 0], [-6.2, .7], [2.9, 1.3]]) { const x = 184.6 + i * 3.35 + dx; rows.push(one(L, x, z, { s: 1.5 + ((i * 3 + (z < -3 ? 1 : 0)) % 5) * .13, t: i * 2.3 + z, yaw: Math.PI / 2 - (z > 0 ? -.12 : .10) })); }
+  const kid = one(L, 206.6, -1.05, { s: .66, t: 4, bend: 0 });
   L.ent({ reset() { for (const n of [...rows, kid]) { n.B = 0; n.hide = X0() < 118; n.gy = 0; } }, update(h) { const x = X(); if (x < 118) { if (!rows[0].hide) for (const n of [...rows, kid]) n.hide = true; return; } if (rows[0].hide) for (const n of [...rows, kid]) n.hide = false; for (const n of rows) { const d = P.x - n.x; n.B = damp(n.B, d > -2.6 ? 1 : 0, .9, h); if (d > -2.6 && !n.bowed) { n.bowed = 1; g.snd('creak', { x: n.x, y: n.y + 1.6, z: n.z, v: .16 }); } else if (d < -5) n.bowed = 0; n.head = [0, 0]; } const d = P.x - kid.x, w = smooth(6, 3, Math.abs(d)); kid.gy = damp(kid.gy || 0, w * clamp(Math.atan2(-d, 1) * -57 - 0, -80, 80) * -1, 1.2, h); kid.head = [0, d < 0 ? -72 * w : lerp(-72, 60, sat(d / 2)) * w]; } });
   for (const w of last) L.ent({ update(h) { w.n.B = damp(w.n.B, X() > 177 && P.x > w.n.x - 2.4 ? 1 : 0, .9, h); } });
 
