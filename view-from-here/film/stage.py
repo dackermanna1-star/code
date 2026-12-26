@@ -135,7 +135,7 @@ def lights(name, *a): return Lights(name, *a)
 
 # ------------------------------------------------------------------ the block of world, rendered by diorama.py
 class Block:
-    def __init__(s, shot): s.f = sorted(glob.glob(f"{DIO}/{shot}/[0-9]*.png")); s.f = [x for x in s.f if "tmp" not in x]; assert s.f, shot; s.fps = 8; s.sec = (len(s.f) - 1) / s.fps
+    def __init__(s, shot): s.f = sorted(glob.glob(f"{DIO}/{shot}/[0-9]*.png")); s.f = [x for x in s.f if "tmp" not in x]; assert s.f, shot; q = f"{DIO}/{shot}/fps"; s.fps = float(open(q).read()) if os.path.exists(q) else 8; s.sec = (len(s.f) - 1) / s.fps
     @functools.lru_cache(4)
     def raw(s, i): im = cv2.imread(s.f[int(clamp(i, 0, len(s.f) - 1))]); return im
     @functools.lru_cache(3)
