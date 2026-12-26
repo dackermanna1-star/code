@@ -2,7 +2,7 @@
 
 An 18½ minute documentary about a world shaped by entirely different people.
 
-The finished film is too large for git. This folder holds everything needed to rebuild or change it.
+The finished film is too large for git. This folder holds the code and the script. The recordings, generated pictures, portraits, photographs, piano samples and map data are not included, so a rebuild has to gather or regenerate those first. Sources are listed in the film's credits and in `youtube.py`.
 
 | File | What it does |
 | --- | --- |
