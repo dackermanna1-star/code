@@ -15,7 +15,7 @@ export function light(L) {
   L.ent({ reset() { at(g.player.x - L.ox); }, update() { at(g.player.x - L.ox); } });
   // the sky, from above and from our side: cool, without shadows
   for (const [x, y, I] of [[14, 6, 70], [40, 9, 96], [62, 10, 52], [90, 9, 92], [120, 8, 88], [146, 8, 84], [168, 11, 96], [192, 9, 110], [220, 9, 110], [246, 7, 54]]) L.panel([x, y, 11], [0, -.75, -.7], 34, I, [.58, .76, 1], { spec: .08, wrap: .8 });
-  L.spot([66.5, 11.6, .1], [65.95, 2.6, -.15], 13, 9.5, 420, W, { inn: .5, vol: .06, soft: .01, pri: 4 }); L.point([65.9, 3.0, .1], 3.6, 1.1, [1, .74, .45], { spec: 0 }); // the hollow oak is open at the top: one bar of light, and what it throws back
+  L.spot([66.5, 11.6, .1], [65.95, 2.6, -.15], 13, 10, 420, W, { inn: .1, vol: .03, soft: .02, pri: 4 }); L.point([65.9, 3.0, .1], 3.6, 1.1, [1, .74, .45], { spec: 0 }); // the hollow oak is open at the top: one bar of light, and what it throws back
   L.panel([249.8, .6, .3], [1, -.25, -.55], 13, 11, [.92, .96, .90], { spec: .2, wrap: .4 }); L.panel([259, 1.5, 5], [.1, -.5, -1], 13, 2.2, [.55, .72, .95], { spec: .1, wrap: .6 }); // what is left of the day in the cleft: it comes from behind her
   const day = { fogA: [.24, .30, .27], fogB: [.74, .80, .64], fogP: [12, .0075, .05, 0], ambLo: [.066, .080, .052], ambHi: [.170, .215, .245], exposure: 1.02, haze: 1, sky: 1, skyH: [1.05, 1.0, .78], skyZ: [.30, .48, .74], cloud: .22, sunD: [.36, .27, -.90], sunR: .011, sunC: [5.0, 4.0, 2.5], wind: .45, hero: .04, fill: .10, contrast: .30, vig: .28, lift: [0, .001, .004, 0], gain: [1.0, 1, 1.02, 1.04], motes: 3, rev: .16, quiet: 0 };
   const E = (x, o) => L.env(x, { ...day, ...o });

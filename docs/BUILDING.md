@@ -67,6 +67,10 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - Two faces in the same plane flicker as soon as light reaches them. Put the black faces of a cut 1 to 2 cm in front of the ends of `ground`, `stairs` and slabs.
 - A trigger that asks only `x > 155` still answers when she is in the next chapter: give every condition both ends.
 - A lamp straight above a wet roof makes a hard white spot next to her: move it to the side, or make that roof less wet (`k.wet`).
+- The ground of `L.field` stretches its texture on steep faces: give every step and bank its own rock or roots.
+- `k.poly` needs uvs and shows one side only; `quad`, `face` and `mat(.., { two: 1 })` do not.
+- A narrow beam with much `vol` looks like a sheet of paper: `inn` .1 to .3 (soft edge), `vol` under .02 for wide and under .035 for narrow lamps, and its start outside the picture or inside a lamp housing.
+- Close pictures during the true play: `rs=..&ev=g.camF=c=>{...}` (`cam=` does nothing together with `rs=`; for a free test camera use `x=..&y=..&sim=..&cam=`).
 - A dark dog in front of a dark wall cannot be read. Light the wall behind the path of everything that threatens her.
 
 ## Done means
