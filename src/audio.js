@@ -155,3 +155,6 @@ export class Audio {
   setVol(v) { this.vol = v; if (this.on) this.master.gain.setTargetAtTime(v, this.C.currentTime, .05); }
 }
 const G_panic = G => G && G.body ? G.body.panic || 0 : 0;
+
+// what the game tells the ears: where she listens from, and what there is to hear
+export const ears = g => { const P = g.player, H = g.hero; return [{ x: g.cam.at[0] * .4 + P.x * .6, y: P.y + 1, under: P.under && P.st === 'swim' }, { emit: g.emit, env: g.env, ch: g.ci, zones: g.zones, los: (a, b, c, d) => g.los(a, b, c, d), body: { x: P.x, y: P.y, mv: P.mv, vx: P.vx, vy: P.vy, panic: P.panic, ex: H?.ex, ph: H ? H.br * .32 : undefined, st: P.st, crouch: P.crouch || P.crawl, breath: P.breath, under: P.under, depth: P.water ? P.water.y - P.y : 0, dead: P.dead } }]; };
