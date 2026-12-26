@@ -70,7 +70,7 @@ def cathedral(K, x, y, z, k, col=BONE):
         if i < 8: a = ss(k, .5 + .03 * i, .8 + .02 * i) * .32; u0, u1 = -9 + 1.3 * i, -9 + 1.3 * (i + 1); [K.line(x + p * z, y + q * z, x + r * z, y + w * z, 1.0, col, a) for p, q, r, w in ((u0, -1.35, u1, 1.35), (u0, 1.35, u1, -1.35), (u0, 1.35, u1, 2.9), (u0, 2.9, u1, 1.35), (u0, -1.35, u1, -2.9), (u0, -2.9, u1, -1.35))]
 @shot(start(27) - .9, 1.0, "dip")
 def silver(s):
-    t = s.t; b, e2 = s.w(28, "buried"), s.w(28, "two"); ca = s.w(28, "one") - .2; k = sss(t, ca, s.d + .3); x0, y0 = PLACES[0]; m = Map(lerp(8.0, x0, k), lerp(46.9, y0, k), math.exp(lerp(math.log(92), math.log(1500), k)) * (1 + .05 * s.k)); im = m.base(np.zeros((H, W), np.float32) + .25, dim=.34 - .1 * k); im *= lerp(.3, 1, ss(t, .5, 3.0)); K = ink(); cool = (206, 214, 224)
+    t = s.t; b, e2 = s.w(28, "buried"), s.w(28, "two"); ca = s.w(28, "one") - .2; k = sss(t, ca, s.w(28, "cathedral") + 1.0); x0, y0 = PLACES[0]; m = Map(lerp(8.0, x0, k), lerp(46.9, y0, k), math.exp(lerp(math.log(92), math.log(1500), k)) * (1 + .05 * s.k)); im = m.base(np.zeros((H, W), np.float32) + .25, dim=.34 - .1 * k); im *= lerp(.3, 1, ss(t, .5, 3.0)); K = ink(); cool = (206, 214, 224)
     for i, p in enumerate(PLACES):
         x, y = m.xy(*p); a = ss(t, b + .0 + i * .17, b + .35 + i * .17); f = i in (4, 7) and t > e2 - .4; q = ss(t, e2 - .35, e2 + .5) if i in (4, 7) else 0; al = a * (1 - .0 * k); r = 11 + 26 * (1 - a) * (a > 0)
         if a <= 0 or abs(x) > 4000 or abs(y) > 4000: continue
@@ -161,7 +161,7 @@ def polaris(s):
 @shot(start(42) - 1.0, 1.2, "dip")
 def rider(s): im = pic("rider", s, "winter", (1.12, 1.03), .05, (24, -24), c=(.5, .55)); im = mist(im, s.t, .28, (.70, .72, .74), .3, 1, 9); return snow(im, s.t, 160, .3, 46, 40, 31)
 @shot(start(43) - .5)
-def rails(s): t = s.t; k = ss(t, 0, s.d); im = pic("rails", s, "steam", (1.0, 1.16), .10, c=(.5, .50)); im = mist(im, t, .5, (.80, .77, .70), .05, 1, 40, 5, 1.4); return im
+def rails(s): t = s.t; k = ss(t, 0, s.d); im = pic("rails", s, "steam", (1.0, 1.16), .10, c=(.5, .50)); im = mist(im, t, .5, (.80, .77, .70), .05, 1, 40, 5, 1.4); K = ink(); K.rise("Zürich, August 1847", 118, H - 104, ss(t, .7, 2.2), 38, f="bodoni", col=(34, 31, 27) if float(im[H - 160:H - 80, 100:500].mean()) > .42 else BONE, a=1 - ss(t, s.d - .7, s.d - .1)); return K.over(im)
 def _hills(seed, base, amp, L, x0, w=W + 8, step=8):
     X = np.arange(-8, w, step) + x0; r = np.random.default_rng(seed); y = np.zeros(len(X))
     for k in range(5): y += amp * .55 ** k * np.sin(X / (L * .52 ** k) + r.uniform(0, 6.28))
@@ -192,7 +192,8 @@ def train(s):
 
 # ---- the lakes fell
 @shot(start(44) - .6, 1.2)
-def mud(s): return grade(lake.lake(s.t + 9, "mud", "white", chop=.35, clouds=.5, cam=(-30 + 60 * s.k, 0, 1.03 + .10 * s.k)), "steam", sat=.8)
+def mud(s):
+    im = grade(lake.lake(s.t + 9, "mud", "white", chop=.35, clouds=.5, cam=(-30 + 60 * s.k, 0, 1.03 + .10 * s.k)), "steam", sat=.8); K = ink(); K.rise("1854", 118, 150, ss(s.t, 1.0, 2.2), 38, f="bodoni", col=(52, 46, 38), a=1 - ss(s.t, 5.5, 6.8)); return K.over(im)
 @shot(start(45) - .6, 1.0)
 def plate(s):
     """The frontispiece of 1866, seen the way he stood in front of it: closer, and closer, and then nothing comes."""

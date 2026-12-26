@@ -6,7 +6,7 @@ from numba import njit, prange
 
 W, H, FPS = 1920, 1080, 24
 WORK = os.environ.get("FILM_WORK", "/tmp/claude-0/s/257400448162/scratchpad")
-BONE = (232, 226, 214); ASH = (150, 146, 138); SMOKE = (92, 90, 87); CLAY = (214, 112, 66)      # clay is only ever used for her
+BONE = (232, 226, 214); ASH = (172, 168, 160); SMOKE = (92, 90, 87); CLAY = (214, 112, 66)      # clay is only ever used for her
 
 def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
 def lerp(a, b, t): return a + (b - a) * t

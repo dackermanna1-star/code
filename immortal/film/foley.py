@@ -79,7 +79,7 @@ def build():
     # a question
     a = S(16) - .6; A(wind(S(17) - a, .7, 11), a, .22); A(wood(120, 4, 1), E(16) + .5, .5, -.4); A(creak(1.3, 110, 30, .8), E(16) - .8, .26, -.4)
     for i in range(15): A(tick(.5, 1500 + 30 * i), np.interp(i, [0, 12, 12.01, 15], [WD(17, "twelve") - .4, WD(17, "twelve") + 1.6, WD(17, "fifteen") - .2, WD(17, "fifteen") + .9]), .45)
-    h, c, k, g = WD(18, "harbours"), WD(18, "armies"), WD(18, "anywhere"), WD(18, "kings"); A(water(c - h + .3, 12, .7), h - .3, .70); [A(creak(1.1, 60 + 14 * i, 40 + i, .8), h + .1 + i * .8, .26, .5 - .5 * i) for i in range(2)]; A(gull(5), h + .5, .16, -.5); A(fire(k - c + .3, 12), c - .3, .5); A(wind(k - c + .3, .8, 12), c - .3, .22)
+    h, c, k, g = WD(18, "harbours") - 1.2, WD(18, "armies") + .4, WD(18, "large") + .1, WD(18, "kings"); A(water(c - h + .3, 12, .7), h - .3, .70); [A(creak(1.1, 60 + 14 * i, 40 + i, .8), h + .1 + i * .8, .26, .5 - .5 * i) for i in range(2)]; A(gull(5), h + .5, .16, -.5); A(fire(k - c + .3, 12), c - .3, .5); A(wind(k - c + .3, .8, 12), c - .3, .22)
     for i, q in enumerate(np.arange(k, g - .2, .47)): A(metal(1650 + 60 * (i % 3), i, .8, .10), q + rg.uniform(-.05, .05), .26, .4 - .2 * (i % 4)); A(wood(210, i, .5), q + .02, .16, .2)
     A(wind(S(19) - g, .5, 13), g, .12); A(creak(2.0, 74, 50, 1), WD(18, "door") - .2, .34); a = S(19) - .4
     for i in range(int((S(20) - a - .8) / 1.18)): d = .62; y = band(noise(d, 2, 60 + i), 900, 5200) * (np.sin(np.linspace(0, np.pi, int(d * SR))) ** 1.4)[:, None]; A(y, a + i * 1.18, .13 * (1 if i % 3 else .7), -.2)

@@ -1,7 +1,7 @@
 """Three: now. The children, the trees that were counting, the station, and the sound."""
 from shots import *; from shots import _xx, _yy; import shots
 from rings import rings, at, RAD, N, ring, WOOD, BOG
-import lake, json
+import lake, json; from core import _specks
 from act1 import ren, full, paper, _have
 # ---- timetables
 @functools.lru_cache(1)
@@ -125,16 +125,16 @@ def people(f):
 @shot(word(67, "looked", off=True) + .35)
 def crowd(s):
     """He looks up. Later, a small light in the colour that is only hers, on every one of them."""
-    t = s.t; f = t * FPS; im = full(inter("crowd", f)).copy(); g = s.w(68, "thought") ; th = s.w(68, "there"); r = np.random.default_rng(8).random(700); P = people(f); dk = ss(t, th - 1.0, th + 2.5); im = im * (1 - .50 * dk); L = np.zeros((H // 4, W // 4), np.float32); K = ink(); kx = W / 1920
-    order = 0
+    t = s.t; f = t * FPS; im = full(inter("crowd", f)); l = im @ np.array([.30, .55, .15], np.float32); im = np.stack([l * 1.02, l * 1.0, l * .97], -1) * .86 + im * np.array([.10, .12, .16], np.float32); im = im.astype(np.float32); th = s.w(68, "there"); r = np.random.default_rng(8).random(900); P = people(f); dk = ss(t, th - 1.4, th + 3.2); im = im * (1 - .58 * dk); A = []
     for i, p in enumerate(P):
-        if not p: continue
+        if not p or i == 0: continue                         # everyone but him
         x, y, d, hx, hy = p[:5]
-        if d < .6 or not (-60 < x < W + 60): continue
-        t0 = th - .25 + min(d, 60) * .060 + r[i % 700] * 1.6; a = ss(t, t0, t0 + 1.3)
-        if a <= 0: continue
-        z = clamp(150 / d, 3.0, 46); q = clamp(1.4 - d / 90, .5, 1) * a; cy = lerp(hy, y, .30); K.dot(x, cy, z * .62, CLAY, .50 * q, blur=z * .55); K.dot(x, cy, max(2.0, z * .11), (255, 190, 140), .95 * q, blur=max(.6, z * .06))
-    im = K.over(im); return im * ss(t, 0, .12) * (1 - ss(t, s.d - 1.2, s.d - .1))
+        if d < .6 or not (-80 < x < W + 80): continue
+        t0 = th - .1 + min(d, 70) * .055 + r[i % 900] * 1.9; a = ss(t, t0, t0 + 1.6)
+        if a > 0: h_ = 2850 / d; A.append((x, y + .02 * h_, h_, a * clamp(1.25 - d / 160, .5, 1) * (.92 + .08 * math.sin(t * 1.3 + i))))
+    if A:
+        A = np.array(A, np.float32); c = np.array([1.0, .44, .22], np.float32); _specks(im, A[:, 0], A[:, 1], np.clip(A[:, 2] * .26, 5, 70), A[:, 3] * .34, c); _specks(im, A[:, 0], A[:, 1], np.clip(A[:, 2] * .085, 2.4, 22), A[:, 3] * .75, np.array([1.0, .62, .38], np.float32))
+    return im * ss(t, 0, .12) * (1 - ss(t, s.d - 1.2, s.d - .1))
 # ---- where the tree had to stop
 @shot(start(69) - 1.2, 1.6, "dip")
 def oakwinter(s): im = pic("oakwinter", s, "winter", (1.0, 1.06), .04, c=(.5, .5)); return snow(im, s.t, 220, .4, 14, 40, 41)

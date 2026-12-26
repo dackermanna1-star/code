@@ -39,7 +39,7 @@ def village(s):
     t = s.t; k = ss(t, s.w(6, "night") - 2.6, s.w(6, "underneath") + .5); sk = lake.blend("dawn", "night", k); z = 1.0 + .10 * s.k; return grade(lake.lake(t + 3, "village", sk, chop=lerp(.55, .8, k), clouds=.5 * (1 - k), smoke=.9 - .4 * k, cam=(-34 * (1 - s.k), 0, z)), "bronze")
 @shot(start(7) - .7, 1.4)
 def small_world(s):
-    t = s.t; k = sss(t, .2, s.d - .2); p = math.exp(lerp(math.log(880), math.log(150), k)); m = Map(lerp(6.95, 7.25, k), lerp(46.93, 46.72, k), p); lit = m.light([(*HOME, 16 * (1 + .03 * math.sin(t)), ss(t, 0, 1.5))], t); im = m.base(lit, dim=lerp(.40, .30, k)); x, y = m.xy(*HOME); im += glow(x, y, 26) * np.array([1.0, .62, .28], np.float32) * .55 * flick(t); K = ink()
+    t = s.t; k = sss(t, .2, s.d - .2); p = math.exp(lerp(math.log(880), math.log(150), k)); m = Map(lerp(6.95, 7.25, k), lerp(46.93, 46.72, k), p); lit = m.light([(*HOME, 16 * (1 + .03 * math.sin(t)), ss(t, 0, 1.5))], t); im = m.base(lit, dim=lerp(.50, .42, k)); x, y = m.xy(*HOME); im += glow(x, y, 26) * np.array([1.0, .62, .28], np.float32) * .55 * flick(t); K = ink()
     a = ss(t, .8, 2.2); K.dot(x, y, 3.2, (255, 226, 180), a); u = s.w(7, "hundred"); r = 12.5 * p / 76.0; n = 200
     return grade(K.over(im), "bronze")
 
@@ -117,8 +117,8 @@ STOPS = [(HOME, 12), ((8.55, 47.3), 15), ((9.9, 45.3), 13), ((11.3, 44.1), 12), 
 @shot(start(17) - .8, 1.4)
 def rule(s):
     t = s.t; tw_, tf, th = s.w(17, "twelve"), s.w(17, "fifteen"), s.w(17, "leave"); hop = [th - .1] + [th + 1.25 + i * (s.d - th - 2.3) / 10 for i in range(10)]; prog = sum(ss(t, h, h + (1.6 if i == 0 else .55)) for i, h in enumerate(hop)); prog = min(prog, len(STOPS) - 1.001)
-    i = int(prog); f = prog - i; P = [q for q, _ in STOPS]; q = [lerp(P[i][j], P[i + 1][j], f) for j in (0, 1)]; z = ss(prog, .3, 9); m = Map(lerp(q[0] + .35, 18.2, z), lerp(q[1] - .05, 40.4, z), math.exp(lerp(math.log(330), math.log(50), z)))
-    lit = m.light([(*p, lerp(26, 120, z), ss(prog, j - .4, j + .1)) for j, p in enumerate(P)], t); im = m.base(lit * .8, dim=.30); K = ink(); sc = lerp(1, .52, z)
+    i = int(prog); f = prog - i; P = [q for q, _ in STOPS]; q = [lerp(P[i][j], P[i + 1][j], f) for j in (0, 1)]; z = ss(prog, .3, 9); m = Map(lerp(q[0] + .35, 18.6, z ** 2.6), lerp(q[1] - .05, 39.3, z ** 2.6), math.exp(lerp(math.log(330), math.log(47), z)))
+    lit = m.light([(*p, lerp(26, 120, z), ss(prog, j - .4, j + .1)) for j, p in enumerate(P)], t); im = m.base(lit * .8, dim=.40); K = ink(); sc = lerp(1, .52, z)
     for j, (p, n) in enumerate(STOPS):
         x, y = m.xy(*p); c = 0 if j > prog + .02 else 99
         if j == 0: c = np.interp(t, [tw_ - .5, tw_ + 1.7, tf - .2, tf + .9], [0, 12, 12, 15]) if t < th else 15
@@ -129,11 +129,11 @@ def rule(s):
         if j < i or (j == i and f > 0):
             x2, y2 = m.xy(*P[j + 1]); e = 1 if j < i else f; K.line(x, y, lerp(x, x2, e), lerp(y, y2, e), 1.6, BONE, .9)
     return grade(K.over(im), "bronze")
-@shot(word(18, 'harbours') - .3, .6)
+@shot(word(18, 'harbours') - 1.5, .6)
 def harbour(s): return mist(pic("harbour", s, "bronze", (1.02, 1.08), .06, (26, -26)), s.t, .30, (.70, .70, .68), .2, .95, 8)
-@shot(word(18, "armies") - .25)
+@shot(word(18, "armies") + .1)
 def camp(s): im = pic("camp", s, "bronze", (1.10, 1.04), .04, (0, 0), (-10, 10)); return motes(im * flick(s.t, .05), s.t, 40, .5, 9, (1, .55, .2), 40)
-@shot(word(18, "anywhere") - .2)
+@shot(word(18, "large") - .1)
 def scaffold(s): return pic("scaffold", s, "bronze", (1.0, 1.07), .07, (0, 0), (40, -40))
 @shot(word(18, "kings") - .3, .6)
 def door(s): im = pic("door", s, "bronze", (1.0, 1.10), .06, c=(.5, .55)); return motes(im, s.t, 80, .22)

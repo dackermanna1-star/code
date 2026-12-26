@@ -6,7 +6,7 @@ _dis = None
 def _raw(shot, n):
     q = cv2.imread(f"{WORK}/ren/{shot}/{n:05d}.png", cv2.IMREAD_UNCHANGED); im = np.ascontiguousarray(cv2.cvtColor(q, cv2.COLOR_BGRA2RGBA if q.shape[2] == 4 else cv2.COLOR_BGR2RGB) / np.float32(255)).astype(np.float32);
     if im.shape[2] == 4 and shot != "sink": im = im[..., :3].copy()
-    return im if im.shape[0] == H else cv2.resize(im, (W, H), interpolation=cv2.INTER_LANCZOS4)
+    return im if im.shape[0] == H else np.clip(cv2.resize(im, (W, H), interpolation=cv2.INTER_LANCZOS4), 0, 1)
 @functools.lru_cache(3)
 def _flow(shot, a, b):
     global _dis

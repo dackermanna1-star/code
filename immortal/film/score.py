@@ -128,6 +128,10 @@ def compose():
     # -- silence, the stones, and then only the end of the tune
     t = E(73) + 9.6 + 1.0; lullaby(t, .98, .34, .85, first=7, last=14, harm=MAJ, hg=.42, name=True); pad(["F3", "C4", "A4"], t, TOTAL - .4, .20, bright=1500, i=3, o=4, seed=46)
 lerp = lambda a, b, t: a + (b - a) * t
+def shape():
+    """How loud each part of his life is: most of it is quiet, so that a few places can be large."""
+    q = [(0, -5), (E(4) + .5, -5), (E(4) + 1.4, 1), (S(5), -2), (S(6) - 1, -4), (S(8), -4), (S(9) - 1, -6), (S(11), -7), (S(13), -5), (S(14) - .5, -9), (S(15), -5), (WD(15, "sink"), 0), (S(16) - 1.5, -2), (S(16), -8), (S(17), -5), (E(19), -4), (S(20), -6), (S(22), -7), (S(23) - .5, -5), (WD(23, "rome") + .6, 0), (E(24), 0), (S(25), -3), (S(26), -10), (S(27), -7), (WD(28, "cathedral"), -3), (S(29), -7), (S(30), -6), (S(31), -4), (S(32), -8), (S(33) - 2, -4), (S(33) + 2, -10), (S(35), -7), (E(35) + 4, -4), (S(36), -12), (E(37) + 5, -6), (S(39), -5), (S(40) - 1, -4), (S(41), 0), (S(42) - 1.5, 0), (S(42), -6), (S(43), -4), (E(43), 0), (S(44), -7), (S(46), -10), (S(47), -6), (S(49), -8), (S(50), -6), (S(51), -12), (E(51), -6), (E(53), -7), (S(54), -7), (E(54) + 2, -1), (S(56), -10), (WD(57, "half"), -5), (S(58), -4), (WD(58, "greatest"), 0), (S(59) - 1.5, -1), (S(59) + 1, -7), (S(61), -5), (E(61), 2), (E(61) + 2, 0), (S(62) + 1, -7), (S(64), -8), (S(66), -2), (E(66) + .8, 1), (S(67), -7), (WD(67, "looked", 0, True), -8), (WD(67, "looked", 0, True) + .4, 1), (S(68), 1), (WD(68, "there"), 3), (S(69) - 5, 3), (S(69), -7), (S(70), -6), (S(71), -9), (E(73) + 9, -9), (E(73) + 10, -4), (TOTAL, -4)]
+    x = np.arange(0, int(TOTAL * SR), 480) / SR; y = np.interp(x, [p for p, _ in q], [v for _, v in q]); return np.interp(np.arange(int(TOTAL * SR)) / SR, x, 10 ** (y / 20)).astype(np.float32)
 if __name__ == "__main__":
     compose(); wet = room(P.a, .42, rt=4.4, dark=3000) * 1.0; st = room(C.a, .45, rt=5.0, dark=2600, seed=3); lo = filt(L.a, 30, "high"); out = wet * 1.0 + st * .95 + lo * .8
-    out = out[:int(TOTAL * SR)]; print("peak", np.abs(out).max(), "NAME", NAME_AT); sf.write(f"{WORK}/music.wav", out, SR, subtype="FLOAT")
+    out = out[:int(TOTAL * SR)] * shape()[:, None]; print("peak", np.abs(out).max(), "NAME", NAME_AT); sf.write(f"{WORK}/music.wav", out, SR, subtype="FLOAT")
