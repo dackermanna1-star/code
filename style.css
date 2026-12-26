@@ -15,7 +15,7 @@ button, select, input { font: inherit; color: inherit; }
 button { pointer-events: auto; background: none; border: 0; padding: 10px 0; min-height: 44px; cursor: pointer; font-size: 17px; text-align: left; } button:hover, button:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; outline: none; } button:disabled { color: #3b413f; cursor: default; text-decoration: none; }
 button.s { font-size: 14px; color: var(--dim); }
 #title p { margin-top: 14px; color: var(--dim); font-size: 13px; }
-#ui #end { background: #000; justify-content: center; align-items: center; text-align: center; } #end p { color: var(--dim); font-size: 13px; max-width: 46ch; margin-bottom: 26px; } #end h1 { margin-right: -.42em; } body[data-s=end] #end { transition: opacity 3s 1.5s; }
+#ui #end { background: #000; justify-content: safe center; align-items: center; text-align: center; overflow-y: auto; box-sizing: border-box; padding: 24px 0; } #end > * { flex: none; } #end p { color: var(--dim); font-size: 13px; max-width: 46ch; margin-bottom: 26px; } #end h1 { margin-right: -.42em; } body[data-s=end] #end { transition: opacity 3s 1.5s; }
 #hint { align-items: center !important; } body[data-s=play] #hint.on { opacity: .8; visibility: visible; transition: opacity 1.4s; } #hint p { font-size: 13px; color: #98a19d; } #hint b { font-weight: 500; color: var(--ink); margin: 0 7px 0 22px; } #hint b:first-child { margin-left: 0; } .tc { display: none; }
 @media (pointer: coarse) { .kb { display: none; } .tc { display: block; } }
 #ui #pause { gap: 6px; justify-content: flex-start; overflow-y: auto; } body[data-s=pause] #pause { pointer-events: auto; } #pause > * { flex: none; } #resume { margin-top: auto; } #pause label { display: flex; gap: 18px; align-items: center; pointer-events: auto; font-size: 14px; color: var(--dim); min-height: 40px; } #pause select { background: #000; border: 1px solid var(--line); padding: 6px 8px; } #pause input { accent-color: #8b9490; width: 160px; }
@@ -24,6 +24,6 @@ button.s { font-size: 14px; color: var(--dim); }
 body[data-s=play] canvas { cursor: none; }
 @media (prefers-reduced-motion: reduce) { #ui section { transition-duration: .01s; } }
 
-#end a { color: inherit; }
+#end a { color: inherit; } @media (max-height: 640px) { #end p { font-size: 11px; max-width: 76ch; margin-bottom: 12px; } }
 
 body::after { content: ''; position: fixed; left: 50%; bottom: 40px; width: 5px; height: 5px; margin-left: -2px; border-radius: 50%; background: #98a19d; opacity: 0; pointer-events: none; } body.wait::after { animation: wait 2.2s ease-in-out infinite; } @keyframes wait { 50% { opacity: .7; } }
