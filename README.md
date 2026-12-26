@@ -37,7 +37,7 @@ Detail (Low, Medium, High) is in the pause menu. The game also lowers its own re
 
 `node dev/respawn.mjs` wakes at every checkpoint, in a fresh world and again after a death, and finishes the chapter from there. `node dev/stealth.mjs` checks that every light, guard and dog is fair.
 
-`node dev/gauntlet.mjs` runs her through eighteen moves and measures foot sliding, sinking, joint pops, hip jumps, knees and grip. `node dev/motion.mjs` looks for the same snaps while the bot plays the real chapters.
+`node dev/gauntlet.mjs` runs her through eighteen moves and measures foot sliding, sinking, joint pops, hip jumps, knees and grip. `node dev/motion.mjs` looks for the same snaps while the bot plays the real chapters. `node dev/frame.mjs` checks that she never leaves the picture.
 
 `node dev/page.cjs <outdir>` drives the real page: title, play, pause, chapter select, ending, restart. It needs Playwright.
 
