@@ -9,15 +9,15 @@ def clips():
         np.savez(CLIP[:-4] + f'.{os.getpid()}.npz', **o); os.replace(CLIP[:-4] + f'.{os.getpid()}.npz', CLIP)
     d = np.load(CLIP); return {k: d[k] for k in d.files}
 def _pass(t, out, bag): entrance(G.st, G.door, G.man, t, out, bag); return G.st.finish(exp=.72, seed=int(t * 24), grain=0.)
-def cam(t, out, bag, h, m, s, z=1., cx=.5, cy=.5, day='FRI 12-06-2009'):
-    q = math.floor(t * CF) / CF; return stamp(zoom(cctv(_pass(q, out, bag), '', '', t), z, cx, cy), 'CAM 02  ENTRANCE', f'{day}  {clk(h, m, s + q)}')
+def cam(t, out, bag, h, m, s, z=1., cx=.5, cy=.5, day='FRI 12-06-2009', ck=None):
+    q = math.floor(t * CF) / CF; return stamp(zoom(cctv(_pass(q, out, bag), '', '', t), z, cx, cy), 'CAM 02  ENTRANCE', f'{day}  {clk(h, m, s + (q if ck is None else ck))}')
 a1 = P(1)
 @shot(0, P(2) - .15, fi=1.6)
-def c1(t, d, T): x = T - at(1, 'a', 0) + .9; return cam(clamp(at(1, 'a', 0) * 0 + T - (at(1, 'man') - 1.7), 0, 7.4), 1, 1, 19, 41, 12, 1.0 + .22 * sss(1, d + 3, t), .5 - .04 * sss(0, d, t), .5)
+def c1(t, d, T): x = T - at(1, 'a', 0) + .9; return cam(clamp(at(1, 'a', 0) * 0 + T - (at(1, 'man') - 1.7), 0, 7.4), 1, 1, 19, 41, 12, 1.0 + .22 * sss(1, d + 3, t), .5 - .04 * sss(0, d, t), .5, ck=t)
 @shot(P(2) - .15, P(3) - .2)
 def c2(t, d, T): return cam(min(t + .9, 7.4), 0, 0, 20, 16, 40, 1.18, .52, .5)
 @shot(P(3) - .2, P(4) - .45)
-def c3(t, d, T): return cam(clamp(T - (at(3, 'down') - 1.), 0, 7.4), 1, 1, 20, 24, 3, 1.18 + .3 * sss(1, d + 2, t), .5, .53)
+def c3(t, d, T): return cam(clamp(T - (at(3, 'down') - 1.), 0, 7.4), 1, 1, 20, 24, 3, 1.18 + .3 * sss(1, d + 2, t), .5, .53, ck=t)
 
 SCREEN = 'uniform sampler2D tAt; uniform vec4 uCell; uniform float uOn; void surf(inout Surf s){ vec2 u=uCell.xy+vec2(vUV.x,1.-vUV.y)*uCell.zw; vec3 c=texture(tAt,u).rgb; c=pow(c,vec3(2.2)); vec2 e=smoothstep(vec2(0),vec2(.03),vUV)*smoothstep(vec2(0),vec2(.03),1.-vUV); s.alb=vec3(.012); s.emi=c*1.25*uOn*e.x*e.y; vec3 V=normalize(uEye-vP); float F=pow(1.-max(dot(V,s.n),0.),4.); s.emi+=vec3(.02,.024,.028)*F; }'
 def wall_():

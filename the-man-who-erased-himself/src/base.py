@@ -44,7 +44,7 @@ def tag(im, s, t, d, on=.5):
     k = Ink(); a = ss(on, on + .8, t) * (1 - ss(d - .9, d - .2, t)) * .75; k.circle(88, H - 69, 4.5, INK, a); k.text(s.upper(), 106, H - 62, 'sansm', 17, INK, a, tr=.16); return k.over(im, .4 * a)
 VOID = dict(sun=(-.5, .8, .3), sunc=(0, 0, 0), amb=((.02, .022, .027), (.006, .006, .007)), fogc=(0, 0, 0))
 def stamp(im, a, b, k_=1.):
-    k = Ink(); k.text(a, 74, 84, 'mono', 32, (.95, .95, .95), .92 * k_); k.text(b, W - 74, 84, 'mono', 32, (.95, .95, .95), .92 * k_, 'r'); return k.over(im, .5)
+    k = Ink(); k.text(a, 74, 84, 'mono', 32, (.95, .95, .95), .92 * k_); k.text(b, W - 74, 84, 'mono', 32, (.95, .95, .95), .92 * k_, 'r'); k.text('RECONSTRUCTION', W - 74, H - 62, 'sansm', 17, INK, .7 * k_, 'r', tr=.16); return k.over(im, .5)
 def day(im, name, date, t, a=0., d=4.2, y0=0):
     """The day, large, over the first seconds of a part."""
     x = t - a; k = Ink(); q = ss(0, 1.1, x) * (1 - ss(d - 1., d, x))

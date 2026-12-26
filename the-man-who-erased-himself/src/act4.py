@@ -64,7 +64,8 @@ def missing(t, d, T):
     s = G.st; g = lambda x: x - (P(37) - 1.0); a = math.radians(-30 + 7 * t); r = path([(0, 1.45), (d, 1.9)], t)[0]; s.begin((math.sin(a) * r, .42, math.cos(a) * r), (0, .20, 0), fov=36, near=.05, far=40, sun=(-.6, .65, .35), sunc=(2.3, 2.2, 2.1), shadow=((0, .15, 0), 1.1), bias=.003, soft=2.4, amb=((.17, .19, .23), (.05, .05, .055)), fog=(.35, 2.2, 0, 0), fogc=(.006, .007, .009)); s.add(G('bfl', lambda: plane(60, 40, col=(.075, .08, .088))), surf=FLOOR); u = ss(g(at(37, 'It')) - .2, g(at(37, 'found')) + .9, t) * 1.05; s.add(G('zip', zipbag), Tr(0, .165, 0), surf=GONE, uG=float(u), cast=u < .62); im = s.finish(exp=1.25, bloom=.3, th=.7, dof=(r, 2., 10), seed=int(T * 24)); k = Ink(); on = ss(g(at(37, 'found')) + .2, g(at(37, 'found')) + 1.4, t)
     if on > 0:
         for z in (.12, -.12): c = [proj(s, (x, y + .165, z))[:2] for x, y in [(math.copysign(min(abs(.35 * math.cos(q)), .27), math.cos(q)), math.copysign(min(abs(.22 * math.sin(q)), .15), math.sin(q))) for q in np.linspace(0, 2 * math.pi, 90)]]; k.line(c, 1.7, INK, .5 * on, dash=(7, 8))
-        k.line([proj(s, (x, y + .165, 0))[:2] for x, y in smooth(np.array([[-.15, .15], [-.13, .30], [0, .36], [.13, .30], [.15, .15]]), .02, 4)], 1.7, INK, .5 * on, dash=(7, 8))
+        for x, y in ((-.265, -.145), (.265, -.145), (-.265, .145), (.265, .145)): k.line([proj(s, (x, y + .165, z))[:2] for z in (.12, -.12)], 1.7, INK, .5 * on, dash=(7, 8))
+        for z in (.055, -.055): k.line([proj(s, (x, y + .165, z))[:2] for x, y in smooth(np.array([[-.15, .15], [-.13, .30], [0, .36], [.13, .30], [.15, .15]]), .02, 4)], 1.7, INK, .5 * on, dash=(7, 8))
     return k.over(im)
 
 # ---------------------------------------------------------------- a cappuccino

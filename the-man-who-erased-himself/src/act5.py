@@ -82,7 +82,7 @@ def everywhere(t, d, T):
     im = s.finish(exp=1.25, bloom=.45, th=.6, vig=.5, seed=int(T * 24)); q = Ink(); fd = 1 - .75 * ss(ev, ev + 1.2, t)
     for a, b, ll_, o in K + [('Rosses Point', '', HOME, ss(.4, 1.2, t))]:
         w = ll(*ll_)
-        if w @ (e / np.linalg.norm(e)) > .20: pin(q, s, w * 1.004, a, b, o * fd, 74)
+        if w @ (e / np.linalg.norm(e)) > .20: pin(q, s, w * 1.004, a, b, o * fd, 74, al='r' if ll_ is HOME else 'l')
     return q.over(im, .4)
 
 # ---------------------------------------------------------------- the label that is not there
