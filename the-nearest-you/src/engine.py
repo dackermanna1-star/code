@@ -109,14 +109,25 @@ def _back(zt, depth, f, cx, cy, tx, ty, tz, zoom, ox, oy, mx, my):
 @njit(cache=True, fastmath=True)
 def _settle(o, zt):
     """Filled areas take the middle one of their neighbours, so that no stray pixel is left in them."""
-    h, w = zt.shape; r = o.copy(); L = np.zeros(49, np.float32); P = np.zeros((49, 2), np.int64)
+    h, w = zt.shape; r = o.copy(); L = np.zeros(49, np.float32); P = np.zeros(49, np.int64); g = np.empty((h, w), np.float32)
+    for j in range(h):
+        for i in range(w): g[j, i] = o[j, i, 0] + 2 * o[j, i, 1] + o[j, i, 2]
     for j in range(h):
         for i in range(w):
             if zt[j, i] < 1e8: continue
             n = 0
             for b in range(max(0, j - 3), min(h, j + 4)):
-                for a in range(max(0, i - 3), min(w, i + 4)): L[n] = o[b, a, 0] + 2 * o[b, a, 1] + o[b, a, 2]; P[n, 0] = b; P[n, 1] = a; n += 1
-            m = np.argsort(L[:n])[n // 2]; r[j, i] = o[P[m, 0], P[m, 1]]
+                for a in range(max(0, i - 3), min(w, i + 4)): L[n] = g[b, a]; P[n] = b * w + a; n += 1
+            lo = 0; hi = n - 1; k = n // 2
+            while lo < hi:      # quickselect
+                v = L[k]; a = lo; b = hi
+                while a <= b:
+                    while L[a] < v: a += 1
+                    while L[b] > v: b -= 1
+                    if a <= b: L[a], L[b] = L[b], L[a]; P[a], P[b] = P[b], P[a]; a += 1; b -= 1
+                if b < k: lo = a
+                if k < a: hi = b
+            q = P[k]; r[j, i] = o[q // w, q % w]
     return r
 def mend(o, zt):
     """Gaps a few pixels wide have no room for a surface behind them: take the average of what is on either side."""
