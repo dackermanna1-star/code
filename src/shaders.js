@@ -110,7 +110,7 @@ void main(){
   }
   float aa = rough * rough; vec3 nx = dFdx(N), ny = dFdy(N); rough = sqrt(sqrt(aa * aa + min(.5 * (dot(nx, nx) + dot(ny, ny)), .18))); // widen the lobe by how much the normal turns inside the pixel
   float ao = 1.; vec2 a = vCur.xy / vCur.w, b = vPrv.xy / vPrv.w;
-  g0 = vec4(sqrt(clamp(c, 0., 1.)), ao); g1 = vec4(octE(N), rough, leaf); g2 = vec4((a - b) * .5, em, metal);
+  g0 = fit(vec4(sqrt(clamp(c, 0., 1.)), ao)); g1 = fit(vec4(octE(N), rough, leaf)); g2 = fit(vec4(clamp((a - b) * .5, -2., 2.), em, metal));
 }`;
 const BONES = `uniform sampler2D tB; uniform ivec2 uB; // row, bone count
 mat4 bone(int i, int o){ int x = i * 3 + o; vec4 a = texelFetch(tB, ivec2(x, uB.x), 0), b = texelFetch(tB, ivec2(x + 1, uB.x), 0), c = texelFetch(tB, ivec2(x + 2, uB.x), 0); return mat4(a.x, b.x, c.x, 0., a.y, b.y, c.y, 0., a.z, b.z, c.z, 0., a.w, b.w, c.w, 1.); }
@@ -134,8 +134,8 @@ void main(){
   float rough = nr.z, wet = max(uSk.x, smoothstep(.03, -.05, vW.y - uSk.y));
   if(kind < .5){ c *= 1. - .45 * wet; rough = mix(rough, rough * .55, wet); } else if(kind > 1.5){ c *= 1. - .4 * wet; rough = mix(rough, .28, wet); } else rough = mix(rough, .3, wet);
   float aa = rough * rough; vec3 nx = dFdx(N), ny = dFdy(N); rough = sqrt(sqrt(aa * aa + min(.5 * (dot(nx, nx) + dot(ny, ny)), .18))); // widen the lobe by how much the normal turns inside the pixel
-  g0 = vec4(sqrt(c), vE.x); g1 = vec4(octE(N), rough, kind); vec2 p = vCur.xy / vCur.w, q = vPrv.xy / vPrv.w; // a held-back fill and a rim from above, on the heroine only: swamped by any real light, it just keeps her from vanishing in the dark
-  float nv = max(dot(N, normalize(cam.xyz - vW)), 0.), up = N.y * .5 + .5; float fl = uSk.w * (.22 + .30 * up * up + 1.5 * up * pow(1. - nv, 2.5)) * (.45 + .55 * vE.x); g2 = vec4((p - q) * .5, -fl, 0.); /* negative: takes her own colour, see ambF */
+  g0 = fit(vec4(sqrt(c), vE.x)); g1 = fit(vec4(octE(N), rough, kind)); vec2 p = vCur.xy / vCur.w, q = vPrv.xy / vPrv.w; // a held-back fill and a rim from above, on the heroine only: swamped by any real light, it just keeps her from vanishing in the dark
+  float nv = max(dot(N, normalize(cam.xyz - vW)), 0.), up = N.y * .5 + .5; float fl = uSk.w * (.22 + .30 * up * up + 1.5 * up * pow(1. - nv, 2.5)) * (.45 + .55 * vE.x); g2 = fit(vec4(clamp((p - q) * .5, -2., 2.), -fl, 0.)); /* negative: takes her own colour, see ambF */
 }`;
 // geometry decals: stains, puddles, graffiti, posters. Blended straight into the G-buffer.
 S.decV = H + COMMON + `
@@ -169,7 +169,7 @@ void main(){ vec2 ts = vec2(textureSize(tD, 0)), u0 = (floor(uv * ts) + .5) / ts
       hs[k] = acos(clamp(h, -1., 1.)); }
     float h0 = n + max(-hs[0] - n, -PI * .5), h1 = n + min(hs[1] - n, PI * .5);
     occ += pl * .25 * ((cN + 2. * h0 * sin(n) - cos(2. * h0 - n)) + (cN + 2. * h1 * sin(n) - cos(2. * h1 - n))); }
-  o = vec4(mix(clamp(occ * .5, 0., 1.), 1., smoothstep(35., 90., z)), z, 0., 0.); }`;
+  o = vec4(mix(bad(occ) ? 1. : clamp(occ * .5, 0., 1.), 1., smoothstep(35., 90., z)), z, 0., 0.); }`;
 S.aoBlurF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tX; void main(){ vec2 px = 1. / vec2(textureSize(tX, 0)); vec2 c = texture(tX, uv).rg; float s = 0., w = 0.; for(int y = -2; y < 2; y++) for(int x = -2; x < 2; x++){ vec2 q = texture(tX, uv + (vec2(x, y) + .5) * px).rg; float k = exp(-abs(q.y - c.y) * 7. / max(c.y * .12, .1)) + 1e-4; s += q.x * k; w += k; } o = vec4(s / w, c.y, 0., 0.); }`;
 
 // Light that has already landed somewhere lights what is next to it. Along a few directions the lit picture of the last frame is
@@ -179,8 +179,8 @@ vec3 vp(vec2 u, float z){ return vec3((u * 2. - 1.) * cam.w * vec2(foc.w, 1.) * 
 void main(){ float d = texture(tD, uv).r; if(d >= 1.){ o = vec4(0., 0., 0., 1e4); return; } float z = linZ(d); if(uReset > .5){ o = vec4(0., 0., 0., z); return; } vec3 P = vp(uv, z), N = mat3(V) * octD(texture(tG1, uv).xy); float nA = ign(gl_FragCoord.xy), nB = fract(nA * 7.31 + .37), R = clamp(3.0 / (z * cam.w * 2.), .04, .40); vec3 s = vec3(0.);
   for(int i = 0; i < 3; i++){ float a = (float(i) + nA) * PI / 3.; vec2 dir = vec2(cos(a) / foc.w, sin(a)); for(int k = 0; k < 2; k++){ float sg = k == 0 ? -1. : 1., mx = .04;
     for(int j = 0; j < 6; j++){ float t = (float(j) + nB) / 6.; t = t * t + .008; vec2 u = uv + dir * sg * t * R; if(u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break; float sd = textureLod(tD, u, 0.).r; if(sd >= 1.) continue; vec3 S = vp(u, linZ(sd)) - P; float l = length(S); S /= l; float c = dot(N, S); if(c <= mx) continue;
-      vec3 Ns = mat3(V) * octD(textureLod(tG1, u, 0.).xy); vec2 pu = u - textureLod(tG2, u, 0.).xy; vec3 L = textureLod(tH, pu, 0.).rgb; float m = max(L.r, max(L.g, L.b)); L *= 1. / (1. + m * .22); s += L * (c * c - mx * mx) * smoothstep(-.05, .45, -dot(Ns, S)) * clamp(1.25 - l * l / 14., 0., 1.); mx = c; } } }
-  s /= 6.; vec2 hu = uv - texture(tG2, uv).xy; vec4 h = texture(tHs, hu); float ok = hu.x < 0. || hu.x > 1. || hu.y < 0. || hu.y > 1. || abs(h.a - z) > .06 * z + .1 ? 0. : 1.; if(!(dot(h.rgb, h.rgb) < 1e8)) ok = 0.; o = vec4(mix(s, h.rgb, .93 * ok), z); }`;
+      vec3 Ns = mat3(V) * octD(textureLod(tG1, u, 0.).xy); vec2 pu = u - textureLod(tG2, u, 0.).xy; vec3 L = fit(textureLod(tH, pu, 0.).rgb); float m = max(L.r, max(L.g, L.b)); L *= 1. / (1. + m * .22); s += L * (c * c - mx * mx) * smoothstep(-.05, .45, -dot(Ns, S)) * clamp(1.25 - l * l / 14., 0., 1.); mx = c; } } }
+  s /= 6.; vec2 hu = uv - texture(tG2, uv).xy; vec4 h = texture(tHs, hu); float ok = hu.x < 0. || hu.x > 1. || hu.y < 0. || hu.y > 1. || abs(h.a - z) > .06 * z + .1 ? 0. : 1.; o = vec4(mix(fit(s), fit(h.rgb), .93 * ok), z); }`; // nothing bad may get in here: this picture feeds on itself
 S.giBF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tX, tG1; void main(){ vec2 px = 1. / vec2(textureSize(tX, 0)); vec4 c = texture(tX, uv); vec3 n = octD(textureLod(tG1, uv, 0.).xy), s = c.rgb; float w = 1.; for(int i = 1; i < 14; i++){ vec2 u = uv + vogel(i, 14., 1.1) * px * 3.6; vec4 q = texture(tX, u); float k = exp(-abs(q.a - c.a) * 9. / max(c.a * .12, .1)) * pow(max(dot(n, octD(textureLod(tG1, u, 0.).xy)), 0.), 6.); s += q.rgb * k; w += k; } o = vec4(s / w, c.a); }`;
 
 const BRDF = `
@@ -204,7 +204,7 @@ S.ambF = H + COMMON + BRDF + GB + `out vec4 o; uniform sampler2D tGI; uniform fl
 vec3 bounce(float z){ vec2 r = vec2(textureSize(tGI, 0)), p = uv * r - .5, f = fract(p), b = (floor(p) + .5) / r; vec3 c = vec3(0.); float w = 0.; for(int i = 0; i < 4; i++){ vec2 q = vec2(i & 1, i >> 1); vec4 g = texture(tGI, b + q / r); float k = ((q.x > .5 ? f.x : 1. - f.x) * (q.y > .5 ? f.y : 1. - f.y) + .02) / (.03 + abs(g.a - z) / max(z, .1)); c += g.rgb * k; w += k; } return c / w; }
 void main(){ Sf s; if(!load(s)){ o = vec4(0.); return; } float h = s.n.y * .5 + .5; vec3 a = mix(ambLo.rgb, ambHi.rgb, h * h) * pit(s.p.y); float fr = pow(1. - max(dot(s.n, s.v), 0.), 4.);
   float ao = s.ao; vec3 m = max(vec3(ao), ((ao * (2.0404 * s.c - .3324) + (-4.7951 * s.c + .6417)) * ao + (2.7552 * s.c + .6903)) * ao); 
-  vec3 c = s.c * a * m + a * fr * (1. - s.r * .6) * .25 * ao; if(uGI > 0.) c += s.c * (1. - s.m) * bounce(linZ(texture(tD, uv).r)) * uGI * mix(vec3(1.), m, .6); float em = texture(tG2, uv).b; c += em >= 0. ? (s.c * .85 + .15) * em : -em * (s.c / (dot(s.c, vec3(.3, .6, .1)) + .12) * .55 + .025); o = vec4(c, 1.); }`;
+  vec3 c = s.c * a * m + a * fr * (1. - s.r * .6) * .25 * ao; if(uGI > 0.) c += s.c * (1. - s.m) * bounce(linZ(texture(tD, uv).r)) * uGI * mix(vec3(1.), m, .6); float em = texture(tG2, uv).b; c += em >= 0. ? (s.c * .85 + .15) * em : -em * (s.c / (dot(s.c, vec3(.3, .6, .1)) + .12) * .55 + .025); o = vec4(fit(c), 1.); }`;
 S.lightF = H + COMMON + BRDF + GB + `out vec4 o; uniform vec4 uL0, uL1, uL2, uL3; uniform ivec4 uLi; uniform mat4 uLM; uniform sampler2DArray tSh; uniform sampler2DArrayShadow tShC;
 // L0 pos,radius | L1 color, spec | L2 dir, cosOuter  | L3 cosInner, soft, len/wrap, aoPower | Li type, shadow slot, cookie, bias
 // every tap is compared against the plane of the lit surface at that tap, so the blur needs no big offset and shadows stay attached to feet
@@ -226,7 +226,7 @@ void main(){ Sf s; bool ok = load(s); vec3 ng = normalize(cross(dFdx(s.p), dFdy(
   if(ty == 0){ float c = dot(-L, uL2.xyz); float k = smoothstep(uL2.w, uL3.x, c); if(k <= 0.) discard; att *= k * k * (3. - 2. * k); }
   if(ty == 3){ float c = max(dot(-L, uL2.xyz), 0.); att *= c * pit(s.p.y); }                                  // window / panel: emits along its normal
   float wr = ty == 1 || ty == 3 ? uL3.z : 0.; float sp = uL1.w; float sh = 1.; if(uLi.y >= 0) { float kg = dot(ng, s.n); sh = dot(s.n, L) > -.05 || s.k > .5 ? shadow(s.p, s.k < .5 && kg > .75 ? ng : s.n, L) : 0.; }
-  if(sh <= 0.) discard; if(uLi.z > 0 && dot(s.n, L) > 0.) sh *= contact(s.p, ng, L, r); vec3 c = shade(s, L, wr, sp) * uL1.rgb * att * sh; c *= mix(1., s.ao, uL3.w); o = vec4(min(c, vec3(60.)), 1.); }`;
+  if(sh <= 0.) discard; if(uLi.z > 0 && dot(s.n, L) > 0.) sh *= contact(s.p, ng, L, r); vec3 c = shade(s, L, wr, sp) * uL1.rgb * att * sh; c *= mix(1., s.ao, uL3.w); o = vec4(min(fit(c), vec3(60.)), 1.); }`;
 
 S.ssrF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tD, tG1, tG2, tH; ${NOISE}
 void main(){ vec4 g = texture(tG1, uv); float d = texture(tD, uv).r; if(d >= 1. || g.z > .62){ o = vec4(0.); return; } vec3 P = wpos(uv, d), n = octD(g.xy), v = normalize(P - cam.xyz);
@@ -235,7 +235,7 @@ void main(){ vec4 g = texture(tG1, uv); float d = texture(tD, uv).r; if(d >= 1. 
   for(int i = 0; i < 26; i++){ vec3 q = S0 + R * t; vec4 c = VPj * vec4(q, 1.); if(c.w < .05) break; vec3 s = c.xyz / c.w * .5 + .5; if(s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1.) break; float z = linZ(textureLod(tD, s.xy, 0.).r), dz = c.w - z;
     if(dz > 0. && dz < st * 2.2 + .06){ float lo = pt, hi = t; for(int k = 0; k < 4; k++){ float m = (lo + hi) * .5; c = VPj * vec4(S0 + R * m, 1.); s = c.xyz / c.w * .5 + .5; if(c.w > linZ(textureLod(tD, s.xy, 0.).r)) hi = m; else lo = m; } vec2 e = smoothstep(vec2(0.), vec2(.08), s.xy) * smoothstep(vec2(1.), vec2(.92), s.xy); vec3 hc = textureLod(tH, s.xy, 0.).rgb; float hm = max(hc.r, max(hc.g, hc.b)); hit = vec4(hc / max(1., hm / mix(3., .7, smoothstep(.08, .34, g.z))), e.x * e.y); break; }
     pt = t; t += st; st *= 1.22; }
-  float rf = 1. - smoothstep(.40, .62, g.z); vec3 miss = mix(fogA.rgb, fogB.rgb, clamp(R.y * 1.5, 0., 1.)) * .8; o = vec4(mix(miss, hit.rgb, hit.a) * F * rf, 1.); }`;
+  float rf = 1. - smoothstep(.40, .62, g.z); vec3 miss = mix(fogA.rgb, fogB.rgb, clamp(R.y * 1.5, 0., 1.)) * .8; o = vec4(fit(mix(miss, hit.rgb, hit.a) * F * rf), 1.); }`;
 S.volF = H + COMMON + `in vec2 uv; out vec4 o; uniform vec4 uL0, uL1, uL2, uL3; uniform ivec4 uLi; uniform mat4 uLM; uniform sampler2D tD; uniform sampler2DArrayShadow tShC; uniform sampler3D tV; uniform float uVol;
 void main(){ float d = texture(tD, uv).r; vec3 e = wpos(uv, min(d, .99999)), rd = e - cam.xyz; float L = length(rd); rd /= L; vec3 oc = cam.xyz - uL0.xyz; float b = dot(oc, rd), c = dot(oc, oc) - uL0.w * uL0.w, h = b * b - c; if(h <= 0.) discard; h = sqrt(h); float t0 = max(-b - h, 0.), t1 = min(-b + h, L);
   if(uLi.x == 0){ // clip to cone
@@ -247,7 +247,7 @@ void main(){ float d = texture(tD, uv).r; vec3 e = wpos(uv, min(d, .99999)), rd 
     if(uLi.y >= 0){ vec4 c = uLM * vec4(p, 1.); vec3 u = c.xyz / c.w * .5 + .5; if(u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) a *= texture(tShC, vec4(u.xy, float(uLi.y), u.z - .00005)); }
     float ns = texture(tV, p * .085 + vec3(tm.x * .010, -tm.x * .006, tm.x * .004)).r * .6 + texture(tV, p * .31 - vec3(tm.x * .021, 0., 0.)).r * .4; a *= .25 + 1.5 * smoothstep(.25, .75, ns);
     float cs = dot(-l, -rd); a *= (1. - g * g) / pow(1. + g * g - 2. * g * -cs, 1.5) * .25; s += a; }
-  o = vec4(uL1.rgb * s * dt * uVol, 1.); }`;
+  o = vec4(fit(uL1.rgb * s * dt * uVol), 1.); }`;
 S.compF = H + COMMON + NOISE + FOG + `in vec2 uv; out vec4 o; uniform sampler2D tH, tR, tVo, tD, tAO; uniform vec4 uS0, uS1, uS2, uS3; // sky: horizon + amount | zenith + cloud | towards the sun or moon + its size | its colour + stars
 vec3 sky(vec3 d){ float y = max(d.y, 0.), h = pow(1. - y, 3.); vec3 c = mix(uS1.rgb, uS0.rgb, h); float s = max(dot(d, uS2.xyz), 0.); vec3 S = uS3.rgb;
   float cl = 0.; if(uS1.w > .01 && d.y > .01){ vec2 p = d.xz / (d.y + .16); float a = fbm2(p * .031 + tm.x * .0006), b = fbm2(p * .093 - tm.x * .0011 + .3), e = fbm2(p * .31 + .7); cl = smoothstep(1. - uS1.w, 1.25 - uS1.w * .8, a * .62 + b * .30 + e * .14 + .12) * smoothstep(.01, .16, d.y); float th = fbm2(p * .031 + uS2.xz * .012 + tm.x * .0006); c = mix(c, mix(uS0.rgb * 1.05, uS1.rgb * .55, .35 + .5 * a) + S * (pow(s, 6.) * .30 + pow(s, 40.) * .9) * smoothstep(.75, .30, th) , cl); }
@@ -261,7 +261,7 @@ void up(float z, out vec3 R, out vec3 Vo){ // half to full size, weighed by dept
   vec2 r = vec2(textureSize(tAO, 0)), p = uv * r - .5, f = fract(p), b = (floor(p) + .5) / r; R = Vo = vec3(0.); float w = 0., m1 = 0., m2 = 0., k[4]; vec3 s[4];
   for(int i = 0; i < 4; i++){ vec2 q = vec2(i & 1, i >> 1), u = b + q / r; k[i] = (q.x > .5 ? f.x : 1. - f.x) * (q.y > .5 ? f.y : 1. - f.y) + .02; float zz = texture(tAO, u).g; k[i] *= 1. / (.04 + abs(zz - z) / max(z, .1)); s[i] = texture(tR, u).rgb; Vo += texture(tVo, u).rgb * k[i]; w += k[i]; float l = lum(s[i]); if(l > m1){ m2 = m1; m1 = l; } else m2 = max(m2, l); }
   for(int i = 0; i < 4; i++) R += s[i] * k[i] * min(1., (m2 * 1.3 + .0008) / max(lum(s[i]), 1e-5)); R /= w; Vo /= w; }
-void main(){ float d = texture(tD, uv).r; vec3 c = texture(tH, uv).rgb; float z = linZ(d); vec3 rf, vo; up(d < 1. ? z : 1e4, rf, vo); if(d < 1.) c += rf; vec3 w = wpos(uv, min(d, .99999)); vec4 f = fogAt(w); if(d >= 1.) f.a = 0.; if(uS0.w > .003){ vec3 rd = normalize(w - cam.xyz); if(d >= 1.) f.rgb = mix(f.rgb, sky(rd), uS0.w * smoothstep(-.02, .12, rd.y)); else f.rgb += uS3.rgb * uS0.w * (1. - f.a) * pow(max(dot(rd, uS2.xyz), 0.), 7.) * .16; } c = c * f.a + f.rgb * (1. - f.a); c += vo; if(!(dot(c, c) < 1e12)) c = vec3(0.); o = vec4(c, 1.); }`;
+void main(){ float d = texture(tD, uv).r; vec3 c = texture(tH, uv).rgb; float z = linZ(d); vec3 rf, vo; up(d < 1. ? z : 1e4, rf, vo); if(d < 1.) c += rf; vec3 w = wpos(uv, min(d, .99999)); vec4 f = fogAt(w); if(d >= 1.) f.a = 0.; if(uS0.w > .003){ vec3 rd = normalize(w - cam.xyz); if(d >= 1.) f.rgb = mix(f.rgb, sky(rd), uS0.w * smoothstep(-.02, .12, rd.y)); else f.rgb += uS3.rgb * uS0.w * (1. - f.a) * pow(max(dot(rd, uS2.xyz), 0.), 7.) * .16; } c = c * f.a + f.rgb * (1. - f.a); c += vo; o = vec4(min(fit(c), vec3(6e4)), 1.); }`;
 
 // ---------------------------------------------------------------- transparents
 S.fxV = H + COMMON + `layout(location=0) in vec4 aA; layout(location=1) in vec4 aB; layout(location=2) in vec4 aC; out vec2 vU; out vec4 vC; flat out vec4 vB; out vec3 vW; flat out int vK;
@@ -283,7 +283,7 @@ void main(){ float a = vC.a; float z = linZ(texelFetch(tD, ivec2(gl_FragCoord.xy
   else if(vK == 2){ float r = length(vU); float n = texture(tNoise, vU * .16 + vB.yz).r * .65 + texture(tNoise, vU * .41 + vB.zy).r * .35; a *= smoothstep(1., .15, r) * smoothstep(.22, .72, n); soft = .7; } // smoke
   else if(vK == 3){ a *= exp(-dot(vU, vU) * 5.) ; soft = .3; } // glow
   else if(vK == 4){ float t = vB.x, m = 0.; vec2 q = vec2(vU.x, vU.y * .5 + .5); for(int i = 0; i < 6; i++){ float h = fract(sin(vB.y * 91.7 + float(i) * 12.99) * 43758.5), k = fract(h * 37.1), sx = (float(i) + .5) / 3. - 1.; vec2 c = vec2(sx * (.25 + .75 * t) * (.6 + .4 * h), (3.2 + k) * t * (1. - t) * (.55 + .45 * h) * (1. - .45 * sx * sx)); vec2 d = (q - c) / vec2(.055, .10); m += exp(-dot(d, d)) * (.35 + .65 * k); } vec2 g = vec2(abs(vU.x) - t * .8, q.y * 3.) / vec2(.22, .30); m += exp(-dot(g, g)) * .28; a *= min(m, 1.) * (1. - t); soft = .02; z += .12; } // a drop breaking on the ground
-  a *= clamp((z - mz) / soft, 0., 1.); if(a < .002) discard; vec4 f = fogAt(vW); if(vK == 3 || vK == 0 || vK == 4) { o = vec4(vC.rgb * a * f.a, 0.); } else o = vec4(vC.rgb * a * f.a + f.rgb * (1. - f.a) * a * .5, a * (vK == 2 ? 1. : .35)); }`;
+  a *= clamp((z - mz) / soft, 0., 1.); if(a < .002) discard; vec4 f = fogAt(vW); if(vK == 3 || vK == 0 || vK == 4) { o = vec4(vC.rgb * a * f.a, 0.); } else o = vec4(vC.rgb * a * f.a + f.rgb * (1. - f.a) * a * .5, a * (vK == 2 ? 1. : .35)); o = fit(o); }`;
 S.watV = H + COMMON + `layout(location=0) in vec3 aP; layout(location=2) in vec2 aU; uniform mat4 uM; out vec3 vW; out vec2 vU; void main(){ vec4 w = uM * vec4(aP, 1.); vW = w.xyz; vU = aU; gl_Position = VPj * w; }`;
 S.watF = H + COMMON + NOISE + FOG + `in vec3 vW; in vec2 vU; out vec4 o; uniform sampler2D tD, tH, tVo; uniform vec4 uCol, uW; uniform vec4 uRp[12]; uniform vec4 uLt[4]; uniform vec4 uLc[4]; uniform vec4 uLd[4]; // uW: kind, amp, flow, opacity
 float hgt(vec2 p){ float t = tm.x; float h = (texture(tNoise, p * .045 + vec2(t * .011 * uW.z, t * .007)).g + texture(tNoise, p * .11 - vec2(t * .013, -t * .010 * uW.z)).g * .5 + texture(tNoise, p * .29 + t * .017).g * .22) * uW.y; for(int i = 0; i < 12; i++){ vec4 r = uRp[i]; if(r.w <= 0.) continue; float d = length(p - r.xy), a = r.z; float x = d - a * 1.25; h += r.w * sin(x * 16.) * exp(-x * x * 5.) * exp(-a * 1.6) * .030; } return h; }
@@ -302,7 +302,7 @@ void main(){ float zS = linZ(texelFetch(tD, ivec2(gl_FragCoord.xy), 0).r), z = l
   else if(uW.x > 3.5){ // cut face of a body of water: murk by distance travelled, light sinking from above, bright meniscus
     float wob = (texture(tNoise, vec2(vW.x * .09 + tm.x * .02, tm.x * .013)).g - .5) * .05 * uW.z, y = vU.y - wob; if(y > 0.) discard; float d = clamp(zS - z, 0., 34.), T = exp(-d * uCol.a); float sh = texture(tNoise, vec2(vW.x * .055 + y * .022 + tm.x * .006, tm.x * .011)).r * texture(tNoise, vec2(vW.x * .13 + y * .05 - tm.x * .009, .4 + tm.x * .008)).r; float up = exp(y * .30); vec3 c = uCol.rgb * (.45 + 1.5 * up + uW.y * up * smoothstep(.12, .5, sh) * 3.); float ln = smoothstep(-.030, -.004, y); vec4 f = fogAt(vW); float a = clamp(1. - T + ln * .55, 0., 1.); o = vec4(((c * (1. - T) + uCol.rgb * ln * 5.) * f.a + f.rgb * (1. - f.a) * a), a); }
   else { // light card: glow plane for windows
-    vec2 q = vU * 2. - 1.; float a = pow(max(0., 1. - dot(q, q)), 2.) * uW.w * clamp((zS - z) / max(.8, z * .07), 0., 1.); o = vec4(uCol.rgb * a, 0.); } }`;
+    vec2 q = vU * 2. - 1.; float a = pow(max(0., 1. - dot(q, q)), 2.) * uW.w * clamp((zS - z) / max(.8, z * .07), 0., 1.); o = vec4(uCol.rgb * a, 0.); } o = fit(o); }`;
 
 // ---------------------------------------------------------------- resolve + post
 S.taaF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tC, tHs, tG2, tD; uniform float uReset;
@@ -316,7 +316,7 @@ void main(){ vec2 px = scr.zw; vec3 m1 = vec3(0.), m2 = vec3(0.), c = vec3(0.); 
   float mv = smoothstep(.3, .9, length((vel - cv) * scr.xy)); // alpha remembers what moved by itself: where that has just left, history is worthless
   vec2 hu = uv - vel; if(uReset > .5 || hu.x < 0. || hu.x > 1. || hu.y < 0. || hu.y > 1.){ o = vec4(max(I(iY(c)), vec3(0.)), mv); return; }
   vec3 h = Y(T(cr(hu))); vec3 lo = m1 - m2 * 1.25, hi = m1 + m2 * 1.25; vec3 e = (hi - lo) * .5 + 1e-4, ce = (hi + lo) * .5, k = (h - ce) / e; float mx = max(abs(k.x), max(abs(k.y), abs(k.z))); if(mx > 1.) h = ce + (h - ce) / mx;
-  float sp = length(vel * scr.xy); float al = mix(.055, .16, clamp(sp / 24., 0., 1.)); al = max(al, .55 * clamp(texture(tHs, hu).a * 1.5 - mv * 1.5, 0., 1.)); o = vec4(max(I(iY(mix(h, c, al))), vec3(0.)), mv); if(!(dot(o, o) < 1e12)) o = vec4(0.); }`;
+  float sp = length(vel * scr.xy); float al = mix(.055, .16, clamp(sp / 24., 0., 1.)); al = max(al, .55 * clamp(texture(tHs, hu).a * 1.5 - mv * 1.5, 0., 1.)); o = vec4(max(I(iY(mix(h, c, al))), vec3(0.)), mv); o = fit(o); }`;
 S.downF = H + `in vec2 uv; out vec4 o; uniform sampler2D tX; uniform vec4 uP; void main(){ vec2 p = 1. / vec2(textureSize(tX, 0)); vec3 a = texture(tX, uv).rgb * 4.; if(uP.x > 0.){ float w = 4. / (1. + max(a.r, max(a.g, a.b)) * .25), s = w; a *= w * .25; for(int i = 0; i < 4; i++){ vec3 q = texture(tX, uv + p * vec2((i & 1) * 2 - 1, (i & 2) - 1)).rgb; float k = 1. / (1. + max(q.r, max(q.g, q.b))); a += q * k; s += k; } a /= s; } else { a += texture(tX, uv + p * vec2(1., 1.)).rgb + texture(tX, uv + p * vec2(-1., 1.)).rgb + texture(tX, uv + p * vec2(1., -1.)).rgb + texture(tX, uv - p).rgb; a /= 8.; } if(uP.x > 0.){ float l = dot(a, vec3(.3, .6, .1)); a *= smoothstep(uP.x, uP.y, l) * .85 + .15; a = min(a, vec3(30.)); } o = vec4(a, 1.); }`;
 S.upF = H + `in vec2 uv; out vec4 o; uniform sampler2D tX; uniform vec4 uP; void main(){ vec2 p = uP.x / vec2(textureSize(tX, 0)); vec3 a = texture(tX, uv).rgb * 4.; for(int i = 0; i < 4; i++){ vec2 d = vec2(i < 2 ? 1. : -1., (i & 1) == 0 ? 1. : -1.); a += texture(tX, uv + p * d).rgb; a += texture(tX, uv + p * (i < 2 ? vec2(d.y * 1.4, 0.) : vec2(0., d.y * 1.4))).rgb * 2.; } o = vec4(a / 16. * uP.y, 1.); }`;
 S.dofF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tC, tD; float coc(float z){ float f = foc.x; float s = z > f ? (z - f - 3.) / z : (f - 1.6 - z) / z * 1.7; return clamp(s, 0., 1.) * foc.y; }
@@ -328,3 +328,21 @@ void main(){ vec2 q = uv - .5, px = scr.zw; vec2 ca = q * dot(q, q) * .0035; vec
   float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, uG1.a); c = mix(c, c * c * (3. - 2. * c), uG2.z); c = c * mix(vec3(1.), uG1.rgb, smoothstep(.1, .8, l)) + uG0.rgb * (1. - smoothstep(0., .45, l));
   float n1 = hash(gl_FragCoord.xy, 0.), n2 = hash(gl_FragCoord.xy, 2.); float gr = (n1 + n2 - 1.); c += gr * uG2.y * .8 * (.35 + .65 * (1. - l)); c = mix(c, uFd.rgb, uFd.a); c += (n1 + n2 - 1.) / 255.; o = vec4(c, 1.); }`;
 S.blitF = H + `in vec2 uv; out vec4 o; uniform sampler2D tX; void main(){ o = texture(tX, uv); }`;
+
+// ---------------------------------------------------------------- sums that cannot go wrong
+// A graphics card answers NaN to the root or the power of something a hair below zero, and 1 - dot(n, v) is that whenever rounding says so. One such pixel, read
+// back by the bounced light, turns the whole world black within half a second; the sky stays. The software renderer this is tested on answers with a small number
+// instead and shows nothing. So no shader calls these functions by themselves: every pow, sqrt, acos and normalize written above becomes the guarded one here.
+// globalThis.hardMath (dev/hard.cjs): 1 = pow answers as a real card does, 2 = the same with the guards taken away, to see that the test still finds it
+const hard = globalThis.hardMath || 0, G = hard > 1 ? 0 : 1, NAN = 'uintBitsToFloat(0x7fc00000u)', SAFE = `
+bool bad(float x){ return (floatBitsToUint(x) & 0x7f800000u) == 0x7f800000u; } // by its bits: some compilers take isnan(x) and x != x out again
+vec3 fit(vec3 c){ return ${G ? 'bad(c.x) || bad(c.y) || bad(c.z) ? vec3(0.) : ' : ''}c; }
+vec4 fit(vec4 c){ return ${G ? 'bad(c.x) || bad(c.y) || bad(c.z) || bad(c.w) ? vec4(0.) : ' : ''}c; }
+float rawPow(float x, float y){ return ${hard ? `x < 0. ? ${NAN} : ` : ''}pow(x, y); }
+float Pow(float x, float y){ return rawPow(${G ? 'max(x, 0.)' : 'x'}, y); }
+vec3 Pow(vec3 x, vec3 y){ return vec3(Pow(x.x, y.x), Pow(x.y, y.y), Pow(x.z, y.z)); }
+float Sqrt(float x){ return sqrt(${G ? 'max(x, 0.)' : 'x'}); } vec3 Sqrt(vec3 x){ return sqrt(${G ? 'max(x, 0.)' : 'x'}); }
+float Acos(float x){ return acos(${G ? 'clamp(x, -1., 1.)' : 'x'}); }
+vec2 Normalize(vec2 v){ return ${G ? 'v / sqrt(max(dot(v, v), 1e-30))' : 'normalize(v)'}; } vec3 Normalize(vec3 v){ return ${G ? 'v / sqrt(max(dot(v, v), 1e-30))' : 'normalize(v)'}; }
+`;
+for (const k in S) S[k] = H + SAFE + S[k].slice(H.length).replace(/\b(pow|sqrt|acos|normalize)\(/g, (_, f) => f[0].toUpperCase() + f.slice(1) + '(');
