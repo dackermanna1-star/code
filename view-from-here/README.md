@@ -32,6 +32,7 @@ The time line returns with every age and is redrawn ten times longer each time. 
 | `voice/` | The narrator: one voice file and one script. Run it with the whole text and don't treat the result any further. |
 | `film/pictures.py`, `film/paint.py` | The picture list, and the painter (FLUX.2 klein 4B, on a CPU). |
 | `film/photos.py` | Fetches the two real photographs of Mount Rushmore, trims the slide mounts, evens out the colour. |
+| `film/thumb_scene.py`, `film/thumb.py` | The thumbnail (`thumbnail.jpg`): bench, person and hill in Blender, then the Sun and the lettering. |
 | `film/depth.py` | A depth map and a clean, enlarged copy of every painting. |
 | `film/diorama.py`, `film/solids.py` | The block of world, the footprint on the Moon and the drained Atlantic (Blender, Cycles). |
 | `film/hear.py`, `film/clock.py` | When every word is spoken. Picture, music and subtitles hang off this. |
