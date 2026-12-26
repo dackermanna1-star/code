@@ -159,12 +159,13 @@ def block(shot): return Block(shot if not STANDIN or glob.glob(f"{DIO}/{shot}/[0
 # ------------------------------------------------------------------ the ruler: every age is ten times the last, so the whole past slides into the first tenth
 AGES = [(10, "ten years"), (100, "a hundred years"), (1e3, "a thousand years"), (1e4, "ten thousand years"), (1e5, "a hundred thousand years"), (1e6, "a million years"), (1e7, "ten million years"), (1e8, "a hundred million years"), (2.5e8, "two hundred and fifty million years"), (6e8, "six hundred million years"), (1e9, "a billion years"), (5e9, "five billion years"), (7.5e9, "seven and a half billion years"), (1e14, "a hundred trillion years")]
 RX0, RX1, RY = 420, 1500, 910
+SHADE = {3: (270, .52), 4: (270, .52), 5: (330, .72), 7: (330, .70), 8: (330, .74)}       # how far up, and how much, the picture is darkened under the number where it is bright
 def commas(v): return f"{int(v):,}"
 def ruler(f, t, k, dur=4.6, y=RY, a=1.0):
     """The step into age k. The line zooms out; everything before is squeezed towards this evening."""
     al = window(t, 0, dur, .9, 1.0) * a
     if al <= 0: return f
-    v, name = AGES[k]; v0 = AGES[k - 1][0] if k else 1.0; u = smoother((t - .55) / 2.0); span = v0 * (v / v0) ** u; X = lambda q: RX0 + (RX1 - RX0) * min(q / span, 1.15); f *= 1 - al * .42 * smarr((YY - y + 230) / 260)[..., None]
+    v, name = AGES[k]; v0 = AGES[k - 1][0] if k else 1.0; u = smoother((t - .55) / 2.0); span = v0 * (v / v0) ** u; X = lambda q: RX0 + (RX1 - RX0) * min(q / span, 1.15); up, dk = SHADE.get(k, (230, .42)); f *= 1 - al * dk * smarr((YY - y + up) / 260)[..., None]
     polyline(f, [(RX0, y), (RX1, y)], BONE, .8 * al, 1.7)
     for q, _ in AGES[:k + 1]:
         x = X(q)
