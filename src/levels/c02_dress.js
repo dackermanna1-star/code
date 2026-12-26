@@ -37,7 +37,7 @@ const t0 = o => o.th || .34;
 // a sodium lamp on its post. on: 0 dead, 1 lit, 2 dying. Its light hangs in the wet air
 function sodium(L, x, y, z, h, o = {}) {
   const on = o.on ?? 1, [lx, ly, lz] = streetLamp(L, x, z, h, { y, s: o.s ?? 1, on, c: SOD, e: o.e ?? 16 }); if (!on) return null; const to = o.to || [x + (o.dx || 0), y, lz + (o.dz || .2)];
-  const l = L.spot([lx, ly - .08, lz], to, o.r || h * 2.6, o.deg || 60, o.I || 190, SOD, { vol: o.vol ?? .012, soft: .004, inn: .30, shadow: o.sh ?? 1, pri: o.pri ?? 2, spec: .8 }); L.glow(lx, ly - .1, lz + .2, h * .9, h * .9, o.gl ?? .12, v3.mul(SOD, .7)); if (on === 2) { const b = t => (noise1(t * 9) > .32 ? .16 : 1) * (noise1(t * .8 + x) > .55 ? .12 : 1) * (.9 + .1 * noise1(t * 40)); l.fl = b; L.sound('flicker', x, y + h, z, { v: .28, r: 14 }); } else L.sound('buzz', x, y + h, z, { v: .10, r: 10 }); return l;
+  const l = L.spot([lx, ly - .08, lz], to, o.r || h * 2.6, o.deg || 60, o.I || 190, SOD, { vol: o.vol ?? .012, soft: .004, inn: .30, shadow: o.sh ?? 1, pri: o.pri ?? 2, spec: .8 }); L.glow(lx, ly - .1, lz + .2, h * .9, h * .9, o.gl ?? .12, v3.mul(SOD, .7)); if (on === 2) { const b = t => (1 - .6 * smooth(.2, .5, noise1(t * 5))) * (1 - .8 * smooth(.5, .65, noise1(t * .8 + x))) * (.96 + .04 * noise1(t * 13)); l.fl = b; L.sound('flicker', x, y + h, z, { v: .28, r: 14 }); } else L.sound('buzz', x, y + h, z, { v: .10, r: 10 }); return l;
 }
 const weeds = (k, x0, x1, z0, z1, y, n, o = {}) => grass(k, x0, x1, z0, z1, typeof y === 'function' ? y : () => y, n, { m: 'grassD', c: [.10, .105, .060], h: .34, ...o });
 // rebar out of a broken edge
@@ -216,7 +216,7 @@ function dogyard(L, S) {
   // light: the open sky over the bare ground; and when he wakes, somebody's lamp that nobody is behind
   L.spot([100, 21, 15], [110, Y, 0], 44, 30, 330, [.60, .76, .80], { sky: 1.2, soft: .012, vol: 0, inn: .3, spec: .9, pri: 1 }); sodium(L, 95.2, Y2, -4.6, 5.6, { I: 130, r: 14, dx: 1.2, dz: 2.4 });
   k.mat('steel').cyl([113.6, Y + 2.6, -10.2], [113.6, Y + 6.6, -10.2], .06); const fl = L.dyn(q => { q.mat('black').box(0, 0, 0, .62, .36, .22, { bev: .03 }); q.mat(lamp([.92, 1, .96], 26)).box(0, 0, .115, .54, .28, .01, { bev: 0 }); }, [113.6, Y + 6.6, -9.95], { q: Q.x(.62) }), FL = L.spot([113.6, Y + 6.55, -9.7], [111.2, Y, 1.4], 30, 50, 620, [.86, 1, .95], { vol: .005, soft: .004, inn: .35, shadow: 1, pri: 4, spec: 1 }), fg = L.glow(113.6, Y + 6.5, -9.4, 6.5, 6.5, .15, [.7, .95, .9]); let lk = 0;
-  L.ent({ reset() { lk = 0; }, update(h, g) { const on = s.lamp, t = s.lt = on ? (s.lt || 0) + h : 0; if (on && !lk) { lk = 1; g.snd('flickon', { x: L.ox + 113.6, y: L.oy, z: -7, v: .8, r: 60 }); } if (!on) lk = 0; const v = !on ? 0 : t < .5 ? (noise1(t * 40) > 0 ? 1 : .1) : 1; FL.k = v; fl.hide = v < .5; fg.w[3] = .15 * v; } }); k.mat('black').box(113.6, Y + 6.6, -10.05, .60, .34, .12, { rx: .62 });
+  L.ent({ reset() { lk = 0; }, update(h, g) { const on = s.lamp, t = s.lt = on ? (s.lt || 0) + h : 0; if (on && !lk) { lk = 1; g.snd('flickon', { x: L.ox + 113.6, y: L.oy, z: -7, v: .8, r: 60 }); } if (!on) lk = 0; const v = !on ? 0 : t < .5 ? (noise1(t * 14) > 0 ? 1 : .1) : 1; FL.k = v; fl.hide = v < .5; fg.w[3] = .15 * v; } }); k.mat('black').box(113.6, Y + 6.6, -10.05, .60, .34, .12, { rx: .62 });
 }
 
 // ================================================================ 121..148 the backs: rubbish, a car that was driven into the wall, a chain with nothing on it
