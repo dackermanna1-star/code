@@ -10,7 +10,9 @@ class Buf {
     const l = this.lo, h = this.hi; if (x < l[0]) l[0] = x; if (y < l[1]) l[1] = y; if (z < l[2]) l[2] = z; if (x > h[0]) h[0] = x; if (y > h[1]) h[1] = y; if (z > h[2]) h[2] = z; return i;
   }
   t(a, b, c) { if (this.in + 3 > this.ic) { this.ic *= 2; const n = new Uint32Array(this.ic); n.set(this.ix); this.ix = n; } this.ix[this.in++] = a; this.ix[this.in++] = b; this.ix[this.in++] = c; }
-  out() { return { v: this.ab.slice(0, this.n * ST), i: this.ix.slice(0, this.in), lo: this.lo, hi: this.hi }; }
+  // a corner without a normal becomes a black pixel that spreads through the bounced light: give it that of its triangles
+  mend() { const b = this.b, f = this.f, z = new Map(); for (let i = 0; i < this.n; i++) { const q = i * ST; if (!b[q + 12] && !b[q + 13] && !b[q + 14]) z.set(i, [0, 0, 0]); } if (!z.size) return; for (let t = 0; t < this.in; t += 3) { const I = [this.ix[t], this.ix[t + 1], this.ix[t + 2]]; if (!I.some(i => z.has(i))) continue; const p = I.map(i => [f[i * 8], f[i * 8 + 1], f[i * 8 + 2]]), n = v3.cross(v3.sub(p[1], p[0]), v3.sub(p[2], p[0])); for (const i of I) { const a = z.get(i); if (a) for (let j = 0; j < 3; j++) a[j] += n[j]; } } for (const [i, a] of z) { const l = Math.hypot(...a) || 1, q = i * ST; b[q + 12] = a[0] / l * 127; b[q + 13] = l === 1 && !a[1] && !a[0] && !a[2] ? 127 : a[1] / l * 127; b[q + 14] = a[2] / l * 127; } }
+  out() { this.mend(); return { v: this.ab.slice(0, this.n * ST), i: this.ix.slice(0, this.in), lo: this.lo, hi: this.hi }; }
 }
 // layer: texture array slice, c: tint, r: roughness, m: metalness, g: grime, d: texture strength, s: texture repeats per metre
 const T = (l, c, r, o = {}) => ({ l, c, r, m: 0, g: .5, d: .6, s: .4, e: 0, ...o });
@@ -31,7 +33,7 @@ const matBytes = m => { const s = x => clamp(Math.round(Math.sqrt(x) * 255), 0, 
 
 export class Kit {
   constructor(seed = 1) { this.R = rng(seed); this.bufs = new Map(); this.wet = 0; this.stream = 's'; this.m = MAT.conc; this.mb = matBytes(this.m); this.x0 = null; this.xf = null; this.bev = .012; }
-  mat(m, o) { m = typeof m === 'string' ? MAT[m] : m; this.m = o ? { ...m, ...o } : m; this.mb = matBytes(this.m); return this; }
+  mat(m, o) { if (typeof m === 'string') { if (!MAT[m]) throw new Error('no such material: ' + m); m = MAT[m]; } this.m = o ? { ...m, ...o } : m; this.mb = matBytes(this.m); return this; }
   // local frame for props: everything added inside fn is rotated about Y and moved to p
   at(p, ry, fn, s = 1, q) { const old = this.xf, r = q || quat.y(ry || 0); this.xf = old ? { p: v3.add(old.p, quat.rot(old.q, v3.mul(p, old.s))), q: quat.mul(old.q, r), s: old.s * s } : { p, q: r, s }; fn(this); this.xf = old; return this; }
   buf(x) { const st = this.m.l === 40 || this.m.l === 41 ? 'a' : this.m.l >= 42 && this.m.l < 46 ? 'f' : this.stream, k = this.one ? 'one' : `${st}|${this.m.dry ? 0 : this.wet}|${Math.floor(x / 22)}`; let b = this.bufs.get(k); if (!b) this.bufs.set(k, b = new Buf()); return b; }

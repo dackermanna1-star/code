@@ -37,7 +37,7 @@ export class Game {
   update(dt, I) { dt = Math.min(dt, .1); const n = Math.max(1, Math.ceil(dt / H - .25)); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...I, jumpP: 0, grabP: 0 } : I); this.late(dt); }
   tick(h, I) {
     if (this.carry) { I = { ...I, jumpP: I.jumpP || this.carry.jumpP, grabP: I.grabP || this.carry.grabP }; this.carry = null; }
-    this.t += h; const P = this.player, ci = this.ci = this.chapAt(P.x); if (this.cine) { this.cine.t += h; const r = this.cine.fn(this.cine.t, h, this, I); if (r) I = r; else if (r === false) { const n = this.cine.then; this.cine = null; n && n(this); } }
+    this.t += h; const P = this.player, ci = this.ci = this.chapAt(P.x); if (this.cine) { this.cine.t += h; const r = this.cine.fn(this.cine.t, h, this, I); if (r) I = { x: 0, y: 0, ...r }; else if (r === false) { const n = this.cine.then; this.cine = null; n && n(this); } }
     // something is after her: she breaks into a run by herself, no button for it
     this.huntT = Math.max(0, (this.huntT || 0) - h); P.panic = damp(P.panic || 0, this.huntT > 0 && !P.dead ? 1 : 0, this.huntT > 0 ? 9 : .7, h); if (P.panic < .01) P.panic = 0;
     for (const e of this.ents) if (Math.abs(e.ch - ci) < 2 || e.always) e.update && e.update(h, this, I);

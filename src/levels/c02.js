@@ -110,7 +110,7 @@ function chase(L, S) {
   const TR = P.trench;
   const G = s.gate = mover(L, 212, Y, .18, 2.5, gateMesh, { climb: false, dy0: 2.45, acc: 9, stop: e => { if (e.dy < .1) { g.snd('slam', { x: X(212), y: L.oy + Y, v: 1, r: 60 }); g.shake = Math.max(g.shake, .5); } } });
   const mot = L.sound('machine', 212, Y + 2.6, -1, { v: 0, r: 30, rate: 1.3 });
-  const say = (n, v = 1) => g.snd(n, { x: d.x, y: d.y + .6, z: d.z, v, r: 60 }), past = () => g.checks[g.cp].ch === L.ch && g.checks[g.cp].x > X(212);
+  const say = (n, v = 1) => g.snd(n, { x: d.x, y: d.y + .6, z: d.z, v, r: 60 }), past = () => g.checks[g.cp].ch > L.ch || (g.checks[g.cp].ch === L.ch && g.checks[g.cp].x > X(212));
   L.ent({ reset() { s.ph = past() ? 9 : 0; s.t = 0; s.hold = 0; s.slam = past() ? 1 : 0; dog.on = false; d.hide = past(); d.x = X(150.6); d.z = P.back; d.mode = 'stand'; d.look = null; if (past()) { G.dy = G.ty = 0; G.b.setPosition(V(G.X0, G.Y0)); } }, update(h) {
     const p = g.player, x = p.x - L.ox, dx = d.x - L.ox; if (x < 130) return; s.t += h; const go = (tx, sp) => { const e = X(tx) - d.x, v = clamp(e * 3, -sp, sp); d.vx = Math.abs(e) < .04 ? 0 : v; d.x += d.vx * h; if (Math.abs(d.vx) > .25) dog.face = Math.sign(d.vx); d.yaw = dog.face * Math.PI / 2; return Math.abs(e); };
     if (s.ph === 0) { d.mode = 'stand'; if (x > 149.3) { s.ph = 1; s.t = 0; } } // behind the wire. It does not bark

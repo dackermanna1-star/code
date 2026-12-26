@@ -80,6 +80,9 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - `lamp()` adds white to what it emits, so strong warm colours turn pink. A negative `d.em` keeps the colour (lit tents, paper lanterns).
 - `l.p` of a lamp is in world coordinates once it is made (`L.spot` takes local ones): add `L.ox`, `L.oy` when you move it. A big lamp of yours keeps shining into the next hall and costs a shadow map: turn it off by her x.
 - `g.lay` (a flat list of x, z, how flat, ground height; at most 20 points) presses long grass flat along a line: see `low` in `c13_tall.js`.
+- A `g.cine` function that sets nothing must still return `{ x: 0, y: 0 }` to hold her; returning nothing lets the player steer. An unknown material name throws.
+- A thing that hunts her must know that she may already be in a later chapter (`g.checks[g.cp].ch > L.ch`), or it hunts her there.
+- `tower()` puts a stair head and aerials on its roof: in the way if she walks there.
 - A dark dog in front of a dark wall cannot be read. Light the wall behind the path of everything that threatens her.
 
 ## Done means
