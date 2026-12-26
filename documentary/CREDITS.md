@@ -54,7 +54,7 @@
 
 - Piano: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0, via `@audio-samples/piano-velocity3`, `5` and `8`. Pitched, filtered and re-reverberated.
 - Everything else in the music and sound design is synthesised by `audio/score.py`.
-- Narrator: VoxCPM2 (Apache-2.0), using a voice designed from a text description. No recording of a real person was used.
+- Narrator: Qwen3-TTS (Apache-2.0), using a voice designed from a text description. No recording of a real person was used.
 
 ## Type
 

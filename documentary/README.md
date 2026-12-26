@@ -21,9 +21,8 @@ Amber is used only for us. Cold blue is used only for them.
 | Path | What it does |
 |---|---|
 | `script/narration.py` | The script, with pauses. Prints a length estimate when run. |
-| `audio/narrate.py` | Generates the narration with VoxCPM2, transcribes each take, scores it and retries weak ones. |
+| `audio/narrate.py` | Reads the script with Qwen3-TTS in passages of a few lines, transcribes and scores each take, keeps the best and cuts it into lines. The voice is never sped up, slowed down or padded. |
 | `audio/takes/` | The narration takes used in the film, with word timings. |
-| `audio/voxfast.py` | Makes VoxCPM2 about 4.5 times faster on a CPU by attending only to the filled part of its cache. |
 | `video/timeline.py` | Turns the takes into one clock, which picture, music and subtitles all follow. |
 | `audio/score.py` | Pads, piano, tolls, room tone and sound design. |
 | `audio/mix.py` | Voice treatment, ducking, loudness. Prints levels for every line. |
@@ -46,7 +45,7 @@ JOBS=4 python video/render.py && python video/render.py --join
 python video/finish.py out
 ```
 
-To record new narration, copy the files in `audio/voice` to `$DOC_WORK`, delete the takes you want to replace, and run `python audio/narrate.py narr` from there. It needs `voxcpm` and `faster-whisper`, and a new take will never be identical to the old one.
+To record new narration, delete the takes you want to replace and run `python audio/narrate.py narr`. It needs `qwen-tts` and `faster-whisper`, with the Qwen3-TTS 1.7B VoiceDesign and Base models in `$DOC_WORK/models`. A new take will never be identical to the old one.
 
 `python video/timeline.py --draft` stands in silence for lines that have no take yet, so shots can be cut early.
 
