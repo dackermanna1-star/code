@@ -41,12 +41,12 @@ for i in range(300):
     if math.hypot(x, y - 14.5) < 1.6: continue
     g = R.random(); ang = (R.gauss(0, .22) if g < .50 else math.pi + R.gauss(0, .22) if g < .84 else R.choice((-1, 1)) * math.pi / 2 + R.gauss(0, .35)); v = R.uniform(1.15, 1.75); h = R.gauss(.985, .05); P.append(Person(x, y, ang, v, h))
     if R.random() < .16: o = .62; P.append(Person(x + math.cos(ang) * o, y + math.sin(ang) * o, ang, v, R.uniform(.56, .80) if R.random() < .6 else R.gauss(.97, .05))); P[-1].ph = P[-2].ph + .3
-cam = camera((3.2, -13.5, 6.6), (0, 17, 2.6), 36, 0); T_ = 24.0; heads = {}; hp = f"{OUT}/heads.json"
+cam = camera((3.2, -13.5, 6.6), (0, 17, 2.6), 36, 0); T_ = 11.2; heads = {}; hp = f"{OUT}/heads.json"
 for f in range(F0, F1 + 1, ST):
     pth = f"{OUT}/{f:05d}.png"; t = f / 24; u = t / T_; e = u * u * (3 - 2 * u); cam.location = (3.2 - 2.4 * e, -13.5 + 5.5 * e, 6.6 - .6 * e); look(cam, (0, 17, 2.7 + .5 * e)); q = [p.pose((t - 10) * .50) for p in P]; bpy.context.view_layer.update(); hs = []
     for a, b in q:
         c = world_to_camera_view(s, cam, a); c2 = world_to_camera_view(s, cam, b)
-        if c.z > 1 and -.05 < c.x < 1.05: hs.append([round(c.x * 1920, 1), round((1 - c.y) * 1080, 1), round(c.z, 2), round(c2.x * 1920, 1), round((1 - c2.y) * 1080, 1)])
+        hs.append([round(c.x * 1920, 1), round((1 - c.y) * 1080, 1), round(c.z, 2), round(c2.x * 1920, 1), round((1 - c2.y) * 1080, 1)] if c.z > 1 and -.05 < c.x < 1.05 else None)       # everyone keeps their place in the list
     json.dump(hs, open(f"{OUT}/{f:05d}.json", "w"))
     if os.path.exists(pth): continue
     s.render.filepath = pth; bpy.ops.render.render(write_still=True); print("FRAME crowd", f, len(P), flush=True)

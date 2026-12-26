@@ -14,5 +14,7 @@ g = 10 ** ((base + lift * (1 - act)) / 20); fl = 10 ** ((lv - 15.5 - m.integrate
 mu = M * g[:, None]
 def limit(x, top):
     e = np.abs(x).max(1); w = int(.004 * SR); from scipy.ndimage import maximum_filter1d, uniform_filter1d; e = maximum_filter1d(e, 2 * w + 1); r = np.minimum(1, top / np.maximum(e, 1e-9)); return x * uniform_filter1d(r, 2 * w + 1)[:, None].astype(np.float32)
-mu = limit(mu, 10 ** (-5 / 20)); X = V + mu + F * fg[:, None]; X = X * 10 ** ((-16 - m.integrated_loudness(X)) / 20); X = limit(X, 10 ** (-1.6 / 20)); X = X * 10 ** ((-16 - m.integrated_loudness(X)) / 20); X = limit(X, 10 ** (-1.6 / 20)); X[-int(.4 * SR):] *= np.linspace(1, 0, int(.4 * SR))[:, None]
+rt = end(N_P) + 5.2; fg[int((rt - .3) * SR):int((rt + 4) * SR)] *= 10 ** (4 / 20)                    # the last sound of the film, small but not lost
+air = np.random.default_rng(12).normal(0, 1, (n, 2)).astype(np.float32); air = sosfiltfilt(butter(1, [90, 900], "band", fs=SR, output="sos"), air, axis=0).astype(np.float32); air *= 10 ** ((lv - 46) / 20) / air.std()       # the quietest rooms still have air in them
+mu = limit(mu, 10 ** (-5 / 20)); X = V + air + mu + F * fg[:, None]; X = X * 10 ** ((-16 - m.integrated_loudness(X)) / 20); X = limit(X, 10 ** (-1.6 / 20)); X = X * 10 ** ((-16 - m.integrated_loudness(X)) / 20); X = limit(X, 10 ** (-1.6 / 20)); X[-int(.4 * SR):] *= np.linspace(1, 0, int(.4 * SR))[:, None]
 print(f"voice {lv:.1f} LUFS, music under him {lu + base:.1f}, mix {m.integrated_loudness(X):.2f} LUFS, peak {20 * np.log10(np.abs(X).max()):.2f} dB, {n / SR / 60:.2f} min"); sf.write(f"{WORK}/mix.wav", X, SR, subtype="PCM_24"); np.savez_compressed(f"{WORK}/mixparts.npz", act=act[::480])

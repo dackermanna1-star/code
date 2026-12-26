@@ -121,11 +121,14 @@ from inter import inter
 @functools.lru_cache(8)
 def _pos(n): return json.load(open(f"{WORK}/ren/crowd/{n:05d}.json"))
 def people(f):
-    fs = _have("crowd"); lo = max([q for q in fs if q <= f], default=fs[0]); hi = min([q for q in fs if q >= f], default=fs[-1]); u = 0 if hi == lo else (f - lo) / (hi - lo); A, B = _pos(lo), _pos(hi); return [tuple(lerp(p, q, u) for p, q in zip(a, b)) if a and b else None for a, b in zip(A, B)]
+    fs = _have("crowd"); lo = max([q for q in fs if q <= f], default=fs[0]); hi = min([q for q in fs if q >= f], default=fs[-1]); u = 0 if hi == lo else (f - lo) / (hi - lo); A, B = _pos(lo), _pos(hi); return [tuple(lerp(p, q, u) for p, q in zip(a, b)) if a and b and abs(a[0] - b[0]) + abs(a[1] - b[1]) < 90 else None for a, b in zip(A, B)]
+def slower(t):
+    """The hall walks on for a moment, then time thickens around him."""
+    u = clamp((t - .8) / 3.5); return min(t, .8) + 3.5 * (u - .6 * (u ** 3 - u ** 4 / 2)) + .4 * max(0, t - 4.3)
 @shot(word(67, "looked", off=True) + .35)
 def crowd(s):
     """He looks up. Later, a small light in the colour that is only hers, on every one of them."""
-    t = s.t; f = t * FPS; im = full(inter("crowd", f)); l = im @ np.array([.30, .55, .15], np.float32); im = np.stack([l * 1.02, l * 1.0, l * .97], -1) * .86 + im * np.array([.10, .12, .16], np.float32); im = im.astype(np.float32); th = s.w(68, "there"); r = np.random.default_rng(8).random(900); P = people(f); dk = ss(t, th - 1.4, th + 3.2); im = im * (1 - .58 * dk); A = []
+    t = s.t; f = slower(t) * FPS; im = full(inter("crowd", f)); l = im @ np.array([.30, .55, .15], np.float32); im = np.stack([l * 1.02, l * 1.0, l * .97], -1) * .86 + im * np.array([.10, .12, .16], np.float32); im = im.astype(np.float32); th = s.w(68, "there"); r = np.random.default_rng(8).random(900); P = people(f); dk = ss(t, th - 1.4, th + 3.2); im = im * (1 - .58 * dk); A = []
     for i, p in enumerate(P):
         if not p or i == 0: continue                         # everyone but him
         x, y, d, hx, hy = p[:5]
