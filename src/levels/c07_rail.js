@@ -17,10 +17,10 @@ export class Rail {
     this.L = L; this.S = {}; this.order = []; for (const id in def) { const t = track(def[id].pts); this.S[id] = { ...def[id], ...t, id, list: [] }; this.order.push(id); }
     this.all = Array.from({ length: n }, (_, i) => { const k = pick(i); return { i, bar: k === 0, d: L.dyn(geos[k], [0, -60, 0], { hide: true }), seed: (i * 37 % 101) / 101 }; }); this.top = RUN; this.reset();
   }
-  reset() { this.V = this.want = this.top; this.dV = 0; this.pool = this.all.slice(); this.barT = 0; for (const c of this.all) { c.seg = null; c.th = c.om = c.ro = c.rm = c.pu = c.pt = c.v = c.vs = 0; c.yw = null; c.d.hide = true; } for (const id of this.order) { const S = this.S[id]; S.list = []; if (S.fill) for (let s = S.len - .1; s > 0; s -= GAP) this.put(S, s); } }
+  reset() { this.V = this.want = this.top; this.dV = 0; this.pool = this.all.slice(); for (const c of this.all) { c.seg = null; c.th = c.om = c.ro = c.rm = c.pu = c.pt = c.v = c.vs = 0; c.yw = null; c.d.hide = true; } for (const id of this.order) { const S = this.S[id]; S.list = []; S.barT = 0; if (S.fill) for (let s = S.len - .1; s > 0; s -= GAP) this.put(S, s); } }
   // the next hanger out of the store: every sixth one is empty
-  take() { const want = this.barT <= 0, i = this.pool.findIndex(c => c.bar === want), c = this.pool.splice(i < 0 ? 0 : i, 1)[0]; if (c) this.barT = c.bar ? 5 : this.barT - 1; return c; }
-  put(S, s) { const c = this.take(); if (!c) return null; c.seg = S; c.s = s; c.v = c.vs = this.V; c.yw = null; S.list.push(c); return c; }
+  take(S) { const want = S.barT <= 0, i = this.pool.findIndex(c => c.bar === want), c = this.pool.splice(i < 0 ? 0 : i, 1)[0]; if (c) S.barT = c.bar ? 5 : S.barT - 1; return c; }
+  put(S, s) { const c = this.take(S); if (!c) return null; c.seg = S; c.s = s; c.v = c.vs = this.V; c.yw = null; S.list.push(c); return c; }
   step(h, g) {
     const v0 = this.V; this.V += clamp(this.want - this.V, -h * 2.6, h * 1.5); this.dV = (this.V - v0) / h; const dv = this.V * h;
     for (const id of this.order) { const S = this.S[id], N = S.next && S.next(), T = N && this.S[N], stop = S.hold && S.hold(); let lim = !S.next ? 1e9 : stop ? S.len - .02 : S.len + (T.list.length ? T.list[T.list.length - 1].s - MIN : 1e9);
