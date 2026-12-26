@@ -40,7 +40,7 @@ export class Game {
     this.t += h; const P = this.player, ci = this.ci = this.chapAt(P.x); if (this.cine) { this.cine.t += h; const r = this.cine.fn(this.cine.t, h, this, I); if (r) I = r; else if (r === false) { const n = this.cine.then; this.cine = null; n && n(this); } }
     // something is after her: she breaks into a run by herself, no button for it
     this.huntT = Math.max(0, (this.huntT || 0) - h); P.panic = damp(P.panic || 0, this.huntT > 0 && !P.dead ? 1 : 0, this.huntT > 0 ? 9 : .7, h); if (P.panic < .01) P.panic = 0;
-    for (const e of this.ents) if (Math.abs(e.ch - ci) < 2 || e.always) e.update && e.update(h, this);
+    for (const e of this.ents) if (Math.abs(e.ch - ci) < 2 || e.always) e.update && e.update(h, this, I);
     I = this.power.step(h, I); P.step(h, I); this.pw.step(h, 8, 3); const p = P.body.getPosition(); if (P.body.isActive()) { P.x = p.x; P.y = p.y; } if (this.ropeStep) this.ropeStep(h);
     for (const t of this.trigs) if (!t.done && Math.abs(t.ch - ci) < 2 && P.x > t.x0 && P.x < t.x1 && P.y > t.y0 && P.y < t.y1 && !P.dead) { t.done = true; t.fn(this); }
     for (let i = this.checks.length - 1; i > this.cp; i--) { const c = this.checks[i]; if (P.x > c.x && P.x < c.x + 14 && Math.abs(P.y - c.y) < (c.ry || 2.5) && !P.dead && P.st === 'ground') { this.cp = i; this.onCheck && this.onCheck(i); break; } }
