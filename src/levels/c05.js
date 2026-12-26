@@ -68,7 +68,7 @@ export function overpass(g, ox, oy) {
   L.solid(205.6, 206.4, 0, road(206) + .52, { surf: 'soft' }); L.solid(213, 214.5, road(214) + 1.12, road(214) + 3.2, { climb: false }); L.solid(221.4, 225.6, 1, road(221.4) + 1.96, { surf: 'metal' }); L.solid(226.9, 231.1, 2, road(227) + 1.98, { surf: 'metal' });
 
   // ---------------------------------------------------------------- the hole under it
-  L.solid(245, 246.8, -24, 3.2, { climb: false }); L.solid(246.6, 258, -22, -21.2, { climb: false }); L.solid(258, 262, -22, -16, { surf: 'brick' }); L.line([[253.2, -18.4], [258, -16]], { surf: 'brick' }); L.solid(254.6, 262, -13.6, LOW, { climb: false }); L.solid(261.2, 262, LOW, 8, { climb: false }); L.water(246.8, 257.9, POOL, -21.2, { z0: -7, z1: 2.2, col: [.004, .007, .008], dens: 1.0, amp: .5, flow: .5, sec: 1, scol: [.006, .012, .013], sdens: .16, shaft: 1.2, cur: () => [.35, 0] });
+  L.solid(245, 246.8, -24, 3.2, { climb: false }); L.solid(246.6, 258, -22, -21.2, { climb: false }); L.solid(258, 262, -22, -16, { surf: 'brick' }); L.line([[246.8, -21.8], [258, -16]], { surf: 'brick' }); /* a brick apron: she wades out */ L.solid(254.6, 262, -13.6, LOW, { climb: false }); L.solid(261.2, 262, LOW, 8, { climb: false }); L.water(246.8, 257.9, POOL, -21.2, { z0: -7, z1: 2.2, col: [.004, .007, .008], dens: 1.0, amp: .5, flow: .5, sec: 1, scol: [.006, .012, .013], sdens: .16, shaft: 1.2, cur: () => [.35, 0] });
   L.check(258.9, -15.98); const drop = g.flags.drop = { t: -1, wet: 0 };
 
   // ---------------------------------------------------------------- the helicopter. b is where its light stands on the ground, and that moves at a pace that can be counted
