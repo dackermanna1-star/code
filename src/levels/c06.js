@@ -23,7 +23,7 @@ export function cistern(g, ox, oy) {
   S.floats = []; const onFloat = () => P.gr && S.floats.find(f => f.b === P.gr.b);
   S.open = () => { const w = P.water; if (P.st === 'swim' || w && w.y - P.y > .55) return true; return (P.st === 'ground' || P.st === 'use') && !!onFloat() && S.y > MID - .5; };
   S.swims = () => P.st === 'swim';
-  S.taken = () => { S.down = onFloat() || null; S.downT = 0; g.snd('plunge', { v: .5, x: P.x, y: P.y }); g.snd('under', { v: 1 }); P.kill('drown'); };
+  S.taken = () => { S.gone = 1; S.down = onFloat() || null; S.downT = 0; g.snd('plunge', { v: .5, x: P.x, y: P.y }); g.snd('under', { v: 1 }); P.kill('drown'); };
   // ---------------------------------------------------------------- what floats and can be stood on. Each lies where it lies until the water comes for it; f.y is its deck
   const float = (x, w, h, dr, rest, mesh, o = {}) => { const e = L.body(x, rest, w, h, { type: 'kinematic', hit: null, float: 0, surf: 'wood', mesh, z: o.z || 0, ...o.b }), f = { x, x0: x, w, h, dr, rest, b: e.b, dip: 0, dv: 0, a: 0, a0: o.a || 0, up: 0, ...o.f }; f.goto = (nx, y, a, h2) => { const p = f.b.getPosition(); f.b.setLinearVelocity(V((ox + nx - p.x) / h2, (oy + y - p.y) / h2)); f.b.setAngularVelocity((a - f.b.getAngle()) / h2); }; f.reset = () => { f.x = x; f.dip = f.dv = 0; f.was = 0; f.a = f.a0; f.b.setPosition(V(ox + x, oy + Math.max(rest, S.y - dr) + h / 2)); f.b.setAngle(S.y - dr > rest ? 0 : f.a0); f.b.setLinearVelocity(V(0, 0)); f.b.setAngularVelocity(0); };
     f.step = h2 => { const on = onFloat() === f, X0 = X(), sub = S.down === f ? Math.min(1.5, (S.downT || 0) * 1.6) : 0, k = o.k ?? 60; f.dv += ((on ? -(o.sag ?? .10) : 0) - f.dip) * k * h2; f.dv *= Math.exp(-(o.c ?? 5) * h2); if (on && !f.was) { f.dv -= Math.min(1.1, (P.landV || 0) * .10); if (S.y - dr > rest - .02) { g.ripple(ox + f.x, .6, .9); g.snd('lap', { v: .1 }); T.say(X0, -.5, .5, .7); if (T.ns.length) T.ns[T.ns.length - 1].me = 1; } } f.was = on; f.dip += f.dv * h2; const s0 = T.h(f.x - w * .3, 0), s1 = T.h(f.x + w * .3, 0), wy = S.y - dr + (s0 + s1) / 2 + f.dip - sub, aflo = sat((wy - rest) / .12); f.up = aflo; f.y = Math.max(rest, wy); const ta = lerp(f.a0, clamp(Math.atan2(s1 - s0, w * .6) * .8 + (on ? -(X0 - f.x) / w * (o.tip ?? .16) : 0) + Math.sin(g.t * .7 + x) * .006, -.22, .22) - sub * .12, aflo); f.a = damp(f.a, ta, 3.5, h2); f.goto(f.x, f.y + h / 2, f.a, h2); }; S.floats.push(f); return f; };
@@ -56,11 +56,11 @@ export function cistern(g, ox, oy) {
   };
   L.ent({
     reset() {
-      const i = g.cp - c0, x = i > 0 ? g.checks[g.cp].x - ox : 0; S.level(S.to = LV[Math.max(0, i)] ?? MID); S.v = 0; S.grace = 1.2; S.down = null; S.seen = 0; S.enc = [0, 0]; S.call = 0; for (const w of S.w) { w.t = 0; } T.reset(); T.put(80, -30, Math.PI); P.hands = null;
+      const i = g.cp - c0, x = i > 0 ? g.checks[g.cp].x - ox : 0; S.level(S.to = LV[Math.max(0, i)] ?? MID); S.v = 0; S.grace = 1.2; S.down = null; S.gone = 0; S.seen = 0; S.enc = [0, 0]; S.call = 0; for (const w of S.w) { w.t = 0; } T.reset(); T.put(80, -30, Math.PI); P.hands = null;
       for (const f of S.floats) f.reset && f.reset(); if (i === 3) { raft.x = 117.0; S.enc[0] = 1; T.put(96, -14, Math.PI, .1); T.route('c1', [[90, -14, 2.2, .2], [104, -22, 2.2, .14], [124, -24, 2.2, .14]]); } if (i > 3) { raft.x = RX1; S.enc = [1, 1]; } raft.b.setPosition(V(ox + raft.x, oy + Math.max(FL, S.y - .08) + .17)); raft.v = 0; const bf = boat.f; bf.home = i > 1 ? 77.1 : 70.6; bf.wet = i === 1 ? 0 : 1; bf.a = 0; if (i !== 1) boat.b.setPosition(V(ox + bf.home, oy + S.y - .08)); tub.h = tub.v = tub.loud = 0;
     },
     update(h) {
-      const x = X(), y = Y(); S.grace = Math.max(0, S.grace - h); if (S.down) S.downT += h; if (x > 19) S.seen = 1;
+      const x = X(), y = Y(); S.grace = Math.max(0, S.grace - h); if (S.down) S.downT += h; if (P.dead === 'drown' && S.gone) { /* what she stood on goes, and she goes with it */ const q = P.body.getPosition(), v = 1.6 * sat(S.downT * 5); P.body.setPosition(V(q.x, q.y - v * h)); if (!S.down) S.downT += h; } if (x > 19) S.seen = 1;
       // the water. It starts slowly, and it stops slowly
       const d = S.to - S.y, want = Math.sign(d) * Math.min(.76, Math.abs(d) * .9 + .03); S.v = Math.abs(d) < .004 ? 0 : damp(S.v, want, 1.4, h); if (!S.v) { if (d) S.level(S.to); } else S.level(S.y + S.v * h); const f = sat(Math.abs(S.v) / .4); run.v = damp(run.v, f * .9, 2, h); suck.v = damp(suck.v, f * .7, 2, h); run.x = suck.x = ox + clamp(x + (S.v < 0 ? 14 : -9), 20, 190); run.y = suck.y = oy + S.y;
       // how loud she is
