@@ -64,7 +64,7 @@ for g in passages():
         for w in W:
             w = np.asarray(w, np.float32); y, ws = heard(w, sr); acc = SequenceMatcher(None, norm(whole), norm(" ".join(x[0] for x in ws)), autojunk=False).ratio(); accs.append(round(acc, 3)); at, gap = cuts(y, ws, g)
             p, like, rate = f0(y), float(torch.cosine_similarity(WANT, print_of(w, sr), 0)), n / (len(w) / sr) * 60
-            s = acc * 3 - max(0, rate - 145) / 150 - max(0, 95 - rate) / 150 - .06 * max(0, abs(12 * np.log2(p / 101)) - .7) - 15 * max(0, .986 - like) - (0 if at else 3)
+            s = acc * 3 - max(0, rate - 155) / 150 - max(0, 136 - rate) / 80 - .06 * max(0, abs(12 * np.log2(p / 101)) - .7) - 15 * max(0, .986 - like) - (0 if at else 3)
             m = dict(acc=round(acc, 3), like=round(like, 3), f0=round(p, 1), wpm=round(rate), gap=gap, score=round(float(s), 3)); print("PASSAGE", name, n, "words", m, round(time.time() - t), "s", flush=True)
             if best is None or s > best[0]: best = (s, w, m, ws, at)
         same = accs.count(best[2]["acc"]) > 1 and best[2]["acc"] == max(accs) and best[2]["acc"] > .9       # takes that agree differ from the script only in how the transcriber spells
