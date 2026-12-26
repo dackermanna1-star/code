@@ -91,7 +91,7 @@ export class Renderer {
     const asp = W / H, near = C.near ?? .12, far = C.far ?? 260, P = mat4.persp(C.fov, asp, near, far); let V = mat4.look(C.eye, C.at); if (C.roll) V = mat4.mul(mat4.trs([0, 0, 0], [0, 0, Math.sin(C.roll / 2), Math.cos(C.roll / 2)]), V);
     const hal = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, ji = this.frame % 16 + 1, Pj = P.slice(); Pj[8] += (hal(ji, 2) - .5) * 2 / W; Pj[9] += (hal(ji, 3) - .5) * 2 / H;
     const VP = this.VP = mat4.mul(P, V), VPj = mat4.mul(Pj, V), iVPj = mat4.inv(VPj), iV = mat4.inv(V); if (!this.pVP || this.reset) this.pVP = VP; const u = this.ub; u.set(VP, 0); u.set(VPj, 16); u.set(iVPj, 32); u.set(this.pVP, 48); u.set(V, 64); u.set(iV, 80);
-    u.set([...C.eye, Math.tan(C.fov / 2), W, H, 1 / W, 1 / H, time, this.frame % 1024, dt, E.rain || 0, ...E.fogA, 1, ...E.fogB, 1, ...E.fogP, ...E.ambLo, 1, ...E.ambHi, 1, near, far, E.wet || 0, E.exposure, C.focus, this.q.dof ? C.dof ?? .6 : 0, 0, asp], 96);
+    u.set([...C.eye, Math.tan(C.fov / 2), W, H, 1 / W, 1 / H, time, this.frame % 1024, dt, E.rain || 0, ...E.fogA, 1, ...E.fogB, 1, ...E.fogP, ...E.ambLo, E.pit?.[0] || 0, ...E.ambHi, E.pit?.[1] || 0, near, far, E.wet || 0, E.exposure, C.focus, this.q.dof ? C.dof ?? .6 : 0, 0, asp], 96);
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, u); const F = this.frustum(VP);
     gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
     // --- light selection

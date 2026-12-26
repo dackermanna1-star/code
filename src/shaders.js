@@ -4,6 +4,7 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 `;
 const COMMON = `
 layout(std140) uniform Frame { mat4 VP, VPj, iVPj, pVP, V, iV; vec4 cam, scr, tm, fogA, fogB, fogP, ambLo, ambHi, misc, foc; };
+float pit(float y){ return exp(-max(ambLo.w - y, 0.) * ambHi.w); } // how much of the day gets down a shaft: ambLo.w its edge, ambHi.w how fast it dies
 // cam.xyz pos, w=tan(fovy/2) | scr w,h,1/w,1/h | tm: time, frame, dt, rain | fogP: start, density, heightFalloff, heightBase
 // misc: near, far, wetGlobal, exposure | foc: focus distance, dof strength, planeZ, aspect
 const float PI = 3.14159265;
@@ -27,7 +28,7 @@ vec4 fogAt(vec3 w){ // rgb colour, a = transmittance
   float k = max(fogP.z, 1e-4), y0 = cam.y - fogP.w, dy = d.y / max(L, 1e-3);
   float h = abs(dy) < 1e-3 ? exp(-k * y0) : exp(-k * y0) * (1. - exp(-k * dy * L)) / (k * dy * L);
   float t = exp(-s * fogP.y * (.35 + 1.3 * clamp(h, 0., 6.)));
-  return vec4(mix(fogA.rgb, fogB.rgb, smoothstep(-.12, .42, dy + (w.y - fogP.w) * .018)), t); }
+  return vec4(mix(fogA.rgb, fogB.rgb, smoothstep(-.12, .42, dy + (w.y - fogP.w) * .018)) * pit(w.y), t); }
 `;
 // leaves and grass: uW = wind now, time, time a frame ago | uPl = her feet, how much they press down. k: how freely this point moves
 const SWAY = `uniform vec4 uW, uPl; uniform vec4 uTr[20];
@@ -201,7 +202,7 @@ bool load(out Sf s){ float d = texture(tD, uv).r; if(d >= 1.){ s.p = vec3(0.); r
 `;
 S.ambF = H + COMMON + BRDF + GB + `out vec4 o; uniform sampler2D tGI; uniform float uGI;
 vec3 bounce(float z){ vec2 r = vec2(textureSize(tGI, 0)), p = uv * r - .5, f = fract(p), b = (floor(p) + .5) / r; vec3 c = vec3(0.); float w = 0.; for(int i = 0; i < 4; i++){ vec2 q = vec2(i & 1, i >> 1); vec4 g = texture(tGI, b + q / r); float k = ((q.x > .5 ? f.x : 1. - f.x) * (q.y > .5 ? f.y : 1. - f.y) + .02) / (.03 + abs(g.a - z) / max(z, .1)); c += g.rgb * k; w += k; } return c / w; }
-void main(){ Sf s; if(!load(s)){ o = vec4(0.); return; } float h = s.n.y * .5 + .5; vec3 a = mix(ambLo.rgb, ambHi.rgb, h * h); float fr = pow(1. - max(dot(s.n, s.v), 0.), 4.);
+void main(){ Sf s; if(!load(s)){ o = vec4(0.); return; } float h = s.n.y * .5 + .5; vec3 a = mix(ambLo.rgb, ambHi.rgb, h * h) * pit(s.p.y); float fr = pow(1. - max(dot(s.n, s.v), 0.), 4.);
   float ao = s.ao; vec3 m = max(vec3(ao), ((ao * (2.0404 * s.c - .3324) + (-4.7951 * s.c + .6417)) * ao + (2.7552 * s.c + .6903)) * ao); 
   vec3 c = s.c * a * m + a * fr * (1. - s.r * .6) * .25 * ao; if(uGI > 0.) c += s.c * (1. - s.m) * bounce(linZ(texture(tD, uv).r)) * uGI * mix(vec3(1.), m, .6); float em = texture(tG2, uv).b; c += em >= 0. ? (s.c * .85 + .15) * em : -em * (s.c / (dot(s.c, vec3(.3, .6, .1)) + .12) * .55 + .025); o = vec4(c, 1.); }`;
 S.lightF = H + COMMON + BRDF + GB + `out vec4 o; uniform vec4 uL0, uL1, uL2, uL3; uniform ivec4 uLi; uniform mat4 uLM; uniform sampler2DArray tSh; uniform sampler2DArrayShadow tShC;
@@ -223,7 +224,7 @@ void main(){ Sf s; bool ok = load(s); vec3 ng = normalize(cross(dFdx(s.p), dFdy(
   if(ty == 2){ vec3 ax = uL2.xyz * uL3.z; float t = clamp(dot(s.p - uL0.xyz, uL2.xyz) / max(uL3.z, .01), -1., 1.); d = uL0.xyz + ax * t - s.p; }
   float r2 = dot(d, d), r = sqrt(r2); if(r > uL0.w) discard; vec3 L = d / r; float x = r / uL0.w, win = 1. - x * x * x * x; float att = win * win / (r2 + .25);
   if(ty == 0){ float c = dot(-L, uL2.xyz); float k = smoothstep(uL2.w, uL3.x, c); if(k <= 0.) discard; att *= k * k * (3. - 2. * k); }
-  if(ty == 3){ float c = max(dot(-L, uL2.xyz), 0.); att *= c; }                                  // window / panel: emits along its normal
+  if(ty == 3){ float c = max(dot(-L, uL2.xyz), 0.); att *= c * pit(s.p.y); }                                  // window / panel: emits along its normal
   float wr = ty == 1 || ty == 3 ? uL3.z : 0.; float sp = uL1.w; float sh = 1.; if(uLi.y >= 0) { float kg = dot(ng, s.n); sh = dot(s.n, L) > -.05 || s.k > .5 ? shadow(s.p, s.k < .5 && kg > .75 ? ng : s.n, L) : 0.; }
   if(sh <= 0.) discard; if(uLi.z > 0 && dot(s.n, L) > 0.) sh *= contact(s.p, ng, L, r); vec3 c = shade(s, L, wr, sp) * uL1.rgb * att * sh; c *= mix(1., s.ao, uL3.w); o = vec4(min(c, vec3(60.)), 1.); }`;
 
@@ -301,7 +302,7 @@ void main(){ float zS = linZ(texelFetch(tD, ivec2(gl_FragCoord.xy), 0).r), z = l
   else if(uW.x > 3.5){ // cut face of a body of water: murk by distance travelled, light sinking from above, bright meniscus
     float wob = (texture(tNoise, vec2(vW.x * .09 + tm.x * .02, tm.x * .013)).g - .5) * .05 * uW.z, y = vU.y - wob; if(y > 0.) discard; float d = clamp(zS - z, 0., 34.), T = exp(-d * uCol.a); float sh = texture(tNoise, vec2(vW.x * .055 + y * .022 + tm.x * .006, tm.x * .011)).r * texture(tNoise, vec2(vW.x * .13 + y * .05 - tm.x * .009, .4 + tm.x * .008)).r; float up = exp(y * .30); vec3 c = uCol.rgb * (.45 + 1.5 * up + uW.y * up * smoothstep(.12, .5, sh) * 3.); float ln = smoothstep(-.030, -.004, y); vec4 f = fogAt(vW); float a = clamp(1. - T + ln * .55, 0., 1.); o = vec4(((c * (1. - T) + uCol.rgb * ln * 5.) * f.a + f.rgb * (1. - f.a) * a), a); }
   else { // light card: glow plane for windows
-    vec2 q = vU * 2. - 1.; float a = pow(max(0., 1. - dot(q, q)), 2.) * uW.w * clamp((zS - z) / .8, 0., 1.); o = vec4(uCol.rgb * a, 0.); } }`;
+    vec2 q = vU * 2. - 1.; float a = pow(max(0., 1. - dot(q, q)), 2.) * uW.w * clamp((zS - z) / max(.8, z * .07), 0., 1.); o = vec4(uCol.rgb * a, 0.); } }`;
 
 // ---------------------------------------------------------------- resolve + post
 S.taaF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tC, tHs, tG2, tD; uniform float uReset;
