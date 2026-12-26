@@ -29,7 +29,7 @@ P = {
 # ---- ten thousand
 "dam": dict(p="An enormous ancient concrete dam in a mountain gorge, thousands of years old, broken in the middle, a huge white waterfall pouring through the gap, trees growing along the top, rainbow in the spray." + NOBODY),
 "cathedral": dict(p="A ruined gothic cathedral standing alone in an ancient forest, roof gone, buried in ivy and wild roses up to its tall empty windows, deer grazing in the nave, beams of morning sun through the mist."),
-"rushmore": dict(seed=11, p="Mount Rushmore in the far future: four colossal carved granite faces side by side, close together in one unbroken pale cliff wall, weathered, cracked and streaked with orange lichen, tall wild pine forest grown up to their chins, thin mist, one eagle gliding past, early morning light." + NOBODY),
+"rushmore": dict(seed=3, p="The Mount Rushmore memorial in South Dakota, four carved granite presidents in a row on one mountain, Washington, Jefferson, Roosevelt and Lincoln, all four faces clearly visible, now ancient and abandoned, streaked with lichen, wild pine forest growing up over the rubble below them, thin mist, early morning light." + NOBODY),
 "sahara_dry": dict(p="The Sahara desert, wide golden sand dunes to the horizon with a flat basin in the middle distance and a few dark rock outcrops, hard clear light, blue sky." + NOBODY),
 "sahara_green": dict(after="sahara_dry", p="Cover all the sand dunes in bright green grass and wild flowers. Turn the flat basin into a great blue lake with reeds and hippos. Add acacia trees, and zebras and giraffes far away. Towering rain clouds with sunbeams. Keep the shape of the land, the rocks and the horizon exactly where they are."),
 "pyramids": dict(p="The three great pyramids of Giza, ancient and eroded, standing in an endless green meadow of tall grass and red poppies, a wide slow river with reeds, a herd of antelope far away, soft clouds after rain, golden morning light."),
@@ -55,7 +55,7 @@ P = {
 "f_birds": dict(p="Thousands of unknown long-winged birds, white with scarlet wing tips, rising from a shallow rose coloured lake at sunrise, mountains covered in blossoming forest behind, reflections."),
 "f_reef": dict(p="Under the clear surface of a warm tropical sea ten million years from now, a reborn coral reef in extraordinary shapes and colours, towers, fans and spirals, shoals of unknown silver and violet fish, sunbeams from above."),
 # ---- a hundred million
-"cliff": dict(p="A huge sea cliff of layered pale limestone and grey shale at low sun, one single thin dark rust coloured line running perfectly straight through the whole length of the cliff, waves at its foot, seabirds." + NOBODY),
+"cliff": dict(p="A long high pale limestone sea cliff seen straight on from the water, built of perfectly level horizontal layers like the pages of a closed book. Exactly one thin horizontal layer, halfway up, is dark rust red, a single straight level line that runs across the whole cliff from the left edge of the picture to the right edge. Calm sea at the foot, tiny seabirds, soft morning light." + NOBODY),
 "cliff_close": dict(p="Extreme close up of a layered rock face, a thin dark band between pale stone layers, inside the band crushed flecks of rust, brick red dust, green glass and small flattened pieces of coloured plastic turned to stone, raking light." + NOBODY),
 # ---- two hundred and fifty million
 "dunes": dict(p="Mountain-high red sand dunes with razor sharp curving crests stretching to the horizon, deep violet shadows, low burning sun, wind blowing sand from the ridges, no plants." + NOBODY),
@@ -79,7 +79,7 @@ P = {
 "sun_half": dict(p="Dawn on a barren salt plain, a gigantic swollen deep red sun fills half of the sky above the horizon, its surface mottled with slow dark convection cells, black rocks in the foreground, red light on everything." + NOBODY),
 # ---- trillions
 "ember_land": dict(p="The surface of a dead frozen dark planet, black rock and blue white ice, lit only by one tiny intensely bright white star no larger than a point high in a black sky, long hard shadows." + NOBODY),
-"red_dwarf": dict(p="A quiet rocky world with a still dark sea under a small dim deep red star low on the horizon, a red glittering path on the water, a black sky with only four or five faint stars." + NOBODY),
+"red_dwarf": dict(p="An alien ocean at night. A big round dim deep red sun, dark enough to look into, hangs just above the horizon of a perfectly still black sea, and a long smooth red reflection of it lies on the water. Low dark rocks on the left. A black sky with four or five faint stars. Minimal, silent." + NOBODY),
 "last_window": dict(p="A dark sleeping city at night in winter, row after row of black apartment buildings and dark roofs with a little snow, and exactly one single small warm lit window in the middle of it all." + NOBODY),
 # ---- and back
 "city_lights": dict(p="A living European city from the air just after sunset, thousands of warm windows, street lamps and moving car lights, bridges over a river, deep blue sky with a last orange band, trams, life everywhere."),
