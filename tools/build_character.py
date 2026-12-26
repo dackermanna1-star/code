@@ -2,7 +2,7 @@
 
 Everything is modelled as signed distance fields, meshed with marching cubes,
 decimated, unwrapped with xatlas and painted per texel from bind-pose position.
-usage: build_character.py girl|man <denim_dir> <out_dir>
+usage: build_character.py girl|man|dog|thing <denim_dir> <out_dir>
 """
 import sys, json, base64, numpy as np, time
 from skimage import measure
@@ -342,6 +342,66 @@ def man():
     c['parts'] = parts; c['A'] = A
     return c
 
+# --------------------------------------------------------------------- the dog
+def dog():
+    """a lean, short-haired guard dog, 0.66 m at the withers, facing +z. It has no eyes: nobody here has a face."""
+    J = dict(hips=V(0, .585, -.27), sp1=V(0, .600, -.09), sp2=V(0, .600, .12), neck=V(0, .655, .27), head=V(0, .815, .435), jaw=V(0, .795, .480),
+             t0=V(0, .595, -.365), t1=V(0, .505, -.440), t2=V(0, .385, -.485), t3=V(0, .270, -.500), t4=V(0, .180, -.490),
+             sca=V(.045, .610, .200), sho=V(.078, .470, .300), elb=V(.084, .370, .205), car=V(.085, .165, .230), fpa=V(.085, .040, .245),
+             hip=V(.070, .555, -.275), kne=V(.090, .375, -.175), hoc=V(.085, .185, -.365), hpa=V(.085, .040, -.335))
+    B = []
+    def b(n, p, h, t, r): B.append([n, p, np.array(h, float), np.array(t, float), r])
+    b('hips', -1, J['hips'], J['sp1'], .085); b('spine1', 0, J['sp1'], J['sp2'], .085); b('spine2', 1, J['sp2'], J['neck'], .095)
+    b('neck', 2, J['neck'], J['head'], .070); b('head', 3, J['head'], V(0, .815, .60), .062); b('jaw', 4, J['jaw'], V(0, .765, .635), .020)
+    for i in range(4): b(f'tail{i}', 0 if i == 0 else len(B) - 1, J[f't{i}'], J[f't{i + 1}'], .020)
+    for sd, x in (('L', 1), ('R', -1)):
+        m = V(x, 1, 1); k = len(B)
+        b('scap' + sd, 2, J['sca'] * m, J['sho'] * m, .045); b('fup' + sd, k, J['sho'] * m, J['elb'] * m, .042); b('flo' + sd, k + 1, J['elb'] * m, J['car'] * m, .030); b('fpaw' + sd, k + 2, J['car'] * m, J['fpa'] * m, .026)
+    for sd, x in (('L', 1), ('R', -1)):
+        m = V(x, 1, 1); k = len(B)
+        b('hup' + sd, 0, J['hip'] * m, J['kne'] * m, .058); b('hlo' + sd, k, J['kne'] * m, J['hoc'] * m, .030); b('hme' + sd, k + 1, J['hoc'] * m, J['hpa'] * m, .024); b('hpaw' + sd, k + 2, J['hpa'] * m, (J['hpa'] + V(0, -.015, .045)) * m, .026)
+    TL = [J[f't{i}'] for i in range(5)]
+    @mirror
+    def body(P):
+        P = P.copy(); P[..., 0] = np.sqrt(P[..., 0] ** 2 + .006 ** 2) - .001
+        d = ell(P, V(0, .515, .165), (.092, .152, .190)); d = smin(d, rcone(P, V(0, .560, .150), V(0, .580, -.110), .098, .072), .06); d = smin(d, rcone(P, V(0, .580, -.110), V(0, .572, -.270), .070, .076), .05); d = smin(d, ell(P, V(0, .565, -.285), (.080, .082, .105)), .05)
+        d = smin(d, rcone(P, V(0, .632, .195), V(0, .622, -.05), .044, .036), .05); d = smin(d, rcone(P, V(0, .590, .245), V(0, .790, .415), .086, .058), .07); d = smin(d, rcone(P, V(0, .52, .30), V(0, .74, .43), .060, .040), .05)
+        d = smin(d, ell(P, V(0, .828, .462), (.058, .055, .075)), .03); d = smin(d, ell(P, V(.034, .806, .480), (.026, .030, .042)), .02)
+        d = smin(d, rcone(P, V(0, .812, .525), V(0, .797, .640), .034, .023), .022); d = smin(d, ell(P, V(0, .803, .660), (.014, .012, .010)), .008)
+        d = smin(d, rcone(P, V(0, .782, .500), V(0, .771, .622), .022, .014), .010)
+        Q = (P - V(.036, .872, .440)) * V(1, 1, 1.7) + V(.036, .872, .440); d = smin(d, rcone(Q, V(.036, .872, .440), V(.047, .950, .436), .023, .004), .014)
+        for i in range(4): d = smin(d, rcone(P, TL[i], TL[i + 1], [.024, .020, .017, .013][i], [.020, .017, .013, .006][i]), .018)
+        d = smin(d, ell(P, V(.062, .500, .250), (.046, .105, .078)), .035); d = smin(d, rcone(P, J['sho'], J['elb'], .043, .036), .03); d = smin(d, rcone(P, J['elb'], J['car'], .034, .0205), .02); d = smin(d, rcone(P, J['car'], J['fpa'], .0215, .0200), .012); d = smin(d, ell(P, V(.085, .024, .268), (.029, .024, .043)), .014)
+        d = smin(d, ell(P, V(.062, .500, -.245), (.046, .100, .085)), .035); d = smin(d, rcone(P, J['hip'], J['kne'], .070, .043), .035); d = smin(d, rcone(P, J['kne'], J['hoc'], .041, .0175), .022); d = smin(d, rcone(P, J['hoc'], J['hpa'], .0195, .0185), .012); d = smin(d, ell(P, V(.085, .022, -.312), (.028, .022, .041)), .014)
+        return smax(d, .001 - P[..., 1], .004)
+    def f(P):
+        n = fbm(P * V(1, 1, .5), 26); return body(P) + n * .0022
+    c = dict(s=.8, J=J, rig=B, parts=dict(dog=dict(f=f, lo=(-.16, -.01, -.54), hi=(.16, .98, .69), res=.0056, tris=7000, bones=('',), mat='fur'))); return c
+
+# ------------------------------------------------------------- what is in the forest
+def thing():
+    """Two and a half metres of something that has been standing among trees for a long time. Same bones as a man, wrong lengths."""
+    A = V(.7071, -.7071, 0); sho = V(.165, 2.02, -.02); elb = sho + A * .56; wri = elb + A * .60 + V(0, 0, .02)
+    c = dict(s=1.25, hand=2.0, J=dict(hips=V(0, 1.30, 0), spine1=V(0, 1.42, -.004), spine2=V(0, 1.60, -.012), chest=V(0, 1.80, -.022), neck=V(0, 2.08, -.02), head=V(0, 2.22, .03), clav=V(.03, 2.02, -.01), sho=sho, elb=elb, wri=wri, hip=V(.075, 1.25, 0), kne=V(.082, .67, .012), ank=V(.085, .085, -.015), ball=V(.090, .030, .100)))
+    hip, kne = c['J']['hip'], c['J']['kne']; ax, tz = A, V(0, 0, 1); nn = np.cross(tz, ax); K = 2.0
+    def arm(P):
+        def L(a, b, n): return wri + (ax * a + tz * b + nn * n) * K
+        d = smin(rcone(P, V(.07, 2.03, -.02), sho, .055, .046), rcone(P, sho, elb, .042, .030), .03); d = smin(d, rcone(P, elb, wri, .032, .018), .02); d = smin(d, rcone(P, L(.010, .002, 0), L(.055, .002, 0), .024, .024), .02)
+        for zz, ln, st in ((.020, .075, .055), (.0065, .090, .058), (-.0070, .082, .056), (-.0195, .062, .050)):
+            d = smin(d, smin(rcone(P, L(st, zz, 0), L(st + ln * .5, zz * 1.3, .003), .0115, .0100), rcone(P, L(st + ln * .5, zz * 1.3, .003), L(st + ln, zz * 1.35, -.012), .0100, .0035), .004), .006)
+        return smin(d, rcone(P, L(.015, .016, -.004), L(.070, .050, -.018), .013, .005), .012)
+    def leg(P):
+        d = smin(rcone(P, hip, kne, .062, .038), rcone(P, kne, V(.085, .10, -.012), .040, .024), .03); return smax(smin(d, smin(ell(P, V(.085, .045, -.03), (.030, .046, .046)), ell(P, V(.090, .026, .085), (.034, .024, .100)), .04), .03), .001 - P[..., 1], .004)
+    @mirror
+    def body(P):
+        d = ell(P, V(0, 1.86, -.025), (.150, .230, .098)); d = smin(d, rcone(P, V(0, 1.70, -.02), V(0, 1.36, 0), .092, .070), .07); d = smin(d, ell(P, V(0, 1.30, 0), (.115, .095, .078)), .05); d = smin(d, rcone(P, V(0, 2.02, -.02), V(0, 2.24, .03), .056, .038), .06)
+        h = ell(P, V(0, 2.325, .045), (.066, .118, .078)); h = smax(h, -ell(P, V(0, 2.315, .135), (.034, .066, .048)), .030); d = smin(d, h, .035)     # where a face would be there is a hollow
+        x, y, z = P[..., 0], P[..., 1], P[..., 2]; rib = np.sin((y + x * .35) * 118) * gau(y - 1.84, .13) * sstep(.02, .07, np.abs(x)) * .0040; d = d + rib
+        return smin(smin(d, arm(P), .04), leg(P), .035)
+    def f(P):
+        q = P * V(1, .16, 1); g = fbm(q, 34); return body(P) + np.abs(g) * .0085 + fbm(P, 9) * .004                                       # grain, like bark, running up the limbs
+    c['parts'] = dict(thing=dict(f=f, lo=(-1.36, -.01, -.16), hi=(1.36, 2.47, .24), res=.0092, tris=9000, bones=('',), mat='bark')); c['A'] = A; return c
+
 # ----------------------------------------------------------------------- meshing
 def mesh_part(p):
     lo, hi = np.array(p['lo'], float), np.array(p['hi'], float); r = p['res']
@@ -372,7 +432,7 @@ def paint(mat, P, N, c, denim):
     x, y, z = P[:, 0], P[:, 1], P[:, 2]; ax = np.abs(x); n = fbm(P, 12); n2 = fbm(P, 60, 2); H = np.zeros(len(P)); R = np.full(len(P), .8)
     ln = lambda d, w: 1 - sstep(w * .5, w * 1.1, np.abs(d))
     mix = lambda a, b, t: a * (1 - t)[:, None] + np.asarray(b) * t[:, None]
-    J = c['J']; A = c['A']; Q = np.stack([ax, y, z], -1); s = (Q - J['sho']) @ A
+    J = c['J']; A = c.get('A', V(.7071, -.7071, 0)); Q = np.stack([ax, y, z], -1); s = (Q - J['sho']) @ A
     def dn(P, sc):    # triplanar denim weave, returned as luminance ratio
         w = np.abs(N) ** 4; w /= w.sum(1, keepdims=True); o = 0
         for i, (a, b) in enumerate(((2, 1), (0, 2), (0, 1))):
@@ -439,12 +499,16 @@ def paint(mat, P, N, c, denim):
     elif mat == 'shirt':
         C = V(.56, .57, .57)[None] * (1 + .05 * n)[:, None]; G = np.maximum(ln(np.where(z > 0, x, 9), .0016), ln(s - .205, .0014)); C = C * (1 - .4 * G)[:, None]; H = -.001 * G; R[:] = .85
     elif mat == 'trousers': C = np.tile(V(.052, .058, .068), (len(P), 1)) * (1 + .10 * n)[:, None]; b = (np.abs(y - 1.052) < .015); C = mix(C, (.012, .012, .012), b * 1.); R[:] = .85
+    elif mat == 'fur':
+        fl = fbm(P * V(1, 1, .28), 90, 2); C = V(.034, .029, .025)[None] * (1 + .30 * n + .22 * fl)[:, None]; tan = np.clip(np.maximum(sstep(.30, .16, y) * .8, gau(nrm(Q - V(.02, .775, .59)), .07)) + .6 * gau(nrm(Q - V(.05, .44, .33)), .05), 0, 1); C = mix(C, (.120, .072, .040), .72 * tan); C = mix(C, (.090, .080, .070), .35 * sstep(.2, .9, n) * (y > .5)); C = mix(C, (.008, .008, .008), 1. * (nrm(Q - V(0, .803, .664)) < .016)); C = mix(C, (.012, .010, .010), .85 * ln(y - (.789 - .10 * (z - .52)), .0030) * (z > .50) * (ax < .05)); C = mix(C, (.030, .030, .032), .95 * (np.abs((P - V(0, .705, .335)) @ V(0, .70, .714)) < .013) * (y > .55) * (z > .2)); H = fl * .0011; R[:] = .74 + .08 * fl
+    elif mat == 'bark':
+        q = P * V(1, .14, 1); g = np.abs(fbm(q, 40)); g2 = np.abs(fbm(q, 120, 2)); C = V(.060, .056, .050)[None] * (1 - .85 * gau(g, .07) + .25 * n)[:, None]; C = mix(C, (.150, .150, .135), .55 * sstep(.25, .6, g)); C = mix(C, (.035, .046, .028), .65 * sstep(.10, .55, n) * sstep(-.2, .5, N[:, 1])); C = mix(C, (.006, .006, .006), sstep(.050, .020, nrm((Q - V(0, 2.315, .115)) * V(1, .55, 1)))); H = .0026 * np.clip(g, 0, .3) / .3 + .0006 * g2; R[:] = .88
     elif mat == 'mshoe': C = np.tile(V(.012, .012, .012), (len(P), 1)); R[:] = .35
     return np.clip(C, 0, 1), H, np.clip(R, .05, 1)
 
 def main():
     who, dd, out = sys.argv[1:4]; T = time.time()
-    c = girl() if who == 'girl' else man(); B = make_rig(c); size = int(__import__('os').environ.get('SIZE', 2048)) if who == 'girl' else 512
+    c = dict(girl=girl, man=man, dog=dog, thing=thing)[who](); B = c.get('rig') or make_rig(c); size = int(__import__('os').environ.get('SIZE', 2048)) if who == 'girl' else 512
     dim = np.asarray(Image.open(dd + '/denim_fabric_03_diff.jpg').convert('L'), float) / 255
     dim = np.clip(dim / ndimage.gaussian_filter(dim, 60, mode='wrap') * .5, 0, 1)
     pv, pf, pn, wi, ww, info = [], [], [], [], [], []; off = 0; dens = []; pn_ = []; sd_ = []; FIT = os.environ.get('FIT')

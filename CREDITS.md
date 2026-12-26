@@ -10,7 +10,7 @@ Textures are built from [Poly Haven](https://polyhaven.com) scans (CC0) by `tool
 
 - Running, walking, jumping, crawling, getting up, waiting: *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.* Free for research and commercial projects; the raw data may not be resold. BVH conversion by Bruce Hahne (cgspeed.com), no added restrictions, from the mirror https://archive.org/details/cmu-mocap-master.
 - Slow, tired, limping, groping, crouched, backward and sideways walks, and some of the crowd: [100STYLE](https://doi.org/10.5281/zenodo.8127870) by Ian Mason, Sebastian Starke and Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: strides averaged, mirrored, looped and retargeted.
-- Pushing, swimming, idle and a few reactions: the [Quaternius](https://quaternius.com) Universal Animation Library (CC0), fetched through the mirror `J-Ponzo/gltf-universal-animation-library` at commit `e24c23cf2a1323488a3faa226ea7ea21f644b73e`.
+- The wild half of her run, the low crouch, pushing, swimming, idle and a few reactions: the [Quaternius](https://quaternius.com) Universal Animation Library (CC0), fetched through the mirror `J-Ponzo/gltf-universal-animation-library` at commit `e24c23cf2a1323488a3faa226ea7ea21f644b73e`.
 
 The bodies, clothes and hair are modelled in `tools/build_character.py`.
 

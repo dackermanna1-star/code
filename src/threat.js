@@ -1,0 +1,78 @@
+// What comes after her: people, dogs, and the ones among the trees. They see with their eyes, hesitate, run, lose her and go home.
+import { v3, quat, lerp, sat, smooth, damp, clamp, noise1 } from './math.js';
+const G9 = 9.8, sgn = (x, d = 1) => x > 0 ? 1 : x < 0 ? -1 : d;
+// is she in plain view of an eye at (x, y)? crouched in a 'hide' zone she is not, unless they are on top of her
+export function sees(g, x, y, r, near = 1.3) { const P = g.player, d = Math.abs(P.x - x); if (P.dead || g.dieT !== undefined || g.grace > 0 || d > r || Math.abs(P.y - y) > 7) return 0; const low = P.crouch || P.crawl; if (low && g.zoneAt('hide', P.x, P.y) && d > near) return 0; let k = 0; for (const h of low ? [.35, .70] : [.35, .85, 1.25]) if (g.los(x, y, P.x, P.y + h)) k++; return k / (low ? 2 : 3); }
+const blocked = (g, x, y, f, h, w) => { const q = g.player.ray(x, y + h, x + f * w, y + h, u => !(u.getUserData() || {}).see); return !!q; };
+// one body on the ground: walks, stops at walls and edges. o.step: highest step, o.w: how far ahead it feels
+function walker(g, n, o) {
+  return { v: 0, stuck: 0, go(h, want) { const a = Math.abs(want) > Math.abs(this.v) ? o.acc : o.dec; this.v += clamp(want - this.v, -a * h, a * h); this.stuck = 0; if (Math.abs(this.v) < .01) { n.vx = 0; return; } const f = sgn(this.v), nx = n.x + this.v * h; if (blocked(g, n.x, n.y, f, o.step + .08, o.w) || blocked(g, n.x, n.y, f, o.step + .55, o.w)) { this.v = 0; this.stuck = 1; } else { const y = g.groundAt(nx + f * .12, n.y + o.step + .05, n.y - o.drop); if (y === null) { this.v = 0; this.stuck = 2; } else { n.x = nx; const y0 = g.groundAt(nx, n.y + o.step + .05, n.y - o.drop) ?? y; n.y = damp(n.y, y0, 16, h); } } n.vx = this.v; } };
+}
+const WARM = [1, .82, .58], COLD = [.90, .96, 1];
+
+// a person. o: x, y, z, face, post (what they do when nothing happens), beat [x0, x1], reach [x0, x1] (how far they will follow), r, run, torch, tint
+export function hunter(L, o) {
+  const g = L.g, P = g.player, x0 = o.x, y0 = o.y || 0, z0 = o.z ?? -.15, X = x => x + L.ox, reach = (o.reach || [x0 - 30, x0 + 30]).map(X), run = o.run || 4.55, post = o.post || 'Wait_A', R = o.r || 11; const n = L.npc({ x: x0, y: y0, z: z0, yaw: (o.face || 1) * Math.PI / 2, clip: post, tint: o.tint || [.30, .31, .33, 1], stand: 0, bend: o.bend ?? 4, far: 40, ...o.npc });
+  const w = walker(g, n, { step: .46, drop: 1.3, w: .34, acc: 6.5, dec: 9 }); const s = { n, w, st: 'calm', t: 0, face: o.face || 1, see: 0, lx: 0, on: !o.asleep, step: 0 }; const l = o.torch ? L.spot([x0, y0 + 1.25, z0], [x0 + 5, y0 + .5, 0], 13, 17, 52, COLD, { vol: .06, soft: .004, inn: .3, pri: 2 }) : null; s.l = l;
+  const set = st => { s.st = st; s.t = 0; }; s.set = set; s.wake = () => { s.on = true; s.lx = P.x; s.see = 1; set('chase'); };
+  const home = X(x0), clip = (c, r = 1) => { if (n.clip !== c) { n.clip = c; n.t = c.startsWith('Wait') || c === 'LookRound' ? 0 : n.t; } n.rate = r; };
+  L.ent({ hunter: s, reset() { n.x = home; n.y = y0 + L.oy; w.v = 0; n.vx = 0; s.face = o.face || 1; s.see = 0; s.on = !o.asleep; set('calm'); n.hide = !!o.hide; s.dir = 1; s.wt = 1 + (x0 * 7.3 % 1) * 2; clip(post); n.rate = 1; if (o.onReset) o.onReset(s); }, update(h) {
+    s.t += h; const d = P.x - n.x, ad = Math.abs(d), eye = n.y + 1.58, fwd = sgn(d) === s.face, hurry = s.st === 'chase' || s.st === 'search'; let want = 0;
+    const v = s.on ? sees(g, n.x, eye, hurry ? R * 1.7 : R) * (fwd ? 1 : ad < 1.1 ? .6 : 0) : 0, loud = s.on && g.dieT === undefined && !(g.grace > 0) && ad < 5 && Math.abs(P.vx) > 3.4 && Math.abs(P.y - n.y) < 2 ? 1 : 0; const k = v * lerp(2.6, .75, sat(ad / R)); s.see = v ? Math.min(1, s.see + h * k) : Math.max(0, s.see - h * (hurry ? .35 : .5)); if (v) s.lx = P.x;
+    if (!s.on) { clip(o.sleepClip || post); }
+    else if (s.st === 'calm') {
+      if (o.beat) { const a = X(o.beat[0]), b = X(o.beat[1]), T = s.dir > 0 ? b : a; if (Math.abs(T - n.x) < .12 || w.stuck) { s.wt -= h; if (s.wt < 0) { s.dir *= -1; s.wt = o.wait ?? 2.4; } } else { s.face = sgn(T - n.x); want = s.face * (o.walk || 1.05); } }
+      if (loud && !v) { s.see += h * 1.6; if (s.see > .30) s.face = sgn(d); } if (s.see > .28) { s.face = sgn(d); set('notice'); g.snd('huh', { x: n.x, y: n.y + 1.5, v: .5 }); }
+    } else if (s.st === 'notice') { // looks, is not sure
+      if (s.see > .85 || (v && s.t > (o.think ?? 1.15))) { set('shout'); g.snd('shout', { x: n.x, y: n.y + 1.5, v: .9, r: 60 }); g.alarm = Math.max(g.alarm || 0, .6); if (o.onShout) o.onShout(s); } else if (s.t > 2.6 && s.see <= .05) set('home');
+    } else if (s.st === 'shout') { s.face = sgn(d); want = s.face * 1.2; if (s.t > .45) set('chase'); }
+    else if (s.st === 'chase') { if (ad < 24 && !s.end) g.hunt(n.x);
+      if (P.dead || g.dieT !== undefined) { want = 0; if (ad > .7) want = sgn(d) * 1.2; } else {
+        const T = v || s.see > .55 ? P.x : s.lx, q = T - n.x; s.face = sgn(q, s.face); want = Math.abs(q) < .25 ? 0 : s.face * (Math.abs(q) < 1 ? 3.2 : run); if (n.x + want * .1 < reach[0] || n.x + want * .1 > reach[1]) { want = 0; if (!s.end) { s.end = 1; g.snd('shout', { x: n.x, y: n.y + 1.5, v: .5, r: 50 }); } if (s.t > 3 && ad > 6) set('home'); } else s.end = 0;
+        if (ad < (o.grab || .58) && Math.abs(P.y - n.y) < 1.15 && P.st !== 'ladder') { P.kill('caught'); g.alarm = 1; } if (!v && s.see < .35 && (Math.abs(q) < .4 || w.stuck)) set('search');
+      }
+    } else if (s.st === 'search') { const f = Math.floor(s.t / 1.5); if (f !== s.sf) { s.sf = f; if (f) s.face *= -1; } want = s.t % 1.5 > .5 && s.t < 4.5 ? s.face * .8 : 0; if (n.x + want < reach[0] || n.x + want > reach[1]) want = 0; if (v && s.see > .4) { set('chase'); g.snd('shout', { x: n.x, y: n.y + 1.5, v: .8, r: 60 }); } else if (s.t > 6) set('home'); }
+    else if (s.st === 'home') { if (s.see > .5) set('notice'); const q = (o.beat ? clamp(n.x, X(o.beat[0]), X(o.beat[1])) : home) - n.x; if (Math.abs(q) < .1 || w.stuck) { if (!o.beat) s.face = o.face || 1; set('calm'); s.see = 0; } else { s.face = sgn(q); want = s.face * 1.25; } }
+    w.go(h, want); const V = Math.abs(w.v), S = V > 5.0 ? 'Sprint' : V > 2.1 ? 'Jog_Fwd' : o.gait || 'Walk'; if (V > .06) clip(S, n.natural ? V / n.natural(S) : 1); else if (s.on) clip(s.st === 'calm' ? post : s.st === 'search' ? 'LookRound' : s.st === 'chase' && w.stuck ? 'Wait_B' : 'Wait_A');
+    const b = Math.floor(n.x / (V > 2.1 ? 1.25 : .70)); if (b !== s.step && V > .3) { g.snd('step', { k: V > 2.1 ? 'run' : 'walk', surf: o.surf || 'conc', v: V > 2.1 ? 1.1 : .8, x: n.x, y: n.y }); } s.step = b;
+    n.yaw = s.face * Math.PI / 2 * (o.turn ?? .96); const Y = Math.atan2(P.y + 1 - eye, Math.max(1, ad)) / Math.PI * 180; n.head = hurry || s.st === 'notice' ? [clamp(-Y, -45, 35), 0] : [0, 0]; n.bendV = damp(n.bendV ?? 4, V > 2.1 ? 7 : o.bend ?? 4, 4, h); n.bend = n.bendV;
+    if (l) { const f = s.face, sw = s.st === 'search' ? Math.sin(s.t * 3.1) * 1.3 : Math.sin(g.t * .9 + x0) * .35, T = s.see > .3 ? [P.x, P.y + .8, 0] : [n.x + f * 6, n.y + .55 + sw, 0]; l.p = [n.x + f * .42, n.y + 1.30, n.z + .12]; l.d = v3.norm(v3.lerp(l.d, v3.norm(v3.sub(T, l.p)), 1 - Math.exp(-h * 6))); l.k = s.on && !n.hide ? 1 : 0; }
+  } });
+  // hands: a torch in the near one, both out for her at the end of the chase
+  n.hands = (N, r) => { const f = Math.sin(N.yw), a = 1 - smooth(.8, 2.0, Math.abs(P.x - N.x)), rch = s.st === 'chase' && Math.abs(P.y - N.y) < 1.5 ? a : 0, H = r.gp[r.ix.chest]; for (const sd of ['L', 'R']) { const T = [lerp(N.x + f * .55, P.x, .5), lerp(N.y + 1.25, P.y + (P.crouch ? .7 : 1.05), .8), N.z + (sd === 'L' ? -1 : 1) * f * -.12 + .02]; if (l && (f > 0 ? 'R' : 'L') === sd) r.ik('uarm' + sd, 'farm' + sd, 'hand' + sd, [N.x + f * .40, N.y + 1.26, N.z + .10], [-f * .3, -1, .2], 1); else if (rch > .01) r.ik('uarm' + sd, 'farm' + sd, 'hand' + sd, T, [-f * .4, -1, 0], rch * .85); } };
+  if (l) { const t = L.dyn(k => { k.mat('black').cyl([-.10, 0, 0], [.10, 0, 0], .022, { seg: 10 }); k.cyl([.08, 0, 0], [.14, 0, 0], .034, { seg: 12 }); }, [0, 0, 0]); L.ent({ update() { t.hide = n.hide; const f = s.face; t.set([l.p[0] - f * .12, l.p[1], l.p[2]], quat.between([1, 0, 0], l.d)); } }); }
+  return s;
+}
+
+// a dog. o: x, y, z, face, rest ('lie' | 'sleep' | 'stand'), chain: { x, y, len }, reach [x0, x1], r, run, heel: a hunter it walks beside
+export function hound(L, o) {
+  const g = L.g, P = g.player, X = x => x + L.ox, x0 = o.x, y0 = o.y || 0, reach = (o.chain ? [o.chain.x - o.chain.len, o.chain.x + o.chain.len] : o.reach || [x0 - 40, x0 + 40]).map(X), run = o.run || 6.4, R = o.r || 13, d = L.dog({ x: x0, y: y0, z: o.z ?? .05, yaw: (o.face || 1) * Math.PI / 2, tint: o.tint || [.62, .60, .60, 1], far: 40 }); const w = walker(g, d, { step: .30, drop: 1.1, w: .55, acc: 11, dec: 15 }); const s = { d, w, st: 'rest', t: 0, face: o.face || 1, see: 0, on: true, bt: 0, hop: null }; const set = st => { s.st = st; s.t = 0; }; s.set = set; s.wake = () => { s.see = 1; s.lx = P.x; set('chase'); };
+  d.onStep = (D, i, v) => { if (v > 1.2) g.snd('paw', { x: D.x, y: D.y, v: sat(v / 6) }); }; const rest = o.rest || 'lie', bark = v => { d.bark(1); g.snd('bark', { x: d.x, y: d.y + .7, v, r: 70 }); };
+  L.ent({ hound: s, reset() { d.x = X(x0); d.y = y0 + L.oy; d.vx = 0; w.v = 0; d.f = {}; s.face = o.face || 1; d.yaw = d.yw = s.face * Math.PI / 2; s.see = 0; s.hop = null; d.air = 0; s.bt = 1; set('rest'); d.mode = rest; d.hide = !!o.hide; }, update(h) {
+    if (d.hide || !s.on) return; s.t += h; const q = P.x - d.x, aq = Math.abs(q), alive = !P.dead && g.dieT === undefined; let want = 0, mode = 'stand'; const v = sees(g, d.x, d.y + .75, R, .9) * (rest === 'sleep' && s.st === 'rest' ? 0 : sgn(q) === s.face || aq < 4 ? 1 : .35), calm = !(g.grace > 0) && alive, hear = calm && aq < 6.5 && Math.abs(P.y - d.y) < 3 ? sat((Math.abs(P.vx) - 1.5) / 2) * (1 - aq / 7) * 1.6 + (aq < 1.0 ? 1 : 0) : 0; s.see = clamp(s.see + h * (v * lerp(2.4, .8, sat(aq / R)) + hear * 1.4 - .30), 0, 1); if (v || hear) s.lx = P.x;
+    if (s.st === 'rest') { mode = rest; if (o.heel) { const n = o.heel.n, T = n.x + o.heel.face * .75, e = T - d.x; mode = 'stand'; want = clamp(e * 2.2, -3.4, 3.4); if (Math.abs(e) < .12) want = 0; if (Math.abs(want) > .1) s.face = sgn(want); else s.face = o.heel.face; if (o.heel.st === 'shout' || o.heel.st === 'chase') s.wake(); } if (s.see > .30) { set('alert'); g.snd('growl', { x: d.x, y: d.y + .6, v: .8 }); } }
+    else if (s.st === 'alert') { mode = s.t < .5 ? 'alert' : 'low'; s.face = sgn(q); if (s.see > .72 && s.t > (o.think ?? .75)) { set('chase'); bark(1); } else if (s.t > 3 && s.see < .1) set('rest'); }
+    else if (s.st === 'chase') { if (aq < 24 && !o.chain) g.hunt(d.x);
+      const T = v || s.see > .3 ? P.x : s.lx, e = T - d.x; s.face = sgn(e, s.face); want = s.face * run; if (Math.abs(e) < .3) want = 0; const nx = d.x + want * .06, out = nx < reach[0] || nx > reach[1], high = P.y - d.y > .95 && aq < 1.6; if (out) { want = 0; d.x = clamp(d.x, reach[0], reach[1]); w.v = 0; } if (high) want = 0;
+      if (!alive) { want = 0; mode = 'low'; } else if ((out && s.see > .1) || high || w.stuck) { mode = o.chain && out || high ? 'strain' : 'alert'; s.bt -= h; if (s.bt < 0) { s.bt = .42 + Math.abs(noise1(g.t * 3.1 + x0)) * 1.1; bark(1); } } else { mode = 'stand'; s.bt -= h; if (s.bt < 0) { s.bt = 1.1; bark(.7); } }
+      if (alive && aq < .72 && Math.abs(P.y + .3 - (d.y + .3)) < .85 && P.st !== 'ladder' && !(g.grace > 0)) { P.kill('caught'); bark(1); } if (s.see <= 0) set('lost');
+      // over a low wall, or a gap it can see across
+      if (w.stuck && !s.hop && !out && !high && Math.abs(want) > 1) { const f = s.face, H = g.groundAt(d.x + f * .8, d.y + (o.jump ?? .95), d.y - .2); if (H !== null && H - d.y > .1) s.hop = { t: 0, T: .40, a: [d.x, d.y], b: [d.x + f * .95, H], k: .28 }; else if (s.w2) for (let k = 1; k < (o.leap ?? 2.6); k += .2) { const Y = g.groundAt(d.x + f * (k + .4), d.y + .5, d.y - 1); if (Y !== null) { s.hop = { t: 0, T: (k + .4) / run + .05, a: [d.x, d.y], b: [d.x + f * (k + .5), Y], k: .45 }; break; } } }
+    } else if (s.st === 'lost') { mode = 'sniff'; const T = s.lx - d.x; if (Math.abs(T) > .5 && s.t < 2) { s.face = sgn(T); want = s.face * 1.6; } if (s.see > .4) set('chase'); else if (s.t > 4) set('back'); }
+    else if (s.st === 'back') { const T = X(x0) - d.x; if (Math.abs(T) < .2 || o.heel) { s.face = o.face || 1; set('rest'); } else { s.face = sgn(T); want = s.face * 1.7; } if (s.see > .4) set('alert'); }
+    const wt = g.waterAt(d.x + s.face * .7, d.y - .1); if (wt && want && !g.waterAt(d.x, d.y + .1)) { want = 0; w.stuck = 2; } s.w2 = w.stuck === 2;
+    if (s.hop) { const p = s.hop; p.t += h / p.T; const u = Math.min(1, p.t); d.x = lerp(p.a[0], p.b[0], u); d.y = lerp(p.a[1], p.b[1], u) + Math.sin(Math.PI * u) * p.k + Math.max(0, p.b[1] - p.a[1]) * Math.sin(Math.PI * u) * .5; d.air = 1; d.vx = s.face * run; w.v = d.vx; if (u >= 1) { s.hop = null; d.air = 0; } } else if (Math.abs(Math.atan2(Math.sin(d.yaw - (d.yw ?? d.yaw)), Math.cos(d.yaw - (d.yw ?? d.yaw)))) > 1.2) w.go(h, 0); else w.go(h, want);
+    d.yaw = s.face * Math.PI / 2; d.mode = mode; d.look = s.st === 'rest' && !v ? null : [P.x, P.y + .9, 0];
+  } });
+  if (o.chain) { const N = 16, A = [X(o.chain.x), L.oy + o.chain.y, o.chain.z ?? -.35], q = Array.from({ length: N }, (_, i) => L.dyn(k => k.mat('rust').bx(-.045, .045, -.011, .011, -.017, .017), [o.chain.x, o.chain.y, 0], { noShadow: i % 2 })); L.ent({ update() { const B = d.nape || [d.x + s.face * .25, d.y + .6, 0], D = v3.sub(B, A), len = v3.len(D), sag = Math.sqrt(Math.max(0, (o.chain.len + .5) ** 2 - len * len)) * .36; let p = A; for (let i = 0; i < N; i++) { const u = (i + 1) / N, e = v3.lerp(A, B, u); e[1] -= Math.sin(Math.PI * u) * sag; const y = L.oy + (o.y || 0) + .015; if (e[1] < y) e[1] = y; const t = v3.sub(e, p), m = v3.lerp(p, e, .5); q[i].set(m, quat.mul(quat.between([1, 0, 0], v3.norm(t)), quat.x(i % 2 ? 1.57 : 0)), Math.max(.8, v3.len(t) / .095)); q[i].hide = d.hide; p = e; } } }); }
+  return s;
+}
+
+// one of the ones among the trees. It moves only while she is not looking, never comes nearer than `min`, never touches her.
+export function stalker(L, o) {
+  const g = L.g, P = g.player, X = x => x + L.ox, n = L.thing({ x: o.x, y: o.y || 0, z: o.z ?? -1.4, yaw: (o.face || 1) * Math.PI / 2, clip: o.clip || 'Wait_C', rate: 0, t: o.t || 1.3, bend: o.bend ?? 10, stand: 0, far: 60, s: o.s || 1, tint: o.tint || [.8, .8, .8, 1] }), min = o.min || 3.2, sp = o.sp || 1.5, reach = (o.reach || [o.x - 60, o.x + 60]).map(X), s = { n, on: !o.asleep, still: 9, v: 0 };
+  L.ent({ stalker: s, reset() { n.x = X(o.x); n.y = (o.y || 0) + L.oy; s.on = !o.asleep; s.v = 0; s.still = 9; n.hide = !!o.hide; }, update(h) {
+    const e = P.x - n.x, a = Math.abs(e), watched = P.face === sgn(-e) && a < (o.look || 16) && !P.dead && !s.bold; s.still = watched ? 0 : s.still + h; const go = s.on && !n.hide && s.still > .35 && a > min && a < (o.far || 40) && n.x + sgn(e) * .3 > reach[0] && n.x + sgn(e) * .3 < reach[1]; if (watched && s.v > .2) g.snd('creak', { x: n.x, y: n.y + 1.6, v: .35 }); s.v = watched ? 0 : damp(s.v, go ? sp : 0, 3, h); n.x += sgn(e) * s.v * h; if (s.v > .05 && g.groundAt) { const y = g.groundAt(n.x, n.y + .9, n.y - 1.2); if (y !== null) n.y = damp(n.y, y, 8, h); }
+    if (s.v > .05) { n.clip = 'Shamble'; n.rate = n.natural ? s.v / n.natural('Shamble') : 1; const b = Math.floor(n.x / 1.3); if (b !== s.b) { s.b = b; g.snd('twig', { x: n.x, y: n.y, v: .5 }); } } else n.rate = watched ? 0 : .12; if (s.on && !n.hide) n.yaw = Math.atan2(e, -n.z); n.head = [clamp(8 - Math.atan2(P.y + 1 - n.y - 2.2, Math.max(1.5, a)) * 40, -10, 40), 0];
+  } }); return s;
+}

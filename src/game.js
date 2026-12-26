@@ -1,7 +1,7 @@
 // Simulation core. Pure logic, no DOM or GL, so a bot can play the whole thing headlessly.
 import * as pl from '../vendor/planck.mjs';
 import { Player, G, MASS } from './player.js';
-import { Hero, Npc } from './anim.js';
+import { Hero, Npc } from './anim.js'; import { Dog } from './beast.js';
 import { Kit, prop, MAT, lamp } from './kit.js';
 import { v3, quat, mat4, clamp, lerp, sat, smooth, damp, noise1, wrapPi, TAU, RAD } from './math.js';
 export const V = (x, y) => new pl.Vec2(x, y); const H = 1 / 120;
@@ -20,6 +20,7 @@ export class Game {
   snd(name, o = {}) { if (this.ev.length < 64) this.ev.push({ n: name, x: this.player.x, y: this.player.y + .8, z: 0, v: 1, ...o }); }
   step(k, surf, v = .5) { this.snd('step', { k, surf: this.player.wet > .5 || (this.player.water && this.player.water.y > this.player.y + .02) ? 'water' : surf || 'conc', v }); if (this.player.water) this.ripple(this.player.x, 0, .5 + v * .5); }
   ripple(x, z, a) { const i = this.ri++ % 12 * 4; this.ripples[i] = x; this.ripples[i + 1] = z; this.ripples[i + 2] = 0; this.ripples[i + 3] = a; }
+  hunt(x) { this.huntT = .5; this.huntX = x; }
   splash(x, y, v) { this.snd('splash', { x, y, v: sat(v / 9) }); this.ripple(x, 0, 1 + v * .25); this.fxBurst && this.fxBurst('splash', x, y, v); }
   bubble(x, y) { this.fxBurst && this.fxBurst('bubble', x, y, 1); }
   waterAt(x, y) { for (const w of this.waters) if (x > w.x0 && x < w.x1 && y < w.y && y > w.yb - .5) return w; return null; }
@@ -28,13 +29,15 @@ export class Game {
   los(x0, y0, x1, y1) { return !this.player.ray(x0, y0, x1, y1, f => !(f.getUserData() || {}).see); }
   onDeath(why) { this.deaths++; this.dieT = 0; this.snd('die_' + why, { v: .8 }); this.fadeTo(1, why === 'caught' ? .8 : why === 'drown' ? .55 : 1.5, why === 'caught' ? .55 : .12); }
   fadeTo(a, rate = 1, delay = 0) { this.fadeT = a; this.fadeR = rate; this.fadeD = delay; }
-  respawn(i = this.cp) { this.cp = i; this.grace = 1.6; const c = this.checks[i]; for (const e of this.ents) if (e.cp >= i && e.reset) e.reset(); for (const t of this.trigs) if (t.cp >= i) t.done = false; for (const t of this.inter) if (t.cp >= i) t.done = false; this.alarm = 0; this.cine = null; this.camF = null; this.camO = null; this.camRate = 0; this.lookAt = null; this.noHero = 0; this.envX = undefined; this.done = false; this.player.maxWalk = 0; this.player.reset(c.x, c.y, c.face || 1); this.fx0 = c.x; this.fy = c.y; this.csReset = true; this.cut = true; this.dieT = undefined; this.fadeTo(0, c.fade || .9, .25); c.fn && c.fn(this); }
+  respawn(i = this.cp) { this.cp = i; this.grace = 1.6; const c = this.checks[i]; for (const e of this.ents) if (e.cp >= i && e.reset) e.reset(); for (const t of this.trigs) if (t.cp >= i) t.done = false; for (const t of this.inter) if (t.cp >= i) t.done = false; this.alarm = 0; this.huntT = 0; this.player.panic = 0; this.cine = null; this.camF = null; this.camO = null; this.camRate = 0; this.lookAt = null; this.noHero = 0; this.envX = undefined; this.done = false; this.player.maxWalk = 0; this.player.reset(c.x, c.y, c.face || 1); this.fx0 = c.x; this.fy = c.y; this.csReset = true; this.cut = true; this.dieT = undefined; this.fadeTo(0, c.fade || .9, .25); c.fn && c.fn(this); }
   // chapter index containing world x
   chapAt(x) { let i = 0; this.chap.forEach((c, k) => { if (x >= c.x0) i = k; }); return i; }
   update(dt, I) { dt = Math.min(dt, .1); const n = Math.max(1, Math.ceil(dt / H - .25)); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...I, jumpP: 0, grabP: 0 } : I); this.late(dt); }
   tick(h, I) {
     if (this.carry) { I = { ...I, jumpP: I.jumpP || this.carry.jumpP, grabP: I.grabP || this.carry.grabP }; this.carry = null; }
     this.t += h; const P = this.player, ci = this.ci = this.chapAt(P.x); if (this.cine) { this.cine.t += h; const r = this.cine.fn(this.cine.t, h, this, I); if (r) I = r; else if (r === false) { const n = this.cine.then; this.cine = null; n && n(this); } }
+    // something is after her: she breaks into a run by herself, no button for it
+    this.huntT = Math.max(0, (this.huntT || 0) - h); P.panic = damp(P.panic || 0, this.huntT > 0 && !P.dead ? 1 : 0, this.huntT > 0 ? 9 : .7, h); if (P.panic < .01) P.panic = 0;
     for (const e of this.ents) if (Math.abs(e.ch - ci) < 2 || e.always) e.update && e.update(h, this);
     P.step(h, I); this.pw.step(h, 8, 3); const p = P.body.getPosition(); if (P.body.isActive()) { P.x = p.x; P.y = p.y; } if (this.ropeStep) this.ropeStep(h);
     for (const t of this.trigs) if (!t.done && Math.abs(t.ch - ci) < 2 && P.x > t.x0 && P.x < t.x1 && P.y > t.y0 && P.y < t.y1 && !P.dead) { t.done = true; t.fn(this); }
@@ -56,7 +59,7 @@ export class Game {
     if (this.fadeD > 0) this.fadeD -= dt; else { const a = this.fade[3]; this.fade[3] = a < this.fadeT ? Math.min(this.fadeT, a + dt * this.fadeR) : Math.max(this.fadeT, a - dt * this.fadeR); }
     this.lookAt = null; for (const l of this.looks) if (P.x > l.x0 && P.x < l.x1 && (!l.if || l.if(this))) this.lookAt = typeof l.p === 'function' ? l.p(this) : l.p; for (const l of this.lights) if (l.fl) l.I = l.I0 * l.fl(t, l) * (l.k ?? 1); else if (l.k !== undefined) l.I = l.I0 * l.k; for (const l of this.lights) if (l.sky) l.I = l.I0 * (l.k ?? 1) * (1 + this.flash * l.sky);
     // skinned characters
-    this.skins.length = 0; if (this.hero && !this.noHero) { const M = this.hero.update(dt, P); this.skins.push({ who: 0, M, c: this.hero.c, tint: this.tint0 || (this.tint0 = [.96, .98, 1.0, 1]), sk: [P.wet, P.water ? P.water.y : -1e3, 0, this.fill ?? this.env.fill] }); } else if (this.hero && this.noHero) this.hero.update(dt, P); for (const n of this.npcs) { n.vis = !n.hide && Math.abs(n.ch - this.ci) < 2 && Math.abs(n.x - this.cam.at[0]) < (n.far || 30); if (n.vis && this.skins.length < 62) { const M = n.update(dt); this.skins.push({ who: 1, M, c: n.c, tint: n.tint }); } else if (n.r) n.r.first = true; }
+    this.skins.length = 0; if (this.hero && !this.noHero) { const M = this.hero.update(dt, P); this.skins.push({ who: 0, M, c: this.hero.c, tint: this.tint0 || (this.tint0 = [.96, .98, 1.0, 1]), sk: [P.wet, P.water ? P.water.y : -1e3, 0, this.fill ?? this.env.fill] }); } else if (this.hero && this.noHero) this.hero.update(dt, P); for (const n of this.npcs) { n.vis = !n.hide && Math.abs(n.ch - this.ci) < 2 && Math.abs(n.x - this.cam.at[0]) < (n.far || 30); if (n.vis && this.skins.length < 62) { const M = n.update(dt); this.skins.push({ who: n.who ?? 1, M, c: n.c, tint: n.tint }); } else if (n.r) n.r.first = true; }
   }
   // Lightning behind the clouds: two soft pulses and a long tail, and the thunder when it gets here
   strike(v = 1, far = 1.6) { this.bolt = { t: 0, v }; this.after = { t: far, v }; }
@@ -111,6 +114,8 @@ export class Level {
   look(x0, x1, p, o = {}) { this.g.looks.push({ x0: x0 + this.ox, x1: x1 + this.ox, p: typeof p === 'function' ? p : v3.add(p, [this.ox, this.oy, 0]), ...o }); return this; }
   fxe(kind, p, o = {}) { const e = { kind, p: v3.add(p, [this.ox, this.oy, 0]), ch: this.ch, ...o }; this.g.fx.push(e); return e; }
   npc(o) { const g = this.g; o = { ...o, x: o.x + this.ox, y: (o.y || 0) + this.oy }; const n = g.d.man ? new Npc(g.d.man, g.d.clips, o) : { ...o, head: [0, 0], update() { } }; n.ch = this.ch; g.npcs.push(n); return n; }
+  dog(o) { const g = this.g; o = { ...o, x: o.x + this.ox, y: (o.y || 0) + this.oy, g }; const n = g.d.dog ? new Dog(g.d.dog, o) : { yaw: 0, vx: 0, mode: 'stand', ...o, bark() { }, update() { } }; n.ch = this.ch; g.npcs.push(n); return n; }
+  thing(o) { const g = this.g; o = { clip: 'Idle', who: 3, ...o, x: o.x + this.ox, y: (o.y || 0) + this.oy }; const n = g.d.thing ? new Npc(g.d.thing, g.d.clips, o) : { ...o, head: [0, 0], update() { } }; n.ch = this.ch; g.npcs.push(n); return n; }
   // a stretch of ground with a property: squeeze (narrow gap, she goes sideways), mood (how she carries herself), space (how it sounds)
   zone(kind, x0, x1, o = {}) { const z = { ...o, kind, x0: x0 + this.ox, x1: x1 + this.ox, y0: (o.y0 ?? -99) + this.oy, y1: (o.y1 ?? 99) + this.oy }; this.g.zones.push(z); return z; }
   rope(x, y, len, o = {}) { // chain of small bodies on a fixed anchor
