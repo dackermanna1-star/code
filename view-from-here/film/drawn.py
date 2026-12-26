@@ -26,6 +26,7 @@ def ink(f, m, col=BONE, a=1.0, g=0.0, gs=6):
 FARBANK = [(690, 345), (742, 350), (792, 372), (745, 396), (692, 425), (682, 450), (720, 475), (800, 500), (900, 525), (1000, 545), (1150, 575), (1300, 605), (1536, 650)]
 NEARBANK = [(330, 470), (480, 495), (600, 520), (700, 545), (850, 570), (930, 600), (1100, 640), (1250, 690), (1400, 725), (1536, 755)]
 HILLTOP = [(0, 575), (95, 580), (250, 590), (400, 610), (560, 625), (700, 640), (800, 664), (900, 682), (1050, 700), (1200, 735), (1350, 762), (1536, 790)]
+SEAT = 430
 BENCH = [[(252, 592), (598, 660), (600, 697), (256, 628), (252, 592)], [(254, 610), (599, 678)], [(322, 652), (617, 715), (560, 765), (322, 698), (322, 652)], [(322, 668), (597, 733)], [(322, 683), (578, 750)], [(290, 604), (290, 640), (299, 752), (321, 748), (312, 612)], [(505, 645), (506, 690), (502, 820), (529, 822), (526, 652)], [(529, 800), (584, 757)]]
 BLOCKS = [(915, 450, 70, 40), (1035, 465, 75, 50), (1122, 478, 92, 50), (1188, 495, 98, 60), (1268, 508, 112, 66), (1370, 530, 148, 78), (875, 395, 85, 20), (962, 393, 126, 38), (1042, 402, 184, 28), (1176, 420, 142, 34), (1320, 442, 84, 22), (1428, 436, 108, 42), (1272, 376, 138, 42), (1402, 380, 134, 56), (755, 418, 60, 40), (838, 420, 118, 50)]
 def _curve(p, n=90): p = np.array(p, float); k = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); u = np.linspace(0, k[-1], n); from scipy.interpolate import PchipInterpolator as C_; return np.stack([C_(k, p[:, 0])(u), C_(k, p[:, 1])(u)], 1)
@@ -34,9 +35,9 @@ def _pen():
     """Six drawings, each with its strokes born from zero onwards."""
     r = rnd(6); out = {k: [] for k in ("hill", "river", "bench", "tree", "city")}
     def stroke(k, p, t0, dur, w=1.3): p = np.array(p, float) * 1.25; n = len(p) - 1; l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); [out[k].append((*p[i], *p[i + 1], w, t0 + dur * l[i] / l[-1], t0 + dur * l[i + 1] / l[-1])) for i in range(n)]
-    stroke("hill", _curve(HILLTOP), 0, 2.0, 1.7)
+    c_ = _curve(HILLTOP, 180); stroke("hill", c_[c_[:, 0] >= SEAT], 0, 2.0, 1.7); stroke("hill", c_[c_[:, 0] <= SEAT + 9][::-1], 0, 1.1, 1.7)       # both ways from the place where the bench will be
     for i in range(330):                      # grass
-        x = r.uniform(0, 1536); y0 = np.interp(x, *np.array(HILLTOP).T); y = y0 + (864 - y0) * r.random() ** 1.5; h = 5 + 20 * (y - y0) / (864 - y0); b = r.normal(.18, .3); stroke("hill", [(x, y), (x + b * h * .4, y - h * .6), (x + b * h, y - h)], .5 + 1.9 * x / 1536 + r.uniform(0, .5), .25, .9)
+        x = r.uniform(0, 1536); y0 = np.interp(x, *np.array(HILLTOP).T); y = y0 + (864 - y0) * r.random() ** 1.5; h = 5 + 20 * (y - y0) / (864 - y0); b = r.normal(.18, .3); stroke("hill", [(x, y), (x + b * h * .4, y - h * .6), (x + b * h, y - h)], .4 + 1.9 * abs(x - SEAT) / 1106 + r.uniform(0, .5), .25, .9)
     stroke("river", _curve(FARBANK), 0, 1.5, 1.4); stroke("river", _curve(NEARBANK), .35, 1.5, 1.2)
     for i in range(26): x = r.uniform(700, 1500); y = lerp(np.interp(x, *np.array(FARBANK[6:]).T), np.interp(x, *np.array(NEARBANK).T), r.uniform(.2, .85)); l = r.uniform(14, 60); stroke("river", [(x, y), (x + l, y + l * .10)], 1.0 + r.random(), .4, .8)
     for i, p in enumerate(BENCH): stroke("bench", p, .12 * i, .55, 1.6)
@@ -65,7 +66,12 @@ def drawing(t, c):
 def open_hill(t, d, q):
     c = dict(hill=q("p1", "hill") - .3, river=q("p1", "river") - .3, bench=q("p1", "bench") - .3, tree=q("p1", "tree") - .6, city=q("p1", "city") - .5); f = black(); L = lights("hill_now"); ev = ramp(t, q("p1", "evening") - .6, q("p1", "evening") + 2.5); m = drawing(t, c)
     if ev > 0: f += grade(L.lit(np.zeros(L.n)), .62, 1.25, .75) * (ev * .30)
-    ink(f, m, BONE, .88 - .22 * ev, .10, 3); w0 = q("p1", "windows") + .2; r = np.argsort(L.order); k = np.clip((t - w0 - .30 * r ** .78) / .5, 0, 1); own = (L.lab > 0) * np.concatenate([[0], k])[L.lab]; own = cv2.GaussianBlur(own.astype(np.float32), (0, 0), .8); ink(f, own, (1, .74, .40), 1.0, .9, 7); return f * ramp(t, 0, .8)
+    ink(f, m, BONE, .88 - .22 * ev, .10, 3); w0 = q("p1", "windows") + .2; r = np.argsort(L.order); k = np.clip((t - w0 - .30 * r ** .78) / .5, 0, 1); own = (L.lab > 0) * np.concatenate([[0], k])[L.lab]; own = cv2.GaussianBlur(own.astype(np.float32), (0, 0), .8); ink(f, own, (1, .74, .40), 1.0, .9, 7); return this_evening(f, t, c)
+def this_evening(f, t, c):
+    """The film's one small light, alone in the dark before the first word; the hill is drawn out from under it."""
+    a = ramp(t, .3, 1.8) * (1 - ramp(t, c["bench"] + .3, c["bench"] + 1.7)) * (1 + .07 * math.sin(t * 1.9) + .04 * math.sin(t * 4.3))
+    if a > 0: x, y = SEAT * 1.25, float(np.interp(SEAT, *np.array(HILLTOP).T)) * 1.25; glow(f, x, y, 60, AMBER, .10 * a); point(f, x, y, AMBER, a, 3.2)
+    return f
 def evening(t, d, q, bright=1.0, start=.10, rate=26, zoom0=1.0, zoom1=1.09):
     """The painting itself, with windows still coming on."""
     L = lights("hill_now"); P = paint("hill_now"); r = np.argsort(L.order); n0 = L.n * start; k = np.clip((n0 + t * rate - r) / 8, 0, 1) * (1 + .05 * np.sin(t * 1.3 + r)); pic = L.lit(np.clip(k, 0, 1.05)); u = smooth(t / d); keep = P.im; P.im, w0 = pic.astype(np.float32), P.w; P.w = W
