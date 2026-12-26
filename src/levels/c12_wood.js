@@ -3,12 +3,14 @@ import { Kit } from '../game.js';
 import { v3, lerp, sat, smooth, noise1, rng } from '../math.js';
 import * as N from '../nature.js';
 import { H, line, cover, bell, TRENCH, fbm, n2 } from './c12_land.js';
-const NEEDLE = { c: [.070, .057, .038] }, WORN = { c: [.050, .044, .035], r: .72 }, MOSS = { c: [.052, .064, .030] };
+const NEEDLE = { c: [.070, .057, .038] }, WORN = { c: [.050, .044, .035], r: .72 }, MOSS = { c: [.048, .055, .030] };
 // how much the men have trodden: 0 wild, 1 bare mud
 export const trod = (x, z) => sat(bell(x, 27, 61, 3) * smooth(-13, -7, z) * smooth(7, 3, z) + bell(x, 88, 158, 6) * smooth(1.7, .5, Math.abs(z + .1)) * .9 + bell(x, 150, 172, 3) * smooth(-7, -3, z) + bell(x, 118, 124.5, 2) * smooth(-4.5, -2, z) * smooth(4, 2, z) + bell(x, 62, 90, 3) * smooth(2.2, .7, Math.abs(z)) * .8);
 export function ground(L) {
   const k = L.k, [a, b] = TRENCH, both = (m, mo, x0, x1, z0, z1, o) => { cover(k, m, mo, x0, Math.min(x1, a), z0, z1, o); if (x1 > b) cover(k, m, mo, Math.max(x0, b), x1, z0, z1, o); };
   both('leafy', NEEDLE, 8, 222, -64, 8); cover(k, 'leafy', NEEDLE, a, b, -64, -7);
+  // the ridge that the last chapter ends on, let down slowly
+  if (!Kit.dry) k.mat('leafy', NEEDLE).field(.5, 64, -94, -46, 26, 16, (x, z) => { const t = lerp(3, 9.4, sat((-46 - z) / 8)) + 4.6 * sat((-54 - z) / 10) + 6 * sat((-64 - z) / 27), f = (1 - smooth(-14, 62, x)) / (1 - smooth(-14, 62, 1)); return Math.max(H(x, z) - .4, -1 + (t + 1.6) * f + 1.2 * f * noise1(x * .23 + z * .11)); });
   const W0 = k.wet; k.wet = .35; both('mud', WORN, 24, 172, -14, 6, { h: .09, lift: (x, z) => Math.min(.72, trod(x, z) * .95 + fbm(x * .5, z * .55) * .34 + .02) }); // never more than two fingers, or she wades in it k.wet = W0;
   both('moss', MOSS, 9, 222, -26, 7, { h: .10, lift: (x, z) => .30 + fbm(x * .23 + 9, z * .27 + 3) * .75 - trod(x, z) * 1.2 - (Math.abs(z) < .8 ? .15 : 0) });
 }
@@ -26,6 +28,9 @@ export function woods(L) {
   const tr = { bark: ['bark', { c: [.075, .062, .052] }], b0: .42, dens: .8 };
   const W = N.wood(L, 8, 222, H, { n: 12, z0: -62, z1: -3.2, kinds: [['pine', 5], ['spruce', 1.5], ['dead', .25]], keep: clear, tree: tr });
   for (const [x, z, h, r, kd] of [[22.6, -2.9, 19, .30, 'pine'], [24.6, 3.4, 17, .24, 'pine'], [17.2, 3.1, 16, .20, 'pine'], [93.6, -4.6, 20, .28, 'pine'], [101.9, -5.4, 18, .22, 'pine'], [106.4, -4.4, 19, .30, 'pine'], [109.0, 3.2, 18, .21, 'pine'], [114.6, -5.0, 20, .27, 'pine'], [119.4, -6.4, 19, .30, 'pine'], [128.4, -5.2, 20, .25, 'pine'], [133.0, -4.0, 18, .31, 'pine'], [130.8, 3.4, 17, .22, 'pine'], [140.2, -4.4, 20, .30, 'pine'], [145.6, -3.6, 18, .24, 'pine'], [147.4, 3.3, 17, .20, 'pine'], [199.4, -3.9, 20, .33, 'pine'], [206.0, -4.0, 19, .28, 'pine'], [214.4, -3.8, 20, .34, 'pine'], [219.6, -3.0, 18, .28, 'pine'], [204.8, 3.7, 17, .21, 'pine'], [212.6, 3.9, 18, .24, 'pine']]) N.tree(k, x, H(x, z), z, { kind: kd, h, r, lod: 0, f: H, roots: 7, ...tr, seed: 3 });
+  // where the pipe goes into the hill the wood closes in front of it
+  N.tree(k, 222.1, H(221.9, 2.3) - .1, 2.62, { kind: 'pine', h: 18, r: .46, lod: 0, f: H, roots: 8, ...tr, seed: 5 }); N.boulder(k, 222.6, line(222) - .5, 2.5, 3.0, 1.0, 1.5, { m: 'rockD', c: [.040, .043, .042], n: 12 }); k.mat('blackM').face([[222.4, line(222) - 3, 2.24], [230, line(222) - 3, 2.24], [230, line(222) + .012, 2.24], [222.4, line(222) + .012, 2.24]], [0, 0, 1]);
+  k.mat('rockD', { c: [.030, .032, .032] }).bx(6.6, 9.6, -.6, 3.6, -3.1, -2.45, { bev: .1 });
   // two that fell across the way, long before the men
   N.fallen(k, [20.1, .94, -6.5], [19.9, .90, 3.6], .50); N.fallen(k, [142.3, 2.14, -7.5], [141.8, 2.10, 3.8], .52);
   // undergrowth, brown and wet, only where nobody has walked
@@ -58,6 +63,6 @@ export function light(L, S, lamps) {
   const C = (x, d, o = {}) => L.cam(x, { d, dof: d > 12 ? .24 : d > 9 ? .36 : .5, ...o });
   C(0, 6.4, { h: .5 }); C(9, 6.2, { h: .5, yaw: .05 }); C(16, 9, { h: .8, ty: 1.4, yaw: -.06 }); C(22.5, 9.6, { h: 1.0, ty: 1.5, yaw: -.10 }); C(28.5, 14, { h: 2.0, ty: 2.1, yaw: -.10, lead: 3 }); C(33.2, 7.8, { h: .75, ty: 1.35, yaw: 0 }); C(37.5, 6.4, { h: .62, ty: 1.2, yaw: .04 }); C(41.5, 7.6, { h: .45, ty: 1.45, yaw: .02 }); C(46.5, 7.4, { h: .30, ty: 1.4, yaw: -.05 }); C(52, 7.4, { h: .50, ty: 1.4, yaw: .04 }); C(57, 9.6, { h: 1.0, ty: 1.6, yaw: 0 });
   C(63, 13, { h: 2.4, ty: 2.0, yaw: -.08, lead: 3 }); C(69, 15.5, { h: 2.6, ty: 2.4, yaw: -.10, lead: 3 }); C(74.5, 11.5, { h: 2.6, ty: .9, yaw: -.04 }); C(79, 13, { h: 2.0, ty: 2.1, yaw: .02 }); C(85, 15, { h: 1.7, ty: 2.7, yaw: .04, lead: 1 }); C(89.5, 10.5, { h: 1.0, ty: 1.6, yaw: .04 }); C(94, 8.8, { h: .9, ty: 1.4, yaw: -.03 }); C(101, 10.6, { h: 1.0, ty: 1.8, yaw: -.06 });
-  C(112, 10.8, { h: 1.1, ty: 1.7, yaw: -.03 }); C(120.5, 9.6, { h: 1.1, ty: 1.5, yaw: 0 }); C(128, 11, { h: 1.1, ty: 1.8, yaw: .03 }); C(135, 10.4, { h: 1.1, ty: 1.7, yaw: 0 }); C(142, 11, { h: 1.3, ty: 1.8, yaw: -.06 }); C(149, 11.5, { h: 1.2, ty: 2.2, yaw: -.24, lead: 2.4 }); C(155.4, 10.4, { h: 1.0, ty: 1.9, yaw: -.30, lead: 2.2 }); C(159.5, 9.4, { h: .8, ty: 1.6, yaw: -.18 }); C(163.4, 7.4, { h: .55, ty: 1.45, yaw: -.06, lead: .8 }); C(166, 6.0, { h: .35, ty: 1.25, yaw: 0, lead: .5 }); C(169.5, 7.8, { h: .5, ty: 1.5, yaw: -.04, lead: 1.2 }); C(173, 7.4, { h: .7, ty: 1.35, yaw: -.10 });
+  C(112, 10.8, { h: 1.1, ty: 1.7, yaw: -.03 }); C(120.5, 9.6, { h: 1.1, ty: 1.5, yaw: 0 }); C(128, 11, { h: 1.1, ty: 1.8, yaw: .03 }); C(135, 10.4, { h: 1.1, ty: 1.7, yaw: 0 }); C(142, 11, { h: 1.3, ty: 1.8, yaw: -.06 }); C(149, 11.5, { h: 1.2, ty: 2.2, yaw: -.24, lead: 2.4 }); C(155.4, 10.4, { h: 1.0, ty: 1.9, yaw: -.30, lead: 2.2 }); C(159.5, 9.4, { h: .8, ty: 1.6, yaw: -.18 }); C(163.4, 7.4, { h: .55, ty: 1.45, yaw: -.06, lead: .8 }); C(165.6, 4.9, { h: .20, ty: 1.22, yaw: .05, lead: .45 }); C(169.5, 7.8, { h: .5, ty: 1.5, yaw: -.04, lead: 1.2 }); C(173, 7.4, { h: .7, ty: 1.35, yaw: -.10 });
   C(177.5, 6.2, { h: .55, ty: 1.22, yaw: -.03 }); C(184, 5.2, { h: .42, ty: 1.14, yaw: .03 }); C(190, 5.4, { h: .42, ty: 1.14, yaw: .06 }); C(195, 7.0, { h: .7, ty: 1.3, yaw: 0 }); C(200, 11, { h: 1.3, ty: 2.0, yaw: -.08, lead: 2 }); C(208, 13, { h: 1.6, ty: 2.4, yaw: -.05, lead: 2 }); C(216, 9.6, { h: 1.1, ty: 1.6, yaw: -.04 }); C(223, 6.4, { h: .5, yaw: 0 }); C(230, 6.4, { h: .5 });
 }

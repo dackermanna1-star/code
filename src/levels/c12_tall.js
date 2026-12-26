@@ -29,7 +29,7 @@ export function crowd(L, S, list) {
 // The one that bends down. From the hips, with straight legs, until its head is level with hers; it looks as long as she stands there, and lets her go.
 export function bender(L, S, x, z, o = {}) {
   const g = L.g, P = g.player, n = one(L, x, z, { bend: 0, s: 1.5, t: 2.1, ...o }), st = { n, b: 0, t: 0, done: 0 }, X = x + L.ox;
-  n.pose = m => { const b = m.B || 0, e = smooth(0, 1, b); m.add('hips', 62 * e); m.add('thighL', -62 * e - 7 * e); m.add('thighR', -62 * e + 5 * e); m.add('shinL', 10 * e); m.add('shinR', 3 * e); m.add('spine1', 9 + 14 * e); m.add('spine2', 4 + 12 * e); m.add('chest', 5 * e); m.add('neck', -34 * e); m.add('head', -30 * e); m.arm('L', 78 * e, 5, 10 + 8 * e, e); m.arm('R', 66 * e, 7, 16 + 8 * e, e); };
+  n.pose = m => { const b = m.B || 0, e = smooth(0, 1, b); m.add('hips', 76 * e); m.add('thighL', -76 * e - 7 * e); m.add('thighR', -76 * e + 5 * e); m.add('shinL', 10 * e); m.add('shinR', 3 * e); m.add('spine1', 9 + 14 * e); m.add('spine2', 4 + 12 * e); m.add('chest', 5 * e); m.add('neck', -40 * e); m.add('head', -30 * e); m.arm('L', 78 * e, 5, 10 + 8 * e, e); m.arm('R', 66 * e, 7, 16 + 8 * e, e); };
   L.ent({ reset() { n.hide = !S.dark; st.b = st.t = st.done = 0; n.B = 0; n.x = X; n.z = z; n.yaw = n.yw = -Math.PI / 2 + .1; n.head = [0, 0]; }, update(h, g, I) {
     n.hide = !S.dark; if (n.hide) return; const d = P.x - X, near = d > -3.6 && d < 2.2; if (near && d < .4) st.t += h; else if (d > .4) st.t = Math.min(20, st.t + h * 2);
     const want = d > 1.4 || d < -5 ? 0 : st.t > .7 ? 1 : 0, v = want > st.b ? .22 : .16; st.b = clamp(st.b + clamp(want - st.b, -v * h, v * h), 0, 1); n.B = st.b;

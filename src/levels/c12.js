@@ -66,7 +66,7 @@ export function camp(g, ox, oy) {
     // the light she gave up: they have come right up to where it was
     [115.7, -.3, out1, { s: 1.45, block: 1 }], [112.4, 0, out1, { s: 1.5, block: 1 }], [118.2, -2.6, out1, { s: 1.55, t: 2.6 }], [114.7, -1.8, out1, { s: 1.4, t: .7 }],
     // the gate, once she has put it out
-    [152.9, -1.45, S => S.dark, { s: 1.5, t: 2 }], [150.6, .1, S => S.dark, { s: 1.45, t: .5, block: 1 }], [158.3, 2.5, S => S.dark, { s: 1.45, t: 3 }], [162.4, -1.5, S => S.dark, { s: 1.55, t: 1 }], [164.2, 2.1, S => S.dark, { s: 1.4, t: 2.7 }], [168.9, -1.35, S => S.dark, { s: 1.45, t: 1.6 }], [170.2, 1.9, S => S.dark, { s: 1.5, t: .3 }], [163.6, -5.4, S => S.dark, { s: 1.6, t: 2 }], [158.6, -4.6, S => S.dark, { s: 1.5, t: 3.3 }],
+    [152.9, -1.45, S => S.dark, { s: 1.5, t: 2 }], [150.6, .1, S => S.dark, { s: 1.45, t: .5, block: 1 }], [158.3, 2.5, S => S.dark, { s: 1.45, t: 3 }], [162.4, -1.5, S => S.dark, { s: 1.55, t: 1 }], [162.0, 2.2, S => S.dark, { s: 1.4, t: 2.7 }], [168.9, -1.35, S => S.dark, { s: 1.45, t: 1.6 }], [170.2, 1.9, S => S.dark, { s: 1.5, t: .3 }], [163.6, -5.4, S => S.dark, { s: 1.6, t: 2 }], [158.6, -4.6, S => S.dark, { s: 1.5, t: 3.3 }],
     // and in the end they have all turned away, towards where she is going
     ...[202, 204.7, 207.3, 210.1, 212.7, 215.6].flatMap((x, i) => [[x, -1.9 - (i % 3) * .5, S => S.dark, { s: 1.4 + (i * .37 % .2), t: i * .7, yaw: Math.PI / 2 - .12, bend: 5 }], [x + 1.2, -5.2 - (i * 1.7 % 2), S => S.dark, { s: 1.5, t: i * 1.1, yaw: Math.PI / 2, bend: 5 }]]),
   ]);
@@ -93,5 +93,6 @@ export function camp(g, ox, oy) {
 
   L.zone('space', 8, 230, { n: 'forest' }); L.zone('space', 173, 197, { n: 'room' });
   for (const [x0, x1, p] of [[31, 36, [35, 1.6, -2]], [42.5, 47, [45, 2, -1.6]], [49.5, 54, [52, 1.6, -2.2]], [83, 87.5, [88, 1.5, -.8]], [176, 192, null]]) if (p) L.look(x0, x1, p);
+  L.look(163.6, 166.6, () => [ox + 165.5, oy + line(165.5) + 1.3, -.75], { if: () => S.dark });
   ground(L); woods(L); light(L, S, lamps); D.dress(L, S, lamps);
 }
