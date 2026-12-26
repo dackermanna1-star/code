@@ -58,7 +58,7 @@ def far(t, d, a):
     return im * ss(0, 2.2, t)
 S(A('t01') - 1.4, far, .4, 'deep field'); M(X('t02', 'flat') - .4, X('t02', 'near', end=True) + 1.6, 2); M(A('t03') - .3, B('t03') + .9, 1); LB(A('t01') + .6, 6., 'HUBBLE ULTRA DEEP FIELD', 'NASA, ESA')
 def building(t, d, a):
-    c = math.exp(keyf(t, [(0, math.log(980)), (a(X('t04', 'every')) - .6, math.log(900)), (a(X('t04', 'one')) - .4, math.log(430)), (a(X('t05', 'ten')) - .6, math.log(330)), (a(X('t05', 'ten', 1)) - .3, math.log(290)), (a(X('t05', "can't")) + 1.2, math.log(17)), (a(X('t05', 'somewhere')) + .4, math.log(15.5)), (d, math.log(44))])); q = ss(a(X('t05', 'somebody')) - 1.4, a(X('t05', 'somebody')) + 1.0, t)
+    c = math.exp(keyf(t, [(0, math.log(980)), (a(X('t04', 'every')) - .6, math.log(900)), (a(X('t04', 'one')) - .4, math.log(430)), (a(X('t05', 'ten')) - .6, math.log(330)), (a(X('t05', 'ten', 1)) - .5, math.log(290)), (a(X('t05', 'somewhere')) + .9, math.log(17)), (a(X('t05', 'somewhere')) + 1.9, math.log(15.5)), (d, math.log(44))])); q = ss(a(X('t05', 'somebody')) - 1.4, a(X('t05', 'somebody')) + 1.0, t)
     return facade(0, 0, c, frac=.80, same=(1., .9), dim=.86 * q, e=mix(.9, .45, q), ev=mix(.9, 1.2, ss(200, 30, c)) if c < 200 else .9)
 S(A('t04') - .9, building, 1.3, 'the building')
 S(A('t06') - .7, lambda t, d, a: tiles(t, d, clamp(a(X('t06', 'sooner')) / d, .5, .86)), 1.1, 'arrangements')
