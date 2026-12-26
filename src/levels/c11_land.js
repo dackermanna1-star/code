@@ -40,9 +40,9 @@ export function H(x, z) {
   return lerp(line(x), y, near);
 }
 export const wet = (x, z) => x > 26 && x < 172 ? river(x, z)[0] : 99;
-// one kind of ground over a stretch. lift: null = the ground itself; (x, z) → 0..1 where a second kind shows through, laid over it like a skin
+// one kind of ground over a stretch. lift: null = the ground itself; (x, z) → 0..1 where a second kind shows through, laid over it like a skin (never on a steep face)
 export function cover(k, m, mo, x0, x1, z0, z1, o = {}) {
-  if (Kit.dry && !k.one) return; const L = o.lift, f = L ? (x, z) => H(x, z) + (L(x, z) - .5) * (o.h ?? .10) : H, step = o.step || 1; k.mat(m, mo);
+  if (Kit.dry && !k.one) return; const L = o.lift, f = L ? (x, z) => { const y = H(x, z), l = L(x, z); return y + (l - .5) * (o.h ?? .10) - (l > .5 && Math.abs(H(x + .35, z) - y) + Math.abs(H(x - .35, z) - y) > .7 ? .4 : 0); } : H, step = o.step || 1; k.mat(m, mo);
   for (let x = x0; x < x1 - .01; x += 11) { const e = Math.min(x + 11, x1); const strip = (a, b, sx, sz) => { const A = Math.max(a, z0), B = Math.min(b, z1); if (B - A > .1) k.field(x, e, A, B, Math.max(2, Math.round((e - x) / (sx * step))), Math.max(1, Math.round((B - A) / (sz * step))), f); }; strip(-2.4, 2, .36, .36); strip(2, 14, .7, .8); strip(-8, -2.4, .7, .7); strip(-22, -8, 1.1, 1.3); strip(-90, -22, 2.7, 4); }
 }
 export { fbm, n2, bell };
