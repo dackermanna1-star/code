@@ -5,7 +5,7 @@ const SKY = [.90, .97, 1];
 export function light(L, S) {
   const g = L.g;
   // the whole sky is the lamp: it comes from above and a little from our side, so that things have a top and an underside
-  for (const [x, I, y = 15] of [[18, 200], [36, 330], [56, 330], [76, 330], [96, 330], [116, 300], [136, 310], [154, 290], [172, 330], [191, 330], [211, 200, 17], [226, 210]]) L.panel([x, line(x) + y, 8], [0, -.88, -.48], 44, I, SKY, { spec: .10, wrap: .9 });
+  for (const [x, I, y = 15] of [[18, 200], [40, 360], [65, 370], [91, 370], [117, 330], [143, 340], [168, 350], [190, 350], [211, 200, 17], [227, 210]]) L.panel([x, line(x) + y, 8], [0, -.88, -.48], 44, I, SKY, { spec: .10, wrap: .9 });
   const day = { fogA: [.420, .448, .448], fogB: [.745, .785, .790], fogP: [15, .0085, .045, 3.4], ambLo: [.120, .128, .120], ambHi: [.310, .334, .350], exposure: 1.0, haze: 1, sky: 1, skyH: [.83, .865, .870], skyZ: [.60, .650, .690], cloud: .8, wind: .30, wet: .35, hero: .05, fill: .10, vig: .30, motes: .6, contrast: .30, lift: [.001, .003, .004, 0], gain: [.985, 1, 1.0, .92], rev: .14, quiet: .35 };
   const E = (x, o) => { L.env(x, { ...day, ...o }); return g.envK[g.envK.length - 1].k; };
   // under the bridge it is still the city's dark; the way out is a white hole

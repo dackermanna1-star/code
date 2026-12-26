@@ -60,6 +60,6 @@ export function verge(g, ox, oy) {
   // ---------------------------------------------------------------- the wall seen from the other side: the picture turns round while she walks away from it
   let far = 0; L.ent({ reset() { far = 0; S.look = 0; }, update(h) { const x = X(); far = clamp(far + (x > 170.8 && x < 184.4 && Y() < 6 ? h / 3.2 : -h / 2.6), 0, 1); S.look = far; if (far > .001 && !g.camF && x > 150 && x < 215) g.camF = S.cam || (S.cam = c => { const s = smooth(0, 1, S.look); if (s <= 0) return; const E = [P.x + 12.2, oy + 5.7, 11.2], A = [P.x - 11, oy + 6.5, -3.4]; c.eye = v3.lerp(c.eye, E, s); c.at = v3.lerp(c.at, A, s); c.focus = lerp(c.focus, 24, s); c.dof *= 1 - s; c.fov = lerp(c.fov, .55, s); }); if (far <= .001 && g.camF === S.cam) g.camF = null; } });
   // what she turns her head to
-  for (const [x0, x1, p] of [[12, 18, [15, 2.6, -5]], [40, 46, [46, 9, -4]], [84, 88, [87.5, 6.5, -2.6]], [114.8, 118, [116.6, 4.2, -1.4]], [124.5, 129.5, [128.6, 5, -1.4]], [150, 156, [155, 12, -7]], [174, 178, [163, 7, -4]]]) L.look(x0, x1, p);
+  for (const [x0, x1, p] of [[12, 18, [15, 2.6, -5]], [40, 46, [46, 9, -4]], [84, 88, [87.5, 6.5, -2.6]], [114.8, 118, [116.6, 4.2, -1.4]], [124.5, 129.5, [128.6, 5, -1.4]], [140.2, 143.4, [142.6, 4.8, -2]], [148.6, 151.4, [150.9, 5, -2.9]], [151.8, 156, [152.6, 12, -7.6]], [157.6, 160.4, [159.2, 6.5, -1]], [212, 214, [213.1, 4.2, -.85]]]) L.look(x0, x1, p);
   light(L, S); dress(L, S);
 }

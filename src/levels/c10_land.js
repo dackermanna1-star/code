@@ -18,7 +18,7 @@ export const line = run(ALL), over = run(RAMP);
 export const bell = (x, a, b, e = 4) => smooth(a - e, a, x) * (1 - smooth(b, b + e, x));
 // the bank they threw up in front of the wall: it runs away from us into the mist, with a drain through its foot
 export const DYKE = [202.2, 214.2], CREST = 7.5;
-export const dyke = (x, z) => { const s = z < -14 ? (z + 14) * .05 : 0, X = x - s; return smooth(201.6, 205.4, X) * (1 - smooth(210.4, 215.6, X)); };
+export const dyke = (x, z) => { const s = z < -14 ? (z + 14) * .05 : 0, X = x - s; return smooth(201.6, 205.4, X) * (1 - smooth(210.4, 215.6, X)) * (1 - bell(-z, 21.5, 29, 4)); }; // with a gap where the lorries went through
 // height of the ground anywhere: exactly the walked line near z = 0
 export function H(x, z) {
   const a = Math.abs(z), near = smooth(.75, 1.8, a), y0 = line(x); if (near <= 0) return y0;
