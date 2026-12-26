@@ -28,7 +28,7 @@ export class Game {
   respawn(i = this.cp) { this.cp = i; this.grace = 1.6; const c = this.checks[i]; for (const e of this.ents) if (e.cp >= i && e.reset) e.reset(); for (const t of this.trigs) if (t.cp >= i) t.done = false; for (const t of this.inter) if (t.cp >= i) t.done = false; this.alarm = 0; this.cine = null; this.camF = null; this.camO = null; this.camRate = 0; this.lookAt = null; this.noHero = 0; this.envX = undefined; this.done = false; this.player.maxWalk = 0; this.player.reset(c.x, c.y, c.face || 1); this.fx0 = c.x; this.fy = c.y; this.csReset = true; this.cut = true; this.dieT = undefined; this.fadeTo(0, c.fade || .9, .25); c.fn && c.fn(this); }
   // chapter index containing world x
   chapAt(x) { let i = 0; this.chap.forEach((c, k) => { if (x >= c.x0) i = k; }); return i; }
-  update(dt, I) { this.acc = Math.min(this.acc + dt, .1); let first = true; while (this.acc >= H) { this.acc -= H; this.tick(H, first ? I : { ...I, jumpP: 0, grabP: 0 }); first = false; } if (first && (I.jumpP || I.grabP)) { this.carry = I; } this.late(dt); }
+  update(dt, I) { dt = Math.min(dt, .1); const n = Math.max(1, Math.ceil(dt / H - .25)); for (let i = 0; i < n; i++) this.tick(dt / n, i ? { ...I, jumpP: 0, grabP: 0 } : I); this.late(dt); }
   tick(h, I) {
     if (this.carry) { I = { ...I, jumpP: I.jumpP || this.carry.jumpP, grabP: I.grabP || this.carry.grabP }; this.carry = null; }
     this.t += h; const P = this.player, ci = this.ci = this.chapAt(P.x); if (this.cine) { this.cine.t += h; const r = this.cine.fn(this.cine.t, h, this, I); if (r) I = r; else if (r === false) { const n = this.cine.then; this.cine = null; n && n(this); } }
@@ -55,7 +55,7 @@ export class Game {
     this.skins.length = 0; if (this.hero && !this.noHero) { const M = this.hero.update(dt, P); this.skins.push({ who: 0, M, c: this.hero.c, tint: this.tint0 || (this.tint0 = [.90, .90, .90, 1]), sk: [P.wet, P.water ? P.water.y : -1e3, 0, 0] }); } else if (this.hero && this.noHero) this.hero.update(dt, P); for (const n of this.npcs) { n.vis = !n.hide && Math.abs(n.ch - this.ci) < 2 && Math.abs(n.x - this.cam.at[0]) < (n.far || 30); if (n.vis && this.skins.length < 62) { const M = n.update(dt); this.skins.push({ who: 1, M, c: n.c, tint: n.tint }); } else if (n.r) n.r.first = true; }
   }
   interp(K, D, x) { if (!K.length) return D; let i = 0; while (i < K.length && K[i].x <= x) i++; if (i === 0) return { ...D, ...K[0].k }; if (i === K.length) return { ...D, ...K[i - 1].k }; const a = K[i - 1], b = K[i], t = smooth(a.x, b.x, x); return mixO({ ...D, ...a.k }, { ...D, ...b.k }, t); }
-  finish() { for (const k of ['camK', 'envK']) this[k].sort((a, b) => a.x - b.x); this.respawn(0); }
+  finish() { for (const k of ['camK', 'envK']) this[k].sort((a, b) => a.x - b.x); for (const k of ['ents', 'trigs', 'inter']) for (const e of this[k]) e.cp = e.keep ? this.checks.findIndex(c => c.ch === e.ch) : this.checks.findLastIndex(c => c.ch === e.ch); this.respawn(0); }
 }
 
 // Authoring context: chapters are written in local coordinates and placed at (ox, oy).
