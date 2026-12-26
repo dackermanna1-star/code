@@ -29,7 +29,7 @@ export function hole(g, ox, oy) {
   // ---------------------------------------------------------------- the last ledge
   L.check(140.3, -35.38); L.check(152.4, -40.58); const gate = L.body(157.15, -40.6, .2, 9, { type: 'kinematic', climb: false, hit: null, float: 0, see: 1 }), G0 = gate.b.getPosition(), g0 = { x: G0.x, y: G0.y }; L.solid(161.6, 162, -57.2, -20, { climb: false }); L.line([[157, -60], [170, -60]], { surf: 'rock' }); L.solid(156.8, 157, -60, -42.4, { climb: false }); let lean = 0; const sky = D.eye(L, S);
   L.ent({ reset() { S.fall = 0; S.turn = 0; lean = 0; (S.near || []).forEach(l => l.I = l.I0); gate.b.setPosition(g0); sky.off(); }, update(h, G, I) {
-    const x = X(); if (S.fall) return; S.turn = damp(S.turn, 0, 1, h); if (x < 155.4 || P.y - oy < -41.4) { lean = 0; return; } const i = I || {}; lean = i.x > .2 ? lean + h : 0; if (lean > 1.6 || (i.jump && lean > .05) || i.jump && x > 156.2) go();
+    const x = X(); if (S.fall) return; S.turn = damp(S.turn, 0, 1, h); if (x < 155.4 || x > 160 || P.y - oy < -41.4) { lean = 0; return; } const i = I || {}; lean = i.x > .2 ? lean + h : 0; if (lean > 1.6 || (i.jump && lean > .05) || i.jump && x > 156.2) go();
   } });
   function go() {
     S.fall = 1; const x0 = P.x, y0 = P.y; let T = 0, up = 0; P.set('scene'); P.sceneKey = 'let'; P.sceneBlend = 1.6; P.sceneHips = 'free'; P.scenePlant = 0; P.sceneYaw = 1.1; g.snd('breath', { v: 1 });
