@@ -291,51 +291,50 @@ def man():
              hip=V(.088, .935, 0), kne=V(.096, .505, .006), ank=V(.10, .085, -.015), ball=V(.104, .030, .092)))
     parts = {}
     @mirror
-    def head(P):
-        d = ell(P, V(0, 1.700, -.004), (.080, .102, .102))
-        d = smin(d, ell(P, V(0, 1.640, .030), (.062, .072, .068)), .05)
-        d = smin(d, ell(P, V(0, 1.590, .056), (.034, .024, .032)), .04)
-        d = smin(d, ell(P, V(0, 1.690, .074), (.056, .017, .024)), .03)
-        d = smax(d, -ell(P, V(.034, 1.668, .116), (.022, .014, .020)), .014)
-        d = smin(d, rcone(P, V(0, 1.674, .090), V(0, 1.640, .112), .0065, .0105), .012)
-        d = smin(d, rcone(P, V(0, 1.42, -.025), V(0, 1.62, -.014), .058, .053), .03)
-        return smin(d, ell(P, V(.083, 1.655, -.008), (.010, .030, .018)), .006)
+    def head(P):  # nobody here has a face
+        P = P.copy(); P[..., 0] = np.sqrt(P[..., 0] ** 2 + .010 ** 2) - .002
+        d = ell(P, V(0, 1.702, -.006), (.080, .100, .100))
+        d = smin(d, ell(P, V(0, 1.652, .022), (.066, .086, .074)), .05)
+        d = smin(d, ell(P, V(0, 1.600, .046), (.040, .030, .040)), .045)
+        d = smin(d, rcone(P, V(0, 1.42, -.025), V(0, 1.62, -.014), .056, .050), .035)
+        return smin(d, ell(P, V(.082, 1.655, -.010), (.009, .029, .018)), .007)
     parts['skinHead'] = dict(f=head, lo=(-.115, 1.43, -.125), hi=(.115, 1.82, .135), res=.0045, tris=1500, bones=('neck', 'head', 'chest'), mat='mhead')
     def hair(P):
-        d = ell(P, V(0, 1.712, -.012), (.090, .106, .110)); d = smax(d, -ell(P, V(0, 1.640, .100), (.082, .092, .085)), .012)
-        return smax(d, 1.635 + .22 * np.clip(P[..., 2] + .05, -.05, .1) - P[..., 1], .012) + fbm(P, 18) * .003
-    parts['hair'] = dict(f=hair, lo=(-.11, 1.58, -.14), hi=(.11, 1.84, .12), res=.005, tris=900, bones=('head',), mat='mhair')
+        x, y, z = P[..., 0], P[..., 1], P[..., 2]; ax_ = np.abs(x); a = np.degrees(np.arctan2(ax_, z + .01))
+        d = smin(ell(P, V(.004, 1.722, -.012), (.0935, .1030, .1130)), ell(P, V(-.022, 1.782, .048), (.058, .034, .050)), .05); d = smin(d, ell(P, V(0, 1.640, -.066), (.064, .052, .044)), .04)
+        lo = np.interp(a, [0, 25, 48, 60, 74, 84, 98, 112, 140, 180], [1.758, 1.748, 1.722, 1.668, 1.654, 1.694, 1.690, 1.622, 1.592, 1.588])
+        d = d + (np.sin(a * .55 + y * 60) * .5 + np.sin(a * .23 - z * 50)) * .0012
+        return smax(d, lo - y, .010)
+    parts['hair'] = dict(f=hair, lo=(-.115, 1.55, -.14), hi=(.115, 1.85, .13), res=.0045, tris=1500, bones=('head',), mat='mhair')
     ax, tz = A, V(0, 0, 1); nn = np.cross(tz, ax); K = 1.22
     def hand(P):
         def L(a, b, n): return wri + (ax * a + tz * b + nn * n) * K
-        d = rcone(P, L(-.05, 0, 0), L(.01, 0, 0), .025, .024)
+        d = smin(rcone(P, sho + A * .17, elb, .044, .039), rcone(P, elb, elb + A * .09, .040, .041), .02); d = smin(d, rcone(P, elb + A * .09, wri + A * .012, .041, .026), .03)
         d = smin(d, smin(rcone(P, L(.018, .013, 0), L(.068, .020, 0), .019, .014), rcone(P, L(.018, -.011, 0), L(.066, -.018, 0), .019, .013), .02), .018)
         for zz, ln, st in ((.023, .050, .068), (.008, .057, .071), (-.0075, .052, .069), (-.0215, .042, .063)):
             d = smin(d, rcone(P, L(st, zz, 0), L(st + ln, zz * 1.05, -.012), .0115, .0085), .005)
         return smin(d, rcone(P, L(.022, .020, -.004), L(.070, .054, -.013), .0165, .0095), .012)
-    parts['skinHand'] = dict(f=hand, lo=wri + V(-.06, -.18, -.06), hi=wri + V(.16, .06, .10), res=.004, tris=700, bones=('farm', 'hand', 'fng', 'thmb'), mat='mhand', mir=True)
+    parts['skinHand'] = dict(f=hand, lo=wri + V(-.32, -.18, -.07), hi=wri + V(.16, .32, .10), res=.0045, tris=1300, bones=('uarm', 'farm', 'hand', 'fng', 'thmb'), mat='mhand', mir=True)
     @mirror
-    def sb(P):
-        d = column(P, [1.00, 1.06, 1.14, 1.22, 1.32, 1.40, 1.45, 1.49, 1.515], [.158, .160, .152, .158, .176, .176, .150, .088, .066], [.118, .116, .106, .110, .120, .115, .100, .076, .064],
-                   [0, 0, 0, .002, .004, 0, -.008, -.016, -.018])
-        a = smin(rcone(P, V(.125, 1.43, -.01), sho, .056, .060), rcone(P, sho, elb, .060, .050), .02)
-        return smin(d, smin(a, rcone(P, elb, wri - A * .02, .050, .038), .012), .035)
+    def sb(P):  # a loose short sleeved shirt, tucked in
+        d = column(P, [1.00, 1.05, 1.10, 1.18, 1.28, 1.37, 1.425, 1.465, 1.495, 1.515], [.134, .146, .167, .168, .172, .170, .150, .108, .076, .064], [.094, .104, .121, .116, .118, .112, .100, .082, .068, .062], [0, 0, 0, .002, .002, -.002, -.010, -.016, -.018, -.018])
+        a = smin(rcone(P, V(.105, 1.405, -.012), sho + V(-.006, -.010, 0), .056, .053), rcone(P, sho + V(-.006, -.010, 0), sho + A * .24, .053, .060), .02); Q = (P - sho) @ A
+        return smin(d, smax(a, Q - .225, .006), .030)
     def shirt(P):
         y, z = P[..., 1], P[..., 2]; x = np.abs(P[..., 0]); n = fbm(P, 8); s = (np.stack([x, y, z], -1) - sho) @ A; arm = sstep(0, .06, s)
-        w = arm * (np.sin(s * 110 + z * 50 + n * 3) * gau(s - .28, .08) * .005 + np.sin(s * 90 + n * 3) * gau(s - .05, .06) * .003)
-        w += (1 - arm) * (np.sin(y * 60 + x * 40 + n * 5) * gau(y - 1.08, .06) * .006 + np.sin((y + x) * 48 + n * 4) * .002)
-        d = sb(P) + w + n * .003 - .004 * sstep(.50, .505, s)
-        cr = np.abs(np.sqrt(x ** 2 + (z + .016) ** 2) - (.066 + .35 * np.clip(1.535 - y, 0, .05))) - .005
-        cr = smax(smax(cr, y - 1.536, .005), 1.492 - y, .005)
-        return smax(smin(d, cr, .006), -rcone(P, V(0, 1.48, -.02), V(0, 1.7, -.014), .060, .066), .005)
-    parts['shirt'] = dict(f=shirt, lo=(-.62, .97, -.17), hi=(.62, 1.56, .17), res=.0068, tris=3600, bones=('hips', 'spine', 'chest', 'clav', 'uarm', 'farm'), mat='shirt')
+        w = (1 - arm) * (np.sin(x * 70 + n * 3) * gau(y - 1.07, .05) * .0035 + np.sin((y - x * .7) * 44 + n * 4) * .0016) + arm * np.sin(s * 60 + z * 30 + n * 3) * .0014
+        d = sb(P) + w
+        cr = np.abs(np.sqrt(x ** 2 + (z + .016) ** 2) - (.064 + .42 * np.clip(1.540 - y, 0, .06))) - .0055
+        cr = smax(smax(cr, y - 1.538, .005), 1.488 - y, .005)
+        return smax(smin(d, cr, .005), -rcone(P, V(0, 1.48, -.02), V(0, 1.7, -.014), .058, .064), .005)
+    parts['shirt'] = dict(f=shirt, lo=(-.42, 1.0, -.17), hi=(.42, 1.56, .17), res=.0060, tris=3400, bones=('hips', 'spine', 'chest', 'clav', 'uarm'), mat='shirt')
     hip, kne = c['J']['hip'], c['J']['kne']
     @mirror
     def tr(P):
-        d = column(P, [.86, .92, .98, 1.04, 1.085], [.135, .164, .165, .157, .154], [.10, .118, .120, .113, .110], [-.004, -.006, -.004, 0, 0], .02)
-        leg = smin(rcone(P, hip + V(.006, -.04, 0), kne, .090, .066), rcone(P, kne, V(.10, .075, -.006), .066, .060), .03)
+        d = column(P, [.86, .92, .98, 1.04, 1.075], [.130, .158, .162, .160, .160], [.098, .114, .118, .118, .118], [-.006, -.010, -.006, 0, 0], .02)
+        leg = smin(rcone(P, hip + V(.004, -.04, 0), kne, .086, .061), rcone(P, kne, V(.10, .062, -.008), .061, .054), .05)
         n = fbm(P, 8); y = P[..., 1]
-        return smin(d, leg, .03) + np.sin(y * 90 + P[..., 2] * 40 + n * 3) * (gau(y - .5, .07) + gau(y - .14, .07)) * .004 + n * .003
+        return smax(smin(d, leg, .035) + np.sin(y * 80 + P[..., 2] * 40 + n * 3) * gau(y - .11, .05) * .0025 + n * .0015, .035 - y, .006)
     parts['trousers'] = dict(f=tr, lo=(-.21, .05, -.15), hi=(.21, 1.10, .15), res=.0068, tris=2600, bones=('hips', 'thigh', 'shin'), mat='trousers')
     def shoe(P):
         d = smin(ell(P, V(.10, .050, -.03), (.040, .055, .055)), ell(P, V(.106, .036, .085), (.044, .036, .085)), .05); return smax(d, .002 - P[..., 1], .006)
@@ -435,11 +434,11 @@ def paint(mat, P, N, c, denim):
         for i in range(4):
             zz = .020 + i * .0148; lace = np.maximum(lace, (np.abs(z - zz - .001) < .0046) & (np.abs(x - .0790) < .0165) & (N[:, 1] > .35) & (y > .04))
         C = mix(C, (.72, .71, .67), lace * 1.); H = .0008 * st; C = mix(C, (.10, .095, .085), .25 * np.clip(n, 0, 1) * (y < .04)); R[:] = .78
-    elif mat in ('mhead', 'mhand'): C = np.tile(V(.58, .42, .34), (len(P), 1)) * (1 + .06 * n)[:, None]; R[:] = .6
+    elif mat in ('mhead', 'mhand'): C = np.tile(V(.58, .42, .34), (len(P), 1)) * (1 + .03 * n)[:, None]; R[:] = .62
     elif mat == 'mhair': C = np.tile(V(.030, .026, .024), (len(P), 1)) * (1 + .4 * n2)[:, None]; R[:] = .5
     elif mat == 'shirt':
-        C = V(.56, .57, .57)[None] * (1 + .05 * n)[:, None]; G = np.maximum(ln(np.where(z > 0, x, 9), .0018), ln(s - .505, .002)); C = C * (1 - .4 * G)[:, None]; H = -.001 * G; R[:] = .85
-    elif mat == 'trousers': C = np.tile(V(.040, .046, .058), (len(P), 1)) * (1 + .15 * n)[:, None]; b = (np.abs(y - 1.045) < .016); C = mix(C, (.012, .012, .012), b * 1.); R[:] = .85
+        C = V(.56, .57, .57)[None] * (1 + .05 * n)[:, None]; G = np.maximum(ln(np.where(z > 0, x, 9), .0016), ln(s - .205, .0014)); C = C * (1 - .4 * G)[:, None]; H = -.001 * G; R[:] = .85
+    elif mat == 'trousers': C = np.tile(V(.052, .058, .068), (len(P), 1)) * (1 + .10 * n)[:, None]; b = (np.abs(y - 1.052) < .015); C = mix(C, (.012, .012, .012), b * 1.); R[:] = .85
     elif mat == 'mshoe': C = np.tile(V(.012, .012, .012), (len(P), 1)); R[:] = .35
     return np.clip(C, 0, 1), H, np.clip(R, .05, 1)
 
