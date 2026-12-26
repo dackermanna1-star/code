@@ -134,10 +134,10 @@ def bag2(w=.5, h=.32, d=.24): return join(rbox(w, h, d, r=.07, col=(.035, .035, 
 class Man:
     """The figure with what he carries."""
     def __init__(s, st, kind='man'): s.st = st; s.f = Figure(kind); s.full, s.empty = Bag('full'), Bag('empty'); s.hold = bag2(); s.sh = bag2(.36, .28, .14); s.strap = None
-    def add(s, x, z, yaw, dist, purple=None, holdall=False, shoulder=False, stand=False, y=0., show=True, cast=True, t=0., side=1):
+    def add(s, x, z, yaw, dist, purple=None, holdall=False, shoulder=False, stand=False, y=0., show=True, cast=True, t=0., side=1, flat=1.):
         """yaw 0 walks towards +z."""
         m = s.f.stand() if stand else s.f.at(dist); M = T(x, y, z) @ R('y', yaw); s.st.add(m, M, show=show, cast=cast); h = s.f.h; sw = 0 if stand else math.sin(2 * math.pi * dist / s.f.stride)
-        if purple: b = s.full if purple == 'full' else s.empty; mm = b.at(128 if purple == 'full' else 60 + (t * 24) % 80); plastic(s.st, mm, M @ T(h[0] - .05, h[1] - .02, h[2]) @ R('x', -7 * sw) @ R('y', 90) @ T(*(-b.t)), col=(.13, .03, .26), show=show, cast=cast)
+        if purple: b = s.full if purple == 'full' else s.empty; mm = b.at(128 if purple == 'full' else 60 + (t * 24) % 80); plastic(s.st, mm, M @ T(h[0] - .05, h[1] - .02, h[2]) @ R('x', -7 * sw) @ R('y', 90) @ S(1 - .06 * (flat < 1), 1 - .10 * (flat < 1), flat) @ T(*(-b.t)), col=(.13, .03, .26), show=show, cast=cast)
         if holdall: s.st.add(s.hold, M @ T(h[0] - .05, h[1] - .34, h[2]) @ R('x', -5 * sw) @ R('y', 90), show=show, cast=cast)
         if shoulder: M = M @ S(side, 1, 1); s.st.add(s.sh, M @ T(.27, .92, -.06 + .02 * sw) @ R('y', 90), show=show, cast=cast); s.st.add(s._strap(), M, show=show, cast=cast)
     def _strap(s):

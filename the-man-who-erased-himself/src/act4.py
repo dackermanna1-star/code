@@ -99,9 +99,9 @@ def torn(t, d, T):
 @shot(P(39) - .5, P(40) - 1.3, fi=.7, fo=.8)
 def behind(t, d, T):
     """One second behind him, and nothing to read."""
-    s = G.st; k = sss(.2, d - .4, t); e = np.array([mix(-.75, .52, k), mix(1.55, 1.80, k), mix(-2.5, -.52, k)]); l = np.array([mix(.0, .10, k), mix(1.35, 1.20, k), mix(.2, .62, k)]); s.begin(e, l, fov=36, near=.05, far=40, lights=[dict(p=(.15, 1.75, 1.25), c=(1., .96, .88), k=1.15), dict(p=(-1.9, 2.4, 1.1), c=(.7, .8, 1.), k=1.5), dict(p=(1.6, 2.6, -1.4), c=(.7, .8, 1.), k=.35)], **{**VOID, 'amb': ((.018, .02, .025), (.006, .006, .007))}); s.add(G.man.f.stand()); br = 1.9 + .25 * math.sin(t * 1.3)
+    s = G.st; k = sss(-.6, d * .66, t); e = np.array([mix(-.75, .46, k), mix(1.55, 1.79, k), mix(-2.3, -.48, k) + .12 * t / d]); l = np.array([mix(.0, .10, k), mix(1.35, 1.20, k), mix(.2, .62, k)]); s.begin(e, l, fov=36, near=.05, far=40, lights=[dict(p=(.15, 1.75, 1.25), c=(1., .96, .88), k=1.15), dict(p=(-1.9, 2.4, 1.1), c=(.7, .8, 1.), k=1.5), dict(p=(1.6, 2.6, -1.4), c=(.7, .8, 1.), k=.35)], **{**VOID, 'amb': ((.018, .02, .025), (.006, .006, .007))}); s.add(G.man.f.stand()); br = 1.9 + .25 * math.sin(t * 1.3)
     for sd in (-1, 1): s.add(G('scm2', lambda: sheet(.19, .27, .10, 16)), Tr(.02 + sd * .098, 1.20 + .004 * math.sin(t * 1.4), .56) @ R('x', 28) @ R('y', 180 + sd * 10), surf='void surf(inout Surf s){ s.alb=vec3(.8,.78,.72); float b=smoothstep(.45,.6,fbm(vUV*vec2(5.,16.)))*.10; s.emi=vec3(1.,.97,.9)*(.62-b)*(.9+.1*fbm(vUV*3.)); }', cast=False)
-    return s.finish(exp=2.6, bloom=.35, th=.45, dof=(mix(2.4, .55, k), mix(1.0, .55, k), 16), seed=int(T * 24))
+    return s.finish(exp=3.2, bloom=.35, th=.45, dof=(mix(2.4, .55, k), mix(1.0, .55, k), 16), seed=int(T * 24))
 
 # ---------------------------------------------------------------- the departure board
 LET = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.'
