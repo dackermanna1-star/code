@@ -81,8 +81,9 @@ add_shot("leaves", "p11", ("leaves", -.5), 1.6, dx=(0, 0), dy=(-26, 26), zoom=(1
 # ------------------------------------------------------------------ ten thousand
 add_shot("dam", "p12", ("stone", -.6), 1.4, dx=(-20, 20), dy=(8, -8), zoom=(1.03, 1.10), fx=dict(do=lambda f, dd, t, d, q: fog(f, dd, t, .45, (.9, .94, .97), speed=34, near=.7)))
 add_shot("cathedral", "p12", ("cathedral", -.5), 1.2, dx=(-14, 14), zoom=(1.03, 1.12), push=(0, .12), fx=dict(do=lambda f, dd, t, d, q: motes(rays(f, t, .16, .6), t, 90, .5, d=dd)))
-def rush(f, dd, t, d, q): a = window(t, q("p12", "two") - .4, d + 1, .8, .5); note(f, "\u2212 2.5 cm in ten thousand years", a); return fog(f, dd, t, .35)
-add_shot("rushmore", "p12", ("faces", -.6), 1.2, dx=(18, -18), dy=(10, -4), zoom=(1.12, 1.04), fx=dict(do=rush))
+def rush(f, dd, t, d, q): a = window(t, 1.0, d - .4, .8, .8); return note(footlight(f, .68 * a, .66), "\u2212 2.5 cm in ten thousand years", a)
+add_shot("rushmore", "p12", ("faces", -.8), 1.2, dx=(7, -7), zoom=(1.02, 1.10), push=(0, .05), c=(.49, .42))            # two real photographs, see photos.py
+add_shot("rushmore_close", "p12", ("two", -.4), 1.0, dx=(16, -14), dy=(4, -4), zoom=(1.07, 1.02), push=(.03, 0), fx=dict(do=rush))
 add_shot("sahara_dry", "p13", -.5, 1.2, dx=(-18, 0), zoom=(1.02, 1.05), fx=dict(do=lambda f, dd, t, d, q: motes(f, t, 60, .35, (1, .9, .7), wind=80, rise=0)))
 @shot("p13", ("Earth", -.8), 1.2)
 def wobble(t, d, q): return S.wobble(t, d, q)
@@ -234,7 +235,7 @@ def overlay(f, t, k):
         if k in LONG and a < t < a + 5.2: ruler(f, t - a, k, 5.0)
     return f
 
-CREDITS_ = [("The View From Here", None), ("Pictures", "Painted for this film by a machine (FLUX.2 klein), and built in three dimensions (Blender). They are guesses. No photographs."), ("Data", "Relief and sea floor: ETOPO, NOAA. Star positions and motions: Hipparcos. Earth map: Solar System Scope, CC BY 4.0."), ("Science", "Scotese. Farnsworth et al. 2023. Ozaki and Reinhard 2021. Schroeder and Smith 2008. Sawala et al. 2025. Adams and Laughlin 1997. Zalasiewicz 2008. Ganopolski et al. 2016."), ("Music", "Composed and synthesised for this film. Piano: Salamander Grand by Alexander Holm, CC BY 3.0."), ("Voice", "A synthetic narrator.")]
+CREDITS_ = [("The View From Here", None), ("Pictures", "Painted for this film by a machine (FLUX.2 klein), and built in three dimensions (Blender). They are guesses. The only photographs are the two of Mount Rushmore, by the National Park Service."), ("Data", "Relief and sea floor: ETOPO, NOAA. Star positions and motions: Hipparcos. Earth map: Solar System Scope, CC BY 4.0."), ("Science", "Scotese. Farnsworth et al. 2023. Ozaki and Reinhard 2021. Schroeder and Smith 2008. Sawala et al. 2025. Adams and Laughlin 1997. Zalasiewicz 2008. Ganopolski et al. 2016."), ("Music", "Composed and synthesised for this film. Piano: Salamander Grand by Alexander Holm, CC BY 3.0."), ("Voice", "A synthetic narrator.")]
 def credits(f, t):
     a = window(t, .8, TOTAL - STORY_END - .5, 1.2, 1.4); y = 236
     if a <= 0: return

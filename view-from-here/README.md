@@ -22,6 +22,7 @@ The time line returns with every age and is redrawn ten times longer each time. 
 - One proposal among several: the shape of the next supercontinent (after C. R. Scotese). The dates of the last plants, the last oxygen and the last ocean depend on the model.
 - Exaggerated: heights on the drained sea floor, about eight times. It says so on screen.
 - Made up: every painting. A machine painted them. The narrator is a machine, too.
+- Real photographs: the two of Mount Rushmore, by the National Park Service, public domain ([wide](https://npgallery.nps.gov/AssetDetail/ac733039-6a71-4548-a787-94c5716dbb6d), [close](https://npgallery.nps.gov/AssetDetail/d4338635-4a43-4216-9013-5ce1ac31d8c0)).
 
 ## Layout
 
@@ -30,6 +31,7 @@ The time line returns with every age and is redrawn ten times longer each time. 
 | `script.txt` | The script, 47 passages with pauses. |
 | `voice/` | The narrator: one voice file and one script. Run it with the whole text and don't treat the result any further. |
 | `film/pictures.py`, `film/paint.py` | The picture list, and the painter (FLUX.2 klein 4B, on a CPU). |
+| `film/photos.py` | Fetches the two real photographs of Mount Rushmore, trims the slide mounts, evens out the colour. |
 | `film/depth.py` | A depth map and a clean, enlarged copy of every painting. |
 | `film/diorama.py`, `film/solids.py` | The block of world, the footprint on the Moon and the drained Atlantic (Blender, Cycles). |
 | `film/hear.py`, `film/clock.py` | When every word is spoken. Picture, music and subtitles hang off this. |
@@ -45,7 +47,7 @@ The time line returns with every age and is redrawn ten times longer each time. 
 export DOC_WORK=/path/to/work        # about 45 GB with the models
 python voice/narrate.py script.txt $DOC_WORK/narrator-a2/narration
 python film/hear.py && python film/clock.py
-python film/paint.py && python film/depth.py && python film/touchup.py && python film/depth.py
+python film/paint.py && python film/photos.py && python film/depth.py && python film/touchup.py && python film/depth.py
 python film/diorama.py intro $DOC_WORK/dio/intro --fps 7      # and the other shots; then solids.py moon, atlantic
 python sound/score.py && python sound/mix.py
 JOBS=4 python film/render.py && python film/render.py --join

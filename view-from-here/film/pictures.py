@@ -29,7 +29,6 @@ P = {
 # ---- ten thousand
 "dam": dict(p="An enormous ancient concrete dam in a mountain gorge, thousands of years old, broken in the middle, a huge white waterfall pouring through the gap, trees growing along the top, rainbow in the spray." + NOBODY),
 "cathedral": dict(p="A ruined gothic cathedral standing alone in an ancient forest, roof gone, buried in ivy and wild roses up to its tall empty windows, deer grazing in the nave, beams of morning sun through the mist."),
-"rushmore": dict(seed=3, p="The Mount Rushmore memorial in South Dakota, four carved granite presidents in a row on one mountain, Washington, Jefferson, Roosevelt and Lincoln, all four faces clearly visible, now ancient and abandoned, streaked with lichen, wild pine forest growing up over the rubble below them, thin mist, early morning light." + NOBODY),
 "sahara_dry": dict(p="The Sahara desert, wide golden sand dunes to the horizon with a flat basin in the middle distance and a few dark rock outcrops, hard clear light, blue sky." + NOBODY),
 "sahara_green": dict(after="sahara_dry", p="Cover all the sand dunes in bright green grass and wild flowers. Turn the flat basin into a great blue lake with reeds and hippos. Add acacia trees, and zebras and giraffes far away. Towering rain clouds with sunbeams. Keep the shape of the land, the rocks and the horizon exactly where they are."),
 "pyramids": dict(p="The three great pyramids of Giza, ancient and eroded, standing in an endless green meadow of tall grass and red poppies, a wide slow river with reeds, a herd of antelope far away, soft clouds after rain, golden morning light."),
@@ -87,5 +86,5 @@ P = {
 }
 
 # the big views are painted large; close views, dark ones and ones that are only seen briefly a little smaller, which saves a quarter of the time
-for _n in "icecore strata city_tall city_green city_drowned door table metro gutter bank birch ice_cave brick million_night fox crows icefront cliff_close volcano dunes_night burrow eclipse_land forest_dead moss deep_rock red_dwarf last_window bench_close rushmore".split(): P[_n]["size"] = (1360, 768)
+for _n in "icecore strata city_tall city_green city_drowned door table metro gutter bank birch ice_cave brick million_night fox crows icefront cliff_close volcano dunes_night burrow eclipse_land forest_dead moss deep_rock red_dwarf last_window bench_close".split(): P[_n]["size"] = (1360, 768)
 SKIP = ("root", "sun_half", "ember_land", "f_reef")      # drawn or modelled instead
