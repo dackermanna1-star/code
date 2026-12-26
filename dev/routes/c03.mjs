@@ -16,5 +16,5 @@ export default [
   [51.4, function* (b) { b.mark('crane'); yield* b.until(() => b.x > P.crane.shift + .3, { x: 1 }, 20); yield* b.until(() => !b.g.cine, {}, 2); yield* b.until(() => S(b).crane.drop > .5, {}, 3, 'it shifts'); b.mark('shift'); yield* b.jumpAt(P.crane.j1[1][0] - .45); yield* b.until(() => b.P.st === 'ground', { x: 1, y: 1 }, 3); yield* b.go(87.4, { T: 25 }); yield* b.hop(); b.mark('cab'); yield* b.go(94.5); }],
   [94.2, function* (b) { yield* b.go(106.0, { T: 25 }); yield* b.hop(); yield* b.go(109.2); }],
   [108.8, function* (b) { yield* b.go(P.crane.slide + .3); b.mark('it goes'); yield* b.go(130.0, { T: 12 }); yield* b.hop(); yield* b.until(() => b.P.st === 'ground' && b.x > 131.3, { x: 1, y: 1 }, 3, 'the other roof'); yield* b.go(133.6, { stop: 1 }); }],
-  [133.2, function* (b) { yield* b.wait(3.4); b.mark('roof'); yield* b.go(140.8); yield* b.hop(); yield* b.go(189.5); }],
+  [133.2, function* (b) { yield* b.wait(3.8); b.mark('roof'); yield* b.go(140.8); yield* b.hop(); yield* b.go(189.5); }],
 ];
