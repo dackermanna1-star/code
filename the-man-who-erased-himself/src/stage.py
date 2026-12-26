@@ -1,5 +1,6 @@
 """A small 3D stage on OpenGL (software rasteriser): sun with soft shadows, sky, fog, lamps, instances, depth of field, bloom."""
 import moderngl as gl, numpy as np, math, os
+OLD = 'OLDGLOW' in os.environ
 W, H, FPS = 1920, 1080, 24
 norm = lambda v: np.asarray(v, float) / max(np.linalg.norm(v), 1e-9)
 def persp(fov, asp, n, f): t = 1 / math.tan(math.radians(fov) / 2); return np.array([[t / asp, 0, 0, 0], [0, t, 0, 0], [0, 0, (f + n) / (n - f), 2 * f * n / (n - f)], [0, 0, -1, 0]])
@@ -184,7 +185,9 @@ class Stage:
         c.copy_framebuffer(s.res, s.fbo)
     def finish(s, exp=1., bloom=.12, th=1., vig=.35, dof=None, tint=(1, 1, 1), sat=1., lift=(0, 0, 0), grain=.028, seed=0, raw=False):
         s.scene(); c = s.ctx; c.disable(gl.DEPTH_TEST); b = s.q['blur']; p = b.program; w, h = s.b[0].size
+        if not OLD: s.tC.build_mipmaps(0, 3); s.tC.filter = (gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)      # small bright points must not slip between the samples
         for f, t, d, k in ((0, s.tC, (1.5 / w, 0), th), (1, s.b[0], (0, 1.5 / h), 0), (0, s.b[1], (3.2 / w, 0), 0), (1, s.b[0], (0, 3.2 / h), 0)): s.bf[f].use(); t.use(0); p['t'].value = 0; p['d'].value = d; p['th'].value = k; b.render()
+        s.tC.filter = (gl.LINEAR, gl.LINEAR)
         if dof:
             for f, q, tx, U in ((0, 'coc', dict(tC=s.tC, tD=s.tD), dict(uDof=(dof[0], dof[1], dof[2], 0), uNear=s.near, uFar=s.far)), (1, 'tile', dict(tK=s.k[0]), dict(uR=dof[2])), (2, 'dila', dict(tM=s.k[1]), {})):
                 s.kf[f].use(); a = s.q[q]; p = a.program

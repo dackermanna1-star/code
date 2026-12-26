@@ -19,7 +19,7 @@ def c2(t, d, T): return cam(min(t + .9, 7.4), 0, 0, 20, 16, 40, 1.18, .52, .5)
 @shot(P(3) - .2, P(4) - .45)
 def c3(t, d, T): return cam(clamp(T - (at(3, 'down') - 1.), 0, 7.4), 1, 1, 20, 24, 3, 1.18 + .3 * sss(1, d + 2, t), .5, .53, ck=t)
 
-SCREEN = 'uniform sampler2D tAt; uniform vec4 uCell; uniform float uOn; void surf(inout Surf s){ vec2 u=uCell.xy+vec2(vUV.x,1.-vUV.y)*uCell.zw; vec3 c=texture(tAt,u).rgb; c=pow(c,vec3(2.2)); vec2 e=smoothstep(vec2(0),vec2(.03),vUV)*smoothstep(vec2(0),vec2(.03),1.-vUV); s.alb=vec3(.012); s.emi=c*1.25*uOn*e.x*e.y; vec3 V=normalize(uEye-vP); float F=pow(1.-max(dot(V,s.n),0.),4.); s.emi+=vec3(.02,.024,.028)*F; }'
+SCREEN = 'uniform sampler2D tAt; uniform vec4 uCell; uniform float uOn; void surf(inout Surf s){ vec2 u=uCell.xy+vec2(vUV.x,1.-vUV.y)*uCell.zw; vec3 c=texture(tAt,u).rgb; c=pow(c,vec3(2.2)); vec2 e=smoothstep(vec2(0),vec2(.03),vUV)*smoothstep(vec2(0),vec2(.03),1.-vUV); s.alb=vec3(.012); s.emi=c*1.25*uOn*e.x*e.y; vec3 V=normalize(uEye-vP); float F=pow(1.-clamp(dot(V,s.n),0.,1.),4.); s.emi+=vec3(.02,.024,.028)*F; }'
 def wall_():
     def crt():
         X_, Y_ = np.meshgrid(np.linspace(-1, 1, 15), np.linspace(-1, 1, 11)); z = .045 * (1 - (X_ ** 2 + Y_ ** 2) / 2); v = np.stack([X_ * .8, Y_ * .45, z], -1).reshape(-1, 3); i = np.arange(15 * 11).reshape(11, 15); a, b, c, d = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel(); return Mesh(v, np.r_[np.c_[a, b, c], np.c_[a, c, d]], uv=np.stack([X_ * .5 + .5, Y_ * .5 + .5], -1).reshape(-1, 2))

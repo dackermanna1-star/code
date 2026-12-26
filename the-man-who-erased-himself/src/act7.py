@@ -107,7 +107,7 @@ def letter(t, d, T):
         else: h = max(.006, .93 - 1.9 * q * q - .1 * q); u = clamp(q / .66); M = Tr(.34 * u, h, .06 + .58 * u + .10 * (1 - math.exp(-max(0, q - .66) * 7))) @ R('y', 22 * u + 9 * (1 - math.exp(-max(0, q - .66) * 7))) @ R('x', mix(6, 0, u) + 38 * math.sin(math.pi * u))
         s.add(m, M); s.add(f, M @ Tr(0, .00125, 0) @ R('x', -90), surf=CARDS, tex={'tPap': tx}, uGhost=0., cast=False)
     w = g(at(72, 'person')) - 1.5
-    if t > w: o = crowd().m[1]; di = 1.05 * min(t - w, 1.75); st = t - w > 1.75; s.add(o.stand() if st else o.at(di + .3), Tr(-1.55 + di * .60, 0, 1.75 - di * .42) @ R('y', 124))
+    if t > w: o = crowd().m[1]; k_ = t - w; di = 1.05 * (k_ if k_ < 1.3 else 1.3 + .45 * (1 - math.exp(-(k_ - 1.3) / .45))); st = float(ss(1.25, 2.1, k_)); s.add(o.at(di + .3, st), Tr(-1.55 + di * .60, 0, 1.75 - di * .42) @ R('y', 124))
     im = s.finish(exp=.95, bloom=.3, th=.9, dof=(float(np.linalg.norm(e - np.array(l))), 1.1, 9), seed=int(T * 24)); return tag(im, 'Imagined', t, d, 1.)
 D3 = P(73) - .5
 @shot(K1, D3, fi=.35, fo=.8)
@@ -184,7 +184,7 @@ def onefile(t, d, T):
             dv = v - u; L_ = np.linalg.norm(dv); z_ = dv / L_; x_ = np.cross((0, 1, 0), z_); x_ /= np.linalg.norm(x_); y_ = np.cross(z_, x_); M = np.eye(4); M[:3, 0] = x_ * .012; M[:3, 1] = y_ * .012; M[:3, 2] = z_ * L_ / 2; M[:3, 3] = (u + v) / 2; I.append(M); K.append((*c, .62 * w * k))
             for sub in range(4): an = (a[i] if u is p else a[i] + 2.45) + sub / 4 * math.radians(34.3); S_ = np.eye(4) * .0155; S_[3, 3] = 1; S_[:3, 3] = (math.cos(an) * .22, y[i] + sub / 4 * .058, math.sin(an) * .22); J.append(S_); Q.append((*c, .85 * k))
     b1 = G('hbx', lambda: box(2, 2, 2, col=(1, 1, 1))); b2 = G('hbl', lambda: lathe([(math.sin(q), -math.cos(q)) for q in np.linspace(0, math.pi, 9)], 12, col=(1, 1, 1)))
-    for b_, i_, k_ in ((b1, I, K), (b2, J, Q)): b_.va = {}; b_.ivb = None; s.add(b_.instances(i_, k_), surf='void surf(inout Surf s){ vec3 V=normalize(uEye-vP); float r=pow(1.-abs(dot(V,s.n)),1.5); s.alb=vec3(0); s.ao=0.; s.emi=vI.rgb*vI.a*(.35+.9*r); }', blend='add', cast=False)
+    for b_, i_, k_ in ((b1, I, K), (b2, J, Q)): b_.va = {}; b_.ivb = None; s.add(b_.instances(i_, k_), surf='void surf(inout Surf s){ vec3 V=normalize(uEye-vP); float r=pow(1.-min(abs(dot(V,s.n)),1.),1.5); s.alb=vec3(0); s.ao=0.; s.emi=vI.rgb*vI.a*(.35+.9*r); }', blend='add', cast=False)
     im = s.finish(exp=1.2, bloom=.6, th=.35, dof=(r * 1.1, .55, 8), seed=int(T * 24)); k = Ink(); x = 130
     for i, (l, v, w) in enumerate((('Case', 'open', 'open'), ('DNA profile', 'held in Sligo', 'D'), ('Name', '—', 'one'))): q = ss(g(at(78, w)) - .1, g(at(78, w)) + .7, t); k.text(l, x, 420 + i * 62, 'sans', 30, DIM, q); k.text(v, x + 250, 420 + i * 62, 'sansm', 30, INK, q)
     q = ss(g(at(78, 'one')) + .5, g(at(78, 'one')) + 1.5, t); k.text('Sligo Garda Station', x, 690, 'sans', 27, DIM, q); k.text('+353 71 915 7000', x + 330, 690, 'mono', 27, INK, q); k.text('Garda Confidential Line', x, 738, 'sans', 27, DIM, q); k.text('1800 666 111', x + 330, 738, 'mono', 27, INK, q); return k.over(im, .5)

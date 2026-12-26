@@ -58,7 +58,7 @@ def inside(t, d, T):
 class Crowd:
     """Other people: the same figure in other coats."""
     def __init__(s, st, n=6): s.st = st; s.m = [Figure('other' if i % 2 else 'runner', [((.5, .4, .34), a, b, c)][0]) for i, (a, b, c) in enumerate([tuple(tuple(v * .62 for v in q) for q in o) for o in [((.30, .29, .27), (.09, .09, .1), (.1, .08, .06)), ((.13, .15, .18), (.16, .15, .13), (.2, .17, .12)), ((.17, .16, .15), (.08, .08, .10), (.07, .05, .04)), ((.10, .10, .11), (.10, .11, .15), (.24, .22, .2)), ((.22, .20, .17), (.07, .07, .08), (.13, .1, .08)), ((.27, .30, .32), (.12, .11, .13), (.05, .04, .04))]][:n])]
-    def add(s, i, x, z, yaw, dist=None, y=0., sc=1., cast=True, show=True): f = s.m[i % len(s.m)]; s.st.add(f.stand() if dist is None else f.at(dist), Tr(x, y, z) @ R('y', yaw) @ S(sc), cast=cast, show=show)
+    def add(s, i, x, z, yaw, dist=None, y=0., sc=1., cast=True, show=True, rest=0.): f = s.m[i % len(s.m)]; s.st.add(f.stand() if dist is None or rest == 1 else f.at(dist, rest), Tr(x, y, z) @ R('y', yaw) @ S(sc), cast=cast, show=show)
 crowd = lambda: G('crowd', lambda: Crowd(G.st))
 U0 = at(19, 'There', 2) - .2
 @shot(at(19, 'There', 1) - .15, U0)
@@ -82,7 +82,7 @@ def outside(t, d, T):
     """The one outside, in the evening sun, with nobody watching it."""
     s = G.st; a = math.radians(path([(0, -34), (d, 34)], t)[0]); r = path([(0, 3.4), (d, 2.5)], t)[0]; L, ex = light(18.6); L = {**L, 'sun': (-.52, .44, .66)}; e = (math.sin(a) * r, .95 + .25 * t / d, math.cos(a) * r); s.begin(e, (0, .82, 0), fov=36, near=.05, far=200, shadow=((0, .5, .6), 4.4), bias=.006, soft=2.2, fog=(.006, 12, 0, 1), time=t, **L)
     s.add(G('ost', shopwall), surf='void surf(inout Surf s){ s.alb*=.80+.35*fbm(vP.xy*1.3)+.12*(fbm(vP.xy*28.)-.5); s.ao*=.5+.5*smoothstep(0.,1.2,vP.y); }')
-    s.add(G('opv', lambda: moved(plane(40, 24, col=(.34, .335, .32)), Tr(0, 0, 9))), surf=PAVE); s.add(G('pil', pillar), surf='void surf(inout Surf s){ s.spec=.42; s.gloss=55.; s.n=normalize(s.n+(vec3(vn(vP.xy*60.),vn(vP.yz*60.),vn(vP.zx*60.))-.5)*.07); s.ao*=.55+.45*smoothstep(0.,.5,vP.y); vec3 V=normalize(uEye-vP); vec3 r=reflect(-V,s.n); s.emi=sky(vec3(r.x,abs(r.y),r.z))*(.03+.4*pow(1.-max(dot(V,s.n),0.),5.)); }')
+    s.add(G('opv', lambda: moved(plane(40, 24, col=(.34, .335, .32)), Tr(0, 0, 9))), surf=PAVE); s.add(G('pil', pillar), surf='void surf(inout Surf s){ s.spec=.42; s.gloss=55.; s.n=normalize(s.n+(vec3(vn(vP.xy*60.),vn(vP.yz*60.),vn(vP.zx*60.))-.5)*.07); s.ao*=.55+.45*smoothstep(0.,.5,vP.y); vec3 V=normalize(uEye-vP); vec3 r=reflect(-V,s.n); s.emi=sky(vec3(r.x,abs(r.y),r.z))*(.03+.4*pow(1.-clamp(dot(V,s.n),0.,1.),5.)); }')
     x = -5 + t * 1.25; crowd().add(3, x, 3.3 if r > 3 else 3.6, 90, t * 1.25, show=False); return s.finish(exp=ex * .85, bloom=.2, dof=(r, 1.7, 14), seed=int(T * 24))
 
 # ---------------------------------------------------------------- the copy that failed

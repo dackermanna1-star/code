@@ -72,7 +72,7 @@ D2 = at(31, 'And', 0) - .35
 def looks(t, d, T):
     """Down to the water, and no further."""
     s = G.st; g = lambda x: x - (P(31) - .5); p = LOOKP(); L_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; u = min(L_[-1] - 8.4 + t * 1.12, L_[-1] - .01); w = [np.interp(u, L_, p[:, i]) for i in (0, 1)]; w2 = [np.interp(u - .15, L_, p[:, i]) for i in (0, 1)]; yaw = math.degrees(math.atan2(w[0] - w2[0], w[1] - w2[1])); L, ex = light(11.6, .1); x0, z0, ww = -8., 0., 32.; tx = s.texture('fl', feet(p, u, x0, z0, ww, ww, 1536)); s.texture('fl', feet(p, u, x0, z0, ww, ww, 1536), new=True); tx = s.tex['fl']
-    e = path([(0, 5.6, 3.6, 21.5), (d, 3.0, 2.3, 14.5)], t); l = path([(0, 1.2, .9, 4.), (d, .2, 1.0, 0.)], t); s.begin(e, l, fov=36, near=.2, far=9000, shadow=((w[0], .5, w[1]), 9), soft=1.6, bias=.02, fog=(.0010, 60, 0, 1), time=t + 50, cloud=1., **L); G.beach.add(tide=-.10, foot=(tx, (x0, z0, ww, ww))); st = u >= L_[-1] - .05; G.man.add(w[0], w[1], yaw, u, y=float(sandh(w[0], w[1])), shoulder=True, stand=st); return s.finish(exp=ex * .64, bloom=.1, seed=int(T * 24))
+    e = path([(0, 5.6, 3.6, 21.5), (d, 3.0, 2.3, 14.5)], t); l = path([(0, 1.2, .9, 4.), (d, .2, 1.0, 0.)], t); s.begin(e, l, fov=36, near=.2, far=9000, shadow=((w[0], .5, w[1]), 9), soft=1.6, bias=.02, fog=(.0010, 60, 0, 1), time=t + 50, cloud=1., **L); G.beach.add(tide=-.10, foot=(tx, (x0, z0, ww, ww))); st = float(ss(L_[-1] - .7, L_[-1] - .02, u)); G.man.add(w[0], w[1], yaw, u, y=float(sandh(w[0], w[1])), shoulder=True, stand=st); return s.finish(exp=ex * .64, bloom=.1, seed=int(T * 24))
 @shot(D2, P(32) - .35, fi=.6, fo=.5)
 def turnback(t, d, T):
     """Only the marks of it, and the sea already working on them."""

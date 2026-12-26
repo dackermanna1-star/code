@@ -11,7 +11,7 @@ void surf(inout Surf s){ float h=vUV.y; vec3 w=vP; vec2 m=(w.xz+1000.)/2000.;
 GROUND = '''uniform sampler2D tMap; uniform float uNight, uWet; uniform vec3 uRoad, uLand, uWater; uniform vec4 uCone[10]; uniform vec4 uCone2[10]; uniform int uNC; uniform float uOnly;
 float lampf(vec2 p){ float s=0.; vec2 q=p/26.; vec2 i=floor(q); for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){ vec2 c=i+vec2(a,b); vec2 o=vec2(h21(c),h21(c+9.))*.7+.15; float on=smoothstep(.25,.6,textureLod(tMap,((c+o)*26.+1000.)/2000.,1.).r); float d=length(p-(c+o)*26.); s+=on*exp(-d*d/70.);} return s; }
 void surf(inout Surf s){ vec2 m=(vP.xz+1000.)/2000.; vec3 t=texture(tMap,m).rgb; float inside=step(max(abs(m.x-.5),abs(m.y-.5)),.4995); t=mix(vec3(0,0,.9),t,inside); float n=fbm(vP.xz*.35), n2=fbm(vP.xz*.05); vec3 land=uLand*(.82+.36*n2); vec3 road=uRoad*(.93+.14*n); s.alb=mix(land,road,t.r); s.ao=t.b; float w=smoothstep(.4,.6,t.g)*(1.-smoothstep(.3,.6,t.r));
- if(w>0.){ vec2 q=vP.xz*.22; float e=.25; vec2 g=vec2(fbm(q+vec2(e,0)+uTime*.05)-fbm(q-vec2(e,0)+uTime*.05),fbm(q+vec2(0,e)-uTime*.04)-fbm(q-vec2(0,e)-uTime*.04)); vec3 nn=normalize(vec3(-g.x*.22,1.,-g.y*.22)); vec3 V=normalize(uEye-vP); vec3 r=reflect(-V,nn); float F=.03+.97*pow(1.-max(dot(V,nn),0.),5.); s.alb=mix(s.alb,uWater*.4,w); s.emi+=w*sky(vec3(r.x,abs(r.y),r.z))*F*.9; s.ao=mix(s.ao,1.,w); s.spec=0.; }
+ if(w>0.){ vec2 q=vP.xz*.22; float e=.25; vec2 g=vec2(fbm(q+vec2(e,0)+uTime*.05)-fbm(q-vec2(e,0)+uTime*.05),fbm(q+vec2(0,e)-uTime*.04)-fbm(q-vec2(0,e)-uTime*.04)); vec3 nn=normalize(vec3(-g.x*.22,1.,-g.y*.22)); vec3 V=normalize(uEye-vP); vec3 r=reflect(-V,nn); float F=.03+.97*pow(1.-clamp(dot(V,nn),0.,1.),5.); s.alb=mix(s.alb,uWater*.4,w); s.emi+=w*sky(vec3(r.x,abs(r.y),r.z))*F*.9; s.ao=mix(s.ao,1.,w); s.spec=0.; }
  if(uNight>0.) s.emi+=(1.-w)*mix(uLand,uRoad,.5+.5*t.r)*vec3(1.,.60,.30)*uNight*1.5*lampf(vP.xz)*(.4+.6*t.r)*t.b;
  if(uNC>0){ float k=0.; for(int i=0;i<uNC;i++){ vec2 d=vP.xz-uCone[i].xy; float l=length(d); float a=dot(d/l,uCone[i].zw); float c=smoothstep(uCone2[i].x-.015,uCone2[i].x+.015,a)*(1.-smoothstep(uCone2[i].y*.75,uCone2[i].y,l)); k=max(k,c*uCone2[i].z*exp(-l/uCone2[i].y*.8)); } s.emi+=s.alb*k*vec3(.75,.9,1.)*2.6; } }'''
 class Town:
@@ -43,9 +43,11 @@ class Figure:
     COL = dict(man=((.36, .30, .26), (.05, .05, .055), (.03, .03, .03), (.27, .27, .27)), free=((.36, .30, .26), (.05, .05, .055), (.03, .03, .03), (.27, .27, .27)), runner=((.5, .4, .34), (.20, .22, .26), (.3, .3, .3), (.10, .08, .06)), other=((.5, .4, .34), (.24, .23, .22), (.08, .07, .06), (.16, .12, .09)))
     def __init__(s, kind='man', col=None):
         d = np.load(f'{D}human_{kind}.npz'); s.P, s.N, s.F, s.part, s.pos, s.hand, s.st, s.sn = d['P'], d['N'], d['F'], d['part'], d['pos'], d['hand'], d['stand'], d['standN']; s.stride = float(s.pos[-1]); c = np.array(col or s.COL[kind]); s.mesh = Mesh(s.P[0], s.F, n=s.N[0], col=c[s.part]); s.frame = 0
-    def at(s, dist):
-        """Pose for the distance walked, so that the feet never slide."""
-        r = (dist % s.stride); f = float(np.interp(r, s.pos, np.arange(len(s.pos)))); i = int(f) % len(s.P); j = (i + 1) % len(s.P); k = f - int(f); s.mesh.update(s.P[i] * (1 - k) + s.P[j] * k, s.N[i] * (1 - k) + s.N[j] * k); s.h = s.hand[i] * (1 - k) + s.hand[j] * k; return s.mesh
+    def at(s, dist, rest=0.):
+        """Pose for the distance walked, so that the feet never slide; rest 0..1 brings him to a standstill."""
+        r = (dist % s.stride); f = float(np.interp(r, s.pos, np.arange(len(s.pos)))); i = int(f) % len(s.P); j = (i + 1) % len(s.P); k = f - int(f); v, n, s.h = s.P[i] * (1 - k) + s.P[j] * k, s.N[i] * (1 - k) + s.N[j] * k, s.hand[i] * (1 - k) + s.hand[j] * k
+        if rest > 0: v, n, s.h = v * (1 - rest) + s.st * rest, n * (1 - rest) + s.sn * rest, s.h * (1 - rest) + np.array([-.32, .78, .08]) * rest
+        s.mesh.update(v, n); return s.mesh
     def stand(s): s.mesh.update(s.st, s.sn); s.h = np.array([-.32, .78, .08]); return s.mesh
 
 # ------------------------------------------------------------ the beach at Rosses Point.  The sea lies towards -z; the shore runs along x; metres.
@@ -78,7 +80,7 @@ void surf(inout Surf s){ vec2 p=vP.xz; float d=length(uEye-vP); float dune=smoot
  float rip=sin((p.y*1.0+fbm(p*.7)*2.2)*17.); float ra=exp(-d*.09)*(1.-dune)*.055; s.n=normalize(s.n+vec3(0,0,rip*ra)+vec3(vn(p*23.)-.5,0,vn(p*23.+5.)-.5)*.12*exp(-d*.12));
  float lvl=vP.y-uTide; float wet=1.-smoothstep(uWetTop*.75,uWetTop,lvl+(n2-.5)*.035); float film=1.-smoothstep(.0,.045,vP.y-tide(p.x,uTime)); 
  if(uFootOn>.5){ vec2 q=(p-uFoot.xy)/uFoot.zw; if(all(greaterThan(q,vec2(0)))&&all(lessThan(q,vec2(1)))){ vec2 e=1./vec2(textureSize(tFoot,0)); float h0=texture(tFoot,q).r; vec2 g=vec2(texture(tFoot,q+vec2(e.x,0)).r-texture(tFoot,q-vec2(e.x,0)).r,texture(tFoot,q+vec2(0,e.y)).r-texture(tFoot,q-vec2(0,e.y)).r); s.n=normalize(s.n+vec3(g.x,0,g.y)*2.4); a*=1.-.38*clamp(h0,0.,1.); wet*=1.-.35*clamp(h0,0.,1.); } }
- a*=mix(1.,.42,wet); vec3 V=normalize(uEye-vP); vec3 nn=normalize(mix(s.n,vec3(0,1,0),.75+.22*film)); vec3 r=reflect(-V,nn); float F=.03+.97*pow(1.-max(dot(V,nn),0.),5.); s.emi+=wet*(.30+.70*film)*F*sky(vec3(r.x,abs(r.y)+.01,r.z)); s.spec=wet*.5; s.gloss=90.; s.alb=a; s.ao=1.-.25*dune*fbm(p*2.); }'''
+ a*=mix(1.,.42,wet); vec3 V=normalize(uEye-vP); vec3 nn=normalize(mix(s.n,vec3(0,1,0),.75+.22*film)); vec3 r=reflect(-V,nn); float F=.03+.97*pow(1.-clamp(dot(V,nn),0.,1.),5.); s.emi+=wet*(.30+.70*film)*F*sky(vec3(r.x,abs(r.y)+.01,r.z)); s.spec=wet*.5; s.gloss=90.; s.alb=a; s.ao=1.-.25*dune*fbm(p*2.); }'''
 WAVE = '''uniform float uTide, uSurge, uChop;
 ''' + SANDH + '''
 vec3 wv(vec2 p,vec2 d,float l,float a,float s){ float k=6.2832/l; float f=k*(dot(d,p)-s*uTime); return vec3(a*sin(f), a*k*cos(f)*d); }
@@ -87,7 +89,7 @@ vec3 waves(vec2 p){ float dep=clamp(-p.y*.028,0.,1.); float sh=smoothstep(0.,.35
 SEAD = WAVE + 'void disp(inout vec3 p, inout vec3 n){ vec3 w=waves(p.xz); p.y=uTide+w.x+ (1.-smoothstep(0.,14.,-p.z))*swash(p.x,uTime); n=normalize(vec3(-w.y,1.,-w.z)); }'
 SEA = WAVE + '''uniform vec3 uDeep; uniform float uGlit;
 void surf(inout Surf s){ vec2 p=vP.xz; float d=length(uEye-vP); vec3 w=waves(p); float fd=exp(-d*.012); vec2 q=p*vec2(.8,1.3); float e=.12; float t=uTime*.35; vec2 g=vec2(fbm(q+vec2(e,t))-fbm(q+vec2(-e,t)),fbm(q+vec2(0,e+t))-fbm(q+vec2(0,-e+t)))/(2.*e)*.13; vec2 q2=p*.11+vec2(t*.2,0); g+=vec2(fbm(q2+vec2(e,0))-fbm(q2-vec2(e,0)),fbm(q2+vec2(0,e))-fbm(q2-vec2(0,e)))/(2.*e)*.05; vec3 n=normalize(vec3(-w.y*fd-g.x*(.35+.65*fd),1.,-w.z*fd-g.y*(.35+.65*fd)));
- vec3 V=normalize(uEye-vP); vec3 r=reflect(-V,n); r.y=abs(r.y)+.02; r=normalize(r); float F=.02+.98*pow(1.-max(dot(V,n),0.),5.); F=min(F,.75+.25*fd); float dep=uTide+w.x-sandh(p); vec3 refl=sky(r); float cr=smoothstep(.55,1.,w.x/(.11*uChop+1e-3))*(1.-smoothstep(.2,1.1,dep)); float br=fbm(p*vec2(.9,2.6)+vec2(0,-uTime*.55)); float fine=fbm(p*vec2(6.,9.)+vec2(uTime*.1,-uTime*.4)); br=br*.72+fine*.30; float foam=cr*smoothstep(.38,.62,br+cr*.2)+ (1.-smoothstep(.0,.035,abs(dep-.02)))*smoothstep(.35,.6,fbm(p*3.+uTime*.2))*.8; vec2 lp=p*vec2(1.1,1.5)+vec2(uTime*.05,-uTime*.12); lp+=.35*vec2(vn(p*3.),vn(p*3.+7.)); float lace=(1.-smoothstep(.0,.030+.03*fine,abs(fbm(lp)-.47)))*(1.-smoothstep(.12,.75,dep))*(.25+.75*smoothstep(.4,.6,vn(p*.5+uTime*.05)))*.55; lace+=smoothstep(.60,.75,br)*(1.-smoothstep(.05,.40,dep))*.35; foam=clamp(foam+lace,0.,1.)*exp(-d*.006);
+ vec3 V=normalize(uEye-vP); vec3 r=reflect(-V,n); r.y=abs(r.y)+.02; r=normalize(r); float F=.02+.98*pow(1.-clamp(dot(V,n),0.,1.),5.); F=min(F,.75+.25*fd); float dep=uTide+w.x-sandh(p); vec3 refl=sky(r); float cr=smoothstep(.55,1.,w.x/(.11*uChop+1e-3))*(1.-smoothstep(.2,1.1,dep)); float br=fbm(p*vec2(.9,2.6)+vec2(0,-uTime*.55)); float fine=fbm(p*vec2(6.,9.)+vec2(uTime*.1,-uTime*.4)); br=br*.72+fine*.30; float foam=cr*smoothstep(.38,.62,br+cr*.2)+ (1.-smoothstep(.0,.035,abs(dep-.02)))*smoothstep(.35,.6,fbm(p*3.+uTime*.2))*.8; vec2 lp=p*vec2(1.1,1.5)+vec2(uTime*.05,-uTime*.12); lp+=.35*vec2(vn(p*3.),vn(p*3.+7.)); float lace=(1.-smoothstep(.0,.030+.03*fine,abs(fbm(lp)-.47)))*(1.-smoothstep(.12,.75,dep))*(.25+.75*smoothstep(.4,.6,vn(p*.5+uTime*.05)))*.55; lace+=smoothstep(.60,.75,br)*(1.-smoothstep(.05,.40,dep))*.35; foam=clamp(foam+lace,0.,1.)*exp(-d*.006);
  s.alb=mix(uDeep*(.25+.75*exp(-max(dep,0.)*2.5)),vec3(.8),foam); s.emi=refl*F*(1.-foam); float gl=pow(max(dot(normalize(V+uSun),n),0.),260.); s.emi+=uSunC*gl*uGlit; s.spec=0.; s.n=vec3(0,1,0); s.ao=1.; if(dep<.004) discard; }'''
 RIDGE = 'uniform float uHaze; void surf(inout Surf s){ float k=vC.r*uHaze; s.alb=vec3(0); vec3 d=normalize(vP-uEye); vec3 h=sky(vec3(d.x,.02,d.z)); s.emi=mix(h*vec3(.20,.225,.25),h*.86,k)*mix(1.,.93+.14*fbm(vec2(vUV.x*90.,vUV.y*40.)),1.-k); s.ao=0.; }'
 class Beach:
@@ -115,7 +117,7 @@ ss = lambda a, b, x: (lambda k: k * k * (3 - 2 * k))(np.clip((np.asarray(x, floa
 def sandh(x, z): d = ss(34, 75, z); return z * .028 + (_vn(x * .05, z * .09) - .5) * .10 * ss(-6, 12, z) + d * (1.5 + 5.5 * _vn(x * .045 + 3, z * .045 + 3) + 2 * _vn(x * .13, z * .13))
 
 # ------------------------------------------------------------ the bag
-PLASTIC = '''uniform vec3 uBag; uniform float uSheer; void surf(inout Surf s){ float g=vn(vL.xy*160.+vL.z*90.); vec3 V=normalize(uEye-vP); s.alb=uBag; s.trans=uSheer; s.n=normalize(s.n+.05*vec3(g-.5)); s.spec=.55; s.gloss=70.; vec3 r=reflect(-V,s.n); float F=.04+.5*pow(1.-abs(dot(V,s.n)),4.); s.emi=F*mix(uAmbB,uAmbT,smoothstep(-.3,.8,r.y))*1.1; s.ao*=.55+.45*smoothstep(-.02,.30,vL.y); }'''
+PLASTIC = '''uniform vec3 uBag; uniform float uSheer; void surf(inout Surf s){ float g=vn(vL.xy*160.+vL.z*90.); vec3 V=normalize(uEye-vP); s.alb=uBag; s.trans=uSheer; s.n=normalize(s.n+.05*vec3(g-.5)); s.spec=.55; s.gloss=70.; vec3 r=reflect(-V,s.n); float F=.04+.5*pow(1.-min(abs(dot(V,s.n)),1.),4.); s.emi=F*mix(uAmbB,uAmbT,smoothstep(-.3,.8,r.y))*1.1; s.ao*=.55+.45*smoothstep(-.02,.30,vL.y); }'''
 PURPLE = (.20, .045, .36)
 class Bag:
     def __init__(s, kind='full'): d = np.load(f'{D}bag_{kind}.npz'); s.P, s.F, s.top = d['P'], d['F'], d['top']; s.m = Mesh(s.P[-1], s.F, col=(1, 1, 1)); s.kind = kind
@@ -129,14 +131,14 @@ def plastic(st, mesh, M, col=PURPLE, sheer=.35, **k): st.add(mesh, M, surf=PLAST
 # ------------------------------------------------------------ security cameras
 TILE = 'uniform float uTile; uniform vec3 uGrout; void surf(inout Surf s){ vec2 q=vP.xz/uTile; vec2 f=abs(fract(q)-.5); float w=max(fwidth(q.x),fwidth(q.y)); float l=smoothstep(.485-w,.485+w,max(f.x,f.y)); s.alb*=(.9+.2*h21(floor(q)))*(.95+.1*fbm(vP.xz*3.)); s.alb=mix(s.alb,uGrout*s.alb,l); s.spec=.12; s.gloss=30.; }'
 PAVE = 'void surf(inout Surf s){ vec2 q=vP.xz/vec2(.6,.4); q.x+=.5*mod(floor(q.y),2.); vec2 f=abs(fract(q)-.5); float w=max(fwidth(q.x),fwidth(q.y)); float l=smoothstep(.47-w,.48+w,max(f.x,f.y)); float road=smoothstep(4.02,4.06,vP.z); vec3 p=s.alb*(.86+.22*h21(floor(q)))*(1.-.45*l)*(.88+.24*fbm(vP.xz*1.7)); vec3 r=vec3(.11,.112,.118)*(.8+.4*fbm(vP.xz*9.)); s.alb=mix(p,r,road); float y=smoothstep(.05,.07,abs(vP.z-4.55)); s.alb=mix(vec3(.45,.42,.30),s.alb,max(y,1.-road)); }'
-GLASS = 'uniform vec3 uIn; void surf(inout Surf s){ vec3 V=normalize(uEye-vP); vec3 r=reflect(-V,s.n); float F=.06+.9*pow(1.-abs(dot(V,s.n)),4.); s.alb=vec3(.02); s.emi=uIn*(.35+.9*fbm(vP.xy*vec2(1.3,.8)+3.))*(1.-F)+F*mix(uAmbB,uAmbT,smoothstep(-.1,.5,r.y))*.8; }'
+GLASS = 'uniform vec3 uIn; void surf(inout Surf s){ vec3 V=normalize(uEye-vP); vec3 r=reflect(-V,s.n); float F=.06+.9*pow(1.-min(abs(dot(V,s.n)),1.),4.); s.alb=vec3(.02); s.emi=uIn*(.35+.9*fbm(vP.xy*vec2(1.3,.8)+3.))*(1.-F)+F*mix(uAmbB,uAmbT,smoothstep(-.1,.5,r.y))*.8; }'
 def bag2(w=.5, h=.32, d=.24): return join(rbox(w, h, d, r=.07, col=(.035, .035, .04)), moved(tube([[-w * .3, h * .45, 0], [-w * .22, h * .8, 0], [0, h * .95, 0], [w * .22, h * .8, 0], [w * .3, h * .45, 0]], .012, 8, col=(.03, .03, .03)), np.eye(4)))
 class Man:
     """The figure with what he carries."""
     def __init__(s, st, kind='man'): s.st = st; s.f = Figure(kind); s.full, s.empty = Bag('full'), Bag('empty'); s.hold = bag2(); s.sh = bag2(.36, .28, .14); s.strap = None
     def add(s, x, z, yaw, dist, purple=None, holdall=False, shoulder=False, stand=False, y=0., show=True, cast=True, t=0., side=1, flat=1.):
         """yaw 0 walks towards +z."""
-        m = s.f.stand() if stand else s.f.at(dist); M = T(x, y, z) @ R('y', yaw); s.st.add(m, M, show=show, cast=cast); h = s.f.h; sw = 0 if stand else math.sin(2 * math.pi * dist / s.f.stride)
+        m = s.f.stand() if stand is True or stand == 1 else s.f.at(dist, float(stand)); M = T(x, y, z) @ R('y', yaw); s.st.add(m, M, show=show, cast=cast); h = s.f.h; sw = (1 - stand) * math.sin(2 * math.pi * dist / s.f.stride)
         if purple: b = s.full if purple == 'full' else s.empty; mm = b.at(128 if purple == 'full' else 60 + (t * 24) % 80); plastic(s.st, mm, M @ T(h[0] - .05, h[1] - .02, h[2]) @ R('x', -7 * sw) @ R('y', 90) @ S(1 - .06 * (flat < 1), 1 - .10 * (flat < 1), flat) @ T(*(-b.t)), col=(.13, .03, .26), show=show, cast=cast)
         if holdall: s.st.add(s.hold, M @ T(h[0] - .05, h[1] - .34, h[2]) @ R('x', -5 * sw) @ R('y', 90), show=show, cast=cast)
         if shoulder: M = M @ S(side, 1, 1); s.st.add(s.sh, M @ T(.27, .92, -.06 + .02 * sw) @ R('y', 90), show=show, cast=cast); s.st.add(s._strap(), M, show=show, cast=cast)

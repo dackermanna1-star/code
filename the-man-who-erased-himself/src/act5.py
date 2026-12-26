@@ -10,7 +10,7 @@ def fog(t, d, T):
     """Two people running, who stop."""
     s = G.st; g = lambda x: x - T0; L, ex = light(6.75, .75); stop = g(at(48, 'see')) + .1; v = 1.75; lift = sss(g(at(48, 'fog', 1)) - .5, d, t); fd = mix(.080, .045, lift); hz = np.array(L['sky']['hor']) * .92; L['sky'] = dict(zen=tuple(hz * .96), hor=tuple(hz), glow=(0, 0, 0), p=(3, 6, 0, 4)); s.begin((mix(3.6, 2.6, t / d), 1.62, 9.4), (-12, 1.25, mix(3.6, 4.4, t / d)), fov=34, near=.2, far=9000, shadow=None, fog=(fd, 3., 0, 1), time=t + 9, **L); G.beach.add(tide=-.16, chop=.6, ridges=False); c = crowd()
     for i, (dx, z, sc, dl) in enumerate(((0, 4.6, 1.02, 0.), (-1.5, 5.7, .93, .35))):
-        q = stop + dl - .9; u = t if t < q else q + (1.1 * (1 - math.exp(-(t - q) / .75))); x = -5.2 + dx + v * (u - (q + 1.1)); y = float(sandh(x, z)); st = t > q + 1.5; c.add(1 if i == 0 else 3, x, z, 90 + 78 * ss(q + .5, q + 2.6, t), None if st else x * sc + 60, y=y, sc=sc, cast=False)
+        q = stop + dl - .9; u = t if t < q else q + (1.1 * (1 - math.exp(-(t - q) / .75))); x = -5.2 + dx + v * (u - (q + 1.1)); y = float(sandh(x, z)); st = float(ss(q + .2, q + 1.7, t)); c.add(1 if i == 0 else 3, x, z, 90 + 78 * ss(q + .5, q + 2.6, t), x * sc + 60, rest=st, y=y, sc=sc, cast=False)
     im = s.finish(exp=ex * .90, bloom=.35, th=.75, seed=int(T * 24)); return day(im, 'TUESDAY', '16 June 2009', t, .6, 4.8)
 
 # ---------------------------------------------------------------- cold stone
@@ -26,7 +26,7 @@ def _v3(x, y, z):
         for b in (0, 1):
             for c in (0, 1): o = o + h(ix + a, iy + b, iz + c) * (fx if a else 1 - fx) * (fy if b else 1 - fy) * (fz if c else 1 - fz)
     return o
-MARB = 'void surf(inout Surf s){ vec2 q=vL.xy*13.+vL.z*9.; float f=fbm(q); float v=1.-smoothstep(0.,.055,abs(fbm(q*.7+f*1.6)-.5)); float v2=1.-smoothstep(0.,.02,abs(fbm(q*1.9+f*2.)-.52)); s.alb=mix(vec3(.060,.070,.078),vec3(.58,.59,.58),clamp(v*.85+v2*.45,0.,1.))*(.88+.2*f); float wet=1.-smoothstep(.05,.16,vP.y); vec3 V=normalize(uEye-vP); s.n=normalize(s.n+(vec3(fbm(vL.xy*50.),fbm(vL.yz*50.),fbm(vL.zx*50.))-.5)*.10); vec3 r=reflect(-V,s.n); float F=.05+.75*pow(1.-max(dot(V,s.n),0.),4.); s.alb*=mix(1.,.62,wet); s.emi+=sky(vec3(r.x,abs(r.y),r.z))*F*(.10+.34*wet); s.ao*=.45+.55*smoothstep(0.,.14,vP.y); }'
+MARB = 'void surf(inout Surf s){ vec2 q=vL.xy*13.+vL.z*9.; float f=fbm(q); float v=1.-smoothstep(0.,.055,abs(fbm(q*.7+f*1.6)-.5)); float v2=1.-smoothstep(0.,.02,abs(fbm(q*1.9+f*2.)-.52)); s.alb=mix(vec3(.060,.070,.078),vec3(.58,.59,.58),clamp(v*.85+v2*.45,0.,1.))*(.88+.2*f); float wet=1.-smoothstep(.05,.16,vP.y); vec3 V=normalize(uEye-vP); s.n=normalize(s.n+(vec3(fbm(vL.xy*50.),fbm(vL.yz*50.),fbm(vL.zx*50.))-.5)*.10); vec3 r=reflect(-V,s.n); float F=.05+.75*pow(1.-clamp(dot(V,s.n),0.,1.),4.); s.alb*=mix(1.,.62,wet); s.emi+=sky(vec3(r.x,abs(r.y),r.z))*F*(.10+.34*wet); s.ao*=.45+.55*smoothstep(0.,.14,vP.y); }'
 @shot(P(49) - .45, P(50) - 1.4, fi=.8, fo=.9)
 def marble(t, d, T):
     s = G.st; L, ex = light(6.9, .8); a = math.radians(-24 + 5 * t); r = mix(.80, .56, t / d); y0 = float(sandh(0, 1.2)); c = np.array([0, y0 + .09, 1.2]); e = c + np.array([math.sin(a) * r, .30, math.cos(a) * r]); s.begin(e, c, fov=34, near=.03, far=9000, shadow=None, fog=(.045, 3., 0, 1), time=t * .8 + 31, **L); td = .035 + .020 * math.sin(t * .8 - .6); G.beach.add(tide=td, surge=.55, chop=.5, ridges=False)
@@ -61,7 +61,7 @@ def folded(t, d, T):
     pile(s, Tr(-.12, y0 + .05 + .60 * .86 + .035, 12.02) @ R('y', 14)); return s.finish(exp=ex * .66, bloom=.12, dof=(r, .85, 13), seed=int(T * 24))
 
 # ---------------------------------------------------------------- they point everywhere
-EARTH = 'uniform vec3 uSunL; void surf(inout Surf s){ float land=vC.g; float h=vC.r; float n=fbm(vUV*vec2(400.,200.)); vec3 c=mix(vec3(.010,.014,.019),mix(vec3(.055,.058,.060),vec3(.20,.20,.195),clamp(h*2.2,0.,1.)),step(.5,land)); s.alb=c*(.9+.2*n); s.emi=vec3(.16,.21,.26)*vC.b*.40; vec3 V=normalize(uEye-vP); float F=pow(1.-max(dot(V,normalize(vP)),0.),3.); s.emi+=vec3(.10,.16,.24)*F*.55; s.spec=0.; }'
+EARTH = 'uniform vec3 uSunL; void surf(inout Surf s){ float land=vC.g; float h=vC.r; float n=fbm(vUV*vec2(400.,200.)); vec3 c=mix(vec3(.010,.014,.019),mix(vec3(.055,.058,.060),vec3(.20,.20,.195),clamp(h*2.2,0.,1.)),step(.5,land)); s.alb=c*(.9+.2*n); s.emi=vec3(.16,.21,.26)*vC.b*.40; vec3 V=normalize(uEye-vP); float F=pow(1.-clamp(dot(V,normalize(vP)),0.,1.),3.); s.emi+=vec3(.10,.16,.24)*F*.55; s.spec=0.; }'
 def ll(lon, lat, r=1.): a, b = np.radians(lon), np.radians(lat); return np.stack([np.cos(b) * np.sin(a) * r, np.sin(b) * np.asarray(r) * np.ones_like(a), np.cos(b) * np.cos(a) * r], -1)
 def globe():
     d = np.load('/opt/m/geo/world.npz'); h = d['h']; ny, nx = 820, 1640; lat = np.linspace(83.5, -83.5, ny); lon = np.linspace(-180, 180, nx); px = (lon + 180) / 360 * h.shape[1] - d['x'] % 1; py = (1 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2 * 2048 - d['y']; X_, Y_ = np.meshgrid(np.clip(px, 0, h.shape[1] - 1), np.clip(py, 0, h.shape[0] - 1)); H_ = cv2.remap(cv2.GaussianBlur(h, (0, 0), .8), np.float32(X_), np.float32(Y_), cv2.INTER_LINEAR); H_ = np.where((H_ > 0) , H_, 0); land = (H_ > 2).astype(np.float32); e = cv2.GaussianBlur(land, (0, 0), 1.6); edge = np.clip(1 - np.abs(e - .5) * 2.2, 0, 1); Lo, La = np.meshgrid(lon, lat); V_ = ll(Lo, La, 1 + H_ / 6371000 * 9); i = np.arange(nx * ny).reshape(ny, nx); a, b, c, q = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel(); m = Mesh(V_.reshape(-1, 3), np.r_[np.c_[a, q, c], np.c_[a, c, b]], uv=np.stack([(Lo + 180) / 360, (La + 90) / 180], -1).reshape(-1, 2)); m.a[:, 6] = np.clip(H_ / 4000, 0, 1).ravel(); m.a[:, 7] = land.ravel(); m.a[:, 8] = edge.ravel(); return m
@@ -155,7 +155,7 @@ def inventory(t, d, T):
     return k.over(im)
 
 # ---------------------------------------------------------------- somewhere under the bay
-WBAG = 'uniform vec3 uBag; void surf(inout Surf s){ vec3 V=normalize(uEye-vP); float c=0.; vec2 q=vP.xz*2.6+vP.y*.7; for(int i=0;i<2;i++){ q+=vec2(sin(uTime*.5+q.y*1.6),cos(uTime*.43+q.x*1.4))*.45; } c=pow(1.-abs(sin(q.x*1.7)*sin(q.y*1.5)),5.); float up=smoothstep(-.7,.9,s.n.y); s.alb=uBag*1.1; s.trans=.8; s.emi=uBag*(vec3(.34,.36,.40)*1.5*up+vec3(.8,.9,1.)*c*up*1.5); float F=pow(1.-abs(dot(V,s.n)),3.); s.emi+=vec3(.10,.24,.28)*F*.55; s.spec=.25; s.gloss=40.; s.ao=0.; }'
+WBAG = 'uniform vec3 uBag; void surf(inout Surf s){ vec3 V=normalize(uEye-vP); float c=0.; vec2 q=vP.xz*2.6+vP.y*.7; for(int i=0;i<2;i++){ q+=vec2(sin(uTime*.5+q.y*1.6),cos(uTime*.43+q.x*1.4))*.45; } c=pow(1.-abs(sin(q.x*1.7)*sin(q.y*1.5)),5.); float up=smoothstep(-.7,.9,s.n.y); s.alb=uBag*1.1; s.trans=.8; s.emi=uBag*(vec3(.34,.36,.40)*1.5*up+vec3(.8,.9,1.)*c*up*1.5); float F=pow(1.-min(abs(dot(V,s.n)),1.),3.); s.emi+=vec3(.10,.24,.28)*F*.55; s.spec=.25; s.gloss=40.; s.ao=0.; }'
 @shot(R1_, P(56) - 3.1, fi=.9, fo=1.8)
 def drift(t, d, T):
     """The bag was never found."""
