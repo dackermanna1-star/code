@@ -29,7 +29,7 @@ export function H(x, z) {
   if (x > 30 && x < 101) { y += near * (.05 * n2(Math.floor(x / 4) * 1.7, Math.floor(z / 3.6) * 2.1) * (z > -7.4 ? 1 : 0)); if (x > 43 && x < 58) y = Math.min(y, lerp(3.0, 3.44, smooth(.35, 1.1, Math.hypot((x - 50) / 6.2, (z + 2.2) / 6.4) + .16 * fbm(x * .35, z * .35, 2)))); }
   if (wild > 0) y += wild * smooth(.8, 3.4, a) * .5 * (fbm(x * .19 + 8, z * .21, 3) * 1.4 + n2(x * .83, z * .8) * .1) * (z > 0 ? .5 : 1) * smooth(20, 26, x + (z < -14 ? 9 : 0));
   // behind: past the last lane the land goes down a little and lies there, wide, until it is lost
-  if (z < 0) { const e = x < 101 ? 18 : x < 134 ? 11 : x < 172 ? 16 : 3, q = Math.max(0, a - e); y += -smooth(0, 7, q) * (x < 172 ? 1.1 : .2) * smooth(8, 30, x) + q * .012 + (fbm(x * .05 + 2, z * .05, 3) * 1.5) * smooth(2, 16, q); if (x > 150) y += smooth(178, 240, x) * 2.8 * Math.pow(Math.max(0, a - 13) / 34, 1.4) * (.7 + .7 * fbm(x * .035 + 5, z * .03, 2)); }
+  if (z < 0) { const e = 18 - 7 * smooth(99, 104, x) + 5 * smooth(133, 138, x) - 13 * smooth(163, 177, x), q = Math.max(0, a - e); y += -smooth(0, 7, q) * lerp(1.1, .2, smooth(163, 177, x)) * smooth(8, 30, x) + q * .012 + (fbm(x * .05 + 2, z * .05, 3) * 1.5) * smooth(2, 16, q); if (x > 150) y += smooth(178, 240, x) * 2.8 * Math.pow(Math.max(0, a - 13) / 34, 1.4) * (.7 + .7 * fbm(x * .035 + 5, z * .03, 2)); }
   else y -= Math.pow(Math.max(0, z - (x < 33 || x > 172 ? .8 : 3.2)) / 5, 1.6) * .8;
   // the bank; in front of us it has been cut away, so that the drain can be seen
   if (x > 198 && x < 222 && z < .5) y = lerp(y, CREST + .18 * n2(x * .7, z * .6) + (a > 14 ? fbm(x * .2, z * .1, 2) * .5 : 0), dyke(x, z) * near);
