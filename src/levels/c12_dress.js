@@ -76,12 +76,12 @@ export function box(L, x, S) {
 
 // The door of the last tent, and the one who holds it up for her
 export function last(L, S, x) {
-  const g = L.g, P = g.player, y = line(x), hy = y + 2.42, l1 = 1.32, l2 = 1.02, n = one(L, x - 1.35, -1.12, { s: 1.5, t: 1.7, bend: 14 }), wave = (w, h) => k => { k.mat('linen', { c: [.115, .118, .095], g: .8 }); const f = (u, v) => [Math.sin(v * 9 + u * 3) * .025 * u + Math.sin(u * 5) * .02, -u * h, (v - .5) * w]; k.surf(6, 12, f, { two: 1, uv: [h, w] }); }, A = L.dyn(wave(1.9, l1), [x, hy, .05]), B = L.dyn(wave(1.9, l2), [x, hy - l1, .05]); let a = 0;
-  const hand = () => [x - Math.sin(lerp(.10, 1.72, a)) * l1 * .92, hy - Math.cos(lerp(.10, 1.72, a)) * l1 * .92 - .03, -.72];
+  const g = L.g, P = g.player, y = line(x), hy = y + 2.42, l1 = 1.32, l2 = 1.02, TH = 2.02, n = one(L, x - 1.35, -1.12, { s: 1.5, t: 1.7, bend: 14 }), wave = (w, h) => k => { k.mat('linen', { c: [.115, .118, .095], g: .8 }); const f = (u, v) => [Math.sin(v * 9 + u * 3) * .025 * u + Math.sin(u * 5) * .02, -u * h, (v - .5) * w]; k.surf(6, 12, f, { two: 1, uv: [h, w] }); }, A = L.dyn(wave(1.9, l1), [x, hy, .05]), B = L.dyn(wave(1.9, l2), [x, hy - l1, .05]); let a = 0;
+  const hand = () => [x - Math.sin(lerp(.10, TH, a)) * l1 * .92, hy - Math.cos(lerp(.10, TH, a)) * l1 * .92 - .03, -.72];
   if (n.r) n.hands = (N, r) => { const h = hand(); r.ik('uarmL', 'farmL', 'handL', [h[0] + L.ox, h[1] + L.oy, h[2]], [-.5, -1, -.4], smooth(0, .06, a)); };
   L.ent({ reset() { n.hide = !S.dark; a = P.x - L.ox > x + 1 ? 1 : 0; n.yaw = n.yw = -.75; }, update(h, g, I) {
     n.hide = !S.dark; const X = P.x - L.ox, go = S.dark && X > x - 4.2 && X < x + 30; a = clamp(a + (go ? h / 3.4 : -h / 4), 0, 1); if (go && a > .02 && a < .03) g.snd('tarp', { x: L.ox + x, y: P.y + 1.6, v: .6 }); if (go && a > .55 && a < .555) g.snd('curtain', { x: L.ox + x, y: P.y + 1.6, v: .4 });
     if (S.dark && a < .8 && X > x - 2.6 && X < x + 1 && I.x > 0) { I.x0 = I.x0 ?? I.x; I.x = I.x0 * smooth(1.25, 2.4, x - X); } n.head = [clamp(22 + 10 * a, 0, 40), clamp((facing(n, P) - n.yw) * 57.3, -60, 60)];
-    const e = smooth(0, 1, a), th = lerp(.02, 1.72, e), sw = Math.sin(g.t * 1.1) * .02; A.set([x + L.ox, hy + L.oy, .05], quat.z(-th)); B.set([x - Math.sin(th) * l1 + L.ox, hy - Math.cos(th) * l1 + L.oy, .05], quat.z(-lerp(.02, .10, e) + sw)); a = clamp(a, 0, 1);
+    const e = smooth(0, 1, a), th = lerp(.02, TH, e), sw = Math.sin(g.t * 1.1) * .02; A.set([x + L.ox, hy + L.oy, .05], quat.z(-th)); B.set([x - Math.sin(th) * l1 + L.ox, hy - Math.cos(th) * l1 + L.oy, .05], quat.z(-lerp(.02, .10, e) + sw)); a = clamp(a, 0, 1);
   } }); return n;
 }
