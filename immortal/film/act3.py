@@ -193,7 +193,7 @@ RATTLE = end(73) + 5.2
 def endcard(s):
     t = s.t; K = ink(); L = [("The man, the bird and its label are invented.", 0), ("The village, the dates and the history are not.", 1)]; o = 1 - ss(t, 6.6, 7.4)
     for q, i in L: K.text(q, W / 2, 506 + i * 58, 34, BONE, ss(t, .5 + i * 1.3, 1.6 + i * 1.3) * o, "light", "c")
-    a = ss(t, 7.7, 8.7) * (1 - ss(t, s.d - 1.3, s.d - .2)); C = ["Lake village: Cortaillod-Est, Lake Neuchâtel, first oaks felled in the winter of 1010/1009 BC", "Engraving: Ferdinand Keller, The Lake Dwellings of Switzerland, 1866", "Stars: Yale Bright Star Catalogue, turned back three thousand years", "Several pictures were made with an image model. The voice is synthetic.", "Piano: FreePats project   ·   Cello: University of Iowa Electronic Music Studios"]
+    a = ss(t, 7.7, 8.7) * (1 - ss(t, s.d - 1.3, s.d - .2)); C = ["Lake village: Cortaillod-Est, Lake Neuchâtel, first oaks felled in the winter of 1010/1009 BC", "Engraving: Ferdinand Keller, The Lake Dwellings of Switzerland, 1866", "Stars: Yale Bright Star Catalogue, turned back three thousand years", "The still scenes were made with an image model. The voice is synthetic.", "Piano: FreePats project   ·   Cello: University of Iowa Electronic Music Studios"]
     for i, q in enumerate(C): K.text(q, W / 2, 440 + i * 50, 25, ASH if i else ASH, a, "light", "c")
     return K.over(black())
 shots.TOTAL = end(73) + 9.6 + 14.5

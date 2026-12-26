@@ -23,7 +23,7 @@ if __name__ == "__main__":
                     except FileNotFoundError as e: im = np.full((H, W, 3), 60, np.uint8); cv2.putText(im, f"{s.name}: {e}", (80, 540), 0, 2, (200, 200, 200), 3)
                     el = time.time() - t; im = cv2.resize(im, (tw_, tw_ * 9 // 16), interpolation=cv2.INTER_AREA); cv2.putText(im, f"{s.name} {T:.1f} {el:.1f}s", (6, 14), 0, .42, (120, 200, 120), 1, cv2.LINE_AA); ims.append(im)
         while len(ims) % cols: ims.append(np.zeros_like(ims[0]))
-        cv2.imwrite(f"{WORK}/sheet.jpg", np.vstack([np.hstack(ims[i:i + cols]) for i in range(0, len(ims), cols)])[..., ::-1], [1, 88])
+        cv2.imwrite(os.environ.get("SHEET", f"{WORK}/sheet.jpg"), np.vstack([np.hstack(ims[i:i + cols]) for i in range(0, len(ims), cols)])[..., ::-1], [1, 88])
     if cmd == "render":
         a, b, out = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
         p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-vf", "scale=out_color_matrix=bt709:out_range=tv", out + ".tmp.mp4"], stdin=subprocess.PIPE)
