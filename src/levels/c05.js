@@ -3,7 +3,7 @@
 import { Level, pl } from '../game.js';
 import { lerp, sat, smooth, damp, clamp, v3 } from '../math.js';
 import { enter, leave } from '../necks.js';
-import { dressing } from './c05_dress.js';
+import { dressing, pianoMesh, slabMesh, lorryMesh } from './c05_dress.js';
 // the end of the road, the ground under it, the water under that; the road climbs a little before it stops
 export const END = 247.6, LOW = -12.5, POOL = -16.16, road = x => x < 200 ? 0 : (x - 200) / 47.6 * 5;
 const V = (x, y) => new pl.Vec2(x, y);
@@ -31,7 +31,7 @@ export function overpass(g, ox, oy) {
   // a car that cries out when it is touched: k is how bright its lamps are just now
   const alarm = (x, z) => { const a = { x, z, t: -1, dur: 0, k: 0, n: 0, go(d) { a.t = 0; a.dur = Math.max(d, a.dur); a.n = 0; } }; L.ent({ reset() { a.t = -1; a.dur = 0; a.k = 0; }, update(h) { if (a.t < 0) { a.k = 0; return; } a.t += h; const p = a.t % .72; a.k = p < .36 ? 1 : 0; const n = Math.floor(a.t / .36); if (n !== a.n) { a.n = n; g.snd('carAlarm', { v: .8, x: X(x), y: Y(1), z, r: 90 }); g.snd('horn', { v: .34, pr: n % 2 ? 1.55 : 1.24, x: X(x), y: Y(1), z, r: 90 }); } if (a.t > a.dur) { a.t = -1; a.dur = 0; } } }); return a; };
   const A = g.flags.alarm = alarm(105.78, 0), A2 = g.flags.alarm2 = alarm(71.3, -3.1);
-  const piano = g.flags.piano = L.body(115.6, 1.2, 1.5, 1.24, { mass: 120, grab: 1, fr: .02, sp: .95, hit: 'woodhit', surf: 'wood', mesh: S_piano, adamp: 1.5, z: -.1 }); let struck = 0;
+  const piano = g.flags.piano = L.body(115.6, 1.2, 1.5, 1.24, { mass: 120, grab: 1, fr: .02, sp: .95, hit: 'woodhit', surf: 'wood', mesh: pianoMesh, adamp: 1.5, z: -.1 }); let struck = 0;
   L.ent({ reset() { struck = 0; }, update() {
     const lx = P.x - ox, p = piano.b.getPosition(), v = piano.b.getLinearVelocity();
     if (lx > 104.6 && lx < 106.95 && P.y > Y(1.1) && P.y < Y(1.75) && (P.st === 'ground' || P.st === 'hang') && (A.t < 0 || A.t > 2)) { g.snd('metalhit', { v: .8 }); A.go(6.5); }
@@ -45,7 +45,7 @@ export function overpass(g, ox, oy) {
 
   // ---------------------------------------------------------------- the broken deck: a slab on its steel
   L.check(159.6, .02); L.solid(176.6, 186.5, -1.4, 0); L.solid(150, 246.6, LOW - 1.5, LOW, { climb: false });
-  const slab = L.body(170.25, -.75, 12.3, .6, { type: 'kinematic', surf: 'conc', hit: null, float: 0, mesh: q => S_slab(q), seed: 4 }), sl = g.flags.slab = { n: 0, y: 0, a: 0, v: 0, w: 0, t: 0, b: slab.b }, SY = Y(-.45), SAG = [0, -.30, -.70, -1.08], TIP = [-.006, -.022, -.042, -.062];
+  const slab = L.body(170.25, -.75, 12.3, .6, { type: 'kinematic', surf: 'conc', hit: null, float: 0, mesh: slabMesh, seed: 4 }), sl = g.flags.slab = { n: 0, y: 0, a: 0, v: 0, w: 0, t: 0, b: slab.b }, SY = Y(-.45), SAG = [0, -.30, -.70, -1.08], TIP = [-.006, -.022, -.042, -.062];
   L.ent({ reset() { Object.assign(sl, { n: g.checks[g.cp].x > X(177) ? 3 : 0, v: 0, w: 0, t: 0 }); sl.y = SAG[sl.n]; sl.a = TIP[sl.n]; slab.b.setPosition(V(X(170.25), SY + sl.y)); slab.b.setAngle(sl.a); }, update(h) {
     const lx = P.x - ox, on = P.st === 'ground' && P.gr && P.gr.b === slab.b; if (on && sl.n < 3 && lx > [166.4, 169.6, 172.6][sl.n]) { sl.n++; sl.v -= .5; g.shake = Math.max(g.shake, .34 + sl.n * .06); g.snd('crack', { v: 1, x: X(176), y: Y(-1) }); g.snd('creak', { v: 1, pr: .55, x: X(170), y: Y(-1), r: 40 }); g.snd('metalhit', { v: .8, pr: .7, x: X(176), y: Y(-.5) }); for (const x of [164.3, 176.2, lx + 1]) g.fxBurst && g.fxBurst('dust', X(x), Y(sl.y - .3), 1.6); }
     if (sl.n === 3 && lx < 177) { sl.t += h; if (sl.t > 9) sl.v -= 20 * h; } if (sl.t <= 9) sl.v += ((SAG[sl.n] - sl.y) * 90 - sl.v * 8) * h; sl.y = Math.max(-40, sl.y + sl.v * h); sl.w += ((TIP[sl.n] + (on ? -(lx - 170.25) * .0016 : 0) - sl.a) * 70 - sl.w * 7) * h; sl.a += sl.w * h;
@@ -53,7 +53,7 @@ export function overpass(g, ox, oy) {
   } });
 
   // ---------------------------------------------------------------- the lorry that stands with its front wheels on nothing. It turns about the edge of the deck
-  L.check(177.9, .02); const lorry = L.body(186.5, 0, 1, .05, { type: 'kinematic', surf: 'wood', hit: null, float: 0, mesh: q => S_lorry(q), seed: 9 }), lo = g.flags.lorry = { th: 0, w: 0, t: -1, on: 1, dx: 0, dy: 0, vx: 0, vy: 0, b: lorry.b }; {
+  L.check(177.9, .02); const lorry = L.body(186.5, 0, 1, .05, { type: 'kinematic', surf: 'wood', hit: null, float: 0, mesh: lorryMesh, seed: 9 }), lo = g.flags.lorry = { th: 0, w: 0, t: -1, on: 1, dx: 0, dy: 0, vx: 0, vy: 0, b: lorry.b }; {
     const f = (x0, x1, y0, y1, surf) => lorry.b.createFixture({ shape: new pl.Box((x1 - x0) / 2, (y1 - y0) / 2, V((x0 + x1) / 2, (y0 + y1) / 2 - .025), 0), friction: .6, filterCategoryBits: 2, filterMaskBits: 4, userData: { surf, hw: 1, hh: 1 } }); f(-7.5, 3.15, .86, 1.2, 'wood'); f(-7.5, -7.0, .02, 1.2, 'metal'); f(3.15, 5.4, .55, 2.62, 'metal');
   }
   L.ent({ reset() { Object.assign(lo, { th: 0, w: 0, t: g.checks[g.cp].x > X(190) ? 9 : -1, dx: 0, dy: 0, vx: 0, vy: 0, boom: 0 }); lo.on = lo.t < 0 ? 1 : 0; }, update(h) {
@@ -65,7 +65,7 @@ export function overpass(g, ox, oy) {
 
   // ---------------------------------------------------------------- the run: over, under, up, across, and no more road
   L.check(197.4, .02, { chase: 1 }); L.solid(194.6, 200, -1.4, 0); L.line([[200, 0], [235.2, road(235.2)]]); L.line([[235.2, road(235.2)], [235.2, .6]]); L.line([[237.6, .8], [237.6, road(237.6)], [END, road(END)], [END, 3.4]]);
-  L.solid(205.6, 206.4, 0, road(206) + .52, { surf: 'soft' }); L.solid(213, 214.5, road(214) + 1.12, road(214) + 3.2, { climb: false }); L.solid(221.4, 225.6, 1, road(221.4) + 1.96, { surf: 'metal' }); L.solid(226.9, 231.1, 2, road(227) + 1.98, { surf: 'metal' });
+  L.solid(205.6, 206.4, 0, road(206) + .52, { surf: 'soft' }); L.solid(213, 214.5, road(213.75) + 1.12, road(214) + 3.2, { climb: false }); for (const [a, b] of [[221.3, 225.0], [226.8, 230.5]]) L.fix(new pl.Polygon([[a, road(a) - .3], [b, road(b) - .3], [b, road(b) + 2.0], [a, road(a) + 2.0]].map(([x, y]) => V(X(x), Y(y)))), { surf: 'metal' });
 
   // ---------------------------------------------------------------- the hole under it
   L.solid(245, 246.8, -24, 3.2, { climb: false }); L.solid(246.6, 258, -22, -21.2, { climb: false }); L.solid(258, 262, -22, -16, { surf: 'brick' }); L.line([[246.8, -21.8], [258, -16]], { surf: 'brick' }); /* a brick apron: she wades out */ L.solid(254.6, 262, -13.6, LOW, { climb: false }); L.solid(261.2, 262, LOW, 8, { climb: false }); L.water(246.8, 257.9, POOL, -21.2, { z0: -7, z1: 2.2, col: [.004, .007, .008], dens: 1.0, amp: .5, flow: .5, sec: 1, scol: [.006, .012, .013], sdens: .16, shaft: 1.2, cur: () => [.35, 0] });
@@ -116,4 +116,3 @@ export function overpass(g, ox, oy) {
 
   dressing(L, { H, A, A2, show, piano, bus, sl, lo, drop });
 }
-const S_piano = k => k.mat('woodD').box(0, 0, 0, 1.5, 1.24, .6), S_slab = k => k.mat('concDark').box(0, 0, 0, 12.3, .6, 9), S_lorry = k => { k.mat('woodD').bx(-7.5, 3.15, .86, 1.2, -1.2, 1.2); k.mat('paintD').bx(3.15, 5.4, .55, 2.62, -1.15, 1.15); };
