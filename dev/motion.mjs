@@ -8,7 +8,7 @@ for (let c = from; c <= to; c++) {
   g.respawn(g.checks.findIndex(k => k.ch === c)); const b = new Bot(c), it = routes['ch' + (c + 1)](b); b.t0 = g.time; let p1 = null, p2 = null, t = 0, n = 0, imp = 9, was = ''; const ev = {};
   for (;;) {
     const s = it.next(); if (s.done) break; g.update(D, { x: 0, y: 0, ...s.value }); g.ev.length = 0; t += D; n++; const P = g.player, h = g.hero, r = h.r; imp = was !== P.st && P.st === 'ground' ? 0 : imp + D; const now = JN.map(k => { const q = r.gp[r.ix[k]]; return [q[0] - P.x, q[1] - P.y, q[2]]; });
-    if (p1 && p2 && Math.hypot(P.x - p1.x, P.y - p1.y) < 1) JN.forEach((k, i) => { const d = Math.hypot(...[0, 1, 2].map(j => now[i][j] - 2 * p1.q[i][j] + p2.q[i][j])) * 100; if (d > LIM && imp > .04) { const key = `${was}>${P.st} x${(P.x - CH[c][1]).toFixed(1)}`; if (!ev[key] || ev[key][0] < d) ev[key] = [d, k, t]; } });
+    if (p1 && p2 && Math.hypot(P.x - p1.x, P.y - p1.y) < 1) JN.forEach((k, i) => { const d = Math.hypot(...[0, 1, 2].map(j => now[i][j] - 2 * p1.q[i][j] + p2.q[i][j])) * 100; if (d > LIM && imp > .04 && g.fade[3] < .98) { const key = `${was}>${P.st} x${(P.x - CH[c][1]).toFixed(1)}`; if (!ev[key] || ev[key][0] < d) ev[key] = [d, k, t]; } });
     p2 = p1; p1 = { x: P.x, y: P.y, q: now }; was = P.st;
   }
   const L = Object.entries(ev).sort((x, y) => y[1][0] - x[1][0]); bad += L.length; console.log(`ch${c + 1}: ${n} frames, ${L.length} snaps` + (L.length ? ', worst ' + L[0][1][0].toFixed(0) + ' cm' : '')); if (v) for (const [k, e] of L.slice(0, 12)) console.log(`   ${k} ${e[1]} ${e[0].toFixed(0)}cm at ${e[2].toFixed(2)}s`);
