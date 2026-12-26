@@ -96,3 +96,16 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - `g.lay` presses everything above the line, leaves of trees too, which then hang across the picture as giant shapes: keep the line in the open.
 - `L.glow` and `L.sheet` after `if (Kit.dry) return` are lost without a word.
 - Any sudden noise from `g.snd(name, { x })` listed in `LOUD` (src/game.js) makes her start and look there by herself; give it a true place.
+- `cam=ex,ey,ez,ax,ay,az,fov` takes the opening angle in radians. A `g.camF` set through `ev=` stays for all later pictures of the same page.
+- The triangle count in a picture's numbers leaves out what `L.dyn` makes. `lamp()` with no light on it still shows about 15 % grey: use `blackM` for a hole.
+- `g.solo` hides the neighbours' things, not their lamps. A thing of a neighbour that starts hidden is seen until its first update: hide it when it is made.
+- `quat.axis` takes `(x, y, z, angle)` or `([x, y, z], angle)`. A rotation that is not a number does not throw: the thing is simply not there. `bot.mjs` now fails on it.
+- `reset()` is also called when somebody jumps in from the menu: a scene that was half over must be able to start again, and must not run for a checkpoint of another chapter.
+- A body that comes into a narrow place at a run is faster than the animation there may be: hold the pace of the legs to what a person can do (`clamp`), not to the body's speed.
+
+## The long tests (before a release)
+- `node dev/motion.mjs 0 17 -v` every frame of her limbs through the whole game; `TR=75.9,76.2` prints the feet, frame by frame, of the last chapter named.
+- `JIT=3 node dev/bot.mjs 0 17` a player with unsteady hands; `T0=500` the same with the world's clock moved on; `SEED=n` other dice.
+- `node dev/leap.mjs` jumps from the middle of each chapter to others, as the menu allows. `TR=5,9` traces one that failed.
+- `node dev/watch.cjs outdir [ch,ch]` films the game: a picture every `STEP=4` seconds, a sheet for each chapter, and a list of the black, the flat, and those she is not in. Look at the sheets: this is the only test that sees.
+- `node dev/ship.mjs outdir` makes the copy that goes out; `ROOT=outdir node dev/page.cjs shots` plays the real page of it: menu, pause, jumps, the end, going on.
