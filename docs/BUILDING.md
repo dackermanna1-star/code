@@ -62,6 +62,13 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - **Pictures**: `bash $S/shot.sh <worktree> out.png "q1" "q2" ...` with `W=800 H=450 C=2`, S = the scratchpad. `ch=<0-based>&rs=12.5` is the true game 12.5 s into the bot's walk, which is what counts. `ch=..&x=..&y=..&sim=.5` places her. `&ev=<url-encoded js>` runs code before the picture (`g.camF=...`). Always check `"err":0`. One call takes 20 to 60 s and at most two run at once on this machine: ask for four to six pictures a call.
 - Look at the pictures with the Read tool, at full size, and be hard on them. For each: Would this be a still worth printing? What is the light? Where does the eye go? Is there anything floating, clipping, repeated, empty, flat, too bright, unreadable? Fix, and look again. Three rounds at least.
 
+## Traps others fell into
+- **A green check does not prove the puzzle.** The bot can walk past a dog that never moved. In the route, test what the threat or the machine *does*: `yield* b.until(() => dog.x < 95, {}, 6, 'dog follows the drum')` (it fails by itself when the time is up), and play it once wrongly (skip the drum) to see that she is caught.
+- Two faces in the same plane flicker as soon as light reaches them. Put the black faces of a cut 1 to 2 cm in front of the ends of `ground`, `stairs` and slabs.
+- A trigger that asks only `x > 155` still answers when she is in the next chapter: give every condition both ends.
+- A lamp straight above a wet roof makes a hard white spot next to her: move it to the side, or make that roof less wet (`k.wet`).
+- A dark dog in front of a dark wall cannot be read. Light the wall behind the path of everything that threatens her.
+
 ## Done means
 
 `check.mjs` passes; the bot needs at least 100 s; a dozen `rs=` pictures spread evenly over the whole chapter have been looked at in their final state and are good; every beat in BEATS.md is there; the code is dense but readable, in the style of the other files, with short comments that say why.
