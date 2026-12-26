@@ -393,16 +393,16 @@ def sodium():
     g = np.mgrid[-13:14, -13:14, -13:14].reshape(3, -1).T.astype(float); b = np.concatenate([g, g + .5]); r = np.linalg.norm(b, axis=1); b = b[np.argsort(r)][:7100]; return b / 11.9
 def cluster(t, d, split=lambda t, d: 0., gone=lambda t, d: 0., txt=None):
     """Seven thousand sodium atoms, in two places."""
-    B = sodium(); a = t * .16 + .4; c, s = math.cos(a), math.sin(a); X = B[:, 0] * c + B[:, 2] * s; Z = -B[:, 0] * s + B[:, 2] * c; Y = B[:, 1] * .966 - Z * .259; Z = Z * .966 + B[:, 1] * .259; ordr = np.argsort(Z); k = split(t, d); g = gone(t, d); im = black(); R = 232; o = inout(t, d, 1.2, .5)
+    B = sodium(); a = t * .16 + .4; c, s = math.cos(a), math.sin(a); X = B[:, 0] * c + B[:, 2] * s; Z = -B[:, 0] * s + B[:, 2] * c; Y = B[:, 1] * .966 - Z * .259; Z = Z * .966 + B[:, 1] * .259; ordr = np.argsort(Z); k = split(t, d); g = gone(t, d); im = black(); R = 232; o = inout(t, d, 1.2, .5); wt = np.full((H, W, 1), 1e-6, np.float32)
     for sg in ((-1, 1) if k > 0 else (0,)):
-        L = Layer(); cx = W / 2 + sg * 330 * k; al = (.62 if k > 0 else 1.) if k > .02 else 1.; al = mix(1, .62, clamp(k * 4)); vis = al * (1 - g if sg == 1 else mix(1, 1 / .62, g))
+        L = Layer(); cx = W / 2 + sg * 330 * k; al = mix(1, .62, clamp(k * 4)); vis = al * (1 - g if sg == 1 else mix(1, 1 / .62, g))
         if vis <= .004: continue
         for i in ordr:
             z = Z[i]
             if z < -.35: continue
             q = .05 + .95 * clamp(.10 + .92 * (z * .62 - X[i] * .50 - Y[i] * .60)) ** 1.15; L.circle(cx + X[i] * R, H / 2 - 30 + Y[i] * R, 9.4 * (1 + z * .06), (.62 * q + .03, .68 * q + .03, .74 * q + .035), 1.); L.circle(cx + X[i] * R - 2.6, H / 2 - 32.6 + Y[i] * R, 3.2, (.95, .97, 1), .26 * q)
-        A = L.a.astype(np.float32) / 255; im = im * (1 - A[..., 3:] * vis * (.55 if k > .02 else 1)) + A[..., :3] * vis
-    L = Layer()
+        A = L.a.astype(np.float32) / 255; im = im + A[..., :3] * vis; wt = wt + A[..., 3:] * vis
+    im = im / np.maximum(wt, 1); L = Layer()      # where the two overlap they share one light, so nothing jumps when they part
     if txt: q = txt(t, d); L.text('sodium, > 7 000 atoms', W / 2, H / 2 + 318, 28, 'Jost-300', INK, q, .06); L.text('Pedalino et al., Nature, 2026', W / 2, H / 2 + 358, 22, 'Hanken-300', INK, q * .6, .06)
     return L.over(im) * o
 def empty_ring(t, d):
