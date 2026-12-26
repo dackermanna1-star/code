@@ -30,9 +30,12 @@ vec4 fogAt(vec3 w){ // rgb colour, a = transmittance
   return vec4(mix(fogA.rgb, fogB.rgb, smoothstep(-.12, .42, dy + (w.y - fogP.w) * .018)), t); }
 `;
 // leaves and grass: uW = wind now, time, time a frame ago | uPl = her feet, how much they press down. k: how freely this point moves
-const SWAY = `uniform vec4 uW, uPl;
+const SWAY = `uniform vec4 uW, uPl; uniform vec4 uTr[20];
 vec3 sway(vec3 p, float k, float t){ if(k <= 0.) return p; float a = p.x * .34 + p.z * .51, g = .30 + uW.x; float b = k * g * (.50 + .55 * sin(t * .9 + a) + .28 * sin(t * 2.3 + a * 2.7) + .10 * sin(t * 6.1 + p.x * 7. + p.y * 5.) + .06 * sin(t * 9.7 + p.z * 11.)); p += vec3(b * .20, -abs(b) * .035, b * .07 * sin(t * 1.3 + a * 1.9));
-  vec3 d = p - uPl.xyz; float r = length(d.xz), h = smoothstep(1.1, -.1, d.y) * step(-.4, d.y), q = uPl.w * k * h * smoothstep(.62, .05, r); p.xz += d.xz / max(r, .02) * q * .30; p.y -= q * .22 * max(d.y, 0.); return p; }
+  vec3 d = p - uPl.xyz; float r = length(d.xz), h = smoothstep(1.1, -.1, d.y) * step(-.4, d.y), q = uPl.w * k * h * smoothstep(.62, .05, r); p.xz += d.xz / max(r, .02) * q * .30; p.y -= q * .22 * max(d.y, 0.);
+  // a line of something low that goes through it. uTr: x, z, how flat (below zero: a new line starts here), height of the ground
+  int n = int(uW.w); for(int i = 1; i < n; i++){ vec4 A = uTr[i - 1], B = uTr[i]; if(B.z < 0.) continue; vec2 e = B.xy - A.xy, w = p.xz - A.xy; float u = clamp(dot(w, e) / max(dot(e, e), 1e-4), 0., 1.), l = length(w - e * u); if(l > .95) continue; float y = max(0., p.y - mix(A.w, B.w, u)), f = mix(abs(A.z), B.z, u) * smoothstep(.95, .42, l) * min(1., k * 3.); vec2 o = e / max(length(e), 1e-3), sd = (w - e * u) / max(l, .05); p.xz += (o * .75 + sd * .35) * y * f; p.y -= y * f * .84; }
+  return p; }
 `;
 // what grows on a card: 42 sprig of leaves, 43 blades of grass, 44 fern frond, 45 needles. Returns how much of the pixel is covered; id tells one leaf from the next, rib its middle
 const LEAF = `float lh(float n){ return fract(sin(n * 91.7 + 3.1) * 47453.5); }
