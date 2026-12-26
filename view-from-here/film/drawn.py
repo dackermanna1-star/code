@@ -274,7 +274,7 @@ def swallow(t, d, q):
     f = black(); cx, cy = 960, 560; ti = [q("p37", "Mercury") + .3, q("p37", "Venus") + .3, q("p37", "doesn't") + .1]; O = [150, 280, 388]; ks = [0, ti[0], ti[1], ti[2], ti[2] + 2.5]; rs = np.interp(t, ks, [96, 158, 288, 398, 470]) if t < 1e9 else 0; stars(8000, 6).draw(f, .2, .1, a=.5, t=t)
     for i, (r, n, per) in enumerate(((O[0], "Mercury", 2.6), (O[1], "Venus", 5.2), (O[2], "Earth", 8.0))):
         gone = ramp(t, ti[i] - .3, ti[i] + .5); ring(f, cx, cy, r, BONE, .34 * (1 - gone) * ramp(t, 0, 1), 1.0); a = t / per * 6.2832 + [1, 2.6, 5.2][i]; x, y = cx + r * math.cos(a), cy - r * math.sin(a)
-        if gone < 1: c = AMBER if i == 2 else BONE; point(f, x, y, c, 1 - gone, 3.4 if i == 2 else 2.4); text(f, n, x + 16, y + 6, 24, "sans", c, (1 - gone) * .9 * ramp(t, .5, 1.4))
+        if gone < 1: c = AMBER if i == 2 else BONE; point(f, x, y, c, 1 - gone, 3.4 if i == 2 else 2.4); text(f, n, cx + (r + 20 + 30 * abs(math.cos(a))) * math.cos(a), cy - (r + 30) * math.sin(a) + 8, 24, "sans", c, (1 - gone) * .9 * ramp(t, .5, 1.4), anchor="c")       # always outside its orbit, or the Sun covers it
     R = np.hypot(XX - cx, YY - cy); n = drift(95, t * 5, t * 3, .32, 5, 5) * .6 + drift(96, -t * 7, t * 2, .14, 6, 4) * .4; rr = rs + 5 * (n - .5); m = np.clip((rr - R) / 1.6, 0, 1); mu = np.sqrt(np.clip(1 - (R / rs) ** 2, 0, 1)); c = np.float32([1.0, .36, .12]) * (.42 + .75 * mu)[..., None] * (.62 + .62 * n)[..., None]; f = f * (1 - m[..., None]) + c * m[..., None]; f += (np.exp(-np.clip(R - rs, 0, None) / 70) * .40 * (1 - m))[..., None] * np.float32([1, .30, .10]); return f * ramp(t, 0, .8)
 
 # ------------------------------------------------------------------ 41. the last stars
