@@ -92,5 +92,5 @@ export function camp(g, ox, oy) {
 
   L.zone('space', 8, 230, { n: 'forest' }); L.zone('space', 173, 197, { n: 'room' });
   for (const [x0, x1, p] of [[31, 36, [35, 1.6, -2]], [42.5, 47, [45, 2, -1.6]], [49.5, 54, [52, 1.6, -2.2]], [83, 87.5, [88, 1.5, -.8]], [176, 192, null]]) if (p) L.look(x0, x1, p);
-  ground(L); woods(L); light(L, S, lamps); D.dress(L, S);
+  ground(L); woods(L); light(L, S, lamps); D.dress(L, S, lamps);
 }

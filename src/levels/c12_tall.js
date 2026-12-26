@@ -5,7 +5,9 @@ import { H, line } from './c12_land.js';
 const DEG = 180 / Math.PI, DARK = [.40, .41, .42, 1];
 // one of them. s: how tall (1 is a tall man)
 export function one(L, x, z, o = {}) {
-  const n = L.thing({ x, y: o.y ?? H(x, z), z, clip: o.clip || 'Wait_C', rate: 0, t: o.t ?? 1.3, bend: o.bend ?? 8, stand: 0, far: 90, s: o.s || 1.4, tint: o.tint || DARK, yaw: o.yaw || 0 }), up = n.update; n.x0 = x; n.z0 = z;
+  const n = L.thing({ x, y: o.y ?? H(x, z), z, clip: 'Idle', rate: 0, t: o.t ?? 1.3, bend: o.bend ?? 9, stand: o.stand ?? 1, far: 90, s: o.s || 1.4, tint: o.tint || DARK, yaw: o.yaw || 0 }), up = n.update; n.x0 = x; n.z0 = z; const a = (n.t * 7.3) % 1;
+  // arms that hang to the knees, no two quite alike; nothing about them is raised against her
+  n.pose = m => { for (const s of ['L', 'R']) m.arm(s, 4 + a * 7 * (s === 'L' ? 1 : -.6), 5 + a * 3, 9 + a * 8); m.add('neck', 7 + a * 6); };
   if (n.r) n.update = function (dt) { const M = up.call(this, dt); this.c = [this.x, this.y + .85 * this.s, this.z]; return M; }; return n; // seen by the camera even when only its head is in the picture
 }
 export const facing = (n, P) => Math.atan2(P.x - n.x, (P.z || 0) + .2 - n.z);

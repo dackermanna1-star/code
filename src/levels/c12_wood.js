@@ -1,5 +1,63 @@
-// The Camp: ground, trees, light.
-import { cover, TRENCH } from './c12_land.js';
-export function ground(L) { const k = L.k; cover(k, 'leafy', undefined, 8, TRENCH[0], -60, 8); cover(k, 'leafy', undefined, TRENCH[1], 222, -60, 8); }
-export function woods(L) { }
-export function light(L, S, lamps) { L.env(0, { ambLo: [.03, .034, .036], ambHi: [.05, .058, .064] }); L.cam(0, {}); }
+// The Camp: what grows, what is left of the day, and how it is seen. Bare pines in fog that comes up; every lamp has a wood behind it.
+import { Kit } from '../game.js';
+import { v3, lerp, sat, smooth, noise1, rng } from '../math.js';
+import * as N from '../nature.js';
+import { H, line, cover, bell, TRENCH, fbm, n2 } from './c12_land.js';
+const NEEDLE = { c: [.070, .057, .038] }, WORN = { c: [.050, .044, .035], r: .72 }, MOSS = { c: [.052, .064, .030] };
+// how much the men have trodden: 0 wild, 1 bare mud
+export const trod = (x, z) => sat(bell(x, 27, 61, 3) * smooth(-13, -7, z) * smooth(7, 3, z) + bell(x, 88, 158, 6) * smooth(1.7, .5, Math.abs(z + .1)) * .9 + bell(x, 150, 172, 3) * smooth(-7, -3, z) + bell(x, 118, 124.5, 2) * smooth(-4.5, -2, z) * smooth(4, 2, z) + bell(x, 62, 90, 3) * smooth(2.2, .7, Math.abs(z)) * .8);
+export function ground(L) {
+  const k = L.k, [a, b] = TRENCH, both = (m, mo, x0, x1, z0, z1, o) => { cover(k, m, mo, x0, Math.min(x1, a), z0, z1, o); if (x1 > b) cover(k, m, mo, Math.max(x0, b), x1, z0, z1, o); };
+  both('leafy', NEEDLE, 8, 222, -64, 8); cover(k, 'leafy', NEEDLE, a, b, -64, -7);
+  const W0 = k.wet; k.wet = .35; both('mud', WORN, 24, 172, -14, 6, { h: .09, lift: (x, z) => trod(x, z) * .95 + fbm(x * .5, z * .55) * .34 + .02 }); k.wet = W0;
+  both('moss', MOSS, 9, 222, -26, 7, { h: .10, lift: (x, z) => .30 + fbm(x * .23 + 9, z * .27 + 3) * .75 - trod(x, z) * 1.2 - (Math.abs(z) < .8 ? .15 : 0) });
+}
+// where a tree may stand, 0..1
+const clear = (x, z) => {
+  if (Math.abs(z) < 2.6) return 0; if (x > 25 && x < 62 && z > -14.5) return z > 3 && x < 28 ? 1 : 0; if (x >= 62 && x < 91 && z > -27 && z < 3) return 0; if (x > 61 && x < 91 && z > 0) return 0; for (const m of [98.2, 110.4, 124.6, 136.4]) if (Math.hypot(x - m - 1.5, z + 3.4) < 3.0) return 0;
+  if (x > 118 && x < 125.5 && z > -4.6) return 0; if (x > 150 && x < 172 && z > -7.2) return 0; if (x >= 172 && x < 199 && z > -6.5) return 0; if (x >= 199 && z > -3.4) return 0; if (x > 88 && z > 0) return 0; return 1;
+};
+export function woods(L) {
+  const k = L.k; if (Kit.dry) return; const R = rng(4711);
+  // the cleft lets her out between two boulders
+  for (const [x, y, z, w, h, d] of [[9, 3.2, -.4, 3.4, 1.7, 3.4], [11.4, 3.5, -.9, 3.0, 2.0, 3.0], [13.0, 3.6, -2.6, 3.4, 3.2, 3.0], [13.4, .9, -2.9, 3.0, 2.8, 2.4], [15.8, .4, -3.7, 2.4, 1.8, 2.2], [10.6, 3.9, 1.7, 3.2, 2.6, 1.8], [12.9, 4.3, 1.9, 2.6, 3.2, 1.5], [14.2, 6.4, 1.7, 2.4, 2.2, 1.6], [13.6, -.4, 2.5, 2.2, 1.0, 1.4], [17.6, .2, -4.4, 1.5, .9, 1.2]]) N.boulder(k, x, y, z, w, h, d, { m: 'rockD', c: [.040, .043, .042], n: 12 });
+  N.cliff(k, 8, 14.4, -.3, 7, -2.2, { m: 'rockD', amp: .5 }); k.mat('blackM').face([[8, 2.9, 1.42], [12.4, 2.9, 1.42], [12.4, 12, 1.42], [8, 12, 1.42]], [0, 0, 1]); k.mat('rockD').bx(8, 12.4, 2.5, 3.1, -2.4, 1.3, { bev: .1 });
+  // pines, bare a long way up. Straight dark strokes: that is why one more among them is so hard to see
+  const tr = { bark: ['bark', { c: [.075, .062, .052] }], b0: .42, dens: .8 };
+  const W = N.wood(L, 8, 222, H, { n: 12, z0: -62, z1: -3.2, kinds: [['pine', 5], ['spruce', 1.5], ['dead', .25]], keep: clear, tree: tr });
+  for (const [x, z, h, r, kd] of [[22.6, -2.9, 19, .30, 'pine'], [24.6, 3.4, 17, .24, 'pine'], [17.2, 3.1, 16, .20, 'pine'], [93.6, -4.6, 20, .28, 'pine'], [101.9, -5.4, 18, .22, 'pine'], [106.4, -4.4, 19, .30, 'pine'], [109.0, 3.2, 18, .21, 'pine'], [114.6, -5.0, 20, .27, 'pine'], [119.4, -6.4, 19, .30, 'pine'], [128.4, -5.2, 20, .25, 'pine'], [133.0, -4.0, 18, .31, 'pine'], [130.8, 3.4, 17, .22, 'pine'], [140.2, -4.4, 20, .30, 'pine'], [145.6, -3.6, 18, .24, 'pine'], [147.4, 3.3, 17, .20, 'pine'], [199.4, -3.9, 20, .33, 'pine'], [206.0, -4.0, 19, .28, 'pine'], [214.4, -3.8, 20, .34, 'pine'], [219.6, -3.0, 18, .28, 'pine'], [204.8, 3.7, 17, .21, 'pine'], [212.6, 3.9, 18, .24, 'pine']]) N.tree(k, x, H(x, z), z, { kind: kd, h, r, lod: 0, f: H, roots: 7, ...tr, seed: 3 });
+  // two that fell across the way, long before the men
+  N.fallen(k, [20.1, .94, -6.5], [19.9, .90, 3.6], .50); N.fallen(k, [142.3, 2.14, -7.5], [141.8, 2.10, 3.8], .52);
+  // undergrowth, brown and wet, only where nobody has walked
+  const wild = (x, z) => sat(1 - trod(x, z) * 1.4) * (Math.abs(z) < .55 ? .15 : 1) * (x > TRENCH[0] - .4 && x < TRENCH[1] + .4 && z > -7.4 ? 0 : 1) * (x > 172 && x < 198 && z > -3 ? 0 : 1);
+  N.ferns(k, 14, 27, -10, 4.4, H, 60, { keep: (x, z) => wild(x, z), c: [.085, .070, .028], s: .62, n: 7 }); N.ferns(k, 88, 172, -12, 4.6, H, 210, { keep: (x, z) => wild(x, z) * (Math.abs(z) < 1 ? .2 : 1), c: [.080, .066, .030], s: .62, n: 7 }); N.ferns(k, 198, 222, -10, 4.4, H, 60, { keep: wild, c: [.060, .066, .036], s: .66, n: 7 });
+  N.grass(k, 8, 27, -9, 4, H, 520, { m: 'grassD', c: [.105, .088, .046], h: .24, keep: wild }); N.grass(k, 61, 92, -24, 5, H, 3000, { m: 'grassD', c: [.120, .104, .058], h: .34, keep: (x, z) => wild(x, z) * (.35 + .65 * sat(fbm(x * .2, z * .2) * 2 + .5)) }); N.grass(k, 92, 172, -10, 4.6, H, 1700, { m: 'grassD', c: [.100, .084, .044], h: .24, keep: wild }); N.grass(k, 197, 222, -9, 4.4, H, 700, { m: 'grassD', c: [.085, .088, .058], h: .28, keep: wild });
+  for (const [x, z, w, h] of [[16.2, -4.4, 1.8, .9], [25.2, -4.6, 1.6, .8], [95.8, -4.2, 1.6, .8], [108.2, -3.4, 1.6, .7], [117.0, -4.6, 1.5, .8], [131.2, -3.0, 1.7, .7], [146.8, -3.4, 1.8, .9], [150.0, 3.6, 1.8, .8], [201.8, -4.6, 1.8, .9], [217.0, 3.4, 1.6, .7]]) N.bush(k, x, H(x, z), z, w, h, { m: 'leafB', c: [.075, .046, .022], n: 26 });
+  // the field where they felled everything to have a clear view of nothing
+  for (let i = 0; i < 34; i++) { const x = R.r(61, 91), z = i < 8 ? R.r(-4.6, -1.8) : R.r(-26, -5), t = R.r(.16, .34); if (x > TRENCH[0] - 1 && x < TRENCH[1] + 1 && z > -8) continue; N.stump(k, x, H(x, z), z, t, R.r(.22, .5), { len: t * 3.4, f: H }); }
+  for (const [x, z, l, a] of [[28.6, 3.4, 3.2, .2], [104.6, 1.9, 2.0, .7], [118.4, 2.6, 2.4, -.3], [152, 3.1, 2.6, .3]]) { const c = Math.cos(a) * l / 2, s = Math.sin(a) * l / 2; N.fallen(k, [x - c, H(x - c, z - s) + .08, z - s], [x + c, H(x + c, z + s) + .06, z + s], .09, { moss: 0 }); }
+  k.mat('barkD'); for (let i = 0; i < 260; i++) { const x = R.r(9, 221), z = R.r(-7, 4), a = R.r(0, 6.3), l = R.r(.2, .8); if (wild(x, z) < .4 || (x > 172 && x < 198)) continue; N.limb(k, [[x, H(x, z) + .02, z], [x + Math.cos(a) * l * .5, H(x + Math.cos(a) * l * .5, z + Math.sin(a) * l * .5) + .05, z + Math.sin(a) * l * .5], [x + Math.cos(a + .3) * l, H(x + Math.cos(a) * l, z + Math.sin(a) * l) + .03, z + Math.sin(a + .3) * l]], .014, .005, 4); }
+  void W;
+}
+
+export function light(L, S, lamps) {
+  const g = L.g, SKY = [.55, .72, .92];
+  // the last of the day: from above and from our side, cold, without shadows
+  for (const [x, I, c] of [[15, 15, SKY], [32, 13, SKY], [48, 12, SKY], [66, 22, SKY], [82, 20, SKY], [98, 7, SKY], [114, 6, SKY], [130, 5.5, SKY], [146, 5, SKY], [162, 4.5, SKY], [204, 9, [.60, .74, 1]], [216, 8, [.60, .74, 1]]]) L.panel([x, line(x) + 9, 9], [0, -.75, -.66], 30, I, c, { spec: .08, wrap: .8 });
+  const E = (x, o) => { L.env(x, { fogA: [.036, .044, .050], fogB: [.098, .120, .134], fogP: [7, .030, .05, line(x)], ambLo: [.017, .021, .021], ambHi: [.040, .052, .062], exposure: 1.12, haze: 1, sky: 1, skyH: [.115, .140, .158], skyZ: [.055, .075, .098], cloud: .6, wind: .12, wet: .15, hero: .13, fill: .11, motes: 1.2, contrast: .30, vig: .46, rev: .22, quiet: 0, ...o }); return g.envK[g.envK.length - 1].k; };
+  E(0, { fogA: [.006, .008, .009], fogB: [.012, .015, .017], fogP: [5, .06, .1, 0], ambLo: [.006, .008, .008], ambHi: [.013, .016, .018], sky: 0, wind: 0, quiet: .8, motes: 0, hero: .14, exposure: 1.15 }); E(8, { fogA: [.014, .018, .020], fogB: [.040, .049, .055], fogP: [6, .05, .08, 0], ambLo: [.008, .010, .010], ambHi: [.020, .026, .030], wind: 0, quiet: .5, motes: .5 }); E(14, {}); E(24, {});
+  const camp = { fogA: [.030, .036, .039], fogB: [.078, .094, .102], fogP: [8, .026, .05, .8], ambLo: [.015, .018, .018], ambHi: [.034, .043, .050] }; E(31, camp); E(56, camp);
+  const field = { fogA: [.046, .057, .064], fogB: [.128, .154, .172], fogP: [9, .030, .06, 1], ambLo: [.020, .025, .026], ambHi: [.050, .064, .076], skyH: [.150, .178, .198], quiet: .75, motes: 2 }; E(66, field); E(84, { ...field, quiet: 1 }); E(89, { ...field, quiet: 1 });
+  E(96, { fogA: [.026, .032, .036], fogB: [.070, .086, .096], fogP: [7, .034, .06, 1.3], quiet: .6 }); E(112, { fogA: [.022, .027, .031], fogB: [.058, .072, .081], fogP: [7, .036, .06, 1.4], ambHi: [.030, .039, .047], quiet: .6 }); const c1 = { fogA: [.018, .023, .026], fogB: [.048, .060, .069], fogP: [7, .036, .06, 1.5], ambLo: [.012, .015, .015], ambHi: [.026, .034, .041], skyH: [.058, .072, .083], skyZ: [.026, .036, .048], quiet: .6 }; E(126, c1); E(146, c1);
+  // where she puts the light out, her eyes have to get used to it: at first there is nothing, then there they are
+  const night = { fogA: [.015, .019, .023], fogB: [.040, .051, .061], fogP: [7, .034, .06, 1.8], ambLo: [.010, .013, .014], ambHi: [.022, .029, .037], skyH: [.050, .063, .075], skyZ: [.022, .031, .043], quiet: .85, motes: .6 }, nk = [E(152, night), E(162, night), E(171, night)].map(o => ({ o, fogB: o.fogB, fogA: o.fogA, skyH: o.skyH })); let was = -1;
+  L.ent({ reset() { was = -1; }, update() { const u = S.dark ? sat(S.t / .3) * lerp(.30, 1.55, smooth(.0, 1, S.eye)) + (1 - sat(S.t / .3)) : 1; if (Math.abs(u - was) < .004) return; was = u; for (const q of nk) { for (const c of ['fogA', 'fogB', 'skyH']) q.o[c] = v3.mul(q[c], u); q.o.exposure = 1.12 * lerp(1, 1.22, S.dark ? S.eye : 0); q.o.hero = lerp(.13, .22, S.dark ? S.eye : 0); q.o.quiet = S.dark ? 1 : .6; } } });
+  E(175, { fogA: [.018, .017, .015], fogB: [.036, .034, .030], fogP: [8, .02, .05, 1.9], ambLo: [.014, .012, .010], ambHi: [.030, .028, .026], sky: .6, wind: .04, quiet: 1, rev: .10, motes: 1.6, hero: .10 }); E(195, { fogA: [.018, .017, .015], fogB: [.036, .034, .030], fogP: [8, .02, .05, 1.9], ambLo: [.014, .012, .010], ambHi: [.030, .028, .026], sky: .6, wind: .04, quiet: 1, rev: .10, motes: 1.6, hero: .10 });
+  const moon = { fogA: [.030, .038, .050], fogB: [.080, .100, .128], fogP: [8, .026, .10, 1.6], ambLo: [.014, .018, .022], ambHi: [.036, .048, .064], skyH: [.095, .118, .152], skyZ: [.030, .042, .064], quiet: .9, wind: .10 }; E(201, moon); E(216, moon); E(222, { fogA: [.012, .015, .017], fogB: [.030, .037, .043], fogP: [6, .05, .1, 2], ambLo: [.008, .010, .011], ambHi: [.018, .023, .028], sky: .3, wind: 0, quiet: .8, motes: 0, exposure: 1.15 }); E(230, { fogA: [.006, .008, .009], fogB: [.012, .015, .017], fogP: [5, .06, .1, 2], ambLo: [.006, .008, .008], ambHi: [.013, .016, .018], sky: 0, wind: 0, quiet: .8, motes: 0, hero: .14, exposure: 1.15 });
+  // how it is seen
+  const C = (x, d, o = {}) => L.cam(x, { d, dof: d > 12 ? .24 : d > 9 ? .36 : .5, ...o });
+  C(0, 6.4, { h: .5 }); C(9, 6.2, { h: .5, yaw: .05 }); C(16, 9, { h: .8, ty: 1.4, yaw: -.06 }); C(22.5, 9.6, { h: 1.0, ty: 1.5, yaw: -.10 }); C(28.5, 14, { h: 2.0, ty: 2.1, yaw: -.10, lead: 3 }); C(33.2, 7.8, { h: .75, ty: 1.35, yaw: 0 }); C(37.5, 6.4, { h: .62, ty: 1.2, yaw: .04 }); C(41.5, 7.6, { h: .45, ty: 1.45, yaw: .02 }); C(46.5, 7.4, { h: .30, ty: 1.4, yaw: -.05 }); C(52, 7.4, { h: .50, ty: 1.4, yaw: .04 }); C(57, 9.6, { h: 1.0, ty: 1.6, yaw: 0 });
+  C(63, 13, { h: 2.4, ty: 2.0, yaw: -.08, lead: 3 }); C(69, 15.5, { h: 2.6, ty: 2.4, yaw: -.10, lead: 3 }); C(74.5, 11.5, { h: 2.6, ty: .9, yaw: -.04 }); C(79, 13, { h: 2.0, ty: 2.1, yaw: .02 }); C(85, 15, { h: 1.7, ty: 2.7, yaw: .04, lead: 1 }); C(89.5, 10.5, { h: 1.0, ty: 1.6, yaw: .04 }); C(94, 8.8, { h: .9, ty: 1.4, yaw: -.03 }); C(101, 10.6, { h: 1.0, ty: 1.8, yaw: -.06 });
+  C(112, 10.8, { h: 1.1, ty: 1.7, yaw: -.03 }); C(120.5, 9.6, { h: 1.1, ty: 1.5, yaw: 0 }); C(128, 11, { h: 1.1, ty: 1.8, yaw: .03 }); C(135, 10.4, { h: 1.1, ty: 1.7, yaw: 0 }); C(142, 11, { h: 1.3, ty: 1.8, yaw: -.06 }); C(149, 11.5, { h: 1.2, ty: 2.2, yaw: -.24, lead: 2.4 }); C(155.4, 10.4, { h: 1.0, ty: 1.9, yaw: -.30, lead: 2.2 }); C(159.5, 9.4, { h: .8, ty: 1.6, yaw: -.18 }); C(163.4, 7.4, { h: .55, ty: 1.45, yaw: -.06, lead: .8 }); C(166, 6.0, { h: .35, ty: 1.25, yaw: 0, lead: .5 }); C(169.5, 7.8, { h: .5, ty: 1.5, yaw: -.04, lead: 1.2 }); C(173, 7.4, { h: .7, ty: 1.35, yaw: -.10 });
+  C(178, 7.0, { h: .8, ty: 1.2, yaw: 0 }); C(186, 6.6, { h: .75, ty: 1.15, yaw: .04 }); C(193, 7.4, { h: .8, ty: 1.3, yaw: 0 }); C(200, 11, { h: 1.3, ty: 2.0, yaw: -.08, lead: 2 }); C(208, 13, { h: 1.6, ty: 2.4, yaw: -.05, lead: 2 }); C(216, 9.6, { h: 1.1, ty: 1.6, yaw: -.04 }); C(223, 6.4, { h: .5, yaw: 0 }); C(230, 6.4, { h: .5 });
+}
