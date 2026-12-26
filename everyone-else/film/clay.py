@@ -128,9 +128,9 @@ def bake(objs, fn, n):   # keyframe every rendered frame
         for i, o in enumerate(objs):
             loc, rz, hide = fn(i, f / FPS); o.location = loc; o.rotation_euler[2] = rz; o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_euler", frame=f)
             o.hide_render = hide; o.keyframe_insert("hide_render", frame=f)
-def walk(i, x, sp=1.25, t=0, side=.42):
+def walk(i, x, sp=1.25, t=0, side=.42, dx=-.38):      # dx: how far the second woman is ahead of the first, so they never line up in the lens
     y = lane(x) + (side if i == 0 else -side * .6) ; h = math.atan2(lane(x + .1) - lane(x), .1) * (1 if sp > 0 else 1) + (0 if sp > 0 else math.pi); b = abs(math.sin(t * 5.6 + i * 1.3)) * .028
-    return (x + (0 if i == 0 else -.38), y, gz(x, y) + b), h + .05 * math.sin(t * 5.6 + i), False
+    return (x + (0 if i == 0 else dx), y, gz(x, y) + b), h + .05 * math.sin(t * 5.6 + i), False
 sm = lambda x: max(0, min(1, x)) ** 2 * (3 - 2 * max(0, min(1, x)))
 CAM = None; D = 10
 def cam(keys, lens=50, fstop=1.4):
@@ -150,11 +150,11 @@ def seat(i): x = STX + (-.29 if i == 0 else .30); return (x, SITY - .02, gz(STX,
 if SHOT == "cottage":
     D = 17; countryside(); cam([(0, (13, -17, 7.5), (1.5, 5, 1.8)), (17, (6.5, -7.5, 3.0), (1.2, 4.6, 1.6))], 45, .9)
 elif SHOT == "walk":
-    D = 13; countryside(); area((6, -14, 12), (8, 1, 0), 900, 5, (.9, .95, 1)); w = two(); bake(w, lambda i, t: walk(i, 1.5 + t * .92, 1, t), D * FPS + 1)
+    D = 13; countryside(); area((6, -14, 12), (8, 1, 0), 900, 5, (.9, .95, 1)); w = two(); bake(w, lambda i, t: walk(i, 1.5 + t * .92, 1, t, dx=.45), D * FPS + 1)
     cam([(0, (-6, -13, 10.5), (4.5, 1, .6)), (13, (6, -10, 7.2), (12.2, 1.5, .7))], 42, .8)
 elif SHOT == "sit":
     D = 24; countryside(); area((STX - 5.5, SITY - 6.5, 5.5), (STX, SITY, 1), 620, 2.2, (.93, .96, 1)); w = two(); s = two(True); T0 = 4.6
-    bake(w, lambda i, t: (*walk(i, min(STX - (.1 if i else -.25), STX - 5.2 + t * 1.13), 1, t)[:2], t >= T0 + i * .35), D * FPS + 1)
+    bake(w, lambda i, t: (*walk(i, min(STX - (.15 if i else .30), STX - 5.2 + t * 1.13), 1, t, dx=.45)[:2], t >= T0 + i * .35), D * FPS + 1)
     bake(s, lambda i, t: ((seat(i)[0][0], seat(i)[0][1], seat(i)[0][2] + .008 * math.sin(t * 1.5 + i)), seat(i)[1] + .10 * math.sin(t * .55 + i * 2.2) * (1 if t > T0 + 1.5 else 0), t < T0 + i * .35), D * FPS + 1)
     cam([(0, (STX - 6.4, SITY - 7.6, 3.0), (STX - 1.6, SITY - .3, .95)), (10, (STX - 3.0, SITY - 6.0, 2.1), (STX, SITY, 1.05)), (24, (STX - 1.5, SITY - 4.3, 1.65), (STX, SITY, 1.02))], 50, .7)
 elif SHOT == "back":     # over their shoulders, the house still lit far behind
@@ -162,7 +162,7 @@ elif SHOT == "back":     # over their shoulders, the house still lit far behind
     bake(s, lambda i, t: ((seat(i)[0][0], seat(i)[0][1], seat(i)[0][2] + .008 * math.sin(t * 1.5 + i)), seat(i)[1] + .12 * math.sin(t * .5 + i * 2.2), False), D * FPS + 1)
     cam([(0, (STX + 3.4, SITY - 3.5, 1.75), (STX - .4, SITY + .1, 1.1)), (14, (STX + 4.6, SITY - 2.6, 1.9), (STX - .6, SITY + .1, 1.1))], 50, .8)
 elif SHOT == "pass":     # this time they do not sit down
-    D = 15; countryside(); area((STX - 5.5, SITY - 6.5, 5.5), (STX, SITY, 1), 620, 2.2, (.93, .96, 1)); w = two(); bake(w, lambda i, t: walk(i, STX - 6.6 + t * 1.0, 1, t), D * FPS + 1)
+    D = 15; countryside(); area((STX - 5.5, SITY - 6.5, 5.5), (STX, SITY, 1), 620, 2.2, (.93, .96, 1)); w = two(); bake(w, lambda i, t: walk(i, STX - 6.6 + t * 1.0, 1, t, dx=.52), D * FPS + 1)
     cam([(0, (STX - 4.6, SITY - 7.4, 2.9), (STX - 2.5, SITY - .5, 1.0)), (15, (STX + 1.5, SITY - 7.0, 2.7), (STX + 3.4, SITY - .8, 1.0))], 46, .8)
 elif SHOT == "rise":     # they get up, and walk home, not hurrying
     D = 17; countryside(power=26); area((STX - 5.5, SITY - 6.5, 5.5), (STX, SITY, 1), 620, 2.2, (.93, .96, 1)); w = two(); s = two(True); T0 = 2.6

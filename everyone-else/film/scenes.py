@@ -1,5 +1,5 @@
 """Every shot in the film. A scene is (start, end, draw(c, t, d, g)): t local, d length, g global seconds."""
-from engine import *; from geo import *; import json, re, glob
+from engine import *; from geo import *; import json, re, glob, functools
 TL = json.load(open(f"{WORK}/timeline.json")); SEG = TL["seg"]; END = TL["end"]
 S = lambda i: SEG[i]["start"]; E = lambda i: SEG[i]["end"]
 _n = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())
@@ -55,8 +55,9 @@ def a01(c, t, d, g):
 @scene(A1, S("a03") - .5, .5, .35)
 def a02(c, t, d, g):
     plate(c, "quartpot", t, d, dx=18, z1=1.10); dust(c, t); k = eo(t, 1.6, 2.8)
-    x = 1290; glow_path(c, partial(hand_line(x, 330, x, 800, 3, 4), k), EMBER, .95, 5); glow_path(c, partial(hand_line(x - 26, 330, x + 26, 330, 5, 2), ss(t, 1.5, 1.9)), EMBER, .95, 5); glow_path(c, partial(hand_line(x - 26, 800, x + 26, 800, 6, 2), ss(t, 2.6, 3)), EMBER, .95, 5)
-    text(c, "1 quart", x + 48, 555, 36, PAPER, ss(t, 2.4, 3.2), "Medium"); text(c, "about 1.1 litres", x + 48, 596, 24, GREY, ss(t, 2.8, 3.6)); status(c, t, "illus", ss(t, .5, 1.2))
+    x = 400; y0, y1 = 322, 862
+    for q, a, b in ((hand_line(x, y0, x, y1, 3, 4), 1.6, 2.8), (hand_line(x - 26, y0, x + 26, y0, 5, 2), 1.5, 1.9), (hand_line(x - 26, y1, x + 26, y1, 6, 2), 2.6, 3)): glow_path(c, partial(q, eo(t, a, b)), EMBER, .95, 5)
+    text(c, "1 quart", x - 52, 585, 38, PAPER, ss(t, 2.4, 3.2), "Medium", "r"); text(c, "about 1.1 litres", x - 52, 628, 23, mix(GREY, PAPER, .4), ss(t, 2.8, 3.6), align="r"); status(c, t, "illus", ss(t, .5, 1.2))
 W1 = S("a04") - .45
 @scene(S("a03") - .5, W1, .35, 0)
 def a03(c, t, d, g):
@@ -67,7 +68,7 @@ def a04(c, t, d, g): clay(c, "sit", t * fit_("sit", d)); snow(c, t + 33, 150, .5
 @scene(S("a06") - .7, S("a07") - .55, .5, .25)
 def a06(c, t, d, g):
     q = "two women were sent to Lady Packenham at North Witham for something for him they sate down on a stile by the way & said there was no occasion for making haste for they were sure the child would be dead before they could get back".split(); st = (d - 1.9) / len(q)
-    backdrop(c, g, "stile", .16); quote(c, t, [(w, .35 + i * st * .8) for i, w in enumerate(q)], 300, 235, 1320, 42, src=("John Conduitt, notes of a conversation with Isaac Newton", "31 August 1726"), hl=range(24, 28)); status(c, t, "record")
+    backdrop(c, g, "stile", .16); quote(c, t, [(w, .35 + i * st * .8) for i, w in enumerate(q)], 300, 235, 1320, 42, src=("John Conduitt, notes of a conversation with Isaac Newton", "31 August 1726"), hl=range(27, 32)); status(c, t, "record")
 @scene(S("a07") - .55, S("a08") - .5, .1, .4)
 def a07(c, t, d, g):
     w = WD("a07", "Isaac") - S("a07") + .55; backdrop(c, g, "newton", .13); z = 1 + .035 * t / d
@@ -121,7 +122,7 @@ def b05(c, t, d, g):
     o = S("b05") - .35; t1 = WD("b05", "hundred") - o; tq = WD("b05", "Inventions", 0) - .3 - o; u = eo(t, .8, t1 + .6) if t < t1 + .6 else 1; k = ss(t, tq - 1.0, tq - .1); off = u * (len(MULT) * 76 - 420) + max(0, t - t1) * 6
     for i, (n, who) in enumerate(MULT):
         y = 700 + i * 76 - off
-        if -40 < y < H + 40: a = (1 - abs(y - H / 2) / 560) * (1 - k) * ss(t, .2, 1); text(c, n, 170, y, 31, PAPER, a, "Medium"); text(c, who, 170, y + 29, 20, GREY, a)
+        if -40 < y < H - 60: a = min(1 - abs(y - H / 2) / 560, clamp((900 - y) / 160)) * (1 - k) * ss(t, .2, 1); text(c, n, 170, y, 31, PAPER, a, "Medium"); text(c, who, 170, y + 29, 20, GREY, a)
     text(c, str(int(round(148 * u))), 1720, 590, 190, EMBER if u >= 1 else PAPER, (1 - k) * ss(t, .6, 1.4), "Light", "r"); text(c, "cases, two or more people each", 1720, 650, 24, GREY, (1 - k) * ss(t, 1, 1.8), align="r")
     if k > 0:
         words = [("Are", WD("b05", "Are", 0) - o), ("Inventions", WD("b05", "Inventions") - o), ("Inevitable?", WD("b05", "Inevitable") - o)]; x = W / 2 - tw("Are Inventions Inevitable?", 78, "Light") / 2
@@ -202,15 +203,15 @@ def c07(c, t, d, g):
 @scene(S("c08") - .3, S("c10") - .4, .3, .4)
 def c08(c, t, d, g):
     o = S("c08") - .3; t1, t2, t3 = WD("c08", "Microsoft") - o, WD("c08", "somebody") - o, WD("c08", "kept") - o; te = WD("c08", "everyone") - o; t9 = S("c09") - o; backdrop(c, g, "contract", .20); y = 330; zz = ss(t, t9 + .4, t9 + 4.0)
-    A = 1 - .75 * zz; draw_print(c, g, "ibmpc", 1500, 330, 390, 290, ss(t, .3, 1) * A, rot=1.0, seed=24, shade=0); tag(c, g, "IBM", 1500, 512, 32, ss(t, .6, 1) * A, seed=25)
+    A = 1 - ss(zz, 0, .45); draw_print(c, g, "ibmpc", 1500, 330, 390, 290, ss(t, .3, 1) * A, rot=1.0, seed=24, shade=0); tag(c, g, "IBM", 1500, 512, 32, ss(t, .6, 1) * A, seed=25)
     def box(s, x, yy, on, sub): tag(c, g, s, x, yy, 32, ss(t, on, on + .4) * A); under(c, sub, x, yy + 62, 21, ss(t, on + .4, on + 1) * A)
     box("Microsoft", 960, 350, t1, "1980"); box("Seattle Computer Products", 330, 350, t2, "wrote 86-DOS"); dashed(c, hand_line(560, 350, 838, 350, 3), eo(t, t2 + .3, t2 + 1.1), PAPER, .8 * A, 4, 8); dashed(c, hand_line(1080, 350, 1272, 345, 4), eo(t, t1 + .4, t1 + 1.1), PAPER, .8 * A, 4, 8)
-    glow_path(c, partial(smooth([(960, 440), (956, 540), (962, 640)]), eo(t, t3 + .3, t3 + 1.4)), EMBER, .95 * (1 - zz * .4), 6); tag(c, g, "everyone else", 960, 720, 44, ss(t, te, te + .5), seed=44, reveal=ss(t, te, te + .7), minw=tw("everyone else", 44, "Medium"))
+    glow_path(c, partial(smooth([(960, 440), (956, 540), (962, 640)]), eo(t, t3 + .3, t3 + 1.4)), EMBER, .95 * (1 - ss(zz, 0, .4)), 6); tag(c, g, "everyone else", 960, 720, 44, ss(t, te, te + .5), seed=44, reveal=ss(t, te, te + .7), minw=tw("everyone else", 44, "Medium"))
     if zz > 0:
-        r = np.random.default_rng(4); n = 900; q = r.random((n, 2)); xx = 60 + q[:, 0] * (W - 120); yy = 60 + q[:, 1] * (H - 150); D_ = np.hypot(xx - 960, yy - 720); 
-        for i in np.argsort(D_)[: int(n * zz)]:
-            if D_[i] < 260 and abs(yy[i] - 720) < 70: continue
-            x, y = float(xx[i]), float(yy[i]); c.drawRoundRect(skia.Rect.MakeXYWH(x - 9, y - 9, 18, 13), 2, 2, skia.Paint(AntiAlias=True, Color=rgb(EMBER, .30 + .5 * (i % 7) / 7))); c.drawRect(skia.Rect.MakeXYWH(x - 11, y + 6, 22, 3.4), skia.Paint(AntiAlias=True, Color=rgb(EMBER, .4)))
+        gx, gy = np.meshgrid(np.arange(90, W - 60, 46.0), np.arange(84, H - 120, 42.0)); xx, yy = gx.ravel(), gy.ravel(); D_ = np.hypot(xx - 960, (yy - 720) * 1.25); od = np.argsort(D_ + np.random.default_rng(4).normal(0, 46, len(D_))); m = len(od) * zz
+        for q, i in enumerate(od[: int(m) + 1]):
+            if abs(xx[i] - 960) < 235 and abs(yy[i] - 720) < 66: continue
+            x, y = float(xx[i]), float(yy[i]); al = clamp((m - q) / 60) * (.30 + .28 * ((i * 37) % 11) / 11); p = skia.Paint(AntiAlias=True, Color=rgb(EMBER, al)); c.drawRoundRect(skia.Rect.MakeXYWH(x - 8, y - 9, 16, 12), 2, 2, p); c.drawRect(skia.Rect.MakeXYWH(x - 11, y + 5, 22, 3), p)
     status(c, t, "record")
 @scene(S("c10") - .4, S("c11") - .5, .4, .4)
 def c10(c, t, d, g):
@@ -302,7 +303,7 @@ def e03(c, t, d, g):
     k = ss(t, arrive - 3.2, arrive); yy = Y + (150 if run2 else -190) * (1 - k); xx = lerp(180, X - Rr * .35, k); hc = ICE if run2 else EMBER; a = ss(t, arrive - 3.0, arrive - 2.4) * (fade if not run2 else 1)
     if a > 0: q = [(xx - j * 9, yy + math.sin(t * 9 - j * .7) * 5 * min(1, j / 3) * (1 - k * .8) + (150 if run2 else -190) * .02 * j * 0) for j in range(9)]; glow_path(c, smooth(q), hc, a, 5, 14); dot(c, xx, yy, 9, hc, a, 18)
     lab = "you" if not run2 else ("a brother" if t < tb + 1.35 else "a sister" if t < tn - .1 else "not you"); al = ss(t, arrive + .3, arrive + .8) * (1 - ss(t, tc + .3, tc + .8) if not run2 else 1); tag(c, g, lab, X, Y + 235, 40, al, col=PAPER if not run2 else mix(PAPER, ICE, .6), seed=36, minw=tw("a brother", 40, "Medium"))
-    kk = ss(t, tc + .1, tc + .6) * (1 - ss(t, tb + 1.5, tb + 2.2)); text(c, "+1 second", 180, 200, 44, ICE, kk, "Light"); text(c, "not to scale", W - 74, H - 62, 17, GREY, .7, align="r")
+    kk = ss(t, tc + .1, tc + .6) * (1 - ss(t, tb + 1.5, tb + 2.2)); text(c, "+1 second", 180, 200, 44, ICE, kk, "Light"); text(c, "not to scale", W - 74, H - 62, 20, GREY, .7, align="r")
 @scene(S("e05") - .5, S("e06") - .4, .6, .5)
 def e05(c, t, d, g):
     clay(c, "pass", t * fit_("pass", d), tint=mix((1, 1, 1), COLD, ss(t, 5, 9))); snow(c, t + 12, 150, .55); o = S("e05") - .5; place(c, t, "Woolsthorpe, Lincolnshire", "25 December 1642", ss(t, .4, 1)); tk = WD("e05", "quarter") - o; k = ss(t, tk - .3, tk + .4); text(c, "15 minutes earlier", W - 74, 96, 25, ICE, k, "Medium", "r"); status(c, t, "guess", ss(t, WD("e05", "sit") - o, WD("e05", "sit") - o + .8))
@@ -331,12 +332,12 @@ def e07(c, t, d, g):
             if hot: glow_path(c, partial(p, clamp(front - q + .35)), ICE, .75 * al, 2.4, 7)
     for q in range(G):
         for n in range(N): x, y = P(q, n); f = ss(front, q + .1, q + .5) if (q, n) in ch else 0; dot(c, x, y, 7.5, mix(EMBER, ICE, f), al * (.80 + .2 * f), 9 * f)
-    for q, yr in ((0, "1642"), (G - 1, "today")): text(c, yr, X(q), 1000, 23, GREY, al, align="c")
-    q, n = G - 1, 7; x, y = P(q, n); f = ss(front, q + .2, q + .8); tag(c, g, "you" if f < .5 else "", x + 130, y, 28, ss(t, .8, 1.4), minw=tw("you", 28, "Medium"), reveal=1 if f < .02 else 1 - f * 2, seed=36); text(c, "a schematic, not a real family tree", W - 74, 74, 18, GREY, .7, align="r"); status(c, t, "guess")
+    for q, yr in ((0, "1642"), (G - 1, "today")): text(c, yr, X(q), 82, 24, PAPER, al * .8, align="c")
+    q, n = G - 1, 7; x, y = P(q, n); f = ss(front, q + .2, q + .8); tag(c, g, "you" if f < .5 else "", x + 130, y, 28, ss(t, .8, 1.4), minw=tw("you", 28, "Medium"), reveal=1 if f < .02 else 1 - f * 2, seed=36); text(c, "a schematic, not a real family tree", W - 74, H - 62, 20, GREY, .8, align="r"); status(c, t, "guess")
 @scene(S("e08") - .5, S("e10") - .5, .6, .7)
 def e08(c, t, d, g):
     A, T = ripple(); u = clamp((t - 1.0) / (d - 3.0)); yr = lerp(1642, 2026, u ** .92); V = views((ROAD[0], ROAD[1], 420), (14, 26, 5.5), ss(u, .03, .80)); lines(c, V, coast("10" if V.k > 60 else "50"), GREY, .45, 1.2); C = cities(); x, y = V.xy(A[:, 0], A[:, 1]); s = ss_arr((yr - T) / 9, 0, 1); base = np.where(np.arange(len(A)) < len(C), np.clip((A[:, 2] / 9e4) ** .5, .25, 4) * .42, .5 * clamp((V.k - 14) / 40)) * max(1, (V.k / 9) ** .35); col = np.array((205, 96, 62), np.float32)[None] * (1 - s)[:, None] + np.array(ICE, np.float32)[None] * s[:, None]; fl = 1 + 1.6 * np.exp(-((yr - T) / 7) ** 2); add_img(c, splat(x, y, base * fl, col, max(.9, min(2.4, V.k / 20)), .8), ss(t, 0, .8)); X, Y = V.xy(*ROAD); a = 1 - ss(u, .30, .5); pin(c, g, "Woolsthorpe", float(X), float(Y) - 62, a); dot(c, float(X), float(Y), 6, ICE, a, 14)
-    text(c, str(int(yr)), W - 74, 130, 76, PAPER, .95 * ss(t, .3, 1), "Light", "r"); text(c, "an illustration, not a measurement", W - 74, 168, 20, GREY, ss(t, .5, 1.3), align="r"); status(c, t, "guess")
+    shadow(c, W - 480, 60, 410, 112, .88 * ss(t, .3, 1)); text(c, str(int(yr)), W - 74, 130, 76, PAPER, .95 * ss(t, .3, 1), "Light", "r"); text(c, "an illustration, not a measurement", W - 74, 168, 21, mix(GREY, PAPER, .5), ss(t, .5, 1.3), align="r"); status(c, t, "guess")
 @scene(S("e10") - .5, S("e11") - .35, .6, .5)
 def e10(c, t, d, g): o = S("e10") - .5; backdrop(c, g, "crowd", .24); tq = WD("e10", "How") - o; quote(c, t, said("e10", "How many of us could truly claim, \u2018Even if railways had never been invented, I would still have been born\u2019?", o, "How"), 340, 290, 1240, 52, src=("Derek Parfit, Energy Policy and the Further Future, 1983",), open_at=tq - 1.8, a=ss(t, tq - 1.9, tq - 1.2)); status(c, t, "record")
 @scene(S("e11") - .35, S("f01") - CH + .3, .5, .9)
@@ -349,7 +350,7 @@ def e11(c, t, d, g):
     for i, tm in ((0, tn), (3, tt)):
         k = back(i, tm)
         if k > 0: draw_print(c, g, "tesla", *WPOS[i], 200, 262, k, seed=60 + i, rot=((i * 37) % 5 - 2) * .4, blank=True, halo=.7); tag(c, g, "", WPOS[i][0], WPOS[i][1] + 146, 21, k, minw=150, seed=80 + i)
-    c.restore(); status(c, t, "guess", ss(t, te, te + .8)); text(c, "generated portraits of people who never existed", W - 74, H - 62, 17, GREY, .8 * ss(t, te + 2.0, te + 2.8), align="r")
+    c.restore(); status(c, t, "guess", ss(t, te, te + .8)); text(c, "generated portraits of people who never existed", W - 74, H - 62, 20, GREY, .8 * ss(t, te + 2.0, te + 2.8), align="r")
 _ch(S("f01") - CH + .3, S("f01") - .15, "V", "The others")
 
 # ================================================================ V
@@ -363,7 +364,7 @@ def f01(c, t, d, g):
 @scene(S("f02") - .4, S("f05") - .5, .6, 1.0)
 def f02(c, t, d, g):
     o = S("f02") - .4; clay(c, "bottleneck", t, speed=min(1, 26.8 / d)); snow(c, t, 80, .28); tw_ = WD("f02", "thirteen") - o; tn = E("f03") - o; te = WD("f04", "winter") - o; k = ss(t, tw_, tw_ + .6); text(c, "1,280", 74, 170, 110, PAPER, k, "Light"); text(c, "breeding individuals, about 930,000 to 813,000 years ago", 78, 214, 22, GREY, ss(t, tw_ + .6, tw_ + 1.4)); text(c, "Hu et al., Science, 2023", 78, 246, 20, GREY, ss(t, tw_ + .8, tw_ + 1.6) * .8)
-    ds = WD("f03", "believe") - o; status(c, t, "dispute", ss(t, ds - .2, ds + .5)); black(c, .92 * ss(t, te, d - .6)); text(c, "each figure is one of the 1,280", W - 74, H - 62, 17, GREY, ss(t, tn - 2, tn - 1) * .8 * (1 - ss(t, te, te + 1)), align="r")
+    ds = WD("f03", "believe") - o; status(c, t, "dispute", ss(t, ds - .2, ds + .5)); black(c, .92 * ss(t, te, d - .6)); text(c, "each figure is one of the 1,280", W - 74, H - 62, 20, GREY, ss(t, tn - 2, tn - 1) * .8 * (1 - ss(t, te, te + 1)), align="r")
 HUM = [("Homo sapiens", 36, 5, EMBER), ("Neanderthals", 6, 47, PAPER), ("Denisovans", 96, 44, PAPER), ("Homo floresiensis", 120.4, -8.5, PAPER), ("Homo luzonensis", 121.7, 17.6, PAPER)]
 @scene(S("f05") - .5, S("f06") - .4, .6, .4)
 def f05(c, t, d, g):
@@ -384,7 +385,7 @@ def f06(c, t, d, g):
     text(c, f"{int(m)} m", W / 2, H / 2 + 14, 74, PAPER, ss(t, .6, 1.3), "Light", "c"); text(c, "Bruniquel Cave, France", 74, 96, 25, PAPER, ss(t, .3, 1), "Medium"); status(c, t, "record")
 @scene(RG, S("f07") - .3, .5, .3)
 def f06b(c, t, d, g):
-    clay(c, "rings", t, gain=1.15); dust(c, t, 80, .4, col=(255, 170, 110)); a = ss(t, .9, 1.6); x0, y0 = pt("rings", "bl", t); x1, y1 = pt("rings", "br", t); X, Y = pt("rings", "st", t); pin(c, g, "6.7 m", (x0 + x1) / 2, min(y0, y1) - 170, a, 26); pin(c, g, "2.2 m", X, Y - 95, ss(t, 1.4, 2.1), 24); tf = WD("f06", "stalagmite") - RG; text(c, "about 400 pieces, about 2.2 tonnes", 74, 100, 25, PAPER, ss(t, tf - .6, tf + .2), "Medium"); text(c, "reconstruction, layout simplified", W - 74, H - 62, 17, GREY, .7, align="r")
+    clay(c, "rings", t, gain=1.15); dust(c, t, 80, .4, col=(255, 170, 110)); a = ss(t, .9, 1.6); x0, y0 = pt("rings", "bl", t); x1, y1 = pt("rings", "br", t); X, Y = pt("rings", "st", t); pin(c, g, "6.7 m", (x0 + x1) / 2, min(y0, y1) - 170, a, 26); pin(c, g, "2.2 m", X, Y - 95, ss(t, 1.4, 2.1), 24); tf = WD("f06", "stalagmite") - RG; text(c, "about 400 pieces, about 2.2 tonnes", 74, 100, 25, PAPER, ss(t, tf - .6, tf + .2), "Medium"); text(c, "reconstruction, layout simplified", W - 74, H - 62, 20, GREY, .7, align="r")
 @scene(S("f07") - .3, S("f08") - .3, .3, .3)
 def f07(c, t, d, g):
     o = S("f07") - .3; x0, x1, y = 170, 1750, 600; X = lambda a: x1 - (x1 - x0) * a / 185000; k = eo(t, .2, 2.4); rule(c, x0, x1, y, k, 1, 4, GREY); q = ss(t, .5, 1.1); dot(c, X(176500), y, 12, EMBER, q, 20); tag(c, g, "the rings", X(176500) + 90, y - 90, 32, q); text(c, "176,500 years ago", X(176500) - 20, y + 60, 24, PAPER, q)
@@ -421,7 +422,7 @@ def g04(c, t, d, g):
     status(c, t, "record", 1 - k); status(c, t, "guess", k)
 @scene(S("g05") - .5, S("g06") - .4, .8, .6)
 def g05(c, t, d, g):
-    o = S("g05") - .5; X, Y, S_ = sky(86, 2, 17.5, .05 + .010 * t); mg = S_[:, 2]; bv = np.clip((S_[:, 3] + .2) / 1.8, 0, 1)[:, None]; col = np.array((190, 214, 255))[None] * (1 - bv) + np.array((255, 214, 170))[None] * bv; tw_ = 1 + .12 * np.sin(t * 3 + S_[:, 4] % 17); add_img(c, splat(X, Y, np.clip(10 ** (-.30 * (mg - 3.0)), .05, 7) * .55 * tw_, col, 1.35, .7), ss(t, 0, 1.0))
+    o = S("g05") - .5; X, Y, S_ = sky(86, 2, 17.5, .05 + .010 * t); mg = S_[:, 2]; bv = np.clip((S_[:, 3] + .2) / 1.8, 0, 1)[:, None]; col = np.array((190, 214, 255))[None] * (1 - bv) + np.array((255, 214, 170))[None] * bv; tw_ = 1 + .12 * np.sin(t * 3 + S_[:, 4] % 17); add_img(c, splat(X, Y, np.clip(10 ** (-.30 * (mg - 3.0)), .16, 9) * 4.2 * tw_, col, 1.35, .5), ss(t, 0, 1.0))
     def fig(pairs, f, col, a, sw=3):
         for i, (p, q) in enumerate(pairs):
             k = clamp(f * len(pairs) - i); i0, i1 = HIP(S_, p), HIP(S_, q); p0, p1 = np.array((X[i0], Y[i0])), np.array((X[i1], Y[i1])); v = (p1 - p0) / (np.linalg.norm(p1 - p0) + 1e-6); p0, p1 = p0 + v * 15, p1 - v * 15
@@ -432,7 +433,7 @@ def g05(c, t, d, g):
 def g06(c, t, d, g): o = S("g06") - .4; plate(c, "altstatue", t, d, dx=20, dy=10, z1=1.09, tint=COLD); fog(c, t, .22, .5, 7); k = WD("g06", "name") - o; tag(c, g, "ysse maron", 960, 930, 46, ss(t, 1.0, 1.6), glyph=True, reveal=ss(t, 1.1, 2.0), minw=glyph_w("ysse maron", 46), seed=74, col=mix(PAPER, ICE, .5)); status(c, t, "guess")
 MB = WD("g07", "first") - .8
 @scene(S("g07") - .3, MB, .4, .3)
-def g07(c, t, d, g): draw_print(c, g, "f07", W / 2, 460, 520, 650, ss(t, 0, .6), scale=1 + .02 * t, seed=64, cy=.1, tint=(.86, .95, 1)); tag(c, g, "tarsk olo", W / 2, 808, 40, ss(t, .4, .8), glyph=True, reveal=ss(t, .5, 1.2), seed=75, col=mix(PAPER, ICE, .5)); status(c, t, "guess"); text(c, "generated portrait, not a real person", W - 74, H - 62, 17, GREY, .8, align="r")
+def g07(c, t, d, g): draw_print(c, g, "f07", W / 2, 460, 520, 650, ss(t, 0, .6), scale=1 + .02 * t, seed=64, cy=.1, tint=(.86, .95, 1)); tag(c, g, "tarsk olo", W / 2, 808, 40, ss(t, .4, .8), glyph=True, reveal=ss(t, .5, 1.2), seed=75, col=mix(PAPER, ICE, .5)); status(c, t, "guess"); text(c, "generated portrait, not a real person", W - 74, H - 62, 20, GREY, .8, align="r")
 @scene(MB, S("g07a") - .3, .3, .4)
 def g07m(c, t, d, g):
     o = MB; tn = WD("g07", "nineteen") - .4 - o if any(_n(w[0]).startswith("nineteen") for w in SEG["g07"]["words"]) else WD("g07", "1910") - .4 - o; k = ss(t, tn - .6, tn + .1)
@@ -493,10 +494,19 @@ def h02(c, t, d, g):
     o = S("h02") - .3; th = WD("h02", "Half", 1) - .3 - o; go, ph = halves()
     for i in range(1200): x, y = 160 + (i % 50) * 32.6, 190 + (i // 50) * 29; f = ss(t, th + ph[i] * 2.4, th + ph[i] * 2.4 + .8) if go[i] else 0; k = ss(t, ph[i] * .9, ph[i] * .9 + .4); c.drawCircle(x, y, 7.2, skia.Paint(AntiAlias=True, Color=rgb(mix(PAPER, (44, 44, 47), f), k * .92)))
     text(c, "children who lived to grow up, for most of history: about 1 in 2", 160, 960, 24, PAPER, ss(t, th + 1.4, th + 2.2)); text(c, "Our World in Data; Volk and Atkinson, 2013", 160, 994, 19, GREY, ss(t, th + 1.8, th + 2.6)); status(c, t, "record", 0)
+@functools.lru_cache(1)
+def _drift():
+    """Empty name tags around the centre, none touching another."""
+    r = random.Random(12); L = []
+    for _ in range(6000):
+        x, y, sz, mw = r.uniform(110, W - 110), r.uniform(60, H - 130), r.uniform(12, 24), r.uniform(60, 190); dd = math.hypot((x - W / 2) / 620, (y - 520) / 360)
+        if dd > .93 and not (abs(x - W / 2) < 440 and abs(y - 520) < 270) and all(abs(x - q[0]) > (mw + q[3]) / 2 + 44 or abs(y - q[1]) > (sz + q[2]) * .8 + 26 for q in L): L.append((x, y, sz, mw, dd))
+        if len(L) >= 95: break
+    return L
 @scene(S("h03") - .3, S("h04") - .4, .4, .5)
 def h03(c, t, d, g):
     o = S("h03") - .3; T3 = [WD("h03", "Newton") - o, WD("h03", "Tesla") - o, WD("h03", "Ludwig") - o]; tw_ = WD("h03", "possibly") - o; r = random.Random(12); k = ss(t, tw_, tw_ + 3.5)
-    for i in range(int(150 * k)): x, y = r.uniform(60, W - 60), r.uniform(60, H - 110); dd = math.hypot((x - W / 2) / 620, (y - 500) / 320); tag(c, g, "", x, y, r.uniform(12, 24), .55 * clamp(dd - .55) * 1.3, minw=r.uniform(60, 190), seed=i % 24 + 100)
+    for i, (x, y, sz, mw, dd) in enumerate(_drift()[: int(len(_drift()) * k)]): tag(c, g, "", x, y, sz, .5 * clamp(dd - .5) * 1.2, minw=mw, seed=i % 24 + 100)
     for i, (n, s) in enumerate((("Isaac Newton", "born too soon"), ("Nikola Tesla", "nine months in bed"), ("Ludwig Maria van Beethoven", "six days"))): q = ss(t, T3[i] - .1, T3[i] + .4); y = 330 + i * 165; tag(c, g, n, W / 2, y, 42, q * (1 if i < 2 else 1 - .6 * ss(t, T3[2] + 1.2, T3[2] + 2.4)), seed=90 + i); under(c, s, W / 2, y + 74, 23, q)
 @scene(S("h04") - .4, E("h05") + 3.4, .6, 2.0)
 def h04(c, t, d, g):

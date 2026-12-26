@@ -314,12 +314,15 @@ def status(c, t, kind, a=1.0):
     """Corner label that keeps fact and guesswork apart."""
     s, col, full = {"record": ("ON THE RECORD", EMBER, True), "illus": ("ILLUSTRATION", GREY, False), "guess": ("CONJECTURE", ICE, False), "dispute": ("DISPUTED", (255, 196, 84), False)}[kind]
     x, y = 74, H - 62
+    shadow(c, x, y - 18, 40 + len(s) * 14.4, 22, .45 * a)
     if full: dot(c, x, y - 6, 5, col, a * .95, 6)
     else: c.drawCircle(x, y - 6, 5, skia.Paint(AntiAlias=True, Color=rgb(col, a * .95), Style=skia.Paint.kStroke_Style, StrokeWidth=2))
-    text(c, s, x + 20, y, 17, mix(col, PAPER, .35), a * .72, "Regular", track=2.2)
-def place(c, t, l1, l2=None, a=1.0, x=74, y=96):
-    k = eo(t, .3, 1.3); text(c, l1[:int(len(l1) * k + .99)], x, y, 25, PAPER, a * .95, "Medium")
-    if l2: k2 = eo(t, .8, 1.9); text(c, l2[:int(len(l2) * k2 + .99)], x, y + 34, 20, GREY, a)
+    text(c, s, x + 20, y, 20, mix(col, PAPER, .35), a * .85, "Regular", track=2.2)
+def shadow(c, x, y, w, h, a):
+    if a > .003: c.drawRoundRect(skia.Rect.MakeXYWH(x - 10, y - 10, w + 20, h + 20), 30, 30, skia.Paint(AntiAlias=True, Color=rgb((6, 6, 7), a), MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 34)))
+def place(c, t, l1, l2=None, a=1.0, x=74, y=100):
+    k = eo(t, .3, 1.3); shadow(c, x, y - 28, tw(l1, 30, "Medium"), 74 if l2 else 34, .72 * a * k); text(c, l1[:int(len(l1) * k + .99)], x, y, 30, PAPER, a, "Medium")
+    if l2: k2 = eo(t, .8, 1.9); text(c, l2[:int(len(l2) * k2 + .99)], x, y + 38, 23, mix(GREY, PAPER, .45), a)
 
 # ---------------------------------------------------------------- finish
 _yy, _xx = np.mgrid[0:H, 0:W].astype(np.float32); _r = np.sqrt(((_xx - W / 2) / (W / 2)) ** 2 + ((_yy - H / 2) / (H / 2)) ** 2)

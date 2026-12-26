@@ -39,7 +39,8 @@ def splat(x, y, w, col, rad=1.0, glow=.8):
     for dx, dy, k in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)): np.add.at(B, (yi + dy, xi + dx), col * (w * k)[:, None])
     o = cv2.GaussianBlur(B, (0, 0), rad) * (rad * rad * 7)
     if glow: s = cv2.resize(B, (W // 4, H // 4), interpolation=cv2.INTER_AREA); o += cv2.resize(cv2.GaussianBlur(s, (0, 0), 2.6), (W, H)) * 150 * glow * .35
-    return o
+    m = o.max(2) + 1e-6; L = np.minimum(1, .33 * np.log1p(4.2 * m)); hue = o / m[..., None]; wh = (.55 * np.clip((m - 1.5) / 9, 0, 1))[..., None]
+    return (hue + (1 - hue) * wh) * L[..., None]
 def add_img(c, B, a=1.0):
     B = np.clip(B * a, 0, 1); im = np.dstack([B, B.max(2)]); c.drawImage(to_img((im * 255).astype(np.uint8)), 0, 0, skia.SamplingOptions(), skia.Paint(BlendMode=skia.BlendMode.kScreen))
 @functools.lru_cache(1)
