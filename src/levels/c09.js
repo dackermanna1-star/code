@@ -16,7 +16,7 @@ export function line(g, ox, oy) {
   L.solid(8.72, 9.05, 2.45, 7, no);
   L.solid(10.5, 12.1, -.12, 0, wd); L.solid(12.1, 13.05, -.12, 1.05, wd); L.line(X.load, { surf: 'soft' }); L.solid(13.05, 13.25, -.12, 2.02, wd); L.solid(31.05, 31.25, -.12, 2.02, wd); L.solid(31.25, 32.1, -.12, 1.05, wd); L.solid(32.1, 33.2, -.12, 0, wd); // 12: timber under a tarpaulin
   L.solid(34.3, 58.4, -.12, 0, wd); L.solid(47.05, 48.25, .92, 1.75, { climb: false, surf: 'soft' }); L.solid(47.05, 48.25, 1.7, 7, no);                  // 11: she goes along its edge, and under what sticks out
-  L.solid(59.4, 85.0 - 1.0, -.12, 0, wd); L.solid(60.3, 60.42, 2.05, 5, no); L.solid(60.42, 79.9, X.ceil, X.roof + 1.25, no); L.solid(81.1, 84.0, X.ceil, X.roof, mt); L.solid(81.85, 82.0, 0, X.ceil, no); // 10: the bunks, a hatch, the roof
+  L.solid(59.4, 85.0 - 1.0, -.12, 0, wd); L.solid(60.3, 60.42, 2.05, 5, no); L.solid(60.42, 80.0, X.ceil, X.roof, mt); L.solid(78.5, 79.85, X.roof, X.roof + 1.12, no); L.solid(81.1, 84.0, X.ceil, X.roof, mt); L.solid(81.85, 82.0, 0, X.ceil, no); // 10: the bunks, a hatch, the roof
   L.ladder(81.1, 0, X.roof, 1, { top: [81.1, X.roof, 'metal'], art: 0, off: 0 });
   L.solid(85.1, 108.3, X.roof - .14, X.roof, mt); L.solid(85.1, 85.25, -.12, X.roof - .14, no); L.solid(108.15, 108.3, -.12, X.roof - .14, no); L.solid(108.3, 109.5, -.12, 0, wd); // 9: tall and shut
   L.solid(110.4, 121.3, -.12, 0, mt); L.solid(122.5, 134.2, -.12, 0, mt);                                                                     // 8: a tank, the board along its side, and where the board is gone
@@ -27,6 +27,9 @@ export function line(g, ox, oy) {
   L.solid(216.0, 216.6, BED - .5, -.76, mt); L.solid(215.9, 216.0, BED - .5, -.12, no); const front = gate(216.0, 216.12, 0, 3.2);
   L.line([[8.72, BED], [216.6, BED]], { surf: 'gravel' }); L.line([[216.6, BED], [219.6, BED], [221.6, -1.22], [224.4, -.62], [227.4, -.16], [229.6, 0], [232, 0]], { surf: 'gravel' });
   leave(L);
+
+  // while she is on the train nothing else is drawn, neither the neighbours nor the still things of this chapter: all she sees moves
+  L.ent({ always: 1, update() { const s = mine() && S.ext && (!S.stop || px() < 217) && px() < 233 ? L.ch : undefined; if (s !== undefined) { g.solo = s; g.bare = S.stop && px() > 216.9 ? 0 : 1; this.on = 1; } else if (this.on) { this.on = 0; g.solo = undefined; g.bare = 0; } } });
 
   // ---------------------------------------------------------------- how it feels to be up there
   L.zone('space', 0, 8.7, { n: 'wagon', tone: 0 }); L.zone('space', 8.7, 60.4, { n: 'field', far: 0 }); L.zone('space', 60.4, 81.9, { n: 'wagon', y1: X.ceil + .1, tone: 0 }); L.zone('space', 170.7, 178, { n: 'wagon', tone: 0 }); L.zone('space', 60.4, 170.7, { n: 'field', far: 0 }); L.zone('space', 178, 232, { n: 'field', far: 0 });
@@ -43,21 +46,22 @@ export function line(g, ox, oy) {
 
   // ---------------------------------------------------------------- the run of the train: one speed, everything hangs on it
   L.ent({ always: 1, reset() { const w = wake(); S.stop = w > 217 ? 1 : 0; S.br = S.stop; S.r = S.stop ? 0 : 1e3; T.v = S.stop ? 0 : NOM; T.k = 0; }, update(h) {
-    if (!mine()) { T.show(false); return; } T.show(true); const x = px(), st = g.flags.station; if (st && st.in !== 2) { st.in = 2; st.hunt = 0; } /* she may also wake here without having run: then nobody at the station is after her either */
+    if (!mine()) { T.show(false); return; } T.show(true); const x = px(), st = g.flags.station; if (st && st.in !== 2) { st.in = 2; st.hunt = 0; } for (const n of g.npcs) if (n.ch === L.ch - 1) n.hide = true; /* she may also wake here without having run: then nobody at the station is after her either */
     if (!S.br && x > 192.2 && x < 240) { S.br = 1; S.r = 80; g.snd('brake', { x: P.x + 14, y: P.y, v: .30, r: 120 }); }
     T.want = x > 92 && x < 106 && py() > 2 ? 10.5 : NOM + .8 * noise1(T.t * .11); if (S.br && !S.stop) { T.v = Math.min(T.v, Math.max(.12, Math.sqrt(2 * .98 * S.r))); S.r -= T.v * h; if (S.r <= 0) { S.r = 0; S.stop = 1; S.tStop = 0; T.v = 0; T.jolt = 1; g.shake = .5; g.snd('couple', { x: P.x + 3, y: P.y, v: .8 }); g.snd('hiss', { x: P.x + 4, y: P.y, v: 1 }); } } else if (!S.stop) T.v = damp(T.v, T.want, .5, h); else S.tStop = (S.tStop || 0) + h;
     T.kt = x > 90.5 && x < 105 && py() > 2 && !S.arch ? 1 / 78 : 0; T.k = damp(T.k, T.kt, T.kt ? .55 : 1.1, h); T.step(h, S);
   } });
   L.ent({ reset() { front.on(!S.stop); }, update() { front.on(!S.stop); } });
 
-  const M = land(L, S, T);
+  const M = S.M = land(L, S, T);
 
   // ---------------------------------------------------------------- 13: ten seconds of nothing, and boards that give
-  L.ent({ reset() { S.flap = 0; S.out = wake() > 9 ? 1 : 0; flap.on(S.out); }, update(h) { const x = px(); if (!mine()) return; const near = !S.out && P.crawl && x > 7.9 && x < 9.0; S.flap = damp(S.flap, near ? smooth(7.95, 8.45, x) * (1 - smooth(8.75, 9.0, x) * .6) : 0, near ? 9 : 5, h); if (near && !this.c) { this.c = 1; g.snd('creak', { x: ox + 8.6, y: .4, v: .5 }); } if (!S.out && x > 9.08) { S.out = 1; this.c = 0; flap.on(1); g.snd('woodhit', { x: ox + 8.6, y: .4, v: .7 }); } } });
+  // The train goes under something as she comes out: in that blink of black the open doll's house is changed for a shut wagon
+  L.ent({ reset() { S.flap = 0; S.out = S.ext = wake() > 9 ? 1 : 0; flap.on(S.out); this.c = 0; }, update(h) { const x = px(); if (!mine()) return; const near = !S.out && P.crawl && x > 7.9 && x < 9.0; S.flap = damp(S.flap, near ? smooth(7.95, 8.45, x) * (1 - smooth(8.75, 9.0, x) * .6) : 0, near ? 9 : 5, h); if (near && !this.c) { this.c = 1; g.snd('creak', { x: ox + 8.6, y: .4, v: .5 }); } if (!S.out && x > 9.08) { S.out = 1; this.c = 0; flap.on(1); g.snd('woodhit', { x: ox + 8.6, y: .4, v: .7 }); M.blink(() => { S.ext = 1; S.fill(); }); } } });
 
   // ---------------------------------------------------------------- bridges. Each is told by a whistle, then a lamp and hanging cords that show how low it is, then it comes
   const hit = why => { if (P.dead || g.god) return; P.kill('caught'); g.shake = 1; g.fadeTo(1, 12, 0); g.snd('metalhit', { v: .5 }); }; S.hit = hit;
-  L.trig(9.35, 9.9, () => M.bridge('first', 27)); L.trig(18.2, 24, () => M.bridge('girder', 68), { y0: 1.5 }); L.trig(86.6, 92, () => M.bridge('truss', 66), { y0: 2 }); L.trig(100.2, 106, () => { S.arch = 1; M.bridge('arch', 74); }, { y0: 2 }); L.ent({ reset() { S.arch = 0; } });
+  L.trig(9.35, 9.9, () => M.bridge('first', 28)); L.trig(18.2, 24, () => M.bridge('girder', 68), { y0: 1.5 }); L.trig(86.6, 92, () => M.bridge('truss', 66), { y0: 2 }); L.trig(100.2, 106, () => { S.arch = 1; M.bridge('arch', 74); }, { y0: 2 }); L.ent({ reset() { S.arch = 0; } });
 
   // she must not come down between two wagons
   L.ent({ update() { const x = px(); if (!mine() || P.dead || x < 9.4 || x > 215.8 || py() > -.62) return; P.kill('caught'); g.fadeTo(1, 14, 0); g.snd('trainby', { v: .5 }); g.shake = .8; } });
