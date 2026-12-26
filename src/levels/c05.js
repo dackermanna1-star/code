@@ -105,7 +105,7 @@ export function overpass(g, ox, oy) {
     // found: a third of a second in the full light is enough
     const n = lit(); H.see = n ? H.see + h * (.5 + n * .4) : Math.max(0, H.see - h * 1.3); if (H.see > .10 && !H.nt) { H.nt = 1; g.snd('notice', { v: .5 }); } if (H.see <= 0) H.nt = 0; if (H.see > .46 && !P.dead) { g.alarm = 1; g.snd('alarm', { v: .8 }); P.kill('caught'); }
     // its wind, on her and on everything loose
-    const dx = P.x - H.x, dz = H.z, up = clamp((30 - Math.abs(H.y - P.y)) / 14, 0, 1); H.wash = damp(H.wash, up * Math.exp(-(dx * dx + dz * dz) / 170), 3, h); g.env.wind = 1.05 + H.wash * 2.6; if (drop.wet) { g.env.wind = 0; g.env.lp = Math.min(1, .12 + Math.max(0, drop.wet - 3) * .12); }
+    const dx = P.x - H.x, dz = H.z, up = clamp((30 - Math.abs(H.y - P.y)) / 14, 0, 1); H.wash = damp(H.wash, up * Math.exp(-(dx * dx + dz * dz) / 170), 3, h); if (P.x < ox + 268 && P.x > ox) g.env.wind = 1.05 + H.wash * 2.6; if (drop.wet && P.x < ox + 268) { g.env.wind = 0; g.env.lp = Math.min(1, .12 + Math.max(0, drop.wet - 3) * .12); }
     H.chop = (H.chop || 0) - h; if (H.chop < 0 && !drop.wet) { H.chop = .102; const D = Math.hypot(dx, H.y - P.y, dz * .8); g.snd('dirt', { v: .5 * Math.exp(-D / 34), pr: .36, x: H.x, y: P.y + 1, z: H.z * .3, r: 200 }); }
   } });
 
