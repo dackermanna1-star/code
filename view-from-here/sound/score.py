@@ -84,6 +84,8 @@ def compose():
     chain(b("p45"), b("p47", -1), [Em, C, G], "warm", -23.5); w0 = w("p45", "windows", .2)
     for r, m in zip((0, 2, 5, 9, 14, 20, 27, 36), (71, 76, 69, 74, 79, 67, 71, 76)): piano(w0 + .30 * r ** .78, m, .36, -1, .8, 2600, p=R.uniform(-.7, .7))
     theme(e("p46", .4), .8, M2[:4], 0); z = e("p47"); chain(b("p47"), END + 1, [C, G], "warm", -20.5, ov=4); pad(z, END + 1, [62, 67, 71], "choir", -28.5, a=4, r=5); theme(z + .7, .9, M3, 2.5, low=43, dark=2600)
+    # a thread through the short pauses, so that he never stops over nothing
+    for p, q in (("p5", "p6"), ("p8", "p9"), ("p9", "p10"), ("p12", "p13"), ("p15", "p16"), ("p16", "p17"), ("p18", "p19"), ("p25", "p26"), ("p26", "p27"), ("p29", "p30"), ("p30", "p31"), ("p31", "p32"), ("p33", "p34"), ("p37", "p38"), ("p39", "p40")): pad(e(p, -2.2), b(q, 1.6), [40, 52, 59, 64], "warm", -22.5, a=2.0, r=2.6)
     chain(END - 1, TOT - .4, [C, G, D, G], "warm", -21.5); theme(END + 1.2, .85, M1, 2, low=36); theme(END + 7.0, .95, M3, 1.5, low=43)
 
 # ================================================================== the world outside
