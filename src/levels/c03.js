@@ -31,7 +31,7 @@ export function block(g, ox, oy) {
   L.ladder(44.55, 0, 3, -1, { top: [44.2, 3, 'tile'], art: 0 });
   L.check(43.75, 3.02, { ry: 1, face: -1 }); S.ice = L.body(P.ice, 3, 1.25, .88, { mass: 78, grab: 1, sp: 1.35, mesh: D.freezer, surf: 'metal', hit: 'platehit', drag: 'scrape', fixR: 1, z: 0, fr: .45 });
   const one = seesaw(L, { w: [35.15, 36.6], y: 3, h: 1.2, c: [36.8, 39.25], cy: 3, ch: .2, mw: D.weight, mc: D.car1, lip: 1 }), two = seesaw(L, { w: [35.15, 36.6], y: 15, h: 1.2, c: [36.8, 38.5], cy: 12, ch: 2.5, mw: D.weight, mc: D.car2 }); S.one = one; S.two = two;
-  const loaded = () => { const p = S.ice.b.getPosition(); return p.x - ox > 36.85 && p.x - ox < 38.9 && Math.abs(p.y - oy - (3.44 - one.s)) < .5; };
+  const loaded = () => { const p = S.ice.b.getPosition(); return p.x - ox > 36.85 && p.x - ox < 38.7 && Math.abs(p.y - oy - (3.44 - one.s)) < .5; };
   const grip = L.use(35.9, 4.1, null, { hold() { S.pull = .12; }, r: .8, handAt: () => [ox + 35.78, oy + 4.08 + one.s, -.50] }), arm = D.grip(L); S.pull = 0; const hum = L.sound('lift', 37, 3, -1, { v: 0, r: 22 }), rope = L.sound('chainrun', 36, 12, -1, { v: 0, r: 20 });
   L.ent({ reset() { const up = cp() >= 4; S.run = up ? 1 : 0; S.pull = 0; one.set(up ? P.lift : 0); two.set(0); S.plank = up ? 9 : 0; halves(up ? 9 : 0); board(up ? 0 : 1); S.wetc = up ? 1 : 0; if (up) { S.ice.b.setPosition(V(ox + 37.6, oy + 3.45 - P.lift)); S.ice.b.setLinearVelocity(V(0, 0)); } }, update(h) {
     // the first: whatever stands in the car pulls the weight up, once the catch is held off
