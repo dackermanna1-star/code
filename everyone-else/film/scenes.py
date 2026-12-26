@@ -181,7 +181,7 @@ _ch(S("c01") - CH, S("c01") - .15, "II", "The rummage sale")
 def c01(c, t, d, g): plate(c, "rummage", t, d, dx=30, z1=1.08); dust(c, t, 80, .35); place(c, t, "Lakeside School, Seattle", "1968", ss(t, .3, 1)); status(c, t, "illus")
 @scene(WD("c01", "money") - .35, S("c03") - .3, .3, .3)
 def c02(c, t, d, g):
-    o = WD("c01", "money") - .35; plate(c, "terminal", t, d, dx=18, z1=1.10, tint=WARM); dust(c, t, 60, .3); b, k = WD("c02", "Bill") - o, WD("c02", "Kent") - o; pin(c, g, "Bill Gates", 640, 560, ss(t, b, b + .4), 32, seed=21); pin(c, g, "Kent Evans", 1240, 560, ss(t, k, k + .4), 32, seed=22); status(c, t, "illus")
+    o = WD("c01", "money") - .35; plate(c, "terminal", t, d, dx=18, z1=1.10, tint=WARM); dust(c, t, 60, .3); b, k = WD("c02", "Bill") - o, WD("c02", "Kent") - o; pin(c, g, "Bill Gates", 300, 462, ss(t, b, b + .4), 32, seed=21); pin(c, g, "Kent Evans", 1475, 482, ss(t, k, k + .4), 32, seed=22); status(c, t, "illus")
 @scene(S("c03") - .3, S("c04") - .4, .3, .4)
 def c03(c, t, d, g):
     o = S("c03") - .3; tq = WD("c03", "We") - o; backdrop(c, g, "terminal", .26); quote(c, t, said("c03", "We were going to conquer the world.", o, "We"), 480, 400, 960, 58, src=("Bill Gates, TIME, 13 January 1997",), open_at=max(0, tq - 1.6)); status(c, t, "record")
@@ -195,7 +195,7 @@ def c05(c, t, d, g):
     o = S("c05") - .3; tq = WD("c05", "still") - .3 - o; plate(c, "phone", t, d, dx=14, z1=1.12, bright=.82); k = ss(t, tq - 1.2, tq - .3); black(c, .62 * k); quote(c, t, said("c05", "I still remember his phone number.", o, "still"), 440, 400, 1040, 58, src=("Bill Gates, TIME, 13 January 1997",), open_at=tq - 1.0, a=k * (1 - ss(t, d - 1.8, d - .8))); status(c, t, "record", k)
 @scene(S("c06") - .4, S("c07") - .35, .5, .3)
 def c06(c, t, d, g):
-    o = S("c06") - .4; plate(c, "terminal", t + 14, d + 22, dx=18, z1=1.10); black(c, .15); tk, tp = WD("c06", "gone") - o, WD("c06", "Paul") - o; pin(c, g, "Bill Gates", 640, 560, ss(t, .1, .6), 32, seed=21); n = "Kent Evans" if t < tk + .4 else ("" if t < tp else "Paul Allen"); r = 1 - ss(t, tk - .1, tk + .4) if t < tk + .4 else ss(t, tp, tp + .7); pin(c, g, n, 1240, 560, ss(t, .1, .6), 32, seed=22, minw=tw("Kent Evans", 32, "Medium"), reveal=r); status(c, t, "illus")
+    o = S("c06") - .4; plate(c, "terminal", t + 14, d + 22, dx=18, z1=1.10); black(c, .15); tk, tp = WD("c06", "gone") - o, WD("c06", "Paul") - o; pin(c, g, "Bill Gates", 300, 462, ss(t, .1, .6), 32, seed=21); n = "Kent Evans" if t < tk + .4 else ("" if t < tp else "Paul Allen"); r = 1 - ss(t, tk - .1, tk + .4) if t < tk + .4 else ss(t, tp, tp + .7); pin(c, g, n, 1240, 560, ss(t, .1, .6), 32, seed=22, minw=tw("Kent Evans", 32, "Medium"), reveal=r); status(c, t, "illus")
 PARENTS = "Charles Babbage;Ada Lovelace;Alan Turing;Konrad Zuse;John von Neumann;Grace Hopper;Tommy Flowers;John Atanasoff;Clifford Berry;J. Presper Eckert;John Mauchly;Jean Bartik;Claude Shannon;Maurice Wilkes;Tom Kilburn;Jack Kilby;Robert Noyce;Kathleen Booth;Douglas Engelbart;Alan Kay;Gary Kildall;Federico Faggin;Ted Hoff;Mary Allen Wilkes;Ken Thompson;Dennis Ritchie;John Backus;Ivan Sutherland;Victor Glushkov;Kristen Nygaard;Ole-Johan Dahl;Edsger Dijkstra;Louis Pouzin;Steve Wozniak;Chuck Peddle;Barbara Liskov".split(";")
 @scene(S("c07") - .35, S("c08") - .3, .3, .3)
 def c07(c, t, d, g):
@@ -364,8 +364,8 @@ def f01(c, t, d, g):
     text(c, f"{int(span):,}", W / 2, 260, 96, PAPER, ss(t, .2, .9), "Light", "c"); under(c, "years", W / 2, 305, 26, ss(t, .2, .9)); text(c, "now", x1 + 16, y + 8, 22, GREY, ss(t, 0, .6))
 @scene(S("f02") - .4, S("f05") - .5, .6, 1.0)
 def f02(c, t, d, g):
-    o = S("f02") - .4; clay(c, "bottleneck", t, speed=min(1, 26.8 / d)); snow(c, t, 80, .28); tw_ = WD("f02", "thirteen") - o; tn = E("f03") - o; te = WD("f04", "winter") - o; k = ss(t, tw_, tw_ + .6); text(c, "1,280", 74, 170, 110, PAPER, k, "Light"); text(c, "breeding individuals, about 930,000 to 813,000 years ago", 78, 214, 22, GREY, ss(t, tw_ + .6, tw_ + 1.4)); text(c, "Hu et al., Science, 2023", 78, 246, 20, GREY, ss(t, tw_ + .8, tw_ + 1.6) * .8)
-    ds = WD("f03", "believe") - o; status(c, t, "dispute", ss(t, ds - .2, ds + .5)); black(c, .92 * ss(t, te, d - .6)); text(c, "each figure is one of the 1,280", W - 74, H - 62, 20, GREY, ss(t, tn - 2, tn - 1) * .8 * (1 - ss(t, te, te + 1)), align="r")
+    o = S("f02") - .4; clay(c, "bottleneck", t, speed=min(1, 26.8 / d)); snow(c, t, 80, .28); tw_ = WD("f02", "thirteen") - o; tn = E("f03") - o; te = WD("f04", "winter") - o; k = ss(t, tw_, tw_ + .6); shadow(c, 74, 80, 820, 176, .62 * ss(t, tw_ + .3, tw_ + 1.6)); text(c, "1,280", 74, 170, 110, PAPER, k, "Light"); text(c, "breeding individuals, about 930,000 to 813,000 years ago", 78, 216, 24, PAPER, ss(t, tw_ + .6, tw_ + 1.4)); text(c, "Hu et al., Science, 2023", 78, 250, 22, mix(GREY, PAPER, .5), ss(t, tw_ + .8, tw_ + 1.6) * .8)
+    ds = WD("f03", "believe") - o; status(c, t, "dispute", ss(t, ds - .2, ds + .5)); black(c, .92 * ss(t, te, d - .6)); fw = tw("each figure is one of the 1,280", 22); shadow(c, W - 74 - fw, H - 82, fw, 24, .7 * ss(t, tn - 2, tn - 1) * (1 - ss(t, te, te + 1))); text(c, "each figure is one of the 1,280", W - 74, H - 62, 22, mix(GREY, PAPER, .5), ss(t, tn - 2, tn - 1) * (1 - ss(t, te, te + 1)), align="r")
 HUM = [("Homo sapiens", 36, 5, EMBER), ("Neanderthals", 6, 47, PAPER), ("Denisovans", 96, 44, PAPER), ("Homo floresiensis", 120.4, -8.5, PAPER), ("Homo luzonensis", 121.7, 17.6, PAPER)]
 @scene(S("f05") - .5, S("f06") - .4, .6, .4)
 def f05(c, t, d, g):
@@ -521,7 +521,7 @@ def h07(c, t, d, g): clay(c, "cottage", 11 + t * .7); snow(c, t + 60, 150, .5); 
 @scene(S("h08") - .5, S("h09") - .3, .9, .4)
 def h08(c, t, d, g): clay(c, "other", t * fit_("other", d), tint=(.9, .96, 1)); snow(c, t + 80, 160, .55); k = ss(t, .9, 1.7); tag(c, g, "", 200, 100, 26, k, minw=220, seed=97); text(c, "that same winter", 74, 168, 22, GREY, ss(t, 1.3, 2.1))
 @scene(S("h09") - .3, S("h10") - .5, .5, 1.6)
-def h09(c, t, d, g): plate(c, "runner", t, d, dx=4, dy=10, z0=1.0, z1=1.16, dz=.10, tint=COLD, cy=H * .56); fog(c, t, .40, .15, 12, (.85, .93, 1)); snow(c, t, 200, .6, 70, 60)
+def h09(c, t, d, g): plate(c, "runner", t, d, dx=4, dy=8, z0=1.0, z1=1.16, dz=.05, tint=COLD, cy=H * .56); fog(c, t, .40, .15, 12, (.85, .93, 1)); snow(c, t, 200, .6, 70, 60)
 @scene(S("h10") - .5, E("h10") + 5.6, .8, 2.4)
 def h10(c, t, d, g): o = S("h10") - .5; tk = WD("h10", "name") - o; tag(c, g, "", W / 2, H / 2, 64, ss(t, tk - .1, tk + 1.0), minw=tw("Isaac Newton", 64, "Medium"), seed=97, scale=1 + .012 * t)
 

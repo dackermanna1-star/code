@@ -255,7 +255,7 @@ class Plate:
         s.im = np.clip(s.im + .35 * (s.im - cv2.GaussianBlur(s.im, (0, 0), 2.2)), 0, 1)
         dp = f"{WORK}/depth/{name}.png"
         if os.path.exists(dp):
-            d = cv2.imread(dp, 0).astype(np.float32) / 255; d = cv2.resize(d, (W // 2, H // 2)); d = cv2.dilate(d, np.ones((7, 7))); s.d = cv2.resize(cv2.GaussianBlur(d, (0, 0), 5), (W, H))
+            d = cv2.imread(dp, 0).astype(np.float32) / 255; d = cv2.resize(d, (W // 2, H // 2)); d = cv2.dilate(d, np.ones((7, 7))); s.d = cv2.resize(cv2.GaussianBlur(d, (0, 0), 42), (W, H))      # very soft: thin branches must never bend
         else: s.d = np.full((H, W), .5, np.float32)
         s.X, s.Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
     @classmethod
@@ -314,7 +314,7 @@ def status(c, t, kind, a=1.0):
     """Corner label that keeps fact and guesswork apart."""
     s, col, full = {"record": ("ON THE RECORD", EMBER, True), "illus": ("ILLUSTRATION", GREY, False), "guess": ("CONJECTURE", ICE, False), "dispute": ("DISPUTED", (255, 196, 84), False)}[kind]
     x, y = 74, H - 62
-    shadow(c, x, y - 18, 40 + len(s) * 14.4, 22, .45 * a)
+    shadow(c, x, y - 18, 40 + len(s) * 14.4, 22, .62 * a)
     if full: dot(c, x, y - 6, 5, col, a * .95, 6)
     else: c.drawCircle(x, y - 6, 5, skia.Paint(AntiAlias=True, Color=rgb(col, a * .95), Style=skia.Paint.kStroke_Style, StrokeWidth=2))
     text(c, s, x + 20, y, 20, mix(col, PAPER, .35), a * .85, "Regular", track=2.2)
