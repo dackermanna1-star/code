@@ -76,7 +76,7 @@ def rootcrack(t, d, q): return D.rootcrack(t, d, q)
 def rebar(t, d, q): return D.rebar(t, d, q)
 blk("forest", "p10", ("One", -1.3), 1.2, speed=0, oy=40)
 add_shot("hill_1000", "p11", -.5, 1.8, dx=(-20, 20), zoom=(1.03, 1.09), fx=dict(do=lambda f, dd, t, d, q: motes(fog(f, dd, t, .55, (.95, .88, .76)), t, 70, .5, (1, .72, .35), (1.2, 3.6), 30, 22, 40, d=dd)))
-add_shot("street_leaves", "p11", ("autumn", -.6), 1.4, dx=(-16, 16), zoom=(1.02, 1.12), push=(0, .12), fx=dict(do=lambda f, dd, t, d, q: motes(rays(fog(f, dd, t, .35, (1, .9, .72)), t, .14), t, 80, .7, (1, .68, .25), (1.6, 4.4), 16, 60, 46, d=dd)))
+add_shot("street_leaves", "p11", ("autumn", -.6), 1.4, dx=(-6, 6), zoom=(1.02, 1.12), push=(0, .04), fx=dict(do=lambda f, dd, t, d, q: motes(rays(fog(f, dd, t, .35, (1, .9, .72)), t, .14), t, 80, .7, (1, .68, .25), (1.6, 4.4), 16, 60, 46, d=dd)))
 add_shot("leaves", "p11", ("leaves", -.5), 1.6, dx=(0, 0), dy=(-26, 26), zoom=(1.16, 1.04), fx=dict(do=lambda f, dd, t, d, q: motes(f, t, 40, .8, (.95, .95, 1), (1.4, 2.6), 60, -14, 60, 19)))
 # ------------------------------------------------------------------ ten thousand
 add_shot("dam", "p12", ("stone", -.6), 1.4, dx=(-20, 20), dy=(8, -8), zoom=(1.03, 1.10), fx=dict(do=lambda f, dd, t, d, q: fog(f, dd, t, .45, (.9, .94, .97), speed=34, near=.7)))
@@ -98,8 +98,8 @@ blk("ice", "p16", ("All", -.6), 1.4, speed=0, oy=30)
 add_shot("hill_ice", "p16", ("kilometre", -.7), 1.6, dx=(-18, 18), zoom=(1.03, 1.08), fx=dict(do=lambda f, dd, t, d, q: snow(fog(f, dd, t, .4, (.85, .90, .96), speed=40), t, .85, 420, 90, 55, dd)))
 add_shot("ice_cave", "p17", -.5, 1.4, dx=(-22, 22), zoom=(1.02, 1.12), push=(0, .14), fx=dict(do=lambda f, dd, t, d, q: caustics(f, t, .10, (.5, .85, 1), dd < .7), water=lambda: band(700, 1080, 90), amp=2.5))
 blk("thaw", "p17", ("planes", -.8), 1.2, speed=0, oy=30)
-add_shot("hill_lake", "p17", ("lake", -.3), 1.6, dx=(-18, 18), zoom=(1.03, 1.08), fx=dict(do=lambda f, dd, t, d, q: glint(f, t, band(420, 900, 60) * (dd < .5), .30), water=lambda: band(420, 900, 60), amp=1.5))
-add_shot("brick", "p17", ("gravel", -.5), 1.6, dx=(-16, 16), zoom=(1.12, 1.04), fx=dict(do=lambda f, dd, t, d, q: caustics(f, t, .42), water=lambda: np.ones((H, W), np.float32), amp=6.0))
+add_shot("hill_lake", "p17", ("lake", -.3), 1.6, dx=(-18, 18), zoom=(1.03, 1.08), fx=dict(do=lambda f, dd, t, d, q: glint(f, t, band(440, 900, 90) * (dd < .3), .09), water=lambda: band(420, 900, 60), amp=1.5))
+add_shot("brick", "p17", ("gravel", -.5), 1.6, dx=(-16, 16), zoom=(1.12, 1.04), fx=dict(do=lambda f, dd, t, d, q: caustics(f, t, .34, mask=band(470, 1150, 240)), water=lambda: band(400, 1000, 160), amp=4.0))
 # ------------------------------------------------------------------ a million
 blk("moon", "p18", ("Though", -.7), 1.4, speed=0)
 def visitor(f, dd, t, d, q):
@@ -112,7 +112,7 @@ add_shot("crows", "p20", ("crows", -.5), 1.4, dx=(18, -18), zoom=(1.03, 1.11), f
 def treeoflife(t, d, q): return D.treeoflife(t, d, q)
 seeds = lambda f, dd, t, d, q: motes(f, t, 120, .8, (1, .86, .56), (1.2, 4.6), 9, -16, 34, 7, d=dd, glowr=2.4)
 blk("tenm", "p21", ("This", -.6, 1), 1.6, speed=0, oy=30)
-add_shot("f_hall", "p21", ("We", -.6), 1.8, dx=(-20, 20), dy=(14, -10), zoom=(1.03, 1.13), push=(0, .12), fx=dict(do=lambda f, dd, t, d, q: seeds(rays(f, t, .16, .55), dd, t, d, q)))
+add_shot("f_hall", "p21", ("We", -.6, 1), 1.8, dx=(-20, 20), dy=(14, -10), zoom=(1.03, 1.13), push=(0, .12), fx=dict(do=lambda f, dd, t, d, q: seeds(rays(f, t, .16, .55), dd, t, d, q)))
 add_shot("f_flowers", "p21", ("end", 1.6), 1.8, dx=(22, -22), zoom=(1.03, 1.11), push=(0, .12), fx=dict(do=seeds))
 add_shot("f_canopy", "p21", ("end", 4.8), 1.8, dx=(-20, 20), dy=(-14, 10), zoom=(1.12, 1.03), fx=dict(do=lambda f, dd, t, d, q: seeds(fog(f, dd, t, .35, (1, .86, .76)), dd, t, d, q)))
 add_shot("hill_10m", "p22", ("will", 0), 1.8, dx=(-18, 18), zoom=(1.03, 1.09), fx=dict(do=lambda f, dd, t, d, q: seeds(fog(f, dd, t, .3, (1, .85, .8)), dd, t, d, q)))
@@ -134,7 +134,7 @@ blk("dunes", "p26", -.6, 1.4, speed=0, oy=20)
 add_shot("dunes", "p26", ("Fifty", -.7), 1.5, dx=(-22, 22), zoom=(1.03, 1.10), fx=dict(do=sand))
 add_shot("volcano", "p26", ("volcanoes", -1.0), 1.4, dx=(18, -18), zoom=(1.03, 1.10), fx=dict(do=lambda f, dd, t, d, q: motes(f, t, 170, 1.0, (1, .42, .12), (1, 3.4), 26, -46, 40, 10, .7, dd, glowr=2)))
 add_shot("dunes_dawn", "p27", -.5, 1.6, dx=(-22, 22), zoom=(1.03, 1.09), fx=dict(do=lambda f, dd, t, d, q: fog(f, dd, t, .25, (1, .86, .82))))
-def desertnight(f, dd, t, d, q): a = (1 - smarr((dd - .14) / .05)) * smarr((760 - YY) / 160); g = black(); stars(26000, 61, .95).draw(g, .3 + t * .012, .35 + t * .004, a=1.25, t=t); mw = np.exp(-((YY - 330 + (XX - 960) * .34) / 170) ** 2) * (.4 + .9 * drift(62, t * 6, 0, .8, 4, 6)); g += (mw * .10)[..., None] * np.float32([.75, .80, 1]); f += g * a[..., None]; return f
+def desertnight(f, dd, t, d, q): a = (1 - smarr((dd - .14) / .05)) * smarr((760 - YY) / 160); g = black(); stars(26000, 61, .95).draw(g, .3 + t * .012, .35 + t * .004, a=1.7, t=t); mw = np.exp(-((YY - 330 + (XX - 960) * .34) / 170) ** 2) * (.4 + .9 * drift(62, t * 6, 0, .8, 4, 6)); lane = smarr((drift(63, t * 6, 0, 1.4, 5, 5) - .50) / .16) * np.exp(-((YY - 345 + (XX - 960) * .34) / 70) ** 2); g = g * (1 + 2.2 * mw * (1 - .7 * lane))[..., None] + (mw * .24 * (1 - .75 * lane))[..., None] * np.float32([.78, .80, 1]); f += g * a[..., None]; return f
 add_shot("dunes_night", "p27", ("night", -.8), 1.8, dx=(-14, 14), zoom=(1.02, 1.06), fx=dict(do=desertnight), gain=.85)
 add_shot("burrow", "p27", ("small", -1.4), 1.6, dx=(-14, 14), zoom=(1.03, 1.12), c=(.5, .55), fx=dict(do=lambda f, dd, t, d, q: motes(f, t, 40, .4, (.7, .8, 1), d=dd)))
 @shot("p27", ("end", .4), 2.0)
@@ -153,7 +153,7 @@ SHOTS.append(dict(name="eclipse", start=when("p28", ("So", -.7)), x=1.6, mix="fa
 def oldersun(t, d, q): return S.oldersun(t, d, q)
 heatair = lambda f, dd, t, d, q: motes(haze(f, dd, .12, (1, .92, .78)), t, 80, .35, (1, .93, .8), (1, 3), 60, -4)
 add_shot("hill_billion", "p30", -.5, 1.4, dx=(-16, 16), zoom=(1.03, 1.08), fx=dict(do=heatair, water=lambda: band(300, 620, 120), amp=2.2))
-add_shot("forest_dead", "p30", ("plants", -.2), 1.4, dx=(-24, 24), zoom=(1.03, 1.12), push=(0, .12), fx=dict(do=heatair))
+add_shot("forest_dead", "p30", ("plants", -.2), 1.4, dx=(-5, 5), zoom=(1.03, 1.12), push=(0, .01), fx=dict(do=heatair))
 @shot("p30", ("Then", -.4), 1.2)
 def lastgrass(t, d, q): return D.lastgrass(t, d, q)
 add_shot("moss", "p30", ("last", .1), 1.6, dx=(-14, 14), zoom=(1.03, 1.20), c=(.5, .55), fx=dict(do=lambda f, dd, t, d, q: motes(f, t, 40, .3)))
@@ -189,8 +189,8 @@ def dark(t, d, q): f = black(); glow(f, 960, 540, 9, (.92, .96, 1), .5 * ramp(t,
 def ember(t, d, q): return S.ember(t, d, q)
 @shot("p40", ("other", -.9), 1.6)
 def recede(t, d, q): return S.recede(t, d, q)
-def dwarf(f, dd, t, d, q): return glint(f, t, band(560, 1000, 80, 600, 1320, 200), .22, (1, .30, .14))
-add_shot("red_dwarf", "p41", -.5, 1.8, dx=(-14, 14), zoom=(1.03, 1.08), fx=dict(do=dwarf, water=lambda: band(560, 1080, 80), amp=2.0))
+def dwarf(f, dd, t, d, q): return glint(f, t, band(668, 1000, 50, 640, 1280, 200), .16, (1, .22, .10))
+add_shot("red_dwarf", "p41", -.5, 1.8, dx=(-14, 14), zoom=(1.03, 1.08), fx=dict(do=dwarf, water=lambda: band(664, 1080, 50), amp=2.0))
 @shot("p41", ("trillions", -1.4), 1.8)
 def laststars(t, d, q): return D.laststars(t, d, q)
 def window_out(f, dd, t, d, q):
@@ -220,7 +220,7 @@ def _age(p, word, k, lead=2.6): return when(p, (word, -lead)) if word else when(
 STEPS = [(when("p5", -1.9), 0), (when("p6", -1.8), 1), (when("p8", -3.6), 2), (when("p12", -3.8), 3), (when("p15", -3.8), 4), (when("p18", -3.8), 5), (when("p21", -3.6), 6), (when("p23", -3.8), 7), (when("p25", -3.8), 8), (when("p28", ("six", -1.6)), 9), (when("p29", -3.8), 10), (when("p35", -4.2), 11), (when("p36", ("seven", -1.4)), 12), (when("p41", ("hundred", -1.4)), 13)]
 LONG = {3, 4, 5, 6, 7, 8, 10, 11, 2}
 MARK = [(STEPS[i][0] + 4.4, (STEPS[i + 1][0] if i + 1 < len(STEPS) else when("p42", -1)), "in " + AGES[STEPS[i][1]][1]) for i in range(len(STEPS))]
-NOMARK = {"mirror", "drift_globe", "treeoflife", "ember", "recede", "everyone", "swallow", "dark", "laststars", "block_recall", "triptych", "shadowcone", "oldersun"}
+NOMARK = {"red_dwarf", "mirror", "drift_globe", "treeoflife", "ember", "recede", "everyone", "swallow", "dark", "laststars", "block_recall", "triptych", "shadowcone", "oldersun"}
 def overlay(f, t, name):
     for a, b, s in MARK:
         if a < t < b and name not in NOMARK: yearmark(f, s, window(t, a, b, .8, .8))

@@ -29,6 +29,10 @@ def dust(i, d, y1=285):
     n, l, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(m, np.ones((5, 5), np.uint8))); ok = np.array([0] + [st[k, 4] < 700 and st[k, 2] < 34 for k in range(1, n)], np.float32); m = cv2.GaussianBlur(cv2.dilate(ok[l], np.ones((5, 5), np.uint8)), (0, 0), 1.6)[..., None]; return i * (1 - m) + q * m
 def hill_1000(i, d): i = dust(i, d); return far_forest(i, d, "leaves", .195, .52, 289, [(560, 372), (735, 352), (955, 350), (990, 388), (1230, 380), (1350, 364), (1536, 345)], (.95, .87, .77), 3, .62)
 def hill_10m(i, d): i = dust(i, d); return specks(far_forest(i, d, "f_canopy", .315, .62, 286, [(560, 366), (735, 356), (940, 364), (985, 318), (1255, 312), (1330, 298), (1536, 292)], (.66, .70, .70), 5, .45), 286, 372, 640)
+def hill_lake(i, d):
+    """The town on the far shore becomes a low wooded shore in the evening haze."""
+    i = dust(i, d); h, w = i.shape[:2]; Y, X = grid(i); m = smooth((X - 690) / 50) * smooth((Y - 280) / 6) * (1 - smooth((Y - 332) / 7)); q = i.astype(np.float32)
+    q = cv2.morphologyEx(q, cv2.MORPH_OPEN, np.ones((13, 25), np.uint8)); q = cv2.GaussianBlur(q, (0, 0), sigmaX=5, sigmaY=1.6); g = noise(h, w, 3.0, 4.5, 3) * .6 + noise(h, w, 6, 40, 4) * .4; q = q * (.90 + .20 * g)[..., None]; hz = np.float32([.62, .55, .47]); k = (.10 + .12 * noise(h, w, 30, 240, 6))[..., None]; q = q * (1 - k) + hz * k; return i * (1 - m[..., None]) + np.minimum(q, i + .02) * m[..., None]
 def sea_orange(i, d):
     h, w = i.shape[:2]; Y, X = grid(i); hole = np.zeros((h, w), np.float32)
     for x, y, r in ((1021, 199, 118), (741, 334, 40), (999, 364, 40)): hole = np.maximum(hole, (np.hypot(X - x, Y - y) < r).astype(np.float32))
@@ -56,7 +60,7 @@ def red_dwarf(i, d):
     red = np.float32([.035, .085, .62]); o = i * (1 - disc[..., None]) + (red * (.30 + .70 * mu ** .7)[..., None] * (.86 + .28 * g[..., None])) * disc[..., None]; halo = np.exp(-np.clip(q - 1, 0, 9) * 2.3) * (1 - disc); o = o + np.float32([.006, .012, .085]) * (halo * (Y < hz))[..., None]
     v = clamp((Y - hz) / (h - hz)); wid = r * (.86 + .25 * v); str_ = noise(h, w, 3.0, 90, 6) * .6 + noise(h, w, 6.5, 200, 7) * .4; path = np.exp(-((X - cx + (str_ - .5) * 60) / wid) ** 4) * (Y >= hz) * (1 - v) ** 1.25 * smooth((str_ - .30) / .4); return o * np.where(Y >= hz, 1 - .5 * path, 1)[..., None] + np.float32([.02, .045, .36]) * path[..., None]
 CX, CY = 0, 0
-TODO = dict(hill_now=dust, hill_100=dust, hill_lake=dust, hill_1000=hill_1000, hill_10m=hill_10m, sea_orange=sea_orange, last_window=last_window, cliff=cliff, red_dwarf=red_dwarf)
+TODO = dict(hill_now=dust, hill_100=dust, hill_lake=hill_lake, hill_1000=hill_1000, hill_10m=hill_10m, sea_orange=sea_orange, last_window=last_window, cliff=cliff, red_dwarf=red_dwarf)
 if __name__ == "__main__":
     for n in sys.argv[1:] or TODO:
         if not os.path.exists(f"{R}/{n}.png"): os.replace(f"{I}/{n}.png", f"{R}/{n}.png")

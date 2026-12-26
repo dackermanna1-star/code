@@ -171,7 +171,7 @@ def ruler(f, t, k, dur=4.6, y=RY, a=1.0):
     point(f, RX0, y, AMBER, al, 3.0); text(f, "this evening", RX0, y + 42, 25, "sans", AMBER, al * .9, anchor="c"); q = al * ramp(t, 1.7, 2.6); text(f, commas(v), RX1, y - 34, 84, "serif2", BONE, q, anchor="r", track=8); text(f, "years", RX1, y + 42, 25, "sans", (.74, .735, .71), q, anchor="r"); return f
 def yearmark(f, s, a):
     """Where we are, small, lower left."""
-    if a > 0 and s: f[H - 170:, :760] *= 1 - .38 * a * (smarr((YY[H - 170:, :760] - (H - 170)) / 90) * smarr((760 - XX[H - 170:, :760]) / 300))[..., None]; point(f, 100, H - 90, AMBER, .9 * a, 2.6); text(f, s, 122, H - 81, 26, "sans", (.90, .89, .86), a)
+    if a > 0 and s: f[H - 260:] *= 1 - .34 * a * smarr((YY[H - 260:] - (H - 260)) / 210)[..., None]; point(f, 100, H - 90, AMBER, .9 * a, 2.6); text(f, s, 122, H - 81, 26, "sans", (.90, .89, .86), a)
     return f
 def note(f, s, a, x=W - 96, y=H - 81, anchor="r"):
     if a > 0: text(f, s, x, y, 23, "sans", (.80, .795, .77), a * .95, anchor=anchor)

@@ -45,7 +45,7 @@ The time line returns with every age and is redrawn ten times longer each time. 
 export DOC_WORK=/path/to/work        # about 45 GB with the models
 python voice/narrate.py script.txt $DOC_WORK/narrator-a2/narration
 python film/hear.py && python film/clock.py
-python film/paint.py && python film/depth.py
+python film/paint.py && python film/depth.py && python film/touchup.py && python film/depth.py
 python film/diorama.py intro $DOC_WORK/dio/intro --fps 7      # and the other shots; then solids.py moon, atlantic
 python sound/score.py && python sound/mix.py
 JOBS=4 python film/render.py && python film/render.py --join
