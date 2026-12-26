@@ -61,7 +61,7 @@ def _close(z):
 @njit(cache=True, fastmath=True)
 def _back(zt, depth, f, cx, cy, tx, ty, tz, zoom, ox, oy, mx, my):
     """Where in the still each output pixel comes from. What the still could not see is filled from the surface behind."""
-    h, w = zt.shape; sh, sw = depth.shape
+    h, w = zt.shape; sh, sw = depth.shape; DI = (-1, 1, 0, 0, 1, -1, 1, -1); DJ = (0, 0, -1, 1, 1, 1, -1, -1); cd = np.zeros(8, np.int64); cz = np.zeros(8)
     for j in range(h):
         for i in range(w):
             Z = zt[j, i]
@@ -75,18 +75,30 @@ def _back(zt, depth, f, cx, cy, tx, ty, tz, zoom, ox, oy, mx, my):
     for j in range(h):
         for i in range(w):
             if zt[j, i] < 1e8: continue
-            best = -1.; bd = 0; bi = i; bj = j; gi = 0; gj = 0; near = 1e9
-            for deep in range(2):      # 0: the first surface met in each direction. 1: if those are all the near object itself, look past it
-                if deep and best > 1.15 * near: break
-                for di, dj in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1), (-1, 1), (1, -1), (-1, -1)):
+            best = -1.; bd = 0; bi = i; bj = j; gi = 0; gj = 0; near = 1e9; nmin = 1000
+            for q in range(8): cd[q] = 0
+            for q in range(8):      # the first surface met in each direction
+                a, b = i, j
+                for n in range(1, 160):
+                    a += DI[q]; b += DJ[q]
+                    if a < 0 or b < 0 or a >= w or b >= h: break
+                    if zt[b, a] < 1e8: cd[q] = n; cz[q] = zt[b, a]; nmin = min(nmin, n); break
+            for wide in range(2):      # 0: close by, if there is a step in depth there. 1: anywhere in reach
+                best = -1.; near = 1e9
+                for q in range(8):
+                    if cd[q] == 0 or (not wide and cd[q] > 3 * nmin + 2): continue
+                    if cz[q] < near: near = cz[q]
+                    if cz[q] > best * 1.05 or (cz[q] > best * .95 and cd[q] < bd): best = cz[q]; bd = cd[q]; gi = DI[q]; gj = DJ[q]; bi = i + gi * bd; bj = j + gj * bd
+                if best > 1.05 * near: break
+            if 0 < best <= 1.15 * near and best <= 1.05 * near:      # nothing but the near object itself: look past it
+                for q in range(8):
                     a, b = i, j
-                    for n in range(1, 60 if deep else 160):
-                        a += di; b += dj
+                    for n in range(1, 60):
+                        a += DI[q]; b += DJ[q]
                         if a < 0 or b < 0 or a >= w or b >= h: break
-                        q = zt[b, a]
-                        if q < 1e8 and (not deep or q > 1.15 * near):
-                            if q > best * 1.05 or (q > best * .95 and n < bd): best = q; bd = n; bi = a; bj = b; gi = di; gj = dj
-                            if q < near: near = q
+                        z = zt[b, a]
+                        if z < 1e8 and z > 1.15 * near:
+                            if z > best * 1.05 or (z > best * .95 and n < bd): best = z; bd = n; bi = a; bj = b; gi = DI[q]; gj = DJ[q]
                             break
             if best < 0: mx[j, i] = i * sw / w; my[j, i] = j * sh / h; continue
             for n in range(bd + 4, -1, -1):      # mirror the surface behind, as far as it goes on being that surface
@@ -94,6 +106,23 @@ def _back(zt, depth, f, cx, cy, tx, ty, tz, zoom, ox, oy, mx, my):
                 if 0 <= a < w and 0 <= b < h and abs(zt[b, a] - best) < .1 * best: break
             mx[j, i] = mx[b, a]; my[j, i] = my[b, a]
 
+@njit(cache=True, fastmath=True)
+def _settle(o, zt):
+    """Filled areas take the middle one of their neighbours, so that no stray pixel is left in them."""
+    h, w = zt.shape; r = o.copy(); L = np.zeros(49, np.float32); P = np.zeros((49, 2), np.int64)
+    for j in range(h):
+        for i in range(w):
+            if zt[j, i] < 1e8: continue
+            n = 0
+            for b in range(max(0, j - 3), min(h, j + 4)):
+                for a in range(max(0, i - 3), min(w, i + 4)): L[n] = o[b, a, 0] + 2 * o[b, a, 1] + o[b, a, 2]; P[n, 0] = b; P[n, 1] = a; n += 1
+            m = np.argsort(L[:n])[n // 2]; r[j, i] = o[P[m, 0], P[m, 1]]
+    return r
+def mend(o, zt):
+    """Gaps a few pixels wide have no room for a surface behind them: take the average of what is on either side."""
+    e = (zt > 1e8).astype(np.uint8); n = cv2.subtract(e, cv2.morphologyEx(e, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))
+    if not e.any(): return o
+    v = (1 - e).astype(np.float32); d = cv2.blur(v, (5, 5)); f = cv2.blur(o * v[..., None], (5, 5)); q = (n > 0) & (d > .1); o[q] = f[q] / d[q][:, None]; return _settle(o, zt)
 def despeckle(g, only=None):
     """Where two bars of a window frame cross at the same depth, the renderer leaves a black dot. Fill those, and nothing else, from the bar itself."""
     s = sum(a.mean(-1) for a in g.values()); K = np.ones((13, 13), np.uint8); c = cv2.morphologyEx(s, cv2.MORPH_CLOSE, K); m = ((s < .16 * c) & (c > np.percentile(s, 20))).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
@@ -102,7 +131,7 @@ def despeckle(g, only=None):
     q = cv2.dilate(ok[lab].astype(np.uint8), np.ones((3, 3), np.uint8)); f = cv2.GaussianBlur(q.astype(np.float32), (0, 0), .7)[..., None]; f = np.maximum(f, q[..., None] * .92)
     return {k: a * (1 - f) + cv2.morphologyEx(a, cv2.MORPH_CLOSE, K) * f for k, a in g.items()}
 SPECKLED = {'corner', 'door_light', 'enf0', 'enf1', 'enf2', 'enf3', 'enf4', 'room0_window'}
-FLAT = {'torsion', 'sherry', 'keys', 'coffee', 'book', 'hotel_paper'}      # shallow focus: soft edges have no single depth, so these only slide and zoom
+FLAT = {'torsion', 'sherry', 'keys', 'coffee', 'book', 'hotel_paper', 'hotel_desk'}      # shallow focus: soft edges have no single depth, so these only slide and zoom
 class Still:
     """A relightable photograph. Camera offsets are in metres in camera space (x right, y down, z forward)."""
     _c = {}
@@ -115,11 +144,21 @@ class Still:
         d = np.load(f'{EXR}/{name}.npz'); s.g = {k[2:]: d[k].astype(np.float32) for k in d.files if k.startswith('g_')}
         if name in SPECKLED: s.g = despeckle(s.g)
         K = eval(str(d['cam'][0])); s.K = K; z = d['depth']; s.h, s.w = z.shape; far = np.percentile(z[z < 1e5], 99.5) if (z < 1e5).any() else 100.
-        z = cv2.medianBlur(np.minimum(z, far * 3).astype(np.float32), 5); s.z = cv2.erode(z, np.ones((5, 5), np.uint8)); s.f = K['lens'] / 36. * s.w; s.fit = W / s.w; s.M = np.array(K['M'])
+        z = cv2.medianBlur(np.minimum(z, far * 3).astype(np.float32), 5); s.z = cv2.erode(z, np.ones((5, 5), np.uint8)); s._lamps(); s.f = K['lens'] / 36. * s.w; s.fit = W / s.w; s.M = np.array(K['M'])
         q = 1 / s.z; e = (cv2.dilate(q, np.ones((3, 3))) - cv2.erode(q, np.ones((3, 3)))); e[e < .06 * q] = 0; yy, xx = np.mgrid[0:s.h, 0:s.w]; r = np.hypot(xx - s.w / 2, yy - s.h / 2).astype(np.float32); s.zm = float(np.median(z))
         s.gap = (float(np.percentile(e, 99.85)) * s.f * s.fit, float(np.percentile(e * r, 99.85)) * s.fit)
         if name in FLAT: s.z = np.full_like(s.z, s.zm); s.gap = (1e9, 1e9)
-    def limit(s, pan, push, px=11.):
+    def _lamps(s):
+        """A glowing opening moves with its rim: one depth for both."""
+        for a in s.g.values():
+            b = a.mean(-1)
+            if b.max() < 4: continue
+            n, lab, st, _ = cv2.connectedComponentsWithStats((b > .25 * b.max()).astype(np.uint8), connectivity=8)
+            for i in range(1, n):
+                x, y, w, h, q = st[i]
+                if not 60 < q < 30000 or max(w, h) > 420: continue
+                x0, y0 = max(0, x - 12), max(0, y - 12); sl = (slice(y0, y + h + 12), slice(x0, x + w + 12)); m = (lab[sl] == i).astype(np.uint8); z = s.z[sl]; r = cv2.dilate(m, np.ones((9, 9), np.uint8)) > 0; k = float(np.percentile(z[m > 0], 20)); z[(m > 0) | (r & (abs(z - k) < .15 * k))] = k
+    def limit(s, pan, push, px=6.):
         """How much of a camera move the still can bear before more than px of unseen background is uncovered."""
         return min(1., px / max(abs(pan) * .5 * s.gap[0] + abs(push) * s.gap[1], 1e-6))
     def project(s, p, cam=(0, 0, 0), zoom=1.0, off=(0, 0)):
@@ -136,7 +175,7 @@ class Still:
         if im is None: return black()
         Z = zoom * s.fit; g = (s.f, s.w * .5, s.h * .5, cam[0], cam[1], cam[2], Z, off[0] / Z, off[1] / Z); zt = np.empty((H, W), np.float32); mx = np.empty_like(zt); my = np.empty_like(zt)
         _splat(s.z, *g, W, H, zt); _close(zt); _back(zt, s.z, *g, mx, my)
-        o = cv2.remap(im, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101); o = np.maximum(o, 0)
+        o = cv2.remap(im, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101); o = mend(np.maximum(o, 0), zt)
         if aux: return o, zt - cam[2], (zt < 1e8) & (mx > 1) & (my > 1) & (mx < s.w - 2) & (my < s.h - 2)
         if bloom: o = glow(o, bloom)
         if tint is not None: o = o * np.array(tint, np.float32)

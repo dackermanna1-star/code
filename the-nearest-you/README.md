@@ -30,8 +30,8 @@ Whether someone in the other branches, or beyond the horizon, would be *you* is 
 
 - The aerial city seen through the bombsight is drawn by code. It is not a photograph of Kokura.
 - The flight path on the map is schematic: the number of passes and the destination are right, the shape of the turns is not documented here.
-- Rooms, papers, desks and the filing cabinet are 3D reconstructions. No person appears.
-- The two weather systems are a simple two-dimensional fluid simulation run twice, the second time with a tiny change in one place. They illustrate divergence and are not a forecast.
+- Rooms, papers, desks and the filing cabinet are 3D reconstructions. The handwriting is invented; the argument on the hotel stationery is Everett’s multiplier method, in our words. No real person appears: the one figure, in a passing train window, is a drawn shadow.
+- The two weather systems are a simple two-dimensional fluid simulation run twice, the second time with one extra eddy, too faint to see, in one place. They illustrate divergence and are not a forecast; the day counter follows the published two to three weeks.
 - The electron pattern is drawn one detection at a time from the two-slit probability.
 
 ## How it is made
@@ -42,8 +42,10 @@ Whether someone in the other branches, or beyond the horizon, would be *you* is 
 | `src/narrate.py`, `src/align.py`, `src/timeline.py` | record each line, check it against the script, choose takes, time the film |
 | `src/studio.py`, `src/sets_room.py`, `src/sets_other.py` | the 3D sets, path-traced in Blender’s Cycles with one pass per lamp, so that lights can change afterwards |
 | `src/engine.py`, `src/shots.py` | camera moves through those photographs, diagrams, type, grain |
-| `src/film.py` | the cut: every shot is anchored to a spoken word |
+| `src/precompute.py`, `src/papers.py`, `src/render_stills.py`, `src/render_door.py` | one-off data, pages and renders that the shots draw on |
+| `src/film.py`, `src/events.py` | the cut: every shot is anchored to a spoken word |
 | `src/instruments.py`, `src/sound.py` | the score and the sound design |
+| `src/build.sh` | stems, picture, master and web version, in that order |
 
 The narrator is a synthetic voice, designed for this film with VoxCPM2. It is not modelled on a real person.
 

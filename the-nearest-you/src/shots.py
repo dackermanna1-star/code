@@ -335,13 +335,16 @@ def digits(t, d):
     if z < 6: im = np.where(one, 0, im); L.text('1', 200 * mix(1, .0, ss(.1, .75, k)) + 2 / z, (H / 2 - 20) * mix(1, .0, ss(.1, .75, k)) + 44 / z, 46 / z, 'PlexMono-300', INK, .9, align='l')
     a = inout(t, d, .5, 1.6); return L.over((im[..., None] * np.array(INK, np.float32)).astype(np.float32)) * a
 
+def _eased(name, l, x, z, zmax, zo, ev, **k):
+    """A sideways move of up to 12 cm: as much parallax as the still can bear, the rest as a plain slide and zoom."""
+    S = Still(name); q = S.limit(.24, zmax); return S.frame(l, (x * q, 0, z * q), zo * S.zm / (S.zm - z * (1 - q)), (x * (1 - q) * S.f * S.fit / S.zm, 0), ev=ev, **k)
 def rooms(t, d, at, names=('room1', 'room2', 'room3', 'room4'), light=None):
     """The camera passes through the walls between nearly identical rooms."""
     k = sum(sss(x - .9, x + .9, t) for x in at[1:]); i = min(int(k), len(names) - 1); f = k - i; gw = 150; tot = W + gw; l = light or dict(lamp=1., next=.75, night=1., day=.10); im = black(); sh = int(round(f * tot))
-    if sh < W: A = Still(names[i]).frame(l, (.10 * f + .02 * math.sin(t * .2), 0, .02 * t), 1.07, ev=.35); im[:, :W - sh] = A[:, sh:]
+    if sh < W: A = _eased(names[i], l, .10 * f + .02 * math.sin(t * .2), .02 * t, .02 * d, 1.07, .35); im[:, :W - sh] = A[:, sh:]
     if f > 0 and i + 1 < len(names):
         x = tot - sh
-        if x < W: B = Still(names[i + 1]).frame(l, (-.10 * (1 - f) + .02 * math.sin(t * .2), 0, .02 * t), 1.07, ev=.35); im[:, max(x, 0):] = B[:, :W - x]
+        if x < W: B = _eased(names[i + 1], l, -.10 * (1 - f) + .02 * math.sin(t * .2), .02 * t, .02 * d, 1.07, .35); im[:, max(x, 0):] = B[:, :W - x]
         e0, e1 = max(0, W - sh), min(W, tot - sh); im[:, e0:e1] = .012
     return im * inout(t, d, .8, .6)
 @functools.lru_cache(None)
@@ -502,7 +505,7 @@ def _door(i): d = np.load(f'{EXR}/door/{i:03d}.npz'); im = (d['g_next'].astype(n
 
 def under_door(t, d, steps, push=.25, ev=.65):
     """Light under a closed door, and someone crossing it."""
-    im = Still('door_light'); a = drift(t, .003); fr = im.frame(dict(night=1.), (a[0], a[1], push * t / d), 1.06, ev=ev, raw=True); nx = im.frame(dict(next=1.), (a[0], a[1], push * t / d), 1.06, raw=True); xs = np.arange(W, dtype=np.float32); m = np.ones(W, np.float32)
+    im = Still('door_light'); a = drift(t, .003); q = im.limit(0, push); p = push * t / d; zo = 1.06 * im.zm / (im.zm - p * (1 - q)); fr = im.frame(dict(night=1.), (a[0], a[1], p * q), zo, ev=ev, raw=True); nx = im.frame(dict(next=1.), (a[0], a[1], p * q), zo, raw=True); xs = np.arange(W, dtype=np.float32); m = np.ones(W, np.float32)
     for (t0, x0, x1, dur) in steps:   # each entry: a pair of feet moving from x0 to x1
         u = (t - t0) / dur
         if 0 < u < 1:
