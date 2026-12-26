@@ -20,9 +20,9 @@ export function forest(g, ox, oy) {
   // the hollow oak: in at the foot, up from ledge to ledge inside, out through the hole on to the rock
   bar(64.15, 64.5, 4.3, 12); L.solid(67.55, 67.95, 2.4, 5.95, { surf: 'wood' }); bar(67.55, 67.95, 7.9, 12); L.solid(66.55, 67.6, 3.9, 4.15, { surf: 'wood' }); L.solid(64.45, 65.45, 5.3, 5.55, { surf: 'wood' }); run([[67.9, 5.95], [69.1, 6.32]], { surf: 'wood', climb: true });
   L.check(41, 1.3); L.check(72.2, 6.54);
-  // stones across the shallow water. The third is loose
+  // stones across the shallow water
   const stones = [[94.3, 1.5, -1.24], [97.5, 1.35, -1.14], [100.6, 1.3, -1.2]]; for (const [x, w, y] of stones) chunk([[x - w / 2 - .2, -2.6], [x - w / 2, y - .12], [x - w / 2 + .2, y], [x + w / 2 - .2, y], [x + w / 2, y - .12], [x + w / 2 + .2, -2.6]], { surf: 'rock' });
-  L.water(30, 176, WATER, -4.6, { z0: -112, z1: 15, col: [.030, .046, .026], dens: .55, amp: .75, flow: 2.2, cur: x => x > 104 ? [0, 0] : [0, 0] });
+  L.water(30, 176, WATER, -4.6, { z0: -112, z1: 15, col: [.030, .046, .026], dens: .55, amp: .75, flow: 2.2 });
   L.check(109.5, -.72); Life.scale(L, 123.9, 1.92, { w: 12.8 });
   L.check(133.2, .6); const sw = Life.swing(L, 144.6, 9.7, 8.2, [142.5, 1.95, 0], [140.6, 1.36]);
   L.check(152.6, .32); Life.birch(L, 182.4, .5, -.45, 6.9, -.31, 1.408);
@@ -30,7 +30,10 @@ export function forest(g, ox, oy) {
   // the cleft: rock closes over her on the way down, and once she has to turn sideways
   bar(249.6, 253.4, 2.4, 6); bar(253.4, 258, .75, 6); bar(258, 263.6, -.9, 5); bar(263.6, 272, -1.55, 4); L.zone('squeeze', 257.8, 261.4);
   // how fast she cares to go
-  const pace = [[44, 50, 9], [117.5, 130.2, 2.3], [186, 199.5, 2.0], [211, 232, 1.9]]; let set = 0; L.ent({ reset() { set = 0; }, update(h, g) { const x = g.player.x - ox, q = pace.find(p => x > p[0] && x < p[1]); if (q && q[2] < 5) { g.player.maxWalk = q[2]; set = 1; } else if (set) { g.player.maxWalk = 0; set = 0; } } });
+  const pace = [[117.5, 130.2, 2.3], [186, 199.5, 2.0], [211, 232, 1.9]]; let set = 0; L.ent({ reset() { set = 0; }, update(h, g) { const x = g.player.x - ox, q = pace.find(p => x > p[0] && x < p[1]); if (q) { g.player.maxWalk = q[2]; set = 1; } else if (set) { g.player.maxWalk = 0; set = 0; } } });
   L.zone('mood', 186, 200, { n: 'Walk_Slow', k: .8 }); L.zone('mood', 211, 238, { n: 'Walk_Feel', k: .35 });
+  L.zone('space', 8, 249, { n: 'forest' }); L.zone('space', 249, 272, { n: 'cave' });
+  // what she turns her head to
+  for (const [x0, x1, p] of [[30, 37, [40, 2.6, -6.6]], [73, 77, [92, 1, -26]], [95, 101, [97, -1.6, -5]], [138, 141, [144, 4, 0]], [152.8, 156.4, [154.7, 2.2, -.8]], [159, 163, [161.6, 3.4, -1]], [177, 180, [190, 2, -5]], [189.5, 192.2, [192.2, 1.7, -1.9]], [193, 198, [196, 5, -2]], [206, 211, [204, 9, -5]], [220.5, 224.6, [222.9, .1, -.25]]]) L.look(x0, x1, p);
   light(L); wild(L, sw);
 }

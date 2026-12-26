@@ -32,7 +32,8 @@ export function swing(L, x, y, len, hook, useAt) {
   L.use(useAt[0], useAt[1], () => { if (s.tied) { s.tied = false; r.off = false; g.snd('rope', { x: T[0], y: T[1] }); g.snd('creak', { x: A[0], y: A[1], v: .35 }); } }, { hand: [useAt[0] + .1, useAt[1] + .45, -.38], once: 1, dur: .9 });
   L.ent({ reset() { s.tied = true; r.off = true; }, update(h, g) {
     const P = g.player; if (s.tied) { const d = v3.norm(v3.sub(T, A)), a = Math.atan2(d[0], -d[1]); r.links.forEach((b, i) => { const q = v3.mad(A, d, r.seg * (i + .5)); b.setPosition(V(q[0], q[1])); b.setAngle(a); b.setLinearVelocity(V(0, 0)); b.setAngularVelocity(0); }); }
-    else if (P.rope === r && P.ri < n - 5) P.rs += h * 1.4 / r.seg; // her feet find the tyre
+    else if (P.rope === r) { if (P.ri < n - 5) P.rs += h * 1.4 / r.seg; // her feet find the tyre, and her weight keeps the rope below her hands straight
+      const i0 = P.ri, a = r.links[i0], b = r.links[Math.max(0, i0 - 3)], pa = a.getPosition(), pb = b.getPosition(), l = Math.hypot(pa.x - pb.x, pa.y - pb.y) || 1, d = [(pa.x - pb.x) / l, (pa.y - pb.y) / l], va = a.getLinearVelocity(); for (let i = i0 + 1; i < n; i++) { const e = r.seg * (i - i0); r.links[i].setPosition(V(pa.x + d[0] * e, pa.y + d[1] * e)); r.links[i].setAngle(Math.atan2(d[0], -d[1])); r.links[i].setLinearVelocity(V(va.x * (1 + e / len), va.y * (1 + e / len))); r.links[i].setAngularVelocity(0); } }
     const q = r.links[n - 1], p = q.getPosition(), a = q.getAngle(), c = [p.x + Math.sin(a) * (r.seg / 2 + .36), p.y - Math.cos(a) * (r.seg / 2 + .36), 0]; tyre.set(c, quat.mul(quat.z(a), quat.y(.5 + noise1(g.t * .4) * .5))); s.p = c; cord.hide = !s.tied; if (s.tied) { const d = v3.sub(B, c), l = v3.len(d); cord.set(c, quat.between([0, 1, 0], v3.mul(d, 1 / l)), [1, l, 1]); }
   } }); return s;
 }
