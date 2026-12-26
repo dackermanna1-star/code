@@ -83,6 +83,9 @@ export function dress(L, S, lamps) {
   }
 
   instruments(L, S, R, glow, own, dip, face); field(L, S, R); trench(L, S, R); thread(L, S, R); stuff(L, S, R, glow, own, dip); lastTent(L, S, R); way(L, S);
+  // what the two engines in the wood breathe out, as long as they run
+  const ex = [[122.4, 2.45, -1.76, 9], [156.4, 2.58, -1.6, 8]].map(([x, y, z, rate]) => L.fxe('steam', [x, line(x) + y, z], { rate, v: [.12, .8, 0], life: 2.4, s: .07, gs: .30, a: .15, c: [.085, .092, .096] }));
+  L.ent({ update() { ex[0].off = !S.main || S.dark; ex[1].off = !!S.dark; } });
   L.ent({ reset() { own.forEach(f => f.set && f.set(1, 1)); }, update(h, g) { const e = dip(); for (const f of own) f.step(h, g); for (const d of glow) d.em = face.includes(d) ? .6 + .4 * noise1(g.t * 1.3) : e; for (const d of tents) d.em = -Math.max(.02, e); } });
 }
 
@@ -156,7 +159,7 @@ function stuff(L, S, R, glow, own, dip) {
 
 // --- the last tent: fourteen small beds, thirteen of them slept in by men
 function lastTent(L, S, R) {
-  const k = L.k, g = L.g, y = line(180), x0 = 172.6, x1 = 197.2, zb = -2.55, hr = 3.05, zr = -.55; const back = (u, v) => { const X = lerp(x0, x1, u), sg = Math.sin(u * Math.PI * 10) ** 2; return v < .45 ? [X, y - .1 + 1.75 * v / .45, zb - .02 + .05 * Math.sin(u * 61) * (1 - v)] : [X, lerp(y + 1.65, y + hr, (v - .45) / .55) - (1 - sg) * .07, lerp(zb, zr, (v - .45) / .55)]; }; k.mat('linen', { c: [.135, .130, .100], g: .8 }).surf(120, 12, back, { two: 1, uv: [24, 4] }); k.surf(120, 4, (u, v) => [lerp(x0, x1, u), lerp(y + hr, y + 2.45, v) - (1 - Math.sin(u * Math.PI * 10) ** 2) * .07, lerp(zr, 1.15, v)], { two: 1, uv: [24, 2] });
+  const k = L.k, g = L.g, y = line(180), x0 = 172.6, x1 = 197.2, zb = -2.55, hr = 3.05, zr = -.55; const back = (u, v) => { const X = lerp(x0, x1, u), sg = Math.sin(u * Math.PI * 10) ** 2; return v < .45 ? [X, y - .1 + 1.75 * v / .45, zb - .02 + .05 * Math.sin(u * 61) * (1 - v)] : [X, lerp(y + 1.65, y + hr, (v - .45) / .55) - (1 - sg) * .08 * Math.sin((v - .45) / .55 * Math.PI), lerp(zb, zr, (v - .45) / .55)]; }; k.mat('linen', { c: [.135, .130, .100], g: .8 }).surf(120, 12, back, { two: 1, uv: [24, 4] }); k.surf(120, 4, (u, v) => [lerp(x0, x1, u), lerp(y + hr, y + 2.45, v) - (1 - Math.sin(u * Math.PI * 10) ** 2) * .07 * v, lerp(zr, 1.15, v)], { two: 1, uv: [24, 2] });
   k.mat('wood', { c: [.115, .092, .062] }); for (let i = 0; i <= 10; i++) { const X = lerp(x0 + .05, x1 - .05, i / 10); k.cyl([X, y - .1, zb + .04], [X, y + 1.68, zb + .04], .03, { seg: 7 }); k.cyl([X, y + 1.66, zb + .04], [X, y + hr - .03, zr], .026, { seg: 7 }); k.cyl([X, y + hr - .03, zr], [X, y + 2.42, 1.15], .026, { seg: 7 }); } k.cyl([x0, y + hr - .02, zr], [x1, y + hr - .02, zr], .03, { seg: 7 });
   // both gable ends, with the way through them left open
   k.mat('linen', { c: [.115, .112, .088], g: .8 }); for (const [X, n] of [[x0, -1], [x1, 1]]) { k.face([[X, y - .1, zb], [X, y - .1, -.92], [X, y + 2.62, -.92], [X, y + 1.65, zb]], [n, 0, 0]); k.face([[X, y - .1, zb], [X, y - .1, -.92], [X, y + 2.62, -.92], [X, y + 1.65, zb]], [-n, 0, 0]); k.face([[X, y + 2.42, -.92], [X, y + 2.42, 1.15], [X, y + hr, zr]], [n, 0, 0]); k.face([[X, y + 2.42, -.92], [X, y + 2.42, 1.15], [X, y + hr, zr]], [-n, 0, 0]); } for (const s of [0, 1]) k.surf(5, 12, (u, v) => [x1 + .05 + u * .16 + .03 * Math.sin(v * 9), y + 2.4 * v, -.92 + .22 * Math.sin(u * 3.1) * (.5 + v) + s * .01], { two: 1, uv: [.4, 2.4] });

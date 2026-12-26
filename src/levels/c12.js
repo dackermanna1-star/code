@@ -86,6 +86,9 @@ export function camp(g, ox, oy) {
       if (S.dark && x > 157 && x < 172) { S.br = (S.br ?? 1) - h; if (S.br < 0) { S.br = 2.6; g.snd('breath', { v: .8 }); } }
     }
   });
+  // it is cold enough to see her breathe; and, once, to see that the other one does
+  const puff = (r, s, a) => L.fxe('steam', [20, 1, 0], { rate: r, v: [.2, .06, .04], life: 1.3, s, gs: .22, a, c: [.10, .115, .125], off: 1 }), own = puff(16, .022, .11), its = puff(20, .035, .13); let pt = 1.5;
+  L.ent({ update(h) { const x = P.x - ox, f = P.face; pt -= h * (S.dark && x < 172 ? 1.25 : 1); if (pt < -.55) pt = 2.3; own.off = pt > 0 || x < 10 || x > 221; if (!own.off) { own.p[0] = P.x + f * .16; own.p[1] = P.y + 1.17; own.p[2] = .06; own.v[0] = f * .28 + P.vx * .5; } const t = bend.look || 0; its.off = !S.dark || !((t > .35 && t < 1.0) || (t > 2.0 && t < 2.6)); if (!its.off) { its.p[0] = ox + 165.42; its.p[1] = oy + line(165.4) + 1.22; its.p[2] = -.72; its.v = [-.30, -.03, .22]; } } });
   L.zone('mood', 160.5, 172.4, { n: 'Walk_Slow', k: .9 }); L.zone('mood', 199, 218, { n: 'Walk_Feel', k: .4 });
 
   // --- the camp's own machine stumbles: all the lamps dip for a second
