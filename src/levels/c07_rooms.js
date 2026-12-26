@@ -1,6 +1,6 @@
 // The second half of the office: only left shoes, everything that was somebody's friend, prams, instruments, the woman's table, hook 14, the great hall, and the racks they search.
 import { lamp } from '../game.js';
-import { v3, quat, clamp, lerp, sat, smooth, damp, noise1, rng, TAU } from '../math.js';
+import { v3, quat, mat4, clamp, lerp, sat, smooth, damp, noise1, rng, TAU } from '../math.js';
 import { num } from './c12_camp.js';
 import * as M from './c07_things.js';
 import { sorter } from './c07_folk.js';
@@ -15,13 +15,13 @@ function light(L, S) {
   tube(L, 96.4, 9.3, -4.4, 2.4, 9, 10, { up: 1.2 }); tube(L, 100.6, 9.3, -4.4, 2.4, 9, 9, { up: 1.2 }); L.spot([98.1, 9.4, -5.6], [98.1, 6.0, -8.7], 7, 44, 13, WARM, { vol: .002, shadow: 0, inn: .3 });
   tube(L, 105.6, 9.9, .9, 2.4, 10, 9, { up: .7 }); tube(L, 111.4, 9.9, .9, 2.4, 10, 9, { up: .7 }); L.tube([107.4, 4.15, -.75], 5, 5.5, 5, COOL, { shadow: 0, spec: .4 }); L.spot([108.8, 9.3, -3.0], [108.6, 4.7, -6.4], 11, 50, 95, [1, .93, .78], { vol: .002, pri: 1, inn: .3 });
   L.spot([117.4, 10.8, 5.4], [117.6, 5.2, -3.0], 17, 33, 135, [.86, .97, .92], { vol: .0016, pri: 2, inn: .35 }); L.tube([117.6, 6.0, .9], 4, 7, 4.5, COOL, { shadow: 0, spec: .5 });
-  const lit = () => 1 - S.quiet; tube(L, 130.0, 9.2, .8, 1.6, 7, 3.2, { up: .4 }).fl = lit; L.bounce([125.4, 5.6, .6], 3.4, .9, [1, .86, .66]); tube(L, 134.2, 11.3, .8, 2.0, 9, 10, { up: .7 }).fl = lit;
+  const lit = () => 1 - S.quiet; tube(L, 130.0, 9.2, .8, 1.6, 7, 3.2, { up: .4 }).fl = lit; L.bounce([125.4, 5.6, .6], 3.4, .9, [1, .86, .66]); tube(L, 134.2, 11.3, .8, 2.0, 9, 6.5, { up: .7 }).fl = lit; L.tube([156.5, 9.2, 1.6], 9, 6.5, 2.6, [.72, .90, .90], { shadow: 0, spec: .3 });
   for (const x of [139.4, 149.0]) tube(L, x, 9.35, .5, 1.4, 6.5, 4.0, { up: .6 }).fl = lit; L.spot([144.05, 8.55, .50], [144.22, 6.75, -1.15], 4.6, 27, 27, WARM, { vol: .010, pri: 5, inn: .35 }); L.point([144.2, 7.2, -.35], 2.4, .9, WARM, { shadow: 0 });
   // the great hall, seen from the balcony: pools of light over the tables, a glow on the far wall
   for (const [x, z, I, r0] of [[149.6, -14, 60, 9], [156, -14, 60, 9], [162.4, -14, 60, 9], [156, -9.4, 34, 8], [152.8, -25, 130, 13], [159.4, -25, 130, 13]]) L.spot([x, 9.35, z - .1], [x, 4.4, z - .3], r0, 60, I, [.94, .98, .84], { vol: .006, shadow: x === 156 ? 1 : 0, pri: 2, inn: .35 }); L.panel([156, 8, -36], [0, 0, -1], 26, 22, [.74, .92, .84], { spec: .1 }); L.panel([156, 13.6, -16], [0, -1, .2], 22, 9, [.66, .84, .80], { spec: .1, wrap: .6 });
   // the lamps that come on behind her: one over the way, and one behind the racks that shines through them
   S.rowL = S.rows.map(({ x }) => { const y = x < 163 ? 9.7 : x < 175 ? 9.6 : x < 187 ? 8.2 : x < 193 ? 9.2 : 8.4, a = L.tube([x, y - .08, .7], 2.2, 10, 13, COOL, { shadow: 0, vol: .003 }), b = x < 163 ? null : L.spot([x - .6, y - .5, -2.45], [x + .5, (x < 175 ? 4.9 : x < 187 ? 3.4 : x < 193 ? 4.6 : .6), 1.4], 11, 50, 55, COOL, { vol: .006, pri: 3, inn: .3 }); a.k = 0; if (b) b.k = 0; return [a, b]; });
-  L.panel([172, 10.5, 6], [0, -.75, -.66], 18, 15, DAY, { spec: .15 }); L.panel([190, 9.5, 6], [0, -.75, -.66], 18, 15, DAY, { spec: .15 }); L.point([199.6, 5.4, -.4], 8, 3.2, DAY, { shadow: 0 }); for (const [x, y] of [[179.4, 4.3], [189.4, 5.0], [198.4, 1.6]]) L.spot([x - 2.2, y + 6.4, 5.8], [x, y, -.8], 15, 31, 85, DAY, { vol: .004, pri: 1, inn: .25 });
+  L.panel([170, 10.5, 6], [0, -.75, -.66], 18, 23, DAY, { spec: .15 }); L.panel([190, 9.5, 6], [0, -.75, -.66], 18, 15, DAY, { spec: .15 }); L.point([199.6, 5.4, -.4], 8, 3.2, DAY, { shadow: 0 }); for (const [x, y] of [[179.4, 4.3], [189.4, 5.0], [198.4, 1.6]]) L.spot([x - 2.2, y + 6.4, 5.8], [x, y, -.8], 15, 31, 85, DAY, { vol: .004, pri: 1, inn: .25 });
   S.dialL = L.spot([202.7, 2.9, -.5], [203.2, 2.05, -1.35], 2.2, 48, 5, WARM, { shadow: 0, vol: 0 }); S.carL = L.point([206.5, 2.35, -.3], 6, 4.6, COOL, { vol: .01, pri: 4 }); L.point([210.3, 8.1, .2], 5, 3.5, COOL, { shadow: 0 });
 }
 
@@ -29,6 +29,7 @@ function light(L, S) {
 function move(L, S) {
   const g = L.g, P = g.player, bulb = q => q.mat(lamp([.80, .96, .88], 5)).cyl([-1.1, 0, 0], [1.1, 0, 0], .02, { seg: 7 });
   const em = S.rows.map(({ x }, i) => { const l = S.rowL[i][0], d = L.dyn(bulb, [x, l.p[1] - L.oy + .055, .7], { noShadow: 1 }); d.em = 0; return d; });
+  const mine = L.dyn(M.mytear, [0, -40, 0], { hide: true, noShadow: 1 }); const r = g.hero && g.hero.r; L.ent({ update() { const x = P.x - L.ox; mine.hide = !r || x < 120 || x > 219; } }); if (r) Object.defineProperty(mine, 'm', { get: () => mat4.trs(r.gp[r.ix.farmL], r.gq[r.ix.farmL], 1), set() { } }); // the same tear in the sleeve she wears. It is asked for when it is drawn, so it sits still on a moving arm
   const jk = L.dyn(M.jacket, [S.hx, 7.27, -1.12]); S.jacket = jk; let a = 0, v = 0, was = 0;
   L.ent({ reset() { a = v = was = 0; }, update(h) {
     S.rows.forEach((r, i) => { em[i].em = r.k; for (const l of S.rowL[i]) if (l) l.k = r.k; }); S.carL.p[1] = L.oy + 2.35 + S.lift.y;
