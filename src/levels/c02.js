@@ -3,7 +3,7 @@
 // The idea: a chain is a length. She is shown it (the bare half circle, the bowl just outside), uses it (a drum rolled down the bank draws the dog to the far end)
 // and then finds a second half circle with a chain in it and no dog.
 import { Level, pl } from '../game.js';
-import { v3, quat, lerp, sat, smooth, damp, clamp, noise1 } from '../math.js';
+import { quat, lerp, sat, smooth, damp, clamp, noise1 } from '../math.js';
 import { enter, leave } from '../necks.js';
 import { mover } from '../parts.js';
 import { hound } from '../threat.js';
@@ -45,7 +45,7 @@ function playground(L, S) {
 
 // ---------------------------------------------------------------- men round a drum. They stop talking and turn their heads, all together, and that is all
 function men(L, S) {
-  const g = L.g, X = P.fire, Y = P.Y1, face = (x, z) => Math.atan2(X - x, -1.75 - z), at = [[-1.45, -1.9, 0, 'Wait_A'], [-.95, -3.0, 0, 'Idle'], [.35, -3.35, 0, 'Wait_B'], [1.35, -2.75, 0, 'Idle'], [1.75, -1.55, .15, 'Wait_C'], [1.95, 1.30, 0, 'Idle']], tint = [[.115, .10, .085, 1], [.13, .095, .07, 1], [.08, .09, .105, 1], [.12, .11, .09, 1], [.105, .08, .07, 1], [.07, .07, .075, 1]];
+  const g = L.g, X = P.fire, Y = P.Y1, face = (x, z) => Math.atan2(X - x, -1.75 - z), at = [[-1.45, -1.9, 0, 'Wait_A'], [-.95, -3.0, 0, 'Idle'], [.35, -3.35, 0, 'Wait_B'], [1.35, -2.75, 0, 'Idle'], [1.75, -1.55, .15, 'Wait_A'], [1.95, 1.30, 0, 'Idle']], tint = [[.115, .10, .085, 1], [.13, .095, .07, 1], [.08, .09, .105, 1], [.12, .11, .09, 1], [.105, .08, .07, 1], [.07, .07, .075, 1]];
   const s = S.men = { hush: 0, f: 1 }, N = at.map(([x, z, d, clip], i) => { const yaw = i === 5 ? Math.PI + .75 : face(X + x, z) + d; const n = L.npc({ x: X + x, y: Y, z, yaw, clip, t: i * 3.7, s: [1, 1.04, .97, 1.02, .95, 1.03][i], bend: [10, 6, 9, 5, 12, 6][i], stand: i % 2, tint: tint[i], far: 34 }); n.yaw0 = yaw; n.i = i; return n; }); s.N = N;
   s.talk = L.sound('murmur', X, Y + 1.5, -2.2, { v: .5, r: 17 });
   L.ent({ reset() { s.hush = 0; for (const n of N) { n.yaw = n.yaw0; n.head = [0, 0]; } if (s.slow) { s.slow = 0; g.player.maxWalk = 0; } }, update(h) {
@@ -135,5 +135,5 @@ function foot(L, S) {
     if (s.t >= 0) { const t0 = s.t, at = q => t0 < q && s.t >= q; s.t += h; if (at(.7)) g.snd('buzz', { v: .5 }); if (at(6.9)) { g.snd('latch', { v: 1 }); g.snd('lever', { v: .5 }); s.on = 1; } if (at(7.1)) g.snd('creakdoor', { v: .7, r: 30 }); if (s.t > 9) s.t = -1; }
     s.a = damp(s.a, s.on, 1.5, h); blk.to(0, s.a > .3 ? 4 : 0, 30); d.set([L.ox + X, L.oy + Y, -.62], quat.y(-Math.PI / 2 + 1.35 * s.a));
   } });
-  L.use(X - .62, Y + .6, () => { s.t = 0; g.snd('flickon', { v: .5 }); g.cine = { t: 0, fn(t, h, g) { g.camRate = 1.7; g.camO = t > .9 && t < 5.1 ? { ...P.up, fx: L.ox + 217.6 } : null; return t < 7.2 ? { x: 0, y: 0 } : false; }, then(g) { g.camO = null; g.camRate = 0; } }; }, { hand: [X - .10, Y + 1.15, .62], dur: 1.5, once: 1, r: .7 });
+  L.use(X - .62, Y + .6, () => { s.t = 0; g.snd('flickon', { v: .5 }); g.cine = { t: 0, fn(t, h, g) { g.camRate = 1.7; g.camO = t > .9 && t < 5.1 ? { ...P.up, fx: L.ox + 218.4 } : null; return t < 7.2 ? { x: 0, y: 0 } : false; }, then(g) { g.camO = null; g.camRate = 0; } }; }, { hand: [X - .10, Y + 1.15, .62], dur: 1.5, once: 1, r: .7 });
 }
