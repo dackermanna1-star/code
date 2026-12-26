@@ -53,7 +53,7 @@ def limit(x, peak):
 
 if __name__ == "__main__":
     dry, v = voice(); m = sf.read(f"{WORK}/music.wav", dtype="float32")[0].T; x = sf.read(f"{WORK}/sfx.wav", dtype="float32")[0].T; n = min(v.shape[1], m.shape[1], x.shape[1]); v, m, x, dry = v[:, :n], m[:, :n], x[:, :n], dry[:n]
-    a = np.clip((todb(follow(dry, .06, .7)) + 46) / 14, 0, 1); a = signal.filtfilt(np.ones(120) / 120, 1, a); m = m * up(db(-DUCK * a), n); x = x * up(db(-DUCKFX * a), n); m *= np.float32(db(float(os.environ.get("MUSIC", -7)))); m += x * np.float32(db(float(os.environ.get("FX", -2)))); bed = m; del x
+    a = np.clip((todb(follow(dry, .06, .7)) + 46) / 14, 0, 1); a = signal.filtfilt(np.ones(120) / 120, 1, a); m = m * up(db(-DUCK * a), n); x = x * up(db(-DUCKFX * a), n); m *= np.float32(db(float(os.environ.get("MUSIC", -5)))); m += x * np.float32(db(float(os.environ.get("FX", -2)))); bed = m; del x
     y = v + bed; g = TARGET - loudness(y); y *= np.float32(db(g)); y = limit(y, PEAK); f = int(.02 * SR); y[:, :f] *= np.linspace(0, 1, f, dtype=np.float32); sf.write(f"{WORK}/mix.wav", y.T, SR, subtype="PCM_24")
     print(f"gain {g:+.1f} dB  integrated {loudness(y):.1f} LUFS  true peak {float(todb(true_peak(y).max())):.2f} dBTP  length {n/SR/60:.2f} min"); del y
     L = lambda z, i, j: 10 * math.log10(max(float((z[:, i:j] ** 2).mean()), 1e-12)) if j > i else -99.; rows = []; ks = list(TL["beats"].items())

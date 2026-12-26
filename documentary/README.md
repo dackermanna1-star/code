@@ -22,6 +22,7 @@ Amber is used only for us. Cold blue is used only for them.
 |---|---|
 | `script/narration.py` | The script, with pauses. Prints a length estimate when run. |
 | `audio/narrate.py` | Generates the narration with VoxCPM2, transcribes each take, scores it and retries weak ones. |
+| `audio/takes/` | The narration takes used in the film, with word timings. |
 | `audio/voxfast.py` | Makes VoxCPM2 about 4.5 times faster on a CPU by attending only to the filled part of its cache. |
 | `video/timeline.py` | Turns the takes into one clock, which picture, music and subtitles all follow. |
 | `audio/score.py` | Pads, piano, tolls, room tone and sound design. |
@@ -39,12 +40,13 @@ Amber is used only for us. Cold blue is used only for them.
 ```bash
 export DOC_WORK=/path/to/work        # about 25 GB
 python fetch_assets.py
-python audio/narrate.py narr         # needs voxcpm, faster-whisper, and ref.wav / ref_mid.wav / ref.txt from audio/voice
-python video/timeline.py
+python video/timeline.py             # uses the narration takes stored in audio/takes
 python audio/score.py && python audio/mix.py
 JOBS=4 python video/render.py && python video/render.py --join
-python video/finish.py the-long-quiet.mp4 20
+python video/finish.py out
 ```
+
+To record new narration, copy the files in `audio/voice` to `$DOC_WORK`, delete the takes you want to replace, and run `python audio/narrate.py narr` from there. It needs `voxcpm` and `faster-whisper`, and a new take will never be identical to the old one.
 
 `python video/timeline.py --draft` stands in silence for lines that have no take yet, so shots can be cut early.
 

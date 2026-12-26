@@ -255,7 +255,7 @@ def fermi_close(t, d, T): return still("fermi.jpg", tone="archive_dark").view(le
 @shot("paper4", -.6, x=1.4)
 def growth(t, d, T):
     """Pure arithmetic: 1.01 to the power of n, on a linear scale."""
-    f = black(); q0 = T.w("paper4", "one"); q1 = T.w("paper4", "thousand") + .5; u = clamp((t - q0) / (q1 - q0)); yr = u * 1000; val = 1.01 ** yr; x0, x1, yb, top = 250, 1670, 800, 560; a = ramp(t, .6, 1.8); out = 1 - ramp(t, T.b("paper5") + .2, T.b("paper5") + 1.6)
+    f = black(); q0 = T.w("paper4", "growing"); q1 = T.w("paper4", "thousand") + .5; u = clamp((t - q0) / (q1 - q0)); yr = u * 1000; val = 1.01 ** yr; x0, x1, yb, top = 250, 1670, 800, 560; a = ramp(t, .6, 1.8); out = 1 - ramp(t, T.b("paper5") + .2, T.b("paper5") + 1.6)
     heat = (val / 1.01 ** 1000) ** .55; yy, xx = _grid(); f += (np.exp(-(((xx - 1700) / 760) ** 2 + ((yy - 760) / 620) ** 2)) * heat * .30 * out)[..., None] * np.float32([1.0, .34, .13]); polyline(f, [(x0, yb), (x1, yb)], DIM, .5 * a * out, 1); n = np.linspace(0, yr, 500); X = x0 + n / 1000 * (x1 - x0); Y = yb - 3 - 1.01 ** n / 1.01 ** 1000 * top; c = np.array(BONE) * (1 - heat) + np.array([1.0, .52, .28]) * heat
     if u > .004: polyline(f, np.stack([X, Y], 1), c, .95 * out, 1.8, glow=.25 * heat); point(f, X[-1], Y[-1], c, out, 2.6)
     for g in (0, 250, 500, 750, 1000): text(f, f"{g}", x0 + g / 1000 * (x1 - x0), yb + 34, 17, "mono", DIM, .9 * a * out, anchor="c")

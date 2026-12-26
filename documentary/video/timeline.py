@@ -3,7 +3,7 @@
 usage: timeline.py    -> WORK/voice.wav, WORK/timeline.json, WORK/subs.srt
 Breathing room is added at sentence breaks: the model reads a little faster than this film wants to go.
 """
-import json, os, re, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 import numpy as np, soundfile as sf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../script")
 from narration import CHAPTERS, spoken
@@ -25,6 +25,9 @@ def draft_beat(text, wpm=142):
     return np.zeros(int((t + .1) * SR), np.float32), W_
 
 def load_beat(bid, text):
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../audio/takes", bid)
+    if not os.path.exists(f"{WORK}/narr/{bid}.json") and os.path.exists(kept + ".json"):      # the takes used in the film
+        os.makedirs(f"{WORK}/narr", exist_ok=True); subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", kept + ".opus", "-ar", str(SR), "-c:a", "pcm_s24le", f"{WORK}/narr/{bid}.wav"], check=True); shutil.copy(kept + ".json", f"{WORK}/narr/")
     if DRAFT and not os.path.exists(f"{WORK}/narr/{bid}.json"): return draft_beat(text)
     k = tempo(bid); src, tmp = f"{WORK}/narr/{bid}.wav", f"{WORK}/narr_t/{bid}_{k:.3f}.wav"; meta = json.load(open(f"{WORK}/narr/{bid}.json"))
     if k != 1:
@@ -82,7 +85,7 @@ def ts(x): x = max(0, x); return f"{int(x//3600):02d}:{int(x%3600//60):02d}:{int
 
 def srt(tl):
     """Subtitles from the written script (not the transcript), split at sentence and clause breaks."""
-    out = []; n = 1
+    out = []
     for b in tl["beats"].values():
         chunks = []; cur = ""
         for part in re.findall(r"[^.,:?!]+[.,:?!]*\s*", b["text"]):
@@ -93,8 +96,9 @@ def srt(tl):
         for i, c in enumerate(chunks):
             s = W_[min(len(W_) - 1, round(acc / nw * len(W_)))][1] if i else b["start"]; acc += len(c.split()); e = W_[min(len(W_) - 1, max(0, round(acc / nw * len(W_)) - 1))][2] if i < len(chunks) - 1 else b["end"]
             if len(c) > 44: ws = c.split(); k = min(range(1, len(ws)), key=lambda q: abs(len(" ".join(ws[:q])) - len(" ".join(ws[q:])))); c = " ".join(ws[:k]) + "\n" + " ".join(ws[k:])
-            out.append(f"{n}\n{ts(s)} --> {ts(max(e + .15, s + .9))}\n{c}\n"); n += 1
-    return "\n".join(out)
+            out.append([s, max(e + .15, s + .9), c])
+    for p, q in zip(out, out[1:]): p[1] = min(p[1], q[0])          # never two at once
+    return "\n".join(f"{i + 1}\n{ts(s)} --> {ts(e)}\n{c}\n" for i, (s, e, c) in enumerate(out))
 
 if __name__ == "__main__":
     tl, v = build(); json.dump(tl, open(f"{WORK}/timeline.json", "w")); sf.write(f"{WORK}/voice.wav", v, SR, subtype="PCM_24"); open(f"{WORK}/subs.srt", "w").write(srt(tl))
