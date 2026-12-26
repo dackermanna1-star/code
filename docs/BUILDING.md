@@ -124,3 +124,7 @@ Recorded pieces, never made in code, and never a tune: **no piano, no melody, no
 - `node dev/film.cjs shots.json outdir [names]` films the real game picture by picture at a fixed clock (`W H FPS`), and records each shot's sound in a second run of the same dice; it says so if the two runs part. A shot: `{ name, ch, at, len, cam: '(c, t, p) => ...' }`. Without `cam` it is the game's own camera; `own: 1` puts yours on top of what the chapter does. With one's own camera set `c.focus`, or she is out of focus. Fastest on four cores: four at once with `LP_NUM_THREADS=1 P=1 SND=0`, sound apart (`SND=1`).
 - `python3 -I dev/cut.py edit.json shotdir music.mp3 out.mp4` puts filmed shots one after another with their own sound and a piece of music under them.
 - `node dev/ship.mjs outdir` makes the copy that goes out; `ROOT=outdir node dev/page.cjs shots` plays the real page of it: menu, pause, jumps, the end, going on.
+
+## The film (film3d/)
+
+The Blender film is made from the game's own world. `node film3d/grab.cjs shots.json outdir [names]` plays a chapter and writes down every mesh, body and lamp 60 times a second. `film3d/stage.py` rebuilds that in Blender (the `bpy` module, 5.2): surfaces, skin, strand hair, fog, lamps, a film camera. `node film3d/squad.mjs` makes running soldiers from the captured motion and `film3d/gear.py` dresses them. `V=squad W=1280 N=36 python film3d/look.py` renders one look.
