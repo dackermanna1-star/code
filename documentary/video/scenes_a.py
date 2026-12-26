@@ -80,7 +80,7 @@ def reveal(t, d, T):
 
 @shot("open7", -.6, x=1.4)
 def control_experiment(t, d, T):
-    return still("antarctica.jpg", tone="muted").view(lerp(.40, .52, t / d), .46, .74) * edge_fade(y0=.25, y1=.12)
+    return still("antarctica.jpg", tone="muted").view(lerp(.40, .50, t / d), .46, lerp(.655, .57, t / d)) * edge_fade(y0=.25, y1=.12)
 
 @shot("open8", -.4, x=1.2)
 def worlds(t, d, T):

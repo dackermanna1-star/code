@@ -5,11 +5,12 @@ The voice is never altered: no change of speed, no silence inserted inside a lin
 """
 import json, os, re, shutil, subprocess, sys
 import numpy as np, soundfile as sf
+from difflib import SequenceMatcher
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../script")
 from narration import CHAPTERS, spoken
 WORK = os.environ.get("DOC_WORK", "work"); SR = 48000
 SENT_GAP, COMMA_GAP = 0.56, 0.24        # only for drafts without a voice
-PAUSE = 0.92                            # written pauses, scaled; the film has to stay under twenty minutes
+PAUSE = 0.69                            # written pauses, scaled; the voice already rests between sentences, and the film has to stay under twenty minutes
 DRAFT = "--draft" in sys.argv
 HOLD = {"open9", "under7", "cat8", "ctrl7", "ctrl8"}      # silences that are never squeezed
 def key(s): return re.sub(r"[^a-z0-9]", "", s.lower()).replace("z", "s").replace("metre", "meter").replace("catalogue", "catalog")
@@ -19,6 +20,16 @@ def draft_beat(text, wpm=142):
     tk = text.split(); per = 60 / wpm; t, W_ = .05, []
     for w in tk: W_.append((w, t, t + per * .85)); t += per + (SENT_GAP if w[-1] in ".?!:" else COMMA_GAP * .5 if w[-1] == "," else 0)
     return np.zeros(int((t + .1) * SR), np.float32), W_
+
+def by_script(toks, words):
+    """The written words with the times they were heard at. Where the transcript spells differently (1990, 70,000), the time is shared out by length."""
+    out, H = [], [key(w[0]) for w in words]; K = [key(t) for t in toks]
+    for op, i, j, k, l in SequenceMatcher(None, K, H, autojunk=False).get_opcodes():
+        if op == "equal": out += [(toks[i + q], *words[k + q][1:]) for q in range(j - i)]
+        elif j > i:
+            a = words[k][1] if l > k else words[k - 1][2] if k else 0.0; z = words[l - 1][2] if l > k else words[k][1] if k < len(words) else words[-1][2]
+            n = [max(1, len(x)) for x in K[i:j]]; c = np.cumsum([0] + n) / sum(n); out += [(toks[i + q], a + (z - a) * c[q], a + (z - a) * c[q + 1]) for q in range(j - i)]
+    return [(x, float(s), float(e)) for x, s, e in out]
 
 def load_beat(bid, text):
     kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../audio/takes", bid)
@@ -32,7 +43,7 @@ def load_beat(bid, text):
     e = np.convolve(w ** 2, np.ones(480) / 480, "same") ** .5; th = max(e.max() * .012, 1e-4); on = np.where(e > th)[0]
     a, b = max(0, on[0] - int(.12 * SR)), min(len(w), on[-1] + int(.30 * SR))
     y = w[a:b].copy(); y[:480] *= np.linspace(0, 1, 480); y[-4800:] *= np.linspace(1, 0, 4800); d = len(y) / SR
-    return y, [(x, min(d, max(0, s - a / SR)), min(d, max(0, z - a / SR))) for x, s, z in words]
+    return y, by_script(spoken(text).split(), [(x, min(d, max(0, s - a / SR)), min(d, max(0, z - a / SR))) for x, s, z in words])
 
 def build():
     t = 0.0; ch, beats, parts = [], {}, []; loaded = {b[0]: load_beat(b[0], b[1]) for c in CHAPTERS for b in c[3]}
