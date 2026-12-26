@@ -40,17 +40,20 @@ S.geoF = H + COMMON + NOISE + `
 in vec3 vW; in vec3 vN; in vec2 vU; in vec4 vC; in vec4 vM; in float vD; in vec4 vCur, vPrv; in vec3 vL;
 layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2;
 uniform sampler2DArray tA, tN; uniform vec2 uWet; uniform float uEm;  // uWet: amount, floor height bias
+// bumpiness each normal map loses to its mip levels; it has to come back as roughness or distant ground glitters
+const float NV[16] = float[16](.031, .001, .012, .055, .036, .041, .041, .006, .011, .001, .023, .167, .015, .001, .210, .003);
 // how much of this pixel a square lattice of bars (half width h, unit period) covers: exact area, so far wire turns to a veil and not to moire
 float holes(vec2 q, float h){ vec2 w = max(fwidth(q), 1e-4), a = q - w * .5 + h, b = a + w; vec2 c = clamp((floor(b) * 2. * h + min(fract(b), 2. * h) - floor(a) * 2. * h - min(fract(a), 2. * h)) / w, 0., 1.); return 1. - (1. - c.x) * (1. - c.y); }
 void main(){
   vec3 N = normalize(vN); int layer = int(vM.x * 255. + .5); vec3 c = vC.rgb * vC.rgb; float rough = vM.y, metal = vM.z, em = vM.w * vM.w * 40. * uEm;
-  float det = vD; vec3 tn = vec3(0., 0., 1.);
+  float det = vD; vec3 tn = vec3(0., 0., 1.); float lost = 0.;
   if(layer == 40){ vec2 q = abs(N.x) > .7 ? vW.zy : vW.xy; if(hash(gl_FragCoord.xy, 1.) > holes(vec2(q.x + q.y, q.x - q.y) * 11., .07)) discard; }
   if(layer == 41){ if(abs(N.y) > .7 && hash(gl_FragCoord.xy, 1.) > holes(vW.xz * 9., .14)) discard; }
   if(layer < 32 && det > 0.01){
     vec3 t = texture(tA, vec3(vU, layer)).rgb; t *= t; c *= mix(vec3(1.), t * 4., det);
     vec3 nr = texture(tN, vec3(vU, layer)).rgb; tn.xy = (nr.xy * 2. - 1.) * det * 1.15; rough = clamp(rough + (nr.z - .6) * det * .8, .05, 1.);
     vec3 dpx = dFdx(vW), dpy = dFdy(vW); vec2 dux = dFdx(vU), duy = dFdy(vU);
+    lost = NV[min(layer, 15)] * det * det * 1.3 * (1. - inversesqrt(max(max(dot(dux, dux), dot(duy, duy)) * 1048576., 1.))); rough = sqrt(sqrt(rough * rough * rough * rough + lost));
     vec3 a = cross(dpy, N), b = cross(N, dpx); vec3 T = a * dux.x + b * duy.x, B = a * dux.y + b * duy.y; float m = 1. / sqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
     N = normalize(T * m * tn.x + B * m * tn.y + N * sqrt(max(1. - dot(tn.xy, tn.xy), .05)));
   }
@@ -71,7 +74,7 @@ void main(){
   if(wet > .01){
     float up = smoothstep(.80, .98, Ng.y), flat_ = smoothstep(.975, .996, Ng.y), pn = fbm2(vW.xz * .052 + .37) * .72 + fbm2(vW.xz * .23) * .28;
     float pud = flat_ * smoothstep(.60 - wet * .20, .64 - wet * .16, pn);
-    float damp_ = wet * (.35 + .65 * up); c *= 1. - .48 * damp_; rough = mix(rough, rough * mix(.80, .42, max(flat_, 1. - up)), damp_);
+    float damp_ = wet * (.35 + .65 * up); c *= 1. - .48 * damp_; rough = mix(rough, sqrt(sqrt(pow(rough * mix(.80, .42, max(flat_, 1. - up)), 4.) + lost * .35)), damp_);
     vec3 pN = vec3(0., 1., 0.); float pr = .045, ring = tm.w * smoothstep(.055, .012, fp0);
     if(tm.w > .01) pr += tm.w * .10 * (1. - .7 * smoothstep(.055, .012, fp0));
     if(ring > .01 && pud > .01){ vec2 r = vec2(0.); for(int i = 0; i < 3; i++){ vec2 p = vW.xz * (2.6 + float(i)) + float(i) * 3.7, ip = floor(p), fp = fract(p) - .5; float h = fract(sin(dot(ip, vec2(12.99, 78.23))) * 43758.5); float t = fract(tm.x * 1.1 + h); vec2 o = (vec2(fract(h * 17.), fract(h * 31.)) - .5) * .5; float dd = length(fp - o); r += normalize(fp - o + 1e-4) * sin((dd - t * .5) * 36.) * smoothstep(.09, 0., abs(dd - t * .5)) * (1. - t) * (1. - t); } pN = normalize(vec3(r.x * .16 * ring, 1., r.y * .16 * ring)); }
@@ -170,7 +173,7 @@ void main(){ Sf s; if(!load(s)) discard; vec3 d = uL0.xyz - s.p; int ty = uLi.x;
 
 S.ssrF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tD, tG1, tG2, tH; ${NOISE}
 void main(){ vec4 g = texture(tG1, uv); float d = texture(tD, uv).r; if(d >= 1. || g.z > .62){ o = vec4(0.); return; } vec3 P = wpos(uv, d), n = octD(g.xy), v = normalize(P - cam.xyz);
-  float u1 = ign(gl_FragCoord.xy), u2 = fract(u1 * 11.7 + .61); float a = g.z * g.z; vec3 T = normalize(cross(n, abs(n.y) < .99 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), B = cross(n, T); float th = a * sqrt(u1 / (1. - u1 * .92)) * .6, ph = 6.283 * u2; vec3 h = normalize(n + (T * cos(ph) + B * sin(ph)) * min(th, .9)); vec3 R = reflect(v, h); if(dot(R, n) < 0.) R = reflect(v, n);
+  float u1 = ign(gl_FragCoord.xy), u2 = fract(u1 * 11.7 + .61); float a = g.z * g.z; vec3 T = normalize(cross(n, abs(n.y) < .99 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), B = cross(n, T); float th = a * sqrt(u1 / (1. - u1 * .75)) * .7, ph = 6.283 * u2; vec3 h = normalize(n + (T * cos(ph) + B * sin(ph)) * min(th, .9)); vec3 R = reflect(v, h); if(dot(R, n) < 0.) R = reflect(v, n);
   float F = .035 + .965 * pow(1. - max(dot(-v, n), 0.), 5.); F = mix(F, .75, texture(tG2, uv).a * .8); vec4 hit = vec4(0.); float st = .10, t = .04 + u2 * .10, pt = 0.; vec3 S0 = P + n * .02;
   for(int i = 0; i < 26; i++){ vec3 q = S0 + R * t; vec4 c = VPj * vec4(q, 1.); if(c.w < .05) break; vec3 s = c.xyz / c.w * .5 + .5; if(s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1.) break; float z = linZ(textureLod(tD, s.xy, 0.).r), dz = c.w - z;
     if(dz > 0. && dz < st * 2.2 + .06){ float lo = pt, hi = t; for(int k = 0; k < 4; k++){ float m = (lo + hi) * .5; c = VPj * vec4(S0 + R * m, 1.); s = c.xyz / c.w * .5 + .5; if(c.w > linZ(textureLod(tD, s.xy, 0.).r)) hi = m; else lo = m; } vec2 e = smoothstep(vec2(0.), vec2(.08), s.xy) * smoothstep(vec2(1.), vec2(.92), s.xy); vec3 hc = textureLod(tH, s.xy, 0.).rgb; float hm = max(hc.r, max(hc.g, hc.b)); hit = vec4(hc / max(1., hm / mix(3., .7, smoothstep(.08, .34, g.z))), e.x * e.y); break; }
@@ -189,7 +192,10 @@ void main(){ float d = texture(tD, uv).r; vec3 e = wpos(uv, min(d, .99999)), rd 
     float cs = dot(-l, -rd); a *= (1. - g * g) / pow(1. + g * g - 2. * g * -cs, 1.5) * .25; s += a; }
   o = vec4(uL1.rgb * s * dt * uVol, 1.); }`;
 S.compF = H + COMMON + FOG + `in vec2 uv; out vec4 o; uniform sampler2D tH, tR, tVo, tD, tAO;
-void up(float z, out vec3 R, out vec3 Vo){ vec2 r = vec2(textureSize(tAO, 0)), p = uv * r - .5, f = fract(p), b = (floor(p) + .5) / r; R = Vo = vec3(0.); float w = 0.; for(int i = 0; i < 4; i++){ vec2 q = vec2(i & 1, i >> 1), u = b + q / r; float k = (q.x > .5 ? f.x : 1. - f.x) * (q.y > .5 ? f.y : 1. - f.y) + .02; float zz = texture(tAO, u).g; k *= 1. / (.04 + abs(zz - z) / max(z, .1)); R += texture(tR, u).rgb * k; Vo += texture(tVo, u).rgb * k; w += k; } R /= w; Vo /= w; }
+void up(float z, out vec3 R, out vec3 Vo){ // half to full size, weighed by depth; a reflection ray that found a lamp its neighbours missed is held down to their level
+  vec2 r = vec2(textureSize(tAO, 0)), p = uv * r - .5, f = fract(p), b = (floor(p) + .5) / r; R = Vo = vec3(0.); float w = 0., m1 = 0., m2 = 0., k[4]; vec3 s[4];
+  for(int i = 0; i < 4; i++){ vec2 q = vec2(i & 1, i >> 1), u = b + q / r; k[i] = (q.x > .5 ? f.x : 1. - f.x) * (q.y > .5 ? f.y : 1. - f.y) + .02; float zz = texture(tAO, u).g; k[i] *= 1. / (.04 + abs(zz - z) / max(z, .1)); s[i] = texture(tR, u).rgb; Vo += texture(tVo, u).rgb * k[i]; w += k[i]; float l = lum(s[i]); if(l > m1){ m2 = m1; m1 = l; } else m2 = max(m2, l); }
+  for(int i = 0; i < 4; i++) R += s[i] * k[i] * min(1., (m2 * 1.3 + .0008) / max(lum(s[i]), 1e-5)); R /= w; Vo /= w; }
 void main(){ float d = texture(tD, uv).r; vec3 c = texture(tH, uv).rgb; float z = linZ(d); vec3 rf, vo; up(d < 1. ? z : 1e4, rf, vo); if(d < 1.) c += rf; vec3 w = wpos(uv, min(d, .99999)); vec4 f = fogAt(w); if(d >= 1.) f.a = 0.; c = c * f.a + f.rgb * (1. - f.a); c += vo; if(!(dot(c, c) < 1e12)) c = vec3(0.); o = vec4(c, 1.); }`;
 
 // ---------------------------------------------------------------- transparents
