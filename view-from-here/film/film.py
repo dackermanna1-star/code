@@ -143,10 +143,10 @@ def nightsky(t, d, q): f = black(); f += (np.clip((YY - 200) / 900, 0, 1) ** 2 *
 @shot("p28", -.5, 1.6)
 def shadowcone(t, d, q): return D.shadowcone(t, d, q)
 def eclipse(t, d, q):
-    P = paint("eclipse_land"); u = t / d; f, dd = P.view(lerp(-12, 12, u), 0, lerp(1.02, 1.06, u), .04 * u, ripple=ripples(t, band(700, 1080, 90), 1.6)); T0 = q("p28", "last", 1) + .2; T1 = q("p28", "After") + .2; off = np.interp(t, [0, T0 - 1.4, T0 + 3.4, T1], [420, 12, -12, -420]); dark = 1 - smooth(abs(off) / 260); f = grade(f, lerp(1.0, .52, dark)); cx, cy = 960, 330; g = black()
-    D.eclipse_disc(g, cx, cy, 86, 88.5, off, lerp(.9, 1.0, dark)); out = 1 - ramp(t, T1 - .4, T1 + .5)
-    if out < 1: g2 = black(); D.eclipse_disc(g2, cx, cy, 86, 73, np.interp(t, [T1, T1 + 2.6, d + 2], [300, 0, -26]), .95, True); g = g * out + g2 * (1 - out); f = f * lerp(1, .78, 1 - out)
-    st = black(); stars(7000, 64).draw(st, .2, .3, a=.8 * dark * out, t=t); sky = smarr((560 - YY) / 160)[..., None]; hole_ = np.clip(1 - np.clip(74 - np.hypot(XX - cx - off * .93, YY - cy - off * .36), 0, 1) * dark, 0, 1)[..., None]; return (f + st * sky) * hole_ + g
+    P = paint("eclipse_land"); u = t / d; f, dd = P.view(lerp(-12, 12, u), 0, lerp(1.02, 1.06, u), .04 * u, ripple=ripples(t, band(700, 1080, 90), 1.6)); T0 = q("p28", "touches") - .1; T1 = q("p28", "time", 1) + .05; off = np.interp(t, [0, T0, T1, T1 + 1.5], [420, 12, -12, -260]); dark = 1 - smooth(abs(off) / 260); f = grade(f, lerp(1.0, .52, dark)); cx, cy = 960, 330; g = black()
+    D.eclipse_disc(g, cx, cy, 86, 88.5, off, lerp(.9, 1.0, dark)); out = 1 - ramp(t, T1 + 1.0, T1 + 1.8)      # between the two passes the Sun is whole, so the dissolve is not seen
+    if out < 1: g2 = black(); D.eclipse_disc(g2, cx, cy, 86, 73, np.interp(t, [T1 + 1.2, T1 + 3.6, d + 2], [230, 0, -26]), .95, True); g = g * out + g2 * (1 - out); f = f * lerp(1, .78, 1 - out)
+    st = black(); stars(7000, 64).draw(st, .2, .3, a=.8 * dark * out, t=t); sky = smarr((560 - YY) / 160)[..., None]; hole_ = np.clip(1 - np.clip(88 - np.hypot(XX - cx - off * .93, YY - cy - off * .36), 0, 1) * clamp((dark - .84) / .14), 0, 1)[..., None]; return (f + st * sky) * hole_ + g
 SHOTS.append(dict(name="eclipse", start=when("p28", ("So", -.7)), x=1.6, mix="fade", mk={}, fn=eclipse))
 # ------------------------------------------------------------------ a billion
 @shot("p29", ("something", -1.2), 1.6)
