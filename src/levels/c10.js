@@ -18,7 +18,7 @@ export function verge(g, ox, oy) {
   wall(8, 12.6, 4.3, 5.6); L.water(43, 58, POND, 2, { z0: -9.5, z1: 5, col: [.020, .024, .022], dens: 1.6, amp: .25, flow: .3 });
 
   // ---------------------------------------------------------------- the pile-up: one car still rolls, and it is just high enough
-  S.car = L.body(57.6, ROAD, 3.75, 1.42, { mass: 270, fr: .28, grab: 1, sp: 1.0, surf: 'metal', hit: 'metal', drag: 'squeal', poly: [[-1.86, -.70], [1.86, -.70], [1.90, -.05], [1.80, .20], [.70, .27], [-1.88, .27]], mesh: G.hatch }); { const f = S.car.b.getFixtureList(); S.car.b.createFixture({ shape: new pl.Polygon([[-1.84, .20], [.72, .20], [.16, .70], [-1.60, .70]].map(p => V(...p))), density: .5, friction: .28, restitution: .04, filterCategoryBits: 2, filterMaskBits: 7, userData: f.getUserData() }); }
+  S.car = L.body(57.6, ROAD, 3.75, 1.42, { mass: 270, fr: .28, grab: 1, sp: 1.0, surf: 'metal', hit: 'metal', drag: 'squeal', poly: [[-1.86, -.70], [1.86, -.70], [1.90, -.05], [1.80, .20], [.70, .27], [-1.88, .27]], mesh: G.hatch }); { const f = S.car.b.getFixtureList(); S.car.b.createFixture({ shape: new pl.Polygon([[-1.84, .20], [.72, .20], [.16, .70], [-1.76, .70]].map(p => V(...p))), density: .5, friction: .28, restitution: .04, filterCategoryBits: 2, filterMaskBits: 7, userData: f.getUserData() }); }
   chunk([[64.4, ROAD], [75.0, ROAD], [75.0, 6.44], [64.4, 6.30]], { surf: 'metal' }); chunk([[74.9, ROAD], [77, ROAD], [77, 4.22], [74.9, 4.30]], { surf: 'metal' }); chunk([[76.7, ROAD], [79.4, ROAD], [79.3, 5.68], [77.0, 5.80]], { surf: 'metal' }); // trailer on its side, what is crushed beneath, the cab
   chunk([[79.3, ROAD], [83.3, ROAD], [83.3, 4.18], [82.1, 4.30], [81.0, 4.62], [79.3, 4.62]], { surf: 'metal' });
 
