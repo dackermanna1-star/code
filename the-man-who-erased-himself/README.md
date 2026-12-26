@@ -42,6 +42,7 @@ The film is `the-man-who-erased-himself-1080p.mp4`, compressed to fit the reposi
 | `script.txt` | the narration, with its pauses |
 | `src/times.py`, `src/align.py`, `src/subs.py` | when every word is spoken; the subtitles |
 | `src/stage.py`, `src/ink.py`, `src/base.py` | a small 3D renderer with sun, sky, shadows, fog and depth of field; type and line drawing |
+| `src/coast.py` | the coastline of Sligo Bay, for the drive to Rosses Point |
 | `src/sets.py`, `src/act0.py` … `src/act7.py`, `src/film.py` | the places, and the shots, each one anchored to a spoken word |
 | `src/instruments.py`, `src/sound.py` | the score and the sounds |
 | `src/build.sh` | times, stems, picture, master, web version |
@@ -50,9 +51,9 @@ The theme is whole at the start. As he gets rid of his things it loses its notes
 
 ## Credits
 
-- Narration: a synthetic voice, “A2”, made with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) from the narrator pack in this repository, as its README prescribes: one run, one voice file, no change of speed or pitch, no added reverb. Its accent check uses a model from [Vox-Profile](https://huggingface.co/tiantiaf/wavlm-large-narrow-accent) whose licence is for non-commercial use.
+- Narration: a synthetic voice, “A2”, made with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0) from the narrator pack in this repository, as its README prescribes: one voice file and one set of settings for the whole film, no change of speed or pitch, no added reverb. One line (passage 62) was flagged for its pitch and recorded again. Its accent check uses a model from [Vox-Profile](https://huggingface.co/tiantiaf/wavlm-large-narrow-accent) whose licence is for non-commercial use.
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL
 - Elevation: AWS Terrain Tiles (Mapzen; see its [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))
 - Figures: [MakeHuman](http://www.makehumancommunity.org) (CC0)
 - Piano: Upright Piano KW, [FreePats](https://freepats.zenvoid.org) (CC0). Cello: [University of Iowa Electronic Music Studios](https://theremin.music.uiowa.edu/MIS.html)
-- Type: Hanken Grotesk, Newsreader, IBM Plex Mono Nothing You Could Do (SIL Open Font License), Homemade Apple (Apache 2.0)
+- Type: Hanken Grotesk, Newsreader, IBM Plex Mono, Nothing You Could Do (SIL Open Font License), Homemade Apple (Apache 2.0)
