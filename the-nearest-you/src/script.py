@@ -3,7 +3,7 @@ THE NEAREST YOU - narration script and timeline source of truth.
 
 Each entry: (id, text, pause_after_seconds)
 `text` is what the narrator says. Ids are used to anchor every shot and music cue.
-`say` overrides (SAY) hold respellings for the voice model only.
+TOGETHER lists the lines that are recorded in one go; SPOKEN holds respellings for the voice model only.
 """
 
 LINES = [

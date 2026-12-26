@@ -1,9 +1,9 @@
 """Choose the best take of every group of lines and lay them on the timeline. The voice is never slowed down or sped up, and the
 pauses inside a line are the speaker's own. Writes /opt/work/vo.wav, /opt/work/timeline.json and the subtitles."""
 import json, os, re, sys, numpy as np, soundfile as sf
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, sosfiltfilt, resample_poly
 from script import LINES, TOGETHER
-SR = 48000; T = '/opt/work/takes2'; LEAD = 5.6; PS = float(os.environ.get('PS', .85))
+SR = 48000; T = '/opt/work/takes2'; LEAD = 5.6; IN, OUT = float(os.environ.get('IN', .85)), float(os.environ.get('OUTP', 1.15))      # silence between two lines of one passage, and after a passage
 OKERR = {('bombsight', 'bombsite'), ('windows', 'window is')}
 def words(s): return re.sub(r"[^a-z ]", '', s.lower())
 def score(r):
@@ -40,12 +40,12 @@ def main():
     P, R = choose(); miss = [g[0] for g in TOGETHER if g[0] not in P]; print('missing', miss); cur = LEAD; V = []; L = {}; TX = {i: t for i, t, _ in LINES}; PA = {i: p for i, _, p in LINES}
     for g in TOGETHER:
         if g[0] not in P: continue
-        k = P[g[0]]; r = R[k]; x, sr = sf.read(f'{T}/{k}.wav', dtype='float32'); assert sr == SR; x = x if x.ndim == 1 else x.mean(1); y = treat(x); e = env(y, 50); act = e > np.percentile(e, 95) * .2; y = y / np.sqrt((y[act] ** 2).mean()); W = [list(w) for w in r['words']]; n = 0; seg = []
+        k = P[g[0]]; r = R[k]; x, sr = sf.read(f'{T}/{k}.wav', dtype='float32'); x = x if x.ndim == 1 else x.mean(1); x = x if sr == SR else resample_poly(x, SR // sr, 1); y = treat(x); e = env(y, 50); act = e > np.percentile(e, 95) * .2; y = y / np.sqrt((y[act] ** 2).mean()); W = [list(w) for w in r['words']]; n = 0; seg = []
         for i in g: q = len(TX[i].split()); seg.append((i, W[n:n + q])); n += q
         assert n == len(W), g; C = [max(0, int((r['on'] - .12) * SR))] + [cut(y, s[1][-1][2], t[1][0][1]) for s, t in zip(seg, seg[1:])] + [min(len(y), int((r['off'] + .3) * SR))]
         for (i, w), a, b in zip(seg, C, C[1:]):
             z = y[a:b].copy(); n0, n1 = int(.012 * SR), int(.05 * SR); z[:n0] *= np.linspace(0, 1, n0); z[-n1:] *= np.linspace(1, 0, n1); t0 = a / SR; act = np.flatnonzero(env(z, 20) > .05); s0, s1 = act[0] / SR, act[-1] / SR; off = cur - s0; V.append((off, z))      # placed by the sound, not by the file
-            w = onset([[p, round(off + u - t0, 3), round(off + v - t0, 3)] for p, u, v in w], z, off); L[i] = dict(t0=round(cur, 3), t1=round(cur + s1 - s0, 3), text=TX[i], take=k, words=w); inner = i != g[-1]; own = (len(z) / SR - s1) if inner else 0; cur += s1 - s0 + max(PA[i] * PS, .35, .0 if not inner else own)
+            w = onset([[p, round(off + u - t0, 3), round(off + v - t0, 3)] for p, u, v in w], z, off); L[i] = dict(t0=round(cur, 3), t1=round(cur + s1 - s0, 3), text=TX[i], take=k, words=w); inner = i != g[-1]; own = (len(z) / SR - s1) if inner else 0; cur += s1 - s0 + max(PA[i] * (IN if inner else OUTP), .35, own)
     end = L['z08']['t1'] + 11.0 if 'z08' in L else cur; dur = round(end + 18.6, 2); o = np.zeros(int(dur * SR) + SR)
     for t, y in V: n = int(t * SR); o[n:n + len(y)] += y
     o = o * 10 ** (-19 / 20); pk = np.abs(o).max(); lim = 10 ** (-3 / 20)

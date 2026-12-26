@@ -1,59 +1,60 @@
-"""Record the narration (VoxCPM2). Lines that belong together are spoken in one go, at the speaker's own pace, continuing from a
-reference clip of the same designed voice talking casually. Several passages are generated side by side.
+"""Record the narration (Chatterbox, speaking with the designed voice in ../audio/voice_reference.wav). Lines that belong together are
+spoken in one go, at the speaker's own pace. Several passages are spoken side by side; the result is then rendered to sound.
   python narrate.py <group>:<seed> ...      a group goes by its first line; 'all:<seed>' records every group"""
-import sys, os, time, torch, soundfile as sf; from voxcpm import VoxCPM
-from voxcpm.modules.minicpm4.model import apply_rotary_pos_emb
+import sys, os, time, torch, soundfile as sf; from chatterbox.tts import ChatterboxTTS, punc_norm, drop_invalid_tokens
 from script import LINES, TOGETHER, spoken
-A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../audio'); REF = os.environ.get('REF', f'{A}/voice_reference.wav'); REFT = open(f'{A}/voice_reference.txt').read().strip()
-O = os.environ.get('OUT', '/opt/work/takes2'); CFG = float(os.environ.get('CFG', 2.0)); STEPS = int(os.environ.get('STEPS', 10)); B = int(os.environ.get('B', 8)); os.makedirs(O, exist_ok=True)
-class Cache:
-    """What each passage has said so far; every row keeps its own position."""
-    def __init__(s, lm, n, size):
-        c = lm.config; d = c.kv_channels or c.hidden_size // c.num_attention_heads; s.lm = lm; s.k, s.v = torch.zeros(2, c.num_hidden_layers, n, c.num_key_value_heads, size, d, dtype=torch.bfloat16); s.p = torch.zeros(n, dtype=torch.long)
-    def fill(s, r, kv):
-        for i, (k, v) in enumerate(kv): n = k.size(2); s.k[i, r, :, :n] = k[0]; s.v[i, r, :, :n] = v[0]
-        s.p[r] = n
+REF = os.environ.get('REF') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../audio/voice_reference.wav')
+O = os.environ.get('OUT', '/opt/work/takes2'); LIVELY = float(os.environ.get('LIVELY', .5)); CFG = float(os.environ.get('CFG', .4)); TEMP = .8; B = int(os.environ.get('B', 8)); os.makedirs(O, exist_ok=True); F32, F16 = torch.float32, torch.bfloat16
+class Talker:
+    """The speech-token model with one cache row per passage (and one for its text-free twin), each at its own position."""
+    def __init__(s, m, n):
+        s.t = m.t3; s.m = m; s.l = s.t.tfmr.to(F16); c = s.l.config; s.k, s.v = torch.zeros(2, c.num_hidden_layers, 2 * n, c.num_attention_heads, 1300, c.head_dim, dtype=F16); s.p = torch.zeros(2 * n, dtype=torch.long)
+    def start(s, r, text):
+        h = s.t.hp; x = s.m.tokenizer.text_to_tokens(punc_norm(text)); x = torch.nn.functional.pad(torch.nn.functional.pad(torch.cat([x, x]), (1, 0), value=h.start_text_token), (0, 1), value=h.stop_text_token).long()
+        e, _ = s.t.prepare_input_embeds(t3_cond=s.m.conds.t3, text_tokens=x, speech_tokens=h.start_speech_token * torch.ones_like(x[:, :1]), cfg_weight=CFG); b = s.emb(torch.full((2,), h.start_speech_token), torch.zeros(2, dtype=torch.long)); o = s.l(inputs_embeds=torch.cat([e, b[:, None]], 1).to(F16), use_cache=True); L = o.last_hidden_state.size(1)
+        for i in range(len(s.l.layers)): k, v = o.past_key_values[i][:2]; s.k[i, 2 * r:2 * r + 2, :, :L] = k; s.v[i, 2 * r:2 * r + 2, :, :L] = v
+        s.p[2 * r:2 * r + 2] = L; return s.t.speech_head(o.last_hidden_state[:, -1].to(F32))
+    def emb(s, tok, i): return s.t.speech_emb(tok) + s.t.speech_pos_emb.emb(i)
     def step(s, h):
-        lm, p = s.lm, s.p; n = len(p); r = torch.arange(n); L = int(p.max()) + 1; mask = (torch.arange(L)[None] <= p[:, None])[:, None, None]; rope = [x[:, None, None] for x in lm.rope_emb(p)] if lm.rope_emb is not None else None
-        for i, l in enumerate(lm.layers):
-            a = l.self_attn; x = l.input_layernorm(h); q = a.q_proj(x).view(n, a.num_heads, 1, a.head_dim); k = a.k_proj(x).view(n, a.num_key_value_heads, 1, a.head_dim); v = a.v_proj(x).view(n, a.num_key_value_heads, a.head_dim)
-            if rope: q, k = apply_rotary_pos_emb(q, k, *rope)
-            s.k[i][r, :, p] = k[:, :, 0].to(s.k.dtype); s.v[i][r, :, p] = v
-            x = torch.nn.functional.scaled_dot_product_attention(q, s.k[i][:, :, :L], s.v[i][:, :, :L], attn_mask=mask, enable_gqa=True); m = l.scale_depth / len(lm.layers) ** .5 if l.use_mup else 1.; h = h + a.o_proj(x.reshape(n, -1)) * m; h = h + l.mlp(l.post_attention_layernorm(h)) * m
-        s.p += 1; return lm.norm(h)
-class Found(Exception): pass
+        p = s.p; n = len(p); r = torch.arange(n); L = int(p.max()) + 1; mask = (torch.arange(L)[None] <= p[:, None])[:, None, None]; h = h.to(F16); cos, sin = [x[:, 0, None, None].to(F32) for x in s.l.rotary_emb(h, p[:, None])]
+        turn = lambda x: (x.to(F32) * cos + torch.cat((-x[..., x.size(-1) // 2:], x[..., :x.size(-1) // 2]), -1).to(F32) * sin).to(F16)
+        for i, l in enumerate(s.l.layers):
+            a = l.self_attn; x = l.input_layernorm(h); q, k, v = [f(x).view(n, -1, 1, a.head_dim) for f in (a.q_proj, a.k_proj, a.v_proj)]; s.k[i][r, :, p] = turn(k)[:, :, 0]; s.v[i][r, :, p] = v[:, :, 0]
+            h = h + a.o_proj(torch.nn.functional.scaled_dot_product_attention(turn(q), s.k[i][:, :, :L], s.v[i][:, :, :L], attn_mask=mask).reshape(n, -1)); h = h + l.mlp(l.post_attention_layernorm(h))
+        s.p += 1; return s.t.speech_head(s.l.norm(h).to(F32))
+def pick(z, said, g):
+    """Same choice the original makes: guided by the text, no stuck repeats, unlikely sounds left out, then by chance."""
+    z = z[0] + CFG * (z[0] - z[1]); u = torch.tensor(sorted(set(said))); z = z.clone(); z[u] = torch.where(z[u] < 0, z[u] * 1.2, z[u] / 1.2); q = torch.softmax(z / TEMP, -1); q = torch.where(q < .05 * q.max(), 0., q); return int(torch.multinomial(q / q.sum(), 1, generator=g))
 @torch.inference_mode()
-def record(jobs, done):
-    """jobs: (name, text, seed). Calls done(name, sound, rate, seconds) as each one finishes."""
-    t = VoxCPM.from_pretrained('/opt/models/VoxCPM2', load_denoiser=False, optimize=False, device='cpu').tts_model; ref = t.build_prompt_cache(prompt_text=REFT, prompt_wav_path=REF, reference_wav_path=REF); n = min(B, len(jobs)); jobs = list(jobs); mup = t.config.lm_config.scale_emb if t.config.lm_config.use_mup else 1.
-    base, res = Cache(t.base_lm, n, 900), Cache(t.residual_lm, n, 900); row = [None] * n; H = torch.zeros(n, t.config.lm_config.hidden_size, dtype=torch.bfloat16); R = H.clone(); cond = None
-    def ask(*a, **k): ask.a = a; raise Found
-    t._inference = ask; span = torch.linspace(1, 0, STEPS + 1, dtype=torch.bfloat16); span = span + torch.cos(torch.pi / 2 * span) - 1 + span
-    def start(r):
-        nonlocal cond
-        name, text, seed = jobs.pop(0)
-        try: t.generate_with_prompt_cache(target_text=text, prompt_cache=ref, inference_timesteps=STEPS, cfg_value=CFG)
-        except Found: pass
-        x, xm, f, fm = ask.a; fe = t.enc_to_lm_proj(t.feat_encoder(f)); e, kv = t.base_lm(inputs_embeds=xm.unsqueeze(-1) * t.base_lm.embed_tokens(x) * mup + fm.unsqueeze(-1) * fe, is_causal=True); base.fill(r, kv)
-        e = t.fsq_layer(e) * fm.unsqueeze(-1) + e * xm.unsqueeze(-1); H[r] = e[0, -1]; e, kv = t.residual_lm(inputs_embeds=t.fusion_concat_proj(torch.cat((e, fm.unsqueeze(-1) * fe), -1)), is_causal=True); res.fill(r, kv); R[r] = e[0, -1]
-        if cond is None: cond = torch.zeros(n, *f.shape[2:], dtype=f.dtype)
-        cond[r] = f[0, -1]; c = fm[0].nonzero()[-3:, 0]; row[r] = dict(name=name, seq=[f[0, i] for i in c], c=len(c), n=0, t=time.time(), max=min(900 - f.size(1), len(t.text_tokenizer(text)) * 6 + 10), g=torch.Generator().manual_seed(seed))
+def record(m, jobs):
+    """jobs: (name, text, seed). Yields (name, speech tokens) as each one is finished."""
+    n = min(B, len(jobs)); jobs = list(jobs); T = Talker(m, n); row = [None] * n; Z = torch.zeros(2 * n, T.t.speech_head.out_features); bos, eos = T.t.hp.start_speech_token, T.t.hp.stop_speech_token
+    def start(r): name, text, seed = jobs.pop(0); Z[2 * r:2 * r + 2] = T.start(r, text); row[r] = dict(name=name, said=[bos], g=torch.Generator().manual_seed(seed))
     for r in range(n): start(r)
     while any(row):
-        z = torch.stack([torch.randn((t.feat_decoder.in_channels, t.patch_size), generator=w['g'], dtype=cond.dtype) if w else torch.zeros(t.feat_decoder.in_channels, t.patch_size, dtype=cond.dtype) for w in row])
-        y = t.feat_decoder.solve_euler(x=z, t_span=span, mu=torch.cat((t.lm_to_dit_proj(H), t.res_to_dit_proj(R)), -1), cond=cond.transpose(1, 2).contiguous(), cfg_value=CFG).transpose(1, 2); cond = y.clone(); stop = t.stop_head(t.stop_actn(t.stop_proj(H))).argmax(-1); new = []
+        for r in range(n):
+            while row[r]:
+                w = row[r]; k = pick(Z[2 * r:2 * r + 2], w['said'], w['g']); w['said'].append(k)
+                if k != eos and len(w['said']) < 1000: break
+                yield w['name'], torch.tensor(w['said'][1:]); row[r] = None
+                if jobs: start(r)
+        if not any(row): break
+        tok = torch.tensor([w['said'][-1] if w else 0 for w in row]).repeat_interleave(2); i = torch.tensor([len(w['said']) - 1 if w else 0 for w in row]).repeat_interleave(2)
         for r, w in enumerate(row):
-            if not w: base.p[r] = res.p[r] = 1; continue
-            w['seq'].append(y[r]); w['n'] += 1
-            if (w['n'] > 3 and stop[r] == 1) or w['n'] >= w['max']:
-                s = t.audio_vae.decode(torch.cat(w['seq']).T[None].to(torch.float32))[0, 0, t.patch_size * t._decode_chunk_size * w['c']:]; done(w['name'], s.numpy(), t.sample_rate, time.time() - w['t']); row[r] = None; new.append(r)
-        e = t.enc_to_lm_proj(t.feat_encoder(y.unsqueeze(1)))[:, 0]; H = t.fsq_layer(base.step(e)); R = res.step(t.fusion_concat_proj(torch.cat((H, e), -1)))
-        for r in new:
-            if jobs: start(r)
+            if not w: T.p[2 * r:2 * r + 2] = 1
+        Z = T.step(T.emb(tok, i))
+def sound(m, name, tok):
+    f = f'{O}/{name}'; torch.manual_seed(1); x = drop_invalid_tokens(tok); x = x[x < 6561]; w, _ = m.s3gen.inference(speech_tokens=x, ref_dict=m.conds.gen); w = m.watermarker.apply_watermark(w[0].detach().numpy(), sample_rate=m.sr); sf.write(f + '.part.wav', w, m.sr, subtype='FLOAT'); os.rename(f + '.part.wav', f + '.wav'); print('TAKE', name, round(len(w) / m.sr, 1), 's', flush=True)
+def work(m, q):
+    torch.set_num_threads(1)
+    with torch.inference_mode():
+        for name, tok in iter(q.get, None): sound(m, name, torch.tensor(tok))
 def main():
-    L = {i: t for i, t, _ in LINES}; G = {g[0]: g for g in TOGETHER}; J = []
+    L = {i: t for i, t, _ in LINES}; G = {g[0]: g for g in TOGETHER}; J = []; th = int(os.environ.get('TH', 4)); torch.set_num_threads(1)
     for a in sys.argv[1:]: g, s = a.split(':'); J += [(k, int(s)) for k in (G if g == 'all' else [g])]
-    J = [(k, s) for k, s in J if not os.path.exists(f'{O}/{k}_{s}.wav')]; J.sort(key=lambda j: (j[1], -sum(len(L[i]) for i in G[j[0]]))); torch.set_num_threads(int(os.environ.get('TH', 4)))
-    def done(name, y, sr, sec): sf.write(f'{O}/{name}.part.wav', y, sr, subtype='FLOAT'); os.rename(f'{O}/{name}.part.wav', f'{O}/{name}.wav'); print('TAKE', name, round(len(y) / sr, 1), 's in', round(sec), flush=True)
-    record([(f'{k}_{s}', spoken(' '.join(L[i] for i in G[k])), s * 100 + sum(map(ord, k))) for k, s in J], done)
+    J = [(k, s) for k, s in J if not os.path.exists(f'{O}/{k}_{s}.wav')]; J.sort(key=lambda j: (j[1], -sum(len(L[i]) for i in G[j[0]]))); m = ChatterboxTTS.from_local('/opt/models/chatterbox', 'cpu'); m.prepare_conditionals(REF, exaggeration=LIVELY)
+    mp = torch.multiprocessing.get_context('fork'); q = mp.Queue(); kid = [mp.Process(target=work, args=(m, q)) for _ in range(th)]; [p.start() for p in kid]; torch.set_num_threads(th); t = time.time(); R = []      # the helpers split off before the model has started any threads
+    for name, tok in record(m, [(f'{k}_{s}', spoken(' '.join(L[i] for i in G[k])), s * 100 + sum(map(ord, k))) for k, s in J]): R.append((name, tok.tolist())); print('SPOKEN', name, round(len(tok) / 25, 1), 's at', round(time.time() - t), flush=True)
+    for r in sorted(R, key=lambda r: -len(r[1])) + [None] * th: q.put(r)
+    [p.join() for p in kid]; print('DONE', round(time.time() - t), 's', flush=True)
 if __name__ == '__main__': main()

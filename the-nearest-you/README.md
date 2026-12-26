@@ -41,7 +41,7 @@ Whether someone in the other branches, or beyond the horizon, would be *you* is 
 | File | What it does |
 |---|---|
 | `src/script.py` | the narration, line by line, with its pauses |
-| `src/narrate.py`, `src/align.py`, `src/timeline.py` | record each line, check it against the script, choose takes, time the film |
+| `src/design_voice.py`, `src/narrate.py`, `src/align.py`, `src/timeline.py` | design the voice, record the script passage by passage, check every take against it, choose takes, time the film to them |
 | `src/studio.py`, `src/sets_room.py`, `src/sets_other.py` | the 3D sets, path-traced in Blender’s Cycles with one pass per lamp, so that lights can change afterwards |
 | `src/engine.py`, `src/shots.py` | camera moves through those photographs, diagrams, type, grain |
 | `src/precompute.py`, `src/papers.py`, `src/render_stills.py`, `src/render_door.py` | one-off data, pages and renders that the shots draw on |
@@ -49,7 +49,7 @@ Whether someone in the other branches, or beyond the horizon, would be *you* is 
 | `src/instruments.py`, `src/sound.py` | the score and the sound design |
 | `src/build.sh` | stems, picture, master and web version, in that order |
 
-The narrator is a synthetic voice, designed for this film with VoxCPM2. It is not modelled on a real person.
+The narrator is a synthetic voice. Its sound was designed from a written description with VoxCPM2 (`audio/voice_reference.wav`), and Chatterbox speaks the script with it. It is not modelled on a real person. The recording is used at the speed it was spoken: nothing is slowed down or sped up, and the pauses inside a sentence are the voice’s own. Chatterbox marks its output with an inaudible watermark that identifies it as synthetic.
 
 ## Credits
 
@@ -59,4 +59,4 @@ The narrator is a synthetic voice, designed for this film with VoxCPM2. It is no
 - Piano: Upright Piano KW, [FreePats](https://freepats.zenvoid.org) (CC0)
 - Cello: [University of Iowa Electronic Music Studios](https://theremin.music.uiowa.edu/MIS.html)
 - Typefaces: Jost, EB Garamond, Hanken Grotesk, IBM Plex Mono (SIL Open Font License)
-- Voice model: VoxCPM2 (Apache 2.0)
+- Voice models: VoxCPM2 (Apache 2.0) and Chatterbox by Resemble AI (MIT)
