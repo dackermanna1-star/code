@@ -12,6 +12,7 @@ for p in range(1, cue.N_P + 1):
 f = lambda t: f"{int(t // 3600):02d}:{int(t // 60 % 60):02d}:{int(t % 60):02d},{int(t * 1000 % 1000):03d}"; o = []
 for i, l in enumerate(B):
     a, b = l[0][1], l[-1][2] + .35; nx = B[i + 1][0][1] if i + 1 < len(B) else 1e9; b = min(max(b, a + 1.0), nx - .04); s = " ".join(q[0] for q in l)
+    for x, y in (("thirteen forty-nine", "1349"), ("ten ten, to ten oh nine, B C", "1010 to 1009 BC")): s = s.replace(x, y)          # said in words, easier to read as figures
     if len(s) > 42: c = min((m.start() for m in re.finditer(" ", s)), key=lambda k: abs(k - len(s) / 2) - (6 if s[k - 1] in ",." else 0)); s = s[:c] + "\n" + s[c + 1:]
     o.append(f"{i + 1}\n{f(a)} --> {f(b)}\n{s}\n")
 open(OUT, "w").write("\n".join(o)); print(len(o), "subtitles")

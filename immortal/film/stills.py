@@ -51,7 +51,7 @@ if __name__ == "__main__":
     if sys.argv[1] == "embed":
         p = Flux2KleinPipeline.from_pretrained(M, transformer=None, vae=None, torch_dtype=torch.bfloat16)
         with torch.no_grad():
-            for n in names: t = time.time(); e = p.encode_prompt(prompt=P[n][0], device="cpu", max_sequence_length=256)[0]; torch.save(e.clone(), f"{WORK}/emb/{n}.pt"); print("emb", n, tuple(e.shape), f"{time.time() - t:.1f}s", flush=True)
+            for n in [n for n in names if not os.path.exists(f"{WORK}/emb/{n}.pt")]: t = time.time(); e = p.encode_prompt(prompt=P[n][0], device="cpu", max_sequence_length=256)[0]; torch.save(e.clone(), f"{WORK}/emb/{n}.pt"); print("emb", n, tuple(e.shape), f"{time.time() - t:.1f}s", flush=True)
     else:
         p = Flux2KleinPipeline.from_pretrained(M, text_encoder=None, tokenizer=None, torch_dtype=torch.bfloat16)
         for n in names:
