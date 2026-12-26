@@ -60,6 +60,7 @@ export function hound(L, o) {
       if (!alive) { want = 0; mode = 'low'; } else if ((out && s.see > .1) || high || w.stuck) { mode = o.chain && out || high ? 'strain' : 'alert'; s.bt -= h; if (s.bt < 0) { s.bt = .42 + Math.abs(noise1(g.t * 3.1 + x0)) * 1.1; bark(1); } } else { mode = 'stand'; s.bt -= h; if (s.bt < 0) { s.bt = 1.1; bark(.7); } }
       if (alive && aq < .72 && Math.abs(P.y + .3 - (d.y + .3)) < .85 && P.st !== 'ladder' && !(g.grace > 0)) { P.kill('caught'); bark(1); } if (s.see <= 0) set('lost');
       // over a low wall, or a gap it can see across
+      if (s.hop) w.stuck = 0; // or it would hop again the moment it lands
       if (w.stuck && !s.hop && !out && !high && Math.abs(want) > 1) { const f = s.face, H = g.groundAt(d.x + f * .8, d.y + (o.jump ?? .95), d.y - .2); if (H !== null && H - d.y > .1) s.hop = { t: 0, T: .40, a: [d.x, d.y], b: [d.x + f * .95, H], k: .28 }; else if (s.w2) for (let k = 1; k < (o.leap ?? 2.6); k += .2) { const Y = g.groundAt(d.x + f * (k + .4), d.y + .5, d.y - 1); if (Y !== null) { s.hop = { t: 0, T: (k + .4) / run + .05, a: [d.x, d.y], b: [d.x + f * (k + .5), Y], k: .45 }; break; } } }
     } else if (s.st === 'lost') { mode = 'sniff'; const T = s.lx - d.x; if (Math.abs(T) > .5 && s.t < 2) { s.face = sgn(T); want = s.face * 1.6; } if (s.see > .4) set('chase'); else if (s.t > 4) set('back'); }
     else if (s.st === 'back') { const T = X(x0) - d.x; if (Math.abs(T) < .2 || o.heel) { s.face = o.face || 1; set('rest'); } else { s.face = sgn(T); want = s.face * 1.7; } if (s.see > .4) set('alert'); }

@@ -78,6 +78,7 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - `grass`, `grassD`, `fern`, `needle` and `leaf*` are cards with holes, never the ground itself. Laid as ground they give black patches.
 - Moonlight or a low lamp on wet ground (`k.wet` over .1) gives blinding white puddles. Keep earth and grass dry.
 - `lamp()` adds white to what it emits, so strong warm colours turn pink. A negative `d.em` keeps the colour (lit tents, paper lanterns).
+- `l.p` of a lamp is in world coordinates once it is made (`L.spot` takes local ones): add `L.ox`, `L.oy` when you move it. A big lamp of yours keeps shining into the next hall and costs a shadow map: turn it off by her x.
 - `g.lay` (a flat list of x, z, how flat, ground height; at most 20 points) presses long grass flat along a line: see `low` in `c13_tall.js`.
 - A dark dog in front of a dark wall cannot be read. Light the wall behind the path of everything that threatens her.
 
