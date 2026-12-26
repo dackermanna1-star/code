@@ -2,6 +2,7 @@
 // Two buses: `fx` for what somebody does, `bed` for the air around her (that one goes quiet for silence and after a scare).
 // Everything is told by distance, walls, the room she is in, the weather and the state she is in.
 import { clamp, sat, damp, lerp } from './math.js';
+import { Music } from './music.js';
 const R = Math.random, tick = () => new Promise(r => setTimeout(r, 0));
 
 // Rooms. rt: seconds to -60 dB below 260 Hz, to 1.1 kHz, to 4.2 kHz, above. bal: how loud each band starts. pre: first delay. er: early echoes
@@ -67,10 +68,10 @@ export async function impulse(C, S, seed = 7) {
 }
 
 export class Audio {
-  constructor() { this.buf = {}; this.raw = {}; this.wait = {}; this.sets = {}; this.last = {}; this.used = {}; this.em = new Map(); this.air = {}; this.ir = {}; this.on = false; this.vol = 1; this.live = 0; this.t = 0; this.duck = 0; this.duckT = 0; this.rays = 0; this.cell = new Map(); this.br = { ph: 0, n: 0, ex: 0 }; this.farT = 14; this.hb = 0; }
+  constructor() { this.buf = {}; this.raw = {}; this.wait = {}; this.sets = {}; this.last = {}; this.used = {}; this.em = new Map(); this.air = {}; this.ir = {}; this.on = false; this.vol = 1; this.live = 0; this.t = 0; this.duck = 0; this.duckT = 0; this.rays = 0; this.cell = new Map(); this.br = { ph: 0, n: 0, ex: 0 }; this.farT = 14; this.hb = 0; this.music = new Music(this); }
   // what the first minute needs comes before the title; the rest follows behind it
   async load(base, prog) {
-    const j = await (await fetch(base + 'index.json')).json(); this.base = base; this.loops = j.loops; this.long = new Set(j.long || []); this.meta = j; this.files = new Set(j.all); for (const n of j.all) { const m = /^(.*?\D)\d+$/.exec(n); if (m && !j.loops[n]) (this.sets[m[1]] ||= []).push(n); }
+    const j = await (await fetch(base + 'index.json')).json(); this.base = base; this.scored = this.music.load(base.replace(/snd\/$/, 'mus/')); this.loops = j.loops; this.long = new Set(j.long || []); this.meta = j; this.files = new Set(j.all); for (const n of j.all) { const m = /^(.*?\D)\d+$/.exec(n); if (m && !j.loops[n]) (this.sets[m[1]] ||= []).push(n); }
     const first = (j.first || j.all).filter(n => this.files.has(n)), f1 = new Set(first), late = j.all.filter(n => !f1.has(n)).sort((a, b) => !!j.loops[a] - !!j.loops[b]); let k = 0; this.first = first; await this.pull(first, 8, () => prog && prog(++k / first.length)); this.late = this.pull(late, 3);
   }
   async pull(list, n, done) { const q = list.slice(), w = async () => { while (q.length) { await this.grab(q.shift()); done && done(); } }; await Promise.all(Array.from({ length: n }, w)); }
@@ -84,7 +85,7 @@ export class Audio {
   need(n) { if (!this.files || !this.files.has(n)) return; this.used[n] = this.t; if (this.buf[n]) return this.buf[n]; (this.raw[n] ? this.thaw(n) : this.grab(n).then(() => this.thaw(n))); }
   async start(ctx) { // must be called from a user gesture
     if (this.on) return; const C = this.C = ctx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (!ctx && C.state === 'suspended') C.resume(); const g = (v, d) => { const n = C.createGain(); n.gain.value = v; n.connect(d); return n; }, comp = (t, r, k, a, rl, d) => { const n = C.createDynamicsCompressor(); n.threshold.value = t; n.ratio.value = r; n.knee.value = k; n.attack.value = a; n.release.value = rl; n.connect(d); return n; };
-    this.lim = comp(-4, 14, 3, .002, .12, C.destination); this.cp = comp(-20, 1.9, 18, .012, .30, this.lim); this.master = g(0, this.cp); this.lp = C.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 19000; this.lp.Q.value = .4; this.lp.connect(this.master); this.fx = g(1, this.lp); this.bed = g(1, this.lp); this.mus = g(.55, this.master); this.send = C.createGain(); this.slot = [0, 1].map(() => { const c = C.createConvolver(), o = g(0, this.lp), i = C.createGain(); c.normalize = false; i.gain.value = 1; i.connect(c); c.connect(o); return { c, i, o, n: null, wired: false }; }); this.act = 0; this.swap = 0;
+    this.lim = comp(-4, 14, 3, .002, .12, C.destination); this.cp = comp(-20, 1.9, 18, .012, .30, this.lim); this.master = g(0, this.cp); this.lp = C.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 19000; this.lp.Q.value = .4; this.lp.connect(this.master); this.fx = g(1, this.lp); this.bed = g(1, this.lp); this.mus = g(1, this.master); this.music.start(C, this.mus); this.send = C.createGain(); this.slot = [0, 1].map(() => { const c = C.createConvolver(), o = g(0, this.lp), i = C.createGain(); c.normalize = false; i.gain.value = 1; i.connect(c); c.connect(o); return { c, i, o, n: null, wired: false }; }); this.act = 0; this.swap = 0;
     this.on = true; this.master.gain.setValueAtTime(0, C.currentTime); this.master.gain.linearRampToValueAtTime(this.vol, C.currentTime + 1.5);
     this.ready = (async () => { const all = [...this.first, ...Object.keys(this.raw)].filter((n, i, a) => a.indexOf(n) === i && !this.big(n)); for (let i = 0; i < all.length; i += 6) await Promise.all(all.slice(i, i + 6).map(n => this.thaw(n))); for (const n in SPACE) await this.cook(n); })(); await this.ready;
   }
@@ -151,7 +152,7 @@ export class Audio {
     if (!this.on) return; this.t += dt; this.G = G; G.L = L; this.rays = 8; const E = G.env, B = G.body, px = B ? B.x : L.x, py = B ? B.y + .5 : L.y - .5; let z = null; if (G.zones) for (const q of G.zones) if (q.kind === 'space' && px > q.x0 && px < q.x1 && py > q.y0 && py < q.y1 && (!z || q.x1 - q.x0 < z.x1 - z.x0)) z = q;
     const rv = E.rev ?? .3, own = spaceName(z && z.n) || spaceName(E.space), n = own || (rv < .12 ? 'field' : rv < .28 ? 'alley' : rv < .48 ? 'stairs' : rv < .68 ? 'warehouse' : 'cistern'), S = SPACE[n], U = L.under ? 'under' : n; this.where = n; this.space(U, L.under ? .5 : own ? (z && z.wet) ?? S.wet : S.wet * lerp(.5, 1.1, rv), dt);
     this.duckT -= dt; if (this.duckT < 0) this.duck = damp(this.duck, 0, 1.3, dt); const thin = sat(G.thin || 0); this.bk = (1 - sat(E.quiet || 0)) * (1 - .65 * thin) * (1 - .62 * this.duck); this.set(this.bed.gain, this.bk, this.duckT > .8 ? .05 : .35); this.set(this.lp.frequency, L.under ? 420 : 19000 * (E.lp ?? 1) * (1 - .45 * thin), L.under ? .08 : .25);
-    this.kin = this.kinN || {}; this.kinN = {}; for (const e of G.emit) this.emit(e, L, G, dt); this.weather(dt, S, E, !!own, z); for (const k in this.air) this.emit(this.air[k], L, G, dt); this.body(dt, G);
+    this.kin = this.kinN || {}; this.kinN = {}; for (const e of G.emit) this.emit(e, L, G, dt); this.music.update(dt, G.score, L); this.weather(dt, S, E, !!own, z); for (const k in this.air) this.emit(this.air[k], L, G, dt); this.body(dt, G);
     if ((this.gc = (this.gc || 0) + dt) > 6) { this.gc = 0; for (const k in this.buf) if (this.big(k) && this.t - (this.used[k] || 0) > 75) delete this.buf[k]; }
   }
   stats() { return { voices: this.live, loops: this.em.size, rooms: this.slot ? this.slot.filter(s => s.wired).length : 0, space: this.where }; }
@@ -161,4 +162,4 @@ export class Audio {
 const G_panic = G => G && G.body ? G.body.panic || 0 : 0;
 
 // what the game tells the ears: where she listens from, and what there is to hear
-export const ears = g => { const P = g.player, H = g.hero; return [{ x: g.cam.at[0] * .4 + P.x * .6, y: P.y + 1, under: P.under && P.st === 'swim' }, { emit: g.emit, env: g.env, ch: g.ci, solo: g.solo, zones: g.zones, los: (a, b, c, d) => g.los(a, b, c, d), body: { x: P.x, y: P.y, mv: P.mv, vx: P.vx, vy: P.vy, panic: P.panic, ex: H?.ex, ph: H ? H.br * .32 : undefined, st: P.st, crouch: P.crouch || P.crawl, breath: P.breath, under: P.under, depth: P.water ? P.water.y - P.y : 0, dead: P.dead } }]; };
+export const ears = g => { const P = g.player, H = g.hero; return [{ x: g.cam.at[0] * .4 + P.x * .6, y: P.y + 1, under: P.under && P.st === 'swim' }, { emit: g.emit, env: g.env, ch: g.ci, solo: g.solo, score: { ch: g.ci, x: P.x - (g.kits[g.ci] ? g.kits[g.ci].xf.p[0] : 0), st: P.st, hunt: g.huntT > 0, dead: P.dead }, zones: g.zones, los: (a, b, c, d) => g.los(a, b, c, d), body: { x: P.x, y: P.y, mv: P.mv, vx: P.vx, vy: P.vy, panic: P.panic, ex: H?.ex, ph: H ? H.br * .32 : undefined, st: P.st, crouch: P.crouch || P.crawl, breath: P.breath, under: P.under, depth: P.water ? P.water.y - P.y : 0, dead: P.dead } }]; };

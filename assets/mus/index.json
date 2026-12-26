@@ -1,0 +1,177 @@
+{
+"dream": {
+"d": 100,
+"xf": 7,
+"title": "Penumbra",
+"by": "Scott Buckley",
+"from": 14
+},
+"baths": {
+"d": 125,
+"xf": 7,
+"title": "Unraveling",
+"by": "Scott Buckley",
+"from": 0
+},
+"estate": {
+"d": 110,
+"xf": 7,
+"title": "Dark Times",
+"by": "Kevin MacLeod",
+"from": 0
+},
+"block": {
+"d": 108,
+"xf": 7,
+"title": "Spider Eyes",
+"by": "Kevin MacLeod",
+"from": 0
+},
+"queue": {
+"d": 120,
+"xf": 7,
+"title": "Oppressive Gloom",
+"by": "Kevin MacLeod",
+"from": 0
+},
+"overpass": {
+"d": 120,
+"xf": 7,
+"title": "Shadows and Dust",
+"by": "Scott Buckley",
+"from": 18
+},
+"dread": {
+"d": 95,
+"xf": 7,
+"title": "Redletter",
+"by": "Kevin MacLeod",
+"from": 60
+},
+"cistern": {
+"d": 135,
+"xf": 7,
+"title": "Decoherence",
+"by": "Scott Buckley",
+"from": 12
+},
+"lost": {
+"d": 128,
+"xf": 7,
+"title": "SCP-x6x (Hopes)",
+"by": "Kevin MacLeod",
+"from": 0
+},
+"station": {
+"d": 95,
+"xf": 7,
+"title": "Decay",
+"by": "Kevin MacLeod",
+"from": 0
+},
+"line": {
+"d": 145,
+"xf": 7,
+"title": "Signal to Noise",
+"by": "Scott Buckley",
+"from": 0
+},
+"verge": {
+"d": 110,
+"xf": 7,
+"title": "Long Note Two",
+"by": "Kevin MacLeod",
+"from": 20
+},
+"forest": {
+"d": 135,
+"xf": 7,
+"title": "Permafrost",
+"by": "Scott Buckley",
+"from": 0
+},
+"camp": {
+"d": 112,
+"xf": 7,
+"title": "Eyes In The Void",
+"by": "Scott Buckley",
+"from": 0
+},
+"hollow": {
+"d": 135,
+"xf": 7,
+"title": "Memories Of Stone",
+"by": "Scott Buckley",
+"from": 0
+},
+"hole": {
+"d": 145,
+"xf": 7,
+"title": "The Weight of Air – Katabasis I",
+"by": "Scott Buckley",
+"from": 0
+},
+"climb": {
+"d": 125,
+"xf": 7,
+"title": "The Weight of Air – Katabasis II",
+"by": "Scott Buckley",
+"from": 0
+},
+"cordon": {
+"d": 125,
+"xf": 7,
+"title": "Balefire",
+"by": "Scott Buckley",
+"from": 20
+},
+"city": {
+"d": 150,
+"xf": 7,
+"title": "Incantation",
+"by": "Scott Buckley",
+"from": 95
+},
+"home": {
+"d": 110,
+"xf": 7,
+"title": "Hiraeth",
+"by": "Scott Buckley",
+"from": 0
+},
+"flight": {
+"d": 176,
+"xf": 7,
+"title": "Penumbra",
+"by": "Scott Buckley",
+"from": 236
+},
+"run_dog": {
+"d": 60,
+"xf": 3,
+"title": "Hour Of The Witch",
+"by": "Scott Buckley",
+"from": 138
+},
+"run_crowd": {
+"d": 92,
+"xf": 3,
+"title": "Nightfall",
+"by": "Scott Buckley",
+"from": 150
+},
+"run_thing": {
+"d": 80,
+"xf": 3,
+"title": "Interloper",
+"by": "Kevin MacLeod",
+"from": 78
+},
+"run_long": {
+"d": 98,
+"xf": 3,
+"title": "Juggernaut",
+"by": "Scott Buckley",
+"from": 108
+}
+}
