@@ -5,6 +5,8 @@
 | File | What it does |
 |---|---|
 | `narration.py` | the script, as beats with the silence that follows each |
+| `voice/` | the finished narration, one file per beat, with word timings |
+| `record/` | the narrator's reference, and the scripts that record and check new takes |
 | `voice.py` | picks takes, opens pauses, writes `build/voice/` |
 | `timeline.py` | lays the beats end to end; everything else hangs off it |
 | `lib.py`, `engine.py` | drawing toolkit; scene scheduler |
@@ -17,12 +19,18 @@ Three things are exact, not approximate. The glass falls thirty seconds after th
 
 ## Rebuild
 
+The recorded narration is in `voice/`, so this rebuilds the film as released:
+
 ```
-python voice.py TAKES && python timeline.py
+mkdir -p build/voice && cp voice/*.json build/voice/
+for f in voice/*.flac; do ffmpeg -i $f build/voice/$(basename $f .flac).wav; done
+python timeline.py
 python score.py && python foley.py && python mix.py
 python render.py --jobs 4
 ffmpeg -i build/picture.mp4 -i build/mix.wav -c:v copy -c:a aac -b:a 256k film.mp4
 ```
+
+To change a line, edit it in `narration.py`, record it with `record/rec.py`, time it with `record/vcheck.py`, then run `voice.py TAKES`.
 
 `score.py` and `foley.py` read samples from the folder named by the `VSCO` environment variable.
 
