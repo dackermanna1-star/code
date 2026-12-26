@@ -82,7 +82,7 @@ export function overpass(g, ox, oy) {
     alarm: t => { const far = Math.abs(H.b[0] - X(A.x)) > 3; return [[108, 20, -6], 1.1, far ? [A.x, 0, -6.5] : [A.x + (t > 4 ? 2.4 * Math.sin((t - 4) * 1.1) : 0), .5, 0], far ? 16 : 6]; },
     gone: t => [[232, 24, -92], .28, [214 + 26 * Math.sin(t * .21), -18, -74 + 9 * Math.sin(t * .13)], 34],
     bus: t => [[151.5, 2.0, -31], 1.15, [t < 2.7 ? 158.6 : Math.max(139, 158.6 - (t - 2.7) * 3.0), 1.85, 0], t < 2.4 ? 60 : 9], up: t => [[186.6, lerp(-10, 10, smooth(.2, 2.4, t)), -6.5], 9, t < 1.5 ? [187.5, 26, -9] : [P.x - ox, P.y - oy + .4, 0], 22],
-    hunt: (t, lx, h) => { const e = P.x - H.b[0], v = e > 9 ? 6.4 : e > 6.4 ? 5.2 : e > 4.4 ? 4.0 : 2.9; H.b[0] += v * h; H.b[1] = Y(road(H.b[0] - ox)); return [[H.b[0] - ox - 6, road(lx) + 13, -4.6], 3, null]; },
+    hunt: (t, lx, h) => { const e = P.x - H.b[0], v = e > 9 ? 6.4 : e > 6.4 ? 5.2 : e > 4.4 ? 4.0 : e > 3.2 ? 2.9 : 2.1; H.b[0] += v * h; H.b[1] = Y(road(H.b[0] - ox)); return [[H.b[0] - ox - 6, road(lx) + 13, -4.6], 3, null]; },
     drop: () => [[251.5, 13, -1.5], 1.6, drop.wet ? [251.4 + .5 * Math.sin(drop.wet * .9), POOL, -.6 + .4 * Math.sin(drop.wet * .7)] : [P.x - ox, P.y - oy, 0], 30], off: () => [[251.5, 15, -1.5], 1, [251.5, POOL, -.6], 9] };
   // light on her, and nothing between her and it
   const lit = () => { if (g.grace > 0 || P.dead || H.k < .5 || H.m === 'drop' || H.m === 'off') return 0; let n = 0; for (const y of [.35, .85, 1.25]) { if (P.crouch && y > .9) continue; const q = [P.x, P.y + y, P.z || 0], d = v3.sub(q, l.p), D = v3.len(d); if (v3.dot(d, l.d) / D < Math.cos(.0977 * .82)) continue; if (H.m === 'bus' ? IN(P.x - ox) && (P.crouch || Math.abs(P.x - H.b[0]) > 2.6) : !g.los(l.p[0], l.p[1], q[0], q[1])) continue; n++; } return n; };
@@ -103,7 +103,7 @@ export function overpass(g, ox, oy) {
     // found: a third of a second in the full light is enough
     const n = lit(); H.see = n ? H.see + h * (.5 + n * .4) : Math.max(0, H.see - h * 1.3); if (H.see > .10 && !H.nt) { H.nt = 1; g.snd('notice', { v: .5 }); } if (H.see <= 0) H.nt = 0; if (H.see > .46 && !P.dead) { g.alarm = 1; g.snd('alarm', { v: .8 }); P.kill('caught'); }
     // its wind, on her and on everything loose
-    const dx = P.x - H.x, dz = H.z, up = clamp((30 - Math.abs(H.y - P.y)) / 14, 0, 1); H.wash = damp(H.wash, up * Math.exp(-(dx * dx + dz * dz) / 170), 3, h); g.env.wind = 1.05 + H.wash * 2.6; if (H.m === 'drop' && drop.wet) g.env.wind = 0;
+    const dx = P.x - H.x, dz = H.z, up = clamp((30 - Math.abs(H.y - P.y)) / 14, 0, 1); H.wash = damp(H.wash, up * Math.exp(-(dx * dx + dz * dz) / 170), 3, h); g.env.wind = 1.05 + H.wash * 2.6; if (drop.wet) { g.env.wind = 0; g.env.lp = Math.min(1, .12 + Math.max(0, drop.wet - 3) * .12); }
     H.chop = (H.chop || 0) - h; if (H.chop < 0 && !drop.wet) { H.chop = .102; const D = Math.hypot(dx, H.y - P.y, dz * .8); g.snd('dirt', { v: .5 * Math.exp(-D / 34), pr: .36, x: H.x, y: P.y + 1, z: H.z * .3, r: 200 }); }
   } });
 
