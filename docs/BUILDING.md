@@ -92,3 +92,7 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 ## Done means
 
 `check.mjs` passes; the bot needs at least 100 s; a dozen `rs=` pictures spread evenly over the whole chapter have been looked at in their final state and are good; every beat in BEATS.md is there; the code is dense but readable, in the style of the other files, with short comments that say why.
+- `k.leak`, `k.decal` and other marks inside an `L.dyn` mesh come out as white boxes: marks belong to standing things only.
+- `g.lay` presses everything above the line, leaves of trees too, which then hang across the picture as giant shapes: keep the line in the open.
+- `L.glow` and `L.sheet` after `if (Kit.dry) return` are lost without a word.
+- Any sudden noise from `g.snd(name, { x })` listed in `LOUD` (src/game.js) makes her start and look there by herself; give it a true place.
