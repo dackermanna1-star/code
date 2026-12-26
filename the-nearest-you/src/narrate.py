@@ -1,14 +1,15 @@
 """Record the narration (Chatterbox, speaking with the designed voice in ../audio/voice_reference.wav). Lines that belong together are
 spoken in one go, at the speaker's own pace. Several passages are spoken side by side; the result is then rendered to sound.
-  python narrate.py <group>:<seed> ...      a group goes by its first line; 'all:<seed>' records every group"""
-import sys, os, time, torch, soundfile as sf; from chatterbox.tts import ChatterboxTTS, punc_norm, drop_invalid_tokens
+  python narrate.py <group>:<seed> ...      a group goes by its first line; 'all:<seed>' records every group
+  SPEAK=1 stops after the speech tokens, which already fix words and pace, so that slow or rushed readings need not be rendered"""
+import sys, os, json, time, torch, soundfile as sf; from chatterbox.tts import ChatterboxTTS, punc_norm, drop_invalid_tokens
 from script import LINES, TOGETHER, spoken
 REF = os.environ.get('REF') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../audio/voice_reference.wav')
 O = os.environ.get('OUT', '/opt/work/takes2'); LIVELY = float(os.environ.get('LIVELY', .5)); CFG = float(os.environ.get('CFG', .4)); TEMP = .8; B = int(os.environ.get('B', 8)); os.makedirs(O, exist_ok=True); F32, F16 = torch.float32, torch.bfloat16
 class Talker:
     """The speech-token model with one cache row per passage (and one for its text-free twin), each at its own position."""
     def __init__(s, m, n):
-        s.t = m.t3; s.m = m; s.l = s.t.tfmr.to(F16); c = s.l.config; s.k, s.v = torch.zeros(2, c.num_hidden_layers, 2 * n, c.num_attention_heads, 1300, c.head_dim, dtype=F16); s.p = torch.zeros(2 * n, dtype=torch.long)
+        s.t = m.t3; s.m = m; s.l = s.t.tfmr.to(F16); c = s.l.config; s.k, s.v = torch.zeros(2, c.num_hidden_layers, 2 * n, c.num_attention_heads, 1100, c.head_dim, dtype=F16); s.p = torch.zeros(2 * n, dtype=torch.long)
     def start(s, r, text):
         h = s.t.hp; x = s.m.tokenizer.text_to_tokens(punc_norm(text)); x = torch.nn.functional.pad(torch.nn.functional.pad(torch.cat([x, x]), (1, 0), value=h.start_text_token), (0, 1), value=h.stop_text_token).long()
         e, _ = s.t.prepare_input_embeds(t3_cond=s.m.conds.t3, text_tokens=x, speech_tokens=h.start_speech_token * torch.ones_like(x[:, :1]), cfg_weight=CFG); b = s.emb(torch.full((2,), h.start_speech_token), torch.zeros(2, dtype=torch.long)); o = s.l(inputs_embeds=torch.cat([e, b[:, None]], 1).to(F16), use_cache=True); L = o.last_hidden_state.size(1)
@@ -35,7 +36,7 @@ def record(m, jobs):
         for r in range(n):
             while row[r]:
                 w = row[r]; k = pick(Z[2 * r:2 * r + 2], w['said'], w['g']); w['said'].append(k)
-                if k != eos and len(w['said']) < 1000: break
+                if k != eos and len(w['said']) < 850: break
                 yield w['name'], torch.tensor(w['said'][1:]); row[r] = None
                 if jobs: start(r)
         if not any(row): break
@@ -52,9 +53,10 @@ def work(m, q):
 def main():
     L = {i: t for i, t, _ in LINES}; G = {g[0]: g for g in TOGETHER}; J = []; th = int(os.environ.get('TH', 4)); torch.set_num_threads(1)
     for a in sys.argv[1:]: g, s = a.split(':'); J += [(k, int(s)) for k in (G if g == 'all' else [g])]
-    J = [(k, s) for k, s in J if not os.path.exists(f'{O}/{k}_{s}.wav')]; J.sort(key=lambda j: (j[1], -sum(len(L[i]) for i in G[j[0]]))); m = ChatterboxTTS.from_local('/opt/models/chatterbox', 'cpu'); m.prepare_conditionals(REF, exaggeration=LIVELY)
-    mp = torch.multiprocessing.get_context('fork'); q = mp.Queue(); kid = [mp.Process(target=work, args=(m, q)) for _ in range(th)]; [p.start() for p in kid]; torch.set_num_threads(th); t = time.time(); R = []      # the helpers split off before the model has started any threads
-    for name, tok in record(m, [(f'{k}_{s}', spoken(' '.join(L[i] for i in G[k])), s * 100 + sum(map(ord, k))) for k, s in J]): R.append((name, tok.tolist())); print('SPOKEN', name, round(len(tok) / 25, 1), 's at', round(time.time() - t), flush=True)
+    J = [(k, s) for k, s in J if not os.path.exists(f'{O}/{k}_{s}.wav')]; J.sort(key=lambda j: (j[1], -sum(len(L[i]) for i in G[j[0]]))); m = ChatterboxTTS.from_local('/opt/models/chatterbox', 'cpu'); m.prepare_conditionals(REF, exaggeration=LIVELY); tk = lambda n: f'{O}/{n}.tokens.json'; R = [(n, json.load(open(tk(n)))) for n in (f'{k}_{s}' for k, s in J) if os.path.exists(tk(n))]; J = [j for j in J if not os.path.exists(tk('%s_%d' % j))]
+    mp = torch.multiprocessing.get_context('fork'); q = mp.Queue(); kid = [mp.Process(target=work, args=(m, q)) for _ in range(th)]; [p.start() for p in kid]; torch.set_num_threads(th); t = time.time()      # the helpers split off before the model has started any threads
+    for name, tok in record(m, [(f'{k}_{s}', spoken(' '.join(L[i] for i in G[k])), s * 100 + sum(map(ord, k))) for k, s in J]) if J else []: R.append((name, tok.tolist())); json.dump(R[-1][1], open(tk(name), 'w')); print('SPOKEN', name, round(len(tok) / 25, 1), 's at', round(time.time() - t), flush=True)
+    if os.environ.get('SPEAK'): R = []
     for r in sorted(R, key=lambda r: -len(r[1])) + [None] * th: q.put(r)
     [p.join() for p in kid]; print('DONE', round(time.time() - t), 's', flush=True)
 if __name__ == '__main__': main()

@@ -96,7 +96,7 @@ LINES = [
     ("h04", "He published nothing on quantum theory again.", 2.2),
     ("h05", "At home, he drank, and he smoked, and he didn't say much. In July of 1982, he died in his bed. He was fifty-one.", 1.6),
     ("h06", "It was his son who found him. Mark was a teenager. He put his arms under his father and lifted him, and he realised it was the only time he could remember touching him.", 3.6),
-    ("h09", "Everett had told his wife that he wanted to be thrown out with the rubbish. She kept the ashes in a filing cabinet in the dining room for a few years. And then she did as he'd asked.", 4.6),
+    ("h09", "Everett had told his wife that he wanted to be thrown out with the rubbish. She kept the ashes in a filing cabinet, in the dining room, for a few years. And then she did as he'd asked.", 4.6),
     ("h07", "I think about that quite a lot. Here's a man who had written down, in the language of physics, that all of it is real. Every branch, every evening. And if he was right, there's one where he looks up from the table and says something.", 2.2),
     ("h08", "And it doesn't help. That's the cruel part of the equations. The branches don't touch. Whatever went right over there, none of it can be carried back.", 6.5),
 

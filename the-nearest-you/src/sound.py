@@ -1,7 +1,7 @@
 """Score and sound for THE NEAREST YOU. One theme, D minor, first heard in fragments, whole only once.
   python sound.py <part>      render one part (see PARTS) to /opt/work/stems/<part>.npy
   python sound.py mix         duck under the voice, balance, master"""
-import json, os, sys; from instruments import *; from events import electron_times
+import json, os, sys; from instruments import *; from events import electron_times; from scipy.ndimage import uniform_filter1d
 TL = json.load(open(os.environ.get('TL', '/opt/work/timeline.json'))); LN = TL['lines']; DUR = TL['dur']; O = '/opt/work/stems'; os.makedirs(O, exist_ok=True)
 def A(i): return LN[i]['t0']
 def B(i): return LN[i]['t1']
@@ -185,8 +185,8 @@ def mix():
     import pyloudnorm as pl
     N = int(DUR * SR); bed = np.zeros((N, 2), np.float32)
     for p in PARTS: d = np.load(f'{O}/{p}.npz'); i = int(float(d['a']) * SR); x = d['x'].astype(np.float32); x = x[-i:] if i < 0 else x; i = max(i, 0); n = min(len(x), N - i); bed[i:i + n] += x[:n]
-    vo, _ = sf.read('/opt/work/vo.wav', dtype='float32'); vo = vo[:N]; r = np.random.default_rng(3); n = int(.35 * SR); t = np.arange(n) / SR; ir = np.zeros((n, 2)); ir[:, 0] = r.normal(0, 1, n) * np.exp(-t / .055); ir[:, 1] = r.normal(0, 1, n) * np.exp(-t / .055); ir[:int(.004 * SR)] = 0; ir = bp(ir.astype(np.float32), 180, 5200, 1); ir /= np.sqrt((ir ** 2).sum(0)); rm = np.stack([fftconvolve(vo, ir[:, k])[:N] for k in (0, 1)], 1).astype(np.float32); V = st(vo) + rm * .075           # a small, dry room
-    e = np.sqrt(np.convolve(vo ** 2, np.ones(4800) / 4800, 'same')); on = (e > .012).astype(np.float32); w = int(.55 * SR); h = np.hanning(2 * w); on = np.clip(fftconvolve(np.pad(on, w), h / h.sum(), 'same')[w:-w] * 1.6, 0, 1); duck = 10 ** (-5.0 * on / 20); lowm = bp(bed, 220, 3200, 1); B_ = (bed - lowm * (.22 * on)[:, None]) * duck[:, None]
+    vo, _ = sf.read('/opt/work/vo.wav', dtype='float32'); vo = vo[:N]; r = np.random.default_rng(3); n = int(.35 * SR); t = np.arange(n) / SR; ir = np.zeros((n, 2)); ir[:, 0] = r.normal(0, 1, n) * np.exp(-t / .055); ir[:, 1] = r.normal(0, 1, n) * np.exp(-t / .055); ir[:int(.004 * SR)] = 0; ir = bp(ir.astype(np.float32), 180, 5200, 1); ir /= np.sqrt((ir ** 2).sum(0)); rm = np.stack([fftconvolve(vo, ir[:, k])[:N] for k in (0, 1)], 1).astype(np.float32); V = st(vo) + rm * .05           # a small, dry room
+    e = np.sqrt(np.maximum(uniform_filter1d(vo.astype(np.float64) ** 2, 4800, mode='constant'), 0)); on = (e > .012).astype(np.float32); w = int(.55 * SR); h = np.hanning(2 * w); on = np.clip(fftconvolve(np.pad(on, w), h / h.sum(), 'same')[w:-w] * 1.6, 0, 1); duck = 10 ** (-5.0 * on / 20); lowm = bp(bed, 220, 3200, 1); B_ = (bed - lowm * (.22 * on)[:, None]) * duck[:, None]
     hop = 480; pw = lambda z, w: np.sqrt(np.convolve((bp(st(z) if z.ndim == 1 else z, 300, 4000, 1) ** 2).mean(1)[:N // hop * hop].reshape(-1, hop).mean(1), np.hanning(w) / np.hanning(w).sum(), 'same')) + 1e-6
     q = np.clip(20 * np.log10(pw(vo, 150) / pw(B_, 150)) - 11, -8, 0) * on[:N // hop * hop:hop]; q = np.convolve(q, np.hanning(140) / np.hanning(140).sum(), 'same'); B_ = B_ * (10 ** (np.interp(np.arange(N), np.arange(len(q)) * hop, q) / 20)).astype(np.float32)[:, None]      # wherever the music still crowds a word, it steps back a little further
     bg = float(os.environ.get('BED', 1.)); M_ = V * 1.0 + B_ * bg; mt = pl.Meter(SR); L = mt.integrated_loudness(M_); g = 10 ** ((float(os.environ.get('LUFS', -16.5)) - L) / 20); M_ = M_ * g; pk = 10 ** (-1.3 / 20); a = np.abs(resample_poly(M_, 2, 1, axis=0)).max(1).reshape(-1, 2).max(1); w = 240; gr = np.minimum(1, pk / np.maximum(a, 1e-9)); k = -np.lib.stride_tricks.sliding_window_view(np.pad(-gr, (w, w), constant_values=-1), 2 * w + 1).max(-1); h = np.hanning(w); gr = fftconvolve(np.pad(k, w, mode='edge'), h / h.sum(), 'same')[w:-w]; M_ = M_ * gr[:, None].astype(np.float32); M_[-SR:] *= np.linspace(1, 0, SR)[:, None]

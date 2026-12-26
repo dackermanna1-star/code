@@ -1,14 +1,17 @@
 """Choose the best take of every group of lines and lay them on the timeline. The voice is never slowed down or sped up, and the
 pauses inside a line are the speaker's own. Writes /opt/work/vo.wav, /opt/work/timeline.json and the subtitles."""
 import json, os, re, sys, numpy as np, soundfile as sf
-from scipy.signal import butter, sosfiltfilt, resample_poly
+from scipy.signal import butter, sosfiltfilt, resample_poly, fftconvolve
+from scipy.ndimage import uniform_filter1d, minimum_filter1d
 from script import LINES, TOGETHER
-SR = 48000; T = '/opt/work/takes2'; LEAD = 5.6; IN, OUT = float(os.environ.get('IN', .85)), float(os.environ.get('OUTP', 1.15))      # silence between two lines of one passage, and after a passage
-OKERR = {('bombsight', 'bombsite'), ('windows', 'window is')}
+SR = 48000; T = '/opt/work/takes2'; LEAD = 5.6; IN, OUT = float(os.environ.get('IN', 1.1)), float(os.environ.get('OUTP', 1.5))      # silence between two lines of one passage, and after a passage
+OKERR = {('bombsight', 'bombsite'), ('windows', 'window is'), ('discs', 'disks')}
 def words(s): return re.sub(r"[^a-z ]", '', s.lower())
+def syl(w): w = re.sub('[^a-z]', '', w.lower()); n = len(re.findall('[aeiouy]+', w)); return max(1, n - (w.endswith('e') and n > 1 and not w.endswith('le')))
 def score(r):
-    """Lower is better: wrong words, a flat melody, dragged syllables, long holes, a pace no one talks at."""
-    e = [x for x in r['err'] if tuple(map(words, x)) not in OKERR]; return 6 * len(e) + 2.5 * max(0, 3.2 - r['sd']) + 25 * max(0, r['slow'] - .34) + 2 * max(0, r['longest'] - 1.1) + max(0, 145 - r['wpm']) / 8 + max(0, r['wpm'] - 185) / 8 + abs(12 * np.log2(r['f0'] / F0)) * .6
+    """Lower is better: wrong words, a flat melody, dragged syllables, long holes, a hurry."""
+    e = [x for x in r['err'] if tuple(map(words, x)) not in OKERR]; pace = sum(syl(w[0]) for w in r['words']) / (r['off'] - r['on'])
+    return 6 * len(e) + 2.5 * max(0, 3. - r['sd']) + 25 * max(0, r['slow'] - .36) + 2 * max(0, r['longest'] - 1.3) + 6 * max(0, pace - 3.9) + 8 * max(0, 3.2 - pace) + abs(12 * np.log2(r['f0'] / F0)) * .6
 F0 = 105.
 def choose():
     R = json.load(open('/opt/work/takes2.json')); C = json.load(open('/opt/work/picks2.json')) if os.path.exists('/opt/work/picks2.json') else {}; P = {}; S = {i: t for i, t, _ in LINES}; global F0; F0 = float(np.median([r['f0'] for r in R.values()]))
@@ -17,7 +20,8 @@ def choose():
         if C.get(g[0]): P[g[0]] = C[g[0]]
         elif c: P[g[0]] = min(c)[1]
     return P, R
-def env(x, ms=15): n = int(SR * ms / 1000); return np.sqrt(np.convolve(x ** 2, np.ones(n) / n, 'same') + 1e-14)
+def env(x, ms=15): n = int(SR * ms / 1000); return np.sqrt(np.maximum(uniform_filter1d(x.astype(float) ** 2, n, mode='constant'), 0) + 1e-14)
+def soft(g, n): h = np.hanning(n); return fftconvolve(g, h / h.sum(), 'same')
 def onset(W, y, t0):
     """Recognisers stretch a word back over the silence before it. Move such starts to where the sound begins."""
     e = env(y, 20); q = e < np.percentile(e, 95) * .09
@@ -31,7 +35,7 @@ def treat(x):
     """As little as possible: rumble out, the hardest esses eased, and slow, shallow levelling that leaves loud and soft words loud and soft."""
     x = sosfiltfilt(butter(2, 55, 'high', fs=SR, output='sos'), x); hs = sosfiltfilt(butter(2, [5200, 11500], 'band', fs=SR, output='sos'), x); es = env(hs, 8); em = env(sosfiltfilt(butter(2, [200, 3500], 'band', fs=SR, output='sos'), x), 20); r = 20 * np.log10(np.percentile(es, 99) / np.percentile(em, 90))
     if r > -8: k = np.clip(es / (np.percentile(es, 99) * .4) - .6, 0, 1); k = np.convolve(k, np.ones(480) / 480, 'same'); x = x - hs * k * (1 - 10 ** (-min(r + 8, 5.) / 20))
-    e = env(x, 140); th = np.percentile(e, 90) * .6; g = np.where(e > th, (th / e) ** .22, 1.); return x * np.convolve(g, np.hanning(9600) / np.hanning(9600).sum(), 'same')
+    e = env(x, 140); th = np.percentile(e, 90) * .6; g = np.where(e > th, (th / e) ** .22, 1.); return x * soft(np.pad(g, 9600, mode='edge'), 9600)[9600:-9600]
 def cut(y, p, q):
     """The quietest moment between the end of one line and the start of the next."""
     a, b = int(max(0, p - .06) * SR), int((q + .04) * SR); n = int(.03 * SR); e = np.convolve(y[a:b] ** 2, np.ones(n) / n, 'same'); return a + n // 2 + int(np.argmin(e[n // 2:-n // 2])) if b - a > 2 * n else (a + b) // 2
@@ -45,11 +49,11 @@ def main():
         assert n == len(W), g; C = [max(0, int((r['on'] - .12) * SR))] + [cut(y, s[1][-1][2], t[1][0][1]) for s, t in zip(seg, seg[1:])] + [min(len(y), int((r['off'] + .3) * SR))]
         for (i, w), a, b in zip(seg, C, C[1:]):
             z = y[a:b].copy(); n0, n1 = int(.012 * SR), int(.05 * SR); z[:n0] *= np.linspace(0, 1, n0); z[-n1:] *= np.linspace(1, 0, n1); t0 = a / SR; act = np.flatnonzero(env(z, 20) > .05); s0, s1 = act[0] / SR, act[-1] / SR; off = cur - s0; V.append((off, z))      # placed by the sound, not by the file
-            w = onset([[p, round(off + u - t0, 3), round(off + v - t0, 3)] for p, u, v in w], z, off); L[i] = dict(t0=round(cur, 3), t1=round(cur + s1 - s0, 3), text=TX[i], take=k, words=w); inner = i != g[-1]; own = (len(z) / SR - s1) if inner else 0; cur += s1 - s0 + max(PA[i] * (IN if inner else OUTP), .35, own)
+            w = onset([[p, round(off + u - t0, 3), round(off + v - t0, 3)] for p, u, v in w], z, off); L[i] = dict(t0=round(cur, 3), t1=round(cur + s1 - s0, 3), text=TX[i], take=k, words=w); inner = i != g[-1]; own = (len(z) / SR - s1) if inner else 0; cur += s1 - s0 + max((PA[i] * IN if inner else PA[i] + min(PA[i], 4.) * (OUT - 1)), .35, own)
     end = L['z08']['t1'] + 11.0 if 'z08' in L else cur; dur = round(end + 18.6, 2); o = np.zeros(int(dur * SR) + SR)
     for t, y in V: n = int(t * SR); o[n:n + len(y)] += y
     o = o * 10 ** (-19 / 20); pk = np.abs(o).max(); lim = 10 ** (-3 / 20)
-    if pk > lim: g = np.minimum(1, lim / np.maximum(np.abs(o), 1e-9)); w = 480; from_ = -np.lib.stride_tricks.sliding_window_view(np.pad(-g, (w, w), constant_values=-1), 2 * w + 1).max(-1); o = o * np.convolve(from_, np.hanning(w) / np.hanning(w).sum(), 'same')
+    if pk > lim: g = np.minimum(1, lim / np.maximum(np.abs(o), 1e-9)); o = o * soft(minimum_filter1d(g, 961), 480)
     sf.write('/opt/work/vo.wav', o[:int(dur * SR)].astype(np.float32), SR, subtype='FLOAT'); json.dump(dict(dur=dur, end=round(end, 2), lines=L), open('/opt/work/timeline.json', 'w'), indent=0); print('total', dur, f'= {int(dur // 60)}:{dur % 60:04.1f}', 'speech', round(sum(l['t1'] - l['t0'] for l in L.values()), 1)); srt(L)
 def srt(L):
     """Subtitles: broken at punctuation, two short lines at most."""

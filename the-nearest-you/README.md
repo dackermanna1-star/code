@@ -1,7 +1,7 @@
 # The Nearest You
 
 A short documentary about the idea of another version of you, living a different life.
-19 minutes 49 seconds, 1920 × 1080, 24 fps. English narration, English subtitles (inside the file, and as `the-nearest-you.en.srt`).
+15 minutes 37 seconds, 1920 × 1080, 24 fps. English narration, English subtitles (inside the file, and as `the-nearest-you.en.srt`).
 
 The film is `the-nearest-you-1080p.mp4`, compressed to fit the repository. `src/build.sh master` makes the full-quality master, about 2 GB because of its film grain.
 
