@@ -89,7 +89,7 @@ function yard(L, S) {
     } else if (s.ph === 7) { d.mode = 'stand'; d.look = [T0.x, T0.y, 0]; if (go(s.post, 6.4, h) < .1) to(3); }
     else if (s.ph === 3 || s.ph === 5) { // worries it a while (3), then lies down next to it (5)
       const tv = s.post < 115; d.vx = 0; go(s.post, 1.5, h); turn(tv ? -1 : 1); d.look = tv ? [T0.x, T0.y, 0] : [X(bx), L.oy + Y + .3, P.lane]; if (s.ph === 3) { d.mode = s.t % 1.7 < .9 ? 'low' : 'alert'; yap(h, .8, .6, .9); if (s.t > 5) to(5); } else d.mode = s.t < 2.2 ? 'sniff' : 'lie';
-      if (prey && x > 104.2) { s.w += h * (Math.abs(x - dx) < 6 ? 2 : 1); if (s.w > .7) { say('growl', 1); hunt(); } } else s.w = 0;
+      if (prey && x > 104.2) { s.w += h * (Math.abs(x - dx) < 6 ? 2 : 1); if (s.w > (tv && x > 116 ? 1.6 : .7)) { say('growl', 1); hunt(); } } else s.w = 0;
     } else if (s.ph === 4) { d.mode = 'stand'; d.look = null; if (go(s.post, 2.6, h) < .1) to(s.used ? 5 : 0); if (prey || (!s.used && x > 91.4)) hunt(); }
     d.y = L.oy + Y; { const back = dx < 105.4 ? 1 - smooth(103.9, 105.4, dx) : 0, T = s.ph === 1 && prey && Math.abs(x - dx) < 2 ? .1 : lerp(P.lane, .5, back); d.z = damp(d.z, T, 5, h); }
     // what rolls: from the bank it swings out in front of the van
