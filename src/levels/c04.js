@@ -99,7 +99,7 @@ export function queue(g, ox, oy) {
   const tp = g.flags.tarp = { t: -1, ph: 0, up: 0, k: 0 }; { const a = dress(L, L.npc({ x: 126, y: F, z: -2.35, yaw: -PI2, clip: 'Walk', far: 30, stand: 0, hide: true }), POLICE), b = dress(L, L.npc({ x: 127.4, y: F, z: -2.9, yaw: -PI2, clip: 'Walk', far: 30, stand: 0, hide: true }), MATE), l = L.spot([126, F + 1.3, -2.3], [120, F + .4, -1.8], 12, 19, 70, [.92, .97, 1], { vol: .05, soft: .004, inn: .3, pri: 3 }), fill = L.point([115, F + .8, -1.5], 2.6, 0, [1, .88, .74], { spec: .2 }); l.k = 0; fill.k = 0; fill.I0 = 1.5; tp.a = a; const h0 = a.hands;
     a.hands = (N, r) => { const f = [Math.sin(N.yw), 0, Math.cos(N.yw)], s = [f[2], 0, -f[0]], k = tp.up; h0(N, r); const T = v3.add([N.x, N.y, N.z], v3.add(v3.mul(f, .42 + .12 * k), v3.mul(s, -.16))); T[1] += lerp(1.26, .92, k); r.ik('uarmR', 'farmR', 'handR', T, [0, -1, 0], 1); if (tp.edge && k > .05) r.ik('uarmL', 'farmL', 'handL', tp.edge, [s[0], -.4, s[2]], smooth(0, .3, k)); };
     const walk = (n, x, sp, h) => { const d = x - n.x, s = Math.min(Math.abs(d), sp * h); n.x += Math.sign(d) * s; const m = Math.abs(d) > .03; n.clip = m ? 'Walk' : 'Idle'; n.rate = m && n.natural ? sp / n.natural('Walk') : .8; if (m) { n.yaw = Math.sign(d) * PI2; const q = Math.floor(n.x / .72); if (q !== n.q) { n.q = q; g.snd('step', { k: 'walk', surf: 'conc', v: 1, x: n.x, y: n.y, z: -2 }); } } return !m; };
-    L.ent({ reset() { tp.t = -1; tp.ph = 0; tp.up = 0; tp.i = -1; a.x = X(121.5); b.x = X(122.9); a.z = -2.35; a.hide = b.hide = true; g.camO = null; tp.slow = 0; }, update(h) {
+    L.ent({ reset() { tp.t = -1; tp.ph = 0; tp.up = 0; tp.i = -1; a.x = X(121.5); b.x = X(122.9); tp.cam = 0; a.z = -2.35; a.hide = b.hide = true; g.camO = null; tp.slow = 0; }, update(h) {
       const lx = P.x - ox; a.wear(!a.hide); b.wear(!b.hide); if (tp.t < 0) { l.k = 0; if (lx > 112.1 && lx < 118 && P.y < Y(F + 1) && g.checks[g.cp].x < X(120)) { tp.t = 0; a.hide = b.hide = false; } else return; }
       tp.t += h; let to = 0; const f = [Math.sin(a.yw), Math.cos(a.yw)];
       if (tp.ph === 0) { const T = clamp(P.x + .5, X(112.3), X(118.1)); walk(b, T + 1.7, 1.45, h); P.maxWalk = lerp(1.2, .35, smooth(4.5, 1.2, a.x - P.x)); tp.slow = 1; if (walk(a, T, 1.45, h) || a.x < T) { tp.ph = 1; tp.u = 0; tp.i = clamp(Math.floor((P.x - ox - 111.8) / 1.133), 0, 5); } }
@@ -112,14 +112,14 @@ export function queue(g, ox, oy) {
   }
 
   // ---------------------------------------------------------------- the beam: two men who do not walk. Every face goes through the light
-  const c2 = g.flags.c2 = pair({ x: 141.6, face: -1, z: -2.05, r: 9.5, reach: [128, 151], post: 'Idle', aim: [139.5, F + 1.42, -.45], blind: x => x < 136.0 || x > 142.0 }, { stay: 1, z: -2.5 }); { const b = c2.mate; L.ent({ reset() { b.x = X(143.0); b.yaw = PI2 * .75; b.head = [26, 20]; } }); }
+  const c2 = g.flags.c2 = pair({ x: 141.6, face: -1, z: -2.05, r: 9.5, reach: [128, 151], post: 'Idle', aim: [139.5, F + 1.42, -.45], blind: x => x < 136.0 || x > 142.0 }, { stay: 1, z: -2.5 }); c2.l.I = c2.l.I0 = 105; c2.l.vol = .085; { const b = c2.mate; L.ent({ reset() { b.x = X(143.0); b.yaw = PI2 * .75; b.head = [26, 20]; } }); }
 
   // ---------------------------------------------------------------- the front of it: a hatch, a chair, a hook
   L.solid(SHUT - .3, SHUT + .3, F + 2.75, 0, { climb: false }); const gate = g.flags.gate = mover(L, SHUT, F, .16, 2.75, null, { sp: 1.3, acc: 3, climb: false, dy0: 2.6, stop: (e, G2) => { if (e.dy < .1 && G2.t > 2) { G2.snd('slam', { v: 1, x: X(SHUT), y: Y(F + 1), r: 60 }); G2.shake = Math.max(G2.shake, .35); } } });
   L.check(146.3, F + .02); const end = g.flags.end = { t: -1, lid: 0, room: 1 }; const c3 = [g.flags.c2];
   L.ent({ reset() { const cx = g.checks[g.cp].x - ox; end.t = -1; end.ph = 0; end.lid = cx > 150 ? 1 : 0; if (cx > 143) { gate.dy = gate.ty = 0; } c2.held = 0; }, update(h) {
     const lx = P.x - ox, low = P.y < Y(F + 2); if (!Q.shut && low && lx > 143.2 && lx < 152) { Q.shut = 1; Q.run = 0; gate.to(0, 0, 1.25); g.snd('gate', { v: 1, x: X(SHUT), y: Y(F + 2), r: 60 }); } if (Q.shut === 1 && gate.dy < .02) Q.shut = 2;
-    if (end.t < 0) { if (Q.shut === 2 && low && lx > 148.7 && lx < 152) end.t = 0; else return; } end.t += h; const t = end.t, at = (n, s, f) => { if (t > s && end.ph === n) { end.ph++; f(); } };
+    g.camO = end.t > .15 && end.t < 3.1 && lx < 151.6 ? { d: 3.7, h: .55, ty: .92, lead: .25, yaw: 0, dof: .3 } : end.t >= 0 && end.t < 9 ? null : g.camO; if (end.t < 0) { if (Q.shut === 2 && low && lx > 148.7 && lx < 152) end.t = 0; else return; } end.t += h; const t = end.t, at = (n, s, f) => { if (t > s && end.ph === n) { end.ph++; f(); } };
     at(0, 2.8, () => { end.lid = 1; g.snd('lever2', { v: 1, x: X(HATCH[0]), y: Y(HATCH[1]) }); g.snd('slam', { v: .5, x: X(HATCH[0]), y: Y(HATCH[1]) }); });
     at(1, 3.3, () => { Q.run = 1; Q.once = 1; Q.ph = .5; Q.t = .2; }); at(2, 5.3, () => { g.snd('whistle', { v: 1, x: X(138), y: Y(F + 1.5), r: 80 }); g.snd('hiss', { v: .5, pr: 2.6, x: X(141), y: Y(F + 1.5), r: 60 }); c2.face = 1; c2.held = 1; });
     at(3, 5.7, () => { gate.to(0, 1.2, 1.5); g.snd('gate', { v: 1, x: X(SHUT), r: 60 }); }); at(4, 6.9, () => { if (lx < 152) { g.snd('shout', { v: .9, x: c2.n.x, y: Y(F + 1.5), r: 60 }); c2.wake(); } }); if (t > 5.4 && lx < 152.6) g.hunt(X(141)); if (end.ph > 3 && lx > 153.3 && !end.down) { end.down = 1; gate.to(0, 0, 3.2); c2.on = false; }
@@ -129,7 +129,7 @@ export function queue(g, ox, oy) {
   // ---------------------------------------------------------------- the other side: the rest of the line
   L.check(155.6, F + .02); const TURN = 163.4, face = g.flags.face = { t: -1, a: 0 };
   const far = []; { const put = (x, z, id, sk) => { const k = LOOKS[id % POOL], o = { x, z, k, d: R.r(0, .20), y0: PI2 + R.r(-.16, .16), yw: 0 }; if (sk) { o.n = dress(L, L.npc({ x, y: F, z, yaw: PI2, clip: 'Idle', t: R() * 9, far: z > 0 ? 9.5 : 9.8, stand: .9 }), k); } o.s = L.dyn(figure(k), [x, F, z], { noShadow: z < -4.6 }); far.push(o); }; let id = 5;
-    const free = x => !((x > 170.4 && x < 173.4) || (x > 179.6 && x < 184.6) || (x > 191.0 && x < 195.4)); for (let x = 166.2; x < 201; x += R.r(1.05, 1.5)) if (free(x)) put(x, R.r(-1.0, -.78), id += 5, 1); for (const x of [168.4, 175.6, 178.2, 186.4, 189.6, 197.2]) put(x, R.r(1.0, 1.35), id += 5, 1);
+    const free = x => !((x > 170.4 && x < 173.4) || (x > 179.6 && x < 184.6) || (x > 191.6 && x < 194.8)); for (let x = 166.2; x < 201; x += R.r(1.05, 1.5)) if (free(x)) put(x, R.r(-1.0, -.78), id += 5, 1); for (const x of [168.4, 175.6, 178.2, 186.4, 189.6, 197.2]) put(x, R.r(1.0, 1.35), id += 5, 1);
     for (const [z, a, st] of [[-2.0, 165.4, 1.15], [-3.1, 164.8, 1.2], [-4.4, 164.2, 1.25], [-5.8, 163.6, 1.35], [-7.4, 163.0, 1.5]]) for (let x = a + R.r(0, .5); x < 203; x += st * R.r(.82, 1.25)) if (R() > .08) put(x, z + R.r(-.22, .22), id += 3, 0); }
   // two men come in under the shutter when it is over
   const c3p = g.flags.c3 = pair({ x: 153.4, face: 1, z: -.4, reach: [150, 203], hide: true, asleep: true, run: 4.7, climb: 1.9, onReset: s => { s.gone = 0; } }, { z: -1.0 });
@@ -139,11 +139,14 @@ export function queue(g, ox, oy) {
     at(0, .8, () => { g.snd('whistle', { v: .5, x: X(146), y: Y(F + 1), r: 90 }); g.snd('hiss', { v: .22, pr: 2.6, x: X(148), y: Y(F + 1.5), r: 90 }); }); at(1, 1.7, () => { for (let i = 0; i < 4; i++) g.snd('scrape', { v: 1, pr: .5 + i * .06, x: P.x + 3 + i * 4, y: Y(F), r: 99 }); for (let i = 0; i < 8; i++) g.snd('step', { k: 'land', surf: i % 2 ? 'soft' : 'conc', v: .8, x: P.x + 2 + i * 1.4, y: Y(F), z: -1 }); });
     at(2, 2.75, () => { g.snd('breaker', { v: 1, x: X(154), y: Y(F + 3), r: 90 }); face.a = 1; }); at(3, 5.6, () => { gate.to(0, 1.7, 2.2); g.snd('gate', { v: 1, x: X(SHUT), r: 90 }); }); at(4, 6.5, () => { c3p.n.hide = false; g.snd('shout', { v: 1, x: X(154), y: Y(F + 1.5), r: 90 }); c3p.wake(); });
     if (face.ph > 4 && c3p.st !== 'chase' && lx < 200 && P.y < Y(F + 1.6)) { c3p.lx = P.x; c3p.see = 1; if (c3p.st !== 'home') c3p.set('chase'); }
+    if (t > 1.2 && t < 7.4) { g.camO = { d: 7.4, h: .35, ty: 1.2, lead: 3.4, yaw: -.30, dof: .25 }; g.camRate = .9; face.cam = 1; } else if (face.cam) { face.cam = 0; g.camO = null; g.camRate = 0; }
     // they turn all at once, and after that they keep looking at her
     for (const o of far) { const sk = o.n && Math.abs(X(o.x) - g.cam.at[0]) < (o.z > 0 ? 9.2 : 9.5); if (o.n) { o.n.hide = !sk; o.n.wear(!!sk); } o.s.hide = !!sk; if (t > 1.7 + o.d) { const dx = P.x - X(o.x), T = Math.atan2(dx, -o.z), e = Math.atan2(Math.sin(T - o.yw), Math.cos(T - o.yw)), w = t < 3.4 ? smooth(1.7 + o.d, 2.1 + o.d, t) * 5.2 : 2.6; o.yw += clamp(e * (1 - Math.exp(-h * 9)), -w * h, w * h); if (o.n) { o.n.yaw = o.yw; o.n.head = [lerp(o.k.nod, 4 + clamp((-dx * dx + 4) * .5, 0, 6), sat((t - 1.7) * 2)), clamp(e * 57, -62, 62)]; } } if (!sk) o.s.set([X(o.x), Y(F), o.z], quat.y(o.yw), o.k.s); }
   } });
   // what is in her way: a barrow on its side, a table, a cellar hatch
   L.solid(171.2, 172.4, F, F + .95, { surf: 'wood' }); L.solid(180.6, 183.6, F + 1.12, F + 1.35, { climb: false }); L.solid(180.6, 183.6, F + 1.35, F + 2.6, { climb: false });
+
+  L.solid(192.6, 194.0, F, F + .80, { surf: 'wood' });
 
   dressing(L, { Q, me, act, rip, tp, end, face, gate, tarp });
 }

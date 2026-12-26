@@ -18,6 +18,6 @@ export default [
   }],
   [146.3, function* (b) { const e = b.g.flags.end; yield* b.go(149.3, { stop: 1 }); yield* b.until(() => e.ph > 3, {}, 12, 'the hatch'); yield* b.until(() => b.g.flags.gate.dy > .95, {}, 4, 'shutter'); yield* b.go(153.6, { crouch: 1 }); yield* b.go(155.8, { stop: 1 }); }],
   [155.6, function* (b) {
-    const f = b.g.flags.face; yield* b.wait(1); yield* b.go(163.8, { stop: 1 }); yield* b.until(() => f.ph > 4, {}, 12, 'they turn'); b.mark('they turn'); yield* b.jumpAt(170.6, { sprint: 1 }); yield* b.go(180.2, { sprint: 1 }); yield* b.go(184.1, { crouch: 1 }); yield* b.go(203, { sprint: 1 }); b.mark('the stair'); yield* b.go(229.5);
+    const f = b.g.flags.face; yield* b.wait(1); yield* b.go(163.8, { stop: 1 }); yield* b.until(() => f.ph > 4, {}, 12, 'they turn'); b.mark('they turn'); yield* b.jumpAt(170.6, { sprint: 1 }); yield* b.go(180.2, { sprint: 1 }); yield* b.go(184.1, { crouch: 1 }); yield* b.jumpAt(191.9, { sprint: 1 }); yield* b.go(203, { sprint: 1 }); b.mark('the stair'); yield* b.go(229.5);
   }],
 ];

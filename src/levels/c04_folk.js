@@ -24,7 +24,7 @@ const hat = (q, k, s) => { const y = v => v - s[1], z = -.012 - s[2], L = (a, b,
   else if (h === 'long') { q.mat('wool', { c, r: .65 }); L(1.45, 1.852, [[0, .105], [.3, .118], [.7, .114], [.92, .062], [1, 0]], { a0: 1.0, a1: TAU - 1.0 }); L(1.74, 1.852, [[0, .112], [.55, .090], [1, 0]]); }
   else if (h === 'peak') { q.mat('wool', { c, r: .6 }); L(1.735, 1.795, [[0, .110], [1, .112]]); L(1.790, 1.865, [[0, .112], [.25, .150], [.75, .148], [1, .10], [1, 0]]); q.mat('black', { r: .25 }).box(0, y(1.735), .130 - s[2], .16, .010, .085, { bev: .004, rx: .5 }); q.mat('steel', { c: [.22, .21, .17] }).box(0, y(1.795), .128 - s[2], .034, .034, .01, { bev: .004 }); }
 };
-const SL = [[0, .035], [.02, .070], [.12, .080], [.6, .069], [1, .064]], SF = [[0, .040], [.04, .064], [.5, .060], [.88, .055], [.94, .058], [.95, .030]];
+const SL = [[-.22, 0], [-.18, .052], [-.06, .086], [.10, .090], [.6, .071], [1, .064]], SF = [[0, .040], [.04, .064], [.5, .060], [.88, .055], [.94, .058], [.95, .030]];
 const sleeve = (q, k, a, b, s, p) => { W(q, k.c); q.lathe(v3.sub(a, s), v3.sub(b, s), p, 9); };
 // what they carry, hanging straight down from the hand at the origin
 const BAG = {
@@ -36,7 +36,7 @@ const BAG = {
 };
 // one set of clothes, the same every time for the same number
 const HATS = ['kerchief', 'cap', 'hood', 'bun', 'brim', 'wool', 'none', 'kerchief', 'long', 'cap', 'hood', 'none', 'wool'], ARMS = ['clasp', 'bag', 'clasp', 'pocket', 'bag', 'clasp', 'down'], BAGS = ['case', 'sack', 'roll', 'pot', 'case'];
-export const LOOKS = Array.from({ length: 28 }, (_, id) => { const R = rng(id * 71 + 19), h = HATS[id % 13], fem = h === 'kerchief' || h === 'bun' || h === 'long', c = COAT[(id * 5 + (id > 12 ? 3 : 0)) % 12], hair = HAIR[id % 5]; return { id, c: v3.mul(c, R.r(.85, 1.2)), w: R.r(.94, 1.14), len: fem ? R.r(.44, .62) : [.16, .42, .30, .52][id % 4], fl: fem ? 1.12 : 1, skirt: fem && id % 2 ? COAT[(id * 7 + 2) % 12] : null, hat: h, hc: fem && h !== 'kerchief' ? hair : h === 'kerchief' ? CLOTH[id % 7] : COAT[(id * 3 + 4) % 12], shawl: id % 9 === 7 ? CLOTH[(id + 3) % 7] : null, scarf: id % 5 === 1 ? CLOTH[id % 7] : null, belt: id % 4 === 2 ? v3.mul(c, .5) : null, arms: ARMS[id % 7], bag: BAGS[id % 5], bc: CLOTH[(id * 2 + 3) % 7], s: (fem ? .93 : 1) * R.r(.95, 1.04), bend: (h === 'bun' || h === 'cap' ? 9 : 4) + R() * 5, nod: R.r(4, 20), tint: v3.mul([1, .97, .94], R.r(.62, 1.05)) }; });
+export const LOOKS = Array.from({ length: 28 }, (_, id) => { const R = rng(id * 71 + 19), h = HATS[id % 13], fem = h === 'kerchief' || h === 'bun' || h === 'long', c = COAT[(id * 5 + (id > 12 ? 3 : 0)) % 12], hair = HAIR[id % 5]; return { id, c: v3.mul(c, R.r(.85, 1.2)), w: R.r(.94, 1.14), len: fem ? R.r(.44, .62) : [.16, .42, .30, .52][id % 4], fl: fem ? 1.12 : 1, skirt: fem && id % 2 ? COAT[(id * 7 + 2) % 12] : null, hat: h, hc: fem && h !== 'kerchief' ? hair : h === 'kerchief' ? CLOTH[id % 7] : COAT[(id * 3 + 4) % 12], shawl: id % 9 === 7 ? CLOTH[(id + 3) % 7] : null, scarf: id % 5 === 1 ? CLOTH[id % 7] : null, belt: id % 4 === 2 ? v3.mul(c, .5) : null, arms: ARMS[id % 7], bag: BAGS[id % 5], bc: CLOTH[(id * 2 + 3) % 7], s: (fem ? .93 : 1) * R.r(.95, 1.04), bend: (h === 'bun' || h === 'cap' ? 5 : 2) + R() * 4, nod: R.r(4, 20), tint: v3.mul([1, .97, .94], R.r(.62, 1.05)) }; });
 export const POLICE = { id: 40, c: [.017, .021, .030], w: 1.06, len: .30, fl: 1, hat: 'peak', hc: [.014, .017, .025], belt: [.30, .29, .26], sash: [.34, .33, .30], arms: 'down', s: 1.05, bend: 2, nod: 0, tint: [.78, .74, .70] };
 const GEO = new Map(), geos = k => { let g = GEO.get(k.id); if (!g || g.stub) { const P = (b, f) => ({ b, geo: prop(q => f(q, H[b])) }); g = [P('chest', (q, s) => top(q, k, s)), P('hips', (q, s) => skirt(q, k, s))]; if (k.hat !== 'none') g.push(P('head', (q, s) => hat(q, k, s))); for (const S of ['L', 'R']) g.push(P('uarm' + S, (q, s) => sleeve(q, k, H['uarm' + S], H['farm' + S], s, SL)), P('farm' + S, (q, s) => sleeve(q, k, H['farm' + S], H['hand' + S], s, SF))); if (k.arms === 'bag') g.push({ b: 'handR', flat: 1, geo: prop(q => BAG[k.bag](q, k)) }); if (k.arms === 'clasp') g.push({ b: 'handR', flat: 1, geo: prop(q => BAG.slip(q)) }); g.stub = g[0].geo.v.byteLength === 0; GEO.set(k.id, g); } return g; };
 // put clothes on a skinned man. n.wear(on) shows or hides them; call it whenever he may leave the picture
@@ -50,10 +50,11 @@ export function dress(L, n, k, o = {}) {
   return n;
 }
 // the same person standing still, one mesh, feet at the origin, facing +z
-export const still = k => prop(q => {
+export const draw = (q, k) => {
   const O = [0, 0, 0]; top(q, k, O); skirt(q, k, O); const f = v3.mul([.30, .215, .175], k.tint[0] * .9); q.mat('wool', { c: HAIR[k.id % 5], r: .7 }); if (k.hat !== 'hood') q.lathe([0, 1.63, -.022], [0, 1.845, -.022], [[0, .085], [.4, .108], [.8, .085], [1, 0]], 11);
   q.mat('white', { c: f, r: .7, g: .2 }); q.lathe([0, 1.50, .012], [0, 1.80, .022], [[0, .050], [.18, .055], [.32, .080], [.62, .094], [.88, .070], [1, 0]], 11); hat(q, k, O);
   for (const m of [-1, 1]) { const S = [m * .195 * k.w, 1.42, -.01]; let e = [m * .245, 1.16, -.03], h = k.arms === 'clasp' ? [m * .05, 1.03, .235] : k.arms === 'pocket' ? [m * .22, .95, .07] : [m * .245, .91, .06]; if (k.arms === 'clasp') e = [m * .28, 1.16, .02]; W(q, k.c); limb(q, [S, e, h], .078, .052, 8); q.mat('white', { c: f, r: .7 }); if (k.arms !== 'pocket') q.lathe(h, v3.add(h, v3.mul(v3.norm(v3.sub(h, e)), .10)), [[0, .030], [.5, .037], [1, 0]], 6); W(q, [.028, .029, .033]); limb(q, [[m * .09, .95, 0], [m * .098, .50, .02], [m * .10, .09, -.01]], .080, .052, 8); q.mat('black').box(m * .10, .04, .045, .088, .078, .26, { bev: .025 }); }
   if (k.arms === 'bag') q.at([-.25, .86, .07], 0, r => BAG[k.bag](r, k)); if (k.arms === 'clasp') q.at([0, 1.05, .27], 0, r => BAG.slip(r));
-}, k.id + 2);
+};
+const still = k => prop(q => draw(q, k), k.id + 2);
 const STILL = new Map(); export const figure = k => { let g = STILL.get(k.id); if (!g || !g.v.byteLength) STILL.set(k.id, g = still(k)); return g; };
