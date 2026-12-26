@@ -30,7 +30,7 @@ The film is `the-man-who-erased-himself-1080p.mp4`, compressed to fit the reposi
 
 - There is no archive footage in the film. Everything that looks like a security camera is a 3D reconstruction, marked as one on screen; its camera names and its frames are ours, its times follow the reports where a time was reported.
 - The man has no face here, on purpose. The figure is a generic model, not a likeness.
-- The town is built from OpenStreetMap, the coast and the mountains from elevation data. The routes of his walks are not known: the lines on the map show only that he went out and came back.
+- The town and the shape of the bay come from OpenStreetMap, the hills and mountains from elevation data. The routes of his walks are not known: the lines on the map show only that he went out and came back.
 - The contents of the bags are marked “imagined”. The newspaper with his obituary is marked “not a real report”. The kitchen, the letter and the drawer are marked “imagined”.
 - The registration card, the handwriting, the stamps, the dental chart, the fingerprints and the room keys are drawn for the film. The fingerprints and the chart belong to nobody.
 - The light on the last evening is computed for Rosses Point on 15 and 16 June 2009: sunset at about 22:05, and the sun never more than about twelve degrees below the horizon.
