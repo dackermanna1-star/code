@@ -1,5 +1,4 @@
 // The Verge: the light. No sun: a white sky, no hard shadow anywhere, everything a little wet. The only colours are what grows and what warns.
-import { smooth } from '../math.js';
 import { line } from './c10_land.js';
 const SKY = [.90, .97, 1];
 export function light(L, S) {
@@ -21,5 +20,4 @@ export function light(L, S) {
   C(57, 10.5, { h: 1.5, ty: 1.5, yaw: .03 }); C(64, 11.2, { h: 1.5, ty: 1.2, yaw: .02 }); C(71, 13, { h: 2.0, ty: .8, yaw: -.06, lead: 2 }); C(79, 12, { h: 1.6, ty: 1.0, yaw: -.08 }); C(87, 12, { h: 1.2, ty: 2.1, yaw: -.10, lead: 1.5 }); C(96, 15.5, { h: 2.8, ty: 1.7, yaw: -.10, lead: 2 });
   C(104, 12.5, { h: 1.0, ty: 1.9, yaw: 0, lead: 1.6 }); C(111, 11, { h: .9, ty: 1.7, yaw: .02 }); C(116.6, 8.2, { h: .9, ty: 1.25, yaw: .03 }); C(122, 8.6, { h: .9, ty: 1.4, yaw: 0 }); C(128, 10, { h: 1.0, ty: 1.6, yaw: .10, lead: .6 }); C(134, 13, { h: 1.6, ty: 2.1, yaw: -.18, lead: 1.5 }); C(141, 13.2, { h: 1.8, ty: 2.3, yaw: -.24, lead: 1.0 }); C(148, 12.6, { h: 2.0, ty: 2.5, yaw: -.26, lead: .8 }); C(155, 12.2, { h: 2.0, ty: 2.3, yaw: -.16 });
   C(159, 13, { h: 2.4, ty: 1.6, yaw: -.10, lead: 3 }); C(170, 13, { h: 2.2, ty: 2.2, yaw: 0, lead: 2 }); C(184, 15, { h: 2.6, ty: 1.8, yaw: -.10, lead: 2.5 }); C(193, 12, { h: 1.5, ty: 1.9, yaw: -.06, lead: 1.6 }); C(199, 9.6, { h: 1.2, ty: 1.5, yaw: .06, lead: -.8 }); C(202.6, 7.6, { h: .7, ty: 1.2, yaw: .04, lead: .2 }); C(206.5, 5.2, { h: .30, ty: .80, yaw: .02, lead: .8 }); C(211.5, 5.0, { h: .25, ty: .85, yaw: 0, lead: 1.1 }); C(215, 7.4, { h: .5, ty: 1.45, yaw: -.03, lead: .6 }); C(219, 9.8, { h: 1.0, ty: 1.9, yaw: .05, lead: .2 }); C(227, 10.5, { h: 1.2, ty: 1.9, yaw: .10, lead: 0 }); C(235, 9.6, { h: .9, ty: 1.7, yaw: .14, lead: -.4 }); C(242, 7.0, { h: .5, yaw: .04 }); C(250, 6.5, { h: .5 });
-  void S; void smooth;
 }

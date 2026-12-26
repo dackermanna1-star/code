@@ -1,12 +1,12 @@
 // The Verge, first part: out from under the bridge past the empty engine, up the bank, and along a motorway that nobody has driven on for years.
-import { v3, quat, lerp, sat, clamp, smooth, rng, noise1, TAU } from '../math.js';
-import { Kit, lamp } from '../kit.js';
-import { car, bus, coat } from '../city.js';
+import { v3, quat, lerp, sat, smooth, rng } from '../math.js';
+import { lamp } from '../kit.js';
+import { car, coat } from '../city.js';
 import { loco, rails } from '../parts.js';
 import { tree, grass, bush, ivy, roots, limb, reeds, boulder, fern } from '../nature.js';
 import { mossOn } from './c11_dress.js';
 import { birds } from './c11_life.js';
-import { H, cover, line, bell, ROAD, POND, fbm, n2 } from './c10_land.js';
+import { H, cover, line, ROAD, fbm, n2 } from './c10_land.js';
 const B0 = { bev: 0 }, FRESH = [.120, .190, .050], PALE = [.235, .225, .150], y = (x, z) => H(x, z);
 // how green it is: next to nothing at the bridge, a good deal at the wall
 export const green = x => smooth(20, 200, x);
@@ -65,7 +65,6 @@ function jam(L) {
   const kinds = ['sedan', 'hatch', 'estate', 'sedan', 'van', 'sedan', 'hatch']; let i = 0;
   for (const [z, x0, x1, skip] of [[-3.0 - .1, 36, 62, [[43.6, 48]]], [-5.7, 34, 63, []], [-3.4, 91.6, 94, []], [-5.8, 82, 95, []]]) for (let x = x0; x < x1; x += R.r(5.0, 6.4)) { if (skip.some(s => x > s[0] && x < s[1])) continue; const g = R(); put(x, z + R.r(-.22, .22), R.r(-.06, .06) + (g < .14 ? R.r(-.5, .5) : 0), { kind: kinds[i++ % kinds.length], weeds: .6 + x / 60, doors: [g > .5 ? R.r(.6, 1.1) : 0, R() > .55 ? R.r(.4, 1.1) : 0, R() > .8 ? .8 : 0, 0], glass: R() > .75 ? 'broken' : 'whole' }); }
   put(52.6, -2.5, .5, { kind: 'estate', seed: 3, dy: -.12, tilt: -.05, doors: [0, 1, 0, 0], bare: 1 }); // stands in the water
-  k.at([48, H(48, -13.6), -13.4], .04, q => { q.mat('black'); }); // the other carriageway stays empty
   // what they left behind when they went on without the cars: a case, a child's seat, a pram
   k.mat('wood', { c: [.12, .078, .045], d: .3 }).box(41.6, line(41.6) + .2, -1.55, .64, .40, .2, { bev: .025, ry: .3, rx: -.1 }); k.mat('blue', { c: [.055, .09, .12] }).box(58.9 - 16, ROAD + .22, -1.9, .44, .40, .20, { bev: .03, ry: -.4 });
   guard(k, 33, 101, -7.55, 1, [[58, 61], [84.5, 88.5]]); guard(k, 33, 101, -9.45, -1, [[66, 73]]); guard(k, 33, 100, 3.25, -1, [[33, 37], [49, 55], [63, 78], [88, 101]]);
@@ -94,7 +93,7 @@ function pileup(L) {
   lie(q => { q.mat(...sk); q.bx(-5.3, 5.3, -1.25, 1.25, -1.35, 1.10, { bev: .03 }); q.mat('steel', { c: [.12, .125, .12] }); for (const s of [-1, 1]) q.bx(-5.32, 5.32, s * 1.25 - .06, s * 1.25 + .06, .98, 1.16, B0); q.mat('woodD').bx(-5.25, 5.25, -1.2, 1.2, 1.10, 1.13, B0); q.mat(...fr); for (const s of [-.45, .45]) q.ibeam([-5.2, s, 1.30], [5.2, s, 1.30], .14, .30); for (let i = 0; i < 14; i++) q.bx(-5 + i * .77 - .03, -5 + i * .77 + .03, -1.18, 1.18, 1.13, 1.22, B0);
     // three axles, on end now; the wheels still turn if you push them
     for (const x of [-4.1, -2.9, -1.7]) { q.mat('rustD').cyl([x, -1.05, 1.62], [x, 1.05, 1.62], .07, { seg: 8 }); for (const s of [-1, 1]) { q.mat('rub', { c: [.030, .031, .031] }).lathe([x, s * .74, 1.62], [x, s * 1.16, 1.62], [[0, .30], [0, .46], [.12, .50], [.88, .50], [1, .46], [1, .30], [.8, .28]], 20); q.mat('rust').lathe([x, s * .9, 1.62], [x, s * 1.12, 1.62], [[0, .28], [.6, .27], [.7, .12], [1, .10], [1, 0]], 14); } } q.mat('black').box(1.2, -.2, 1.5, 1.0, .8, .5, { bev: .06 }); q.mat('steel').cyl([2.6, -.5, 1.55], [3.7, -.5, 1.55], .22, { seg: 14 }); for (const s of [-.6, .6]) q.beam([4.0, s, 1.2], [4.0, s, 2.1], .10, .10, B0);
-    // the doors at the back have sprung open, and what was inside has run out: shoes? No: paper, cartons, all grey now
+    // the doors at the back have sprung open, and what was inside has run out: cartons, all grey now
     q.mat('blackM').bx(-5.34, -5.31, -1.1, 1.1, -1.25, 1.0, B0); for (let i = 0; i < 8; i++) q.leak(R.r(-5, 5), 1.2, 1.17, R.r(.4, 1.2), R.r(1, 2.2), .7, { rust: 1 }); });
   k.at([64.35, Y + .5, -.9], 0, q => { q.mat(...sk).bx(-.02, 2.35, -.03, .03, -1.0, 1.0, { bev: .01 }); }, 1, quat.mul(quat.y(1.2), quat.z(.5))); for (let i = 0; i < 26; i++) k.mat('card', { c: [.17, .145, .11] }).box(R.r(62.0, 65.2), Y + R.r(.05, .16), R.r(-3.2, -1.2), R.r(.2, .5), R.r(.08, .3), R.r(.2, .45), { ry: R() * 6, rz: R.r(-.4, .4), bev: .01 });
   // what it lies on
@@ -148,5 +147,5 @@ function weeds(L) {
   grass(k, 13.4, 14.5, -1.5, -.6, H, 34, { h: .22, c: FRESH }); grass(k, 16.2, 18.4, -2.6, -.9, H, 60, { h: .22, c: FRESH }); grass(k, 21, 24, -2.2, -.8, H, 70, { h: .26, c: FRESH }); fern(k, 15.6, .02, -1.4, .34, { c: [.10, .165, .045] });
   for (const [x, z, h] of [[21.6, -3.6, 3.2], [24.8, -5.2, 4.6], [27.4, -3.4, 3.6], [19.4, -7.6, 4.4], [29.4, -7.4, 5]]) tree(k, x, H(x, z) - .05, z, { kind: 'birch', h, r: .035 + h * .004, lod: 1, f: H, leaf: 'leaf', lm: { c: FRESH }, dens: .35 });
   const R = rng(41); for (let i = 0; i < 12; i++) { const x = R.r(20, 32), z = R.r(-11, -4); boulder(k, x, H(x, z) + .08, z, R.r(.3, 1), R.r(.2, .6), R.r(.3, .8), { m: 'rock', c: [.13, .13, .12] }); }
-  reeds(k, 46.5, 47.8, -4.2, -1.4, 3.05, 60, { h: 1.1, c: [.20, .20, .11] }); reeds(k, 53.6, 55.2, -6.2, -3.6, 3.1, 70, { h: 1.2, c: [.19, .20, .10] }); void POND; void bell; void TAU; void clamp; void noise1; void bus; void PALE;
+  reeds(k, 46.5, 47.8, -4.2, -1.4, 3.05, 60, { h: 1.1, c: [.20, .20, .11] }); reeds(k, 53.6, 55.2, -6.2, -3.6, 3.1, 70, { h: 1.2, c: [.19, .20, .10] });
 }

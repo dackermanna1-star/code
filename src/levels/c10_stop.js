@@ -1,10 +1,10 @@
 // The Verge, second part: the petrol station. Ivy has the roof, somebody has had the till, and two things in it still work.
-import { v3, quat, lerp, sat, smooth, rng, damp, TAU } from '../math.js';
-import { Kit, lamp } from '../kit.js';
+import { v3, quat, lerp, sat, smooth, rng, TAU } from '../math.js';
+import { lamp } from '../kit.js';
 import { car } from '../city.js';
 import { tree, grass, bush, ivy, limb, fern, stump } from '../nature.js';
 import { mossOn } from './c11_dress.js';
-import { H, cover, ROAD, fbm, n2 } from './c10_land.js';
+import { H, cover, ROAD, fbm } from './c10_land.js';
 const B0 = { bev: 0 }, Y = ROAD, IVY = [.062, .100, .034], FRESH = [.125, .195, .052];
 export const HORSE = 116.6, PHONE = 128.6;
 
@@ -26,7 +26,7 @@ export function moves(L, S) {
     if (!done && x > 108) { if (Math.abs(x - PHONE) < 2.5) { done = 1; S.rang = 1; phone.v = 0; g.snd('latch', { x: L.ox + PHONE, y: L.oy + Y + 1.4, v: .5 }); } else phone.v = smooth(108, 113, x) * .8; } if (done) phone.v = 0;
     // red, then green with its ticking, then red again
     if (x > 88 && x < 112) { w += h; const c = w % 9, on = c > 2.6 && c < 7.4; if (on !== !!go) { go = on ? 1 : 0; g.snd('latch', { x: L.ox + 99.4, y: L.oy + Y + 2, z: -7.8, v: .3 }); } if (on && Math.floor(w * 4) !== Math.floor((w - h) * 4)) g.snd('drip', { x: L.ox + 99.4, y: L.oy + Y + 1.5, z: -7.8, v: .28 }); } for (const d of [red, red2]) d.hide = !!go; for (const d of [grn, grn2]) d.hide = !go; S.go = go; S.ring = phone.v;
-  } }); void damp;
+  } });
 }
 
 export function stop(L) { const k = L.k; lie(L); canopy(L); shop(L); front(L); behind(L); k.wet = 0; }
@@ -72,7 +72,7 @@ function front(L) {
   // the box: old glass and iron, green with age, its door gone
   { const x = PHONE, z = -1.45, w = .47, t = 2.35, c = ['paint', { c: [.17, .040, .032], r: .6, g: 1 }]; k.mat('conc').bx(x - .56, x + .56, Y, Y + .10, z - .52, z + .50, { bev: .02 }); k.mat(...c); for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.bx(x + sx * w - .035, x + sx * w + .035, Y + .1, Y + t, z + sz * .42 - .035, z + sz * .42 + .035, B0); k.bx(x - w - .06, x + w + .06, Y + t, Y + t + .24, z - .5, z + .5, { bev: .05 }); k.mat('white', { c: [.34, .35, .32] }).bx(x - .34, x + .34, Y + t + .05, Y + t + .19, z + .5, z + .506, B0); k.mat(...c); for (const s of [-1, 1]) { k.bx(x + s * w - .02, x + s * w + .02, Y + .1, Y + .5, z - .42, z + .42, B0); for (let i = 1; i < 6; i++) k.bx(x + s * w - .015, x + s * w + .015, Y + .5 + i * .31 - .015, Y + .5 + i * .31 + .015, z - .42, z + .42, B0); } k.bx(x - w, x + w, Y + .1, Y + t, z - .44, z - .42, B0); k.mat('glassD', { c: [.10, .115, .108], r: .3 }).bx(x - w + .05, x + w - .05, Y + .55, Y + t - .08, z - .418, z - .412, B0);
     k.mat('black').bx(x - .20, x + .16, Y + 1.12, Y + 1.72, z - .41, z - .24, { bev: .02 }); k.mat('steel', { c: [.2, .205, .2] }).lathe([x + .0, Y + 1.42, z - .24], [x, Y + 1.42, z - .22], [[0, .09], [1, .085], [1, 0]], 14); k.mat('black').box(x - .16, Y + 1.46, z - .17, .055, .24, .06, { bev: .02, rz: .06 }); k.cable([x - .16, Y + 1.32, z - .17], [x + .05, Y + 1.12, z - .24], .28, .010, 8); k.mat('steel').bx(x - .3, x + .34, Y + 1.0, Y + 1.03, z - .42, z - .16, B0); ivy(k, x + .2, Y + .1, z + .44, .7, 1.5, { n: 26, c: IVY }); ivy(k, x - w - .03, Y + .1, z, .8, 2.6, { f: 'X', n: 30, c: IVY }); bush(k, x + .8, Y, z - .2, .9, .7, { m: 'leaf', c: [.10, .155, .044] }); k.shade(x, Y + .012, z, 1.8, 1.8, .8, { n: 'y' }); k.mat(lamp([1, .93, .78], 2.2)).box(x, Y + t - .03, z, .4, .03, .2, B0); }
-  k.at([104.2, Y, -1.9], -.12, q => 0); k.mat('steel', { c: [.13, .135, .13] }); for (const s of [0, 1]) k.bx(121.9 + s * 1.0 - .02, 121.9 + s * 1.0 + .02, Y, Y + .44, -2.3, -1.95, B0); k.mat('wood', { c: [.12, .10, .08] }).bx(121.7, 123.1, Y + .44, Y + .48, -2.32, -1.92, { bev: .01 });
+  k.mat('steel', { c: [.13, .135, .13] }); for (const s of [0, 1]) k.bx(121.9 + s * 1.0 - .02, 121.9 + s * 1.0 + .02, Y, Y + .44, -2.3, -1.95, B0); k.mat('wood', { c: [.12, .10, .08] }).bx(121.7, 123.1, Y + .44, Y + .48, -2.32, -1.92, { bev: .01 });
   for (const [x, z, ry, o] of [[104.4, -7.2, .04, { kind: 'estate', seed: 61, c: [.13, .165, .15], doors: [.9, 0, 0, 0], dust: 1 }], [131.4, -6.6, .5, { kind: 'sedan', seed: 63, c: [.26, .255, .23], dust: 1, glass: 'broken' }]]) { k.at([x, Y - .02, z], ry, q => car(q, o)); k.shade(x, Y + .016, z, 5, 2.6, .8, { n: 'y' }); mossOn(k, x, Y + 1.3, z, 2.4, .5, 1.3, 110, { lo: .7, c: [.085, .115, .036] }); }
   // the tall sign by the road: panels without prices
   k.mat('steel', { c: [.16, .165, .16] }); for (const x of [100.9, 102.5]) k.bx(x - .07, x + .07, Y - .2, Y + 6.4, -11.4, -11.26, B0); for (let i = 0; i < 4; i++) { if (i === 1) continue; k.mat('white', { c: i ? [.30, .31, .29] : [.20, .045, .035], r: .6, g: 1 }).bx(100.95, 102.45, Y + 2.6 + i * 1.0, Y + 3.5 + i * 1.0, -11.42, -11.24, { bev: .02 }); k.leak(101.7, Y + 3.5 + i, -11.235, 1.2, .9, .9); } ivy(k, 101.7, Y, -11.2, 1.6, 3.4, { n: 30, c: IVY });
@@ -88,5 +88,4 @@ function behind(L) {
   for (let i = 0, n = 0; n < 30 && i < 300; i++) { const x = R.r(96, 146), z = R.r(-66, -20), h = R.r(4.5, 10); if (Math.abs(x - 98.2) < 2.6 || (x > 121 && x < 136 && z > -24)) continue; n++; tree(k, x, H(x, z) - .1, z, { kind: 'dead', h, lod: z > -30 ? 1 : 2, r: h * .017, bark }); }
   for (const [x, z] of [[126.8, -20.5], [131.6, -18.6], [122.6, -22]]) tree(k, x, H(x, z) - .1, z, { kind: 'dead', h: 6.4, lod: 1, r: .12, bark }); stump(k, 129.4, H(129.4, -14.6), -14.6, .3, .5, { f: H });
   for (let x = 101; x < 146; x += 9) { const e = Math.min(146, x + 9); grass(k, x, e, -36, -11.4, H, 900, { h: .75, c: [.175, .185, .105], keep: (X, Z) => X > 113 && X < 126 && Z > -13 ? 0 : 1 }); grass(k, x, e, 3.2, 9, H, 480, { h: .5, c: [.14, .18, .075] }); } for (let i = 0; i < 24; i++) { const x = R.r(100, 146), z = R.r(-50, -13), w = R.r(1.2, 2.8); if (Math.abs(x - 98.2) < 2.5 || (x > 122 && x < 137)) continue; bush(k, x, H(x, z) - .1, z, w, w * .55, { m: 'leafD', c: [.062, .088, .038], n: 14, s: .5, stems: 0 }); }
-  void n2; void Kit;
 }

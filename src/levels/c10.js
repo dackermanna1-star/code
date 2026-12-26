@@ -3,8 +3,8 @@
 import { Level, pl, V } from '../game.js';
 import { mover } from '../parts.js';
 import { enter, leave } from '../necks.js';
-import { v3, clamp, lerp, sat, smooth, damp } from '../math.js';
-import { PATH, PATH2, RAMP, ROAD, POND, TOP, CREST, line } from './c10_land.js';
+import { v3, clamp, lerp, smooth, damp } from '../math.js';
+import { PATH, PATH2, RAMP, ROAD, POND, TOP, CREST } from './c10_land.js';
 import { tall } from './c10_tall.js';
 import * as G from './c10_gear.js';
 import { light } from './c10_light.js';

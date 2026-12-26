@@ -1,9 +1,8 @@
 // The Verge, last part: the sluice that needs somebody heavier, the drain through the bank, the long grass, and the first of the trees.
-import { v3, quat, lerp, sat, clamp, smooth, damp, rng, TAU } from '../math.js';
-import { Kit } from '../kit.js';
-import { tree, grass, bush, limb, fern, boulder, roots, ferns, stump } from '../nature.js';
+import { v3, quat, lerp, sat, smooth, rng, TAU } from '../math.js';
+import { tree, grass, bush, limb, boulder, roots, ferns, stump } from '../nature.js';
 import { arch, bough, mossOn } from './c11_dress.js';
-import { H, cover, line, dyke, CREST, ROAD, fbm, n2 } from './c10_land.js';
+import { H, cover, line, dyke, CREST, fbm, n2 } from './c10_land.js';
 const B0 = { bev: 0 }, F = 3.5, CONC = [.150, .160, .148], ZINC = [.150, .158, .154], GREEN = [.115, .175, .055], PLATE = 197.6, GRATE = 202;
 // the bank as it is where she passes under it: held up by a wall of concrete at both ends
 const crown = x => Math.max(F + 4 * dyke(x, -2) + .06 * n2(x * 1.3, 4), lerp(5.72, CREST, smooth(202.2, 205.6, x)) * (x < 206 ? 1 : 0), x > 209 && x < 214.02 ? lerp(5.36, CREST, smooth(214, 210.2, x)) : 0);
@@ -32,7 +31,7 @@ function sluice(L) {
   // weights: cast blocks with a ring in each, one still with its chain
   const block = (x, z, ry, rz, dy) => k.at([x, F + .31 + (dy || 0), z], ry, q => q.at([0, 0, 0], 0, b => { b.mat('conc', { c: [.175, .18, .165] }).box(0, 0, 0, .62, .62, .62, { bev: .05 }); b.mat('rust').pipe([[-.12, .30, 0], [-.12, .42, 0], [.12, .42, 0], [.12, .30, 0]], .022); for (let i = 0; i < 3; i++) b.leak(-.2 + i * .2, .3, .312, .2, .5, .7, { rust: 1 }); }, 1, quat.z(rz || 0))); block(195.4, -1.55, .5); block(194.6, -2.0, 1.1, .5, .08); block(199.3, -2.0, .2, -1.57);
   k.mat('rust'); let p = [195.4, F + .74, -1.55]; for (let i = 0; i < 16; i++) { const u = i / 15, q = [195.4 + u * 1.15 + .1 * Math.sin(i * 1.9), Math.max(F + .04, F + .74 - u * 2.4), -1.55 + .45 * u + .12 * Math.cos(i * 1.3)]; k.beam(p, q, i % 2 ? .035 : .018, i % 2 ? .018 : .035, B0); p = q; }
-  k.shade(PLATE, F + .014, -.3, 2.6, 2.6, .8, { n: 'y' }); for (const [x, z] of [[195.4, -1.55], [194.6, -2.0], [199.3, -2.0]]) k.shade(x, F + .016, z, 1.2, 1.1, .75, { n: 'y' }); void R;
+  k.shade(PLATE, F + .014, -.3, 2.6, 2.6, .8, { n: 'y' }); for (const [x, z] of [[195.4, -1.55], [194.6, -2.0], [199.3, -2.0]]) k.shade(x, F + .016, z, 1.2, 1.1, .75, { n: 'y' });
   // the ditch the drain once emptied into, dry, with the first weeds
   boulder(k, 200.3, F + .05, -1.7, .5, .3, .4, { m: 'conc', c: [.17, .175, .16] }); boulder(k, 200.9, F + .03, .85, .4, .22, .3, { m: 'conc', c: [.17, .175, .16] });
 }
@@ -93,5 +92,4 @@ function woods(L) {
   for (let x = 236.4; x < 242.6; x += .8) arch(k, x, line(x), lerp(3.6, 2.7, sat((x - 236) / 6)), { n: 2 }); for (let i = 0; i < 14; i++) bush(k, 238.4 + i * .42, H(238.4 + i * .42, -2.6) - .1, -2.5 - (i % 3) * .5, 1.6, 1.3 + i * .05, { m: i % 3 ? 'leafD' : 'leaf', stems: 0 }); for (let i = 0; i < 7; i++) bush(k, 239.4 + i * .5, line(240) + 2.9 + (i % 2) * .5, -1.6 + (i % 3) * .7, 2.0, 1.3, { m: i % 2 ? 'leafD' : 'leaf', stems: 0 });
   for (const [x, z, w] of [[214.9, 2.3, 1.3], [216.2, 2.9, 1.7], [213.4, 3.1, 1.1]]) bush(k, x, H(x, z) - .1, z, w, w * .62, { m: 'leaf', stems: 0 });
   bough(k, [229.6, H(229.6, -4) + 5.6, -4], [1, -.12, .55], 4.2, { s: .26 }); bough(k, [238, H(238, -4) + 5.0, -4.2], [-1, -.05, .6], 4.2, { s: .26 }); mossOn(k, 226.2, H(226.2, -1.9) + .3, -1.9, 1.2, .7, .9, 60); boulder(k, 226.2, H(226.2, -1.9) + .1, -1.9, 1.3, .9, .9, { m: 'rock' }); stump(k, 221.6, H(221.6, -2.4), -2.4, .26, .6, { f: H });
-  void clamp; void smooth; void damp; void fern; void roots; void ROAD; void Kit;
 }

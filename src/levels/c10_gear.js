@@ -1,6 +1,5 @@
 // The Verge: what moves. The car that still rolls, the cart, the gate, the eyes on the posts, the sluice.
-import { v3, quat, lerp, clamp, damp, sat, TAU } from '../math.js';
-import { lamp } from '../kit.js';
+import { v3, quat, lerp, clamp, sat, TAU } from '../math.js';
 import { car } from '../city.js';
 const B0 = { bev: 0 };
 export const hatch = k => k.at([0, -.71, 0], 0, q => car(q, { kind: 'hatch', seed: 5, c: [.185, .150, .080], dust: 1, glass: 'whole' }));

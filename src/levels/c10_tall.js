@@ -1,6 +1,6 @@
 // The Verge: the one who follows. It is never in a hurry and never does anything to her. It only walks when she does not look.
-import { v3, clamp, lerp, sat, smooth, damp, wrapPi } from '../math.js';
-import { H, line, over, TOP } from './c10_land.js';
+import { clamp, lerp, sat, smooth, damp, wrapPi } from '../math.js';
+import { H, over } from './c10_land.js';
 const DEG = 180 / Math.PI, WALK = 'Walk_Slow', FAR = 34;
 // the way it takes: [x, z]. Out of the field, over the verge, along the road, over the wall, down where she went down, and through the grass
 export const FIRST = [98.2, -27]; // where it stands when one sees it for the first time: at the far end of a crossing

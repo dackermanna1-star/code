@@ -1,7 +1,7 @@
 // The Verge, third part: the cordon. It took a year to build and everything about it looks the other way: spikes, lamps, eyes, boards, the chair in the tower.
 // From the city one walks up to the back of it. Nothing grows here; they saw to that.
-import { v3, quat, mat4, lerp, sat, clamp, smooth, damp, rng, noise1, TAU } from '../math.js';
-import { Kit, lamp } from '../kit.js';
+import { v3, quat, lerp, smooth, damp, rng, noise1, TAU } from '../math.js';
+import { lamp } from '../kit.js';
 import { coil } from '../parts.js';
 import { boot } from '../bits.js';
 import { grass, boulder, limb } from '../nature.js';
@@ -75,9 +75,9 @@ export function rampart(k, z0, z1, near) {
 function top(L) {
   const k = L.k, R = rng(33), c = [.118, .124, .120]; k.wet = .12; k.mat('paint', { c, r: .68, g: 1 }); k.bx(W2, W3, Y - .4, TOP - .03, -1.75, 1.05, { bev: .02 }); k.mat('grate').bx(W2 - .02, W3, TOP - .03, TOP, -1.75, 1.05, B0); k.mat('steel', { c: ZINC }); for (const z of [-1.74, -.4, 1.0]) k.bx(W2 - .10, W2, Y - .3, TOP, z - .04, z + .04, B0); k.bx(W2 - .06, W2, TOP - .16, TOP - .02, -1.75, 1.05, B0); for (let i = 0; i < 4; i++) k.leak(W2 - .012, TOP - .1, -1.4 + i * .72, .6, R.r(1.4, 2.6), .8, { n: 'X', rust: i % 2 }); for (let i = 0; i < 5; i++) { const x = W2 + .35 + i * .5; k.mat('steel', { c: [.115, .12, .117] }).bx(x - .02, x + .02, Y, TOP - .05, 1.05, 1.07, B0); } k.leak(158.6, TOP - .04, 1.075, 1.6, 2.6, .8);
   // the mast: four long tubes and what holds them together, lying with its foot on the wall
-  const a = [159.3, over(159.3) + .02, 0], b = [169.3, 3.34, 0], P = (u, dy, z) => { const x = lerp(159.4, 169.4, u); return [x, over(x) - .05 + dy, z]; }; k.mat('steel', { c: [.165, .172, .168], r: .55 }); for (const z of [-.46, .46]) for (const dy of [0, -.72]) { let p = P(0, dy, z); for (let i = 1; i <= 6; i++) { const q = P(i / 6, dy, z); k.cyl(p, q, .045, { seg: 7 }); p = q; } }
+  const P = (u, dy, z) => { const x = lerp(159.4, 169.4, u); return [x, over(x) - .05 + dy, z]; }; k.mat('steel', { c: [.165, .172, .168], r: .55 }); for (const z of [-.46, .46]) for (const dy of [0, -.72]) { let p = P(0, dy, z); for (let i = 1; i <= 6; i++) { const q = P(i / 6, dy, z); k.cyl(p, q, .045, { seg: 7 }); p = q; } }
   for (let i = 0; i <= 26; i++) { const u = i / 26; k.beam(P(u, .01, -.46), P(u, .01, .46), .045, .045, B0); if (i % 2 === 0) { for (const z of [-.46, .46]) { k.beam(P(u, 0, z), P(Math.min(1, u + 1 / 26), -.72, z), .035, .035, B0); k.beam(P(Math.min(1, u + 1 / 26), -.72, z), P(Math.min(1, u + 2 / 26), 0, z), .035, .035, B0); } } } k.mat('grate').quad(P(0, .025, .42), P(.93, .025, .42), P(.93, .025, -.42), P(0, .025, -.42));
-  k.at([169.9, line(169.9) + .28, -.95], .5, q => lamps(q, 2)); k.at([170.2, line(170) + .22, .95], -.7, q => lamps(q, 1)); k.mat('glassD', { c: [.2, .21, .2], r: .1 }); for (let i = 0; i < 24; i++) k.box(R.r(168.8, 171.4), line(170) + .02, R.r(-1.6, 1.4), R.r(.03, .1), .01, R.r(.03, .1), { ry: R() * 6, bev: 0 }); k.mat('rub').cable([165, over(165) - .7, .4], [167.5, line(169) + .05, 1.2], .3, .018, 8); void a; void b;
+  k.at([169.9, line(169.9) + .28, -.95], .5, q => lamps(q, 2)); k.at([170.2, line(170) + .22, .95], -.7, q => lamps(q, 1)); k.mat('glassD', { c: [.2, .21, .2], r: .1 }); for (let i = 0; i < 24; i++) k.box(R.r(168.8, 171.4), line(170) + .02, R.r(-1.6, 1.4), R.r(.03, .1), .01, R.r(.03, .1), { ry: R() * 6, bev: 0 }); k.mat('rub').cable([165, over(165) - .7, .4], [167.5, line(169) + .05, 1.2], .3, .018, 8);
   // crushed under it, spikes that did not stop it
   for (const [z, l] of [[-.7, 1.3], [.62, 1.1], [-1.25, 2.6]]) { const p = [W3, Y + .9, z], q = [W3 + l, Y + .7, z * 1.3], e = [W3 + l + .5, Y + .25, z * 1.5]; k.mat('rust', { c: [.115, .078, .058] }).beam(p, q, .13, .13, B0); k.beam(q, e, .12, .12, B0); }
   // one shoe, small, put down neatly; it points at the trees
@@ -129,5 +129,5 @@ function strip(L) {
   // hedgehogs of girder, in a line
   for (const [x, z] of [[164.6, -5.2], [165.2, -9.0], [164.4, -21], [165, -25], [164.6, -34], [165.1, -39]]) { const y = H(x, z) + .72; k.mat('rust', { c: [.10, .07, .055] }); for (const d of [[.8, .62, .3], [-.5, .66, .62], [.1, .55, -.85]]) k.beam([x - d[0], y - d[1], z - d[2]], [x + d[0], y + d[1], z + d[2]], .14, .14, B0); }
   // one lorry got as far as the first trees
-  k.at([212.6, H(212.6, -26) - .12, -26], -.12, q => lorry(q, { c: [.075, .086, .066], seed: 3 }), 1.05); void clamp; void sat; void mat4; void Kit; void damp;
+  k.at([212.6, H(212.6, -26) - .12, -26], -.12, q => lorry(q, { c: [.075, .086, .066], seed: 3 }), 1.05);
 }
