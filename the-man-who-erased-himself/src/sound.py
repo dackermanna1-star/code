@@ -3,8 +3,8 @@ One theme in E minor. It is whole at the start; every day he gets rid of somethi
 until only the accompaniment is left at the grave. In the last act the people who met him give the notes back.
   python sound.py <part>      render one part to /opt/m/work/stems/<part>.npz
   python sound.py mix         balance under the untouched voice, master"""
-import json, os, sys; from instruments import *; from times import P, E, at, END, TL, LEAD; from scipy.ndimage import uniform_filter1d
-O = '/opt/m/work/stems'; os.makedirs(O, exist_ok=True); SH = {n: (a, b) for n, a, b in json.load(open('/opt/m/work/shots.json'))}; R = np.random.default_rng(11)
+import json, os, sys; from instruments import *; from times import P, E, at, END, TL, LEAD, W; from scipy.ndimage import uniform_filter1d
+O = W + 'stems'; os.makedirs(O, exist_ok=True); SH = {n: (a, b) for n, a, b in json.load(open(W + 'shots.json'))}; R = np.random.default_rng(11)
 class Bus:
     """Dry instruments, a shared hall, and things that need no room."""
     def __init__(s, a, b): s.a, s.b = a, b; s.dry, s.wet, s.raw = (Mix(b - a + 14) for _ in range(3))
@@ -194,30 +194,45 @@ def m7():
     theme(s, P(76) + .4, [0, 1, 4], 5.0, .24, gone=4, lv=.62); s.pd(at(76, 'somebody') - .5, ['C2', 'G2', 'E3', 'B3'], P(77) - at(76, 'somebody') + 1, .19, 4, 5, dark=1200); s.ce(at(76, 'calling') - .3, 'G3', 5, .28, 2, 4); return a, s.done(6., .48)
 def m8():
     """The ending. All of it."""
-    a, b = P(77) - 2, END; s = Bus(a, b); A = [at(77, 'That') if False else P(77), at(77, 'That', 1), at(77, 'That', 2), at(77, 'And')]
+    a, b = P(77) - 2, END; s = Bus(a, b); A = [at(77, 'That') if False else P(77), at(77, 'That', 1), at(77, 'That', 2), at(77, 'six') - .5]
     for t, c, n in zip(A, (('G2', 'D3', 'B3'), ('F#2', 'D3', 'A3'), ('E2', 'B2', 'G3'), ('C2', 'G2', 'E3')), ('D5', 'A4', 'B4', 'G4')): s.ch(t - .1, c, .26, 8); s.pn(t + .5, n, .24, 8, .1, .85)
     s.pd(P(77) - .8, ['G2', 'D3', 'B3'], A[3] - A[0], .19, 3, 4, dark=1300); s.pd(A[3] - .5, ['C2', 'G2', 'E3', 'B3'], P(78) - A[3] + .5, .24, 2.5, 5, dark=1400); s.ce(A[3], 'E3', 8, .32, 2, 4); s.ce(A[3] + .5, 'G3', 7, .24, 2.5, 4, -.3); s.pd(P(78) - .3, ['A1', 'E2', 'B2'], P(79) - P(78), .17, 3, 4, dark=800); s.pn(at(78, 'open') - .05, 'C4', .18, 8); s.pn(at(78, 'Sligo') - .05, 'B3', .18, 8); s.pn(at(78, 'one') - .05, 'E4', .22, 9, wet=.95)
     t0 = P(79) - .1; t1 = at(79, 'got') - .3; [s.pn(t0 + i * (t1 - t0) / 13, n, .20 - .003 * i, 3, (-.6 + .1 * i), .7) for i, n in enumerate(('E2', 'B2', 'E3', 'G3', 'B3', 'E4', 'G4', 'E4', 'B3', 'G3', 'E3', 'B2', 'E2'))]; s.pd(P(79) - .5, ['E2', 'B2'], P(80) - P(79), .16, 3, 4, dark=800); s.pn(E(79) - .2, 'C2', .28, 11, wet=.95)
     s.pd(P(80) - .4, ['C2', 'G2', 'D3', 'E3'], P(81) - P(80) + .6, .22, 2.5, 3, dark=1300); [s.pn(at(80, w, k) - .05, n, .24, 8, 0, .85) for w, k, n in (('walk', 0, 'E4'), ('voice', 0, 'G4'), ('hello', 0, 'B4'))]; s.ce(at(80, 'left') - .4, 'E3', 6, .34, 1.8, 4); s.pn(P(81) - .1, 'B1', .26, 9, wet=.95)
     t = E(81) + .9; L = END - t; bar = min(4.6, (L - 4.5) / 4.1); s.pd(t - .5, ['E2', 'B2', 'G3', 'B3'], L * .55, .30, 1.8, 6, dark=1600); s.pd(t + L * .45, ['G2', 'D3', 'B3'], L * .42, .28, 4, 6, dark=1500); q = theme(s, t, [0, 1, 2, 3], bar, .44, cel=.40, lv=.80); s.ch(q, ['E2', 'B2', 'G#3', 'B3', 'E4'], .34, 12); s.ce(q, 'E3', 3, .30, 1, 4); return a, s.done(6.6, .52)
 PARTS = {f.__name__: f for f in (fx1, fx2, fx3, fx4, fx5, fx6, fx7, fx8, m1, m2, m3, m4, m5, m6, m7, m8)}
+def pieces(N, L=30 * SR, pad=2 * SR):
+    """The film in half-minute pieces, each with some sound on both sides, so that nothing needs the whole length in memory."""
+    for i in range(0, N, L): j = min(N, i + L); p, q = max(0, i - pad), min(N, j + pad); yield i, j, p, q
+def lufs(f):
+    import subprocess, re
+    r = subprocess.run(['ffmpeg', '-nostats', '-hide_banner', '-i', f, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr; r = r[r.rindex('Summary'):]; return tuple(float(re.search(k + r':\s+(-?[\d.]+)', r)[1]) for k in ('I', 'Peak', 'LRA'))
+def smooth_(x, n): h = np.hanning(n + 2)[1:-1]; return np.convolve(np.pad(x, n, 'edge'), h / h.sum(), 'same')[n:-n]
 def mix():
     """The voice is used exactly as recorded: only its level is set. The music sits under it and comes up in the pauses."""
-    import pyloudnorm as pl
-    N = int(END * SR); B_ = {}
-    for kind in ('m', 'fx'):
+    N = int(END * SR); HOP = 480; K = N // HOP; blk = lambda x: (x[:len(x) // HOP * HOP].astype(np.float64) ** 2).reshape(-1, HOP, *x.shape[1:]).mean(1); dB = lambda p: 10 * np.log10(p + 1e-12)
+    vo, sr = sf.read(os.environ.get('VOICE', '/opt/a2/narration.wav'), dtype='float32'); vo = vo.mean(1) if vo.ndim > 1 else vo; vo = resample_poly(vo, SR // np.gcd(SR, sr), sr // np.gcd(SR, sr)).astype(np.float32) if sr != SR else vo; v = np.zeros(N, np.float32); i = int(LEAD * SR); n = min(len(vo), N - i); v[i:i + n] = vo[:n]; del vo
+    sf.write(W + 'v.wav', v, SR, subtype='FLOAT'); v *= 10 ** ((-16.4 - 3.01 - lufs(W + 'v.wav')[0]) / 20); os.remove(W + 'v.wav')          # one channel measures 3 dB lower than the same voice in two
+    e = np.sqrt(smooth_(blk(v), 10)); on = np.clip(smooth_((e > .010).astype(float), 120) * 1.6, 0, 1); wd = on > .6; off = ~(smooth_(on, 60) > .05); X = np.arange(N) / HOP - .5; pv = np.concatenate([blk(bp(st(v[p:q]), 100, 10000, 1)[i - p:j - p, 0]) for i, j, p, q in pieces(N)])[:K]; lv = dB(pv[wd].mean()); B = np.zeros((N, 2), np.float32); say = {}
+    for kind, dk, tgt in (('m', 4.5, float(os.environ.get('MUS', 13.))), ('fx', 3.0, float(os.environ.get('FX', 21.)))):
         b = np.zeros((N, 2), np.float32)
-        for p in PARTS:
-            if p.rstrip('0123456789') != kind: continue
-            d = np.load(f'{O}/{p}.npz'); i = int(float(d['a']) * SR); x = d['x'].astype(np.float32); x = x[-i:] if i < 0 else x; i = max(i, 0); n = min(len(x), N - i); b[i:i + n] += x[:n]
-        B_[kind] = b
-    vo, sr = sf.read(os.environ.get('VOICE', '/opt/a2/narration.wav'), dtype='float32', always_2d=True); vo = vo.mean(1) if vo.shape[1] > 1 else vo[:, 0]; vo = resample_poly(vo, SR // np.gcd(SR, sr), sr // np.gcd(SR, sr)).astype(np.float32) if sr != SR else vo; v = np.zeros(N, np.float32); i = int(LEAD * SR); n = min(len(vo), N - i); v[i:i + n] = vo[:n]; mt = pl.Meter(SR); V = st(v); V = V * 10 ** ((-16.4 - mt.integrated_loudness(V)) / 20)
-    e = np.sqrt(np.maximum(uniform_filter1d(V[:, 0].astype(np.float64) ** 2, 4800, mode='constant'), 0)); on = (e > .010).astype(np.float32); w = int(.60 * SR); h = np.hanning(2 * w); on = np.clip(fftconvolve(np.pad(on, w), h / h.sum(), 'same')[w:-w] * 1.6, 0, 1).astype(np.float32); on = np.maximum(on, 0); wd = on > .6; rms = lambda x, k: 20 * np.log10(np.sqrt((bp(x, 100, 10000, 1)[k] ** 2).mean()) + 1e-9); lv = rms(V, wd)
-    out = {}
-    for kind, dk, tgt in (('m', 4.5, float(os.environ.get('MUS', 15.))), ('fx', 3.0, float(os.environ.get('FX', 21.)))):
-        b = B_[kind]; mid = bp(b, 300, 3400, 1); b = (b - mid * (.24 * on)[:, None]) * (10 ** (-dk * on / 20))[:, None]; hop = 480; pw = lambda z, k: np.sqrt(np.convolve((bp(z, 200, 5000, 1) ** 2).mean(1)[:N // hop * hop].reshape(-1, hop).mean(1), np.hanning(k) / np.hanning(k).sum(), 'same')) + 1e-6; b = b * 10 ** ((lv - tgt - rms(b, wd)) / 20); q = np.clip(20 * np.log10(pw(V, 200) / pw(b, 200)) - (tgt - 4), -9, 0) * on[:N // hop * hop:hop]; q = np.convolve(q, np.hanning(160) / np.hanning(160).sum(), 'same'); out[kind] = (b * (10 ** (np.interp(np.arange(N), np.arange(len(q)) * hop, q) / 20))[:, None]).astype(np.float32)
-    bed = out['m'] + out['fx']; M_ = V + bed; g = 10 ** ((-16. - mt.integrated_loudness(M_)) / 20); M_ = M_ * g; pk = 10 ** (-1.5 / 20); a = np.abs(resample_poly(M_, 4, 1, axis=0)).max(1).reshape(-1, 4).max(1); w = 240; gr = np.minimum(1, pk / np.maximum(a, 1e-9)); k = -np.lib.stride_tricks.sliding_window_view(np.pad(-gr, (w, w), constant_values=-1), 2 * w + 1).max(-1); h = np.hanning(w); gr = fftconvolve(np.pad(k, w, mode='edge'), h / h.sum(), 'same')[w:-w]; M_ = (M_ * gr[:, None]).astype(np.float32); M_[-SR * 2:] *= np.linspace(1, 0, SR * 2)[:, None]
-    sf.write('/opt/m/work/mix.wav', M_, SR, subtype='PCM_24'); sf.write('/opt/m/work/bed.wav', bed * g, SR, subtype='FLOAT'); off = ~(on > .05); print('integrated', round(mt.integrated_loudness(M_), 2), 'peak dB', round(20 * np.log10(np.abs(M_).max()), 2), 'most limiting dB', round(20 * np.log10(gr.min()), 2)); print('under the voice: music', round(lv - rms(out['m'], wd), 1), 'dB down, sounds', round(lv - rms(out['fx'], wd), 1), '| in the pauses: music', round(lv - rms(out['m'], off), 1), 'sounds', round(lv - rms(out['fx'], off), 1))
+        for p_ in PARTS:
+            if p_.rstrip('0123456789') != kind: continue
+            with np.load(f'{O}/{p_}.npz') as d: a = int(float(d['a']) * SR); x = d['x'].astype(np.float32)
+            x = x[-a:] if a < 0 else x; a = max(a, 0); n = min(len(x), N - a); b[a:a + n] += x[:n]; del x
+        pb = []; prev = None
+        for i, j, p, q in pieces(N):                    # step out of the way of the words
+            z = b[p:q].copy()
+            if prev is not None: z[:i - p] = prev[-(i - p):]
+            prev = b[max(0, j - 2 * SR):j].copy(); o = np.interp(X[i:j], np.arange(K), on).astype(np.float32)[:, None]; mid = bp(z, 300, 3400, 1)[i - p:j - p]; y = (z[i - p:j - p] - mid * .24 * o) * 10 ** (-dk * o / 20); b[i:j] = y; pb.append(blk(bp(y, 100, 10000, 1)).mean(1))
+        pb = np.concatenate(pb)[:K]; g = lv - tgt - dB(pb[wd].mean()); q_ = np.clip(dB(smooth_(pv, 200)) - dB(smooth_(pb, 200)) - g - (tgt - 4), -9, 0) * on; q_ = smooth_(q_, 160) + g
+        for i, j, p, q in pieces(N): B[i:j] += b[i:j] * (10 ** (np.interp(X[i:j], np.arange(K), q_) / 20)).astype(np.float32)[:, None]
+        pq = pb * 10 ** (q_ / 10); say[kind] = (round(lv - dB(pq[wd].mean()), 1), round(lv - dB(pq[off].mean()), 1)); del b
+    B += v[:, None]; sf.write(W + 'mix.wav', B, SR, subtype='FLOAT'); g = 10 ** ((-16. - lufs(W + 'mix.wav')[0]) / 20); pk = 10 ** (-1.6 / 20); w = 240; h = np.hanning(w); h /= h.sum(); least = 1.
+    with sf.SoundFile(W + 'mix.wav', 'w', SR, 2, 'PCM_24') as f:
+        for i, j, p, q in pieces(N):
+            z = B[p:q] * g; a = np.abs(resample_poly(z, 4, 1, axis=0)).max(1).reshape(-1, 4).max(1); gr = np.minimum(1, pk / np.maximum(a, 1e-9)); k = -np.lib.stride_tricks.sliding_window_view(np.pad(-gr, (w, w), constant_values=-1), 2 * w + 1).max(-1); gr = fftconvolve(np.pad(k, w, mode='edge'), h, 'same')[w:-w][i - p:j - p]; least = min(least, gr.min()); y = z[i - p:j - p] * gr[:, None]; y *= np.clip((N - np.arange(i, j)) / (2. * SR), 0, 1)[:, None]; f.write(y)
+    I, pkd, lra = lufs(W + 'mix.wav'); print('integrated', I, 'LUFS, true peak', pkd, 'dB, range', lra, 'LU, most limiting', round(20 * np.log10(least), 1), 'dB'); print('below the voice while he speaks: music', say['m'][0], 'dB, sounds', say['fx'][0], 'dB | in the pauses: music', say['m'][1], 'sounds', say['fx'][1])
 if __name__ == '__main__':
     p = sys.argv[1]
     if p == 'mix': mix()

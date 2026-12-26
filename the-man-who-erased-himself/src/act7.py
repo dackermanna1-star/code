@@ -155,7 +155,7 @@ def calling(t, d, T):
     s = G.st; u = t / d; ph = .20 + 3.9 * (u ** 1.35); f = ph % 1; day_ = math.sin(math.pi * clamp((f - .08) / .84)) ** .6 if .08 < f < .92 else 0.; az = mix(-48, 48, f); e = path([(0, .52, -.05, 1.15), (d * .55, .02, -.02, .74), (d, -.30, .06, .62)], t); l = path([(0, .10, -.07, 0), (d * .55, .02, -.04, .03), (d, -.02, .0, .04)], t); el = 14 + 30 * math.sin(math.pi * f); sd = norm(np.array([math.sin(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el)), math.cos(math.radians(az)) * math.cos(math.radians(el))])); w = ss(0, .45, day_); col_ = mix(np.array([2.6, 1.3, .6]), np.array([2.3, 2.1, 1.75]), w); s.begin(e, l, fov=34, near=.02, far=20, sun=sd, sunc=tuple(col_ * day_), shadow=((0, -.05, .15), 1.15), bias=.004, soft=2.6, amb=tuple(tuple(q * (.35 + .65 * day_) for q in c) for c in ((.20, .23, .30), (.11, .115, .13))), fogc=(.01, .01, .012)); s.add(G('gobo', gobo), Tr(1.35 * math.tan(math.radians(az)) + mix(.62, -.62, f), 1.35 * math.tan(math.radians(el)) / math.cos(math.radians(az)) - .02, 0), show=False); s.add(G('phw', lambda: moved(plane(6, 5, col=(.30, .315, .30)), R('x', 90))), surf='void surf(inout Surf s){ vec2 q=vP.xy; float st=smoothstep(.46,.5,abs(fract(q.x*9.)-.5)); s.alb*=(.90+.14*fbm(q*3.))*(1.-.10*st); float f=fbm(q*260.); s.n=normalize(s.n+vec3(f-.5,0.,0.)*.10); }'); s.add(G('phn', phone), surf='void surf(inout Surf s){ s.spec=.35; s.gloss=34.; s.alb*=.94+.08*fbm(vP.xy*60.); }'); return s.finish(exp=.95, bloom=.14, dof=(float(np.linalg.norm(e - np.array(l))), .5, 11), seed=int(T * 24))
 
 # ---------------------------------------------------------------- a few things they should know
-E2, E3, E4 = at(77, 'That', 1) - .4, at(77, 'That', 2) - .4, at(77, 'And') - .3
+E2, E3 = at(77, 'That', 1) - .4, at(77, 'That', 2) - .4; E4 = max(at(77, 'six') - .25, E3 + 2.6)
 @shot(D6, E2, fi=.8, fo=.5)
 def quiet(t, d, T):
     """The beach on Sunday, from high up, with one person on it."""
@@ -164,7 +164,7 @@ def quiet(t, d, T):
 def hello(t, d, T):
     """People coming the other way."""
     s = G.st; L, ex = beachlight(20.6, .0); x = -4 + 1.0 * t; z = 6.6; s.begin((x - 2.5, 1.62, z + .95 - .2 * t / d), (x + 5, 1.35, z - .6), fov=40, near=.1, far=9000, shadow=((x + 2, .5, z), 10), soft=1.5, bias=.015, fog=(.001, 60, 0, 1), time=t + 50, cloud=.9, **{**L, 'sun': norm(np.array([.55, .24, -.62]))}); G.beach.add(tide=-.14); G.man.add(x, z, 90, x + 40, y=float(sandh(x, z)), shoulder=True); c = crowd(); [c.add(i, x0 - 1.15 * t, z0, -90 + dy, 60 + 1.15 * t + i * .3, y=float(sandh(x0 - 1.15 * t, z0)), sc=k) for i, x0, z0, k, dy in ((1, 4.4, 5.35, .96, 0), (4, 5.0, 4.75, 1.02, 0), (2, 12.4, 7.9, 1., 0), (3, 17.5, 5.2, .97, 0))]; return s.finish(exp=ex, bloom=.18, dof=(4.2, .7, 9), seed=int(T * 24))
-@shot(E3, E4, fi=.5, fo=.5)
+@shot(E3, E4, fi=.4, fo=.4)
 def evening(t, d, T):
     """Long, and light."""
     s = G.st; h = mix(20.7, 22.5, t / d); L, ex = beachlight(h, 0.); s.begin((mix(-3, 3, t / d), .55, 13.), (mix(-8, -3, t / d), 1.6, -20), fov=48, near=.2, far=9000, fog=(.0008, 60, 0, 1), time=t * 5, cloud=1.1, **L); G.beach.add(tide=.0, chop=1.); return s.finish(exp=ex * 1.05, bloom=.25, seed=int(T * 24))

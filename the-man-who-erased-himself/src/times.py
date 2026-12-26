@@ -1,6 +1,6 @@
 """When every passage, and every word in it, is spoken."""
 import json, os, re
-W = '/opt/m/work/'; HERE = os.path.dirname(os.path.abspath(__file__))
+W = os.environ.get('TIMING', '/opt/m/work/'); HERE = os.path.dirname(os.path.abspath(__file__))
 def passages():
     out = []
     for line in re.split(r'\n\s*\n', open(HERE + '/../script.txt', encoding='utf-8').read()):
