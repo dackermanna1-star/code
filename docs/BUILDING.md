@@ -83,6 +83,8 @@ Loops: phone march wind gust windcity howl leaves hush rain rainin rainroof stor
 - A `g.cine` function that sets nothing must still return `{ x: 0, y: 0 }` to hold her; returning nothing lets the player steer. An unknown material name throws.
 - A thing that hunts her must know that she may already be in a later chapter (`g.checks[g.cp].ch > L.ch`), or it hunts her there.
 - `tower()` puts a stair head and aerials on its roof: in the way if she walks there.
+- Far scenery of the chapters on both sides is drawn as well. `L.env` keys go by x only: where she falls or climbs far, change the air by a small ent of your own.
+- `L.zone('trip', x0, x1, y0, y1)` makes her stumble there once if she runs (a kerb, a root, a cable on the ground); she also stumbles by herself after a hard landing at speed where there is flat ground ahead.
 - A dark dog in front of a dark wall cannot be read. Light the wall behind the path of everything that threatens her.
 
 ## Done means
