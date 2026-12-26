@@ -10,7 +10,7 @@ const SUNS = [
 ];
 export function light(L) {
   const g = L.g, sun = SUNS.map(q => { const s = q.S ? v3.norm(q.S) : S, D = 78, t = [q.x, q.y, q.z]; const l = L.spot(v3.mad(t, s, D), t, D + 70, Math.atan(q.rad / D) * 180 / Math.PI, q.E * D * D, W, { inn: .86, vol: q.vol, soft: .0016, pri: 5, spec: .5, k: 0 }); l.on = q.on; return l; });
-  const door = L.spot([243.6, 6.6, 3.2], [260.5, -3.3, -.1], 36, 9.5, 1050, [.95, .97, .90], { inn: .3, vol: .005, soft: .02, pri: 3, spec: .3, k: 0 }); // the daylight she leaves behind, once she is under the rock
+  const door = L.spot([243.6, 6.6, 3.2], [260.5, -3.3, -.1], 36, 9.5, 800, [.95, .97, .90], { inn: .3, vol: .005, soft: .02, pri: 3, spec: .3, k: 0 }); // the daylight she leaves behind, once she is under the rock
   const at = x => { door.k = smooth(249.6, 253.6, x); for (const l of sun) l.k = smooth(l.on[0] - 3, l.on[0] + 3, x) * (1 - smooth(l.on[1] - 3, l.on[1] + 3, x)); };
   L.ent({ reset() { at(g.player.x - L.ox); }, update() { at(g.player.x - L.ox); } });
   // the sky, from above and from our side: cool, without shadows
