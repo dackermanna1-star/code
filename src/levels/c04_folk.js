@@ -1,5 +1,5 @@
 // The people of the queue. One man's body under many different sets of clothes, and the same clothes once more as still figures for the distance.
-import { v3, quat, lerp, sat, smooth, damp, clamp, noise1, rng, TAU } from '../math.js';
+import { v3, quat, lerp, sat, clamp, noise1, rng, TAU } from '../math.js';
 import { prop } from '../game.js';
 import { limb } from '../nature.js';
 // where the man's bones start in his rest pose: clothes are drawn round these

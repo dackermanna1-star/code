@@ -21,3 +21,4 @@ export default [
     const f = b.g.flags.face; yield* b.wait(1); yield* b.go(163.8, { stop: 1 }); yield* b.until(() => f.ph > 4, {}, 12, 'they turn'); b.mark('they turn'); yield* b.jumpAt(170.6, { sprint: 1 }); yield* b.go(180.2, { sprint: 1 }); yield* b.go(184.1, { crouch: 1 }); yield* b.jumpAt(191.9, { sprint: 1 }); yield* b.go(203, { sprint: 1 }); b.mark('the stair'); yield* b.go(229.5);
   }],
 ];
+export const safe = [[101.6, F + .02, 12, { crouch: 1 }, 'under the carpets'], [63.0, F + .02, 14, {}, 'behind the sacks'], [105.6, F + .02, 12, {}, 'behind the soup']];
