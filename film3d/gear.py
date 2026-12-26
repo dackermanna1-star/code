@@ -20,6 +20,11 @@ class Shape:
     def box(s, p, d, mat, rot=None, bev=.006):
         g = bmesh.ops.create_cube(s.bm, size=1.)['verts']; bmesh.ops.transform(s.bm, matrix=Matrix.Diagonal((*d, 1)), verts=g); e = list({e for v in g for e in v.link_edges}); q = bmesh.ops.bevel(s.bm, geom=e, offset=min(bev, min(d) * .4), segments=2, affect='EDGES'); g = list({v for f in q['faces'] for v in f.verts} | {v for v in g if v.is_valid}); g = list({v for x in g for f in x.link_faces for v in f.verts}); return s.put(g, Matrix.Translation(p) @ (rot or Matrix()), mat)
     def rod(s, a, b, r, mat, r2=None, seg=16): a, b = Vector(a), Vector(b); d = b - a; g = bmesh.ops.create_cone(s.bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=d.length)['verts']; return s.put(g, Matrix.Translation((a + b) / 2) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4(), mat)
+    def shell(s, voxel=.004, smooth=6):
+        """melts everything so far into one skin"""
+        m = bpy.data.meshes.new('raw'); s.bm.to_mesh(m); s.bm.free(); o = bpy.data.objects.new('raw', m); bpy.context.scene.collection.objects.link(o); a = o.modifiers.new('r', 'REMESH'); a.mode = 'VOXEL'; a.voxel_size = voxel; b = o.modifiers.new('s', 'SMOOTH'); b.factor = .5; b.iterations = smooth; d = bpy.context.evaluated_depsgraph_get(); e = bpy.data.meshes.new_from_object(o.evaluated_get(d)); bpy.data.objects.remove(o); s.bm = bmesh.new(); s.bm.from_mesh(e); s.mats = s.mats[:1]
+        for f in s.bm.faces: f.material_index = 0; f.smooth = True
+        return s
     def done(s): m = bpy.data.meshes.new(s.name); s.bm.normal_update(); s.bm.to_mesh(m); s.bm.free(); m.set_sharp_from_angle(angle=math.radians(38)); [m.materials.append(x) for x in s.mats]; return m
 def kit():
     """head and chest pieces in the man's own rest pose, y up, facing +z; the rifle along +z from its grip"""
@@ -36,7 +41,7 @@ def uniform():
     if M: return M
     M = bpy.data.materials.new('uniform'); M.use_nodes = True; n = N(M.node_tree); uv = n('ShaderNodeTexCoord', out='UV'); a = n('ShaderNodeTexNoise', uv, _Scale=9., _Detail=4., out=0); b = n('ShaderNodeTexNoise', uv, _Scale=38., _Detail=5., out=0); c = n('ShaderNodeTexNoise', uv, _Scale=500., _Detail=1., out=0)
     n('ShaderNodeOutputMaterial', n('ShaderNodeBsdfPrincipled', _Base_Color=n.mix(n.rng(a, .42, .6), (.022, .026, .028, 1), (.040, .045, .046, 1)), _Roughness=.72, _Sheen_Weight=.3, _Normal=n('ShaderNodeBump', _Strength=.8, _Distance=1., _Height=n.m('ADD', n.m('MULTIPLY', b, .016), n.m('MULTIPLY', c, .0006))))); return M
-def squad(take, f, at=(0, 0, 0), torch=90., beam=20., t0=0., colour=(.86, .94, 1.)):
+def squad(take, f, at=(0, 0, 0), torch=90., beam=20., t0=0., colour=(.86, .94, 1.), lit=99):
     """f: from squad.mjs. at: where its origin stands, in metres from her start. Each carries a torch under the barrel."""
     J = json.load(open(f)); K = kit(); H = {}; out = []; old = take.fr; take.fr = np.array([1 + (i / 60 - t0) / take.slow * FPS for i in range(len(J['frames']))]); sF = take.F; take.F = J['frames']
     for i, fr in enumerate(J['frames']):
@@ -48,5 +53,5 @@ def squad(take, f, at=(0, 0, 0), torch=90., beam=20., t0=0., colour=(.86, .94, 1
         g = np.array(J['guns'][k]); o = new('rifle', K[2], take.root); o.rotation_mode = 'QUATERNION'; R = []
         for d in g[:, 3:]: z = Vector(d).normalized(); x = Vector((0, 1, 0)).cross(z).normalized(); y = z.cross(x); R.append(Matrix((x, y, z)).transposed().to_quaternion()[:])
         R = np.array(R); P = g[:, :3] + at; ch = [('location', j, take.fr, P[:, j]) for j in range(3)] + [('rotation_quaternion', j, take.fr, R[:, j]) for j in range(4)]; curves(o, ch)
-        if torch: d = bpy.data.lights.new('torch', 'SPOT'); l = new('torch', d, o); l.location = (.040, .030, .49); l.rotation_euler = (math.pi, 0, 0); d.energy = torch; d.color = colour; d.spot_size = math.radians(beam); d.spot_blend = .7; d.shadow_soft_size = .012
+        if torch and k < lit: d = bpy.data.lights.new('torch', 'SPOT'); l = new('torch', d, o); l.location = (.040, .030, .49); l.rotation_euler = (math.pi, 0, 0); d.energy = torch; d.color = colour; d.spot_size = math.radians(beam); d.spot_blend = .7; d.shadow_soft_size = .012
     take.fr, take.F = old, sF; return out

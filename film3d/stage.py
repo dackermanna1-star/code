@@ -73,7 +73,7 @@ def mesh(raw, q, name, shift=0.):
     attr('tint', (V[:, 24:27] / 255.) ** 2); attr('prop', np.column_stack([V[:, 29] / 255., V[:, 30] / 255., V[:, 27] / 255.])); attr('glow', np.column_stack([(V[:, 31] / 255.) ** 2 * 40, np.maximum(b[:, 15], 0) / 127., np.zeros(len(V))]))
     m.update(); nn = b[:, 12:15].astype(np.float32); nn /= np.maximum(np.linalg.norm(nn, axis=1), 1e-6)[:, None]; m.normals_split_custom_set(nn[k]); return m
 
-WHO = ['girl', 'man', 'dog', 'thing']; CH = {}
+WHO = ['girl', 'man', 'dog', 'thing']; CH = {}; PRE = {}; POST = {}
 def body(who):
     if who in CH: return CH[who]
     n = WHO[who]; j = json.load(open(f'{A}/char/{n}.json')); d = lambda k, t: np.frombuffer(base64.b64decode(j[k]), t); p = d('pos', np.float32).reshape(-1, 3); I = d('idx', np.uint32).reshape(-1, 3); k = I.reshape(-1); m = bpy.data.meshes.new(n); T = len(I)
@@ -119,12 +119,17 @@ def hair(o, ao, root, tint=(.30, .040, .008), n=26000, seed=4):
             z = max(0, 1 - abs(t - i - .5)) if i < 2 else min(1, max(0, t - 1.5))
             if i == 0 and t < .5: z = 1
             if z > 0: g[b].add(v.tolist(), z, 'REPLACE')
+    dl = np.isin(dom, [nm.index(q) for q in ('pony0', 'pony1', 'pony2')]) & (kind == 2); cut(o, dl) # the sculpted tail makes room
+    return strands(ob, ao, root, tint)
+def cut(o, dl):
+    import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(dl)[0]], context='VERTS'); bm.to_mesh(o.data); bm.free()
+def strands(ob, ao, root, tint, rough=.34, coat=0.):
+    """turns a mesh of edges that rides on bones into drawn hair"""
     md = ob.modifiers.new('arm', 'ARMATURE'); md.object = ao; G = bpy.data.node_groups.new('strands', 'GeometryNodeTree'); G.interface.new_socket('g', in_out='INPUT', socket_type='NodeSocketGeometry'); G.interface.new_socket('g', in_out='OUTPUT', socket_type='NodeSocketGeometry'); x = G.nodes; i_, mc, sr, sm, na, o_ = [x.new(k) for k in ('NodeGroupInput', 'GeometryNodeMeshToCurve', 'GeometryNodeSetCurveRadius', 'GeometryNodeSetMaterial', 'GeometryNodeInputNamedAttribute', 'NodeGroupOutput')]; na.data_type = 'FLOAT'; na.inputs[0].default_value = 'thick'
-    M = bpy.data.materials.new('hair'); M.use_nodes = True; nn = N(M.node_tree); sv = nn('ShaderNodeAttribute', attribute_name='strand', out=2); B = nn('ShaderNodeBsdfHairPrincipled', _Color=nn.mix(sv, (tint[0] * .55, tint[1] * .5, tint[2] * .5, 1), (tint[0] * 1.25, tint[1] * 1.35, tint[2] * 1.5, 1)), _Roughness=.34, _Radial_Roughness=.42); nn('ShaderNodeOutputMaterial', B); sm.inputs['Material'].default_value = M
+    M = bpy.data.materials.new('hair'); M.use_nodes = True; nn = N(M.node_tree); sv = nn('ShaderNodeAttribute', attribute_name='strand', out=2); B = nn('ShaderNodeBsdfHairPrincipled', _Color=nn.mix(sv, (tint[0] * .55, tint[1] * .5, tint[2] * .5, 1), (tint[0] * 1.25, tint[1] * 1.35, tint[2] * 1.5, 1)), _Roughness=rough, _Coat=coat, _Radial_Roughness=.42); nn('ShaderNodeOutputMaterial', B); sm.inputs['Material'].default_value = M
     oi = x.new('GeometryNodeObjectInfo'); oi.transform_space = 'RELATIVE'; oi.inputs[0].default_value = ob
     for a_, b_ in ((oi.outputs['Geometry'], mc.inputs[0]), (mc.outputs[0], sr.inputs[0]), (na.outputs[0], sr.inputs['Radius']), (sr.outputs[0], sm.inputs[0]), (sm.outputs[0], o_.inputs[0])): G.links.new(a_, b_)
     # only an object of the hair kind is drawn as hair; the mesh of edges that rides on the bones is its skeleton
-    dl = np.isin(dom, [nm.index(q) for q in ('pony0', 'pony1', 'pony2')]) & (kind == 2); import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(dl)[0]], context='VERTS'); bm.to_mesh(o.data); bm.free() # the sculpted tail makes room
     ob.hide_render = True; hc = new('strands', bpy.data.hair_curves.new('strands'), root); hc.modifiers.new('strands', 'NODES').node_group = G; return hc
 
 def curves(ob, chan):
@@ -161,7 +166,7 @@ class Take:
     def at(s, t): return 1 + (t - s.t0) / s.slow * FPS   # which picture a moment of the recording falls on
     def person(s, w, k, h, cx=None):
         cx = s.cx if cx is None else cx
-        m, bones, si, sw = body(w); arm = bpy.data.armatures.new(f'a{w}_{k}'); ao = new(f'arm{w}_{k}', arm, s.root); bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT')
+        m, bones, si, sw = body(w); h = PRE[w](h, bones) if w in PRE else h; arm = bpy.data.armatures.new(f'a{w}_{k}'); ao = new(f'arm{w}_{k}', arm, s.root); bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT')
         for b in bones: e = arm.edit_bones.new(b['n']); e.head = b['h']; e.tail = (b['h'][0], b['h'][1] + .05, b['h'][2]); e.roll = 0
         bpy.ops.object.mode_set(mode='OBJECT'); o = new(f'{WHO[w]}_{k}', m.copy(), s.root); o.data.materials[0] = flesh(w, h[0][2], h[0][3][0]); md = o.modifiers.new('arm', 'ARMATURE'); md.object = ao
         for bi, b in enumerate(bones):
@@ -173,7 +178,9 @@ class Take:
             ch += [(path + 'location', j, fr, loc[:, j]) for j in range(3)] + [(path + 'rotation_quaternion', j, fr, r[:, j]) for j in range(4)] + ([(path + 'scale', j, fr, k3[:, j]) for j in range(3)] if abs(k3 - 1).max() > 1e-3 else [])
         on = [a[0] for a in h]
         if len(on) < len(s.F): v = np.ones(len(s.F)); v[on] = 0; curves(o, [('hide_render', 0, s.fr, v)])
-        curves(ao, ch); hr = hair(o, ao, s.root) if w == 0 else None; return dict(o=o, hair=hr, arm=ao, fr=np.array(fr), X=X, names=[b['n'] for b in bones], h=np.array([b['h'] for b in bones]), cx=cx)
+        curves(ao, ch); hr = hair(o, ao, s.root) if w == 0 else None; q = dict(o=o, hair=hr, arm=ao, fr=np.array(fr), X=X, names=[b['n'] for b in bones], h=np.array([b['h'] for b in bones]), cx=cx)
+        if w in POST: POST[w](s, q)
+        return q
     def bone(s, who, name, pic):
         """where a bone is, in game metres with her start as x 0, on a given picture"""
         q = s.sk[who]; i = q['names'].index(name); M = q['X'][:, i]; p = np.einsum('nij,j->ni', M[:, :3, :3], q['h'][i]) + M[:, :3, 3] - [q['cx'], 0, 0]; return np.array([np.interp(pic, q['fr'], p[:, j]) for j in range(3)])
