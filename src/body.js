@@ -22,7 +22,7 @@ export class Hands {
   ask(s, p, F, N, o = {}) { this.T[s] = { p, F, N, w: 1, r: 13, k: 16, curl: 6, ...o }; }
   apply(dt) {
     const h = this.h, r = h.r, H = this.H; for (const s of S) { const a = H[s], T = this.T[s]; this.T[s] = null;
-      if (T) { if (a.w.x < .03) { a.p = T.p.slice(); a.F = T.F; a.N = T.N; a.curl = T.curl; } else { const k = 1 - Math.exp(-T.k * dt); if (T.v) a.p = v3.mad(a.p, T.v, dt); a.p = v3.lerp(a.p, T.p, k); a.F = v3.norm(v3.lerp(a.F, T.F, k)); a.N = v3.norm(v3.lerp(a.N, T.N, k)); a.curl += (T.curl - a.curl) * k; } a.pole = T.pole; }
+      if (T) { if (a.w.x < .03) { a.p = T.p.slice(); a.F = T.F; a.N = T.N; a.curl = T.curl; } else { const k = 1 - Math.exp(-T.k * dt); if (T.v) a.p = v3.mad(a.p, T.v, dt); { const d = v3.sub(T.p, a.p), l = v3.len(d), m = 6.5 * dt; a.p = v3.mad(a.p, d, l * k > m ? m / l : k); /* no hand moves faster than a hand */ } a.F = v3.norm(v3.lerp(a.F, T.F, k)); a.N = v3.norm(v3.lerp(a.N, T.N, k)); a.curl += (T.curl - a.curl) * k; } a.pole = T.pole; }
       const w = a.w.to(T ? T.w : 0, dt, T ? T.r : 9); a.on = T ? w : 0; if (w < .003) { if (!T) { a.w.x = Math.max(0, a.w.x); } continue; }
       const u = sat(w), sh = r.gp[r.ix['uarm' + s]], wr = v3.mad(v3.mad(a.p, a.F, -.058), a.N, -.020); let W = wr; { const d = v3.sub(wr, sh), l = v3.len(d); if (!T && l > .46) W = v3.mad(sh, d, .46 / l); }
       r.ik('uarm' + s, 'farm' + s, 'hand' + s, W, a.pole, u); h.fist(s, a.curl, u); const i = r.ix['hand' + s]; r.setG('hand' + s, quat.slerp(r.gq[i], quat.norm(quat.mul(frame(a.F, a.N), H0[s])), u * (T && T.turn !== undefined ? T.turn : 1))); }

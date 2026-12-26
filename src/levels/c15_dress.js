@@ -1,15 +1,145 @@
+// What the way back up looks like: things people let fall, the men's lamps that go out one by one, water, roots, and grass at the end.
+import { lamp, prop } from '../game.js';
+import { v3, quat, lerp, sat, smooth, clamp, damp, noise1, rng, TAU } from '../math.js';
+import { Kit } from '../kit.js';
+import { F } from '../parts.js';
 import * as N from '../nature.js';
+import * as B from '../bits.js';
+import { root } from './c14_dress.js';
+import { WAY, yAt } from './c15.js';
+const COLD = [.60, .76, .88], WORK = [1, .80, .52], FLARE = [1, .40, .26], bump = (a, b, w, x) => smooth(a, a + w, x) * (1 - smooth(b - w, b, x));
+// how far the wall stands back: two great hollows in it, where there is light behind things
+const back = x => -3.1 - 13 * bump(51, 67.5, 6, x) - 8 * bump(105, 121, 5, x);
 export const stone = (k, w, h, i) => N.boulder(k, 0, 0, 0, w * 1.12, h * 1.12, w, { m: 'rock', seed: i, n: 11 });
-export const slab = (k, w, h, i) => k.mat('rock').box(0, 0, 0, w, h, 1.6, { bev: .05 });
-export const pillar = (k, l, h) => k.mat('rock').box(0, 0, 0, l, h, 1.8, { bev: .05 });
-export const basket = (k, w) => k.mat('woodD').box(0, 0, 0, w, .14, 1.8, { bev: .01 });
-export function hoist(L, x0, x1) { return () => { }; }
-export function wall(L) { }
-export function way(L) { }
-export function lamps(L) { return []; }
-export function water(L) { return () => { }; }
-export function camp(L) { }
-export function root9(L) { }
-export function clearing(L) { }
-export function light(L, S) { L.env(0, { ambLo: [.03, .034, .036], ambHi: [.05, .058, .064] }); L.cam(0, {}); }
-export function bits(L) { return () => { }; }
+// a hewn block: flat enough on top to walk on, broken everywhere else
+export function rough(k, l, h, d, seed, o = {}) {
+  if (Kit.dry && !k.one) return; const R = rng(seed * 31 + 7), n = Math.max(3, Math.round(l / .42)), sec = [[-1, .5], [-.5, .52], [.1, .5], [.62, .5], [1, .28], [.96, -.25], [.55, -.52], [-.1, -.6], [-.7, -.5], [-1, -.2]], P = []; for (let i = 0; i <= n; i++) { const t = i / n, e = Math.min(1, Math.min(t, 1 - t) * n / 1.3), q = .80 + .20 * e, x = (t - .5) * l; P.push(sec.map(([z, y], j) => [x + (i && i < n ? R.r(-.07, .07) : R.r(-.05, .05)), y > .4 ? y * h + (y > .5 ? -.02 : 0) : y * h * (j > 4 ? R.r(.75, 1.25) : 1) * lerp(.6, 1, q), z * d / 2 * q * R.r(.90, 1.04)])); }
+  k.mat('rock', { c: o.c || [.095, .100, .100] }); const m = sec.length, C = P.map(p => [p[0][0], 0, 0]); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = P[i][j], b = P[i + 1][j], c = P[i + 1][(j + 1) % m], e = P[i][(j + 1) % m], out = v3.sub(v3.mul(v3.add(a, c), .5), v3.mul(v3.add(C[i], C[i + 1]), .5)), nn = (p, q, r) => { const N1 = v3.norm(v3.cross(v3.sub(q, p), v3.sub(r, p))); return v3.dot(N1, out) < 0 ? v3.mul(N1, -1) : N1; }; k.face([a, b, c], nn(a, b, c)); k.face([a, c, e], nn(a, c, e)); }
+  k.face(P[0], [-1, 0, 0]); k.face([...P[n]].reverse(), [1, 0, 0]);
+}
+export const slab = (k, w, h, i) => rough(k, w + .1, h, 1.7, i);
+export const pillar = (k, l, h) => { rough(k, l, h, 1.9, 5, { c: [.080, .084, .085] }); };
+// ------------------------------------------------------------------ rock
+export function wall(L) {
+  const k = L.k; k.wet = .3; const f = (x, y) => back(x) - .10 * Math.max(0, y - yAt(clamp(x, 8, 151)) - 5);
+  for (let x = 4; x < 152; x += 12) { const y = yAt(clamp(x + 6, 8, 151)), a = Math.round((y - 13) / .62) * .62; k.mat('rock', { c: x < 100 ? [.066, .070, .072] : [.080, .086, .088] }); N.cliff(k, x, x + 12.1, a, a + 31, 0, { f, amp: 1.0, step: .62, seed: 4, m: 'rock' }); }
+}
+// the ledges themselves: what she walks on, its broken edge, and what it hangs over
+export function way(L) {
+  const k = L.k, R = rng(77); k.wet = .28; if (Kit.dry) return;
+  WAY.slice(0, 8).forEach((W, w) => {
+    const x0 = W[0][0], x1 = W[W.length - 1][0], n = Math.max(3, Math.round((x1 - x0) / .5)), m = 10, P = [], open = w === 0 ? 3.2 : 0;
+    for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n), y = yAt(clamp(x, x0 + .001, x1 - .001)), zf = 1.25 + open + .30 * N.fbm(x * .7, w, 3) * 2, e = i === 0 || i === n ? 0 : 1, c = [[x, y, Math.min(-5, back(x) - 2)], [x, y, -1.0], [x, y, zf - .14], [x + e * R.r(-.05, .05), y - .07 - R() * .07, zf]]; for (let j = 4; j <= m; j++) { const t = Math.pow((j - 3) / (m - 3), 1.5), Y = y - .15 - 13 * t; c.push([x + e * R.r(-.10, .10), Y + e * R.r(-.12, .12), zf - .20 - 1.1 * t + 1.2 * N.fbm(x * .33 + 3, Y * .42, 3)]); } P.push(c); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = P[i][j], q = P[i + 1][j], r = P[i + 1][j + 1], s = P[i][j + 1], up = j < 2 ? [0, 1, 0] : j === 2 ? [0, .7, .7] : [0, 0, 1], g = j < 3 ? 1 : Math.max(.10, 1 - (j - 3) * .15); k.mat('rock', { c: v3.mul(w > 4 ? [.092, .098, .100] : [.085, .090, .090], g) }); for (const [a, b, c] of [[p, s, r], [p, r, q]]) { const N1 = v3.norm(v3.cross(v3.sub(b, a), v3.sub(c, a))); k.face([a, b, c], v3.dot(N1, up) < 0 ? v3.mul(N1, -1) : N1); } }
+    for (const [i, sx] of [[0, -1], [n, 1]]) { const c = P[i]; for (let j = 1; j < m; j++) { k.mat('rock', { c: v3.mul([.075, .079, .080], Math.max(.10, 1 - Math.max(0, j - 3) * .15)) }); const bk = [c[0][0], c[j][1], -5], b2 = [c[0][0], c[j + 1][1], -5]; const q = [bk, c[j], c[j + 1], b2]; k.face(sx < 0 ? q : q.reverse(), [sx, 0, 0]); } }
+    for (let i = 0; i < (x1 - x0) * 1.5; i++) { const x = R.r(x0 + .3, x1 - .3), z = R() < .62 ? R.r(-2.8, -.75) : R.r(.62, 1.15 + open), s = R.r(.05, z < -1.4 ? .42 : .20); N.boulder(k, x, yAt(x) + s * .22, z, s * 1.6, s, s * 1.3, { m: 'rock' }); }
+  });
+  // noses of rock that carry the lid, the wedge and the step
+  k.mat('rock'); for (const [x, y, w, h] of [[42.8, 12.95, 1.7, .72], [47.75, 12.95, 1.8, .72]]) { k.at([x, y, -1.5], 0, q => rough(q, w, h, 4.4, Math.round(x))); } k.at([57.25, 9.6, -.4], 0, q => rough(q, 1.6, 2.0, 3.2, 12)); for (const [x, s] of [[110.35, 1], [114.25, -1]]) { k.at([x, 27.35, -.5], 0, q => rough(q, 1.0, 1.66, 3.4, 20 + s)); }
+}
+// ------------------------------------------------------------------ what people let fall, at the bottom
+export function floor(L) {
+  const k = L.k, R = rng(3); k.wet = .35;
+  k.at([10.9, .02, -2.3], .5, q => B.pram ? B.pram(q) : F.chair(q)); k.at([12.6, .03, -2.7], -.3, q => F.chair(q)); k.at([16.9, .03, -2.4], .2, q => B.suitcase(q, .62, .42, .2)); k.at([17.5, .03, -2.0], 1.1, q => B.suitcase(q, .5, .34, .18)); k.at([18.6, .02, -2.6], -.6, q => F.chair(q));
+  for (let i = 0; i < 34; i++) { const x = R.r(8.6, 19.4), z = R() < .55 ? R.r(-2.4, -1.0) : R.r(1.0, 3.6); k.at([x, yAt(x) + .01, z], R() * TAU, q => F.shoe(q, R.pick(['card', 'black', 'rub', 'denim'])), R.r(.7, 1.1)); }
+  // stones somebody has stood on end, small ones, all leaning the same way: toward the way up
+  k.mat('rock', { c: [.10, .105, .105] }); for (let i = 0; i < 26; i++) { const x = R.r(8.4, 19.6), z = R() < .5 ? R.r(-3.0, -1.1) : R.r(1.5, 4.0), h = R.r(.12, .42); k.beam([x, yAt(x) - .03, z], [x + h * .22, yAt(x) + h, z - h * .05], .06 + h * .14, .05 + h * .10); }
+}
+// ------------------------------------------------------------------ the men's lamps
+export function lamps(L) {
+  const g = L.g, k = L.k, Q = []; const put = (x, z, tx, o = {}) => {
+    const y = yAt(x), h = o.h || 1.65, s = Math.sign(tx - x) || 1; k.mat('steel', { c: [.12, .12, .11] }); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + x; k.cyl([x, y + h * .8, z], [x + Math.cos(a) * .42, y - .02, z + Math.sin(a) * .42], .013, { seg: 6 }); } k.cyl([x, y + h * .7, z], [x, y + h, z], .018, { seg: 7 }); k.mat('paint', { c: [.16, .12, .04] }).box(x, y + h + .10, z, .14, .24, .34, { bev: .02 }); k.mat('steel').rod ? 0 : 0;
+    const face = L.dyn(q => { q.mat(lamp([1, .86, .62], 13)); q.box(0, 0, 0, .012, .19, .29, { bev: 0 }); }, [x + s * .075, y + h + .10, z], { noShadow: 1 }), l = L.spot([x + s * .14, y + h + .10, z], [tx, yAt(tx) + (o.ty ?? -.1), z + (o.dz ?? 1.1)], o.r || 14, o.deg || 52, o.I || 62, WORK, { vol: .032, pri: o.pri || 4, soft: .003, inn: .5 }), hum = L.sound('tube', x, y + h, z, { v: .3, r: 8 }); Q.push({ x, face, l, hum, T: -1, i: Q.length });
+  };
+  put(11.2, -1.7, 15.6); put(23.0, -1.75, 27.0); put(37.0, -1.75, 41.5, { ty: .6 }); put(53.0, -1.85, 56.8, { ty: 1.0 }); put(66.2, -1.9, 70.0); put(73.2, -1.9, 70.6, { I: 46 }); put(79.0, -1.8, 82.6);
+  L.ent({ reset() { for (const q of Q) { q.T = -1; q.l.I = q.l.I0; q.face.em = 1; q.hum.v = .3; } }, update(h) {
+    const x = g.player.x - L.ox, w = g.power.held, hx = w ? w.b.getPosition().x - L.ox : 0; for (const q of Q) {
+      if (q.T < 0) { const near = w && Math.min(Math.abs(hx - q.x), Math.abs(x - q.x)) < 7.5; if (near) q.hold = (q.hold || 0) + h; else q.hold = 0; if (q.hold > .5 || x > q.x + 13) { q.T = x > q.x + 13 ? 9 : 0; if (!q.T) g.snd('glass_tick', { x: L.ox + q.x, y: L.oy + yAt(q.x) + 1.7, v: .5 }); } else continue; }
+      q.T += h; const t = q.T, fl = t < .12 ? 1.5 : t < 1.7 ? Math.max(0, (.55 + .6 * noise1(t * 21 + q.i)) * (1 - t / 1.7)) : 0; q.l.I = q.l.I0 * fl + .001; q.face.em = fl + .004; q.hum.v = t < 1.7 ? .3 : 0; } } });
+  return Q;
+}
+// ------------------------------------------------------------------ two baskets over two wheels
+export const basket = (k, w) => { if (Kit.dry && !k.one) return; const R = rng(w * 10); k.mat('woodD'); for (let z = -.78; z < .85; z += .195) k.box(0, R.r(-.004, .004), z, w - R.r(0, .06), .05, .18, { bev: .006 }); k.mat('steel', { c: [.12, .115, .10] }); for (const x of [-w / 2 + .1, w / 2 - .1]) k.box(x, -.055, 0, .07, .07, 1.72, { bev: .008 }); for (const z of [-.84, .84]) { k.box(0, .02, z, w, .09, .03, { bev: .005 }); for (const s of [-1, 1]) k.cyl([s * (w / 2 - .06), .03, z], [0, 2.9, 0], .011, { seg: 5 }); } k.cyl([0, 2.88, 0], [0, 3.02, 0], .035, { seg: 8 }); };
+export function hoist(L, x0, x1) {
+  const g = L.g, k = L.k, Y = 13.4; k.wet = .3; k.mat('steel', { c: [.13, .12, .10] }); for (const z of [-.30, .30]) k.box((x0 + x1) / 2, Y + .34, z, x1 - x0 + 1.5, .16, .07, { bev: .01 }); for (const x of [x0 - .5, x1 + .5]) { k.beam([x, Y + .34, .3], [x, Y + .34, -3.6], .10, .14); k.beam([x, Y + .3, .1], [x, Y - 2.6, -3.4], .07, .07); } k.mat('wood', { c: [.14, .11, .075] }).box((x0 + x1) / 2, Y + .47, -1.4, x1 - x0 + 1.9, .06, 3.2, { bev: .01 });
+  const wheel = prop(q => { q.mat('steel', { c: [.15, .13, .10] }); q.lathe([0, 0, -.06], [0, 0, .06], [[0, .34], [.25, .29], [.75, .29], [1, .34]], 22); q.mat('black').cyl([0, 0, -.32], [0, 0, .32], .03, { seg: 8 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; q.mat('steel').box(Math.cos(a) * .16, Math.sin(a) * .16, .062, .05, .05, .01, { bev: 0 }); } }), W = [x0 + .29, x1 - .29].map(x => L.dyn(wheel, [x, Y, 0])), line = prop(q => { q.mat('steel', { c: [.10, .095, .085] }).cyl([0, 0, 0], [0, 1, 0], .015, { seg: 6 }); }), C = [L.dyn(line, [0, 0, 0]), L.dyn(line, [0, 0, 0])], top = L.dyn(q => q.mat('steel', { c: [.10, .095, .085] }).cyl([x0 + .29, .29, 0], [x1 - .29, .29, 0], .015, { seg: 6 }), [0, Y, 0]); void top;
+  return (a, b, u) => { [[x0, a], [x1, b]].forEach(([x, y], i) => C[i].set([L.ox + x, L.oy + y + 3.05, 0], [0, 0, 0, 1], [1, Math.max(.05, Y - y - 3.05), 1])); W.forEach((d, i) => d.set([L.ox + [x0 + .29, x1 - .29][i], L.oy + Y, 0], quat.z(u * 6.25 / .3))); };
+}
+// ------------------------------------------------------------------ water
+export function water(L) {
+  const g = L.g, k = L.k, c = [.40, .50, .56], up = [L.fall(44.0, 46.5, 13.7, 30, -.35, .42, { c }), L.fall(44.3, 46.2, 13.7, 30, .25, .34, { c }), L.fall(43.8, 46.8, 13.7, 30, -1.2, .22, { c })], low = [L.fall(44.0, 46.5, 9.5, 13.8, -.35, .42, { c }), L.fall(44.3, 46.2, 9.5, 13.8, .25, .36, { c }), L.fall(43.8, 46.8, 9.5, 13.8, -1.2, .22, { c })], front = [L.fall(43.2, 47.4, 3.2, 13.62, 1.42, .001, { c }), L.fall(43.6, 47.0, 3.2, 13.62, 1.62, .001, { c }), L.fall(43.0, 47.6, 9.6, 13.62, -1.35, .001, { c })]; const A = [...low, ...front].map(s => s.w[2]);
+  const f0 = L.fxe('steam', [45.2, 9.7, .2], { v: [0, 1.1, .5], rate: 26, s: .16, gs: 1.3, life: 1.1, a: .22, c: [.10, .12, .13] }), f1 = L.fxe('steam', [45.2, 14.0, .3], { v: [0, .7, .6], rate: 22, s: .14, gs: 1.2, life: .9, a: .22, c: [.10, .12, .13] }), s0 = L.sound('torrent', 45.2, 10, 0, { v: .95, r: 22 }), s1 = L.sound('torrent', 45.2, 14.4, .6, { v: .001, r: 20 });
+  k.wet = .9; k.mat('leaf', { c: [.05, .075, .035] }); N.ferns(k, 40.6, 49.5, -2.6, -1.4, x => yAt(x), 22, { c: [.045, .075, .035], s: .5 }); N.ferns(k, 41.4, 43.4, -2.2, .2, () => 13.3, 6, { c: [.04, .07, .035], s: .4 }); N.ferns(k, 47.1, 48.6, -2.2, .2, () => 13.3, 6, { c: [.04, .07, .035], s: .4 }); k.shade(45.2, yAt(45.2) + .008, 0, 4.6, 3.6, .55, { n: 'y' }); k.wet = .3;
+  return (d, t) => { low.forEach((s, i) => s.w[2] = A[i] * (1 - d) + .0005); front.forEach((s, i) => s.w[2] = [.34, .26, .22][i] * d + .0005); f0.off = d > .6; f1.off = d < .4; s0.v = .95 * (1 - .75 * d); s1.v = .5 * d + .001; void t; };
+}
+// ------------------------------------------------------------------ the shelf the men lived on
+const chest = (k, w, h, d, c = [.10, .105, .09]) => { k.mat('paint', { c, g: 1 }).box(0, h / 2, 0, w, h, d, { bev: .02 }); k.mat('steel'); for (const x of [-w / 2 + .03, w / 2 - .03]) for (const z of [-d / 2 + .03, d / 2 - .03]) k.box(x, h / 2, z, .07, h + .012, .07, { bev: .005 }); for (const y of [.02, h * .72]) k.box(0, y, 0, w + .012, .035, d + .012, { bev: 0 }); };
+export function camp(L) {
+  const k = L.k, R = rng(12), y = 13.7; k.wet = .2;
+  // a sheet stretched from the wall: they wanted a roof, as if it could rain in here
+  k.mat('veil', { c: [.13, .125, .09], two: 1 }); k.surf(16, 8, (u, v) => { const x = lerp(63.6, 68.4, u), z = lerp(-3.4, -.75, v); return [x, y + 2.75 - .38 * v - .22 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI) - .03 * Math.sin(u * 19), z]; }, { flip: 1 }); k.mat('steel').cyl([63.8, y, -.85], [63.65, y + 2.42, -.78], .016, { seg: 6 }); k.cyl([68.3, y, -.85], [68.4, y + 2.42, -.78], .016, { seg: 6 }); k.cable([68.4, y + 2.42, -.78], [69.8, y + .02, -.9], .02, .005);
+  k.at([64.6, y, -2.3], 0, q => { q.mat('wool', { c: [.075, .08, .06] }).box(0, .16, 0, 1.85, .10, .66, { bev: .03 }); q.mat('steel'); for (const x of [-.8, 0, .8]) { q.beam([x, .0, -.3], [x, .13, .3], .02, .02); q.beam([x, .0, .3], [x, .13, -.3], .02, .02); } q.mat('linen', { c: [.24, .23, .20] }).box(-.72, .24, 0, .34, .08, .42, { bev: .03 }); });
+  k.at([67.2, y, -2.35], .05, q => { q.mat('wood').box(0, .72, 0, 1.3, .04, .62); q.mat('steel'); for (const a of [-.58, .58]) for (const b of [-.25, .25]) q.cyl([a, 0, b], [a, .7, b], .014, { seg: 6 }); q.mat('paper', { c: [.42, .41, .37] }); for (let i = 0; i < 12; i++) q.box(R.r(-.5, .5), .745 + i * .002, R.r(-.2, .2), .21, .002, .29, { ry: R() * 3, bev: 0 }); q.mat('steel').cyl([.42, .75, .1], [.42, .84, .1], .035, { seg: 10 }); });
+  // every sheet on the wall has the same thing on it
+  for (let i = 0; i < 15; i++) { const x = 69.0 + (i % 5) * .46 + R.r(-.05, .05), yy = y + 1.1 + Math.floor(i / 5) * .52 + R.r(-.04, .04), z = -2.05; k.mat('paper', { c: [.40, .39, .35] }).box(x, yy, z, .34, .42, .004, { rz: R.r(-.07, .07), bev: 0 }); k.mat('black').lathe([x, yy, z + .003], [x, yy, z + .006], [[0, .02 + i * .0085], [1, .02 + i * .0085]], 20); } k.mat('wood', { c: [.12, .09, .06] }).box(69.95, y + 1.55, -2.09, 2.5, 1.8, .04, { bev: .01 }); for (const x of [68.85, 71.05]) k.beam([x, y, -2.4], [x, y + 2.4, -2.12], .05, .05);
+  k.at([71.7, y, -2.4], -.2, q => { chest(q, 1.0, .5, .6); q.at([.05, .5, 0], .15, p => chest(p, .8, .38, .5, [.12, .10, .07])); }); k.at([65.7, y, 1.0], .3, q => { q.mat('steel', { c: [.05, .05, .05] }).lathe([0, 0, 0], [0, .16, 0], [[0, .16], [1, .13]], 14); q.mat('steel').lathe([0, .16, 0], [0, .30, 0], [[0, .09], [.8, .10], [1, .05]], 12); }); k.at([70.2, y, -1.35], .4, q => F.chair(q)); k.at([66.4, y, -1.6], -.5, q => F.chair(q)); for (const z of [-1.5, -1.36]) k.at([64.2, y, z], .1, q => F.shoe(q, 'black'), 1.1);
+  // a plumb line over the edge, with a knot every metre. There are a great many knots
+  k.mat('steel').beam([71.0, y + .02, .8], [71.6, y + 1.1, 1.55], .05, .05); k.beam([72.2, y + .02, .8], [71.6, y + 1.1, 1.55], .05, .05); k.mat('linen', { c: [.20, .17, .11] }).cyl([71.6, y + 1.05, 1.55], [71.6, y - 14, 1.55], .010, { seg: 5 }); for (let i = 0; i < 15; i++) k.ball ? k.ball([71.6, y + .8 - i, 1.55], .028) : k.cyl([71.6, y + .8 - i, 1.55], [71.6, y + .85 - i, 1.55], .026, { seg: 7 });
+  // the glove. Whoever climbed here went on without it
+  const gl = [74.60, 17.62, .16]; k.mat('card', { c: [.24, .15, .07] }); k.box(gl[0] - .035, gl[1] - .02, gl[2], .035, .10, .095, { bev: .012 }); for (let i = 0; i < 4; i++) { const z = gl[2] - .036 + i * .024; k.cyl([gl[0] - .03, gl[1] + .03, z], [gl[0] + .025, gl[1] + .045, z], .0115, { seg: 7 }); k.cyl([gl[0] + .025, gl[1] + .045, z], [gl[0] + .038, gl[1] - .005, z], .011, { seg: 7 }); k.cyl([gl[0] + .038, gl[1] - .005, z], [gl[0] + .010, gl[1] - .028, z], .0105, { seg: 7 }); } k.cyl([gl[0] - .03, gl[1] + .01, gl[2] - .05], [gl[0] + .016, gl[1] - .02, gl[2] - .045], .013, { seg: 7 }); k.lathe([gl[0] - .04, gl[1] - .06, gl[2]], [gl[0] - .055, gl[1] - .19, gl[2] + .01], [[0, .042], [.5, .050], [1, .058]], 12); k.mat('wool', { c: [.05, .05, .055] }).lathe([gl[0] - .054, gl[1] - .185, gl[2] + .01], [gl[0] - .06, gl[1] - .24, gl[2] + .012], [[0, .045], [1, .040]], 10);
+}
+// ------------------------------------------------------------------ the open slope: a hand line on pegs, which ends
+export function slope(L) {
+  const k = L.k, R = rng(9); k.wet = .25; k.mat('steel', { c: [.16, .10, .05] }); const P = [80.5, 83.2, 86.4, 89.6, 92.7, 95.9]; P.forEach((x, i) => { k.cyl([x, yAt(x) - .1, -1.35], [x + .05, yAt(x) + .95, -1.3], .016, { seg: 6 }); if (i) k.cable([P[i - 1] + .05, yAt(P[i - 1]) + .92, -1.3], [x + .05, yAt(x) + .92, -1.3], .16, .009); }); k.cable([95.95, yAt(95.9) + .92, -1.3], [97.2, yAt(97.2) + .03, -1.0], .04, .009); k.cable([97.2, yAt(97.2) + .03, -1.0], [98.3, yAt(98.3) + .02, .5], .01, .009);
+  for (let i = 0; i < 90; i++) { const x = R.r(84, 104), z = R() < .7 ? R.r(-2.9, -.7) : R.r(.6, 1.2), s = Math.pow(R(), 2) * .5 + .05; N.boulder(k, x, yAt(x) + s * .2, z, s * 1.4, s * 1.1, s * 1.2, { m: 'rock' }); }
+}
+// ------------------------------------------------------------------ roots: ribs over the last slope, and the one she climbs
+export function roots(L) {
+  const k = L.k, R = rng(41); k.wet = .35; k.mat('barkD', { c: [.058, .052, .046] });
+  for (const [x, r, h] of [[121.5, .42, 5.6], [125.6, .30, 4.6], [129.8, .52, 5.4], [134.4, .36, 4.8], [138.6, .46, 5.6]]) { const y = yAt(x), a = R.r(-.8, .8); root(k, [[x - 1.6 + a, y + h + 5, -4.6], [x - .8, y + h + .8, -2.6], [x, y + h, .2], [x + .5, y + h - 1.4, 2.0], [x + .8, y + 1.6, 2.7], [x + .6, y - 2.5, 2.3], [x + .2, y - 7, 1.2]], r * 1.25, r * .72, { kids: 8, seg: 13 }); }
+  for (let i = 0; i < 46; i++) { const x = R.r(112, 151), y = yAt(x) + R.r(7, 11), z = R.r(-2.7, -1.2), P = []; let X = x, Z = z; for (let j = 0; j <= 7; j++) { X += R.r(-.3, .3); Z += R.r(-.1, .15); P.push([X, y - R.r(.5, .9) * j, Math.min(Z, -1.0)]); } N.limb(k, P, R.r(.04, .12), .010, 6); }
+  root(k, [[153.6, 56.0, -1.2], [152.95, 54.7, -.35], [152.72, 53.2, -.04], [152.66, 50.6, .02], [152.70, 48.0, -.03], [152.64, 46.2, .03], [152.4, 44.9, .4], [151.6, 44.7, .9]], .20, .12, { kids: 12, seg: 12 }); for (let i = 0; i < 9; i++) { const y = 45.9 + i * .95; N.limb(k, [[152.68, y, -.28 + R.r(-.05, .05)], [152.52, y + .05, -.05], [152.56, y + .02, .24], [152.8, y + .15, .5]], .045, .022, 7); }
+  root(k, [[154.5, 56.2, -2.6], [153.0, 54.4, -2.2], [152.3, 51.5, -1.7], [151.6, 48.4, -1.9], [150.2, 45.4, -1.6], [148.7, 44.4, -.9]], .55, .30, { kids: 10 }); root(k, [[155.2, 56.0, .9], [153.7, 54.0, 1.3], [152.9, 51.2, 1.7], [153.1, 47.6, 1.9], [152.8, 43.0, 1.8]], .40, .26, { kids: 8 });
+  k.mat('dirt', { c: [.055, .045, .036] }); N.cliff(k, 151.9, 157, 44, 54.0, -1.0, { f: (x, y) => .2 * Math.sin(y * 1.7), amp: .5, step: .5, seed: 12, m: 'dirt' });
+}
+// ------------------------------------------------------------------ grass, and those who wait
+export function clearing(L) {
+  const g = L.g, k = L.k; k.wet = .12; const line = x => yAt(clamp(x, 152.75, 181.9)), H = (x, z) => line(x) + smooth(.9, 5, Math.abs(z)) * .9 * N.fbm(x * .19, z * .21, 3) + Math.max(0, -z - 7) * .05;
+  for (const [a, b] of [[152.7, 166], [166, 192]]) { k.mat('leafy', { c: [.10, .11, .095] }); k.surf(Math.round((b - a) / .5), 40, (u, v) => { const x = lerp(a, b, u), t = Math.max(0, 1 - v), z = 7 - Math.pow(t, 2.0) * 60; return [x, H(x, z) - .012, z]; }, { uv: [(b - a) * .3, 20], flip: 1 }); }
+  k.mat('dirt', { c: [.05, .042, .034] }).face([[152.7, 40, 7], [192, 40, 7], [192, H(192, 7) - .02, 7], [152.7, H(152.7, 7) - .02, 7]], [0, 0, 1]); { const n = 30; for (let i = 0; i < n; i++) { const z0 = lerp(-8, 7, i / n), z1 = lerp(-8, 7, (i + 1) / n); k.face([[152.7, 40, z0], [152.7, 40, z1], [152.7, H(152.7, z1) - .01, z1], [152.7, H(152.7, z0) - .01, z0]], [-1, 0, 0]); } }
+  const keep = (x, z) => Math.abs(z) > .45 ? .9 : .25; N.grass(k, 153, 188, -13, 5.5, H, 5200, { keep, h: .42, m: 'grassD', c: [.105, .115, .075] }); N.ferns(k, 156, 190, -12, -2.2, H, 34, { c: [.04, .055, .034] });
+  N.wood(L, 156, 192, H, { kinds: [['pine', 1.2], ['spruce', 1.5], ['oak', .8]], n: 9, z0: -52, z1: -13, near: .25, nz0: 5, nz1: 6.5 });
+  // the ring. They knelt before she was up here
+  const Q = []; for (let i = 0; i < 13; i++) { const a = i / 13 * TAU + .12, x = 172.6 + Math.cos(a) * 9.4, z = -2.2 + Math.sin(a) * 6.6; if (Math.abs(z) < 1.0 || z > 4.2) continue; const q = L.thing({ x, y: H(x, z) - .06, z, yaw: Math.atan2(172.6 - x, -2.2 - z), clip: 'Fixing_Kneeling', rate: 0, t: .4 + (i % 4) * .13, bend: 12, stand: 1, far: 80, s: 1 + .08 * noise1(i * 3.3), tint: [.62, .66, .68, 1] }); Q.push({ q, x, z, b: 12, i }); }
+  L.ent({ update(h) { const P = g.player, X = P.x - L.ox; if (X < 150) return; for (const e of Q) { const d = Math.hypot(X - e.x, e.z), near = smooth(9, 3.2, d); e.b = damp(e.b, 12 + 30 * near, 1.3, h); e.q.bend = e.b + .8 * Math.sin(g.t * .7 + e.i); const w = Math.atan2(X - e.x, .2 - e.z); let u = w - e.q.yaw; while (u > Math.PI) u -= TAU; while (u < -Math.PI) u += TAU; e.q.head = [clamp(-u * 40, -34, 34) * (1 - near), 14 * near]; } } });
+}
+// what is left of the roof when it has done its work
+export function bits(L) {
+  const g = L.g, R = rng(6), Q = Array.from({ length: 9 }, (_, i) => ({ d: L.dyn(q => stone(q, R.r(.25, .6), R.r(.18, .3), 60 + i), [0, 0, 0], { hide: 1 }), t: -1 })); L.ent({ reset() { for (const q of Q) { q.t = -1; q.d.hide = true; } }, update(h) { for (const q of Q) { if (q.t < 0) continue; q.t += h; q.v[1] -= 9.5 * h; q.p = v3.mad(q.p, q.v, h); const f = L.oy + yAt(q.p[0] - L.ox) + .1; if (q.p[1] < f && q.p[2] < 1.3 && q.p[2] > -3) { q.p[1] = f; q.v = [q.v[0] * .4, -q.v[1] * .22, q.v[2] * .4]; q.w *= .4; } q.a += q.w * h; q.d.hide = q.t > 9; q.d.set(q.p, quat.mul(quat.z(q.a), quat.x(q.a * .7))); } } });
+  return (x, y) => Q.forEach((q, i) => { q.t = 0; q.p = [x + (i - 4) * .27, y + R.r(-.1, .1), R.r(-.7, .7)]; q.v = [R.r(-1.4, 2.0), R.r(-.5, 2.2), R.r(-1.6, 1.8)]; q.w = R.r(-6, 6); q.a = R() * 6; q.d.hide = false; });
+}
+// stones and small things that never fell down again
+export function hanging(L) {
+  const g = L.g, R = rng(23), Q = [], put = (x, y, z, mesh, v = 1) => { const d = L.dyn(mesh, [x, y, z]), a = R() * TAU, ax = v3.norm([R.r(-1, 1), R.r(-1, 1), R.r(-1, 1)]); let t = 0; Q.push({ x, f: h => { t += h * v * (.09 + .5 * g.power.k); d.set([L.ox + x + .05 * Math.sin(g.t * .3 + a), L.oy + y + .09 * Math.sin(g.t * .37 + a * 2) + .18 * g.power.k * Math.sin(a * 5), z], quat.mul(quat.y(a + t * ax[1]), quat.mul(quat.x(a * .7 + t * ax[0]), quat.z(t * ax[2])))); } }); };
+  const st = s => k => N.boulder(k, 0, 0, 0, s, s * R.r(.6, .9), s * R.r(.7, 1), { m: 'rock' });
+  for (const [x, y, z, s] of [[9.5, 3.6, -2.4, .4], [13, 5.2, -2.8, .7], [17.8, 4.4, 2.4, .3], [22.5, 7.4, -2.6, .5], [25.8, 8.2, -2.7, .8], [36.4, 13.4, -2.3, .4], [50.6, 15.2, -2.6, .6], [57, 19.5, -8, 1.8], [60.4, 16.2, -6.5, 1.0], [63, 21, -9, 2.4], [59.2, 9.2, -4, .9], [61, 6.8, -5.4, 1.4], [79, 26.2, -2.6, .5], [106.8, 33.4, -6, 1.3], [110.8, 31.6, -5.0, .8], [112.6, 34.8, -7.2, 2.2], [116.4, 33.6, -5.6, 1.1], [112.4, 25.0, -3.4, .9], [113.4, 22.6, -4.8, 1.5], [111.3, 21.0, 1.8, .4], [119.0, 34.4, -3.6, .5], [127.6, 37.4, -2.7, .5], [146.6, 47.0, -2.2, .4], [150, 49.6, -2.4, .6]]) put(x, y, z, st(s), .8 / (.4 + s)); put(18.4, 2.6, -1.9, q => F.shoe(q, 'card')); put(48.7, 12.2, -1.8, q => F.shoe(q, 'black')); put(105.4, 31.2, -2.2, q => F.chair(q)); put(115.6, 31.2, -3.2, q => B.suitcase(q, .5, .34, .18));
+  L.ent({ update(h) { const X = g.player.x - L.ox; for (const q of Q) if (Math.abs(q.x - X) < 26) q.f(h); } });
+}
+// ------------------------------------------------------------------ light
+export function light(L, S) {
+  const g = L.g, base = { haze: 1, hero: .06, fill: .06, vig: .6, grain: .03, contrast: .26, motes: 1, wind: .05, quiet: .9, space: 'hole' }, E = (x, a, b, lo, hi, e, o = {}) => L.env(x, { ...base, fogA: a, fogB: b, fogP: [8, .028, .02, yAt(clamp(x, 8, 181)) - 2], ambLo: lo, ambHi: hi, exposure: e, ...o });
+  E(0, [.006, .009, .011], [.022, .030, .036], [.006, .008, .010], [.018, .024, .029], 1.35); E(16, [.012, .016, .019], [.040, .052, .060], [.008, .011, .013], [.024, .031, .037], 1.3); E(30, [.014, .019, .022], [.048, .062, .071], [.009, .012, .014], [.027, .035, .041], 1.3); E(45, [.022, .031, .035], [.075, .098, .108], [.010, .014, .016], [.032, .043, .049], 1.25); E(57, [.030, .042, .049], [.105, .138, .155], [.011, .015, .018], [.036, .048, .056], 1.2); E(69, [.012, .015, .017], [.040, .050, .056], [.008, .010, .012], [.024, .030, .035], 1.3);
+  E(84, [.030, .040, .046], [.100, .128, .142], [.012, .016, .019], [.040, .052, .060], 1.2); E(98, [.040, .053, .060], [.130, .165, .182], [.014, .019, .022], [.046, .060, .069], 1.15); E(112, [.050, .066, .075], [.165, .210, .232], [.016, .021, .025], [.054, .071, .081], 1.1, { quiet: 1 }); E(130, [.030, .040, .046], [.100, .128, .142], [.013, .017, .020], [.043, .056, .065], 1.2, { quiet: .8 }); E(150, [.026, .034, .040], [.080, .100, .112], [.012, .016, .019], [.040, .052, .060], 1.25, { quiet: .7 });
+  E(158, [.040, .044, .050], [.115, .108, .112], [.014, .017, .020], [.045, .054, .062], 1.2, { space: 'forest', quiet: .4, wind: .25, motes: .6, fogP: [9, .020, .03, 56] }); E(174, [.044, .044, .048], [.140, .110, .108], [.014, .016, .019], [.045, .051, .058], 1.2, { space: 'forest', quiet: .4, wind: .3, motes: .6, fogP: [9, .020, .03, 58] });
+  // from above, from nothing that could be seen
+  const d = (x, y, z, tx, ty, tz, r, deg, I, o = {}) => L.spot([x, y, z], [tx, ty, tz], r, deg, I, COLD, { vol: .014, soft: .003, inn: .6, pri: 4, ...o });
+  d(18, 19, 6, 15.2, 0, -.8, 30, 20, 210); d(33.5, 22, 7, 31, 3, -.6, 32, 22, 260); d(47.5, 27, 5, 45.0, 10, -.4, 30, 20, 330, { vol: .02 }); d(64, 30, -9, 57.5, 11, -2, 40, 30, 760, { vol: .024, pri: 5 }); d(77.6, 34, 6, 75.5, 20, -.6, 26, 20, 190); d(97, 44, 9, 92, 24, -.8, 40, 34, 700, { pri: 5 }); d(116, 47, -5, 111.5, 27, -1.5, 40, 30, 900, { vol: .024, pri: 5 }); d(131, 52, 8, 128, 33, -.6, 38, 32, 560, { pri: 5 }); d(146, 59, 7, 144, 42, -.6, 36, 28, 430); d(156, 66, 6, 151.8, 48, -.2, 32, 22, 260);
+  for (const [x, y, r, I] of [[25, 6, 11, .9], [56, 15, 12, 1.2], [90, 26, 14, 1.2], [112, 30, 13, 1.6], [130, 36, 13, 1.2], [149, 48, 11, 1.0]]) L.bounce([x, y, 6], r, I, COLD);
+  // and from below, when she does it: her own shadow goes up the wall
+  const low = L.spot([0, 0, 7], [0, 5, 0], 17, 46, .001, [.55, .78, .95], { vol: .010, pri: 7, soft: .004, inn: .3 }); low.I0 = .001; let kk = 0; L.ent({ update(h) { const P = g.player; kk = damp(kk, g.power.held || S.held && !S.mine ? 1 : 0, 2.2, h); low.p = [P.x - P.face * 1.2, P.y - 2.3, 6.6]; low.d = v3.norm([P.face * .22, .56, -1]); low.I = .001 + 58 * kk * (1 + .10 * noise1(g.t * 7)); } });
+  // somebody is sending up lights beyond the trees
+  const fl = Array.from({ length: 3 }, (_, i) => { const d1 = L.dyn(q => { q.mat(lamp([1, .62, .46], 40)); q.boulder ? 0 : q.lathe([0, -.12, 0], [0, .12, 0], [[0, .02], [.5, .13], [1, .02]], 10); }, [0, 0, 0], { noShadow: 1, hide: 1 }), l = L.spot([160 + i * 12, 96, -40], [172, 58, -2], 95, 38, .001, FLARE, { vol: .006, soft: .004, inn: .2, pri: 6 - i }); l.I0 = .001; return { d: d1, l, i, x: [181, 160, 190][i], z: [-44, -58, -52][i], T: [31, 31, 31][i], o: [0, 12.5, 21][i] }; });
+  L.ent({ update() { const X = g.player.x - L.ox; for (const q of fl) { const t = (g.t + q.o) % q.T, on = X > 150 && t < 25; q.d.hide = !on; if (!on) { q.l.I = .001; continue; } const up = smooth(0, 1.6, t), y = lerp(66, 88 - q.i * 3, up) - Math.max(0, t - 1.6) * .62, x = q.x + 1.3 * Math.sin(t * .8 + q.i) - t * .16, p = [L.ox + x, L.oy + y, q.z], a = smooth(1.2, 1.9, t) * (1 - smooth(22.5, 25, t)) * (1 + .13 * noise1(g.t * 15 + q.i * 9)); q.d.set(p, [0, 0, 0, 1], .5 + a * 1.2); q.d.em = .1 + a; q.l.p = p; q.l.d = v3.norm(v3.sub([L.ox + 172, L.oy + 59, -2], p)); q.l.I = .001 + 1500 * a; } } });
+  L.sound('pad_low', 14, 2, 8, { v: .7, r: 50 }); L.sound('pad_low', 112, 24, 4, { v: .7, r: 46 }); L.sound('drips', 30, 4, -2, { v: .5, r: 18 }); L.sound('leaves', 160, 62, -8, { v: .35, r: 30 }); L.sound('leaves', 178, 64, -9, { v: .35, r: 30 });
+  const c = (x, d1, h, ty, yaw, lead = 1.3) => L.cam(x, { d: d1, h, ty, yaw, lead }); c(1, 8, .9, 1.2, 0); c(9, 9.4, 1.3, 1.4, .14, 1.6); c(19, 10.4, 1.4, 2.4, .05, 1.8); c(27, 12, 1.0, 3.2, -.10, 1.6); c(33, 13, .8, 3.4, 0, .8); c(37, 11.5, 1.2, 2.6, .16, 2.2); c(46, 11, 1.0, 2.2, .06, 1.4); c(52, 13.5, 1.0, 2.8, -.08, 2.6); c(60, 14, 1.2, 2.2, -.16, 1.4); c(65, 8.6, 1.0, 1.4, -.10, 1.4); c(72, 9.0, 1.1, 1.6, .10, 1.0); c(75, 10, 1.0, 2.0, .16, 1.2); c(82, 11.5, .9, 2.4, .10, 2.2); c(95, 13, .8, 2.6, -.05, 2.6); c(104, 13.5, 1.4, 1.6, -.14, 2.6); c(114, 13, 1.4, 1.8, -.10, 1.8); c(122, 12, .8, 2.4, .14, 2.8); c(136, 12.5, .8, 2.6, .10, 2.6); c(146, 10.5, .8, 2.2, .12, 1.4); c(152, 9.4, 1.2, 1.6, .18, .8); c(157, 11, 2.0, 1.8, 0, 1.6); c(168, 14.5, 3.2, 1.4, -.05, 1.6); c(178, 12, 2.2, 1.6, .05, 1.4);
+}
