@@ -50,8 +50,8 @@ export class Gait {
   // Every foot has a plan (where it should be: x, y, z, pitch, yaw) and an error that dies away. When the plan changes, the
   // error takes up the difference in place and speed, so the shown foot is continuous to first order whatever happens.
   update(o) {
-    const { dt, v } = o, dir = v < 0 ? -1 : 1, fx = Math.sin(o.yaw); const out = {}, hw = Math.min(this.mix('d'), o.reach / Math.max(.3, o.stride)) / 2, sc = o.stride / this.mix('str'), xm = this.mix('xc'), wk = (this.w.Walk || 0) + (this.w.Push || 0), lf = clamp(sc, .45, 1.1) * lerp(1, .62, wk);
-    const run = (this.w.Jog_Fwd || 0) + (this.w.Sprint || 0), tn = lerp(1, .45, run); for (const s of S) {
+    const { dt, v } = o, dir = v < 0 ? -1 : 1, fx = Math.sin(o.yaw); const out = {}, hw = Math.min(this.mix('d'), o.reach / Math.max(.3, o.stride)) / 2, sc = o.stride / this.mix('str'), xm = this.mix('xc'), wk = (this.w.Walk || 0) + (this.w.Push || 0), run = (this.w.Jog_Fwd || 0) + (this.w.Sprint || 0), lf = clamp(sc, .45, 1.1) * lerp(1, .62, wk) * lerp(1, 1.34, run * run); // a run kicks the heel up behind
+    const tn = lerp(1, .45, run); for (const s of S) {
       const F = this.f[s], m = s === 'L' ? 1 : -1, O = this.f[s === 'L' ? 'R' : 'L'], T = o.stand[s]; if (!F.p) { F.p = [T[0], T[1], T[2]]; F.A = [T[0], T[2]]; F.yw = F.yaw = T[3]; F.pt = 0; F.g = o.ground(T[0]) ?? o.y; F.on = true; F.e = [0, 0, 0, 0, 0]; F.ev = [0, 0, 0, 0, 0]; F.V = [0, 0, 0, 0, 0]; F.id = ''; }
       { const cx = o.gv * dt, cy = (o.gvy || 0) * dt; F.p[0] += cx; F.A[0] += cx; F.p[1] += cy; F.g += cy; if (F.from) { F.from[0] += cx; F.from[1] += cy; } if (F.frz !== undefined) F.frz += cx; if (F.id === 'a') { F.V[0] -= o.gv; F.V[1] -= o.gvy || 0; } } const phs = wrap(this.ph + (s === 'L' ? 0 : .5)); let id, om; const rem = 1 - 2 * hw, su = sat((dir > 0 ? (phs > 0 ? phs - hw : phs + 1 - hw) : (phs < 0 ? -phs - hw : 1 - phs - hw)) / rem);
       if (this.mode === 'move') {
