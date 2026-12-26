@@ -1,7 +1,84 @@
-// The Cistern (not built yet: a bare stretch that joins its neighbours)
-import { Level } from '../game.js';
+// The Cistern. Water under the city, as large as a cathedral and quieter. Three wheels set it to three heights; a chain takes her across it; and something goes about in it that is only ever water.
+// The rule is told by the water itself: what makes a noise is visited, what keeps still is gone by. She learns it with a boat, needs it on the raft, and turns it round at the windlass.
+import { Level, V } from '../game.js';
 import { enter, leave } from '../necks.js';
+import { thing } from './c06_thing.js';
+import * as D from './c06_dress.js';
+import { lerp, sat, smooth, damp, clamp } from '../math.js';
+export const HI = -.60, MID = -3.0, LO = -6.25, FL = -6.0, DOCK = -2.4, GAL = -.10;
 export function cistern(g, ox, oy) {
-  const L = new Level(g, 'The Cistern', ox, oy, 106), k = L.k; L.check(1.2, .02); enter(L); leave(L);
-  L.line([[8, 0], [100.0, 0], [130.0, 5], [222, 5]]); k.mat('concDark').ground([[8, 0], [100.0, 0], [130.0, 5], [222, 5]], -4, 2, -8); L.env(0, { ambLo: [.03, .034, .036], ambHi: [.05, .058, .064] }); L.cam(0, {});
+  const L = new Level(g, 'The Cistern', ox, oy, 106), P = g.player, X = () => P.x - ox, Y = () => P.y - oy, at = (x, y = 0, o = {}) => ({ x: ox + x, y: oy + y, ...o }); enter(L);
+  const S = g.flags.cistern = { y: MID, to: MID, v: 0, grace: 1, w: [0, 0, 0], boat: 0, burn: [] }, wall = (x0, x1, y0, y1, o) => L.solid(x0, x1, y0, y1, { climb: false, ...o }), alive = () => !P.dead && g.dieT === undefined;
+  // ---------------------------------------------------------------- stone: a landing, a stair down into the water, the floor with a trench across it, a stand for the second wheel, two docks and what is left of a gallery
+  L.solid(8, 30, -12, 0); L.line([[30, 0], [41.4, FL]]); L.solid(41.4, 74.2, -12, FL); L.solid(74.2, 80.0, -12, -10); L.solid(80.0, 84, -12, FL); L.line([[84, FL], [90.4, DOCK]]); L.solid(90.4, 94.4, -12, DOCK); L.solid(94.4, 102, -12, FL); L.line([[102, FL], [106, -11]]); L.line([[106, -11], [186, -11]]);
+  L.solid(139.4, 145.4, -12, DOCK); L.solid(158, 166.2, -12, DOCK); L.solid(163.6, 166.2, DOCK, -1.3); L.solid(166.2, 171, -12, GAL); L.solid(171, 175.6, -12, -2.55, { climb: false }); L.solid(186.6, 188.4, -12, GAL); L.line([[188.4, GAL], [191.4, -1.36], [195, -1.36], [203.6, 1.5], [206.2, 1.5], [216.6, 5], [222, 5]]); wall(7.6, 8, 2.4, 12); wall(216.6, 217, 7.7, 14);
+  L.ladder(94.56, FL, DOCK, -1, { top: [94.0, DOCK, 'conc'], art: 0, m: 'rustD' });
+  L.zone('space', 8, 216, { n: 'cistern', y0: -14, y1: 14 });
+  // ---------------------------------------------------------------- the water. One surface; three heights; it takes its time
+  const W = L.water(8, 217, MID, -11.5, { z0: -120, z1: 34, amp: .16, flow: .6, col: [.0050, .0092, .0098], dens: .11, cur: (x, y) => [0, P.I && P.I.crouch ? 0 : 1.1 * sat((W.y - 1.12 - y) / .5)] }); S.W = W;
+  S.pass = 0; S.level = Y0 => { S.y = Y0; W.set(oy + Y0); }; const run = L.sound('torrent', 46, -3, -8, { v: 0, r: 60 }), suck = L.sound('stream', 46, -3, -2, { v: 0, r: 40 });
+  // where there is room for something large
+  S.deep = (x, z) => { if (S.y > MID - .6) return smooth(33, 38, x) * (1 - smooth(196, 203, x)); return Math.max(z < 0 ? smooth(-7.5, -11, z) : 0, z > 3 ? smooth(5, 8, z) : 0, smooth(74.6, 76.4, x) * (1 - smooth(77.8, 79.6, x)), smooth(103, 108, x)); };
+  const T = S.T = thing(L, S);
+  S.floats = []; const onFloat = () => P.gr && S.floats.find(f => f.b === P.gr.b);
+  S.open = () => { const w = P.water; if (P.st === 'swim' || w && w.y - P.y > .55) return true; return (P.st === 'ground' || P.st === 'use') && !!onFloat() && S.y > MID - .5; };
+  S.swims = () => P.st === 'swim';
+  S.taken = () => { S.gone = 1; S.down = onFloat() || null; S.downT = 0; g.snd('plunge', { v: .5, x: P.x, y: P.y }); g.snd('under', { v: 1 }); P.kill('drown'); };
+  // ---------------------------------------------------------------- what floats and can be stood on. Each lies where it lies until the water comes for it; f.y is its deck
+  const float = (x, w, h, dr, rest, mesh, o = {}) => { const e = L.body(x, rest, w, h, { type: 'kinematic', hit: null, float: 0, surf: 'wood', mesh, z: o.z || 0, ...o.b }), f = { x, x0: x, w, h, dr, rest, b: e.b, dip: 0, dv: 0, a: 0, a0: o.a || 0, up: 0, ...o.f }; f.goto = (nx, y, a, h2) => { const p = f.b.getPosition(); f.b.setLinearVelocity(V((ox + nx - p.x) / h2, (oy + y - p.y) / h2)); f.b.setAngularVelocity((a - f.b.getAngle()) / h2); }; f.reset = () => { f.x = x; f.dip = f.dv = 0; f.was = 0; f.a = f.a0; f.b.setPosition(V(ox + x, oy + Math.max(rest, S.y - dr) + h / 2)); f.b.setAngle(S.y - dr > rest ? 0 : f.a0); f.b.setLinearVelocity(V(0, 0)); f.b.setAngularVelocity(0); };
+    f.step = h2 => { const on = onFloat() === f, X0 = X(), sub = S.down === f ? Math.min(1.5, (S.downT || 0) * 1.6) : 0, k = o.k ?? 60; f.dv += ((on ? -(o.sag ?? .10) : 0) - f.dip) * k * h2; f.dv *= Math.exp(-(o.c ?? 5) * h2); if (on && !f.was) { f.dv -= Math.min(1.1, (P.landV || 0) * .10); if (S.y - dr > rest - .02) { g.ripple(ox + f.x, .6, .9); g.snd('lap', { v: .1 }); T.say(X0, -.5, .5, .7); if (T.ns.length) T.ns[T.ns.length - 1].me = 1; } } f.was = on; f.dip += f.dv * h2; const s0 = T.h(f.x - w * .3, 0), s1 = T.h(f.x + w * .3, 0), wy = S.y - dr + (s0 + s1) / 2 + f.dip - sub, aflo = sat((wy - rest) / .12); f.up = aflo; f.y = Math.max(rest, wy); const ta = lerp(f.a0, clamp(Math.atan2(s1 - s0, w * .6) * .8 + (on ? -(X0 - f.x) / w * (o.tip ?? .16) : 0) + Math.sin(g.t * .7 + x) * .006, -.22, .22) - sub * .12, aflo); f.a = damp(f.a, ta, 3.5, h2); f.goto(f.x, f.y + h / 2, f.a, h2); }; S.floats.push(f); return f; };
+  // ---------------------------------------------------------------- three wheels. Each does one thing, and shows what it did
+  const wheel = (i, x, y, to) => { const w = S.w[i] = { a: 0, t: 0, x, y, to }; w.u = L.use(x - .30, y, () => { }, { r: .75, dur: .5, hand: [x, y + 1.12, -.55], hold: h => { if (S.to === to) return; w.on = .1; w.a -= h * 2.5; w.t += h; w.c = (w.c || 0) - h; if (w.c < 0) { w.c = .42; g.snd('creak', at(x, y + 1, { v: .45 })); g.snd('crank', at(x, y + 1, { v: .3 })); } if (w.t > 1.7) { S.to = to; w.t = 0; g.snd('stonegrind', at(x, y - 1, { v: .8, z: -3 })); g.snd('groan', at(x + 6, y - 2, { v: .5, z: -8 })); g.shake = Math.max(g.shake, .25); } }, rim: () => ({ x: ox + x, y: oy + y + 1.12, z: -.55, r: .30, a: w.a }) }); return w; };
+  wheel(0, 28.0, 0, LO); wheel(1, 92.2, DOCK, MID); wheel(2, 169.4, GAL, HI);
+  // ---------------------------------------------------------------- the boat, keel up, on the floor before the trench
+  const boat = S.boat = L.body(70.6, FL, 3.7, .70, { mass: 110, grab: 1, sp: 1.35, fixR: 1, float: 0, fr: .42, surf: 'wood', hit: null, drag: 'drag' }); boat.f = { b: boat.b, x: 70.6, a: 0, wet: 0, dip: 0 }; S.floats.push(boat.f);
+  // ---------------------------------------------------------------- the raft and its chain
+  const RY = 1.50, RX0 = 97.4, RX1 = 136.9; S.chain = MID + .26 + RY; const raft = S.raft = float(RX0, 3.5, .34, .08, FL, D.raft(RY + .17), { sag: .035, tip: .035, k: 40, f: { v: 0, ph: 0, gx: {} } });
+  const pull = S.pull = L.use(RX0, FL, () => { }, { r: 1.75, dur: .3, handAt: () => [P.x + P.face * .12, oy + S.chain, -.12], hold: () => { raft.hand = .05; } });
+  // ---------------------------------------------------------------- the windlass: an iron tub on a chain. What is wound up comes down
+  const tub = S.tub = { h: 0, v: 0, x: 127, z: -4.2, loud: 0, a: 0, top: 4.6 };
+  L.use(142.3, DOCK, () => { }, { r: .8, dur: .3, hand: [142.6, DOCK + 1.05, -.50], hold: h => { if (tub.loud > .5) return; tub.on = .06; tub.v = 0; const u = tub.h; tub.h = Math.min(tub.top, tub.h + h * 1.75); if (tub.h > u) { tub.a -= h * 5.2; tub.c = (tub.c || 0) - h; if (tub.c < 0) { tub.c = .20; g.snd('latch', at(142.6, -1.4, { v: .35 })); } } }, rim: () => ({ x: ox + 142.6, y: oy + DOCK + 1.05, z: -.50, r: .27, a: tub.a }) });
+  // ---------------------------------------------------------------- the gap in the gallery, and the furniture that comes up to fill it
+  float(173.4, 2.1, .80, .45, -2.55, D.chest, { a: .05, sag: .10 }); float(177.9, 3.0, .34, .10, -11 + 7.4, D.doorRaft, { a: -.04, sag: .12 }); float(182.7, 3.5, .62, .45, -11 + 6.9, D.pew, { a: .06, sag: .08 });
+  // ---------------------------------------------------------------- where she wakes, and how the water stood then
+  L.check(1.2, .02); L.check(43.0, FL + .02, { cam: 1 }); L.check(91.0, DOCK + .02); L.check(116.0, MID + .30, { ry: 1.2 }); L.check(140.2, DOCK + .02); L.check(158.8, DOCK + .02, { ry: 1 }); L.check(172.8, HI + .37, { ry: .7 });
+  const c0 = g.checks.length - 7, LV = [MID, LO, LO, MID, MID, MID, HI];
+  // the thing's ways about, by where she is and how the water stands
+  const roam = () => {
+    const x = X(), low = S.y < MID - .8; T.stay = 0;
+    if (x < 90 && !low) { if (!S.seen) return; if (T.id !== 'a') T.put(63, -7.5, Math.PI * .97, .10); T.route('a', [[53, -4.6, 2.6, .22], [44, -1.9, 2.4, .26], [38.5, -2.6, 1.8, .20], [44, -9, 2.0, .16], [62, -12, 2.4, .14], [72, -7, 2.4, .18]]); }
+    else if (low && x < 92) { // it keeps her company in the channel behind the columns; what falls into the trench it comes through to see
+      if (T.id === 'b1') { if (T.done || T.z > 21) { T.id = null; T.put(58, -36, -.3, 0); } } else if (S.call) { S.call = 0; T.goal = T.after = null; T.put(77.1, -21, Math.PI / 2, 0); T.v = 2.8; T.route('b1', [[77.1, -9, 3.5, .26], [77.1, -1, 3.0, .33], [77.1, 24, 3.0, .33]], { loop: false }); } else T.route('b0', [[90, -13, 2.0, .22], [77, -17, 2.0, .20], [60, -14, 2.0, .22], [70, -12, 2.0, .22]]);
+      if (T.goal && T.goal.me && T.z < -7.8 && Math.abs(T.x - 77.1) > 1.6) { T.goal.x = 77.1; T.goal.z = -8.2; } }
+    else if (!low && x < 139.2 && x > 91) { const r = Math.max(raft.x, P.st === 'swim' ? x : 0), e = S.enc; if (!e[0]) { if (r < 106) T.route('c0', [[128, -16, 2.4, .2], [112, -13, 2.0, .24], [120, -22, 2, .16]]); else { e[0] = 1; T.goal = T.after = null; T.put(134, -8.6, Math.PI, .16); T.route('c1', [[120.4, -7.4, 3.0, .32], [r + 7.5, -.9, 2.8, .36], [r - 15, -.9, 2.9, .36], [r - 22, -10, 3, .24], [r - 14, -24, 3, .14], [r + 10, -26, 2.4, .14]], { exit: 2 }); } } else if (r > 118.6 && !e[1]) { e[1] = 1; T.goal = T.after = null; T.put(r - 19, -8, 0, .12); T.route('c2', [[r - 10, -1.6, 4.0, .32], [r - 3, -.9, 3.9, .36], [r + 22, -.9, 3.0, .36], [148, -8, 2.8, .24], [156, -14, 2.4, .2], [148, -18, 2.2, .2]], { exit: 3 }); } }
+    else if (!low && S.y < MID + .5 && x < 166) { if (T.id !== 'd') { if (T.x < 118 || T.x > 162 || T.a < .05) T.put(153.5, -5.2, Math.PI * .75, .14), T.v = 1.8; T.goal = null; } T.route('d', [[149, -1.6, 2.2, .26], [154.4, -1.6, 2.2, .26], [155.5, -8, 2.2, .24], [148, -8.5, 2.2, .24]]); }
+    else if (S.y > MID + .5) { if (x > 175 && x < 187) { if (T.id !== 'e') { T.goal = null; if (T.x < 183 || T.a < .05) T.put(198, -6.5, Math.PI, .08); } T.route('e', [[195, -5, 2.6, .28], [188, -1.2, 2.4, .34], [182, -.8, 2.4, .36], [160, -.8, 2.4, .36], [150, -12, 2.2, .2], [176, -16, 2.2, .2]]); } else if (x > 187) T.route('f', [[180, -6, 2.4, .2], [192.5, -.6, 2.2, .26], [198, -3, 1.0, .12], [190, -12, 2, .16], [170, -14, 2, .16]]); else T.route('g', [[198, -12, 2.4, .2], [186, -7, 2, .22], [192, -14, 2, .2]]); }
+  };
+  L.ent({
+    reset() {
+      const i = g.cp - c0, x = i > 0 ? g.checks[g.cp].x - ox : 0; S.level(S.to = LV[Math.max(0, i)] ?? MID); S.v = 0; S.grace = 1.2; S.down = null; S.gone = 0; S.seen = 0; S.enc = [0, 0]; S.call = 0; for (const w of S.w) { w.t = 0; } T.reset(); T.put(80, -30, Math.PI); P.hands = null;
+      for (const f of S.floats) f.reset && f.reset(); if (i === 3) { raft.x = 117.0; S.enc[0] = 1; T.put(96, -14, Math.PI, .1); T.route('c1', [[90, -14, 2.2, .2], [104, -22, 2.2, .14], [124, -24, 2.2, .14]]); } if (i > 3) { raft.x = RX1; S.enc = [1, 1]; } raft.b.setPosition(V(ox + raft.x, oy + Math.max(FL, S.y - .08) + .17)); raft.v = 0; const bf = boat.f; bf.home = i > 1 ? 77.1 : 70.6; bf.wet = i === 1 ? 0 : 1; bf.a = 0; if (i !== 1) boat.b.setPosition(V(ox + bf.home, oy + S.y - .08)); tub.h = tub.v = tub.loud = 0;
+    },
+    update(h) {
+      const x = X(), y = Y(); S.grace = Math.max(0, S.grace - h); if (S.down) S.downT += h; if (P.dead === 'drown' && S.gone) { /* what she stood on goes, and she goes with it */ const q = P.body.getPosition(), v = 1.6 * sat(S.downT * 5); P.body.setPosition(V(q.x, q.y - v * h)); if (!S.down) S.downT += h; } if (x > 19) S.seen = 1;
+      // the water. It starts slowly, and it stops slowly
+      const d = S.to - S.y, want = Math.sign(d) * Math.min(.76, Math.abs(d) * .9 + .03); S.v = Math.abs(d) < .004 ? 0 : damp(S.v, want, 1.4, h); if (!S.v) { if (d) S.level(S.to); } else S.level(S.y + S.v * h); const f = sat(Math.abs(S.v) / .4); run.v = damp(run.v, f * .9, 2, h); suck.v = damp(suck.v, f * .7, 2, h); run.x = suck.x = ox + clamp(x + (S.v < 0 ? 14 : -9), 20, 190); run.y = suck.y = oy + S.y;
+      // how loud she is
+      let n = 0; const sp = Math.abs(P.vx - (P.gvx || 0) * (P.st === 'ground' ? 1 : 0)); if (P.st === 'swim') { const q = Math.hypot(P.vx, P.vy); n = q > .5 ? .5 + .6 * sat((q - .5) / 1.7) : 0; if (S.st !== 'swim') T.say(x, -.5, 1.3, .9), T.ns[T.ns.length - 1].me = 1; } else if (P.water && P.st === 'ground' && P.water.y - P.y > .3 && sp > .6) n = .16; if (Math.abs(raft.v) > .25 && onFloat() === raft) n = Math.max(n, .36); S.st = P.st; T.self = alive() ? n : 0;
+      roam(); T.step(h);
+      // the surface she feels is the swell as well
+      W.y = oy + S.y + (P.st === 'swim' ? T.h(x, 0) : 0);
+      // the boat floats by its own rule: it slides in, nose first, and lies there
+      { const b = boat.b, q = b.getPosition(), bf = boat.f, bx = q.x - ox, v = b.getLinearVelocity(), over = bx - 1.85 > 74.22 || S.y > FL + .3; bf.x = bx; bf.over = over; if (over) { const sw = T.h(bx, 0), on = onFloat() === bf, ty = S.y - .43 + .35 + sw - (on ? .05 : 0), wasWet = bf.wet; bf.wet = 1; if (P.st === 'push' && P.obj && P.obj.b === b && S.y < FL) { P.obj = null; P.mv = 0; P.set('ground'); } if (!wasWet && S.y < FL) { g.splash(q.x + 1.4, oy + S.y, 5); g.ripple(q.x - 1, 1, 1.4); S.call = 1; } b.setGravityScale(0); if (S.y < FL) bf.home = 77.1; const tx = bf.home; v.x += (clamp((tx - bx) * .9, -1.1, 1.1) - v.x) * Math.min(1, 1.8 * h) ; b.setLinearVelocity(V(v.x, clamp((oy + ty - q.y) * 9, -2, 2) + (on ? .165 : 0) * 0)); } else { bf.wet = 0; b.setGravityScale(1); } bf.a = damp(bf.a, over ? (T.h(bx + 1.2) - T.h(bx - 1.2)) * .3 + Math.sin(g.t * .8) * .008 : -.075 * smooth(72.35, 75.6, bx), 4, h); }
+      // the raft: hand over hand
+      raft.hand = Math.max(0, (raft.hand || 0) - h); const up = raft.up > .9, mine = raft.hand > 0 && up && P.st === 'use', dir = mine ? P.I.x : 0; pull.off = !up || S.y < MID - .15 || S.y > MID + .3; pull.x = clamp(P.x, ox + raft.x - 1.6, ox + raft.x + 1.6); pull.y = oy + raft.y + .34; { const beat = .72 + .28 * Math.sin(raft.ph * Math.PI * 4 + .6), t = dir * 2.3 * beat; raft.v = damp(raft.v, t, dir ? 2.4 : 1.1, h); if (Math.abs(raft.v) < .02 && !dir) raft.v = 0; const nx = clamp(raft.x + raft.v * h, RX0, RX1); if (nx === RX1 && raft.v > .3 || nx === RX0 && raft.v < -.3) { g.snd('woodhit', at(nx, S.y, { v: .5 })); raft.v = 0; } const mv = nx - raft.x; raft.x = nx; raft.ph += Math.abs(mv) / 1.16; if (mine && dir) P.face = Math.sign(dir); if (Math.floor(raft.ph * 2) !== raft.pk && mine) { raft.pk = Math.floor(raft.ph * 2); g.snd('chain', at(x, S.chain, { v: .28 })); g.ripple(ox + raft.x + Math.sign(raft.v) * 1.7, .4, .5); } raft.go = mv / h; }
+      // each hand holds one place on the chain until it has gone by, then reaches past the other
+      if (mine) { const s = P.face; P.hands = P.hands || { L: { p: [P.x, 0, 0], w: 0, pole: [0, -1, .5] }, R: { p: [P.x, 0, 0], w: 0, pole: [0, -1, .5] } }; for (const [k, o] of [['L', 0], ['R', .5]]) { const ph = (raft.ph + o) % 1, hold = ph < .58, H = P.hands[k], u = hold ? lerp(.37, -.30, ph / .58) : lerp(-.30, .37, smooth(0, 1, (ph - .58) / .42)), arc = hold ? 0 : Math.sin((ph - .58) / .42 * Math.PI) * .10; H.w = damp(H.w, 1, 9, h); H.p = [P.x + s * u, oy + S.chain - .02 - arc, -.12 + (k === 'L' ? -.02 : .02) + arc * .5]; H.pole = [-s * .3, -1, k === 'L' ? .5 : -.5]; } } else if (P.hands) { let w = 0; for (const k of ['L', 'R']) { const H = P.hands[k]; H.w = damp(H.w, 0, 14, h); w += H.w; } if (w < .04) P.hands = null; }
+      for (const q of S.floats) q.step && q.step(h);
+      // the tub: it falls as far as it was wound, and it takes a time to fill
+      tub.on = Math.max(0, (tub.on || 0) - h); if (!tub.on && tub.h > 0) { const h0 = tub.h; tub.v = Math.min(9, tub.v + 8.5 * h); tub.h -= tub.v * h; tub.a += tub.v * h * 1.4; tub.c = (tub.c || 0) - tub.v * h; tub.w = Math.max(tub.w || 0, h0); if (tub.c < 0) { tub.c = .7; g.snd('chainrun', at(142.6, -1, { v: .6 })); } if (tub.h <= 0) { tub.h = 0; const q = sat(tub.w / 3.6); g.splash(ox + tub.x, oy + S.y, 4 + 6 * q); g.ripple(ox + tub.x + .4, tub.z, 2.2); g.snd('plunge', at(tub.x, S.y, { v: .5 + .5 * q, z: tub.z })); g.snd('metalhit', at(tub.x, S.y, { v: .5, z: tub.z })); tub.q = q; tub.loud = 1 + 9.5 * q; tub.w = tub.v = 0; } }
+      if (tub.loud > 0) { tub.loud -= h; T.say(tub.x, tub.z, 1.4 * sat(tub.loud / 1.5) * Math.sqrt(tub.q) + .1, .1); tub.b = (tub.b || 0) - h; if (tub.b < 0) { tub.b = .28 + .5 * (1 - sat(tub.loud / 8)); g.bubble(ox + tub.x + (Math.random() - .5) * .5, oy + S.y - .1); g.snd('bubble', at(tub.x, S.y, { v: .7, z: tub.z })); g.ripple(ox + tub.x, tub.z, .8); } }
+    },
+  });
+  D.dress(L, S, T); leave(L); L.lookout && L.lookout();
 }
