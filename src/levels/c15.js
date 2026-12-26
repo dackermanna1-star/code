@@ -35,7 +35,7 @@ export function climb(g, ox, oy) {
   // nothing to land on
   L.ent({ update() { const x = X(), y = Y(); if (P.dead || x < 49 || x > 170) return; const f = x > 55.5 && x < 62.5 ? 11 : x > 109.5 && x < 115 ? 28.4 : yAt(x); if (y < f - 6.4) P.kill('fall'); } });
   // ---------------------------------------------------------------- 5. the men's shelf: a ladder, and a glove that has not let go of it
-  L.check(63.6, 13.72); L.ladder(74.63, 13.7, 21.4, 1, { top: [74.98, 21.4, 'rock'], m: 'steel' }); D.camp(L);
+  L.check(63.6, 13.72); L.ladder(74.58, 13.7, 21.4, 1, { top: [74.98, 21.4, 'rock'], m: 'steel' }); D.camp(L);
   // ---------------------------------------------------------------- 6. one hand now. A roof to carry
   L.check(77.0, 21.44); S.roof = L.body(80.4, 21.44, 2.5, .3, { mass: 330, surf: 'rock', hit: 'rock', fr: .9, tk: { r: 6, a: 0 }, mesh: q => D.slab(q, 2.5, .3, 6) }); gone(S.roof, 8, p => { if (p.x - ox < 103.6 || S.roof.d.tk.off) return; /* it has done what it could: it comes apart in the air */ if (g.power.held === S.roof.d.tk) g.power.drop(0); S.roof.d.tk.off = 1; for (let i = 0; i < 6; i++) g.fxBurst && g.fxBurst('dust', p.x + (i - 2.5) * .4, p.y, 1.6); g.snd('crack', { x: p.x, y: p.y, v: 1 }); g.snd('collapse', { x: p.x, y: p.y, v: .5 }); S.roof.b.setStatic(); S.roof.b.setPosition({ x: p.x, y: p.y - 60 }); S.bits(p.x, p.y); });
   { const cols = [87.2, 90.1, 93.0, 95.9, 98.8, 101.6], Q = cols.map((x, i) => ({ x, T: 1.9 + (i % 3) * .22, t0: i * .83, d: L.dyn(q => D.stone(q, .62, .56, 20 + i), [0, 0, 0]), hit: 0, y: 0, v: 0 }));
