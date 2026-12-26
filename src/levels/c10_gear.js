@@ -4,8 +4,9 @@ import { lamp } from '../kit.js';
 import { car } from '../city.js';
 export const hatch = k => k.at([0, -.71, 0], 0, q => car(q, { kind: 'hatch', seed: 5, c: [.21, .22, .20], dust: 1, glass: 'whole' }));
 // a flat supply cart with two cases strapped to it
-export function cart(k) { k.mat('paintD', { c: [.085, .105, .080] }); k.bx(-.72, .72, -.42, -.34, -.42, .42, { bev: .01 }); k.bx(-.66, .10, -.34, .60, -.36, .36, { bev: .02 }); k.bx(.14, .68, -.34, .60, -.36, .36, { bev: .02 }); }
+export function cart(k) { k.mat('paintD', { c: [.085, .105, .080] }); k.bx(-.72, .72, -.42, -.34, -.62, .62, { bev: .01 }); k.bx(-.66, .10, -.34, .60, -.55, .55, { bev: .02 }); k.bx(.14, .68, -.34, .60, -.55, .55, { bev: .02 }); }
 export function gate(k) { k.mat('steel', { c: [.10, .105, .105] }); for (let i = 0; i <= 8; i++) k.bx(-.05, .05, -1.19, 1.19, -1.75 + i * .42, -1.67 + i * .42, { bev: .01 }); for (const y of [-1.15, -.4, .4, 1.15]) k.bx(-.09, .09, y - .06, y + .06, -1.8, 1.8, { bev: .01 }); }
+export function stubs(k) { for (const z of [-.52, .52]) { k.mat('yellow', { c: [.34, .25, .05] }).cyl([0, -.25, z], [0, .25, z], .10, { seg: 14 }); k.mat('black').cyl([0, .06, z], [0, .14, z], .103, { seg: 14 }); } }
 export function plate(k) { k.mat('wood').bx(-.75, .75, -.05, .05, -1.1, .55); }
 export function grate(k) { k.mat('steel', { c: [.09, .095, .095] }); for (let i = 0; i <= 8; i++) k.bx(-.03, .03, -.57, .57, -.62 + i * .155, -.59 + i * .155, { bev: 0 }); for (const y of [-.53, 0, .53]) k.bx(-.05, .05, y - .04, y + .04, -.66, .66, { bev: .01 }); }
 // the cameras on their posts. All of them look out, until something moves behind them

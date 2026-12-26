@@ -9,7 +9,7 @@ import { tall } from './c10_tall.js';
 import * as G from './c10_gear.js';
 import { light } from './c10_light.js';
 import { dress } from './c10_dress.js';
-export const GATE = 146, CART = 139.6, WALL = 157.4, PLATE = 197.6, GRATE = 202;
+export const GATE = 146, STUBS = 143.7, CART = 139.6, WALL = 157.4, PLATE = 197.6, GRATE = 202;
 
 export function verge(g, ox, oy) {
   const L = new Level(g, 'The Verge', ox, oy, 110), P = g.player, S = g.flags.verge = {}, X = () => P.x - ox, Y = () => P.y - oy, chunk = (p, o) => L.fix(new pl.Polygon(p.map(([x, y]) => V(x + ox, y + oy))), o), wall = (x0, x1, y0, y1, o) => L.solid(x0, x1, y0, y1, { climb: false, surf: 'conc', ...o });
@@ -27,11 +27,12 @@ export function verge(g, ox, oy) {
   // ---------------------------------------------------------------- the cordon. Its eyes are for what moves on two legs and is not one of us: then the gate falls
   wall(GATE - .5, GATE + .5, ROAD + 2.4, ROAD + 9); S.cart = L.body(CART, ROAD, 1.5, 1.22, { mass: 150, fr: .24, grab: 1, sp: 1.55, surf: 'metal', hit: 'metal', drag: 'scrapeM', mesh: G.cart });
   S.gate = mover(L, GATE, ROAD, .22, 2.38, G.gate, { acc: 7, climb: false, dy0: 2.36, stop(e) { g.snd(e.dy < .1 ? 'slam' : 'latch', { x: ox + GATE, y: oy + ROAD + 1, v: e.dy < .1 ? .9 : .6 }); if (e.dy < .1) { g.shake = Math.max(g.shake, .35 * smooth(16, 4, a(X() - GATE))); g.fxBurst && g.fxBurst('dust', ox + GATE, oy + ROAD, 1); } } });
+  S.stubs = mover(L, STUBS, ROAD - .5, .2, .5, G.stubs, { acc: 9, climb: false, dy0: -.06 }); for (let f = S.stubs.b.getFixtureList(); f; f = f.getNext()) f.setFilterData({ groupIndex: 0, categoryBits: 2, maskBits: 2 }); // two stubs in the road that let her through and stop the cart
   const eyes = G.eyes(L), motor = L.sound('crank', GATE, ROAD + 3, 0, { v: 0, r: 22 }), servo = L.sound('machine', 150, ROAD + 5, -1, { v: 0, r: 26 });
   L.ent({ reset() { S.A = 0; S.shut = 0; S.lamp = 0; motor.v = servo.v = 0; eyes.reset(); }, update(h) {
     const x = X(); if (x < 100 || x > 246) return; const near = T.ph === 2 && T.x() > 129 && x > 136.2 && x < 200, sees = near && T.stir; S.A = clamp(S.A + (sees ? h / .28 : -h / 1.3), 0, 1); if (S.A >= 1 && !S.shut) { S.shut = 1; g.snd('buzz' in {} ? 'buzz' : 'latch', { x: ox + GATE, y: oy + 6, v: .9 }); } if (S.A <= 0 && S.shut) S.shut = 0; if (T.ph !== 2 && T.ph !== 3 && T.ph !== 4) S.shut = 0; if (T.ph >= 3) S.shut = 1;
     // it never comes down on anybody, nor on what they push
-    const c = S.cart.b.getPosition().x - ox, under = a(x - GATE) < .62 && Y() < ROAD + 2.3 || a(c - GATE) < .94, E = S.gate; if (S.shut && !under) E.to(0, 0, 4.4); else E.to(0, 2.36, S.shut ? 3 : .95); motor.v = damp(motor.v, !S.shut && E.v > .05 ? .5 : 0, 6, h);
+    const c = S.cart.b.getPosition().x - ox, under = a(x - GATE) < .28 && Y() < ROAD + 2.3 || a(c - GATE) < .835, E = S.gate; if (S.shut && !under) E.to(0, 0, 4.4); else E.to(0, 2.36, S.shut ? 3 : .95); S.stubs.to(0, S.shut && a(c - STUBS) > .83 ? .36 : -.06, 1.4); motor.v = damp(motor.v, !S.shut && E.v > .05 ? .5 : 0, 6, h);
     S.lamp = damp(S.lamp, S.shut && x < 200 ? 1 : 0, S.shut ? 9 : 3, h); const hot = T.ph === 3 ? T.stir || S.see3 > 0 : S.A > 0; servo.v = damp(servo.v, eyes.aim(h, hot ? [T.n.x - ox, T.n.y - oy + 2, T.n.z] : null) * .55, 8, h);
   } });
   // the wall she cannot reach the top of alone, and the lamp mast that has come down across the spikes
