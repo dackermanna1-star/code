@@ -2,7 +2,7 @@
 import { v3, quat, lerp, clamp, damp, sat, TAU } from '../math.js';
 import { lamp } from '../kit.js';
 import { car } from '../city.js';
-export const hatch = k => k.at([0, -.71, 0], 0, q => car(q, { kind: 'hatch', seed: 5, c: [.21, .22, .20], dust: 1, glass: 'whole' }));
+export const hatch = k => k.at([0, -.71, 0], 0, q => car(q, { kind: 'hatch', seed: 5, c: [.30, .225, .075], dust: 1, glass: 'whole' }));
 // a flat supply cart with two cases strapped to it
 export function cart(k) { k.mat('paintD', { c: [.085, .105, .080] }); k.bx(-.72, .72, -.42, -.34, -.62, .62, { bev: .01 }); k.bx(-.66, .10, -.34, .60, -.55, .55, { bev: .02 }); k.bx(.14, .68, -.34, .60, -.55, .55, { bev: .02 }); }
 export function gate(k) { k.mat('steel', { c: [.10, .105, .105] }); for (let i = 0; i <= 8; i++) k.bx(-.05, .05, -1.19, 1.19, -1.75 + i * .42, -1.67 + i * .42, { bev: .01 }); for (const y of [-1.15, -.4, .4, 1.15]) k.bx(-.09, .09, y - .06, y + .06, -1.8, 1.8, { bev: .01 }); }

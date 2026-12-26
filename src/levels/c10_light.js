@@ -1,6 +1,25 @@
-// The Verge: the light. No sun: a white sky, no shadows, everything a little wet. The only colours are what grows, and what warns.
+// The Verge: the light. No sun: a white sky, no hard shadow anywhere, everything a little wet. The only colours are what grows and what warns.
+import { smooth } from '../math.js';
+import { line } from './c10_land.js';
+const SKY = [.90, .97, 1];
 export function light(L, S) {
-  const E = (x, o) => L.env(x, { fogA: [.20, .215, .215], fogB: [.52, .55, .55], fogP: [12, .012, .05, 0], ambLo: [.10, .105, .10], ambHi: [.22, .235, .245], exposure: 1.05, sky: 1, skyH: [.62, .65, .66], skyZ: [.42, .46, .50], cloud: .7, wind: .3, hero: .06, vig: .3, motes: 0, ...o }), C = (x, d, o) => L.cam(x, { d, ...o });
-  E(0, {}); C(0, 7, {});
-  void S;
+  const g = L.g;
+  // the whole sky is the lamp: it comes from above and a little from our side, so that things have a top and an underside
+  for (const [x, I, y = 15] of [[18, 200], [36, 330], [56, 330], [76, 330], [96, 330], [116, 300], [136, 310], [154, 290], [172, 330], [191, 330], [211, 200, 17], [226, 210]]) L.panel([x, line(x) + y, 8], [0, -.88, -.48], 44, I, SKY, { spec: .10, wrap: .9 });
+  const day = { fogA: [.420, .448, .448], fogB: [.745, .785, .790], fogP: [15, .0100, .045, 3.4], ambLo: [.120, .128, .120], ambHi: [.310, .334, .350], exposure: 1.0, haze: 1, sky: 1, skyH: [.83, .865, .870], skyZ: [.60, .650, .690], cloud: .8, wind: .30, wet: .35, hero: .05, fill: .10, vig: .30, motes: .6, contrast: .30, lift: [.001, .003, .004, 0], gain: [.985, 1, 1.0, .92], rev: .14, quiet: .35 };
+  const E = (x, o) => { L.env(x, { ...day, ...o }); return g.envK[g.envK.length - 1].k; };
+  // under the bridge it is still the city's dark; the way out is a white hole
+  E(0, { fogA: [.016, .019, .020], fogB: [.050, .058, .060], fogP: [6, .05, .08, 0], ambLo: [.012, .014, .014], ambHi: [.034, .039, .042], sky: .5, skyH: [.40, .42, .43], skyZ: [.30, .33, .35], wind: 0, quiet: .7, hero: .14, exposure: 1.1 }); E(9, { fogA: [.16, .172, .172], fogB: [.44, .47, .475], fogP: [9, .018, .06, 0], ambLo: [.034, .037, .036], ambHi: [.095, .103, .108], hero: .10, quiet: .5, exposure: 1.05 }); E(17, { fogP: [13, .013, .05, 0], ambLo: [.080, .086, .080], ambHi: [.21, .226, .238] });
+  E(27, {}); E(40, {}); E(84, { fogP: [14, .0115, .045, 3.4] }); E(100, { fogP: [14, .013, .05, 3.4] }); E(116, { fogP: [13, .0145, .055, 3.4], quiet: .7 }); E(129, { fogP: [12, .017, .055, 3.4], quiet: 1, wind: .12 });
+  E(140, { fogP: [13, .0145, .05, 3.4], quiet: .5, wind: .2 }); E(158, { fogP: [14, .012, .05, 3.4] }); E(174, { fogP: [16, .0095, .045, 3.4], wind: .35 }); E(190, { fogP: [14, .013, .05, 3.4], quiet: .7 });
+  // in the drain; then green light, darker and darker, until the next chapter's thicket has the same
+  E(201, { fogP: [13, .014, .05, 3.4], quiet: .8 }); E(206, { ambLo: [.034, .038, .035], ambHi: [.090, .100, .098], fogP: [9, .02, .06, 3.4], quiet: .9, hero: .14, wind: .1 }); E(212, { ambLo: [.040, .045, .040], ambHi: [.105, .118, .112], fogP: [9, .02, .06, 3.4], quiet: 1, hero: .12, wind: .1 });
+  E(218, { fogA: [.300, .335, .300], fogB: [.60, .66, .60], fogP: [11, .017, .05, 4], ambLo: [.075, .085, .064], ambHi: [.195, .218, .205], quiet: .8 }); E(229, { fogA: [.160, .190, .148], fogB: [.38, .44, .35], fogP: [9, .023, .05, 5], ambLo: [.052, .062, .042], ambHi: [.130, .152, .132], skyH: [.50, .55, .48], quiet: .8, hero: .08, wind: .2 }); E(238, { fogA: [.050, .066, .046], fogB: [.17, .205, .145], fogP: [7, .033, .07, 6], ambLo: [.030, .037, .025], ambHi: [.068, .083, .070], skyH: [.3, .34, .28], sky: .6, wind: .15, quiet: .6, hero: .10 }); E(250, { fogA: [.030, .042, .028], fogB: [.10, .13, .08], fogP: [6, .04, .08, 6], ambLo: [.022, .028, .018], ambHi: [.045, .058, .050], sky: .4, wind: .15, exposure: 1.1, quiet: 0, hero: .16 });
+  // how it is seen
+  const C = (x, d, o = {}) => L.cam(x, { d, dof: d > 13 ? .16 : d > 9 ? .28 : .42, ...o });
+  C(0, 6.6, { h: .5 }); C(7, 6.6, { h: .4, yaw: -.10 }); C(13, 9.5, { h: 1.0, ty: 1.7, yaw: -.10, lead: 1.6 }); C(20, 11, { h: 1.5, ty: 1.8, yaw: .02 }); C(27, 12, { h: 2.0, ty: 1.7, yaw: .16 }); C(32.5, 18.5, { h: 4.2, ty: 1.9, yaw: .34, lead: -1.5 }); C(38, 16, { h: 2.6, ty: 2.7, yaw: -.02, lead: 2 }); C(43, 15, { h: 1.6, ty: 3.1, yaw: -.34, lead: 3 }); C(50, 13, { h: 2.4, ty: 1.2, yaw: -.12, lead: 2 });
+  C(57, 10.5, { h: 1.5, ty: 1.5, yaw: .03 }); C(64, 11.2, { h: 1.5, ty: 1.2, yaw: .02 }); C(71, 13, { h: 2.0, ty: .8, yaw: -.06, lead: 2 }); C(79, 12, { h: 1.6, ty: 1.0, yaw: -.08 }); C(87, 12, { h: 1.2, ty: 2.1, yaw: -.10, lead: 1.5 }); C(96, 15.5, { h: 2.8, ty: 1.7, yaw: -.10, lead: 2 });
+  C(104, 12.5, { h: 1.0, ty: 1.9, yaw: 0, lead: 1.6 }); C(111, 11, { h: .9, ty: 1.7, yaw: .02 }); C(116.6, 8.2, { h: .9, ty: 1.25, yaw: .03 }); C(122, 8.6, { h: .9, ty: 1.4, yaw: 0 }); C(128, 10, { h: 1.0, ty: 1.6, yaw: .10, lead: .6 }); C(134, 13, { h: 1.6, ty: 2.1, yaw: -.18, lead: 1.5 }); C(141, 13.2, { h: 1.8, ty: 2.3, yaw: -.24, lead: 1.0 }); C(148, 12.6, { h: 2.0, ty: 2.5, yaw: -.26, lead: .8 }); C(155, 12.2, { h: 2.0, ty: 2.3, yaw: -.16 });
+  C(159, 13, { h: 2.4, ty: 1.6, yaw: -.10, lead: 3 }); C(170, 13, { h: 2.2, ty: 2.2, yaw: 0, lead: 2 }); C(184, 15, { h: 2.6, ty: 1.8, yaw: -.10, lead: 2.5 }); C(193, 12, { h: 1.5, ty: 1.9, yaw: -.06, lead: 1.6 }); C(199, 9.6, { h: 1.2, ty: 1.5, yaw: .06, lead: -.8 }); C(202.6, 7.6, { h: .7, ty: 1.2, yaw: .04, lead: .2 }); C(206.5, 5.2, { h: .30, ty: .80, yaw: .02, lead: .8 }); C(211.5, 5.0, { h: .25, ty: .85, yaw: 0, lead: 1.1 }); C(215, 7.4, { h: .5, ty: 1.45, yaw: -.03, lead: .6 }); C(219, 9.8, { h: 1.0, ty: 1.9, yaw: .05, lead: .2 }); C(227, 10.5, { h: 1.2, ty: 1.9, yaw: .10, lead: 0 }); C(235, 9.6, { h: .9, ty: 1.7, yaw: .14, lead: -.4 }); C(242, 7.0, { h: .5, yaw: .04 }); C(250, 6.5, { h: .5 });
+  void S; void smooth;
 }
