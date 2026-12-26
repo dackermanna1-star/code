@@ -156,7 +156,7 @@ vec3 shade(Sf s, vec3 L, float wrap, float spec){
   float sp = D_G(clamp(dot(s.n, h), 0., 1.), a) * V_S(l, nv, a); return dif + F * min(sp, 60.) * l * spec; }
 `;
 const GB = `uniform sampler2D tG0, tG1, tG2, tD, tAO; in vec2 uv;
-bool load(out Sf s){ float d = texture(tD, uv).r; if(d >= 1.) return false; vec4 a = texture(tG0, uv), b = texture(tG1, uv); s.c = a.rgb * a.rgb; s.n = octD(b.xy); s.r = b.z; s.k = b.w; s.m = texture(tG2, uv).a; s.p = wpos(uv, d); s.v = normalize(cam.xyz - s.p); s.ao = a.a * texture(tAO, uv).r; return true; }
+bool load(out Sf s){ float d = texture(tD, uv).r; if(d >= 1.){ s.p = vec3(0.); return false; } vec4 a = texture(tG0, uv), b = texture(tG1, uv); s.c = a.rgb * a.rgb; s.n = octD(b.xy); s.r = b.z; s.k = b.w; s.m = texture(tG2, uv).a; s.p = wpos(uv, d); s.v = normalize(cam.xyz - s.p); s.ao = a.a * texture(tAO, uv).r; return true; }
 `;
 S.ambF = H + COMMON + BRDF + GB + `out vec4 o; void main(){ Sf s; if(!load(s)){ o = vec4(0.); return; } float h = s.n.y * .5 + .5; vec3 a = mix(ambLo.rgb, ambHi.rgb, h * h); float fr = pow(1. - max(dot(s.n, s.v), 0.), 4.);
   float ao = s.ao; vec3 m = max(vec3(ao), ((ao * (2.0404 * s.c - .3324) + (-4.7951 * s.c + .6417)) * ao + (2.7552 * s.c + .6903)) * ao); 
@@ -169,16 +169,17 @@ float shadow(vec3 p, vec3 n, vec3 L){ int sl = uLi.y; vec4 q = uLM * vec4(p + n 
   float a = ign(gl_FragCoord.xy) * 6.283, rad = uL3.y, K = uL0.w / (uL0.w - nr), tw = lz * tx / length(r0), bz = (.010 + tw * 1.5) * (.7 + .3 * float(uLi.w)), M = .05 + lz * rad * 8.;
   if(dot(n, L) < .06){ A = -lz; P = vec3(0., 0., -1.); } float bl = 0., bn = 0.;
 #define ZR(u) (K - K * nr / (clamp(A / min(dot(P, vec3((u) * 2. - 1., 1.)), -1e-4), lz - M, lz + M) - bz))
-  for(int i = 0; i < 6; i++){ vec2 u = uv0 + vogel(i, 6., a) * rad * 3.2; float d = textureLod(tSh, vec3(u, sl), 0.).r; if(d < ZR(u)){ bl += K * nr / (K - d); bn += 1.; } }
+  // the search starts on the pixel itself: a thin thing right above it must not be missed
+  for(int i = 0; i < 6; i++){ float t = float(i) * 2.399963 + a; vec2 u = uv0 + vec2(cos(t), sin(t)) * float(i) * rad * .58; float d = textureLod(tSh, vec3(u, sl), 0.).r; if(d < ZR(u)){ bl += K * nr / (K - d); bn += 1.; } }
   if(bn < .5) return 1.; bl /= bn; float pen = max(clamp((lz - bl) / bl * 5., .12, 3.2) * rad, .8 * tx); float v = 0.; for(int i = 0; i < 12; i++){ vec2 u = uv0 + vogel(i, 12., a) * pen; v += texture(tShC, vec4(u, float(sl), ZR(u))); } return v / 12.; }
-void main(){ Sf s; if(!load(s)) discard; vec3 d = uL0.xyz - s.p; int ty = uLi.x;
+void main(){ Sf s; bool ok = load(s); vec3 ng = normalize(cross(dFdx(s.p), dFdy(s.p)) + 1e-20); if(!ok) discard; vec3 d = uL0.xyz - s.p; int ty = uLi.x; // ng: the true face, without the normal map
   if(ty == 4){ // occluder blob
     vec3 q = d / max(uL1.xyz, .01); float k = max(0., 1. - dot(q, q)); float f = max(0., dot(s.n, normalize(d + 1e-4)) * .5 + .5); o = vec4(vec3(k * k * uL1.w * f), 1.); return; }
   if(ty == 2){ vec3 ax = uL2.xyz * uL3.z; float t = clamp(dot(s.p - uL0.xyz, uL2.xyz) / max(uL3.z, .01), -1., 1.); d = uL0.xyz + ax * t - s.p; }
   float r2 = dot(d, d), r = sqrt(r2); if(r > uL0.w) discard; vec3 L = d / r; float x = r / uL0.w, win = 1. - x * x * x * x; float att = win * win / (r2 + .25);
   if(ty == 0){ float c = dot(-L, uL2.xyz); float k = smoothstep(uL2.w, uL3.x, c); if(k <= 0.) discard; att *= k * k * (3. - 2. * k); }
   if(ty == 3){ float c = max(dot(-L, uL2.xyz), 0.); att *= c; }                                  // window / panel: emits along its normal
-  float wr = ty == 1 || ty == 3 ? uL3.z : 0.; float sp = uL1.w; float sh = 1.; if(uLi.y >= 0) sh = dot(s.n, L) > -.05 || s.k > .5 ? shadow(s.p, s.n, L) : 0.;
+  float wr = ty == 1 || ty == 3 ? uL3.z : 0.; float sp = uL1.w; float sh = 1.; if(uLi.y >= 0) { float kg = dot(ng, s.n); sh = dot(s.n, L) > -.05 || s.k > .5 ? shadow(s.p, s.k < .5 && kg > .75 ? ng : s.n, L) : 0.; }
   if(sh <= 0.) discard; vec3 c = shade(s, L, wr, sp) * uL1.rgb * att * sh; c *= mix(1., s.ao, uL3.w); o = vec4(min(c, vec3(60.)), 1.); }`;
 
 S.ssrF = H + COMMON + `in vec2 uv; out vec4 o; uniform sampler2D tD, tG1, tG2, tH; ${NOISE}
