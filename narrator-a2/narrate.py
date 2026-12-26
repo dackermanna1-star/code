@@ -2,7 +2,7 @@
 
 script.txt is plain text. A blank line starts a new passage (1.6 s of silence between passages).
 A line such as [pause 4] sets the silence after the passage above it, in seconds.
-Options: --takes 2 (recordings per passage, best one is kept)   --seed 31   --only 3,7 (record these passages again)
+Options: --takes 3 (recordings per passage, best one is kept)   --seed 31   --only 3,7 (record these passages again)
 """
 import argparse, difflib, hashlib, json, os, re, subprocess, sys, time
 import librosa, numpy as np, soundfile as sf, torch
@@ -176,7 +176,7 @@ def judge(y, sr, ws, text, american):
     """Right words, European accent, his usual pitch, unhurried."""
     d = dict(match=match(ws, text), american=american, wpm=len(text.split()) / (len(y) / sr) * 60, hz=pitch(y, sr))
     drift = abs(12 * np.log2(d["hz"] / HOME)); d["good"] = d["match"] >= .9 and american <= .12 and drift <= 2.5
-    d["score"] = d["match"] * 10 - american * 12 - drift * .5 - max(0, d["wpm"] - 162) / 14 - max(0, 112 - d["wpm"]) / 14 - (5 if d["match"] < .88 else 0); return d
+    d["score"] = d["match"] * 10 - american * 12 - drift * .5 - max(0, d["wpm"] - 158) / 8 - max(0, 112 - d["wpm"]) / 14 - (5 if d["match"] < .88 else 0); return d
 
 
 # ---------------------------------------------------------------- finishing: only silence is ever lengthened, never the voice
@@ -228,9 +228,21 @@ def master(y, sr, tmp):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{tmp}/a.wav", "-af", f"aresample={SR},{MASTER}", "-ar", str(SR), "-ac", "1", f"{tmp}/b.wav"], check=True)
     z, _ = sf.read(f"{tmp}/b.wav", dtype="float32"); return np.clip(z * min(2.0, .105 / np.sqrt(np.mean(z[np.abs(z) > .01] ** 2))), -.95, .95)
 
+def film_finish(y, dst, tmp):
+    """The sound he has in the user's film: a trace of a small room around him, quiet air under the pauses so they are never dead silent, and full loudness."""
+    from scipy.signal import butter, oaconvolve, sosfilt
+    rng = np.random.default_rng(9); n = int(.5 * SR); t = np.arange(n) / SR; y = np.concatenate([y, np.zeros(int(.6 * SR), np.float32)])
+    room = sosfilt(butter(2, [180, 5000], "band", fs=SR, output="sos"), rng.normal(size=(2, n)) * np.exp(-6.9 * t / .5), axis=1); room[:, :int(.008 * SR)] = 0; room /= np.sqrt((room ** 2).sum(1, keepdims=True))
+    air = sosfilt(butter(1, [60, 900], "band", fs=SR, output="sos"), rng.normal(size=(2, len(y))), axis=1); air *= 10 ** (-59 / 20) / air.std(); f = int(.25 * SR); air[:, :f] *= np.linspace(0, 1, f); air[:, -f:] *= np.linspace(1, 0, f)
+    z = np.stack([y + .035 * oaconvolve(y, r)[:len(y)] for r in room]) + air; sf.write(f"{tmp}/c.wav", z.T.astype(np.float32), SR, subtype="FLOAT")
+    squeeze = "acompressor=threshold=-20dB:ratio=2:attack=6:release=140:makeup=1"
+    heard = subprocess.run(["ffmpeg", "-hide_banner", "-i", f"{tmp}/c.wav", "-af", squeeze + ",ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    gain = -16.5 - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", heard)[-1])
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{tmp}/c.wav", "-af", f"{squeeze},volume={gain:.2f}dB,alimiter=limit=0.84:level=false:attack=4:release=80", "-ar", str(SR), dst], check=True)
+
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("script"); ap.add_argument("out"); ap.add_argument("--takes", type=int, default=2); ap.add_argument("--seed", type=int, default=31); ap.add_argument("--only", default=""); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("script"); ap.add_argument("out"); ap.add_argument("--takes", type=int, default=3); ap.add_argument("--seed", type=int, default=31); ap.add_argument("--only", default=""); a = ap.parse_args()
     lines = read_script(a.script); groups = group(lines); tmp = f"{a.out}_takes"; os.makedirs(tmp, exist_ok=True); again = {int(x) - 1 for x in a.only.split(",") if x}
     from faster_whisper import WhisperModel
     listener = WhisperModel(fetch("Systran/faster-whisper-small.en", LISTENER_MODEL, [HF]), device="cpu", compute_type="int8"); narrator = None; best = {}
@@ -260,7 +272,7 @@ def main():
         for i, y in zip(g, parts):
             y = trim(y, sr); y = master(pace(y, sr, words(listener, y, sr), lines[i][0], rng), sr, tmp); d = len(y) / SR
             times.append(dict(passage=i + 1, start=round(at, 3), end=round(at + d, 3), text=lines[i][0])); track += [y, np.zeros(int(lines[i][1] * SR), np.float32)]; at += d + int(lines[i][1] * SR) / SR
-    sf.write(f"{a.out}.wav", np.concatenate(track), SR); json.dump(times, open(f"{a.out}.json", "w"), indent=1)
+    film_finish(np.concatenate(track), f"{a.out}.wav", tmp); json.dump(times, open(f"{a.out}.json", "w"), indent=1)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{a.out}.wav", "-b:a", "192k", f"{a.out}.mp3"], check=True)
     a_ = [best[key(g)][0] for g in groups]
     print(f"{a.out}.wav  {at / 60:.1f} minutes, american at most {max(d['american'] for d in a_):.2f} (0.12 is the limit), {sum(not d['good'] for d in a_)} passages to listen to")

@@ -48,7 +48,7 @@ Useful lengths: 1.2 to 1.8 between ordinary passages, 2 to 3 after a line that s
 python narrate.py script.txt narration
 ```
 
-Record the whole video in one run with the same settings. The first run downloads about 6 GB. On four processor cores, one minute of speech takes roughly three minutes per take, and two takes are recorded by default, so run it in the background. If it is interrupted, run the same command again: finished recordings are kept.
+Record the whole video in one run with the same settings. The first run downloads about 6 GB. On four processor cores, one minute of speech takes roughly three minutes per take, and three takes are recorded by default, so run it in the background. If it is interrupted, run the same command again: finished recordings are kept.
 
 It makes `narration.wav`, `narration.mp3`, and `narration.json` with the start and end of every passage, for timing pictures or subtitles.
 
@@ -66,12 +66,12 @@ The recogniser often mishears names the narrator said correctly, so compare befo
 ## Never
 
 - Never stretch, slow down or speed up the audio. It makes the voice sound robotic, and the user rejected it. To slow him down, lengthen the silences or rewrite the line.
-- Never add reverb, pitch changes or heavy noise removal. The breaths and small imperfections are the point.
+- Never add more reverb, pitch changes or noise removal. The script already gives him the finish from the user's film: a trace of a small room, quiet air under the pauses, and full loudness. The breaths and small imperfections are the point.
 - Never mix in recordings made with another voice sample or other settings.
 
 ## With music, and publishing
 
-Keep music about 14 dB quieter than him while he speaks, rising in the pauses. Bring the final mix to about -16 LUFS with peaks under -1 dB.
+In a film he should almost never play over nothing: the user prefers how he sounds with music and atmosphere under him. Use sparse, slow, melancholic music or soft wind from the first second to the last. Keep it about 14 dB quieter than him while he speaks, rising in the pauses. Bring the final mix to about -16 LUFS with peaks under -1 dB.
 
 Tell the user to answer yes to YouTube's question about altered or synthetic content.
 
