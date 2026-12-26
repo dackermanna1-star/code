@@ -1,7 +1,7 @@
 # The Man Who Erased Himself
 
 A documentary about the man known as Peter Bergmann, who spent four days in Sligo, Ireland, in June 2009, and whose name is still not known.
-@LEN@, 1920 × 1080, 24 fps. English narration, English subtitles (inside the file, and as `the-man-who-erased-himself.en.srt`).
+15 minutes 49 seconds, 1920 × 1080, 24 fps. English narration, English subtitles (inside the file, and as `the-man-who-erased-himself.en.srt`).
 
 The film is `the-man-who-erased-himself-1080p.mp4`, compressed to fit the repository. `src/build.sh` makes the full-quality master.
 
