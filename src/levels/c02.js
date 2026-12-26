@@ -72,17 +72,18 @@ function yard(L, S) {
   L.ent({ reset() { to(0); s.lamp = s.used = s.back = s.snap = s.tv0 = 0; s.post = x0; d.z = P.lane; d.mode = 'lie'; d.look = null; a = 0; px = X(P.drum); st = 0; }, update(h) {
     const p = g.player, x = p.x - L.ox, dx = d.x - L.ox; if (x < 70 || x > 150) return; s.t += h; const low = p.y - d.y < .85, bx = b.getPosition().x - L.ox, prey = !p.dead && low && x > 103.6 && x < 120.4;
     // ---- the drum
-    const v = b.getLinearVelocity(), held = p.st === 'push' && p.obj && p.obj.b === b, on = bx > 102.4; if (!held && bx < 95.8) b.setLinearVelocity(V(v.x * Math.exp(-h * 2.2), v.y)); else if (!held) { const T = on ? lerp(5.4, 3.6, sat((bx - 102) / 17)) : 9; if (v.x > T) b.setLinearVelocity(V(lerp(v.x, T, 1 - Math.exp(-h * 2)), v.y)); else if (on && bx < P.drumEnd - .05 && v.x > .05) b.setLinearVelocity(V(damp(v.x, T * .8, 1, h), v.y)); }
+    const v = b.getLinearVelocity(), held = p.st === 'push' && p.obj && p.obj.b === b, on = bx > 102.4; if (!held && bx < 95.8) b.setLinearVelocity(V(v.x * Math.exp(-h * 2.2), v.y)); else if (!held) { const T = on ? lerp(5.4, 3.6, sat((bx - 102) / 17)) : 9; if (v.x > T) b.setLinearVelocity(V(lerp(v.x, T, 1 - Math.exp(-h * 2)), v.y)); else if (on && bx < P.drumEnd - .05 && v.x > .05) b.setLinearVelocity(V(damp(v.x, T * .8, 2.6, h), v.y)); }
     if (bx < 90.6 && v.x < 0) b.setLinearVelocity(V(0, v.y)); if (bx > P.drumEnd && v.x > 0) { if (v.x > 1) { g.snd('metalhit', { x: X(bx), y: L.oy + Y, v: 1, r: 60 }); g.snd('boom', { x: X(bx), y: L.oy + Y, v: .35, r: 60 }); g.shake = Math.max(g.shake, .25); } b.setLinearVelocity(V(-v.x * .12, v.y)); } if (!s.used && bx > 97) { s.used = 1; g.snd('platehit', { x: X(bx), y: L.oy + P.Y2, v: 1, r: 60 }); }
     const vx = Math.abs(v.x), q = Math.floor(b.getPosition().x / 1.05); if (q !== st && vx > 1.2 && bx > 96) { st = q; g.snd('platehit', { x: X(bx), y: L.oy + Y, v: .25 + sat(vx / 7) * .5, r: 50 }); } roll.x = X(bx); roll.v = sat(vx / 5) * .7;
     // ---- the television
     const T0 = TV.b.getPosition(); if (!s.tv0 && T0.y - L.oy < Y + 1.2) { s.tv0 = 1; for (const n of ['crash', 'glass']) g.snd(n, { x: T0.x, y: T0.y, v: 1, r: 60 }); g.fxBurst && g.fxBurst('glass', T0.x, T0.y, .7, .5); g.shake = Math.max(g.shake, .3); s.post = T0.x - L.ox + .2; to(7); }
-    // ---- the dog
+    // ---- the dog. Whatever it is doing, the drum coming down at it comes first
+    if (s.used === 1 && bx > 99.5) { s.used = 2; s.post = xe; to(2); say('whine', .5); }
     if (s.ph === 0) { d.mode = 'lie'; d.vx = 0; d.look = null; turn(-1); if (x > 91.4 && x < 119 && !p.dead) { say('growl', .9); g.snd('chain', { x: d.x, y: d.y, v: 1, r: 60 }); s.ph = .5; s.t = 0; } }
     else if (s.ph === .5) { d.mode = 'alert'; d.look = [p.x, p.y + .9, 0]; s.lamp = 1; if (s.t > .55) hunt(); }
     else if (s.ph === 1) { // after her: hound() does the running, the chain does the stopping
       if (dx < A - LEN + .06 && !s.snap && x < dx) { s.snap = 1; g.snd('chain', { x: d.x, y: d.y, v: 1, r: 60 }); g.shake = Math.max(g.shake, .18); } if (dx > A - LEN + 1) s.snap = 0; s.back = prey ? 0 : s.back + h;
-      if (s.used === 1 && bx > 99.5) { s.used = 2; s.post = xe; to(2); say('whine', .5); } else if (s.used ? s.back > (x < 103 ? 3.2 : 4.5) : x < 86.5) to(4); else if (dog.st === 'back' || dog.st === 'rest') dog.wake();
+      if (s.used ? s.back > (x < 103 ? 3.2 : 4.5) : x < 86.5) to(4); else if (dog.st === 'back' || dog.st === 'rest') dog.wake();
     } else if (s.ph === 2) { // the drum comes at it; it gives way, then it is after it and cannot let it lie
       d.look = [X(bx), L.oy + Y + .3, P.lane]; if (bx < dx + .3) { d.mode = 'low'; go(A - LEN + .9, 2.2, h); turn(-1); } else { d.mode = 'stand'; const e = go(Math.min(bx - 1.0, xe), 6.4, h); yap(h, .9, .5, .6); if (e < .1 && vx < .6) to(3); } if (prey && s.t > 1.2 && Math.abs(x - dx) < 4.2) hunt();
     } else if (s.ph === 7) { d.mode = 'stand'; d.look = [T0.x, T0.y, 0]; if (go(s.post, 6.4, h) < .1) to(3); }
