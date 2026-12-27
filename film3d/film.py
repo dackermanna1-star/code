@@ -36,7 +36,7 @@ def squad_run(s, n, x=5., **k):
     s.hide(2); c = s.c(1); return squad(s.k, REC + 'squad_run.json', at=(c[0] - x, -.2, 0), torch=260., beam=24, lit=2, **k)
 @shot('05squad', 2.3)
 def _(n):
-    s = Set('11dog', .0, 1., 1.3, 3); squad_run(s, n); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 15000, BLUE, 'SPOT', .3, 40, .4); key(s, n); return lambda t, p: (s.c(p, 6) * [1, 0, 0] + V(3.4, .32, .75), s.c(p, 6) * [1, .6, 1] + V(-1.5, .48, 0), s.c(p)), 32, 2., .7, .5
+    s = Set('11dog', .0, 1., 1.3, 3); squad_run(s, n); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 15000, BLUE, 'SPOT', .3, 40, .4); key(s, n); return lambda t, p: (s.c(p, 6) * [1, 0, 0] + [0, .3, 0] * s.c(p, 6) + V(3.4, .08, .75), s.c(p, 6) * [1, 1.15, 1] + V(-1.5, .04, 0), s.c(p)), 32, 2., .7, .5
 @shot('06feet', 1.1)
 def _(n):
     s = Set('11dog', .1, 1., 1.2, 3); squad_run(s, n, 3.6); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 16000, BLUE, 'SPOT', .3, 40, .4); return lambda t, p: (s.c(p, 8) * [1, 0, 0] + V(1.5, -.05, .8), s.c(p, 8) * [1, 0, 0] + V(-.8, .22, 0), s.c(p) * [1, 0, 0] + V(.1, .1, .1)), 28, 2.4, .8, .5
@@ -45,7 +45,7 @@ def _(n):
     s = Set('12gate', .05, 1.25, 1.2); d = (2, 1); fog(.032); back(V(0, .5, 0), V(-20, 6, -4), 14000, size=.3); return lambda t, p: (s.c(p, 6, d) * [1, 0, 0] + V(2.25 - t * .35, .12, .62), s.h(p, 3, d) + V(-.10, -.10, 0), s.h(p, 0, d)), 40, 2., .8, .5
 @shot('30near', 1.4)
 def _(n):
-    s = Set('12gate', .35, 1.15, 1.1); d = (2, 1); fog(.030); back(V(0, .5, 0), V(-20, 6, -4), 14000, size=.3); l = lamp([0, 0, 0], [0, 0, 0], 40, COLD, 'AREA', .6); l.rotation_euler = W([-1, -.3, -.5]).to_track_quat('-Z', 'Y').to_euler(); follow(l, lambda i: s.c(i, 8) + V(2.2, .8, 1.6), n); return lambda t, p: (s.c(p, 8) * [1, 0, 0] + V(2.5, .22, 1.15), s.c(p, 8) * [1, .86, 1] + V(-.8, 0, 0), s.c(p) * .5 + s.h(p, 0, d) * .5), 28, 4., .9, .5
+    s = Set('12gate', .35, 1.15, 1.1); d = (2, 1); fog(.030); back(V(0, .5, 0), V(-20, 6, -4), 14000, size=.3); l = lamp([0, 0, 0], [0, 0, 0], 40, COLD, 'AREA', .6); l.rotation_euler = W([-1, -.3, -.5]).to_track_quat('-Z', 'Y').to_euler(); follow(l, lambda i: s.c(i, 8) + V(2.2, -.15, 1.6), n); return lambda t, p: (s.c(p, 8) * [1, 0, 0] + V(2.5, .22, 1.15), s.c(p, 8) * [1, .86, 1] + V(-.8, 0, 0), s.c(p) * .5 + s.h(p, 0, d) * .5), 28, 4., .9, .5
 @shot('08face', 1.2)
 def _(n):
     s = Set('11dog', .0, 1., 1.3, 3); fog(.032); lamp([-30, 7, -3], [0, 1, 0], 15000, BLUE, 'SPOT', .3, 40, .4); key(s, n, power=30); return lambda t, p: (s.h(p, 7) + V(1.15, -.20, .55), s.h(p, 4) + V(-.05, -.05, 0), s.h(p) + V(.1, -.05, .05)), 42, 2., .8, .5

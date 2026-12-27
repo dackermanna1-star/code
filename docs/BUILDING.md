@@ -127,6 +127,8 @@ Recorded pieces, never made in code, and never a tune: **no piano, no melody, no
 
 ## The film (film3d/)
 
+`python3 film3d/men.py rec` writes the soldiers of the chase and `python3 film3d/assemble.py pictures score.wav out.mp4` puts the cut together (missing shots stand in as grey).
+
 The Blender film is made from the game's own world. `node film3d/grab.cjs shots.json outdir [names]` plays a chapter and writes down every mesh, body and lamp 60 times a second. `film3d/stage.py` rebuilds that in Blender (the `bpy` module, 5.2): surfaces, skin, strand hair, fog, lamps, a film camera. `node film3d/squad.mjs` makes running soldiers from the captured motion and `film3d/gear.py` dresses them. `V=squad W=1280 N=36 python film3d/look.py` renders one look.
 
 `film3d/film.py` holds every shot (camera, lamps, speed): `python film.py look 07dog` for three quick pictures, `render 07dog` for the finished ones; pictures already there are kept. `hound.py` dresses the dogs. `edit.json` is the cut, a bare number being black. `python3 film3d/score.py recdir out.wav` lays the sound to that cut.
