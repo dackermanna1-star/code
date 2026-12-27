@@ -1,5 +1,6 @@
 // Railways: riveted elevated structure with arched brackets, open tie decks that let the light through,
 // rails and third rail, platforms, windscreens and canopies.
+import { hbox } from './hard.js';
 import { L } from '../layers.js';
 import { QB, hash, mul } from '../qb.js';
 import { hung } from './tile.js';
@@ -32,7 +33,7 @@ function bent(Q, C, b, col, hg) {
   }
   const dep = 1.15, top = z + sag, bot = top - dep, cs = w > 6 ? [l - .55, r + .55] : [(l + r) / 2]; if (w > 17) cs.push((l + r) / 2); const g = s => (gl * (s - r) + gr * (l - s)) / w;
   if (!hg) for (const s of cs) {                                // riveted built-up columns on concrete feet
-    const zg = g(s), h = bot - zg, k = .21; Q.box(...O, s - k, s + k, -k, k, zg - .2, bot, L.steel, col, 15, .9); for (const f of [-1, 1]) Q.box(...O, s - .3, s + .3, f > 0 ? k : -k - .04, f > 0 ? k + .04 : -k, zg, bot, L.steel, mul(col, 1.03), 39, .85); Q.box(...O, s - .46, s + .46, -.46, .46, zg - .4, zg + .28, L.concrete, [164, 158, 148], 15, .6); Q.box(...O, s - .34, s + .34, -.34, .34, zg + .28, zg + .62, L.steel, mul(col, .86), 15, .8);
+    const zg = g(s), h = bot - zg, k = .21; hbox(Q, 0, O, s - .3, s + .3, -.27, .27, zg - .2, bot); hbox(Q, 0, O, s - .46, s + .46, -.46, .46, zg - .4, zg + .6); Q.box(...O, s - k, s + k, -k, k, zg - .2, bot, L.steel, col, 15, .9); for (const f of [-1, 1]) Q.box(...O, s - .3, s + .3, f > 0 ? k : -k - .04, f > 0 ? k + .04 : -k, zg, bot, L.steel, mul(col, 1.03), 39, .85); Q.box(...O, s - .46, s + .46, -.46, .46, zg - .4, zg + .28, L.concrete, [164, 158, 148], 15, .6); Q.box(...O, s - .34, s + .34, -.34, .34, zg + .28, zg + .62, L.steel, mul(col, .86), 15, .8);
     const R = Math.min(1.7, h * .34); for (const f of [-1, 1]) { const lim = f > 0 ? l - s : s - r; if (lim > .8 || cs.length > 1) arc(Q, x + n[0] * s, y + n[1] * s, n[0] * f, n[1] * f, bot, R, u, col); if (has || f < 0) arc(Q, x + n[0] * s, y + n[1] * s, u[0] * f, u[1] * f, bot - .02, R, n, col); }
   }
   Q.box(...O, r + .1, l - .1, -.2, .2, bot, top - .1, L.steel, col, 55, .8); Q.box(...O, r + .05, l - .05, -.3, .3, bot - .04, bot + .03, L.steel, mul(col, .95), 63, .8); Q.box(...O, r + .05, l - .05, -.3, .3, top - .13, top - .06, L.steel, mul(col, .95), 55, .8);

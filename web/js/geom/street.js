@@ -1,4 +1,5 @@
 // Lettered street furniture that belongs to one close-up cell: corner street signs, subway entrances, el stairs, station names.
+import { hflight } from './hard.js';
 import { L } from '../layers.js';
 import { hash, mul } from '../qb.js';
 const GREEN = [12, 92, 52], WHITE = [246, 246, 242], RAILG = [40, 84, 62], BLK = [24, 24, 26];
@@ -6,7 +7,7 @@ const cap = s => s.toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b
 const ROUTE = { 1: [238, 53, 46], 2: [238, 53, 46], 3: [238, 53, 46], 4: [0, 147, 60], 5: [0, 147, 60], A: [0, 57, 166], C: [0, 57, 166], E: [0, 57, 166], B: [255, 99, 25], D: [255, 99, 25], F: [255, 99, 25], M: [255, 99, 25], G: [108, 190, 69], J: [153, 102, 51], Z: [153, 102, 51], L: [167, 169, 172], N: [252, 204, 10], Q: [252, 204, 10], R: [252, 204, 10], W: [252, 204, 10], S: [128, 129, 131] };
 export { ROUTE };
 export function street(r, T, qd, names, IDX) {
-  const { Q, C, G, A } = r, d = T.d, here = (x, y) => ((x < 0 ? 0 : 1) | (y < 0 ? 0 : 2)) === qd, W3 = [255, 255, 255];
+  r.Q.bid = -1; const { Q, C, G, A } = r, d = T.d, here = (x, y) => ((x < 0 ? 0 : 1) | (y < 0 ? 0 : 2)) === qd, W3 = [255, 255, 255];
   const blade = (x, y, z, a, t, w, h, bg, fg) => { const s = A.put(t, bg, fg, 4, 1); if (!s) return; const c = Math.cos(a) * w, n = Math.sin(a) * w, ox = -Math.sin(a) * .012, oy = Math.cos(a) * .012; G.wall(x - c + ox * -1, y - n + oy * -1, x + c - ox, y + n - oy, z, z + h, 0, W3, s[0], s[1], s[2], s[3]); G.wall(x + c + ox, y + n + oy, x - c + ox, y - n + oy, z, z + h, 0, W3, s[0], s[1], s[2], s[3]); };
   if (d.sg_p) { const n = d.sg_p.length / 2; for (let k = 0; k < n; k++) { const x = d.sg_p[k] / 100 - 128, y = d.sg_p[n + k] / 100 - 128; if (!here(x, y)) continue; const z = T.h(x + 128, y + 128) + .15; Q.cyl(x, y, z, z + 3.45, .045, .045, 6, L.plain, [120, 124, 122], true); blade(x, y, z + 2.95, d.sg_r[k] / 1e4, cap(names[d.sg_n[k]] || ''), .52, .2, GREEN, WHITE); blade(x, y, z + 3.2, d.sg_r[n + k] / 1e4, cap(names[d.sg_n[n + k]] || ''), .52, .2, GREEN, WHITE); } }
   if (d.en_p) {
@@ -18,7 +19,7 @@ export function street(r, T, qd, names, IDX) {
       if (kind === 1) { Q.box(...O, -1.1, 1.1, -1.1, 1.1, 0 + z, z + 3, L.glasswall, [150, 156, 158], 47, .4); Q.box(...O, -1.3, 1.3, -1.3, 1.3, z + 3, z + 3.25, L.plain, [120, 124, 126], 31); sign(1.12, -1, 1, 2.5, 2.85, 1); continue; }
       if (kind === 2 && !up) continue;
       if (up) {                                        // stair to an elevated station
-        const H = Math.max(3.5, T.dz ? T.h(x + 128, y + 128, T.dz) - z - 2.2 : 5), run = Math.min(16, H * 1.55), ns = Math.round(H / .19), hw = Math.max(.8, w / 2), c = [92, 118, 108]; for (let i = 0; i < ns; i++) { const s = -l / 2 + run * i / ns; Q.box(...O, s, s + run / ns + .02, -hw, hw, z + H * i / ns, z + H * (i + 1) / ns, L.concrete, i & 1 ? [150, 146, 138] : [162, 158, 150], 2 | 8 | 1 | 32, .5); }
+        const H = Math.max(3.5, T.dz ? T.h(x + 128, y + 128, T.dz) - z - 2.2 : 5), run = Math.min(16, H * 1.55), ns = Math.round(H / .19), hw = Math.max(.8, w / 2), c = [92, 118, 108]; { const U = [x, y, ux, uy, nx, ny]; hflight(Q, U, -l / 2, -l / 2 + run, -hw, hw, z, z + H); } for (let i = 0; i < ns; i++) { const s = -l / 2 + run * i / ns; Q.box(...O, s, s + run / ns + .02, -hw, hw, z + H * i / ns, z + H * (i + 1) / ns, L.concrete, i & 1 ? [150, 146, 138] : [162, 158, 150], 2 | 8 | 1 | 32, .5); }
         for (const t of [-hw, hw]) { const p = P(-l / 2, t, 0), q = P(-l / 2 + run, t, H), f = t < 0; const wq = (h0, h1, lay, col) => { Q.quad(p[0], p[1], z + h0, q[0], q[1], z + H + h0, q[0], q[1], z + H + h1, p[0], p[1], z + h1, lay, col, 0, 0, run / 2, .5); Q.quad(q[0], q[1], z + H + h0, p[0], p[1], z + h0, p[0], p[1], z + h1, q[0], q[1], z + H + h1, lay, col, 0, 0, run / 2, .5); }; wq(-.25, 1.0, L.metal, c); if (H > 4) for (let i = 1; i <= 4; i++) { const b = P(-l / 2 + run * i / 4, t, 0); Q.bar(b[0], b[1], z - .2, b[0], b[1], z + H * i / 4 + 2.35, .06, L.plain, mul(c, .8)); } }
         const e = P(-l / 2 + run * .22, -hw - .2, 0), g = P(-l / 2 + run * .22, hw + .2, 0), e2 = P(-l / 2 + run, -hw - .2, 0), g2 = P(-l / 2 + run, hw + .2, 0), h0 = z + H * .22 + 2.4, h1 = z + H + 2.4; Q.quad(...e.slice(0, 2), h0, ...e2.slice(0, 2), h1, ...g2.slice(0, 2), h1, ...g.slice(0, 2), h0, L.metal, mul(c, .9), 0, 0, 1, run / 2); Q.quad(...g.slice(0, 2), h0 - .05, ...g2.slice(0, 2), h1 - .05, ...e2.slice(0, 2), h1 - .05, ...e.slice(0, 2), h0 - .05, L.metal, mul(c, .7), 0, 0, 1, run / 2, .7, .7); sign(-l / 2 + run * .22 - .02, -hw - .2, hw + .2, H * .22 + 2.38, H * .22 + 2.85, 0); globe(-l / 2, -hw); globe(-l / 2, hw); continue;
       }

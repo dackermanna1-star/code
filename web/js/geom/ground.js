@@ -29,7 +29,7 @@ function drape(Q, tri, H, g, cell, flat) {
 const nrm = (H, x, y) => { const a = H(x - 2, y) - H(x + 2, y), b = H(x, y - 2) - H(x, y + 2), l = Math.hypot(a, b, 4); return [a / l, b / l, 4 / l]; };
 function flatEnough(T) { let m = 0; const z = T.z; for (let r = 0; r < 64; r += 2) for (let c = 0; c < 64; c += 2) { const o = r * 65 + c; m = Math.max(m, Math.abs(z[o] + z[o + 2] - 2 * z[o + 1]), Math.abs(z[o] + z[o + 130] - 2 * z[o + 65])); } return m; }
 export function ground(T, detailMarks = true) {
-  const Q = new QB(9000), M = new QB(1200), C = new QB(600), d = T.d; Q.z0 = M.z0 = C.z0 = Math.round(T.h(128, 128)) + 60; const cell = flatEnough(T) < .07 ? 16 : CELL, H0 = (x, y) => T.h(x, y);
+  const Q = new QB(9000), M = new QB(1200), C = new QB(600), d = T.d; Q.hd = []; Q.z0 = M.z0 = C.z0 = Math.round(T.h(128, 128)) + 60; const cell = flatEnough(T) < .07 ? 16 : CELL, H0 = (x, y) => T.h(x, y);
   const R = rings(d, 'g_'), road = []; for (const p of R) { let ar = 0, pe = 0; const [o, n] = p.r[0], b = [1e9, 1e9, -1e9, -1e9]; for (let k = 0; k < n; k++) { const a = o + k, e = o + (k + 1) % n; ar += p.x[a] * p.y[e] - p.x[e] * p.y[a]; pe += Math.hypot(p.x[a] - p.x[e], p.y[a] - p.y[e]); b[0] = Math.min(b[0], p.x[a]); b[1] = Math.min(b[1], p.y[a]); b[2] = Math.max(b[2], p.x[a]); b[3] = Math.max(b[3], p.y[a]); } p.b = b; p.sliver = Math.abs(ar) / (pe + 1) < 16; if ((p.c === 0 || p.c === 18) && !p.sliver) road.push(p); }
   for (const p of R) {
     const g = G[p.c] || G[2], xy = [], holes = []; for (let q = 0; q < p.r.length; q++) { if (q) holes.push(xy.length / 2); const [o, n] = p.r[q]; for (let k = 0; k < n; k++) xy.push(p.x[o + k] / 100, p.y[o + k] / 100); }
