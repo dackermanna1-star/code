@@ -45,7 +45,7 @@ export function train(q) {                             // stainless subway car, 
 }
 // --- trees: unit crown radius and unit height; shape per species group
 const TREE = [[.30, .92, 1.0], [.32, 1.0, .74], [.26, .95, 1.0], [.34, 1.0, .86], [.24, .84, .98], [.2, .7, 1.02], [.06, .78, 1.0], [.26, 1.0, .9], [.26, .94, 1.0], [.3, .7, .9]], BARK = [[176, 166, 142], [112, 96, 82], [104, 92, 80], [124, 112, 100], [98, 88, 78], [120, 108, 94], [104, 78, 60], [96, 70, 64], [108, 96, 86], [132, 122, 110]];
-export const LEAFC = [[112, 142, 66], [146, 172, 78], [98, 128, 58], [106, 140, 64], [104, 138, 66], [142, 160, 76], [70, 100, 64], [128, 134, 86], [112, 146, 62], [146, 130, 104]];
+export const LEAFC = [[112, 142, 66], [146, 172, 78], [98, 128, 58], [106, 140, 64], [104, 138, 66], [142, 160, 76], [120, 150, 104], [128, 134, 86], [112, 146, 62], [146, 130, 104]];
 // leaf card: all four corners sit at the cluster centre; the shader opens them out to size s (crown radii) at a fixed random tilt
 const leafc = (q, x, y, z, s, lay, cz, rr) => { let nx = x, ny = y, nz = (z - cz) / rr * .8 + .25; const l = Math.hypot(nx, ny, nz) || 1, out = Math.min(1, Math.hypot(x, y, (z - cz) / rr * .9)); q.flag = 128 | Math.max(1, Math.min(127, Math.round(s * 64))) << 8; for (let k = 0; k < 4; k++) q.v(k, x, y, z, nx / l, ny / l, nz / l, .30 + .42 * out + .28 * Math.min(1, Math.max(0, (z - cz) / rr * .5 + .5)), k === 1 || k === 2 ? 1 : 0, k > 1 ? 1 : 0, lay, 255, 255, 255); q.end(); q.flag = 0; };
 function card(q, x, y, z, r, rz, az, el, roll, lay, c, cz, rr) { // far trees: fixed crossed cards

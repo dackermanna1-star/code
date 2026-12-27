@@ -1,1 +1,1 @@
-export class Nuke { constructor(D, mk) { this.D = D; this.live = false; this.lights = []; this.flash = 0; } update() { } clear() { } }
+export class Nuke { constructor(D, mk) { this.D = D; this.live = false; this.lights = []; this.flash = 0; this.wait = 8; } arm() { } impact(x, y, z, s) { this.D.blast(x, y, z, { w: s * 20 }); } update() { } clear() { } }

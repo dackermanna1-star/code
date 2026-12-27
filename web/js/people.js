@@ -92,5 +92,6 @@ export class People {
     if (BODIES[p.m].bag === 3) { if (T[5] > .3) { if (T[4] < T[5]) { const q = T[4], r = T[6]; T[4] = T[5]; T[6] = T[7]; T[5] = q; T[7] = r; } T[5] = Math.min(T[5], .25); } T[5] *= .6; T[7] = Math.min(T[7], .2); }
     if (p.lookT > 0 && p.st !== 'cower') { let e = p.look - p.h; e -= Math.round(e / 6.28319) * 6.28319; if (Math.abs(e) < 1.6) T[9] = clamp(e, -1.1, 1.1); } const f = 1 - Math.exp(-dt * rate); for (let i = 0; i < 12; i++) a[i] += (T[i] - a[i]) * f; p.dz = (p.dz || 0) + (dz - (p.dz || 0)) * f;
   }
+  pack(a) { return [packA(a[0], a[1], a[2]), packA(a[3], a[4], a[5]), packA(a[6], a[7], a[8]), packA(a[9], a[10], a[11])]; }
   draw() { const W = this.W, M = W.models, [ox, oy] = W.po; for (const p of this.all) { if (p.z === null || p.st === 'down') continue; const a = p.ang; W.put(M['p' + p.m][p.r < 42 ? 0 : 1], p.x - ox, p.y - oy, p.z + (p.dz || 0) * p.sc, p.h, p.sc, p.sc, p.col, p.pal, packA(a[0], a[1], a[2]), packA(a[3], a[4], a[5]), packA(a[6], a[7], a[8]), packA(a[9], a[10], a[11])); } }
 }

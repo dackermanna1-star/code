@@ -29,6 +29,7 @@ export class QB {
   }
   // box in a local frame: origin o, along-axis (ux,uy), outward axis (nx,ny); spans a0..a1 along, d0..d1 outward, z0..z1.  faces: bitmask 1 front 2 left 4 right 8 top 16 bottom 32 back
   box(ox, oy, ux, uy, nx, ny, a0, a1, d0, d1, z0, z1, L, C, faces = 31, s = 1, ao = 1) {
+    if (ux * ny - uy * nx > 0) { nx = -nx; ny = -ny; [d0, d1] = [-d1, -d0]; faces = faces & 30 | (faces & 1 ? 32 : 0) | (faces & 32 ? 1 : 0); }   // keep every face turned outward whichever way the frame is handed
     const X = (a, d) => ox + ux * a + nx * d, Y = (a, d) => oy + uy * a + ny * d, w = (a1 - a0) * s, d = (d1 - d0) * s, h = (z1 - z0) * s;
     if (faces & 1) this.quad(X(a0, d1), Y(a0, d1), z0, X(a1, d1), Y(a1, d1), z0, X(a1, d1), Y(a1, d1), z1, X(a0, d1), Y(a0, d1), z1, L, C, 0, 0, w, h, ao, 1);
     if (faces & 2) this.quad(X(a0, d0), Y(a0, d0), z0, X(a0, d1), Y(a0, d1), z0, X(a0, d1), Y(a0, d1), z1, X(a0, d0), Y(a0, d0), z1, L, C, 0, 0, d, h, ao, 1);
