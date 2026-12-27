@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Campfire path tracer</title>
+<meta name="claude:search" content="A real-time path tracer running on the GPU with three.js. It shows a voxel, pixel-art forest at night with a campfire, a pond, a tent and a fox, lit by physically based light. People look around the scene, change the time of day, fire, fog and pixel size, and switch to views of the raw rays, the light alone or the surface normals. Also known as a ray tracing demo, voxel engine or cosy campfire scene.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#0b1512;--slab:#14231deb;--ink:#f1ead6;--soft:#b3c2ae;--ember:#ff8743;--line:#3b5145}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:500 16px/1.4 "Pixelify Sans",ui-monospace,Menlo,monospace;overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0;opacity:0;transition:opacity 1.2s}
+#view:active{cursor:grabbing}.lit #view{opacity:1}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;transition:opacity .8s;pointer-events:none}
+#load h1{margin:0;font-size:clamp(32px,7vw,48px);line-height:1.05;font-weight:600;text-wrap:balance}#status{margin:0 auto;color:var(--soft);max-width:36ch}
+#track{height:12px;border:3px solid var(--line);width:min(280px,70vw);margin:auto}#bar{height:100%;width:12%;background:var(--ember);transition:width .3s}
+.lit #load{opacity:0}.failed #track{display:none}
+#hud{position:fixed;inset:auto 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;pointer-events:none;opacity:0;transition:opacity .8s}
+.lit #hud{opacity:1}.bare #hud{opacity:0;visibility:hidden}
+#hud>*{pointer-events:auto}
+#panel{background:var(--slab);border:3px solid var(--line);padding:14px 16px;width:min(340px,100%);max-height:calc(100dvh - 130px);overflow-y:auto;display:grid;gap:4px}
+#panel[hidden]{display:none}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr) 50px;align-items:center;gap:10px;min-height:44px}
+.row output{text-align:right;color:var(--soft)}.row select{grid-column:2/4}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(var(--line),var(--line)) center/100% 6px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:24px;background:var(--ember)}
+input[type=range]::-moz-range-thumb{width:14px;height:24px;border:0;border-radius:0;background:var(--ember)}
+select,button{font:inherit;color:var(--ink);background:#20362c;border:3px solid var(--line);min-height:44px;padding:6px 12px;border-radius:0;cursor:pointer}
+select{font-size:16px}button:hover,select:hover{border-color:var(--soft)}
+.checks{display:grid;grid-template-columns:1fr 1fr}.checks label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin:0;flex:none;border:3px solid var(--soft);cursor:pointer}input[type=checkbox]:checked{background:var(--ember);border-color:var(--ember)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px}#stoke{background:#a93f14;border-color:var(--ember)}
+#stats{margin:0;font-size:14px;color:var(--ink);text-shadow:0 0 4px #000,0 1px 2px #000;min-height:20px;pointer-events:none!important}
+#panel p{margin:6px 0 0;font-size:14px;color:var(--soft)}
+@media(max-width:600px){#panel{max-height:52dvh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="A voxel forest clearing at night, lit by a campfire. Drag to look around."></canvas>
+<div id="load"><h1>Campfire</h1><p id="status" role="status">Loading three.js</p><div id="track"><div id="bar"></div></div></div>
+<div id="hud">
+  <div id="panel" hidden>
+    <div class="row"><label for="time">Time</label><input id="time" type="range" min="0" max="1" step=".005"><output id="time-v"></output></div>
+    <div class="row"><label for="fire">Fire</label><input id="fire" type="range" min="0" max="2" step=".05"><output id="fire-v"></output></div>
+    <div class="row"><label for="fog">Mist</label><input id="fog" type="range" min="0" max="1" step=".02"><output id="fog-v"></output></div>
+    <div class="row"><label for="pixel">Pixel size</label><input id="pixel" type="range" min="0" max="12" step="1"><output id="pixel-v"></output></div>
+    <div class="row"><label for="bounces">Bounces</label><input id="bounces" type="range" min="0" max="5" step="1"><output id="bounces-v"></output></div>
+    <div class="row"><label for="cell-s">Light grid</label><select id="cell-s"><option value="1">Per voxel</option><option value="2">Quarter voxel</option><option value="0">Smooth</option></select></div>
+    <div class="row"><label for="view-s">Show</label><select id="view-s"><option value="0">Finished</option><option value="4">Raw rays</option><option value="3">Light only</option><option value="2">Surfaces</option></select></div>
+    <div class="checks">
+      <label><input id="denoise" type="checkbox">Denoiser</label><label><input id="retro" type="checkbox">8-bit colour</label>
+      <label><input id="orbit" type="checkbox">Slow orbit</label><label><input id="sound" type="checkbox">Sound</label>
+    </div>
+    <p>Drag to look, scroll or pinch to zoom. W A S D to move, Q and E for height, F to stoke, H to hide the controls.</p>
+  </div>
+  <p id="stats"></p>
+  <div class="bar"><button id="stoke" type="button">Stoke the fire</button><button id="tune" type="button" aria-expanded="false" aria-controls="panel">Settings</button><button id="home" type="button">Reset view</button></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
