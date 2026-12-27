@@ -40,8 +40,14 @@ export function ground(T, detailMarks = true) {
     if ((p.c === 0 || p.c === 18) && !p.sliver) kerbs(Q, T, p, road);
   }
   const own = (q, a) => { for (let k = a * 4; k < q.n * 4; k++) q.s[k * 10 + 3] |= wear; }, wear = T.street ? 768 : 256; own(Q, 0); Q.flag = 0; shore(Q, T); decks(Q, C, T); marks(M, T); const h0 = Q.n; hump(Q, M, T); own(Q, h0); own(M, 0); if (d.sd_p) { const n = d.sd_p.length / 5, s = d.sd_p; for (let k = 0; k < n; k++) shed(Q, C, T, s[k] / 100, s[n + k] / 100, s[2 * n + k] / 100, s[3 * n + k] / 100, s[4 * n + k] / 100); }
-  if (d.wr_p) { const n = d.wr_p.length / 4, w = d.wr_p; for (let k = 0; k < n; k++) { const x0 = w[k] / 100, y0 = w[n + k] / 100, x1 = w[2 * n + k] / 100, y1 = w[3 * n + k] / 100, z0 = T.h(x0, y0), z1 = T.h(x1, y1), l = Math.hypot(x1 - x0, y1 - y0); if (l > 90) continue; for (const [h, o] of [[8.4, .5], [8.4, -.5], [7.1, 0], [6.6, .06], [6.2, 0]]) wire(C, x0 - 128, y0 - 128, z0 + h, x1 - 128, y1 - 128, z1 + h, l * .022 + (h < 8 ? .25 : 0), o, h < 8 ? .022 : .011); } }
+  if (d.wr_p) { const n = d.wr_p.length / 4, w = d.wr_p; for (let k = 0; k < n; k++) { const x0 = w[k] / 100, y0 = w[n + k] / 100, x1 = w[2 * n + k] / 100, y1 = w[3 * n + k] / 100, z0 = T.h(x0, y0), z1 = T.h(x1, y1), l = Math.hypot(x1 - x0, y1 - y0); if (l > 90) continue; for (const [h, o] of [[8.4, .5], [8.4, -.5], [7.1, 0], [6.6, .06], [6.2, 0]]) wire(C, x0 - 128, y0 - 128, z0 + h, x1 - 128, y1 - 128, z1 + h, l * .022 + (h < 8 ? .25 : 0), o, h < 8 ? .022 : .011); if (T.street && l > 14 && hash(k, T.i * 9 + T.j) % 19 === 0) shoes(C, x0 - 128, y0 - 128, z0 + 6.2, x1 - 128, y1 - 128, z1 + 6.2, l * .022 + .25, hash(k * 3 + 1, T.i + T.j * 5)); } }
   return [Q, M, C];
+}
+// a pair of old trainers thrown over the lowest wire, tied by the laces
+const SHOE = [[206, 204, 198], [38, 38, 42], [150, 34, 40], [44, 62, 120]];
+function shoes(C, x0, y0, z0, x1, y1, z1, sag, h) {
+  const t = .22 + (h & 63) / 63 * .5, l = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / l, uy = (y1 - y0) / l, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, z = z0 + (z1 - z0) * t - sag * 4 * t * (1 - t), c = SHOE[h >>> 7 & 3], W = [214, 212, 206];
+  for (const s of [-1, 1]) { const d = .34 + (s > 0 ? .13 : 0), a = (h >>> 9) * .01 + s * .9, vx = Math.cos(a), vy = Math.sin(a), px = x + ux * s * .03, py = y + uy * s * .03, b = z - d; C.bar(x, y, z + .02, px, py, b, .006, L.plain, W, 5); C.bar(px, py, b + .02, px + vx * .07, py + vy * .07, b - .13, .043, L.plain, c, 63); C.bar(px + vx * .05, py + vy * .05, b - .11, px + vx * .13, py + vy * .13, b - .30, .040, L.plain, c, 63); C.bar(px + vx * .11 - vy * .0, py + vy * .11, b - .10, px + vx * .175, py + vy * .175, b - .31, .018, L.plain, W, 63); }
 }
 export function wire(C, x0, y0, z0, x1, y1, z1, sag, off, r) { const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * off, ny = (x1 - x0) / l * off; let p = null; for (let k = 0; k <= 5; k++) { const t = k / 5, q = [x0 + (x1 - x0) * t + nx, y0 + (y1 - y0) * t + ny, z0 + (z1 - z0) * t - sag * 4 * t * (1 - t)]; if (p) C.bar(...p, ...q, r, L.rubber, [40, 40, 42], 5); p = q; } }
 function kerbs(Q, T, p, road) {

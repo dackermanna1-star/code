@@ -235,9 +235,17 @@ def tilejob(t):
                 if not len(qq): continue
                 d,p,u,n=curb(qq,side); z=p+n*(d+.55)[:,None]
                 for k in range(len(qq)):
-                    x,y=z[k]
-                    if np.isnan(d[k]) or not ins(x,y) or at(bld,x,y) or at(rail,x,y) or at(hw,x,y): prev=None; continue
-                    w=nta and side==sides[0]; ang=np.arctan2(-n[k,1],-n[k,0])
+                    x,y=z[k]; nk=n[k]; w=nta and side==sides[0]; bad=lambda dk,x,y: np.isnan(dk) or not ins(x,y) or at(bld,x,y) or at(rail,x,y) or at(hw,x,y)
+                    if bad(d[k],x,y):
+                        # a lamp whose spot is taken stands a few metres further along, not nowhere
+                        if w or np.isnan(d[k]) and not ins(*p[k]) or not np.isnan(d[k]) and not ins(x,y): prev=None; continue
+                        q2=qq[k]+np.array([4,-4,8,-8,12,-12,16,-16.]); q2=q2[(q2>a0+3)&(q2<a1-2)]; hit=False
+                        if len(q2):
+                            d2,p2,u2,n2_=curb(q2,side); z2=p2+n2_*(d2+.55)[:,None]
+                            for j in range(len(q2)):
+                                if not bad(d2[j],*z2[j]): x,y=z2[j]; nk=n2_[j]; hit=True; break
+                        if not hit: prev=None; continue
+                    ang=np.arctan2(-nk[1],-nk[0])
                     if w:
                         put('pole',x,y,ang,k&1); 
                         if prev is not None: wires.append((*prev,x-ox,y-oy))

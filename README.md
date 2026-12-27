@@ -54,10 +54,30 @@ World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heig
 
 **Photo-matched buildings.** The 41 buildings of tax block 5423 are drawn from measurements on 1980s tax photos and the 2024 aerial. Every detail that is guessed is marked so in its record, and the line at the bottom of the screen tells matched fronts from guessed ones.
 
+## Street detail (test area)
+
+Sixteen tiles around 6620 Bay Parkway (`web/data/street/index.json`) have a second layer of close-up detail. Setting `"all": true` in that file turns the general part on everywhere; signs redrawn from photos exist only where `pipeline/street.py` lists them.
+
+| | |
+|---|---|
+| Real | shop names and their place on the block, house numbers (city address points), where graffiti was reported (311), corner baskets (DSNY), wall colours and gables measured by eye on street photos |
+| Read from photos, may be out of date | the signs on Bay Parkway, Mapillary photos mostly a few years old. Later openings shown on current maps were added by name (`new=1`). 30 of 91 shop units are marked `g=1`, a guess |
+| Made up, in realistic amounts | the graffiti, stickers and flyers, trash, stains, cracks, window displays, bikes, sneakers on wires, and which house has a flag, dish, gas meter or flowerpots |
+| Left out because the records show none here | LinkNYC kiosks and licensed outdoor dining |
+
+- `pipeline/art/` paints the picture sheets (`web/data/art`): tags, posters, stains, rooms behind shop windows. All of it is original artwork made in code.
+- `web/js/geom/`: `shop.js` (fronts), `sign.js` (lettering), `decal.js` and `grime.js` (things lying on surfaces), `litter.js` (trash, bikes), `home.js` (house numbers, bells, meters), `out.js` (fruit stands and furniture). `junk.js` holds the models.
+- The slider "Small street detail" under Time and view sets how much is drawn and how far away.
+- Names and logos of real businesses are their owners' trademarks. They are here to show the street as it is. A version for sale would need them removed or licensed.
+
+These changed everywhere, not only in the test area: tree leaves and branches, car shapes, street lamps and traffic signals, corner baskets, road and sidewalk textures, and tracks and lamps near open cuts.
+
 ## Sources and licences
 
 - NYC Open Data: building footprints, 3D building model, planimetric database, street centreline, PLUTO, street and park trees, LPC landmarks and historic districts, NTA boundaries.
 - NYC 2024 orthophotography; USGS 3DEP lidar and 1 m elevation.
 - Shape of the pilot block: tax photographs 1983-88, NYC Municipal Archives (measured from, not included).
 - OpenStreetMap, © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). The derived tiles in `web/data` that contain OSM data are offered under the same licence.
-- `web/vendor`: earcut (ISC), Overpass font (SIL OFL 1.1).
+- Signs, colours and gables around Bay Parkway: read from street photos by [Mapillary](https://www.mapillary.com) contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (looked at, not included).
+- NYC Open Data for the test area: 311 graffiti reports, DSNY litter baskets, address points.
+- `web/vendor`: earcut (ISC), Overpass font (SIL OFL 1.1). `web/vendor/fonts`: sixteen sign fonts, SIL OFL 1.1; the Chinese one is cut down to the characters used.

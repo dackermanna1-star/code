@@ -44,6 +44,10 @@ SHOPS = {   # tile: {wall: units}
   117: [U('Great Green Supermarket', 2, awn(.8, 1.9, ['#2d8a4a', '#eac63c'], S('#1e7a40', t('水果', .5, .5, .6, HAN, W)), v=.42), f='open', out='fruit', rows=3, r=1)],
  },
  '25_31': {
+  # the N train's station house, reopened since the photos were taken: its plain look here is a guess, the place and name are not
+  504: [U('Bay Parkway station', 0, band(.8, S('#17181a', t('Bay Parkway Station', .44, .5, .5, MONT, W, mw=.76), ['c', .92, .5, .36, '#fccc0a'], t('N', .92, .52, .52, MONT, K))), dw=1.0, door=.5, clear=1, r=13, g=1, fr=[70, 74, 78])],
+  501: [U(None, 0, f='solid', c='#cfc6b2', g=1)], 502: [U(None, 0, f='solid', c='#cfc6b2', g=1)], 503: [U(None, 0, f='dark', set=.2, sill=1.0, clear=1, g=1, fr=[70, 74, 78])],
+  507: [U(None, 0, f='solid', c='#cfc6b2', g=1)], 508: [U(None, 0, f='dark', set=.2, sill=1.0, clear=1, g=1, fr=[70, 74, 78])],
   1000: [U('Shiawase', 16, band(1.0, S('#1d1c1e', l('sushi', .11, .5, .7, '#ef7a4a'), t('SHIAWASE', .55, .42, .5, ROB, W, mw=.7, sp=.08), t('JAPANESE RESTAURANT · 壽司拉麵', .55, .82, .2, HAN, '#e8b04a', mw=.72))), blade(.95, 1.25, S('#1d1c1e', l('fish', .5, .36, .5, W, K), t('SUSHI', .5, .8, .2, ANTON, '#ef5a3a')), u=.05, z=4.4), r=6, w=1.1),
          U('CL Wireless', 8, band(1.0, S('#1550b0', l('phone', .1, .5, .7, W, '#8fd0ff'), t('CL WIRELESS', .56, .42, .5, BLACK, W, mw=.76, it=.1), t('手機維修 · REPAIR · UNLOCK', .56, .82, .2, HAN, YEL, mw=.76))), blade(.8, 2.1, S('#12848c', t('手機維修', .5, .5, .2, HAN, W, v=1)), u=.9, z=4.4), r=8, w=.9)],
   1709: [shut(band(.9, S('#c23a34', t('美髮指甲', .5, .5, .6, HAN, W))), blade(.7, 2.2, S('#1c2f6e', t('美髮', .5, .32, .28, HAN, W, v=1), t('HAIR', .5, .82, .13, MONT, YEL)), u=.5, z=4.4))],
@@ -109,13 +113,13 @@ S30 = {     # tile 24_30
 SHOPS['24_30'] = S30
 SHOPS['23_30'] = {184: [U("Tino's Deli", 1, awn(1.0, 1.2, '#1d7a44', S('#1d7a44', t("TINO'S DELI · COLD CUTS · HEROS", .5, .5, .58, MONT, W)), S('#1d7a44', t("Tino's Deli", .5, .5, .56, LOB, W)), v=.32), r=0, out='deli')]}
 SHOPS['24_30'][480] = [U('Peking Kitchen', 16, band(1.0, S('#d3252a', t('PEKING KITCHEN', .5, .42, .5, BLACK, YEL), t('CHINESE FOOD TO TAKE OUT · 外賣', .5, .84, .2, HAN, W))), r=6)]
-# walls: colour (and material where the record is wrong) from the photos. gab = pointed gables along the parapet
+# walls: colour (and material where the record is wrong) from the photos. gab = pointed gables along the parapet, fe = fire escape on the avenue front
 BLD = {3397185: dict(c=[196, 192, 184]), 3134081: dict(c=[178, 164, 144]), 3134082: dict(c=[176, 162, 142]), 3134083: dict(c=[172, 158, 140]), 3134084: dict(c=[128, 78, 64]), 3134085: dict(c=[124, 74, 62]), 3134086: dict(c=[122, 72, 60]),
  3134523: dict(c=[112, 72, 60], gab=1), 3134526: dict(c=[116, 74, 62], gab=1), 3134527: dict(c=[178, 166, 148]), 3134528: dict(c=[182, 172, 154]), 3328574: dict(c=[196, 190, 178], m='stucco'),
  3134802: dict(c=[194, 187, 174], m='stone'), 3134803: dict(c=[178, 156, 128]), 3134804: dict(c=[150, 136, 122]), 3134805: dict(c=[138, 112, 98]), 3134806: dict(c=[126, 86, 74]), 3134807: dict(c=[128, 84, 72]), 3328576: dict(c=[130, 86, 72]),
  3135132: dict(c=[212, 202, 178], m='stucco'), 3135133: dict(c=[146, 126, 110]), 3135134: dict(c=[142, 122, 106]), 3135135: dict(c=[206, 194, 166]), 3135136: dict(c=[204, 192, 166]), 3135137: dict(c=[206, 195, 170]), 3135138: dict(c=[202, 190, 164]), 3135139: dict(c=[204, 192, 166]), 3135140: dict(c=[200, 188, 164]), 3336287: dict(c=[198, 182, 152]),
- 3173252: dict(c=[138, 92, 74], gab=2), 3173248: dict(c=[198, 172, 126]), 3173249: dict(c=[198, 172, 126]), 3173250: dict(c=[194, 168, 124]), 3173207: dict(c=[150, 155, 160], m='plain'), 3173206: dict(c=[216, 188, 112], m='stucco'), 3173205: dict(c=[206, 190, 156]), 3173204: dict(c=[208, 192, 158]), 3173203: dict(c=[214, 208, 198]), 3340686: dict(c=[128, 78, 68]), 3173202: dict(c=[124, 76, 66]), 3173201: dict(c=[128, 80, 70]),
- 3173186: dict(c=[118, 82, 68], gab=2), 3173309: dict(c=[198, 182, 152]), 3340687: dict(c=[204, 186, 154], m='stucco')}
+ 3173252: dict(c=[156, 124, 104], gab=2), 3173248: dict(c=[198, 172, 126]), 3173249: dict(c=[198, 172, 126]), 3173250: dict(c=[194, 168, 124]), 3173207: dict(c=[150, 155, 160], m='plain'), 3173206: dict(c=[216, 188, 112], m='stucco'), 3173205: dict(c=[206, 190, 156]), 3173204: dict(c=[208, 192, 158]), 3173203: dict(c=[214, 208, 198]), 3340686: dict(c=[128, 78, 68]), 3173202: dict(c=[124, 76, 66]), 3173201: dict(c=[128, 80, 70]),
+ 3173186: dict(c=[128, 102, 88], gab=3, fe=1), 3173309: dict(c=[198, 182, 152]), 3340687: dict(c=[204, 186, 154], m='stucco')}
 if __name__ == '__main__':
     tiles = [f'{i}_{j}' for i in (23, 24, 25, 26) for j in (29, 30, 31, 32)]; graf = collections.defaultdict(list); src = pathlib.Path(WORK) / 'graf.json'
     if src.exists():

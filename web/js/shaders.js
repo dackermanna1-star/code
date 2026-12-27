@@ -108,7 +108,7 @@ void main() {
   { vec3 r = reflect(v, n), h = normalize(sun.xyz - v); float nv = max(dot(-v, n), 0.), f5 = pow(1. - nv, 5.); bool paint = ${sign ? 'false' : `vL == ${L.carside} || vL == ${L.carfront}`}; float rg = paint ? .06 : g > .5 ? .03 : clamp(rough, .08, 1.); vec3 F0 = mix(vec3(.04), c, met); vec3 F = F0 + (max(vec3(1. - rg), F0) - F0) * f5; float a2 = rg * rg; a2 *= a2; a2 = max(a2, .0004); float nh = max(dot(n, h), 0.), dd = nh * nh * (a2 - 1.) + 1.; float D = a2 / (3.1416 * dd * dd), vis = .25 / max(mix(max(nl, 0.) * nv, 1., .12 + rg * .4), .02);
     if (leaf < .5) { float occ = mix(ao, 1., .35) * (rg > .6 ? .55 : 1.); e += env(r, rg) * F * occ * (g > .5 ? 1.6 + 2.2 * (1. - f5) : 1.); e += sunC.rgb * min(D * vis, 60.) * F * max(nl, 0.) * sh; c *= 1. - met * .85; } else e += sunC.rgb * .05 * pow(nh, 12.) * sh; }
   ${sign ? 'e += c * nt * ((vF & 64) != 0 ? 1.9 : (vF & 512) != 0 ? .05 : 1.1);' : `if (g > .02) { c = mix(c, c * .62, g); float lit = h21(floor(vU) + floor(vR.xy + cam.xy * 0. - uO.xy) * .013 + vec2(float(vL)) * .37); bool shop = vL >= ${L.storeglass} && vL <= ${L.store3}; if (shop) lit = .7 + .2 * lit; e += (shop ? .42 : 1.) * (vL == ${L.carglass} ? 0. : 1.) * g * nt * step(.56, lit) * mix(vec3(1.0, .66, .34), vec3(.8, .85, .95), step(.93, lit)) * (.35 + .65 * fract(lit * 17.)) * (.3 + t.r * 2.2) * .9; }
-  if ((vF & 64) != 0 && !cut) { e += c * nt * 5.; } int ln = (vF >> 4) & 3; if (ln > 0 && (vF & 128) == 0) { c *= min(vC.a, 1.); e += c * max(vC.a - 1., 0.) * (1.2 + 1.6 * nt); }`}
+  if ((vF & 64) != 0 && !cut) { e += c * nt * (vL == ${L.litstrip} ? 13. : 5.); } int ln = (vF >> 4) & 3; if (ln > 0 && (vF & 128) == 0) { c *= min(vC.a, 1.); e += c * max(vC.a - 1., 0.) * (1.2 + 1.6 * nt); }`}
   o = fin(c * L0 + e, vR);
 }`;
 // ---- paint, paper, stains, water, neon and shop interiors: thin quads blended over the finished surfaces (geom/decal.js)
@@ -131,7 +131,7 @@ void main() {
     else if (d.z > 0.) { vec2 g = abs(fract(vec2(h.x / 1.5, h.y / 1.7 + .2)) - .5); c = vec3(.62) + step(g.x, .40) * step(g.y, .10) * vec3(2.6, 2.5, 2.2) * ((vF & 16384) != 0 ? 0. : 1.); }
     else { vec2 g = floor(h.xy / .42); c = mix(av, vec3(.34, .32, .29), .6) * (.62 + .22 * mod(g.x + g.y, 2.)); }
     if ((vF & 8192) != 0) { float ts = .42 / d.y; vec3 s = q + d * ts; if (ts < m && s.z < 1.18 && s.x > .05 && s.x < W - .05) { vec4 k = textureGrad(uA, vec3((vec2(float(id & 1) * 512., 1536.) + vec2(1.) + vec2(fract(s.x / 2.4) , 1. - clamp(s.z / 1.18, 0., 1.)) * vec2(510., 254.)) / 2048., 2.), bx * .5, by * .5); c = lin(k.rgb) * .9; h.y = .42; } }
-    float lit = (vF & 16384) != 0 ? 0. : 1.; c *= (.20 + .34 * lit * mix(1., 2.1, nt)) * mix(1., .72, h.y / D) * (vC.b * 1.25) * mix(lit * .9 + .1, 1., 1. - nt); c += av * dif * sh * .10;
+    float lit = (vF & 16384) != 0 ? 0. : 1.; c *= (.20 + .34 * lit * mix(1., 1.55, nt)) * mix(1., .72, h.y / D) * (vC.b * 1.25) * mix(lit * .9 + .1, 1., 1. - nt); c += av * dif * sh * .10;
     e = env(r, .03) * (.045 + .955 * f5) * (1.5 + 1.6 * (1. - f5)) * .8; c += e; if (soot > 0.) c *= 1. - .7 * soot; o = vec4(fin(c, vR).rgb, a); return;
   }
   vec2 w = abs(n.z) > .6 ? wp.xy : vec2(dot(wp.xy, vec2(-n.y, n.x)), wp.z); vec4 z1 = texture(uNz, w / 1.3), z2 = texture(uNz, w / 7.); a *= t.a * vA;

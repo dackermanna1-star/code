@@ -111,6 +111,12 @@ function bayCap(Q, e, bay, top, b) { const [a, c, d, f] = bayPts(bay[2], bay[3])
 // brick fronts of the 1920s and 30s end in a parapet, stepped up over the middle or the ends, with cast-stone coping and inserts
 const brickTop = b => b.v === 1 || b.v === 2 || b.a === 5 && b.yr >= 1916 && b.s % 10 < 8, CAST = [208, 201, 186];
 function dia(Q, e, u, z, r, c, sq) { const p = (a, h) => [...P2(e, u + a, .022), z + h]; sq ? Q.quad(...p(-r, -r), ...p(r, -r), ...p(r, r), ...p(-r, r), L.plain, c, 0, 0, .3, .3) : Q.quad(...p(0, -r), ...p(r, 0), ...p(0, r), ...p(-r, 0), L.plain, c, 0, 0, .3, .3); }
+// steep pointed gables with stone edges and strips of tile between them, along the parapet of the Tudor-style corner blocks
+function gables(Q, e, top, b, m) {
+  const O = e.O, l = e.l, n = Math.max(1, Math.round((l - 3) / (b.u.gab === 1 ? 6.4 : 8.6))), w = 1.3, h = 1.85, T_ = [92, 108, 100]; if (l < 3.2) return; const F = (u, d, z) => [e.ax + e.ux * u + e.nx * d, e.ay + e.uy * u + e.ny * d, z], X = []; for (let k = 0; k <= n; k++) if (n < 3 || e.c === 6 && b.u.gab < 3 || k === 0 || k === n) X.push(1.6 + (l - 3.2) * k / n);
+  for (const u of X) { const a = F(u - w, .03, top), c = F(u + w, .03, top), p = F(u, .03, top + h), a2 = F(u - w, -.27, top), c2 = F(u + w, -.27, top), p2 = F(u, -.27, top + h), r = 1.6; Q.tri(...a, ...c, ...p, m[0], b.c, [0, 0, 2 * w / r, 0, w / r, h / r]); Q.tri(...c2, ...a2, ...p2, m[0], mul(b.c, .8), [0, 0, 2 * w / r, 0, w / r, h / r]); for (const [f, g, f2, g2] of [[a, p, a2, p2], [p, c, p2, c2]]) { Q.quad(...f, ...g, ...g2, ...f2, L.plain, CAST); Q.bar(f[0], f[1], f[2], g[0], g[1], g[2], .06, L.plain, CAST); } Q.box(...O, u - .12, u + .12, -.24, .10, top + h - .06, top + h + .22, L.plain, CAST, 63, .5); }
+  for (let k = 0; k < X.length - 1; k++) { const u0 = X[k] + w, u1 = X[k + 1] - w; if (u1 - u0 < .4) continue; Q.quad(...F(u0, .16, top - .1), ...F(u1, .16, top - .1), ...F(u1, -.22, top + .62), ...F(u0, -.22, top + .62), L.shingle, T_, 0, 0, (u1 - u0) / 2, .4); Q.quad(...F(u1, -.24, top - .1), ...F(u0, -.24, top - .1), ...F(u0, -.22, top + .62), ...F(u1, -.22, top + .62), L.plain, mul(T_, .6)); }
+}
 function parapet(Q, e, top, b, det) {
   const O = e.O || [e.ax, e.ay, e.ux, e.uy, e.nx, e.ny], l = e.l, t = b.s % 4, lay = b.a === 5 ? L.brick : L.brick3, reps = Math.max(1, Math.round(l / 9)), w = l / reps, pc = []; if (l < 2.6) { Q.box(...O, 0, l, -.3, .05, top, top + .1, L.plain, CAST, det ? 47 : 9, .5); return; }
   for (let k = 0; k < reps; k++) { const a = k * w; if (t === 0) pc.push([a, a + w * .3, 0], [a + w * .3, a + w * .7, .5], [a + w * .7, a + w, 0]); else if (t === 1) pc.push([a, a + .62, .42], [a + .62, a + w * .36, 0], [a + w * .36, a + w * .64, .42], [a + w * .64, a + w - .62, 0], [a + w - .62, a + w, .42]); else if (t === 2) pc.push([a, a + w * .22, 0], [a + w * .22, a + w * .34, .28], [a + w * .34, a + w * .66, .62], [a + w * .66, a + w * .78, .28], [a + w * .78, a + w, 0]); else pc.push([a, a + .5, .3], [a + .5, a + w - .5, 0], [a + w - .5, a + w, .3]); }
@@ -149,7 +155,8 @@ function building(Q, C, G, A, T, b, st, names) {
     const front = e.c === 6, y = layout(b.a, H, b.f, store && f, b.y, sp), main = front && !fdone && e.l > 3.2, bay = main && bayed(b) ? bayAt(b, e.l, Math.max(1, Math.round(e.l / sp.b))) : null; plain(Q, e, e.lo, e.gz, m, .7);
     if (f || b.a > 4 && !(e.c === 4 && b.a === 12) && b.a !== 9 && b.a !== 10 && b.a !== 15 && b.a !== 20) facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store, bay); else rear(Q, C, b, sp, e, y, m, r);
     if (front && e.l > 3.2) fdone = 1; slopeCap(Q, e, top, m);
-    if (front && !P.slo && brickTop(b)) parapet(Q, e, top, b, 1); else if (front && sp.k && sp.k < 3 && !P.slo) { if (bay) { bayCap(Q, e, bay, top, b); for (const E of faces(e, bay)) cornice(Q, E.b ? part(E, ...P2(E, E.b === 1 ? 0 : -.2, 0), ...P2(E, E.l + (E.b === 3 ? 0 : .2), 0), 1, 1) : E, top, b, sp.k, 1); } else cornice(Q, wrap(e), top, b, sp.k, 1); } else if (!P.slo) coping(Q, e, top, b); else if (e.c > 1) Q.box(...e.O, -.1, e.l + .1, 0, .34, top - .16, top + .04, L.plain, [226, 224, 218], 31, .5);
+    if (b.u && b.u.gab && f && !P.slo) gables(Q, e, top, b, m);
+    if (b.u && b.u.gab && f && !P.slo) coping(Q, e, top, b); else if (front && !P.slo && brickTop(b)) parapet(Q, e, top, b, 1); else if (front && sp.k && sp.k < 3 && !P.slo) { if (bay) { bayCap(Q, e, bay, top, b); for (const E of faces(e, bay)) cornice(Q, E.b ? part(E, ...P2(E, E.b === 1 ? 0 : -.2, 0), ...P2(E, E.l + (E.b === 3 ? 0 : .2), 0), 1, 1) : E, top, b, sp.k, 1); } else cornice(Q, wrap(e), top, b, sp.k, 1); } else if (!P.slo) coping(Q, e, top, b); else if (e.c > 1) Q.box(...e.O, -.1, e.l + .1, 0, .34, top - .16, top + .04, L.plain, [226, 224, 218], 31, .5);
   }
   if (b.m) matched(Q, C, T, b, 1);
 }
@@ -216,7 +223,7 @@ function facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store, 
     const gm = b.a === 5 && k0 % 3 ? [L.stone, 3.2, [204, 194, 176], 0, 1] : m; put(ops, (F, o) => storey(Q, F, gm, z, z + y.g, o, .75)); if (b.v !== 1 && (b.a === 5 || b.a === 4 || b.a === 14)) band(.1, z + y.g - .2, z + y.g); else if (b.v === 1 || b.v === 2) { if (b.s >>> 7 & 1) band(.045, z + y.g - .16, z + y.g - .02, CAST); if (b.v === 1 && !(doorBay < 0)) for (const [a, d] of [[0, (doorBay + .5) * bw - .75], [(doorBay + .5) * bw + .75, e.l]]) if (d - a > .1) Q.box(...O, a, d, 0, .05, z + .3, z + .44, L.plain, CAST, 31, .5); }
   }
   // --- upper storeys
-  const fe = !bay && y.n >= 2 && front && r(9) < sp.fe && e.l > 4.6, feN = fe ? Math.max(1, Math.round(e.l / 13)) : 0, balc = (b.a === 12 && r(8) < (b.v === 3 ? .55 : .5)) || (b.a === 6 && r(8) < .35) || (b.a === 10 && r(8) < .3);
+  const fe = !bay && y.n >= 2 && front && (b.u ? b.u.fe : r(9) < sp.fe * (T.street && b.f < 4 ? .3 : 1)) && e.l > 4.6, feN = fe ? Math.max(1, Math.round(e.l / 13)) : 0, balc = (b.a === 12 && r(8) < (b.v === 3 ? .55 : .5)) || (b.a === 6 && r(8) < .35) || (b.a === 10 && r(8) < .3);
   for (let f = 0; f < y.n; f++) {
     const z0 = z + y.g + f * y.fh, par = y.stoop && f === 0, h = Math.min(par ? sp.h * 1.18 : sp.h, y.fh * .72), s = z0 + Math.min(sp.s, y.fh - h - .3) * (par ? .75 : 1), ops = FS.map(() => []);
     for (const { i, q, u, w: wv, g } of slots) {
