@@ -15,7 +15,7 @@ Then open <http://localhost:8000>. There is nothing to install or build. Any sta
 | Roads and paths | 64,923 km; railways 3,981 km |
 | Named shops and places on fronts | 177,505 |
 | Hand-built landmarks | 35 |
-| Download | about 24 MB to start, then roughly 0.5 to 3 MB for each 4 × 4 km block you enter; 227 MB in all |
+| Download | 5 MB before the start screen, 12 MB before you stand in Shibuya; the rest streams in as you move, at most 3.5 MB for each 4 × 4 km block, 227 MB in all |
 
 ## Controls
 

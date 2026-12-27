@@ -35,7 +35,7 @@ Everything is in EPSG:6677 (JGD2011, Japan Plane Rectangular CS IX), in metres. 
 | Road surface, pavement, kerbs | PLATEAU surfaces, else width from OpenStreetMap lanes and class |
 | Lane lines, arrows, stop lines, 止まれ | Rule on the real network: lanes, direction, priority, crossings |
 | Crossings, signals, stops, hydrants, post boxes | OpenStreetMap and PLATEAU points, with rule-based ones at signalled junctions that lack them |
-| Poles and wires | Rule: lanes under 13 m, not in cable-free areas |
+| Poles and wires | Rule: a pole about every 30 m on streets without a separate pavement, except in cable-free areas |
 | Shops and their names | OpenStreetMap, placed on the nearest front. Unnamed fronts in shopping streets get generic words such as 居酒屋 |
 | Adverts, posters, screens | Invented artwork with names of nearby mapped shops |
 | Interiors | Invented, sized to fit the real footprint |
@@ -51,8 +51,8 @@ Position from OpenStreetMap or PLATEAU, main dimensions as published:
 | Tokyo Skytree | 634 m, decks at 350 m and 450 m |
 | Rainbow Bridge | 798 m overall, main span 570 m, towers 126 m, deck 60.5 m at centre |
 | Tokyo Gate Bridge | main span 440 m, 87.8 m high, clearance 54.6 m |
-| Senso-ji | Kaminarimon 11.7 m, Hozomon 22.7 m, pagoda 53 m |
-| Tokyo Dome | 56.2 m above the field |
+| Senso-ji | Kaminarimon 11.7 m, Hozomon 22.7 m, pagoda 53.3 m |
+| Tokyo Dome | 56 m high |
 | National Diet Building | 206 × 89 m, tower 65.45 m |
 | Tokyo Big Sight | conference tower 58 m, on the surveyed 93 m square |
 | Kasai Rinkai Ferris wheel | 117 m high, 111 m across |
