@@ -10,22 +10,24 @@ import { normals, pylon } from './infra.js';
 import { Atlas, FILL, KIND, fit, vert } from './signs.js';
 import { rng, hash2, clamp } from './math.js';
 import { dressBuilding } from './facade.js';
+import { kerbside } from './clutter.js';
 export const DS = 200, SIGN = 200; // vertex quantisation (1/m); layer id used for the sign atlas
 const K = Object.fromEntries(KIND.map((k, i) => [k, i]));
 
 export function detail(T, cx, cz, pal, H) {
   prep(T); raster(T); const x0 = cx * 125, z0 = -1000 + cz * 125, x1 = x0 + 125, z1 = z0 + 125, mx = x0 + 62.5, mz = z0 + 62.5; let lo = 1e9, hi = -1e9; for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) { const g = ground(T.H, x0 + i * 31.25, z0 + j * 31.25); lo = Math.min(lo, g); hi = Math.max(hi, g); }
-  const oy = lo + 100, mk = () => { const m = new Mesh(DS, 512, 8192); m.ox = mx; m.oz = mz; m.oy = oy; return m; }, ctx = { T, M: mk(), C: mk(), D: mk(), A: new Atlas(), x0, z0, x1, z1, mx, mz, H: T.H, g: (x, z) => ground(T.H, x, z), at: (x, z) => at(T, x, z), inside: (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1, r: rng(hash2(T.tx * 8 + cx, T.ty * 8 + cz) + 11), top: hi + 12, pal };
+  const oy = lo + 100, mk = () => { const m = new Mesh(DS, 512, 8192); m.ox = mx; m.oz = mz; m.oy = oy; return m; }, ctx = { T, M: mk(), C: mk(), D: mk(), N: mk(), K: mk(), spots: [], A: new Atlas(), x0, z0, x1, z1, mx, mz, H: T.H, g: (x, z) => ground(T.H, x, z), at: (x, z) => at(T, x, z), inside: (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1, r: rng(hash2(T.tx * 8 + cx, T.ty * 8 + cz) + 11), top: hi + 12, pal };
   ctx.near = (x, z, R) => { const B = T.B, P = T.pre, o = []; if (!B) return o; if (!T.bg) { T.bg = new Map(); for (let i = 0; i < B.n; i++) { const b = P.box[i], k = Math.floor(b.x / 25) * 256 + Math.floor((b.z + 1000) / 25); (T.bg.get(k) || T.bg.set(k, []).get(k)).push(i); } } for (let i = Math.floor((x - R) / 25); i <= Math.floor((x + R) / 25); i++) for (let j = Math.floor((z + 1000 - R) / 25); j <= Math.floor((z + 1000 + R) / 25); j++) for (const q of T.bg.get(i * 256 + j) || []) { const d = Math.hypot(P.box[q].x - x, P.box[q].z - z); if (d < R) o.push([d, q]); } return o.sort((a, b) => a[0] - b[0]).map(a => a[1]); };
   ctx.station = (x, z) => { let n = '', d = 700; for (const s of [...T.loose, ...T.shops.filter(q => q.k === K.station).map(q => ({ ...shopPos(T, q), k: q.k, name: q.name }))]) if (s.k === K.station && s.name) { const e = Math.hypot(s.x - x, s.z - z); if (e < d) { d = e; n = s.name; } } return n; };
   ctx.rail = (x, z, w) => T.rail.some(q => { if (q === w) return false; for (let i = 1; i < q.n; i++) { const dx = q.p[i * 2] - q.p[i * 2 - 2], dz = q.p[i * 2 + 1] - q.p[i * 2 - 1], t = clamp(((x - q.p[i * 2 - 2]) * dx + (z - q.p[i * 2 - 1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(x - q.p[i * 2 - 2] - dx * t, z - q.p[i * 2 - 1] - dz * t) < 2.6) return true; } return false; });
   ctx.col = (m, c, l, p) => { m.c = c; m.layer = l; m.p = p || PL; }; const S = streets(T); ctx.S = S; ctx.crossings = near(T.pts[3], ctx, 12); ctx.signals = near(T.pts[2], ctx, 40);
-  roads(ctx); crossings(ctx); signals(ctx); edges(ctx); poles(ctx); lamps(ctx); points(ctx); dressings(ctx); barriers(ctx); areas(ctx); rails(ctx); loose(ctx);
+  roads(ctx); crossings(ctx); signals(ctx); edges(ctx); poles(ctx); lamps(ctx); points(ctx); dressings(ctx); barriers(ctx); areas(ctx); rails(ctx); loose(ctx); kerbside(ctx);
   const m8 = H.mask(T, x0, z0, 125, 512), mips = []; let a = m8, n = 512; for (;;) { mips.push(H.to4444(a)); if (n === 1) break; const h = n >> 1, b = new Uint8Array(h * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) for (let c = 0; c < 4; c++) b[(y * h + x) * 4 + c] = a[(y * 2 * n + x * 2) * 4 + c] + a[(y * 2 * n + x * 2 + 1) * 4 + c] + a[((y * 2 + 1) * n + x * 2) * 4 + c] + a[((y * 2 + 1) * n + x * 2 + 1) * 4 + c] + 2 >> 2; a = b; n = h; }
-  const sign = ctx.A.finish(); if (sign && sign.k !== 1) for (const m of [ctx.M]) for (let i = 0; i < m.n; i++) if (m.u8[i * 24 + 19] === SIGN) m.i16[i * 12 + 7] *= sign.k; // the atlas was cropped in height
-  const solid = ctx.M.n ? ctx.M.out() : null, cut = ctx.C.n ? ctx.C.out() : null, dec = ctx.D.n ? ctx.D.out() : null, col = H.collider([solid, cut].filter(Boolean), DS, 82, 24, ctx.M.skip);
-  const r = { y: oy, lo: lo - 2, hi: Math.max(ctx.top, oy + Math.max(ctx.M.hi, ctx.C.hi)), mips, solid, cut, dec, sign: sign && { w: sign.w, h: sign.h, d: sign.d }, col, verts: ctx.M.n + ctx.C.n + ctx.D.n };
-  const t = [...mips.map(m => m.buffer), col.pos.buffer, col.idx.buffer, col.start.buffer, col.list.buffer]; for (const m of [solid, cut, dec]) if (m) t.push(m.v, m.i); if (sign) t.push(sign.d.buffer); return [r, t];
+  const sign = ctx.A.finish(); if (sign && sign.k !== 1) for (const m of [ctx.M, ctx.N]) for (let i = 0; i < m.n; i++) if (m.u8[i * 24 + 19] === SIGN) m.i16[i * 12 + 7] *= sign.k; // the atlas was cropped in height
+  const solid = ctx.M.n ? ctx.M.out() : null, cut = ctx.C.n ? ctx.C.out() : null, dec = ctx.D.n ? ctx.D.out() : null, tiny = ctx.N.n ? ctx.N.out() : null, tinyCut = ctx.K.n ? ctx.K.out() : null; if (solid) solid.skip = ctx.M.skip; if (tiny) { let o = 0; tiny.skip = []; for (const [a, b] of ctx.N.hard || []) { tiny.skip.push([o, a]); o = b; } tiny.skip.push([o, tiny.ni]); }
+  const col = H.collider([solid, cut, tiny].filter(Boolean), DS, 82, 24), spots = new Float32Array(ctx.spots);
+  const r = { y: oy, lo: lo - 2, hi: Math.max(ctx.top, oy + Math.max(ctx.M.hi, ctx.C.hi)), mips, solid, cut, dec, tiny, tinyCut, spots, sign: sign && { w: sign.w, h: sign.h, d: sign.d }, col, verts: ctx.M.n + ctx.C.n + ctx.D.n, small: ctx.N.n + ctx.K.n };
+  const t = [...mips.map(m => m.buffer), col.pos.buffer, col.idx.buffer, col.start.buffer, col.list.buffer]; for (const m of [solid, cut, dec, tiny, tinyCut]) if (m) t.push(m.v, m.i); t.push(spots.buffer); if (sign) t.push(sign.d.buffer); return [r, t];
 }
 export const PL = [255, 0, 0, 0], LIT = g => [g, 1, 0, 0];
 const near = (a, c, pad) => { const o = []; if (a) for (let i = 0; i < a.length; i += 4) if (a[i] > c.x0 - pad && a[i] < c.x1 + pad && a[i + 1] > c.z0 - pad && a[i + 1] < c.z1 + pad) o.push([a[i], a[i + 1], a[i + 2], a[i + 3]]); return o; };
@@ -37,7 +39,7 @@ export function paint(c, ax, az, bx, bz, w, layer, col, u0 = 0, v0 = 0, u1 = 1, 
   for (let i = 0; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, v = v1 + (v0 - v1) * t, a = M.v(x - nx, c.g(x - nx, z - nz) + lift, z - nz, 0, 1, 0, u0, v), b = M.v(x + nx, c.g(x + nx, z + nz) + lift, z + nz, 0, 1, 0, u1, v); if (i) M.quad(p, q, b, a); p = a; q = b; }
 }
 // arc-length walker along a way
-function walker(w) {
+export function walker(w) {
   if (w.wk) return w.wk; const N = normals(w.p, w.n), acc = [0]; for (let i = 1; i < w.n; i++) acc.push(acc[i - 1] + Math.hypot(w.p[i * 2] - w.p[i * 2 - 2], w.p[i * 2 + 1] - w.p[i * 2 - 1])); const len = acc[w.n - 1]; let k = 1;
   const f = d => { d = clamp(d, 0, len); while (k > 1 && acc[k - 1] > d) k--; while (k < w.n - 1 && acc[k] < d) k++; const t = (d - acc[k - 1]) / Math.max(1e-3, acc[k] - acc[k - 1]), X = w.p[k * 2 - 2], Z = w.p[k * 2 - 1], dx = w.p[k * 2] - X, dz = w.p[k * 2 + 1] - Z, l = Math.hypot(dx, dz) || 1; let nx = N[k * 2 - 2] + (N[k * 2] - N[k * 2 - 2]) * t, nz = N[k * 2 - 1] + (N[k * 2 + 1] - N[k * 2 - 1]) * t; const m = Math.hypot(nx, nz) || 1; return { x: X + dx * t, z: Z + dz * t, tx: dx / l, tz: dz / l, nx: nx / m, nz: nz / m, hw: w.h ? w.h[k - 1] + (w.h[k] - w.h[k - 1]) * t : 2, y: w.y ? w.y[k - 1] + (w.y[k] - w.y[k - 1]) * t : null }; };
   const J = []; for (let i = 0; i < w.n; i++) if (w.deg[i] >= 3) J.push([acc[i], (w.h ? w.h[i] : 2) + 1.5]); return w.wk = { f, len, J, free: (d, pad = 0) => { for (const [a, r] of J) if (Math.abs(a - d) < r + pad) return false; return true; } };

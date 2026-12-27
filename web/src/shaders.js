@@ -51,8 +51,9 @@ out vec3 vR; out vec3 vN; out vec2 vU; out vec3 vC; out float vAO; flat out floa
 export const meshVS = VS + SURF_OUT + `
 layout(location=0) in vec4 aPos; layout(location=1) in vec3 aN; layout(location=2) in float aAO; layout(location=3) in vec2 aU; layout(location=4) in vec3 aC; layout(location=5) in float aL; layout(location=6) in vec4 aP;
 uniform vec4 uO; uniform vec4 uTile; // origin relative to the camera, 1/scale; light map offset, tile base height
-uniform float uUV;
+uniform float uUV; uniform float uWind;
 void main(){ vec3 p = aPos.xyz * uO.w; vR = p + uO.xyz; if (aP.w > .5 && aL > 50.) { vec3 k = aN * max(0., length(vR) * .0006 - aP.w * .004); p += k; vR += k; } // cables keep a minimum width on screen
+  if (aP.z > .5 && aL > 50. && aL != ${L.p_signal}.) { float h = p.x * 1.7 + p.z * 1.3, g = sin(uZen.a * 1.9 + h) + .5 * sin(uZen.a * 4.7 + h * 2.3 + p.y * 2.); vec3 k = (aN * g * .06 + vec3(.02, 0., .015) * g) * (aP.z / 40.) * uWind; vR += k; } // cloth in the wind
   vT = vec3(p.x + uTile.x, p.z + uTile.y, aL < 50. ? aU.y * uUV * 3.2 : uTile.w); vN = aN; vU = aU * uUV; if (aL == ${L.p_signal}. && aP.z > .5) { float t = mod(uZen.a + (mod(aP.z, 2.) < .5 ? 40. : 0.), 80.); if (aP.z < 2.5) vU.y += (t < 34. ? 0. : t < 37. ? .25 : .5); else vU.x += t < 32. && (t < 26. || fract(t * 2.) < .5) ? 0. : .25; } vC = aC; vC *= vC; vAO = aAO; vL = aL; vP = aP; vS = aPos.w; gl_Position = place(vR); }
 `;
 export const boxVS = VS + SURF_OUT + `
@@ -199,10 +200,18 @@ void main(){ vec4 c = texture(uTex, vec3(vU, vL)); if (c.a < .42) discard; fade(
 // ---------- moving things: cars, trains, people (instanced small meshes) ----------
 export const moverVS = VS + SURF_OUT + `
 layout(location=0) in vec4 aPos; layout(location=1) in vec3 aN; layout(location=2) in float aAO; layout(location=3) in vec2 aU; layout(location=4) in vec3 aC; layout(location=5) in float aL; layout(location=6) in vec4 aP;
-layout(location=8) in vec4 iP; layout(location=9) in vec4 iQ; // rel position, yaw; colour, pitch
-uniform vec4 uO; uniform float uUV; uniform vec2 uWalk;
+layout(location=8) in vec4 iP; layout(location=9) in vec4 iQ; layout(location=10) in float iS; // rel position, yaw; colour, pitch; size - 1
+uniform vec4 uO; uniform float uUV; uniform vec2 uWalk; vec2 rot(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 void main(){ vec3 p = aPos.xyz * uO.w; vec3 n = aN; float c = cos(iP.w), s = sin(iP.w), cp = cos(iQ.w), sp = sin(iQ.w);
-  if (uWalk.x > 0.) { float a = sin(uZen.a * 6.4 + iQ.r * 40. + iP.w) * .5; int k = int(aP.w); if (k > 0) { float h = k < 3 ? .84 : 1.36; a *= (k == 1 || k == 3) ? 1. : -1.; if (k > 2) a *= .8; vec2 q = vec2(p.x, p.y - h); p.x = q.x * cos(a) - q.y * sin(a); p.y = h + q.x * sin(a) + q.y * cos(a); } }
+  p *= 1. + iS; int k = int(aP.w + .5); float sd = iQ.r * 40. + iQ.g * 17., T = uZen.a; // moving parts of people and animals
+  if (uWalk.x > .5 && uWalk.x < 1.5) p.y += abs(cos(T * 6.4 + sd)) * .022;
+  if (k > 0) { float z1 = 1. + iS;
+    if (uWalk.x > 2.5) { if (k == 3) p.y += abs(p.z) * sin(T * 21. + sd) * .8; }
+    else if (uWalk.x > .5 && k < 5) { bool bk = uWalk.x > 1.5; float f = T * 6.4 + sd + (k == 1 || k == 3 ? 0. : 3.14159);
+      if (k < 3) { vec2 kn = vec2(0., .47 * z1), hp = vec2(0., .86 * z1); if (p.y < kn.y) p.xy = kn + rot(p.xy - kn, bk ? -1.45 - .3 * cos(f) : -max(0., cos(f)) * .75); p.xy = hp + rot(p.xy - hp, bk ? 1.05 + .33 * sin(f) : sin(f) * .46); }
+      else if (!bk) { vec2 sh = vec2(0., 1.36 * z1); p.xy = sh + rot(p.xy - sh, sin(f) * .42); } }
+    if (k == 5 && uWalk.y > .5) p.xz = rot(p.xz, sin(T * .37 + sd) * .55 * max(0., sin(T * .23 + sd * 1.7)));
+    if (k == 6) { vec2 sh = vec2(0., 1.36); p.xy = sh + rot(p.xy - sh, 1.1 + .55 * sin(T * 3.1)); } }
   p.xy = vec2(p.x * cp - p.y * sp, p.x * sp + p.y * cp); vec3 r = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c); vR = r + iP.xyz; vN = vec3(n.x * c - n.z * s, n.y, n.x * s + n.z * c); vU = aU * uUV; vC = aP.z > .5 ? iQ.rgb : aC; vC *= vC; vAO = aAO; vL = aL; vP = vec4(aP.xy, 0., 0.); vS = 0.; vT = vec3(0, 0, 9.); gl_Position = place(vR); }
 `;
 // ---------- light sprites ----------
@@ -219,6 +228,12 @@ export const sparkVS = VS + `
 layout(location=0) in vec4 aP; layout(location=1) in vec2 aD; uniform vec3 uG; out vec3 vC; out float vA;
 void main(){ float d = length(aP.xyz); gl_Position = place(aP.xyz * (1. - .25 / max(d, 1.))); float f = max(dot(normalize(aP.xz), -aD), 0.); gl_PointSize = clamp(uG.x * (aP.w < .5 ? 1.1 : .55) / d, 1.8, 60.); vC = aP.w < .5 ? vec3(1., .95, .82) : vec3(1., .1, .06); vA = uG.y * (aP.w < .5 ? f * f : .35 + .5 * f) * smoothstep(520., 380., d); }
 `;
+// steam and smoke puffs: xyz, size, strength
+export const puffVS = VS + `
+layout(location=0) in vec4 aP; layout(location=1) in vec2 aD; uniform vec3 uG; out vec3 vC; out float vA;
+void main(){ float d = length(aP.xyz); gl_Position = place(aP.xyz); gl_PointSize = clamp(uG.x * aP.w / d, 1., 220.); vC = uAmbSky.rgb * 1.1 + uSunCol.rgb * .28 + vec3(.16, .13, .1) * uAmbSky.a; vA = aD.x * smoothstep(70., 45., d) * smoothstep(.5, 2., d); }
+`;
+export const puffFS = `in vec3 vC; in float vA; out vec4 o; void main(){ vec2 p = gl_PointCoord * 2. - 1.; float a = 1. - dot(p, p); if (a < 0.) discard; a = a * a * vA; o = vec4(vC * a, a); }`;
 // ---------- depth only ----------
 export const depthFS = `void main(){}`;
 export const depthCutFS = `in vec2 vU; flat in float vL; uniform sampler2DArray uTex; void main(){ if (vL < 199. && vL > 60. && texture(uTex, vec3(vU, vL)).a < .45) discard; }`;

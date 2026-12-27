@@ -39,6 +39,12 @@ export class Sound {
     if (s.station && s.alt < 25 && this.every('sta', 55 + rnd() * 50, now)) this.jingle();
     if (s.hour > 15.5 && s.hour < 18.4 && s.alt < 120 && s.rain < .2 && this.every('crow', 14 + rnd() * 26, now)) for (let i = 0; i < 2 + rnd() * 2; i++) { const o = this.tone(560, i * .48, .3, .018 * (.5 + s.green) * m, 'sawtooth', this.echo); o.frequency.linearRampToValueAtTime(430, now + i * .48 + .28); }
     if (s.hour > 5 && s.hour < 9 && s.alt < 60 && s.rain < .2 && this.every('bird', 2 + rnd() * 5, now)) for (let i = 0; i < 3; i++) { const o = this.tone(3600 + rnd() * 900, i * .13, .07, .012 * (.4 + s.green) * m); o.frequency.linearRampToValueAtTime(4600, now + i * .13 + .06); }
+    // nearer sounds of the street
+    if (s.flap) { for (let i = 0; i < 9; i++) this.burst(700 + rnd() * 500, .05, .1 * m, 'bandpass', 1.1, i * .055 + rnd() * .02); }
+    if (s.steam > .02 && this.every('fry', .5 + rnd() * .5, now)) this.burst(5200 + rnd() * 1500, .7, .02 * s.steam * m, 'bandpass', .8, 0, this.white);
+    if (s.people > 5 && s.alt < 12 && this.every('bell', 18 + rnd() * 40, now)) for (const t of [0, .09, .3, .39]) this.tone(2650 + rnd() * 30, t, .35, .012 * m, 'triangle');
+    if (s.busy > .3 && s.alt < 200 && this.every('siren', 110 + rnd() * 200, now)) { const far = .006 + rnd() * .012; for (let i = 0; i < 9; i++) { const v = far * Math.sin((i + 1) / 10 * 3.14) * (s.indoor ? .4 : 1); this.tone(960 - i * 4, i * 1.3, .66, v, 'triangle', this.echo); this.tone(770 - i * 4, i * 1.3 + .65, .66, v, 'triangle', this.echo); } } // an ambulance some streets away
+    if (s.pigeon && this.every('coo', 4 + rnd() * 7, now)) for (let i = 0; i < 3; i++) { const o = this.tone(330, i * .34, .3, .012 * m); o.frequency.linearRampToValueAtTime(i === 1 ? 400 : 300, now + i * .34 + .25); }
     if (this.lastHour !== null && this.lastHour < 17 && s.hour >= 17 && s.hour < 17.2 && s.alt < 900) this.chime(); this.lastHour = s.hour; if (s.busy > .55 && s.alt < 20 && this.every('horn', 25 + rnd() * 50, now)) this.tone(430, 0, .22, .012 * m, 'square');
   }
 }
