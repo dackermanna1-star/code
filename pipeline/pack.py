@@ -115,7 +115,7 @@ def build_far(S,tiles):
     XY=[];rec=[];bq=[]
     tl=np.floor((S['cen']-[X0,Y0])/TILE).astype(int)
     for q in range(nB):
-        a=area[q]; h=S['h'][q]; z=S['b_gz'][q]; ps=np.arange(po[q],po[q+1]); mp_=S['mainp'][q]; rc=r565(S['rgb'][mp_][None])[0]; wc=r565(S['col'][q][None])[0]; t=tl[q]; tid=(t[0]%8)+(t[1]%8)*8; o=ob[q]; sty=S['arch'][q]; fl=min(S['floors'][q],255)
+        a=area[q]; h=S['h'][q]; z=S['b_gz'][q]; ps=np.arange(po[q],po[q+1]); mp_=S['mainp'][q]; rc=r565(S['rgb'][mp_][None])[0]; wc=r565(S['col'][q][None])[0]; t=tl[q]; tid=(t[0]%8)+(t[1]%8)*8; o=ob[q]; sty=S['arch'][q]; fl=min(S['floors'][q],255); yq=S['year'][q]; sty=23 if sty==4 and yq>=1918 else 24 if sty==12 and 1998<=yq<=2016 and fl<=9 and S["seed"][q]%10<8 else sty  # the same eras web/js/geom/spec.js draws
         if a<9: continue
         if S['rk'][q]:
             ridge=zt[ps[ism[ps]]].max()-z; eave=zl[ps[ism[ps]]].min()-z; r=rect(o); 

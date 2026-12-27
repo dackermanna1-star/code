@@ -41,6 +41,8 @@ World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heig
 
 **Inferred, and only plausible:** everything about a facade that the city does not record. Window rhythm, brick and stone, cornices, stoops, fire escapes, awnings and air conditioners follow each building's class, year, floors, historic district and neighborhood. Roof and wall colors come from aerial photos, or a palette where those are unclear. Shop signs that name only a trade, parked cars, traffic, people, lamp spacing between surveyed points, bridge member layout and roller coaster profiles are generated. Business names come from records of different dates, so some have changed.
 
+**How the build year shapes a front.** Walk-ups and brick rows of 1918-41 get tapestry brick, mostly weathered tan and olive, with a stepped parapet, cast-stone blocks and low steps; earlier ones keep the metal cornice, stone lintels and stoop. Apartment blocks of 1998-2016 are mostly brick-faced with nearly blank lot-line walls. Rows of the 1890s and 1900s often have projecting bays. Bays and bow fronts that appear in the surveyed outline are drawn where they are; the others are placed by rule. These are rules about a period, not observations of a particular building, so a single house can differ from the real one.
+
 **Also from city records:** parking signs, catch basins, speed humps (which streets have them; their exact spacing is not recorded, so they are spread evenly), fire alarm boxes, bus lanes and active sidewalk sheds.
 
 **Also inferred:** manholes, street clutter, every interior, and everything the people do.

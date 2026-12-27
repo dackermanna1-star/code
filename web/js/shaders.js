@@ -101,7 +101,7 @@ const FADE = `uniform sampler2D uF; uniform vec4 uO; uniform vec4 uTb; float tf(
 export const farWallVS = cells => H + FADE + `
 layout(location=0) in vec4 aE; layout(location=1) in vec2 aZ; layout(location=2) in vec2 aH; layout(location=3) in vec4 aM; uniform mat4 uV;
 uniform vec4 uQo; out vec3 vQ; out vec3 vR; out vec2 vU; flat out vec3 vN; flat out vec3 vC; flat out int vL; out float vY; flat out float vS;
-const int CE[23] = int[23](${cells.map(c => c[0]).join(',')}); const float BW[23] = float[23](${cells.map(c => c[1].toFixed(2)).join(',')});
+const int CE[${cells.length}] = int[${cells.length}](${cells.map(c => c[0]).join(',')}); const float BW[${cells.length}] = float[${cells.length}](${cells.map(c => c[1].toFixed(2)).join(',')});
 void main() { int k = gl_VertexID; float s = (k == 1 || k == 2 || k == 4) ? 1. : 0., t = (k == 2 || k == 4 || k == 5) ? 1. : 0.; int a = int(aM.y); bool ctx = a > 127; a &= 63; if (!ctx && tf(aM.x) > .99) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec2 p0 = aE.xy * .05, p1 = aE.zw * .05, d = p1 - p0; float l = length(d), z = aZ.x * .1, h = aZ.y * .1; vec3 p = vec3(mix(p0, p1, s), z - 1.5 + (h + 1.5) * t); vR = p + uO.xyz; vQ = vR - uQo.xyz; vN = vec3(d.y, -d.x, 0.) / max(l, .01); vC = c565(aH.x); vL = CE[a]; float fl = max(1., floor(aM.z + .0)); if (h / fl > 5.) fl = max(1., floor(h / 3.3)); float nb = max(1., floor(l / BW[a] + .5)); vU = vec2(s * nb, ((h + 1.5) * t - 1.5) / h * fl); vY = p.z - z; vS = aM.w; gl_Position = uV * vec4(vR, 1.); }`;
 export const farWallFS = H + LIGHT + DITH + DMG + `uniform sampler2DArray uT; uniform sampler2D uNz; in vec3 vQ; in vec3 vR; in vec2 vU; flat in vec3 vN; flat in vec3 vC; flat in int vL; in float vY; flat in float vS; out vec4 o;

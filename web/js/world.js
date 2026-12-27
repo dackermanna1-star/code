@@ -4,7 +4,7 @@ import { paint, relief, noiseMap, TS } from './tex.js';
 import { Post, FACES } from './post.js';
 import * as SH from './shaders.js';
 import { program, persp, ortho, mulM, look, planes, vis, norm } from './gl.js';
-import { SPEC } from './geom/spec.js';
+import { SPEC, LATE, NEWB } from './geom/spec.js';
 import { CARS, DIM } from './cars.js';
 import { BODIES, body } from './body.js';
 import { PROPS, train, tree, build, LEAFC } from './models.js';
@@ -20,7 +20,7 @@ export class World {
   constructor(gl, base, onprog) { this.gl = gl; this.base = base; this.prog = onprog; this.t = 0; this.mid = new Map(); this.det = new Map(); this.far = new Map(); this.maps = new Map(); this.lm = []; this.q = { mid: 900, det: 200, tree: 2600, shadow: 1, scale: 1, cars: 620, life: 1 }; this.cam = [0, 0, 100]; this.up = []; this.stats = {}; this.hour = 16.2; this.agents = []; this.dirty = true; }
   async init(idx) {
     const gl = this.gl; this.idx = idx; this.x0 = idx.x0; this.y0 = idx.y0; this.has = new Set(idx.tiles.map(t => t[0] + '_' + t[1]));
-    const P = (v, f, n) => program(gl, v, f, n), cells = SPEC.map((s, i) => [i === 21 ? L.f_blank : s.c, s.b]);
+    const P = (v, f, n) => program(gl, v, f, n), cells = [...SPEC, LATE, NEWB].map((s, i) => [i === 21 ? L.f_blank : s.c, s.b]);
     this.pS = P(SH.worldVS(false), SH.worldFS(false, false), 'static'); this.pI = P(SH.worldVS(true), SH.worldFS(true, false), 'inst'); this.pG = P(SH.worldVS(false), SH.worldFS(false, true), 'sign'); this.pSs = P(SH.worldVS(false), SH.shadowFS(1), 'sh'); this.pIs = P(SH.worldVS(true), SH.shadowFS(0), 'shi');
     this.pP = P(SH.worldVS(false, true), SH.worldFS(false, false, true, true), 'piece'); this.pPs = P(SH.worldVS(false, true), SH.shadowFS(1, 1), 'shp'); this.pFw = P(SH.farWallVS(cells), SH.farWallFS, 'fw'); this.pFr = P(SH.farRoofVS, SH.farRoofFS, 'fr'); this.pFws = P(SH.farWallVS(cells), SH.farDmgFS(0), 'fws'); this.pFrs = P(SH.farRoofVS, SH.farDmgFS(1), 'frs'); this.pFt = P(SH.farTreeVS, SH.worldFS(false, false, false), 'ft');
     this.pT = P(SH.terrVS, SH.terrFS, 'terr'); this.pW = P(SH.seaVS, SH.seaFS, 'sea'); this.pK = P(SH.skyVS, SH.skyFS, 'sky'); this.post = new Post(gl, P);

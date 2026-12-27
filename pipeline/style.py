@@ -21,8 +21,12 @@ PAL={ # wall colours, sampled by eye from the reference photographs, weathered n
  'brownstone':['6b4a3a','74503f','7d5a48','5f4336','8a6653','664839','7a5140','55392f'],
  'row_brick':['8c4a3a','964f3d','7e4335','a0604c','8a5a4a','b08a72','6e3f34','9a5444'],
  'limestone':['cfc4ae','c7baa2','d6cdb9','bdb19a','cabfa9'],
- 'row_frame':['c9c5b8','b7bfc2','a9b3a4','d8d2c2','9aa7b0','b9a58c','8b9a8c','c4b0a0','e2ddd2','a3907c','7f8f9b','b5b2aa'],
+ 'row_frame':['e4e1d8','dcd8cc','c9c5b8','ebe7dc','cfd1ce','d8d2c2','b7bfc2','b9a58c','e2ddd2','a9b3a4','9aa7b0','c4b0a0','b5b2aa','dbd0b6','a3907c','8b9a8c'],
  'tenement':['8f4d3b','9c5b45','7a4234','b58d6c','a86b52','86503f','c0a380','6f3e33'],
+ # brick of 1918-41: weathered tan, olive and buff outnumber the reds; and the brick faces of 1998-2016 blocks
+ 'tenement_late':['a18a66','917a58','9a5a44','b39b77','86714f','84483a','a98c68','7c6a4e','b9a588','6f5342'],
+ 'row_late':['a0785a','b3977a','94553f','8a4a3a','a98866','9c6a50'],
+ 'apt_brick':['9c5a48','8a4a3c','a96a52','7c463a','b08a66','94604c','a5573f'],
  'prewar_apt':['93563f','a3694f','b48a68','8a4b3a','c2a98a','a87d5c','7c4636','bb9a78'],
  'postwar_apt':['a65a44','b2705a','c9b79c','bfae98','9d523f','d3cab8','b0866c'],
  'nycha':['96503e','8d4a3a','a15d49','a87058'],
@@ -38,6 +42,8 @@ PAL={ # wall colours, sampled by eye from the reference photographs, weathered n
  'civic':['c9c0ad','bdb39f','d2cab9','a5674f'],'office':['a9a59c','8e9497','c0b7a6','9d6450'],
  'garage':['b2a793','a3654e','c5bfb0','8f8a80'],'shed':['a7a39a','8f8a80','b5b2aa'],'parking':['b5b0a6','a8a49b']}
 PAL={k:[hx(c) for c in v] for k,v in PAL.items()}
+def soot(c,t=.2): l=c[0]*.3+c[1]*.6+c[2]*.1; return tuple(round(v+(l-v)*t+4) for v in c)      # a century of street grime greys brick
+for k in('row_brick','tenement','tenement_late','row_late','apt_brick','prewar_apt','postwar_apt','nycha','brick_semi','infill','taxpayer','loft','warehouse','church','school'): PAL[k]=[soot(c,.34 if k in('tenement_late','row_late') else .2) for c in PAL[k]]
 MAT=[('brownstone','brownstone'),('limestone','limestone'),('brick','row_brick'),('wood','row_frame'),('frame','row_frame'),('shingle','row_frame'),('stucco','limestone'),('sandstone','brownstone'),('stone','limestone')]
 BSTONE={'Bedford-Stuyvesant (West)','Bedford-Stuyvesant (East)','Park Slope','Carroll Gardens-Cobble Hill-Gowanus-Red Hook','Fort Greene','Clinton Hill','Brooklyn Heights','Prospect Heights','Crown Heights (North)','Downtown Brooklyn-DUMBO-Boerum Hill','Ocean Hill'}
 LIME={'Crown Heights (South)','Prospect Lefferts Gardens-Wingate','Sunset Park (West)','Sunset Park (Central)','Bay Ridge','Windsor Terrace-South Slope','Lincoln Terrace Park'}
@@ -153,12 +159,12 @@ def main():
         if mat=='glass' and nf>5: a='glass_tower'; ded=True
         # ---------------- colour: whole developments share a palette entry, single houses are repainted
         gs=zlib.crc32(f'{int(bbl[i])//10000}|{y}|{int(nf)}|{a}'.encode())&0xffff; us=(b*2654435761)>>12&0xffff
-        P_=PAL[a]; solo=a in('row_frame','frame_house','modern_apt','garage','warehouse','taxpayer','church','civic'); k=(us if solo or us%7==0 else gs)%len(P_); c=np.array(P_[k],float)
-        if L_ and a=='row_brick' and 'red' in L_[0]: c=np.array(hx('934a3a'),float)
+        P_=PAL['tenement_late' if a=='tenement' and y>=1918 else 'row_late' if a=='row_brick' and y>=1918 else 'apt_brick' if a=='modern_apt' and 1998<=y<=2016 and round(nf)<=9 and gs%10<8 else a]; solo=a in('row_frame','frame_house','modern_apt','garage','warehouse','taxpayer','church','civic'); k=(us if solo or us%7==0 else gs)%len(P_); c=np.array(P_[k],float)
+        if L_ and a=='row_brick' and 'red' in L_[0]: c=np.array(soot(hx('934a3a')),float)
         if L_ and ('buff' in L_[0] or 'roman' in L_[0]): c=np.array(hx('b99f7e'),float)
         o=ocol(t.get('building:colour','')) if 'building:colour' in t else None
         if o: c=np.array(o,float)*.9+8; ded=True
-        c*=1+((us>>4)%17-8)/110
+        c*=1+((us>>4)%17-8)/(60 if a=='tenement' else 110)
         shop=(c0 in 'KS' or pc in('C7','D6','D7','RM','RK','R7','O7','O5') or f('retailarea')>200 or (com and P['overlay1'][p]!='' and not c0 in 'IWMYEFG')) and main and a not in('garage','shed','church','school')
         arch[i]=A[a]; col[i]=np.clip(c,20,240); fl[i]=min(255,max(1,round(nf))); yr[i]=y; seed[i]=gs; src[i]=2 if o or ded else 1
         flag[i]=(1 if shop else 0)|(2 if attached else 0)|(4 if semi else 0)|(8 if corner[i] else 0)|(16 if L_ or (p>=0 and (P['histdist'][p] or P['landmark'][p])) else 0)|(32 if res else 0)|(64 if rk[i] else 0)|(128 if main else 0)
