@@ -10,11 +10,19 @@ import { rail } from './geom/rail.js';
 import { far } from './geom/far.js';
 import { setMats } from './geom/match.js';
 import { street } from './geom/street.js';
+import { setArt } from './geom/decal.js';
+import { fonts } from './geom/sign.js';
+import { grime } from './geom/grime.js';
+import { litter } from './geom/litter.js';
+import { home } from './geom/home.js';
 let R, F, IDX, MI = null, BASE = ''; const cache = new Map();
 // records of buildings matched to photographs, kept apart from the city packs so that better photos can replace them
 const records = async k => { MI ||= fetch(BASE + 'match/index.json').then(r => r.ok ? r.json() : { tiles: [] }).then(m => { if (m.mats) setMats(m.mats); return m; }).catch(() => ({ tiles: [] })); const m = await MI; return m.tiles.includes(k) ? fetch(BASE + `match/${k}.json`).then(r => r.ok ? r.json() : null).catch(() => null) : null; };
+// street detail: which tiles have it, and what was found out about their shops, walls and graffiti
+let ST = null, KIT = null; const kit = () => KIT ||= Promise.all([fonts(BASE.replace(/data\/$/, 'vendor/fonts/')), fetch(BASE + 'art/art.json').then(r => r.ok ? r.json() : null).then(a => a && setArt(a)).catch(() => null)]);
+const details = async k => { ST ||= fetch(BASE + 'street/index.json').then(r => r.ok ? r.json() : { tiles: [] }).catch(() => ({ tiles: [] })); const m = await ST; if (!m.all && !m.tiles.includes(k)) return null; await kit(); return (m.recs || []).includes(k) ? fetch(BASE + `street/${k}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})) : {}; };
 async function tile(i, j) {
-  const k = i + '_' + j; let t = cache.get(k); if (!t) { t = R.get(i, j).then(async b => { if (!b) return null; const T = new Tile(decode(await inflate(b)), i, j); T.match = await records(k); return T; }); cache.set(k, t); t.catch(() => cache.delete(k)); if (cache.size > 40) cache.delete(cache.keys().next().value); } const T = await t; if (T) T.edgeOut = edgeOut(T); return T;
+  const k = i + '_' + j; let t = cache.get(k); if (!t) { t = R.get(i, j).then(async b => { if (!b) return null; const T = new Tile(decode(await inflate(b)), i, j); [T.match, T.street] = await Promise.all([records(k), details(k)]); if (T.street) litter(T); return T; }); cache.set(k, t); t.catch(() => cache.delete(k)); if (cache.size > 40) cache.delete(cache.keys().next().value); } const T = await t; if (T) T.edgeOut = edgeOut(T); return T;
 }
 // how far a platform edge is from the nearest track: the outer edge gets the windscreen
 const edgeOut = T => q => { const p = T.d.tk_p; if (!p) return 0; const N = p.length / 3, x = (q[1][0] + q[2][0]) / 2 + 128, y = (q[1][1] + q[2][1]) / 2 + 128; let m = 1e9; for (let k = 0; k < N; k++) m = Math.min(m, Math.hypot(p[k] / 100 - x, p[N + k] / 100 - y)); return m; };
@@ -36,7 +44,7 @@ const J = {
     const hd = new Float32Array([...(gq.hd || []), ...bq.hd, ...(rq.hd || [])]); return [{ ms, w, z, dz, d: keep, sl, hd, sk, mb }, [...tr, hd.buffer, w.buffer, sl.buffer, z.buffer, ...(dz ? [dz.buffer] : [])]];
   },
   async det({ i, j, q }) {
-    const T = await tile(i, j); if (!T) return [null]; const r = detail(T, q, IDX.names); street(r, T, q, IDX.names, IDX); const S0 = sort(r.Q, ((q & 1) * 2 - 1) * 12800, ((q >> 1) * 2 - 1) * 12800), [ms, tr] = pack(r.C, r.G); ms.unshift(S0); if (S0) tr.push(S0.b); let img = null; if (r.G.n && r.A.cv) { img = r.A.cv.transferToImageBitmap(); tr.push(img); } const hd = new Float32Array(r.Q.hd); tr.push(hd.buffer); return [{ ms, img, hd }, tr];
+    const T = await tile(i, j); if (!T) return [null]; const r = detail(T, q, IDX.names); street(r, T, q, IDX.names, IDX); if (T.street) { home(r, T); grime(r, T); } const S0 = sort(r.Q, ((q & 1) * 2 - 1) * 12800, ((q >> 1) * 2 - 1) * 12800), [ms, tr] = pack(r.C, r.G, r.D.q); ms.unshift(S0); if (S0) tr.push(S0.b); let img = null; if (r.G.n) { img = r.A.image(); if (img) tr.push(img); } const hd = new Float32Array(r.Q.hd); tr.push(hd.buffer); return [{ ms, img, hd }, tr];
   },
   // one building by itself, close-up quality, for the pieces that break off it
   async one({ i, j, b }) {

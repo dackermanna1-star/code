@@ -1,0 +1,3 @@
+// prop ids used in the tiles (the first 35 are written by pipeline/furniture; the rest are set out at run time by geom/litter.js)
+export const PN = 'hydrant litter linknyc shelter bench bikerack mailbox meter busstop lamp lamp_double pole signal stopsign streetsign subway_stair subway_house subway_elev citibike picnic fountain flagpole bollard car newsbox grate parklamp basin manhole parksign alarm pit cone barrel dumpster bag1 bag2 bag3 bin bin2 boxes crates sofa junk bikel ebike pallet moped cart'.split(' ');
+export const JUNK0 = 35;                              // first id that is street clutter rather than street furniture

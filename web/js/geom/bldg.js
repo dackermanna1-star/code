@@ -5,6 +5,9 @@ import { QB, rnd, hash, mul, mix } from '../qb.js';
 import { shopClutter } from '../kit.js';
 import { layout, specOf, era, bayed, bayAt, bayPts } from './spec.js';
 import { hbox, hsteps, hflight, hladder } from './hard.js';
+import { Atlas, storefronts } from './shop.js';
+import { putOut } from './out.js';
+import { Decals } from './decal.js';
 import { covered, matched, matchedRoof } from './match.js';
 import earcut from '../../vendor/earcut.js';
 const c565 = c => [(c >> 11) * 8.2, (c >> 5 & 63) * 4.05, (c & 31) * 8.2];
@@ -28,11 +31,11 @@ export function walls(T) {                            // expand the column store
       for (let k = 0; k < P.n; k++, v++) { const c = d.v_c[v]; P.x.push(d.v_x[v] / 100); P.y.push(d.v_y[v] / 100); P.c.push(c); P.b.push(c === 1 || c === 5 ? d.v_b[vb++] / 50 : 0); P.zt.push(g & 1 ? d.v_z[vz++] / 50 : P.z); o.cx += P.x[k]; o.cy += P.y[k]; n++; }
       bow(P); o.P.push(P); o.top = Math.max(o.top, P.z);
     }
-    if (o.P.length > 1) seams(o); o.cx /= n; o.cy /= n; o.v = era(o); o.m = T.match && d.b_bin && T.match[d.b_bin[b]] || null; if (o.m && o.m.c) o.c = o.m.c; B.push(o);
+    if (o.P.length > 1) seams(o); o.cx /= n; o.cy /= n; o.v = era(o); o.m = T.match && d.b_bin && T.match[d.b_bin[b]] || null; if (o.m && o.m.c) o.c = o.m.c; const sb = T.street && T.street.bld && d.b_bin && T.street.bld[d.b_bin[b]]; if (sb) { o.u = sb; if (sb.c) o.c = sb.c; if (sb.g !== undefined) o.g = sb.g ? o.g | sb.g : o.g & ~9; if (sb.f) o.f = sb.f; } B.push(o);
   }
   return T.B = B;
 }
-const quadOf = b => (b.cx < 0 ? 0 : 1) | (b.cy < 0 ? 0 : 2);
+export const quadOf = b => (b.cx < 0 ? 0 : 1) | (b.cy < 0 ? 0 : 2);
 const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.n - 1; i < P.n; j = i++) if ((P.y[i] > y) !== (P.y[j] > y) && x < (P.x[j] - P.x[i]) * (y - P.y[i]) / (P.y[j] - P.y[i]) + P.x[i]) c = !c; return c; };
 // two halves of one roof meet along a ridge: the wall between them is inside the attic, so it is not built
 function seams(o) {
@@ -40,13 +43,13 @@ function seams(o) {
   for (const [P, k, j] of m.values()) { const q = m.get(`${P.x[j]},${P.y[j]},${P.x[k]},${P.y[k]}`); if (q && q[0] !== P && P.zt[k] - q[0].zt[q[2]] < .06 && P.zt[j] - q[0].zt[q[1]] < .06) P.gone = (P.gone || new Set()).add(k); }
   for (const P of o.P) if (P.gone) for (const k of P.gone) P.c[k] = 0;
 }
-function edge(T, b, P, k) {                           // geometry of the wall leaving vertex k, or null if buried
+export function edge(T, b, P, k) {                           // geometry of the wall leaving vertex k, or null if buried
   const c = P.c[k]; if (c === 0) return null; const m = (k + 1) % P.n, ax = P.x[k], ay = P.y[k], bx = P.x[m], by = P.y[m], l = Math.hypot(bx - ax, by - ay); if (l < .08) return null;
   const ux = (bx - ax) / l, uy = (by - ay) / l, nx = uy, ny = -ux, H = (x, y) => T.h(x + 128, y + 128);
   let gz, lo; if (c === 1 || c === 5) { gz = lo = b.z + P.b[k]; } else { const f = c === 6 || c === 2; gz = H((ax + bx) / 2 + nx * 1.2, (ay + by) / 2 + ny * 1.2) + .15; lo = Math.min(H(ax, ay), H(bx, by), gz) - .25; if (!f) gz = Math.max(gz, b.z); }
   return { c, ax, ay, bx, by, ux, uy, nx, ny, l, gz, lo, za: b.z + P.zt[k], zb: b.z + P.zt[m], v: P.vi ? P.vi[k] : P.v0 + k };
 }
-const wallMat = (b, c, sp) => b.a === 3 && (c === 1 || c === 4) ? [L.stucco, 4, mix(b.c, [198, 194, 184], .55)] : c === 1 || c === 4 || (c === 3 && b.a <= 4 && b.a !== 3) ? [L.brick2, 1.63, mix(b.a === 0 || b.a === 2 ? [142, 92, 74] : b.c, [150, 132, 118], .3)] : c === 5 && b.a <= 5 ? [L.brick2, 1.63, mix(b.c, [140, 126, 116], .35)] : [sp.m, sp.mm, b.c];
+const wallMat = (b, c, sp) => b.u && b.u.m && (c === 6 || c === 2) ? [L[b.u.m], b.u.m === 'stone' ? 2.6 : b.u.m === 'stucco' ? 4 : b.u.m === 'plain' ? 3 : 1.63, b.c] : b.a === 3 && (c === 1 || c === 4) ? [L.stucco, 4, mix(b.c, [198, 194, 184], .55)] : c === 1 || c === 4 || (c === 3 && b.a <= 4 && b.a !== 3) ? [L.brick2, 1.63, mix(b.a === 0 || b.a === 2 ? [142, 92, 74] : b.c, [150, 132, 118], .3)] : c === 5 && b.a <= 5 ? [L.brick2, 1.63, mix(b.c, [140, 126, 116], .35)] : [sp.m, sp.mm, b.c];
 const plain = (Q, e, z0, z1, m, ao = 1, ao1 = 1) => { if (z1 - z0 < .02) return; const u = e.l / m[1], v = z0 / m[1] % 1; Q.wall(e.ax, e.ay, e.bx, e.by, z0, z1, m[0], m[2], 0, v, u, v + (z1 - z0) / m[1], ao, ao1); };
 function slopeCap(Q, e, zt, m) {                      // wall above the last full storey under a pitched roof
   const hi = Math.max(e.za, e.zb); if (hi - zt < .05) return; const u = e.l / m[1], k = m[1];
@@ -129,22 +132,14 @@ function cornice(Q, e, top, b, k, det) {
 // ---------------------------------------------------------------- close-up
 const GENERIC = [['DELI GROCERY', 1], ['NAILS & SPA', 6], ['LAUNDROMAT', 5], ['BARBER SHOP', 6], ['99¢ & UP', 7], ['PIZZA', 15], ['PHARMACY', 3], ['WINE & LIQUOR', 9], ['CLEANERS', 5], ['HARDWARE', 12], ['COFFEE', 10], ['UNISEX SALON', 6], ['TAX SERVICE', 4], ['REAL ESTATE', 4], ['BAKERY', 10], ['CELL PHONES', 8], ['FISH MARKET', 2], ['FOR RENT', 0], ['FOR RENT', 0], ['GROCERY', 2]];
 const SIGNC = [[[40, 42, 46], [236, 234, 228]], [[206, 44, 36], [255, 230, 90]], [[24, 110, 60], [255, 255, 255]], [[30, 84, 160], [255, 255, 255]], [[24, 52, 96], [240, 240, 236]], [[236, 236, 230], [30, 90, 170]], [[196, 60, 120], [255, 255, 255]], [[60, 40, 60], [240, 220, 190]], [[240, 200, 40], [180, 24, 24]], [[110, 24, 36], [246, 236, 210]], [[58, 40, 30], [240, 224, 196]], [[26, 28, 30], [214, 180, 90]], [[214, 80, 28], [255, 255, 255]], [[36, 60, 110], [250, 210, 60]], [[238, 240, 240], [20, 110, 130]], [[190, 36, 30], [255, 255, 255]], [[160, 24, 28], [250, 214, 80]], [[20, 120, 84], [250, 226, 90]], [[46, 32, 30], [236, 214, 170]]];
-const FONTS = ['"Arial Narrow",Arial,sans-serif', 'Impact,"Arial Black",sans-serif', 'Georgia,"Times New Roman",serif', '"Trebuchet MS",Verdana,sans-serif', 'Arial,Helvetica,sans-serif'];
-export class Atlas {                                  // one text sheet per close-up cell
-  constructor() { this.W = 1024; this.H = 1024; this.x = 0; this.y = 0; this.n = 0; this.cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(this.W, this.H) : null; this.g = this.cv && this.cv.getContext('2d'); this.m = new Map(); }
-  put(txt, bg, fg, s = 0, wide = 1, font) {
-    const key = txt + bg + fg + s + wide; if (this.m.has(key)) return this.m.get(key); const w = 256 * wide, h = 32 * wide; if (!this.g || this.y + h > this.H) return null; if (this.x + w > this.W) { this.x = 0; this.y += this.rowH || h; } if (this.y + h > this.H) return null; this.rowH = h; const g = this.g, x = this.x, y = this.y; this.x += w; this.n++;
-    g.fillStyle = `rgb(${bg})`; g.fillRect(x, y, w, h); if (s & 8) { g.fillStyle = `rgba(${fg},.9)`; g.fillRect(x, y, w, 2 * wide); g.fillRect(x, y + h - 2 * wide, w, 2 * wide); } g.fillStyle = `rgb(${fg})`; g.textBaseline = 'middle'; g.textAlign = 'center'; let f = 23 * wide; const F = font || FONTS[s % 5]; g.font = `bold ${f}px ${F}`; const mw = g.measureText(txt).width; if (mw > w * .93) { f = Math.max(9 * wide, f * w * .93 / mw); g.font = `bold ${f}px ${F}`; } g.fillText(txt, x + w / 2, y + h / 2 + 1, w * .95);
-    const r = [(x + 1) / this.W, (y + h - 1) / this.H, (x + w - 1) / this.W, (y + 1) / this.H]; this.m.set(key, r); return r;
-  }
-}
 const up = t => t.replace(/\s+/g, ' ').trim().toUpperCase();
 
+let HM = null;                                        // front doors of the tile being built, for geom/home.js
 export function detail(T, qd, names, only = -1) {
-  const Q = new QB(16000), C = new QB(4000), G = new QB(256), A = new Atlas(), d = T.d; Q.hd = []; Q.z0 = C.z0 = G.z0 = Math.round(T.h(128, 128)) + 60;
+  const Q = new QB(16000), C = new QB(4000), G = new QB(256), A = T.street ? new Atlas(2048, 1792) : new Atlas(), d = T.d; Q.hd = []; Q.z0 = C.z0 = G.z0 = Math.round(T.h(128, 128)) + 60; const D = Q.D = new Decals(Q.z0); Q.S = []; HM = T.street ? [] : null;
   const st = new Map(); if (d.s_b) { const nm = new TextDecoder().decode(d.s_n).split('\n'); for (let k = 0; k < d.s_b.length; k++) { const v = d.s_v[k]; if (!st.has(v)) st.set(v, []); st.get(v).push([d.s_t[k] / 100, d.s_k[k], nm[k]]); } }
   for (const b of walls(T)) { if (only >= 0 ? b.id !== only : quadOf(b) !== qd) continue; building(Q, C, G, A, T, b, st, names); }
-  return { Q, C, G, A };
+  const H = HM; HM = null; return { Q, C, G, A, D, S: Q.S, qd, H };
 }
 function building(Q, C, G, A, T, b, st, names) {
   Q.bid = b.id; const sp = specOf(b), store = b.g & 1, r = k => rnd(b.s * 7 + k, b.id + b.s), side = hash(b.st, 5) & 1; let fdone = 0;
@@ -191,12 +186,12 @@ function storey(Q, e, m, z0, z1, ops, ao = 1) {
   }
   strip(Q, e, m, u, e.l, lo, hi);
 }
-function strip(Q, e, m, a, b, z0, z1, ao = 1, ao1 = 1) { if (b - a < .015 || z1 - z0 < .015) return; if (!m[4]) z1 += .015; const k = m[1], v = z0 / k % 1;       // pieces overlap by a hair: corners are rounded to the centimetre
+export function strip(Q, e, m, a, b, z0, z1, ao = 1, ao1 = 1) { if (b - a < .015 || z1 - z0 < .015) return; if (!m[4]) z1 += .015; const k = m[1], v = z0 / k % 1;       // pieces overlap by a hair: corners are rounded to the centimetre
   Q.wall(e.ax + e.ux * a, e.ay + e.uy * a, e.ax + e.ux * b, e.ay + e.uy * b, z0, z1, m[0], m[2], a / k, v, b / k, v + (z1 - z0) / k, ao, ao1); }
 
 function facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store, bay) {
   const O = e.O, front0 = e, nb = Math.max(1, Math.round(e.l / sp.b)), bw = e.l / nb, w = Math.min(sp.w, bw * .74), k0 = hash(b.s, e.v), top = Math.min(e.za, e.zb), ww = b.v === 1 && r(14) < .45 ? [L.win_dark, L.win_dark, L.win_curtain] : sp.win, twin = [4, 10].includes(b.a) && nb >= 6;
-  let doorBay = -1, z = e.gz; const trim = b.a === 0 ? mul(b.c, .92) : b.a === 2 ? mul(b.c, 1.05) : STONE, shop = store && (front || b.g & 8);
+  let doorBay = -1, z = e.gz; const trim = b.a === 0 ? mul(b.c, .92) : b.a === 2 ? mul(b.c, 1.05) : STONE, shop = store && (front || b.g & 8) || !!(T.street && T.street.shops && T.street.shops[e.v]);
   if (main) doorBay = b.v === 1 && nb > 2 && e.l < 9.5 ? (r(12) < .5 ? 0 : nb - 1) : b.a <= 3 ? (side ? nb - 1 : 0) : b.a === 8 ? (nb > 1 ? (side ? nb - 1 : 0) : 0) : nb >> 1; const yd = b.y;
   // every window belongs to one plane of the front: the wall itself, or a face of the projecting bay
   const FS = bay ? faces(e, bay) : [e], slots = [], put = (E, fn) => FS.forEach((F, q) => fn(F, E[q])), band = (d, z0, z1, c = trim) => { for (const F of FS) Q.box(...(F.O || O), 0, F.l, 0, d, z0, z1, L.plain, c, 25, .5); };
@@ -204,7 +199,7 @@ function facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store, 
   else for (let i = 0; i < nb; i++) slots.push({ i, q: 0, u: (i + .5) * bw, w: twin && i % 3 === 1 ? w * .7 : w, g: (i + .5) * bw });
   if (bay) for (const F of FS) if (F.b) plain(Q, F, e.lo, e.gz, m, .7);
   // --- street level
-  if (shop) { shops(Q, C, G, A, b, e, y, m, st.get(e.v) || [], r, front, T); }
+  if (shop) { T.street ? storefronts({ Q, C, G, A, D: Q.D, S: Q.S }, b, e, y, m, st.get(e.v) || [], r, front, T, putOut) : shops(Q, C, G, A, b, e, y, m, st.get(e.v) || [], r, front, T); }
   else if (y.stoop) {                                 // garden level, parlour floor raised over it
     const base = [m[0], m[1], mul(m[2], .97)], ops = FS.map(() => []); for (const { i, q, u, w } of slots) { if (i === doorBay) ops[q].push({ u0: u - .45, u1: u + .45, z0: z - .1, z1: z + 1.7, pane: L.door, col: IRON, d: .5 }); else { const e = FS[q]; ops[q].push({ u0: u - w / 2, u1: u + w / 2, z0: z + .45, z1: z + 1.55, pane: ww[(k0 + i) % ww.length], d: .18 }); C.wall(...P2(e, u - w / 2, .02), ...P2(e, u + w / 2, .02), z + .45, z + 1.55, L.bars, IRON, 0, 0, 1, 1); } }
     put(ops, (F, o) => storey(Q, F, base, z, z + y.g, o, .7)); band(.08, z + y.g - .16, z + y.g);
@@ -226,7 +221,7 @@ function facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store, 
     const z0 = z + y.g + f * y.fh, par = y.stoop && f === 0, h = Math.min(par ? sp.h * 1.18 : sp.h, y.fh * .72), s = z0 + Math.min(sp.s, y.fh - h - .3) * (par ? .75 : 1), ops = FS.map(() => []);
     for (const { i, q, u, w: wv, g } of slots) {
       const e = FS[q], O = e.O, hh = hash(k0, f * 64 + i);
-      if (par && i === doorBay) { ops[q].push({ u0: u - .62, u1: u + .62, z0: z0, z1: z0 + 2.75, pane: L.door, col: DOORC[k0 % 7], d: .42 }); hood(Q, front0, b, g, z0, trim); stoop(Q, C, b, front0, g, z0, z, yd, mul(b.c, .93), k0); continue; }
+      if (par && i === doorBay) { ops[q].push({ u0: u - .62, u1: u + .62, z0: z0, z1: z0 + 2.75, pane: L.door, col: DOORC[k0 % 7], d: .42 }); if (HM && !b.m) HM.push({ b, e: front0, u: g, wd: .62, dz: z0, z, st: 1, up: 1 }); hood(Q, front0, b, g, z0, trim); stoop(Q, C, b, front0, g, z0, z, yd, mul(b.c, .93), k0); continue; }
       ops[q].push({ u0: u - wv / 2, u1: u + wv / 2, z0: s, z1: s + h, pane: ww[hh % ww.length], d: b.a === 11 ? .04 : .16, col: b.a === 12 ? [255, 255, 255] : W3 });
       if (sp.l) lintel(Q, e, b, sp.l, u - wv / 2, u + wv / 2, s + h); if (b.v === 3) Q.box(...O, u - .5, u + .5, 0, .03, s - .52, s - .12, L.ac, [176, 172, 164], 31, 1.1); if (b.a !== 11 && b.a !== 12) Q.box(...O, u - wv / 2 - .07, u + wv / 2 + .07, 0, sp.l === 3 ? .16 : .1, s - .11, s, L.plain, trim, 25, .5);
       if (hh % 100 < sp.ac * 100) acUnit(Q, e, u + (hh >>> 8 & 1 ? wv * .2 : -wv * .2) * (wv > 1.2 ? 1 : 0), s);
@@ -248,7 +243,7 @@ function stoop(Q, C, b, e, u, zt, zb, yd, c, k0) {     // the flight every brown
     const um = (u0 + u1) / 2, a = P2(e, um, land), g = P2(e, um, d1); if (k0 & 1) { C.quad(...g, zb + .5, ...a, zt + .1, ...a, zt + .95, ...g, zb + 1.35, L.bars, IRON, 0, 0, 2, 1); } Q.bar(...a, zt + .95, ...g, zb + 1.35, .035, L.plain, IRON); if (land > .3) { const w = P2(e, um, .02); Q.bar(...w, zt + .95, ...a, zt + .95, .035, L.plain, IRON); if (k0 & 1) C.wall(...w, ...a, zt + .1, zt + .95, L.bars, IRON, 0, 0, .5, 1); } }
 }
 function entry(Q, C, b, e, sp, u, wd, dz, z, trim, r, yd) {
-  const O = e.O, k0 = b.s; if (sp.st === 6) {                                          // two steps, cast-stone surround, iron gate, a lamp
+  if (HM && !b.m) HM.push({ b, e, u, wd, dz, z, st: sp.st }); const O = e.O, k0 = b.s; if (sp.st === 6) {                                          // two steps, cast-stone surround, iron gate, a lamp
     hbox(Q, 0, O, u - .8, u + .8, 0, .7, z - .2, dz);
     for (let i = 0; i < 2; i++) Q.box(...O, u - .8, u + .8, 0, .55 + i * .32, z - .2, dz - i * .17, L.concrete, i ? CONC : mul(CONC, 1.05), 15, .5); const t = dz + 2.25, c = CAST, cut = b.s >>> 3 & 3; if (cut === 3) { for (const s of [-1, 1]) Q.box(...O, s < 0 ? u - .78 : u + .5, s < 0 ? u - .5 : u + .78, 0, .07, dz - .1, t, L.plain, c, 7, .5); Q.box(...O, u - .86, u + .86, 0, .11, t, t + .36, L.plain, c, 31, .5); }
     else { lintel(Q, e, b, 7, u - .5, u + .5, t); for (const s of [-.6, .52]) Q.box(...O, u + s, u + s + .08, 0, .03, dz, t, L.plain, mul(b.c, .72), 7, .5); } Q.box(...O, u - .15, u + .15, .0, .125, t + .26, t + .42, L.plain, [44, 52, 74], 1, .5);
@@ -266,7 +261,7 @@ function awning(Q, e, u0, u1, zh, zl, D, c, stripes) { const a = P2(e, u0, D), b
 // ironwork is repainted every few decades: mostly black, some grey or green, the odd rust-red primer or cream
 const IRONS = [[42, 42, 44], [38, 38, 40], [46, 46, 46], [58, 60, 62], [50, 62, 54], [42, 42, 44], [104, 98, 90], [126, 68, 42], [42, 42, 44], [150, 142, 124], [112, 58, 40]];
 export function escape(Q, C, e, y, u, hw, n, c = [42, 42, 44]) {                // balconies, railings and the zig-zag of ladders
-  const O = e.O, D = 1.05, u0 = Math.max(.1, u - hw), u1 = Math.min(e.l - .1, u + hw); if (u1 - u0 < 1.6) return; let prev = null;
+  const O = e.O, D = 1.05, u0 = Math.max(.1, u - hw), u1 = Math.min(e.l - .1, u + hw); if (u1 - u0 < 1.6) return; if (Q.S) Q.S.push({ k: 'esc', e, u0, u1, z0: e.gz + y.g }); let prev = null;
   for (let f = 0; f < n; f++) {
     const z = e.gz + y.g + f * y.fh + .12; C.quad(...P2(e, u0, .04), z, ...P2(e, u0, D), z, ...P2(e, u1, D), z, ...P2(e, u1, .04), z, L.grating, c, 0, 0, 1.4, (u1 - u0) / 1.2, .8, .8); Q.box(...O, u0, u1, D - .05, D, z - .09, z + .02, L.plain, c, 63, 1); for (const s of [u0, u1 - .05]) Q.box(...O, s, s + .05, 0, D, z - .09, z + .02, L.plain, c, 22, 1);
     C.wall(...P2(e, u0, D), ...P2(e, u1, D), z + .02, z + .95, L.bars, c, 0, 0, (u1 - u0) / .9, 1); C.wall(...P2(e, u0, .02), ...P2(e, u0, D), z + .02, z + .95, L.bars, c, 0, 0, 1.1, 1); C.wall(...P2(e, u1, D), ...P2(e, u1, .02), z + .02, z + .95, L.bars, c, 0, 0, 1.1, 1);
@@ -282,7 +277,7 @@ function frontyard(Q, C, T, b, e, yd, du, k0, r, high) {
   if (b.a === 8 && k0 % 3 === 0) { const h = P2(e, .3, D - .4); Q.box(...O, .2, e.l - .2, D - .7, D, z - .3, z + .8, L.hedge, [78, 104, 56], 47, .8); hbox(Q, 0, O, .2, e.l - .2, D - .7, D, z - .3, z + .8); return; }
   const g = high ? 1.05 : .7; if (gate) { seg(0, du - g); seg(du + g, e.l); } else seg(0, e.l);
   for (const s of [0, e.l]) if (k0 >>> 2 & 1) { const p = P2(e, s, .1), q = P2(e, s, D); C.wall(...p, ...q, z, z + 1, iron ? L.bars : L.chain, c, 0, 0, D, 1); hbox(Q, 0, O, s - .04, s + .04, .1, D, z, z + 1); }
-  if (b.a <= 4 || b.a === 9 || b.a === 10) { const u = du > e.l / 2 ? .7 : e.l - .7; if (r(31) < .75) for (let k = 0; k < 2 + (k0 & 1); k++) { const [x, y] = P2(e, u + (du > e.l / 2 ? k * .62 : -k * .62), D - .45), zz = H(u); hbox(Q, 0, [x, y, 1, 0, 0, 1], -.24, .24, -.24, .24, zz - .1, zz + .9); Q.cyl(x, y, zz - .1, zz + .82, .22, .27, 7, L.plain, [[52, 56, 60], [40, 70, 50], [90, 92, 94]][(k0 >>> k) % 3]); Q.cyl(x, y, zz + .82, zz + .9, .29, .24, 7, L.plain, [40, 42, 44]); }
+  if (b.a <= 4 || b.a === 9 || b.a === 10) { const u = du > e.l / 2 ? .7 : e.l - .7; if (r(31) < .75 && !T.street) for (let k = 0; k < 2 + (k0 & 1); k++) { const [x, y] = P2(e, u + (du > e.l / 2 ? k * .62 : -k * .62), D - .45), zz = H(u); hbox(Q, 0, [x, y, 1, 0, 0, 1], -.24, .24, -.24, .24, zz - .1, zz + .9); Q.cyl(x, y, zz - .1, zz + .82, .22, .27, 7, L.plain, [[52, 56, 60], [40, 70, 50], [90, 92, 94]][(k0 >>> k) % 3]); Q.cyl(x, y, zz + .82, zz + .9, .29, .24, 7, L.plain, [40, 42, 44]); }
     if (r(32) < .55 && D > 1.2) { const a = du > e.l / 2 ? 1.9 : .3, w = Math.max(1, e.l - 3.2), h = .5 + r(33) * .6; hbox(Q, 0, O, a, a + w, D - .8, D - .15, z - .2, z + h); Q.box(...O, a, a + w, D - .8, D - .15, z - .2, z + h, L.hedge, mix([72, 98, 54], [120, 124, 70], r(34)), 47, .8); } }
 }
 function shops(Q, C, G, A, b, e, y, m, list, r, front, T) {
