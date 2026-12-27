@@ -47,3 +47,16 @@ def num(a, default=np.nan):
         try: o[i] = float(s)
         except ValueError: o[i] = default
     return o
+
+_LOW={'and','of','the','at','on','in','for','by','to','de','la','el','del','y','n'}; _UP={'nyc','usa','ps','is','ms','jhs','ymca','ywca','atm','bbq','llc','ii','iii','iv','nypd','fdny','ups','gnc','kfc','ihop','cvs','bmw','tv','pc','hq','us','ny','bk','dj','jp','abc','cb2','h&m','nycha','hra','dsny','mta','j&r','a&a','b&h','m&m','n&n','k&d','s&s','c&c'}
+def title(s):
+    """'MCDONALD'S  OF BROOKLYN' -> "McDonald's of Brooklyn" (str.title() capitalises after an apostrophe)"""
+    if s!=s.upper() and s!=s.lower() and "'S" not in s: return s
+    def w(m):
+        t=m[0]; l=t.lower()
+        if l in _UP or (len(l)<=3 and '&' in l): return t.upper()
+        if m.start() and l in _LOW: return l
+        if re.match(r"^mc[a-z]{3,}",l): return 'Mc'+l[2].upper()+l[3:]
+        if re.match(r"^o'[a-z]{3,}",l): return "O'"+l[2].upper()+l[3:]
+        return l[:1].upper()+l[1:]
+    return re.sub(r"[^\s/(\-]+",w,s)
