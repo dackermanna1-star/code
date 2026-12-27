@@ -37,9 +37,11 @@ vec3 locate(vec3 dir, float t) {
 }
 
 float density(vec2 arc, float level, float footprint, float detail) {
-    // Flat bases, rounded tops: the higher into the layer, the more cover it takes to reach.
-    float needed = 0.52 + 0.24 * level * level + 0.30 * max(0.0, 0.12 - level);
-    return clamp((cloudCover(CloudMap, arc, footprint, detail, level) - needed) * 5.0, 0.0, 1.0);
+    // Flat bases, rounded tops: the higher into the layer, the more cover it takes to reach, so only the heart of a
+    // cloud grows tall and its edges stay thin.
+    float needed = 0.51 + 0.40 * level * sqrt(level) + 0.35 * max(0.0, 0.10 - level);
+    float d = clamp((cloudCover(CloudMap, arc, footprint, detail, level) - needed) * 5.5, 0.0, 1.0);
+    return d * d * (3.0 - 2.0 * d);
 }
 
 void main() {
@@ -100,7 +102,7 @@ void main() {
         float shade = exp(-toward * 1.15) * mix(0.55, 1.0, level);
         vec3 lit = sunColor * phase * mix(0.22, 1.0, shade) + ambientTop * mix(0.55, 1.0, level) + night;
         lit = mix(lit, lit * vec3(0.42, 0.44, 0.48), Weather.x);
-        float opacity = 1.0 - exp(-d * dt * 0.085);
+        float opacity = 1.0 - exp(-d * dt * 0.11);
         hit += t * opacity * through;
         light += lit * opacity * through;
         through *= 1.0 - opacity;

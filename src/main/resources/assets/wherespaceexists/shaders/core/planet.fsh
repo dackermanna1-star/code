@@ -32,7 +32,9 @@ vec3 underground(vec3 top, ivec2 texel) {
     // The surface byte is 64 where the ground covers rock, 32 for a tree standing on such ground, and 0 where the whole
     // column is one material.
     float kind = h.b * 255.0;
-    if (kind < 16.0 || kind > 80.0) return top;
+    // Seen from the side through real water, the sea is as dark as its depths.
+    if (kind > 80.0) return top * vec3(0.10, 0.12, 0.16);
+    if (kind < 16.0) return top;
     float below = dot(floor(h.rg * 255.0 + 0.5), vec2(256.0, 1.0)) / 32.0 - 512.0 - elevation;
     if (kind < 48.0) return below < 6.0 ? top : vec3(0.42);
     bool soil = top.g > top.r * 1.04 && below < 3.0;
@@ -49,9 +51,16 @@ vec3 colorOf(int level, ivec2 texel) {
 out vec4 fragColor;
 
 void main() {
+    vec2 spot = arc;
+#ifdef BLOCKY
+    vec3 face = normalize(cross(dFdx(position), dFdy(position)));
+    face *= -sign(dot(face, position));
+    // A wall can stand exactly on the border between two chunks. It belongs to the taller block behind it.
+    if (face.y < 0.7) spot -= face.xz * 0.5;
+#endif
 #ifdef MASKED
     // Real chunks are standing here. They always win.
-    if (texture(ChunkMap, (arc + ChunkMask.xy) * ChunkMask.z).r > 0.5) discard;
+    if (texture(ChunkMap, (spot + ChunkMask.xy) * ChunkMask.z).r > 0.5) discard;
 #endif
 
     vec3 n = normalize(normal);
@@ -65,11 +74,9 @@ void main() {
     vec3 paint = albedo;
 #ifdef BLOCKY
     // Vanilla gives every face of a block a fixed brightness by direction.
-    vec3 face = normalize(cross(dFdx(position), dFdy(position)));
     brightness = mix(dot(face * face, vec3(0.6, 1.0, 0.8)), shade, melt.y);
     if (face.y * face.y < 0.5) {
-        // A wall belongs to the taller block behind it, not to whatever lies at its foot.
-        face *= -sign(dot(face, position));
+        // Colour comes from the block behind too, not from whatever lies at the wall's foot.
         ivec2 behind = ivec2(floor(cell - face.xz * 0.5));
         paint = underground(colorOf(ring.x, behind), behind);
         if (melt.x > 0.0) paint = mix(paint, colorOf(ring.x + 1, (behind >> 1) + ring.yz), melt.x);

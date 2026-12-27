@@ -369,7 +369,7 @@ public final class PlanetRenderer {
 
 		this.captureChunks(gpu.rings);
 		if (this.chunkFade < 1.0F) {
-			gpu.coverage.update(minecraft.levelRenderer, this.explored, Mth.floor(this.camera.x) >> 4, Mth.floor(this.camera.z) >> 4,
+			gpu.coverage.update(minecraft.levelRenderer, this.explored, Mth.floor(this.camera.x) >> 4, Mth.floor(this.camera.z) >> 4, this.camera.y,
 					minecraft.options.getEffectiveRenderDistance());
 		}
 		double pixelsPerRadian = main.height * 0.5 * projection.m11();
@@ -675,7 +675,6 @@ public final class PlanetRenderer {
 				pass.setPipeline(PlanetPipelines.PLANET_OVER_CHUNKS);
 				pass.setUniform("PlanetFrame", frame);
 				pass.bindTexture("PlanetColor", gpu.planetColor().view(), nearest);
-				pass.bindTexture("PlanetDepth", gpu.planetDepth.view(), nearest);
 				pass.bindTexture("SceneDepth", main.getDepthTextureView(), nearest);
 				pass.draw(0, 3);
 			}

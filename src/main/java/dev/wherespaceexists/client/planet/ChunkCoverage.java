@@ -4,10 +4,12 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.TextureFormat;
 import dev.wherespaceexists.client.GpuImages;
+import dev.wherespaceexists.client.compat.SodiumReach;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Util;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -16,17 +18,20 @@ import java.util.Arrays;
 /** Tracks which real chunks are on screen, so the planet can leave a hole of exactly that shape. */
 final class ChunkCoverage implements AutoCloseable {
 	static final int SIZE = 128;
+	private static final long PATIENCE_MS = 400L;
 
 	final GpuImages.Image image = GpuImages.create("chunk coverage", TextureFormat.RED8, SIZE, SIZE, 1);
 	private final ByteBuffer pixels = MemoryUtil.memCalloc(SIZE * SIZE);
 	private final boolean[] pending = new boolean[SIZE * SIZE];
+	private final long[] waitingSince = new long[SIZE * SIZE];
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+	private double cameraY;
 	private int centerX;
 	private int centerZ;
 	private int radius;
 	private boolean changed = true;
 
-	void update(LevelRenderer renderer, ExploredChunks explored, int chunkX, int chunkZ, int renderDistance) {
+	void update(LevelRenderer renderer, ExploredChunks explored, int chunkX, int chunkZ, double cameraY, int renderDistance) {
 		int limit = Math.min(renderDistance + 1, SIZE / 2 - 1);
 		int previous = Math.max(this.radius, limit);
 		if (chunkX != this.centerX || chunkZ != this.centerZ) {
@@ -42,10 +47,12 @@ final class ChunkCoverage implements AutoCloseable {
 		this.centerX = chunkX;
 		this.centerZ = chunkZ;
 		this.radius = limit;
+		this.cameraY = cameraY;
+		long now = Util.getMillis();
 		this.findPending(renderer, explored);
 		for (int z = chunkZ - limit; z <= chunkZ + limit; z++) {
 			for (int x = chunkX - limit; x <= chunkX + limit; x++) {
-				this.set(x, z, this.isDrawn(renderer, explored, x, z));
+				this.set(x, z, this.isDrawn(renderer, explored, x, z, renderDistance, now));
 			}
 		}
 		if (this.changed) {
@@ -55,17 +62,35 @@ final class ChunkCoverage implements AutoCloseable {
 		}
 	}
 
-	private boolean isDrawn(LevelRenderer renderer, ExploredChunks explored, int x, int z) {
+	private boolean isDrawn(LevelRenderer renderer, ExploredChunks explored, int x, int z, int renderDistance, long now) {
 		ExploredChunks.Snapshot snapshot = explored.get(x, z);
 		if (snapshot == null || this.pending[index(x, z)]) {
 			return false;
 		}
+		if (!SodiumReach.covers(this.cameraY - snapshot.lowest(), renderDistance)) {
+			return false;
+		}
+		int built = 0;
+		int wanted = 0;
 		for (int section = snapshot.lowest() >> 4; section <= snapshot.highest() >> 4; section++) {
+			wanted++;
 			if (renderer.isSectionCompiledAndVisible(this.pos.set((x << 4) + 8, (section << 4) + 8, (z << 4) + 8))) {
-				return true;
+				built++;
 			}
 		}
-		return false;
+		int at = index(x, z);
+		if (built == 0) {
+			this.waitingSince[at] = 0L;
+			return false;
+		}
+		if (built == wanted) {
+			return true;
+		}
+		// The rest may be out of sight and never built at all, so do not wait for it long.
+		if (this.waitingSince[at] == 0L) {
+			this.waitingSince[at] = now;
+		}
+		return now - this.waitingSince[at] > PATIENCE_MS;
 	}
 
 	/** Finds columns with a surface the game wants to draw but has not finished building. */

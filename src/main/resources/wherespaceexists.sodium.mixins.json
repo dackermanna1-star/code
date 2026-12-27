@@ -1,0 +1,9 @@
+{
+	"required": false,
+	"package": "dev.wherespaceexists.client.compat.mixin",
+	"plugin": "dev.wherespaceexists.client.compat.SodiumMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"RenderSectionManagerMixin"
+	]
+}

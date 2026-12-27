@@ -32,13 +32,14 @@ void main() {
     vec3 color = skyRadiance(SkyView, h, dir, Sun.xyz);
     float zenith = acos(clamp(dir.y, -1.0, 1.0));
     float above = step(zenith, h.angle);
-    // Looking down and seeing no ground means a real chunk is still missing a piece. Darkness suits a cave or a sea bed.
-    float unfinished = smoothstep(h.angle + 0.05, h.angle + 0.12, zenith) * step(ChunkMask.w, 0.999);
-    color = mix(color, toLinear(SkyLight.rgb * vec3(0.03, 0.05, 0.08)), unfinished);
 
     // Overcast sky, from beneath the clouds only.
     float overcast = Weather.x * (1.0 - smoothstep(Weather.y, Weather.y + Weather.z * 2.0, Planet.y));
     color = mix(color, toLinear(SkyLight.rgb * vec3(0.52, 0.56, 0.62)), overcast * 0.85);
+
+    // Looking down and seeing no ground means a real chunk is still missing a piece. Darkness suits a cave or a sea bed.
+    float unfinished = smoothstep(h.angle + 0.05, h.angle + 0.12, zenith) * step(ChunkMask.w, 0.999);
+    color = mix(color, toLinear(SkyLight.rgb * vec3(0.03, 0.05, 0.08)), unfinished);
 
     float glare = dot(color, vec3(0.3, 0.6, 0.1));
     float dark = exp(-glare * 60.0) * above * (1.0 - overcast);

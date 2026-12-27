@@ -9,7 +9,8 @@
 	"accessWidener": "wherespaceexists.accesswidener",
 	"mixins": [
 		"wherespaceexists.mixins.json",
-		{ "config": "wherespaceexists.client.mixins.json", "environment": "client" }
+		{ "config": "wherespaceexists.client.mixins.json", "environment": "client" },
+		{ "config": "wherespaceexists.sodium.mixins.json", "environment": "client" }
 	],
 	"entrypoints": {
 		"main": ["dev.wherespaceexists.WhereSpaceExists"],

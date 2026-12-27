@@ -59,7 +59,7 @@ final class Tile {
 	static Tile ocean(int level, int x, int z, int seaLevel) {
 		Tile tile = new Tile(level, x, z);
 		for (int i = 0; i < TileLayout.TILE * TileLayout.TILE; i++) {
-			tile.set(i, seaLevel - 0.11F, 0x2B4C9B, 1.0F, SAME);
+			tile.set(i, seaLevel - 0.06F, 0x2B4C9B, 1.0F, SAME);
 			tile.setSlope(i, 0.0F, 0.0F);
 		}
 		return tile;

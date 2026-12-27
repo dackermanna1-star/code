@@ -8,6 +8,9 @@
 uniform sampler2D HeightMap;      // rg = height, b = surface, a = slope x
 uniform sampler2D ColorMap;       // rgb = colour, a = slope z
 uniform sampler2D Transmittance;
+#ifdef MASKED
+uniform sampler2D ChunkMap;
+#endif
 
 layout(std140) uniform Patches {
     vec4 Patch[1000];             // pairs: (offset x, offset z, level, -), (texel origin, coarser texel origin)
@@ -103,6 +106,12 @@ void main() {
         Sample target = coarserIsBlocky ? fetchSample(level + 1, coarseOrigin + (owner >> 1)) : coarser(level, coarseOrigin, vertex);
         s = blend(s, target, morph);
     }
+#ifdef MASKED
+    // Real chunks are cut out of the planet. Sinking the ground there leaves a full wall around the hole, so a cave or an
+    // overhanging tree at the edge of a real chunk never looks out into nothing.
+    vec2 middle = place.xy + (vec2(owner) + 0.5) * spacing;
+    if (textureLod(ChunkMap, (middle + ChunkMask.xy) * ChunkMask.z, 0.0).r > 0.5) s.height -= 96.0;
+#endif
 #else
     Sample s = fetchSample(level, fineOrigin + vertex);
     if (morph > 0.0) {

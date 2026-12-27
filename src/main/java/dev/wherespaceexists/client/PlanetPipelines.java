@@ -24,7 +24,7 @@ public final class PlanetPipelines {
 			.withSampler("PlanetDepth").withSampler("SceneDepth").register();
 	public static final RenderPipeline CLOUD_COMPOSITE = fullscreen("cloud_composite").withSampler("Clouds").withSampler("PlanetDepth")
 			.withSampler("SceneDepth").blended(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA).register();
-	public static final RenderPipeline PLANET_OVER_CHUNKS = fullscreen("planet_over_chunks").withSampler("PlanetColor").withSampler("PlanetDepth")
+	public static final RenderPipeline PLANET_OVER_CHUNKS = fullscreen("planet_over_chunks").withSampler("PlanetColor")
 			.withSampler("SceneDepth").blended(BlendFunction.TRANSLUCENT).register();
 	public static final RenderPipeline COPY = fullscreen("copy").withSampler("Source").register();
 

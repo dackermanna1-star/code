@@ -245,7 +245,7 @@ final class BiomePalette {
 
 	private void describeWater(Look look, float floor, int seaLevel, int x, int z, int spacing, Result out) {
 		float depth = seaLevel - floor;
-		out.height = seaLevel - 0.11F;
+		out.height = seaLevel - 0.06F;
 		out.base = Tile.SAME;
 		float frozen = 0.0F;
 		if (look.mayFreeze) {

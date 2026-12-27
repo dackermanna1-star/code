@@ -29,7 +29,8 @@ public final class AscentTest implements FabricClientGameTest {
 			client.options.renderDistance().set(renderDistance);
 			client.options.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
 			client.options.hideGui = true;
-			client.getWindow().setWindowed(Integer.parseInt(setting("ASCENT_WIDTH", "854")), Integer.parseInt(setting("ASCENT_WIDTH", "854")) * 9 / 16);
+			// The blur behind the loading screen takes seconds per frame without a graphics card, and the server waits for it.
+			client.options.menuBackgroundBlurriness().set(0);
 			client.options.pauseOnLostFocus = false;
 		});
 		try (TestSingleplayerContext world = context.worldBuilder()
@@ -39,6 +40,9 @@ public final class AscentTest implements FabricClientGameTest {
 					settings.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
 					settings.setAllowCommands(true);
 				}).create()) {
+			int width = Integer.parseInt(setting("ASCENT_WIDTH", "854"));
+			context.runOnClient(client -> client.getWindow().setWindowed(width, width * 9 / 16));
+			context.waitTick();
 			world.getServer().runCommand("gamerule minecraft:advance_time false");
 			world.getServer().runCommand("gamerule minecraft:advance_weather false");
 			world.getServer().runCommand("weather clear");
@@ -55,6 +59,19 @@ public final class AscentTest implements FabricClientGameTest {
 				}
 				if (parts[0].equals("sweep")) {
 					FlightCheck.sweep(context, world, Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]));
+					continue;
+				}
+				if (parts[0].equals("coverage")) {
+					FlightCheck.describeCoverage(context);
+					continue;
+				}
+				if (parts[0].equals("run")) {
+					world.getServer().runCommand(parts[1]);
+					context.waitTicks(Integer.parseInt(parts[2]));
+					continue;
+				}
+				if (parts[0].equals("cross")) {
+					FlightCheck.cross(context, world, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
 					continue;
 				}
 				if (parts[0].equals("probe")) {

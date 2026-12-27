@@ -26,6 +26,8 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
 }
 
 processResources {
@@ -45,6 +47,29 @@ tasks.withType(JavaCompile).configureEach {
 java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
+}
+
+def gametestJar = tasks.register('gametestJar', Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = 'gametest-dev'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = gametestJar.flatMap { it.archiveFile }
+	archiveClassifier = 'gametest'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+	classpath.from sourceSets.gametest.compileClasspath
+	addNestedDependencies = false
+}
+
+// The same flights again, using the finished jar in an ordinary game with no development tools around it.
+tasks.register('runProductionClientGameTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from remapGametestJar
+	// Other mods to fly alongside, for example -PextraMods=/path/to/sodium.jar
+	if (project.hasProperty('extraMods')) mods.from files(project.property('extraMods').toString().split(','))
+	jvmArgs.add '-Dfabric.client.gametest'
+	runDir = layout.buildDirectory.dir('run/production')
 }
 
 // Prints the development classpath, for running standalone experiments without starting the game.

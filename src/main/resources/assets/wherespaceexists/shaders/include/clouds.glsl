@@ -18,10 +18,14 @@ float cloudCover(sampler2D map, vec2 arc, float footprint, float detail, float l
     float clumps = textureLod(map, at / CLUMP_PERIOD, cloudLod(footprint, CLUMP_PERIOD)).g;
     float cover = systems * 0.60 + clumps * 0.50 - 0.10;
     if (detail > 0.01) {
-        // Two flat patterns sliding in different directions with height stand in for true three-dimensional noise.
-        float a = textureLod(map, at / DETAIL_PERIOD + level * vec2(0.17, -0.11), cloudLod(footprint, DETAIL_PERIOD)).b;
-        float b = textureLod(map, at.yx / (DETAIL_PERIOD * 0.57) + level * vec2(-0.13, 0.22), cloudLod(footprint, DETAIL_PERIOD * 0.57)).b;
-        cover += (a * 0.6 + b * 0.4 - 0.5) * 0.36 * detail;
+        // Unrelated patterns stacked in layers and blended with height: three-dimensional billows from a flat texture.
+        const vec2 STRIDE = vec2(0.371, 0.173);
+        float slice = level * 5.0;
+        float blend = smoothstep(0.0, 1.0, fract(slice));
+        float lod = cloudLod(footprint, DETAIL_PERIOD);
+        float below = textureLod(map, at / DETAIL_PERIOD + floor(slice) * STRIDE, lod).b;
+        float above = textureLod(map, at / DETAIL_PERIOD + (floor(slice) + 1.0) * STRIDE, lod).b;
+        cover += (mix(below, above, blend) - 0.5) * 0.45 * detail;
     }
     return cover + Weather.x * 0.45;
 }

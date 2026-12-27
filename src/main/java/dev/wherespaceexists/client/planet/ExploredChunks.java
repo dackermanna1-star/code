@@ -81,7 +81,7 @@ final class ExploredChunks {
 					int tinted = BlockColorSampler.multiply(colors.top(Blocks.WATER.defaultBlockState()).color(), seaTint);
 					color = BiomePalette.waterColor(tinted, colors.top(bed).color(), depth);
 					surface = 128 + Math.round(Math.min(1.0F, 0.55F + depth * 0.06F) * 127.0F);
-					top = waterline + 0.89F;
+					top = waterline + 0.94F;
 				} else {
 					BlockColorSampler.TopFace face = colors.top(state);
 					color = face.color();

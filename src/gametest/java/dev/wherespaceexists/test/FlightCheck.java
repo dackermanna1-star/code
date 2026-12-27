@@ -98,6 +98,78 @@ final class FlightCheck {
 		}
 	}
 
+	/** Races sideways over land that has never been loaded, photographing each step. */
+	static void cross(ClientGameTestContext context, TestSingleplayerContext world, int height, int blocksPerStep, int steps) {
+		world.getServer().runCommand("tp @a 0 " + height + " 0 -90 25");
+		context.waitFor(client -> PlanetRenderer.get().stats().settled(), 260);
+		int unsettled = 0;
+		for (int i = 0; i < steps; i++) {
+			world.getServer().runCommand("tp @a " + i * blocksPerStep + " " + height + " 0 -90 25");
+			context.waitTicks(3);
+			unsettled += context.computeOnClient(client -> PlanetRenderer.get().stats().settled()) ? 0 : 1;
+			context.takeScreenshot(String.format(Locale.ROOT, "sweep_%07d", i * blocksPerStep));
+		}
+		System.out.println("ASCENT crossed " + (steps - 1) * blocksPerStep + " blocks; some terrain still sharpening in " + unsettled + " of " + steps + " pictures; "
+				+ context.computeOnClient(client -> PlanetRenderer.get().stats()));
+	}
+
+	private static Object field(Object owner, String name) {
+		try {
+			var field = owner.getClass().getDeclaredField(name);
+			field.setAccessible(true);
+			return field.get(owner);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** Maps which nearby chunks the planet leaves out, beside which ones the game has built. */
+	static void describeCoverage(ClientGameTestContext context) {
+		System.out.println("ASCENT coverage: # = left to real chunks, u = never surveyed; then the built surface section\n" + context.computeOnClient(client -> {
+			Object planet = PlanetRenderer.get();
+			var pixels = (java.nio.ByteBuffer) field(field(field(planet, "gpu"), "coverage"), "pixels");
+			var snapshots = (java.util.Map<?, ?>) field(field(planet, "explored"), "snapshots");
+			StringBuilder out = new StringBuilder();
+			int centerX = client.player.chunkPosition().x;
+			int centerZ = client.player.chunkPosition().z;
+			for (int z = centerZ - 5; z <= centerZ + 5; z++) {
+				out.append("ASCENT   ");
+				for (int x = centerX - 5; x <= centerX + 5; x++) {
+					Object snapshot = snapshots.get(net.minecraft.world.level.ChunkPos.asLong(x, z));
+					out.append(pixels.get((x & 127) + (z & 127) * 128) != 0 ? '#' : snapshot == null ? 'u' : '.');
+				}
+				out.append("   ");
+				for (int x = centerX - 5; x <= centerX + 5; x++) {
+					Object snapshot = snapshots.get(net.minecraft.world.level.ChunkPos.asLong(x, z));
+					int height = snapshot == null ? 62 : (int) field(snapshot, "highest");
+					out.append(client.levelRenderer.isSectionCompiledAndVisible(new net.minecraft.core.BlockPos(x * 16 + 8, height, z * 16 + 8)) ? '#'
+							: client.level.getChunkSource().getChunkNow(x, z) == null ? ' ' : '.');
+				}
+				out.append('\n');
+			}
+			for (int[] spot : new int[][]{{3, -3}, {4, -3}, {5, -3}, {3, -2}, {4, -2}, {5, -2}, {4, -1}, {5, -1}}) {
+				Object snapshot = snapshots.get(net.minecraft.world.level.ChunkPos.asLong(spot[0], spot[1]));
+				out.append("ASCENT   chunk ").append(spot[0]).append(' ').append(spot[1]).append(": ");
+				if (snapshot != null) {
+					out.append("surface ").append(field(snapshot, "lowest")).append("..").append(field(snapshot, "highest")).append(" sections from y=48 ");
+					for (int y = 56; y < 200; y += 16) {
+						out.append(client.levelRenderer.isSectionCompiledAndVisible(new net.minecraft.core.BlockPos(spot[0] * 16 + 8, y, spot[1] * 16 + 8)) ? '#' : '.');
+					}
+					short[] heights = (short[]) field(snapshot, "heights");
+					out.append(" heights");
+					for (int z = 0; z < 8; z++) {
+						out.append(" | ");
+						for (int x = 0; x < 8; x++) {
+							out.append(heights[x + z * 8] / 32).append(' ');
+						}
+					}
+				}
+				out.append('\n');
+			}
+			return out.toString();
+		}));
+	}
+
 	/** Reports what the sea is made of at a spot, to compare its real colour with the planet's. */
 	static void describeSea(ClientGameTestContext context, int x, int z) {
 		System.out.println("ASCENT sea at " + x + "," + z + ": " + context.computeOnClient(client -> {
