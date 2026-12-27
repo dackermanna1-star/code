@@ -28,3 +28,9 @@ test('crews are sent by a short way round a closed road', () => {
   // a ladder of one-way streets: a 100 m straight road to the fire, and a detour
   const R = Object.create(Roads.prototype), E = {}, mk = (n, x0, z0, x1, z1) => E[n] = { n, L: Math.hypot(x1 - x0, z1 - z0), a: [x0, z0], b: [x1, z1], block: null, c: 3, to: [] }; mk('w', -200, 0, -100, 0); mk('s', -100, 0, 0, 0); mk('u', -100, 0, -100, -60); mk('t', -100, -60, 0, -60); mk('d', 0, -60, 0, 0); mk('x', 200, 0, 300, 0); E.w.to = [E.s, E.u]; E.u.to = [E.t]; E.t.to = [E.d]; R.edges = Object.values(E); R.pos = (e, u) => ({ x: e.a[0] + (e.b[0] - e.a[0]) * u / e.L, z: e.a[1] + (e.b[1] - e.a[1]) * u / e.L }); R.onward = e => e.to.map(q => ({ e: q, a: 0 }));
   const way = () => { const M = R.toward(0, 0), o = []; for (let e = E.w; e; e = M.get(e)?.[1]) o.push(e.n); return [o.join(''), M]; }; assert.equal(way()[0], 'ws'); E.s.block = 20; const [p, M] = way(); assert.equal(p, 'wutd'); assert.ok(!M.has(E.x)); });
+
+test('a tower whose stored origin is far above its feet reports where it really stands', () => {
+  const M = new Mesh(48, 256, 256); M.oy = 0; M.box(0, -300, 0, 5, 5, 333, 1, 0, 31); const m = M.out(), S = new Structure(m, M.q, { x: 0, y: 320, z: 0, c: 1, s: 0, mat: 'lattice', frame: true, use: 0, seed: 3 });
+  assert.ok(Math.abs(S.y + S.base - 20) < .1, `foot at ${S.y + S.base}`); assert.ok(Math.abs(S.y + S.base + S.H - 353) < .1, `top at ${S.y + S.base + S.H}`);
+  const Q = new Quake({ height: () => 20, near: () => [], build: () => S }), at = []; Q.get('a'); for (let c = 0; c < S.n; c++) if (S.sol[c]) at.push(Q.world(S, c)[1]); assert.ok(Math.min(...at) > 19 && Math.max(...at) < 354, 'cells lie between foot and top');
+});
