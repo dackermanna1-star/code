@@ -5,6 +5,7 @@ import { QB, rnd, hash, mul, mix } from '../qb.js';
 import { shopClutter } from '../kit.js';
 import { layout, specOf, era, bayed, bayAt, bayPts } from './spec.js';
 import { hbox, hsteps, hflight, hladder } from './hard.js';
+import { covered, matched, matchedRoof } from './match.js';
 import earcut from '../../vendor/earcut.js';
 const c565 = c => [(c >> 11) * 8.2, (c >> 5 & 63) * 4.05, (c & 31) * 8.2];
 const W3 = [255, 255, 255], IRON = [34, 35, 37], STONE = [206, 197, 180], CONC = [172, 168, 160], WOOD = [118, 90, 64];
@@ -27,12 +28,18 @@ export function walls(T) {                            // expand the column store
       for (let k = 0; k < P.n; k++, v++) { const c = d.v_c[v]; P.x.push(d.v_x[v] / 100); P.y.push(d.v_y[v] / 100); P.c.push(c); P.b.push(c === 1 || c === 5 ? d.v_b[vb++] / 50 : 0); P.zt.push(g & 1 ? d.v_z[vz++] / 50 : P.z); o.cx += P.x[k]; o.cy += P.y[k]; n++; }
       bow(P); o.P.push(P); o.top = Math.max(o.top, P.z);
     }
-    o.cx /= n; o.cy /= n; o.v = era(o); B.push(o);
+    if (o.P.length > 1) seams(o); o.cx /= n; o.cy /= n; o.v = era(o); o.m = T.match && d.b_bin && T.match[d.b_bin[b]] || null; if (o.m && o.m.c) o.c = o.m.c; B.push(o);
   }
   return T.B = B;
 }
 const quadOf = b => (b.cx < 0 ? 0 : 1) | (b.cy < 0 ? 0 : 2);
 const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.n - 1; i < P.n; j = i++) if ((P.y[i] > y) !== (P.y[j] > y) && x < (P.x[j] - P.x[i]) * (y - P.y[i]) / (P.y[j] - P.y[i]) + P.x[i]) c = !c; return c; };
+// two halves of one roof meet along a ridge: the wall between them is inside the attic, so it is not built
+function seams(o) {
+  const m = new Map(); o.P.forEach(P => { for (let k = 0; k < P.n; k++) if (P.c[k] === 5) { const j = (k + 1) % P.n; m.set(`${P.x[k]},${P.y[k]},${P.x[j]},${P.y[j]}`, [P, k, j]); } });
+  for (const [P, k, j] of m.values()) { const q = m.get(`${P.x[j]},${P.y[j]},${P.x[k]},${P.y[k]}`); if (q && q[0] !== P && P.zt[k] - q[0].zt[q[2]] < .06 && P.zt[j] - q[0].zt[q[1]] < .06) P.gone = (P.gone || new Set()).add(k); }
+  for (const P of o.P) if (P.gone) for (const k of P.gone) P.c[k] = 0;
+}
 function edge(T, b, P, k) {                           // geometry of the wall leaving vertex k, or null if buried
   const c = P.c[k]; if (c === 0) return null; const m = (k + 1) % P.n, ax = P.x[k], ay = P.y[k], bx = P.x[m], by = P.y[m], l = Math.hypot(bx - ax, by - ay); if (l < .08) return null;
   const ux = (bx - ax) / l, uy = (by - ay) / l, nx = uy, ny = -ux, H = (x, y) => T.h(x + 128, y + 128);
@@ -50,9 +57,9 @@ export function mid(T, only = -1) {
   for (const b of B) {
     if (only >= 0 && b.id !== only) continue; Q.bid = b.id; const qd = quadOf(b), sp = specOf(b), store = b.g & 1; let fd = 0;
     for (const P of b.P) {
-      Q.flag = qd | 4;
+      if (b.m && b.m.k && b.m.k.includes(b.P.indexOf(P))) continue; Q.flag = qd | 4;
       for (let k = 0; k < P.n; k++) {
-        const e = edge(T, b, P, k); if (!e) continue; const m = wallMat(b, e.c, sp), top = Math.min(e.za, e.zb), H = top - e.gz, f = e.c === 6 || e.c === 2;
+        const e = edge(T, b, P, k); if (!e || b.m && covered(T, b.m, e)) continue; const m = wallMat(b, e.c, sp), top = Math.min(e.za, e.zb), H = top - e.gz, f = e.c === 6 || e.c === 2;
         if (H < 2 || e.l < (f ? .95 : 1.3) || e.c === 1 || e.c === 5 && H < 3) { plain(Q, e, e.lo, top, m, .8); slopeCap(Q, e, top, m); continue; }
         const y = layout(b.a, H, b.f, store && f, b.y, sp), nb = Math.max(1, Math.round(e.l / sp.b)), bay = e.c === 6 && !fd && e.l > 3.2 && bayed(b) ? bayAt(b, e.l, nb) : null; if (e.c === 6 && e.l > 3.2) fd = 1; if (e.gz > e.lo + .02) plain(Q, e, e.lo, e.gz, m, .7);
         const cell = f ? sp.c : e.c === 4 ? (b.f > 2 && b.a !== 12 && b.a !== 3 ? sp.sc : L.f_blank) : sp.sc, gc = store && (e.c === 6 || b.g & 8) && f ? L.f_store : f ? sp.g : cell, z1 = e.gz + y.g, z2 = z1 + y.n * y.fh, col = f || e.c === 3 && b.a > 4 ? b.c : m[2];
@@ -62,8 +69,9 @@ export function mid(T, only = -1) {
         plain(Q, e, z2, top, m); slopeCap(Q, e, top, m);
         if (e.c === 6 && !P.slo) { if (brickTop(b)) parapet(Q, e, top, b, 0); else if (sp.k && sp.k < 3) cornice(Q, wrap(e), top, b, sp.k, 0); }
       }
-      Q.flag = qd; roof(Q, P, b); if (P.main && !P.slo) rooftop(Q, C, T, b, P, qd);
+      Q.flag = qd; if (b.m && b.m.r) continue; roof(Q, P, b); if (P.main && !P.slo) rooftop(Q, C, T, b, P, qd);
     }
+    if (b.m) { matched(Q, C, T, b, 0, qd); Q.flag = qd; if (b.m.r) matchedRoof(Q, b); }
   }
   return [Q, C];
 }
@@ -141,13 +149,14 @@ export function detail(T, qd, names, only = -1) {
 function building(Q, C, G, A, T, b, st, names) {
   Q.bid = b.id; const sp = specOf(b), store = b.g & 1, r = k => rnd(b.s * 7 + k, b.id + b.s), side = hash(b.st, 5) & 1; let fdone = 0;
   for (const P of b.P) for (let k = 0; k < P.n; k++) {
-    const e = edge(T, b, P, k); if (!e) continue; const m = [...wallMat(b, e.c, sp), b.yr < 1950 && b.a !== 3 && b.a !== 8 ? .35 + (b.s >>> 9 & 3) * .1 : 0], top = Math.min(e.za, e.zb), H = top - e.gz, f = e.c === 6 || e.c === 2; e.O = [e.ax, e.ay, e.ux, e.uy, e.nx, e.ny];
+    if (b.m && b.m.k && b.m.k.includes(b.P.indexOf(P))) break; const e = edge(T, b, P, k); if (!e || b.m && covered(T, b.m, e)) continue; const m = [...wallMat(b, e.c, sp), b.yr < 1950 && b.a !== 3 && b.a !== 8 ? .35 + (b.s >>> 9 & 3) * .1 : 0], top = Math.min(e.za, e.zb), H = top - e.gz, f = e.c === 6 || e.c === 2; e.O = [e.ax, e.ay, e.ux, e.uy, e.nx, e.ny];
     if (H < 2 || e.l < (f ? .95 : 1.3) || e.c === 1 || e.c === 5 && H < 3) { plain(Q, e, e.lo, top, m, .75); slopeCap(Q, e, top, m); if (!P.slo && H > .8 && e.c !== 5) coping(Q, e, top, b); continue; }
     const front = e.c === 6, y = layout(b.a, H, b.f, store && f, b.y, sp), main = front && !fdone && e.l > 3.2, bay = main && bayed(b) ? bayAt(b, e.l, Math.max(1, Math.round(e.l / sp.b))) : null; plain(Q, e, e.lo, e.gz, m, .7);
     if (f || b.a > 4 && !(e.c === 4 && b.a === 12) && b.a !== 9 && b.a !== 10 && b.a !== 15 && b.a !== 20) facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store, bay); else rear(Q, C, b, sp, e, y, m, r);
     if (front && e.l > 3.2) fdone = 1; slopeCap(Q, e, top, m);
     if (front && !P.slo && brickTop(b)) parapet(Q, e, top, b, 1); else if (front && sp.k && sp.k < 3 && !P.slo) { if (bay) { bayCap(Q, e, bay, top, b); for (const E of faces(e, bay)) cornice(Q, E.b ? part(E, ...P2(E, E.b === 1 ? 0 : -.2, 0), ...P2(E, E.l + (E.b === 3 ? 0 : .2), 0), 1, 1) : E, top, b, sp.k, 1); } else cornice(Q, wrap(e), top, b, sp.k, 1); } else if (!P.slo) coping(Q, e, top, b); else if (e.c > 1) Q.box(...e.O, -.1, e.l + .1, 0, .34, top - .16, top + .04, L.plain, [226, 224, 218], 31, .5);
   }
+  if (b.m) matched(Q, C, T, b, 1);
 }
 const coping = (Q, e, top, b) => Q.box(...e.O, -.04, e.l + .04, -.28, .06, top - .02, top + .1, L.concrete, b.a === 0 ? mul(b.c, 1.05) : CONC, 47, .5);
 function rear(Q, C, b, sp, e, y, m, r) {              // yards and alleys: flush windows, rear fire escapes
@@ -182,7 +191,7 @@ function storey(Q, e, m, z0, z1, ops, ao = 1) {
   }
   strip(Q, e, m, u, e.l, lo, hi);
 }
-function strip(Q, e, m, a, b, z0, z1, ao = 1, ao1 = 1) { if (b - a < .015 || z1 - z0 < .015) return; z1 += .015; const k = m[1], v = z0 / k % 1;       // pieces overlap by a hair: corners are rounded to the centimetre
+function strip(Q, e, m, a, b, z0, z1, ao = 1, ao1 = 1) { if (b - a < .015 || z1 - z0 < .015) return; if (!m[4]) z1 += .015; const k = m[1], v = z0 / k % 1;       // pieces overlap by a hair: corners are rounded to the centimetre
   Q.wall(e.ax + e.ux * a, e.ay + e.uy * a, e.ax + e.ux * b, e.ay + e.uy * b, z0, z1, m[0], m[2], a / k, v, b / k, v + (z1 - z0) / k, ao, ao1); }
 
 function facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store, bay) {
@@ -209,7 +218,7 @@ function facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store, 
       const h = Math.min(sp.h, y.g * .55), s = z + Math.max(sp.s, y.g * .24); ops[q].push({ u0: u - w / 2, u1: u + w / 2, z0: s, z1: s + h, pane: ww[(k0 + i * 3) % ww.length] }); lintel(Q, e, b, sp.l === 3 ? 3 : sp.l, u - w / 2, u + w / 2, s + h); Q.box(...O, u - w / 2 - .07, u + w / 2 + .07, 0, .1, s - .1, s, L.plain, trim, 25, .5);
       if ((b.a === 4 || b.a === 5) && (k0 & 3)) C.wall(...P2(e, u - w / 2, .05), ...P2(e, u + w / 2, .05), s, s + h, L.bars, k0 & 4 ? IRON : [214, 212, 206], 0, 0, w, 1);
     }
-    const gm = b.a === 5 && k0 % 3 ? [L.stone, 3.2, [204, 194, 176]] : m; put(ops, (F, o) => storey(Q, F, gm, z, z + y.g, o, .75)); if (b.v !== 1 && (b.a === 5 || b.a === 4 || b.a === 14)) band(.1, z + y.g - .2, z + y.g); else if (b.v === 1 || b.v === 2) { if (b.s >>> 7 & 1) band(.045, z + y.g - .16, z + y.g - .02, CAST); if (b.v === 1 && !(doorBay < 0)) for (const [a, d] of [[0, (doorBay + .5) * bw - .75], [(doorBay + .5) * bw + .75, e.l]]) if (d - a > .1) Q.box(...O, a, d, 0, .05, z + .3, z + .44, L.plain, CAST, 31, .5); }
+    const gm = b.a === 5 && k0 % 3 ? [L.stone, 3.2, [204, 194, 176], 0, 1] : m; put(ops, (F, o) => storey(Q, F, gm, z, z + y.g, o, .75)); if (b.v !== 1 && (b.a === 5 || b.a === 4 || b.a === 14)) band(.1, z + y.g - .2, z + y.g); else if (b.v === 1 || b.v === 2) { if (b.s >>> 7 & 1) band(.045, z + y.g - .16, z + y.g - .02, CAST); if (b.v === 1 && !(doorBay < 0)) for (const [a, d] of [[0, (doorBay + .5) * bw - .75], [(doorBay + .5) * bw + .75, e.l]]) if (d - a > .1) Q.box(...O, a, d, 0, .05, z + .3, z + .44, L.plain, CAST, 31, .5); }
   }
   // --- upper storeys
   const fe = !bay && y.n >= 2 && front && r(9) < sp.fe && e.l > 4.6, feN = fe ? Math.max(1, Math.round(e.l / 13)) : 0, balc = (b.a === 12 && r(8) < (b.v === 3 ? .55 : .5)) || (b.a === 6 && r(8) < .35) || (b.a === 10 && r(8) < .3);
@@ -223,7 +232,7 @@ function facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store, 
       if (hh % 100 < sp.ac * 100) acUnit(Q, e, u + (hh >>> 8 & 1 ? wv * .2 : -wv * .2) * (wv > 1.2 ? 1 : 0), s);
       if (balc && (b.v === 3 ? nb < 4 ? i === nb >> 1 : i % 4 === (k0 & 1) + 1 : i % (b.a === 6 ? 3 : 2) === (k0 & 1))) { const a = Math.min(bw * .48, 1.7), D = 1.25; Q.box(...O, u - a, u + a, 0, D, z0 - .16, z0, L.concrete, CONC, 31, .5); const gl = b.a === 12 && k0 & 2; if (gl) Q.wall(...P2(e, u - a, D), ...P2(e, u + a, D), z0, z0 + 1.05, L.carglass, W3, 0, 0, 1, 1); else { C.wall(...P2(e, u - a, D), ...P2(e, u + a, D), z0, z0 + 1.05, L.bars, IRON, 0, 0, a, 1); C.wall(...P2(e, u - a, 0), ...P2(e, u - a, D), z0, z0 + 1.05, L.bars, IRON, 0, 0, .7, 1); C.wall(...P2(e, u + a, D), ...P2(e, u + a, 0), z0, z0 + 1.05, L.bars, IRON, 0, 0, .7, 1); } }
     }
-    put(ops, (F, o) => storey(Q, F, m, z0, z0 + y.fh, o)); if (par || (b.a === 5 || b.a === 18) && (f === 0 || f === y.n - 1)) band(.1, z0 + y.fh - .14, z0 + y.fh + .02);
+    put(ops, (F, o) => storey(Q, F, m, z0, z0 + y.fh, o)); if (par || (b.a === 5 || b.a === 18) && (f === 0 || f === y.n - 1)) band(.115, z0 + y.fh - .14, z0 + y.fh + .02);
   }
   for (const F of FS) plain(Q, F, z + y.g + y.n * y.fh, top, m, 1, b.a < 8 ? .5 : .8);      // soot settles under the parapet
   for (let k = 0; k < feN; k++) escape(Q, C, e, y, e.l * (k + .5) / feN, Math.min(bw * .92, 2.1), y.n, IRONS[r(15) * (b.v === 1 ? 11 : 8) | 0]);
@@ -256,11 +265,11 @@ function entry(Q, C, b, e, sp, u, wd, dz, z, trim, r, yd) {
 function awning(Q, e, u0, u1, zh, zl, D, c, stripes) { const a = P2(e, u0, D), b = P2(e, u1, D), d = P2(e, u0, .02), f = P2(e, u1, .02); if (stripes) { const n = Math.max(3, Math.round((u1 - u0) / .3)); for (let i = 0; i < n; i++) { const p = u0 + (u1 - u0) * i / n, q = u0 + (u1 - u0) * (i + 1) / n; Q.quad(...P2(e, p, D), zl, ...P2(e, q, D), zl, ...P2(e, q, .02), zh, ...P2(e, p, .02), zh, L.plain, i & 1 ? c : [236, 234, 226]); } } else Q.quad(...a, zl, ...b, zl, ...f, zh, ...d, zh, L.plain, c, 0, 0, 2, 1); Q.quad(...d, zh - .02, ...f, zh - .02, ...b, zl - .02, ...a, zl - .02, L.plain, mul(c, .5), 0, 0, 1, 1, .5, .5); Q.wall(...a, ...b, zl - .22, zl, L.plain, stripes ? [236, 234, 226] : mul(c, .92), 0, 0, 1, 1); Q.tri(...d, zh, ...d, zl - .1, ...a, zl, L.plain, mul(c, .8), [0, 0, 0, 1, 1, 0]); Q.tri(...f, zl - .1, ...f, zh, ...b, zl, L.plain, mul(c, .8), [0, 0, 0, 1, 1, 0]); }
 // ironwork is repainted every few decades: mostly black, some grey or green, the odd rust-red primer or cream
 const IRONS = [[42, 42, 44], [38, 38, 40], [46, 46, 46], [58, 60, 62], [50, 62, 54], [42, 42, 44], [104, 98, 90], [126, 68, 42], [42, 42, 44], [150, 142, 124], [112, 58, 40]];
-function escape(Q, C, e, y, u, hw, n, c = [42, 42, 44]) {                // balconies, railings and the zig-zag of ladders
+export function escape(Q, C, e, y, u, hw, n, c = [42, 42, 44]) {                // balconies, railings and the zig-zag of ladders
   const O = e.O, D = 1.05, u0 = Math.max(.1, u - hw), u1 = Math.min(e.l - .1, u + hw); if (u1 - u0 < 1.6) return; let prev = null;
   for (let f = 0; f < n; f++) {
     const z = e.gz + y.g + f * y.fh + .12; C.quad(...P2(e, u0, .04), z, ...P2(e, u0, D), z, ...P2(e, u1, D), z, ...P2(e, u1, .04), z, L.grating, c, 0, 0, 1.4, (u1 - u0) / 1.2, .8, .8); Q.box(...O, u0, u1, D - .05, D, z - .09, z + .02, L.plain, c, 63, 1); for (const s of [u0, u1 - .05]) Q.box(...O, s, s + .05, 0, D, z - .09, z + .02, L.plain, c, 22, 1);
-    C.wall(...P2(e, u0, D), ...P2(e, u1, D), z, z + .95, L.bars, c, 0, 0, (u1 - u0) / .9, 1); C.wall(...P2(e, u0, .02), ...P2(e, u0, D), z, z + .95, L.bars, c, 0, 0, 1.1, 1); C.wall(...P2(e, u1, D), ...P2(e, u1, .02), z, z + .95, L.bars, c, 0, 0, 1.1, 1);
+    C.wall(...P2(e, u0, D), ...P2(e, u1, D), z + .02, z + .95, L.bars, c, 0, 0, (u1 - u0) / .9, 1); C.wall(...P2(e, u0, .02), ...P2(e, u0, D), z + .02, z + .95, L.bars, c, 0, 0, 1.1, 1); C.wall(...P2(e, u1, D), ...P2(e, u1, .02), z + .02, z + .95, L.bars, c, 0, 0, 1.1, 1);
     for (const s of [u0 + .1, u1 - .1]) Q.bar(...P2(e, s, .02), z - .75, ...P2(e, s, D - .1), z - .05, .022, L.plain, c, 5);
     hbox(Q, 2, O, u0, u1, 0, D, z - .09, z + .02); hbox(Q, 0, O, u0, u1, D - .03, D + .03, z, z + .95); for (const s of [u0, u1]) hbox(Q, 0, O, s - .03, s + .03, .02, D, z, z + .95);
     if (f) { const zp = z - y.fh, a = f & 1 ? u0 + .25 : u1 - .25, b = f & 1 ? u1 - .45 : u0 + .45, d0 = .42, d1 = .95; hflight(Q, O, a, b, d0 - .1, d1, zp, z); C.quad(...P2(e, a, d0), zp, ...P2(e, a, d1), zp, ...P2(e, b, d1), z, ...P2(e, b, d0), z, L.grating, c, 0, 0, .5, 3); for (const d of [d0, d1]) { Q.bar(...P2(e, a, d), zp + .04, ...P2(e, b, d), z + .04, .028, L.plain, c, 5); Q.bar(...P2(e, a, d), zp + .85, ...P2(e, b, d), z + .85, .016, L.plain, c, 5); } }

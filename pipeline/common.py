@@ -40,7 +40,11 @@ def load(name, cols=None):
     return out
 def geoms(name, cols=None, geom='the_geom'):
     d = load(name, None if cols is None else set(cols)|{geom}); g = shapely.from_wkt(np.array([s or 'POLYGON EMPTY' for s in d.pop(geom)], dtype=object))
-    return proj(g), d
+    g = proj(g)
+    # The portal exports building footprints through another datum step than the planimetric layers and the 3D model: measured
+    # over 290,768 buildings the footprints land 0.915 m north and 0.121 m west of the surveyed roofs, which agree with the curbs.
+    if name == 'buildings': g = shapely.set_coordinates(g, shapely.get_coordinates(g)+[.1213, -.9154])
+    return g, d
 def num(a, default=np.nan):
     o = np.empty(len(a)); 
     for i, s in enumerate(a):

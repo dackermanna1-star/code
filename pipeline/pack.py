@@ -184,6 +184,15 @@ def main():
             k=norm(m[2]); 
             if k not in nn: nn[k]=len(names); names.append(m[2])
             no[q]=min(65535,int(m[1])); sn[q]=nn[k]
+    # the lot's filed address is one for all its buildings; the city's address points know each building's own number
+    A=np.load(WORK/'addr_bin.npz'); o=np.lexsort((A['num'],A['bin'])); ab,an,asd=A['bin'][o],A['num'][o],A['sid'][o]; st_=[norm(x) for x in A['ids']]; lo,hi=np.searchsorted(ab,S['b_bin'],'left'),np.searchsorted(ab,S['b_bin'],'right'); fixed=0
+    for q in np.nonzero(hi>lo)[0]:
+        c=[(int(an[i]),int(asd[i])) for i in range(lo[q],hi[q])]
+        if any(n==no[q] and nn.get(st_[k])==sn[q] for n,k in c): continue
+        n,k=next(((n,k) for n,k in c if nn.get(st_[k])==sn[q]),c[0]); m=st_[k]
+        if m not in nn: nn[m]=len(names); names.append(A['ids'][k])
+        no[q]=min(65535,n); sn[q]=nn[m]; fixed+=1
+    log('house numbers corrected from address points',fixed)
     G['no'],G['sn']=no,sn; t=np.floor((S['cen']-[X0,Y0])/TILE).astype(int); bt=defaultdict(list)
     for q,a in enumerate(map(tuple,t.tolist())): bt[a].append(q)
     G['bt']={k:np.array(v) for k,v in bt.items()}; st=defaultdict(list)

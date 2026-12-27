@@ -14,9 +14,9 @@ export class Solid {
   gone(c, h, i) { const D = this.W.D; if (!D || !D.on) return false; const T = c.tk ? this.W.mid.get(c.tk) : c; if (!T) return true; const s = D.map.get(T.k + ':' + h[i + 9]); if (!s || !s.solid && s.kind >= -1 && !D.zones.length) return false; const ox = c.ox ?? c.x, oy = c.oy ?? c.y, x = h[i + 1] + ox, y = h[i + 2] + oy, z = (h[i + 7] + h[i + 8]) / 2; if (!s.solid) return s.kind < -1 || D.top0(x, y) < z - 1; for (let r = 0; r < 3.4; r += .45) for (let q = 0; q < 8; q++) if (D.wallAt(x + Math.cos(q * .7854) * r, y + Math.sin(q * .7854) * r, z)) return false; return true; }
   static rise(h, i, u) { return h[i + 7] + (h[i + 8] - h[i + 7]) * Math.max(0, Math.min(1, (u / h[i + 5] + 1) / 2)); }
   // highest thing to stand on at or just above zr
-  top(x, y, zr, g = -1e9) {
+  top(x, y, zr, g = -1e9, cars = true) {
     let z = g; this.each(x, y, (k, u, v, h, i) => { if (k === 3 || Math.abs(u) > h[i + 5] + .02 || Math.abs(v) > h[i + 6] + .02) return; const q = k === 1 ? Solid.rise(h, i, u) : h[i + 8]; if (q <= zr + .55 && q > z) z = q; });
-    const c = this.car(x, y, 0); if (c && c.z <= zr + .55 && c.z > z) { z = c.z; this.on = c; } return z;
+    const c = cars && this.car(x, y, 0); if (c && c.z <= zr + .55 && c.z > z) { z = c.z; this.on = c; } return z;
   }
   // roof, hood or trunk under a point; moving traffic too, so it can carry you
   prof(kind, u, h) { return h > 2.1 ? h * .97 : u > .42 ? h * .66 : u < -.74 && !/suv|van|hatch|taxi|police/.test(kind) ? h * .7 : h * .96; }

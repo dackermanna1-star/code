@@ -29,6 +29,7 @@ Then open <http://localhost:8000>. It needs a browser with WebGL 2.
 - `pipeline/` turns public survey data into compact tiles (`web/data`). Stages, in order:
   `fetch`, `gml`, `dem`, `ortho`, `orthogrid`, `osm`, `lidar`, `buildings`, `style`, `ground`, `surface`, `rail`, `props`, `landmarks`, `places`, `trains`, `pack`, `groundmap`.
   Every stage works per 256 m tile, so another borough can be added by widening the bounds in `dem.py` and re-running.
+- `buildings/` holds the photo-matched buildings: one record each with source, date, confidence and guessed flags. See [buildings/README.md](buildings/README.md).
 - `web/js/` is the engine: `world.js` (streaming, level of detail, drawing), `worker.js` and `geom/` (tiles to meshes, off the main thread), `shaders.js`, `tex.js` (all textures are painted in code), `models.js`, `player.js`, `landmarks.js`, `post.js` (reflections, occlusion, glow, exposure, hot air).
 - City life: `net.js` (lane graph), `traffic.js`, `cars.js`, `people.js`, `body.js`, `life.js`, `audio.js`.
 - Destruction: `wreck.js` (buildings as structural cells, support and collapse), `dmg.js` (damage to the original meshes and ground), `ruin.js` (blasts and everything they touch), `phys.js` (rigid bodies, ragdolls), `piece.js` (falling building sections), `fire.js`, `fx.js` (smoke, dust, sparks), `nuke.js`, `arms.js` (the arsenal), `save.js` (damage kept in the browser).
@@ -51,9 +52,12 @@ World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heig
 
 **Destruction is a model for play, not engineering.** Buildings are divided into cells of a metre or more, usually three to a storey, with strengths typical of their type and age. No structural drawings are used. Loads are traced to the ground and unsupported cells fall as sections. A nuclear front travels at the shock speed its overpressure gives (Rankine–Hugoniot) and thins with distance by a standard fit, but fires that would last hours burn out in minutes. Nothing here predicts what would happen to a real building.
 
+**Photo-matched buildings.** The 41 buildings of tax block 5423 are drawn from measurements on 1980s tax photos and the 2024 aerial. Every detail that is guessed is marked so in its record, and the line at the bottom of the screen tells matched fronts from guessed ones.
+
 ## Sources and licences
 
 - NYC Open Data: building footprints, 3D building model, planimetric database, street centreline, PLUTO, street and park trees, LPC landmarks and historic districts, NTA boundaries.
 - NYC 2024 orthophotography; USGS 3DEP lidar and 1 m elevation.
+- Shape of the pilot block: tax photographs 1983-88, NYC Municipal Archives (measured from, not included).
 - OpenStreetMap, © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). The derived tiles in `web/data` that contain OSM data are offered under the same licence.
 - `web/vendor`: earcut (ISC), Overpass font (SIL OFL 1.1).

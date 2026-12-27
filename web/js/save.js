@@ -3,7 +3,7 @@
 // Buildings are written one by one as they change, and a save lands in one transaction, so an interrupted one leaves the last good copy.
 import { Struct, HARD } from './wreck.js';
 import { Piece } from './piece.js';
-const hyp = Math.hypot, r3 = v => Math.round(v * 1000) / 1000, VER = 1;
+const hyp = Math.hypot, r3 = v => Math.round(v * 1000) / 1000, VER = 2;
 // key → value in IndexedDB, or in memory where the browser will not allow that
 class Box {
   constructor(name) { this.mem = null; this.name = name; }
@@ -53,9 +53,14 @@ export class Save {
     for (const p of r.p) { const l = cells.get(p.id); if (!l) continue; cells.delete(p.id); s.freeId = s.freeId.filter(q => q !== p.id); const q = new Piece(D, s, p.id, l, [0, 0, 0]); q.p = [...p.p]; q.q = [...p.q]; q.R = null; q.n0 = p.n; q.asleep = !!p.s; q.slept = D.stir; q.hit = 1; if (q.dead) continue; s.pieces.push(q); D.pieces.push(q); } for (const l of cells.values()) for (const i of l) s.m[i] = 0;
     s.solveAt = D.L.t + 1; s.dirty = false; D.row(s); D.stir++; D.shT = 0; this.stir = D.stir; const f = this.burn && this.burn.get(k); if (f) { this.burn.delete(k); for (const [i, h] of f) D.fires.ignite(s, i, h); } this.done.set(k, this.sig(s));
   }
+  // a save from before the outlines were lined up again: some buildings sit in another slot of their tile, or in the next one
+  async older(m, S, from) {
+    const R = (await (await fetch(this.D.W.base + 'moved.json')).json()).tiles, to = (t, b) => { const l = R[t]; if (!l) return [t, b]; for (const [a, n, T, c] of l) if (b >= a && b < a + n) return [T || t, c + b - a]; return null; }, turn = l => l.map(e => { const n = to(e[0], e[1]); return n && [...n, ...e.slice(2)]; }).filter(Boolean);
+    m.panes = turn(m.panes); m.burn = turn(m.burn); m.dressed = turn(m.dressed); m.v = VER; return S.map(([, r]) => { const n = to(r.t, r.b); if (!n) return null; [r.t, r.b] = n; return [from + '/s/' + r.t + ':' + r.b, r]; }).filter(Boolean);
+  }
   async load(from = 'auto') {
     const D = this.D, W = D.W; this.gen = (this.gen || 0) + 1; this.loading = true; try {
-      const m = await this.box.get(from + '/m'); if (!m || m.v !== VER) return false; const S = await this.box.all(from + '/s/'), C = await this.box.all(from + '/c/'); D.clear(); this.reset(); D.start(); if (from !== 'auto') { await this.box.write([['auto/m', m], ...S.map(([k, v]) => ['auto' + k.slice(from.length), v]), ...C.map(([k, v]) => ['auto' + k.slice(from.length), v])], [], ['auto/']); }
+      const m = await this.box.get(from + '/m'); if (!m || m.v > VER) return false; const old = m.v < VER; let S = await this.box.all(from + '/s/'), C = await this.box.all(from + '/c/'); if (old) S = await this.older(m, S, from); D.clear(); this.reset(); D.start(); if (from !== 'auto' || old) { await this.box.write([['auto/m', m], ...S.map(([k, v]) => ['auto' + k.slice(from.length), v]), ...C.map(([k, v]) => ['auto' + k.slice(from.length), v])], [], ['auto/']); }
       D.zones.push(...m.zones); for (const [f, t] of [[m.hid, D.hid], [m.hidT, D.hidT]]) for (const [k, s] of f) t.set(k, new Set(s)); for (const t of W.mid.values()) { t.hid = D.hid.get(t.k); t.hidT = D.hidT.get(t.k); t.so_ = null; if (t.bl) for (const q of t.bl) q.dr = 0; }
       for (const [, r] of C) { const T = D.tile(r.x, r.y); D.reach(T.x - 128, T.y - 128, T.x + 127, T.y + 127); const a = await this.zip(r.z, true); T.sc.set(new Uint8Array(a, 0, 65536 * 4)); T.off.set(new Float32Array(a, 65536 * 4)); T.any = r.any; T.scD = 1; T.vr = 1; this.done.set('c' + T.k, 1); if (T.any) for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { let on = 0; for (let v = 0; v < 17 && !on; v += 1) for (let u = 0; u < 17; u += 1) if (T.sc[(Math.min(255, j * 16 + v) * 256 + Math.min(255, i * 16 + u)) * 4 + 2] > 90) { on = 1; break; } if (on) D.patchQ.add(T.k + '|' + i + '|' + j); } }
       for (const v of m.voids) D.hole(...v); for (const b of m.blk) D.block(...b); const lay = (b, w) => { const o = { ...b, vx: 0, vy: 0, vz: 0, w: [0, 0, 0], t: 1, s: 1, asleep: 1, n: 0, c: [...b.c], q: [...b.q] }; D.phys.model(b.k); D.phys.rest.push(o); if (w) D.wrecks.push(o); }; D.phys.init(); m.wrecks.forEach(b => lay(b, 1)); m.bits.forEach(b => lay(b)); D.phys.gen++; m.cut.forEach((c, i) => { if (c && D.L.tr[i]) D.L.tr[i].cut = [...c]; }); for (const [x, y, v] of m.heaps) D.heapAdd(x, y, v); for (const [x, y, z, r, l, h] of m.fires) { const f = D.fires.pool(x, y, z, r, l); if (f) { f.h = h; f.life = l; } } this.burn = new Map(); for (const [t, b, i, h] of m.burn) { const k = t + ':' + b, l = this.burn.get(k); if (l) l.push([i, h]); else this.burn.set(k, [[i, h]]); }
