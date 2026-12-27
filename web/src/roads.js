@@ -53,9 +53,16 @@ export class Roads {
   }
   go(e) { const J = e.J; if (!J || !J.sig || !e.A) return 2; return light(this.t, e.A.g, J.off, J.sc); }
   walk(X) { return X.sig ? walkLight(this.t, X.J ? 1 - X.g : 1, X.off, X.sc) : 2; }
+  // every street with a drive to a place, found by working backwards from it: edge -> [metres to go, next edge]
+  toward(x, z, reach = 520) {
+    const IN = new Map(), D = new Map(), Q = []; for (const e of this.edges) { if (e.dead) continue; const m = this.pos(e, e.L / 2, 0); if (Math.hypot(m.x - x, m.z - z) > reach + e.L) continue; for (const o of this.onward(e)) (IN.get(o.e) || IN.set(o.e, []).get(o.e)).push([e, Math.abs(o.a) * 6]);
+      const n = Math.max(1, Math.ceil(e.L / 6)); let b = 1e9, bu = 0; for (let k = 0; k <= n; k++) { const u = e.L * k / n; if (e.block !== null && u > e.block - 6) break; const p = this.pos(e, u, 0), d = Math.hypot(p.x - x, p.z - z); if (d < b) { b = d; bu = u; } } if (b < 60) { const c = b * 5 + bu; D.set(e, [c, null]); Q.push([c, e]); } }
+    for (let n = 0; Q.length && n < 1500; n++) { let m = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[m][0]) m = i; const [d, e] = Q[m]; Q[m] = Q[Q.length - 1]; Q.pop(); if (d > D.get(e)[0] || d > reach * 2) continue; for (const [f, t] of IN.get(e) || []) { if (f.block !== null) continue; const q = d + f.L + 8 + t; if (q < (D.get(f) || [1e9])[0]) { D.set(f, [q, e]); Q.push([q, f]); } } }
+    return D;
+  }
   // the shortest drive to a place, as a list of edges; for emergency vehicles
   route(from, x, z, reach = 1500) {
-    const D = new Map([[from, 0]]), up = new Map(), Q = [[0, from]], end = e => { const q = this.end(e, 1); return Math.hypot(q.x - x, q.z - z); }; let best = from, bd = end(from); for (let n = 0; Q.length && n < 900; n++) { let m = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[m][0]) m = i; const [d, e] = Q[m]; Q[m] = Q[Q.length - 1]; Q.pop(); if (d > D.get(e)) continue; const h = end(e); if (h < bd) { bd = h; best = e; } if (h < 18 || d > reach) break; for (const o of this.onward(e)) { if (o.e.block !== null) continue; const q = d + o.e.L + 12 + Math.abs(o.a) * 6; if (q < (D.get(o.e) ?? 1e9)) { D.set(o.e, q); up.set(o.e, e); Q.push([q, o.e]); } } }
-    const R = []; for (let e = best; e && e !== from; e = up.get(e)) R.push(e); return { path: R.reverse(), left: bd };
+    const D = new Map([[from, 0]]), up = new Map(), Q = [[0, from]], end = e => { let b = 1e9; const n = Math.min(12, Math.ceil(e.L / 12)); for (let i = 1; i <= n; i++) { const q = this.pos(e, e.L * i / n, 0); b = Math.min(b, Math.hypot(q.x - x, q.z - z)); } return b; }; let best = from, bd = end(from); for (let n = 0; Q.length && n < 900; n++) { let m = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[m][0]) m = i; const [d, e] = Q[m]; Q[m] = Q[Q.length - 1]; Q.pop(); if (d > D.get(e)) continue; const h = end(e); if (h < bd) { bd = h; best = e; } if (h < 18 || d > reach) break; for (const o of this.onward(e)) { if (o.e.block !== null) continue; const q = d + o.e.L + 12 + Math.abs(o.a) * 6; if (q < (D.get(o.e) ?? 1e9)) { D.set(o.e, q); up.set(o.e, e); Q.push([q, o.e]); } } }
+    const R = []; for (let e = best; e && e !== from; e = up.get(e)) R.push(e); return { path: R.reverse(), left: bd, len: D.get(best) || 0 };
   }
 }
