@@ -2,7 +2,10 @@
 const P0 = 101.325, C0 = 343;
 // overpressure in atmospheres at a scaled distance in metres per cube root of kilograms of TNT (Kinney and Graham)
 export const over = Z => 808 * (1 + (Z / 4.5) ** 2) / Math.sqrt(1 + (Z / .048) ** 2) / Math.sqrt(1 + (Z / .32) ** 2) / Math.sqrt(1 + (Z / 1.35) ** 2);
-export const tnt = (kt, air) => kt * 1e6 * .5 * (air ? 1.35 : 1.7); // half the yield goes into the blast; the ground throws it back
+// half the yield goes into the blast. The ground throws it back: 1.7 times as much from a burst on it; from one in the air the
+// reflected front catches the first and doubles it, which this counts as five times (fits the published 5 and 1 psi ground ranges to 8%)
+export const tnt = (kt, air) => kt * 1e6 * .5 * (air ? 5 : 1.7);
+export const ground = (r, up) => Math.sqrt(Math.max(r * r - up * up, r * r * .04)); // from the distance to the burst to the distance along the ground
 export function reachOf(kPa, W) { const c = Math.cbrt(W), p = kPa / P0; let a = .05, b = 400; for (let i = 0; i < 44; i++) { const m = Math.sqrt(a * b); over(m) > p ? a = m : b = m; } return a * c; }
 // arrival times along the way out: the front starts far faster than sound and slows to it
 export function wave(W, r0) { const c = Math.cbrt(W), R = [0, r0], T = [0, .02]; let r = r0, t = .02; while (r < 60000) { const dr = r * .045, p = over((r + dr / 2) / c); t += dr / (C0 * Math.sqrt(1 + 6 * p / 7)); r += dr; R.push(r); T.push(t); }
