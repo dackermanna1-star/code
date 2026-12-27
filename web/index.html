@@ -30,10 +30,12 @@
 <div id="hud" hidden>
   <div id="plate" lang="ja"><div class="town"></div><div class="block"></div><div class="latin" lang="en"></div></div>
   <div id="stat"><b id="clock"></b><span id="sky"></span><span id="fly"></span></div>
+  <div id="cross" hidden><i></i><span></span></div>
+  <div id="arm" hidden><div class="pic"></div><div><b></b><span></span></div></div>
   <div id="hint" role="status"></div>
   <div id="keys"></div>
 </div>
-<div id="touch" hidden><div id="stick"><i></i></div><div class="pads"><button data-t="menu">Menu</button><button data-t="map">Map</button><button data-t="fly">Fly</button><button data-t="use">Enter</button><button data-t="down">Down</button><button data-t="up">Jump</button></div></div>
+<div id="touch" hidden><div id="stick"><i></i></div><div class="pads"><button data-t="opt" hidden>Change</button><button data-t="fire" class="fire" hidden>Fire</button><button data-t="kit">Arsenal</button><button data-t="menu">Menu</button><button data-t="map">Map</button><button data-t="fly">Fly</button><button data-t="use">Enter</button><button data-t="down">Down</button><button data-t="up">Jump</button></div></div>
 
 <div id="travel" aria-live="polite" hidden><div class="ekimei"><p class="to" lang="ja"></p><p class="en"></p><div class="band"><i></i></div><div class="ends"><span class="from"></span><span class="next"></span></div></div></div>
 
@@ -41,6 +43,8 @@
   <div class="find"><label for="q">Find a station, address or park</label><input id="q" type="search" autocomplete="off" placeholder="Shibuya, 松濤, Ueno Park"><ul id="hits"></ul></div>
   <div class="mapbtns"><button data-z="1" aria-label="Zoom in">+</button><button data-z="-1" aria-label="Zoom out">−</button><button id="here">Me</button><button id="mapx">Close</button></div>
   <p class="credit">© OpenStreetMap contributors, Project PLATEAU (MLIT), GSI</p></section>
+
+<section id="kit" hidden aria-label="Arsenal"><header><h2>Arsenal</h2><p>Everything here acts on the real structure of the city. Damage stays until you restore it.</p><div class="acts"><button id="mend">Restore the city</button><button id="kitoff">Empty hands</button><button id="kitx" class="main">Back to the street</button></div></header><div class="racks"></div></section>
 
 <section id="menu" hidden aria-label="Menu"><div class="sheet">
   <header><h2>Paused</h2><button id="back" class="main">Back to the street</button></header>
@@ -61,7 +65,8 @@
     <label for="fov">Field of view <output></output></label><input id="fov" type="range" min="50" max="100" step="1">
     <label for="sens">Look speed <output></output></label><input id="sens" type="range" min="0.2" max="3" step="0.1">
     <label for="vol">Sound volume <output></output></label><input id="vol" type="range" min="0" max="1" step="0.05">
-    <label class="tick"><input type="checkbox" id="shadow"> Sun shadows</label><label class="tick"><input type="checkbox" id="invert"> Invert vertical look</label><label class="tick"><input type="checkbox" id="stats"> Show frame rate and position</label>
+    <label class="tick"><input type="checkbox" id="shadow"> Sun shadows</label><label class="tick"><input type="checkbox" id="calm"> Reduce camera shake and flashes</label><label class="tick"><input type="checkbox" id="invert"> Invert vertical look</label><label class="tick"><input type="checkbox" id="stats"> Show frame rate and position</label>
+    <div class="row"><button id="mend2">Restore the city</button></div>
   </div>
   <div class="pane" data-p="help" hidden></div>
   <div class="pane" data-p="src" hidden>

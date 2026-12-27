@@ -79,10 +79,10 @@ export function boxes(T, pal) { // 20-byte instances for the middle distance, sa
 export function floors(T, i) { const B = T.B, rt = B.rt[i], h = B.h[i], sl = rt >= 1 && rt <= 3, rise = sl ? Math.min(T.pre.box[i].hz * (rt === 3 ? .5 : .52), h * .38, 3.2) : 0, eave = h - rise; let nf = B.sto[i]; if (!nf || eave / nf < 2.2 || eave / nf > 6) nf = Math.max(1, Math.round(eave / T.pre.st[i].fh)); return { sl, rise, eave, nf, fh: eave / nf }; }
 // what a wall looks onto: 1 street within 7 m, 2 within 3 m; +4 when it abuts a neighbour
 export function facing(T, x, z, nx, nz) { const p1 = at(T, x + nx * 1.2, z + nz * 1.2); let f = 0; if (!(p1 & 4) || p1 & 3) for (const d of [.8, 2, 4, 7]) { const p = at(T, x + nx * d, z + nz * d); if (p & 3) { f = d < 3 ? 2 : 1; break; } if (d > 1 && p & 4) break; } return f | (p1 & 4 && !(p1 & 3) ? 4 : 0); }
-export function buildings(T, pal) {
-  const B = T.B; if (!B) return null; const P = prep(T); raster(T); const M = new Mesh(TS, 128, B.n * 36), y0 = T.y0; M.ox = CX; M.oz = -CX; const shop = new Map(); for (const s of T.shops) if (s.lv === 99 || s.lv <= 1) { const k = s.b * 1000 + s.e; if (!shop.has(k)) shop.set(k, s.k); }
-  const K = marks(T), ranges = [], cuts = [1, .72, .5, .33, .2, .1]; let i = 0;
-  for (let cell = 0; cell < 16; cell++) { const n = B.cells[cell], i0 = i, marks = cuts.map(c => i0 + Math.ceil(n * c)), R = { s: M.ni, e: new Array(6).fill(0) }; for (; i < i0 + n; i++) { for (let k = 0; k < 6; k++) if (i === marks[k]) R.e[k] = M.ni; one(i); } for (let k = 0; k < 6; k++) if (marks[k] >= i) R.e[k] = M.ni; ranges.push(R); }
+export function buildings(T, pal, only = -1) { // only: one building by itself, centred on its own box, in finer units
+  const B = T.B; if (!B) return null; const P = prep(T); raster(T); const single = only >= 0, y0 = single ? P.base[only] : T.y0, M = new Mesh(single ? Math.min(256, Math.floor(30000 / Math.max(P.box[only].hx * 2 + 4, P.box[only].hz * 2 + 4, B.h[only] + 8))) : TS, 128, single ? 512 : B.n * 36); M.ox = single ? P.box[only].x : CX; M.oz = single ? P.box[only].z : -CX; const shop = new Map(); for (const s of T.shops) if (s.lv === 99 || s.lv <= 1) { const k = s.b * 1000 + s.e; if (!shop.has(k)) shop.set(k, s.k); }
+  const K = marks(T), ranges = [], cuts = [1, .72, .5, .33, .2, .1]; let i = 0; if (single) { if (K.skip.has(only) || (B.use[only] & 15) === 15) return null; one(only); if (!M.ni) return null; const out = M.out(); out.q = M.q; return out; } const first = new Uint32Array(B.n + 1);
+  for (let cell = 0; cell < 16; cell++) { const n = B.cells[cell], i0 = i, marks = cuts.map(c => i0 + Math.ceil(n * c)), R = { s: M.ni, e: new Array(6).fill(0) }; for (; i < i0 + n; i++) { for (let k = 0; k < 6; k++) if (i === marks[k]) R.e[k] = M.ni; first[i] = M.ni; one(i); first[i + 1] = M.ni; } for (let k = 0; k < 6; k++) if (marks[k] >= i) R.e[k] = M.ni; ranges.push(R); }
   function one(i) {
     if (K.skip.has(i)) return;
     const o = B.off[i], n = B.nv[i], h = B.h[i], s = P.st[i], rt = B.rt[i], b = P.box[i], yb = P.base[i] - y0, yl = P.lo[i] - y0 - 1.2, r = rng(P.seed[i]), use = B.use[i] & 15, a = B.xy; const { sl, rise, eave, nf, fh } = floors(T, i);
@@ -122,7 +122,7 @@ export function buildings(T, pal) {
       M.p = [255, 0, 0, 0]; if (rt !== 4) put(2, (X, Z) => { M.layer = s.blank; M.c = s.tint; M.box(X, y, Z, 1.6 + r(), 1.5, 2.7, b.c, b.s, 3, .7, .5, L.r_slab); }); const k = Math.min(9, 1 + p.A / 90 | 0); M.c = [226, 228, 226]; for (let q = 0; q < k; q++) put(1, (X, Z) => { const t = r(); if (t < .62) { M.layer = L.p_metal; M.box(X, y, Z, .9 + r() * 1.3, .6, 1.3 + r() * .5, b.c, b.s, 3, 1, 1, L.p_rooftop); } else if (t < .8) { M.layer = L.p_tank; M.box(X, y + .5, Z, 1.1, 1, 1.9, b.c, b.s, 3); } else { M.layer = L.p_white; M.cyl(X, y, Z, .05, .03, 4 + r() * 3, 3); } });
     }
   }
-  const out = M.out(); out.ranges = ranges; return out;
+  const out = M.out(); out.ranges = ranges; out.first = first; return out;
 }
 export function terrain(T) { // heights + normals; 4 bytes per sample, skirts are generated in the shader
   const b = new ArrayBuffer(10201 * 4), h = new Int16Array(b), n = new Int8Array(b), H = T.H; prep(T); for (let y = 0; y < 101; y++) for (let x = 0; x < 101; x++) { const i = y * 101 + x, dx = (H[y * 101 + Math.min(100, x + 1)] - H[y * 101 + Math.max(0, x - 1)]) / 20, dy = (H[Math.min(100, y + 1) * 101 + x] - H[Math.max(0, y - 1) * 101 + x]) / 20, l = 1 / Math.hypot(dx, dy, 1); h[i * 2] = Math.round(H[i] * 10); n[i * 4 + 2] = -dx * l * 127; n[i * 4 + 3] = dy * l * 127; } return b;

@@ -5,7 +5,7 @@ export function context(canvas) {
   gl.rev = !!clip; gl.multi = gl.getExtension('WEBGL_multi_draw'); gl.aniso = gl.getExtension('EXT_texture_filter_anisotropic'); gl.getExtension('EXT_color_buffer_float'); return gl;
 }
 export function program(gl, vs, fs, name = '') {
-  const p = gl.createProgram(), sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;\n' + s); gl.compileShader(o); gl.attachShader(p, o); return o; };
+  const p = gl.createProgram(), sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;precision highp sampler3D;\n' + s); gl.compileShader(o); gl.attachShader(p, o); return o; };
   const a = sh(gl.VERTEX_SHADER, vs), b = sh(gl.FRAGMENT_SHADER, fs); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`shader ${name}: ${gl.getShaderInfoLog(a) || ''} ${gl.getShaderInfoLog(b) || ''} ${gl.getProgramInfoLog(p) || ''}`);
   const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const q = gl.getActiveUniform(p, i).name; u[q.replace('[0]', '')] = gl.getUniformLocation(p, q); } return { p, u };

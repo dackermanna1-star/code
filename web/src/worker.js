@@ -4,7 +4,8 @@ import { inflate, decode, ground } from './tile.js';
 import { prep, boxes, buildings, mask, groundColour, terrain, raster, at, TS } from './build.js';
 import { infra, water } from './infra.js';
 import { rng, hash2, clamp } from './math.js';
-import { detail } from './detail.js';
+import { detail, DS } from './detail.js';
+import { segment } from './props.js';
 import { nightLights, shopPos, trunks } from './streets.js';
 import { net, packNet } from './net.js';
 import { mapPicture } from './mappic.js';
@@ -53,13 +54,14 @@ const jobs = {
   },
   async near(m) {
     const T = await tile(m.tx, m.ty, m.buf), b = buildings(T, pal), inf = infra(T), mk = to4444(mask(T, 0, -1000, 1000, 1024)), col = collider([b, inf].filter(Boolean));
-    const names = []; if (T.B) for (const [i, n] of T.B.name) names.push([T.pre.box[i].x, T.pre.box[i].z, T.pre.base[i] + T.B.h[i], n]);
+    const first = b ? b.first : null, names = []; if (T.B) for (const [i, n] of T.B.name) names.push([T.pre.box[i].x, T.pre.box[i].z, T.pre.base[i] + T.B.h[i], n]);
     const wet = new Uint8Array(31250); for (let j = 0, i = 0; j < 500; j++) for (let x = 0; x < 500; x++, i++) if (at(T, x * 2 + 1, -j * 2 - 1) & 8) wet[i >> 3] |= 1 << (i & 7); // 2 m water map
     const doors = T.shops.filter(q => q.lv <= 1 || q.lv === 99).map(q => { const p = shopPos(T, q), r = clear(T, q.b, p); return r && [p.x, p.z, p.nx, p.nz, r[0], r[1], r[2], q.k, q.name || '']; }).filter(Boolean);
     const ways = T.ways.filter(w => w.c > 8 && w.c <= 13).map(w => ({ c: w.c, p: w.p, y: w.y, h: w.h, el: w.el, n: w.n, name: w.name, deg: w.deg })), rail = T.rail.map(w => ({ c: w.c, p: w.p, y: w.y, n: w.n, el: w.el, name: w.name }));
-    return [{ b, mask: mk, col, names, doors, wet, ways, rail, addr: T.addr, parks: T.parks, net: packNet(T) }, [mk.buffer, wet.buffer, col.pos.buffer, col.idx.buffer, col.start.buffer, col.list.buffer, ...bufs(b)]];
+    return [{ b, first, mask: mk, col, names, doors, wet, ways, rail, addr: T.addr, parks: T.parks, net: packNet(T) }, [mk.buffer, wet.buffer, col.pos.buffer, col.idx.buffer, col.start.buffer, col.list.buffer, ...bufs(b)]];
   },
   async map(m) { const T = await tile(m.tx, m.ty, m.buf), c = mapPicture(T, m.size || 512), b = c.transferToImageBitmap(); return [{ b }, [b]]; },
+  async props(m) { const T = await tile(m.tx, m.ty, m.buf), [r] = detail(T, m.cx, m.cz, pal, { mask: () => new Uint8Array(4 * 512 * 512), to4444: a => a, collider: () => ({ pos: new Int16Array(0), idx: new Uint32Array(0), start: new Uint32Array(0), list: new Uint32Array(0) }) }), raw = [r.solid, r.cut, r.tiny, r.tinyCut].map(q => q && { v: q.v, i: q.i, w: q.w, ni: q.ni }), objs = segment(raw, DS), t = []; for (const q of raw) if (q) t.push(q.v, q.i); return [{ raw, objs, y: r.y }, t]; },
   async cell(m) { const T = await tile(m.tx, m.ty, m.buf); return detail(T, m.cx, m.cz, pal, { mask, to4444, collider }); },
 };
 self.onmessage = async e => { const m = e.data; try { const [r, t] = await jobs[m.t](m); r.id = m.id; r.t = m.t; self.postMessage(r, [...new Set(t)]); } catch (err) { self.postMessage({ id: m.id, t: m.t, err: `${m.t} ${m.tx},${m.ty}: ${err && err.stack || err}` }); } };
