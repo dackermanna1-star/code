@@ -1,0 +1,5 @@
+accessWidener	v2	named
+
+accessible	class	net/minecraft/world/level/levelgen/DensityFunctions$HolderHolder
+accessible	class	net/minecraft/world/level/levelgen/DensityFunctions$MarkerOrMarked
+accessible	class	net/minecraft/world/level/levelgen/DensityFunctions$Marker$Type

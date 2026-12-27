@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "wherespaceexists-test",
+	"version": "1.0.0",
+	"name": "Where Space Exists tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["dev.wherespaceexists.test.AscentTest"]
+	},
+	"depends": { "wherespaceexists": "*" }
+}

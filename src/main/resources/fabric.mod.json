@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "wherespaceexists",
+	"version": "${version}",
+	"name": "Where Space Exists",
+	"description": "Climb from the ground into open space in one unbroken journey, with your own Overworld curving away beneath you.",
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"accessWidener": "wherespaceexists.accesswidener",
+	"entrypoints": {
+		"main": ["dev.wherespaceexists.WhereSpaceExists"]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.2",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
