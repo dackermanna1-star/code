@@ -55,7 +55,8 @@ void main() {
   if (lampk >= 0.) { vF = 48; col.a = lampk > 0. ? 1. + lampk : .55; }
   ` : 'vFade = (f & 4) != 0 ? uD[f & 3] : 0.;'}
   ${piece ? 'vQ = p + uO.xyz; vN0 = n; vR = (uMt * vec4(vQ, 1.)).xyz; vN = mat3(uMt) * n;' : `vR = p + uO.xyz; vN = n; ${inst ? '' : 'vQ = vR - uQo.xyz;'}`} vC = col; vL = lay; vA = ao; gl_Position = uV * vec4(vR, 1.);
-  ${inst ? 'int ln = (f >> 4) & 3; if (ln > 0 && (f & 128) == 0) { float ax = mod(floor(iP.w / 1.5708 + .5), 2.); float t = fract(tm.x + ax * .5); int on = t < .42 ? 3 : t < .48 ? 2 : 1; vC.a = on == ln ? 3. : .12; }' : ''}
+  ${inst ? `int ln = (f >> 4) & 3; if (ln > 0 && (f & 128) == 0) { float t = fract(tm.x + floor(iC.w * 255. + .5) / 256.); int on = t < .42 ? 3 : t < .47 ? 2 : 1; vC.a = on == ln ? 3. : .12; }
+  else if (lim > 43 && lim < 52) { float t = fract(tm.x + floor(iC.w * 255. + .5) / 256. + (lim > 47 ? .5 : 0.)); int k = lim & 3; float left = ceil((.42 - t) * 60.), on = k == 0 ? (t < .18 ? 0. : t < .42 ? step(.5, fract(t * 60.)) : 1.) : k == 1 ? (t < .18 ? 1. : 0.) : t >= .18 && t < .42 && (k == 3 || left > 9.) ? 1. : 0.; if (k > 1) { float d = k == 2 ? floor(left / 10.) : mod(left, 10.); vU += vec2(mod(d, 4.), floor(d / 4.)) * .25; } vF = 48; vC.a = on > .5 ? 3.4 : .1; if (on < .5) gl_Position.z += .00002 * gl_Position.w; else gl_Position.z -= .00004 * gl_Position.w; }` : ''}
 }`;
 // surface numbers: r normal strength is baked into uN (xy normal, z roughness, w metalness)
 // solid: the same surface for meshes that are fully faded in, untouched and have no cut-outs. With no discard in it the GPU can reject hidden pixels before shading them

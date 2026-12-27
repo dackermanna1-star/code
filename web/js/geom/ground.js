@@ -39,7 +39,7 @@ export function ground(T, detailMarks = true) {
     for (let k = 0; k < t.length; k += 3) { const a = t[k] * 2, b = t[k + 1] * 2, c = t[k + 2] * 2, s = (xy[b] - xy[a]) * (xy[c + 1] - xy[a + 1]) - (xy[b + 1] - xy[a + 1]) * (xy[c] - xy[a]); if (Math.abs(s) < 1e-4) continue; drape(Q, s > 0 ? [xy[a], xy[a + 1], xy[b], xy[b + 1], xy[c], xy[c + 1]] : [xy[a], xy[a + 1], xy[c], xy[c + 1], xy[b], xy[b + 1]], H, g, cell, false); }
     if ((p.c === 0 || p.c === 18) && !p.sliver) kerbs(Q, T, p, road);
   }
-  const own = (q, a) => { for (let k = a * 4; k < q.n * 4; k++) q.s[k * 10 + 3] |= wear; }, wear = T.street ? 768 : 256; own(Q, 0); Q.flag = 0; shore(Q, T); decks(Q, C, T); marks(M, T); const h0 = Q.n; hump(Q, M, T); own(Q, h0); own(M, 0); if (d.sd_p) { const n = d.sd_p.length / 5, s = d.sd_p; for (let k = 0; k < n; k++) shed(Q, C, T, s[k] / 100, s[n + k] / 100, s[2 * n + k] / 100, s[3 * n + k] / 100, s[4 * n + k] / 100); }
+  const own = (q, a) => { for (let k = a * 4; k < q.n * 4; k++) q.s[k * 10 + 3] |= wear; }, wear = T.street ? 768 : 256; own(Q, 0); Q.flag = 0; shore(Q, T); decks(Q, C, T); marks(M, T, cell); const h0 = Q.n; hump(Q, M, T); own(Q, h0); own(M, 0); if (d.sd_p) { const n = d.sd_p.length / 5, s = d.sd_p; for (let k = 0; k < n; k++) shed(Q, C, T, s[k] / 100, s[n + k] / 100, s[2 * n + k] / 100, s[3 * n + k] / 100, s[4 * n + k] / 100); }
   if (d.wr_p) { const n = d.wr_p.length / 4, w = d.wr_p; for (let k = 0; k < n; k++) { const x0 = w[k] / 100, y0 = w[n + k] / 100, x1 = w[2 * n + k] / 100, y1 = w[3 * n + k] / 100, z0 = T.h(x0, y0), z1 = T.h(x1, y1), l = Math.hypot(x1 - x0, y1 - y0); if (l > 90) continue; for (const [h, o] of [[8.4, .5], [8.4, -.5], [7.1, 0], [6.6, .06], [6.2, 0]]) wire(C, x0 - 128, y0 - 128, z0 + h, x1 - 128, y1 - 128, z1 + h, l * .022 + (h < 8 ? .25 : 0), o, h < 8 ? .022 : .011); if (T.street && l > 14 && hash(k, T.i * 9 + T.j) % 19 === 0) shoes(C, x0 - 128, y0 - 128, z0 + 6.2, x1 - 128, y1 - 128, z1 + 6.2, l * .022 + .25, hash(k * 3 + 1, T.i + T.j * 5)); } }
   return [Q, M, C];
 }
@@ -81,17 +81,31 @@ function decks(Q, C, T) {
     for (let y = Math.ceil(y0 / st) * st; y < y1; y += st) for (let x = Math.ceil(x0 / st) * st; x < x1; x += st) { const X = x + (hash(x, y) % 100 - 50) * (B ? 0 : 3), Y = y + (hash(y, x) % 100 - 50) * (B ? 0 : 3); if (!inPoly(p, X, Y)) continue; const xm = X / 100, ym = Y / 100, z = T.h(xm, ym), zt = D(xm, ym) - th; if (zt - z < (B ? .4 : 3) || !B && hung(T.cx + xm - 128, T.cy + ym - 128)) continue; if (!B && gp.some(g => g.c === 0 && inPoly(g, X, Y))) continue; if (B) Q.box(xm - 128, ym - 128, 1, 0, 0, 1, -r, r, -r, r, z - .3, zt, L.concrete, [160, 154, 144], 39, .4); else { Q.cyl(xm - 128, ym - 128, z - .3, zt, r, r, 8, L.concrete, [172, 166, 156], false, 1, (zt - z) / 4); Q.box(xm - 128, ym - 128, 1, 0, 0, 1, -r * 2, r * 2, -r * 2, r * 2, zt - .6, zt, L.concrete, [160, 154, 146], 55, .3); } }
   }
 }
-function marks(M, T) {
-  const d = T.d; if (!d.mk_t) return; const n = d.mk_t.length, p = d.mk_p, wh = [240, 240, 234], h = (x, y) => T.h(x, y) + .02, sett = rings(d, 'g_').filter(q => q.c === 18);
-  const strip = (x0, y0, x1, y1, w, lay, c, vs, across = false) => { const l = Math.hypot(x1 - x0, y1 - y0); if (l < .05) return; const ux = (x1 - x0) / l, uy = (y1 - y0) / l, nx = -uy * w / 2, ny = ux * w / 2, k = Math.max(1, Math.ceil(l / 4)); for (let i = 0; i < k; i++) { const a = l * i / k, b = l * (i + 1) / k, X = (t, s) => x0 + ux * t + nx * s, Y = (t, s) => y0 + uy * t + ny * s, P = [[a, 1], [a, -1], [b, -1], [b, 1]], V = P.map(([t, s]) => [X(t, s), Y(t, s)]); M.quad(V[0][0] - 128, V[0][1] - 128, h(...V[0]), V[1][0] - 128, V[1][1] - 128, h(...V[1]), V[2][0] - 128, V[2][1] - 128, h(...V[2]), V[3][0] - 128, V[3][1] - 128, h(...V[3]), lay, c, 0, a / vs % 8, 1, a / vs % 8 + (b - a) / vs); if (across) { const o = (M.n - 1) * 40, s = M.s; for (const [q, u, v] of [[0, a / vs, 1], [1, a / vs, 0], [2, b / vs, 0], [3, b / vs, 1]]) { s[o + q * 10 + 6] = u * 256; s[o + q * 10 + 7] = v * 256; } } } };
+// Road paint at the city's official sizes (pipeline/lay.py): every mark is a strip that follows the road surface, on the ground or on a deck.
+const YEL = [238, 190, 50], WHT = [240, 240, 234], PER = 12.192, BARS = .9144;
+function marks(M, T, cell) {
+  const d = T.d; if (!d.mk_t) return; const n = d.mk_t.length, p = d.mk_p, sett = rings(d, 'g_').filter(q => q.c === 18), G0 = (x, y) => T.h(x, y), D0 = T.dz ? (x, y) => T.h(x, y, T.dz) : G0;
+  // the drawn surface is flat between grid corners: paint has to clear both it and the true slope
+  const on = (F, cl) => (x, y) => { const i = Math.floor(x / cl) * cl, j = Math.floor(y / cl) * cl, u = (x - i) / cl, v = (y - j) / cl; return Math.max(F(x, y), (F(i, j) * (1 - u) + F(i + cl, j) * u) * (1 - v) + (F(i, j + cl) * (1 - u) + F(i + cl, j + cl) * u) * v) + .016; }, hg = on(G0, cell), hd = on(D0, CELL);
+  // o: v0 start of the pattern, u0/u1 part of the texture across, ac bars run across the strip, sk their slant, v1 end of the pattern
+  const strip = (x0, y0, x1, y1, w, lay, c, vs, H, o = {}) => {
+    const l = Math.hypot(x1 - x0, y1 - y0); if (l < .04) return; const ux = (x1 - x0) / l, uy = (y1 - y0) / l, sk = o.sk || 0, cs = Math.cos(sk), sn = Math.sin(sk), nx = -uy * cs + ux * sn, ny = ux * cs + uy * sn, hw = w / 2, u0 = o.u0 ?? 0, u1 = o.u1 ?? 1, v0 = o.v0 || 0, X = (t, s) => x0 + ux * t + nx * s, Y = (t, s) => y0 + uy * t + ny * s, z = t => H(X(t, 0), Y(t, 0));
+    const go = (a, b, za, zb) => { if (b - a > 1.2) { const m = (a + b) / 2, zm = z(m), q1 = z(a * .75 + b * .25), q3 = z(a * .25 + b * .75); if (b - a > 40 || Math.abs(zm - (za + zb) / 2) > .008 || Math.abs(q1 - za * .75 - zb * .25) > .008 || Math.abs(q3 - za * .25 - zb * .75) > .008) { go(a, m, za, zm); go(m, b, zm, zb); return; } }
+      const e = (v0 + a / vs) % 1, f = e + (b - a) / vs, V = [[a, hw], [a, -hw], [b, -hw], [b, hw]].map(([t, s]) => [X(t, s), Y(t, s)]); M.quad(V[0][0] - 128, V[0][1] - 128, H(...V[0]), V[1][0] - 128, V[1][1] - 128, H(...V[1]), V[2][0] - 128, V[2][1] - 128, H(...V[2]), V[3][0] - 128, V[3][1] - 128, H(...V[3]), lay, c, u0, o.v1 === undefined ? e : v0 + (o.v1 - v0) * a / l, u1, o.v1 === undefined ? f : v0 + (o.v1 - v0) * b / l);
+      if (o.ac) { const q = (M.n - 1) * 40, S = M.s; for (const [k, u, v] of [[0, e, 1], [1, e, 0], [2, f, 0], [3, f, 1]]) { S[q + k * 10 + 6] = u * 256; S[q + k * 10 + 7] = v * 256; } } }; go(0, l, z(0), z(l));
+  };
   for (let k = 0; k < n; k++) {
-    const x0 = p[k] / 100, y0 = p[n + k] / 100, x1 = p[2 * n + k] / 100, y1 = p[3 * n + k] / 100, w = d.mk_w[k] / 10; if (sett.length && d.mk_t[k] < 9 && sett.some(q => inPoly(q, (x0 + x1) * 50, (y0 + y1) * 50))) continue;
-    switch (d.mk_t[k]) {
-      case 0: strip(x0, y0, x1, y1, Math.max(.1, w || .12), L.solidpaint, wh, 4); break; case 1: strip(x0, y0, x1, y1, .13, L.dash, wh, 9); break; case 2: strip(x0, y0, x1, y1, .42, L.dyel, W3, 5); break;
-      case 3: strip(x0, y0, x1, y1, Math.max(1.2, w), L.solidpaint, [92, 160, 104], 5); break; case 4: strip(x0, y0, x1, y1, Math.max(.3, w), L.solidpaint, wh, 3); break; case 6: strip(x0, y0, x1, y1, .12, L.solidpaint, wh, 4); break;
-      case 14: strip(x0, y0, x1, y1, w || 3.2, L.solidpaint, [158, 66, 58], 5); break; case 15: strip(x0, y0, x1, y1, 2.7, L.busonly, wh, Math.max(1, Math.hypot(x1 - x0, y1 - y0))); break;
-      case 5: strip(x0, y0, x1, y1, 1.5, d.mk_w[k] === 8 ? L.arrowR : d.mk_w[k] === 9 ? L.arrowL : L.arrowS, wh, Math.max(1, Math.hypot(x1 - x0, y1 - y0))); break;
-      case 10: strip(x0, y0, x1, y1, w || 3, L.zebra, wh, 1.25, true); break; case 11: strip(x0, y0, x1, y1, w || 3, L.xline, wh, 3); { const o = (M.n - 1) * 40; } break; case 12: strip(x0, y0, x1, y1, w || 1.2, L.ventgrate, W3, 2); break;
+    const x0 = p[k] / 100, y0 = p[n + k] / 100, x1 = p[2 * n + k] / 100, y1 = p[3 * n + k] / 100, ty = d.mk_t[k] & 63, H = d.mk_t[k] & 64 ? hd : hg, W = d.mk_w[k], v = d.mk_v ? d.mk_v[k] : 0, r = (k * 37 & 7) / 8; if (sett.length && ty !== 12 && ty !== 13 && sett.some(q => inPoly(q, (x0 + x1) * 50, (y0 + y1) * 50))) continue;
+    switch (ty) {
+      case 0: strip(x0, y0, x1, y1, W / 100, L.solidpaint, WHT, 4, H, { v0: r, u0: r, u1: r + W * .005 }); break;
+      case 1: strip(x0, y0, x1, y1, W / 100, L.dash, WHT, PER, H, { v0: v / 255, u0: r, u1: r + .06 }); break;
+      case 2: strip(x0, y0, x1, y1, W / 100, L.dyel, W3, 5, H, { v0: r }); break;
+      case 3: strip(x0, y0, x1, y1, W / 10, L.solidpaint, [92, 160, 104], 5, H); break;
+      case 4: strip(x0, y0, x1, y1, W / 100, L.solidpaint, WHT, 3, H, { v0: r, u0: r, u1: r + .25 }); break;
+      case 5: strip(x0, y0, x1, y1, W / 100, L.pave0 + (v >> 2), WHT, 1, H, { u0: (v & 1) / 2, u1: (v & 1) / 2 + .5, v0: (v >> 1 & 1) / 2, v1: (v >> 1 & 1) / 2 + .5 }); break;
+      case 6: strip(x0, y0, x1, y1, W / 100, L.solidpaint, YEL, 4, H, { v0: r, u0: r, u1: r + W * .005 }); break;
+      case 10: strip(x0, y0, x1, y1, W / 10, L.zebra, WHT, BARS, H, { ac: 1, sk: (v - 128) / 100 }); break; case 11: strip(x0, y0, x1, y1, W / 10, L.xline, WHT, 3, H); break;
+      case 12: strip(x0, y0, x1, y1, W / 10 || 1.2, L.ventgrate, W3, 2, H); break; case 14: strip(x0, y0, x1, y1, W / 10 || 3.2, L.solidpaint, [158, 66, 58], 5, H); break;
     }
   }
 }

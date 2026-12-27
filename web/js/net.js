@@ -5,12 +5,16 @@ export const DRIVE = t => t === 1 || t === 2 || t === 3 || t === 9 || t === 13;
 export class Net {
   constructor(W) { this.W = W; this.segs = []; this.nodes = new Map(); this.id = 1; this.blocks = []; }
   streets(t) {                                         // street centrelines of one tile in world metres
-    if (t.sts) return t.sts; const d = t.d, o = t.sts = []; if (!d.st_k) return o; const n = d.st_k.length, a = (r, k) => d.st_a[r * n + k]; let v = 0;
-    for (let k = 0; k < n; k++) { const m = d.st_k[k], p = []; let L = 0; for (let i = 0; i < m; i++, v++) { const x = d.st_x[v] / 50 + t.x, y = d.st_y[v] / 50 + t.y; if (i) L += Math.hypot(x - p[p.length - 1][0], y - p[p.length - 1][1]); p.push([x, y, L]); } if (L < 6) continue; const s = { id: this.id++, p, L, name: d.st_n[k], ty: a(0, k), dir: a(1, k), w: a(2, k) / 10 || 9, tl: a(3, k), pk: a(4, k), l0: a(5, k), l1: a(6, k), n: [null, null], sw: [undefined, undefined] }; s.up = s.l0 > 13 || s.l1 > 13; s.flat = s.l0 === 13 && s.l1 === 13; s.drive = DRIVE(s.ty) && s.dir !== 3 && L > 12 && s.l0 >= 13 && s.l1 >= 13; const U = Math.max(1.5, s.w / 2 - (s.ty === 1 && s.pk ? 2.35 : .3)); if (s.dir === 0) { s.nl = Math.max(1, Math.min(4, Math.round(s.tl / 2 || 1), Math.floor(U / 2.6) || 1)); s.lw = Math.min(3.6, U / s.nl); } else { s.nl = Math.max(1, Math.min(5, s.tl || 1, Math.floor(2 * U / 2.6) || 1)); s.lw = Math.min(3.8, 2 * U / s.nl); } o.push(s); }
+    if (t.sts) return t.sts; const d = t.d, o = t.sts = []; if (!d.st_k) return o; const n = d.st_k.length, a = (r, k) => d.st_a[r * n + k], b = (r, k) => d.st_l ? d.st_l[r * n + k] : 0; let v = 0, u = 0;
+    for (let k = 0; k < n; k++) { const m = d.st_k[k], p = [], nf = b(0, k), nb = b(1, k), u0 = u; let L = 0; u += nf + nb; for (let i = 0; i < m; i++, v++) { const x = d.st_x[v] / 50 + t.x, y = d.st_y[v] / 50 + t.y; if (i) L += Math.hypot(x - p[p.length - 1][0], y - p[p.length - 1][1]); p.push([x, y, L]); } if (L < 6) continue; const s = { id: this.id++, p, L, name: d.st_n[k], ty: a(0, k), dir: a(1, k), w: a(2, k) / 10 || 9, tl: a(3, k), pk: a(4, k), l0: a(5, k), l1: a(6, k), n: [null, null], sw: [undefined, undefined] }; s.up = s.l0 > 13 || s.l1 > 13; s.flat = s.l0 === 13 && s.l1 === 13; s.drive = DRIVE(s.ty) && s.dir !== 3 && L > 12 && s.l0 >= 13 && s.l1 >= 13; const U = Math.max(1.5, s.w / 2 - (s.ty === 1 && s.pk ? 2.35 : .3)); if (s.dir === 0) { s.nl = Math.max(1, Math.min(4, Math.round(s.tl / 2 || 1), Math.floor(U / 2.6) || 1)); s.lw = Math.min(3.6, U / s.nl); } else { s.nl = Math.max(1, Math.min(5, s.tl || 1, Math.floor(2 * U / 2.6) || 1)); s.lw = Math.min(3.8, 2 * U / s.nl); }
+      // lanes as painted: centre lines in metres right of the digitised direction, from the middle of the road outwards (one-way: from the driver's left)
+      const G = (i, c) => Array.from({ length: c }, (_, j) => d.st_o[i + j] / 100), F = g => Array.from({ length: s.nl }, (_, l) => g * (s.dir === 0 ? (l + .5) * s.lw : (l - (s.nl - 1) / 2) * s.lw)); s.fw = s.dir === 2 ? [] : nf ? G(u0, nf) : F(1); s.bw = s.dir === 1 ? [] : nb ? G(u0 + nf, nb) : F(-1); s.nl = Math.max(s.fw.length, s.bw.length);
+      s.ctl = [b(2, k), b(3, k)]; s.bar = [b(4, k) / 5, b(5, k) / 5]; s.ph = [b(6, k) / 128, b(7, k) / 128]; o.push(s); }
     return o;
   }
   // lane centre, metres to the right of the centreline seen in the travel direction
-  off(s, l) { return s.dir === 0 ? (l + .5) * s.lw : (l - (s.nl - 1) / 2) * s.lw; }
+  off(s, l, d) { const a = d > 0 ? s.fw : s.bw; return a.length ? a[Math.min(l, a.length - 1)] * d : 0; }
+  nl(s, d) { return (d > 0 ? s.fw : s.bw).length || 1; }
   at(s, q) { const p = s.p; let k = 1; while (k < p.length - 1 && p[k][2] < q) k++; const a = p[k - 1], b = p[k], l = b[2] - a[2] || 1, t = (q - a[2]) / l; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / l, (b[1] - a[1]) / l]; }
   // position and heading for a traveller going d (+1/-1) at distance q from their entry end, o metres to the right
   pos(s, d, q, o) { const a = this.at(s, d > 0 ? q : s.L - q), hx = a[2] * d, hy = a[3] * d; return [a[0] + hy * o, a[1] - hx * o, hx, hy]; }
@@ -28,12 +32,13 @@ export class Net {
     for (const n of N.values()) { n.arms.sort((a, b) => a.a - b.a); const old = this.nodes.get(key([n.x, n.y])); n.sig = old ? old.sig : undefined; n.stop = old ? old.stop : undefined; n.ped = []; for (const a of n.arms) { let m = 0; for (const b of n.arms) if (b !== a && Math.abs(a.ux * b.ux + a.uy * b.uy) < .75) m = Math.max(m, b.w); a.c = m ? m / 2 + 4.6 : n.arms.length > 2 ? 5 : .5; } }
     this.segs = S; this.nodes = N; this.drive = S.filter(s => s.drive); return S;
   }
-  control(n) {                                         // is there a signal or a stop sign at this junction? read from the placed furniture
-    if (n.sig !== undefined) return n.sig; const t = this.W.tileAt(n.x, n.y); if (!t || !t.d.pr_t) return false; let sig = 0, st = 0; for (const u of this.W.mid.values()) { if (Math.abs(u.x - n.x) > 165 || Math.abs(u.y - n.y) > 165 || !u.d.pr_t) continue; const d = u.d, X = u.x - 128, Y = u.y - 128; if (!u.ctl) { u.ctl = []; for (let k = 0; k < d.pr_t.length; k++) if (d.pr_t[k] === 12 || d.pr_t[k] === 13) u.ctl.push(X + d.pr_x[k] / 200, Y + d.pr_y[k] / 200, d.pr_t[k]); } for (let k = 0; k < u.ctl.length; k += 3) if (Math.hypot(u.ctl[k] - n.x, u.ctl[k + 1] - n.y) < 24) u.ctl[k + 2] === 12 ? sig++ : st++; }
-    n.sig = sig > 0 && n.arms.length > 2 && n.l === 13; n.stop = st > 0 && !n.sig; return n.sig;
+  control(n) {                                         // is there a signal or a stop sign at this junction?
+    if (n.sig !== undefined) return n.sig; let g = 0, st = 0; for (const a of n.arms) if (a.s.ctl) { const c = a.s.ctl[a.e]; if (c === 1) g++; else if (c === 2) st++; } n.sig = g > 0 && n.l === 13; n.stop = st > 0 && !n.sig; return n.sig;
   }
-  // signal seen by traffic heading (hx,hy): 0 green 1 yellow 2 red, and seconds until it changes
-  light(hx, hy) { const ax = Math.floor(Math.atan2(hy, hx) / 1.5708 + 1.5) & 1, f = (this.W.t / 44 + ax * .5) % 1; return f < .42 ? [0, (.42 - f) * 44] : f < .48 ? [1, (.48 - f) * 44] : [2, (1 - f) * 44]; }
+  // the signal at end e of street s: 0 green 1 yellow 2 red, and seconds until it changes. The lamps are drawn from the same clock
+  light(s, e) { if (s.ctl[e] !== 1) return [0, 60]; const f = (this.W.t / 60 + s.ph[e]) % 1; return f < .42 ? [0, (.42 - f) * 60] : f < .47 ? [1, (.47 - f) * 60] : [2, (1 - f) * 60]; }
+  // the walk signal for crossing that street: seconds left before the steady hand, 0 when it is up
+  walkLeft(s, e) { const f = (this.W.t / 60 + s.ph[e] + .5) % 1; return f < .42 ? (.42 - f) * 60 : 0; }
   // where the sidewalks of arm i (its left side) and arm i+1 (its right side) meet
   corner(n, i) { const k = n.arms.length || 1, c = (i % k + k) % k, C = n.cn || (n.cn = []); if (C[c]) return C[c]; let b = null; for (const o of [1.7, 2.3, 3, 3.8, 1.1, 5]) { const p = this.meet(n, c, o), g = this.cls(p[0], p[1]); b ||= p; if ((g === 1 || g === 17) && !(this.solid && this.solid(p[0], p[1]))) return C[c] = p; if (g < 0) return p; } return C[c] = b; }
   meet(n, i, o) { const k = n.arms.length, A = n.arms[(i % k + k) % k], B = n.arms[((i + 1) % k + k) % k], wa = A.w / 2 + o, wb = B.w / 2 + o, ax = n.x - A.uy * wa, ay = n.y + A.ux * wa, bx = n.x + B.uy * wb, by = n.y - B.ux * wb, c = A.ux * B.uy - A.uy * B.ux; if (k < 2) return [ax, ay]; if (Math.abs(c) < .3) return [(ax + bx) / 2, (ay + by) / 2]; const t = ((bx - ax) * B.uy - (by - ay) * B.ux) / c; if (t > 26 || t < -14) return [(ax + bx) / 2, (ay + by) / 2]; return [ax + A.ux * t, ay + A.uy * t]; }

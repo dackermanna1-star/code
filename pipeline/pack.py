@@ -59,8 +59,8 @@ def tile(t):
         if len(a): c.put('pr_t',a[:,0],'u1'); c.put('pr_x',a[:,1]*200,'u2'); c.put('pr_y',a[:,2]*200,'u2'); c.put('pr_r',np.round(np.nan_to_num(a[:,3])/(2*np.pi)*256).astype(int)&255,'u1'); c.put('pr_v',a[:,4],'u1')
         a=np.array(pr['trees'],float).reshape(-1,5)
         if len(a): c.put('tr_x',a[:,0]*200,'u2'); c.put('tr_y',a[:,1]*200,'u2'); c.put('tr_k',a[:,2],'u1'); c.put('tr_h',a[:,3]*7,'u1'); c.put('tr_r',a[:,4]*25,'u1')
-        a=np.array(pr['marks'],float).reshape(-1,6)
-        if len(a): a=a[np.argsort(a[:,0],kind='stable')]; c.put('mk_t',a[:,0],'u1'); c.put('mk_p',a[:,1:5].T*100,'i2'); c.put('mk_w',a[:,5]*1.0,'u1')
+        a=np.array(pr['marks'],float).reshape(-1,7)
+        if len(a): a=a[np.argsort(a[:,0],kind='stable')]; c.put('mk_t',a[:,0],'u1'); c.put('mk_p',np.clip(np.round(a[:,1:5].T*100),-32000,32000),'i2'); c.put('mk_w',a[:,5],'u1'); c.put('mk_v',a[:,6],'u1')
         a=pr['signs']
         if a: a=np.array(a,float); c.put('sg_p',a[:,:2].T*100,'i2'); c.put('sg_n',a[:,[2,4]].T,'u2'); c.put('sg_r',a[:,[3,5]].T*10000,'i2')
         if pr.get('sheds'): c.put('sd_p',np.clip(np.array(pr['sheds'],float).T*100,-32000,32000),'i2')
@@ -68,6 +68,8 @@ def tile(t):
         if pr['ents']: a=pr['ents']; c.put('en_p',np.array([[e[0]*100,e[1]*100,e[2]*5000,e[3]*100,e[4]*100,e[7],e[8]] for e in a]).T,'i2'); c.text('en_n',[e[5]+'|'+e[6] for e in a])
         if pr['streets']:
             s=[G['seg'][k] for k in pr['streets']]; c.put('st_k',[len(x['c']) for x in s],'u2'); a=np.concatenate([x['c'] for x in s])-[cx,cy]; c.put('st_x',np.clip(a[:,0],-650,650)*50,'i2',True); c.put('st_y',np.clip(a[:,1],-650,650)*50,'i2',True); c.put('st_n',[x['name'] for x in s],'u2'); c.put('st_a',np.array([[x['rt'],x['dir'],min(255,x['w']*10),x['tl'],x['pk'],x['lv'][0],x['lv'][1]] for x in s]).T,'u1')
+            # what the paint says: lane centres in cm right of the digitised direction (forward ones first), control and stop line (.2 m) at both ends
+            q=[G['lanes'].get(k,((),(),(0,0))) for k in pr['streets']]; c.put('st_l',np.array([[len(z[0]),len(z[1]),*[G['ctl'].get((k,e),(0,0))[0] for e in(0,1)],*[min(255,round(v*5)) for v in z[2]],*[G['ctl'].get((k,e),(0,0))[1] for e in(0,1)]] for k,z in zip(pr['streets'],q)]).T,'u1'); z=[round(v*100) for y in q for h in y[:2] for v in h]; c.put('st_o',np.clip(z or [0],-32000,32000),'i2')
     ox,oy=cx-TILE/2,cy-TILE/2
     if t in rl['tracks']: a=rl['tracks'][t]; c.put('tk_k',[x[0] for x in a],'u1'); c.put('tk_n',[len(x[1]) for x in a],'u2'); p=np.concatenate([np.array(x[1]) for x in a]); c.put('tk_p',np.c_[(p[:,0]-ox)*100,(p[:,1]-oy)*100,p[:,2]*100].T,'i2')
     if t in rl['bents']:
@@ -175,7 +177,7 @@ def build_far(S,tiles):
     for q,r in enumerate(rec): reg[(r[9][0]//8,r[9][1]//8)].append(q)
     G['far']=dict(n=n,o=oo,xy=xy,q=hid,z=np.array([r[1] for r in rec]),h=np.array([r[2] for r in rec]),w=np.array([r[3] for r in rec]),r=np.array([r[4] for r in rec]),s=np.array([r[5] for r in rec]),f=np.array([r[6] for r in rec]),t=np.array([r[7] for r in rec]),rd=np.array([r[8] for r in rec]),reg=dict(reg)); return nbk,len(rec)-nbk
 def main():
-    z=np.load(WORK/'bk_stage2.npz'); S={k:z[k] for k in z.files}; G['S']=S; pr=pickle.load(open(WORK/'props.pkl','rb')); G['pr']=pr['tiles']; G['seg']=pr['st']; names=pr['names']; G['gr']=pickle.load(open(WORK/'ground.pkl','rb')); G['rl']=pickle.load(open(WORK/'rail.pkl','rb')); log('loaded')
+    z=np.load(WORK/'bk_stage2.npz'); S={k:z[k] for k in z.files}; G['S']=S; pr=pickle.load(open(WORK/'props.pkl','rb')); G['pr']=pr['tiles']; G['seg']=pr['st']; G['lanes'],G['ctl']=(pickle.load(open(WORK/f,'rb')) for f in('lanes.pkl','control.pkl')); names=pr['names']; G['gr']=pickle.load(open(WORK/'ground.pkl','rb')); G['rl']=pickle.load(open(WORK/'rail.pkl','rb')); log('loaded')
     ni={n:i for i,n in enumerate(names)}; from style import norm
     nn={norm(n):i for i,n in enumerate(names)}; P=load('pluto',{'bbl','address'}); ad={int(float(b)):a for b,a in zip(P['bbl'],P['address']) if b[:1]=='3'}
     no=np.zeros(len(S['b_bbl']),int); sn=np.full(len(no),65535)
