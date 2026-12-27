@@ -50,7 +50,7 @@ def region(k):
     if T:
         T=np.concatenate(T); T=T[np.argsort(T[:,3])]; paint(col,T[:,0].copy(),T[:,1].copy(),T[:,2].astype(int),T[:,4].copy(),TREE)
     col=np.where(land[...,None],col,np.array([58,74,76],np.float32)); a=np.clip(col.reshape(R//2,2,R//2,2,3).mean((1,3)),0,255).astype(np.uint8)
-    (OUT/'map').mkdir(parents=True,exist_ok=True); p=OUT/'map'/f'{i}_{j}.webp'; Image.fromarray(a[::-1]).save(p,quality=60,method=4)
+    (TILES/'map').mkdir(parents=True,exist_ok=True); p=TILES/'map'/f'{i}_{j}.webp'; Image.fromarray(a[::-1]).save(p,quality=60,method=4)
     lm=land.reshape(R//8,8,R//8,8).mean((1,3)); return k,p.stat().st_size,a.reshape(R//8,4,R//8,4,3).mean((1,3)),lm
 import numba as nb
 @nb.njit(cache=True)
@@ -75,11 +75,11 @@ def ctx():
     c=out/len(off); L=c@[.3,.59,.11]; c[...,2]=np.where(L>30,np.minimum(c[...,2],np.maximum(c[...,0],c[...,1])*1.0),c[...,2]); c=c*.92+8
     Image.fromarray(np.clip(c,0,255).astype(np.uint8)[::-1]).save(OUT/'ctx.webp',quality=66,method=4); return (OUT/'ctx.webp').stat().st_size
 if __name__=='__main__':
-    t=time.time(); G['gr']=pickle.load(open(WORK/'ground.pkl','rb')); G['pr']=pickle.load(open(WORK/'props.pkl','rb'))['tiles']; (OUT/'map').mkdir(parents=True,exist_ok=True); [f.unlink() for f in (OUT/'map').iterdir()]
+    t=time.time(); G['gr']=pickle.load(open(WORK/'ground.pkl','rb')); G['pr']=pickle.load(open(WORK/'props.pkl','rb'))['tiles']; (TILES/'map').mkdir(parents=True,exist_ok=True); [f.unlink() for f in (TILES/'map').iterdir()]
     ks=sorted({(i//8,j//8) for i,j in G['gr']}); H,W=(Y1-Y0+7)//8,(X1-X0+7)//8; ov=np.zeros((H+256,W+256,3),np.uint8); ov[:]=(58,74,76); s=0; got=[]
     with mp.Pool(3) as p:
         c=p.apply_async(ctx)
         for r in p.imap_unordered(region,ks):
             if r[1]: (i,j),b,a,_=r; s+=b; ov[j*256:j*256+256,i*256:i*256+256]=a; got.append([i,j])
         print('ctx',c.get())
-    Image.fromarray(ov[:H,:W][::-1]).save(OUT/'ovw.webp',quality=70,method=4); json.dump(got,open(OUT/'map'/'index.json','w')); print(len(got),'regions',f'{s/1e6:.1f}MB, overview {(OUT/"ovw.webp").stat().st_size/1e6:.1f}MB {time.time()-t:.0f}s')
+    Image.fromarray(ov[:H,:W][::-1]).save(OUT/'ovw.webp',quality=70,method=4); json.dump(got,open(TILES/'map'/'index.json','w')); print(len(got),'regions',f'{s/1e6:.1f}MB, overview {(OUT/"ovw.webp").stat().st_size/1e6:.1f}MB {time.time()-t:.0f}s')

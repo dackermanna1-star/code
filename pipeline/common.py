@@ -11,6 +11,7 @@ import numpy as np, pyproj, shapely
 csv.field_size_limit(1 << 30)
 ROOT = Path(__file__).resolve().parent.parent
 RAW, WORK, OUT = ROOT/'data'/'raw', ROOT/'data'/'work', ROOT/'web'/'data'
+TILES = WORK/'tiles'          # loose region files; bundle.py packs them into web/data
 WORK.mkdir(parents=True, exist_ok=True)
 FT = 1200/3937                      # US survey foot
 E0, N0 = 1_000_000.0, 180_000.0

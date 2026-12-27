@@ -22,21 +22,15 @@ export function decode(ab) {
 const td = new TextDecoder();
 export const lines = a => a ? td.decode(a).split('\n') : [];
 
-// Region files hold 16 independently compressed tiles behind a small offset table
-export class Regions {
-  constructor(base) { this.base = base; this.m = new Map(); }
-  async tile(i, j) {
-    const k = (i >> 2) + '_' + (j >> 2); let r = this.m.get(k);
-    if (!r) {
-      r = fetch(this.base + 'r/' + k + '.bin').then(q => { if (!q.ok) throw Error(q.status + ' ' + k); return q.arrayBuffer(); });
-      this.m.set(k, r); r.catch(() => this.m.delete(k));
-      if (this.m.size > 24) this.m.delete(this.m.keys().next().value);
-    }
+// Packs hold many independently compressed members behind an offset table (see pipeline/bundle.py)
+export class Packs {
+  constructor(base, dir, shift, keep = 12) { this.base = base + dir + '/'; this.s = shift; this.keep = keep; this.m = new Map(); }
+  async get(i, j) {
+    const k = (i >> this.s) + '_' + (j >> this.s); let r = this.m.get(k);
+    if (!r) { r = fetch(this.base + k + '.bin').then(q => { if (!q.ok) throw Error(q.status + ' ' + k); return q.arrayBuffer(); }); r.catch(() => this.m.delete(k)); } else this.m.delete(k);
+    this.m.set(k, r); if (this.m.size > this.keep) this.m.delete(this.m.keys().next().value);
     const ab = await r, dv = new DataView(ab), n = dv.getUint32(4, true);
-    for (let q = 0, p = 8; q < n; q++, p += 12)
-      if (dv.getUint16(p, true) === i && dv.getUint16(p + 2, true) === j) {
-        const o = dv.getUint32(p + 4, true); return decode(await inflate(ab.slice(o, o + dv.getUint32(p + 8, true))));
-      }
+    for (let q = 0, p = 8; q < n; q++, p += 12) if (dv.getInt16(p, true) === i && dv.getInt16(p + 2, true) === j) { const o = dv.getUint32(p + 4, true); return ab.slice(o, o + dv.getUint32(p + 8, true)); }
     return null;
   }
 }

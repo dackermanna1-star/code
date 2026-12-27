@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage 8 - write the streaming world.
-  web/data/r/<i>_<j>.bin    1024 m regions, 4x4 tiles, each tile an independently deflated column store
-  web/data/far/<i>_<j>.bin  2048 m regions of whole-city silhouettes (every building, always resident)
+  data/work/tiles/r/<i>_<j>.bin    1024 m regions, 4x4 tiles, each tile an independently deflated column store
+  data/work/tiles/far/<i>_<j>.bin  2048 m regions of whole-city silhouettes (every building, always resident)
   web/data/index.json       geography, stations, street names, neighbourhood labels
 Column store: [u8 len][name][u8 dtype][u32 n][bytes]...   dtype&16 = delta + byte-shuffle."""
 import sys, time, pickle, json, struct, zlib, re, multiprocessing as mp
@@ -195,27 +195,27 @@ def main():
     log(len(ts),'tiles'); sz=0
     with mp.Pool(4) as p:
         for a,b in p.imap_unordered(tile,ts,16): reg[(a[0]//4,a[1]//4)].append((a,b)); sz+=len(b)
-    (OUT/'r').mkdir(parents=True,exist_ok=True); [f.unlink() for f in (OUT/'r').glob('*.bin')]
+    (TILES/'r').mkdir(parents=True,exist_ok=True); [f.unlink() for f in (TILES/'r').glob('*.bin')]
     for k,v in reg.items():
         v.sort(); o=8+12*len(v); hd=b'BKR1'+struct.pack('<I',len(v))
         for a,b in v: hd+=struct.pack('<HHII',a[0],a[1],o,len(b)); o+=len(b)
-        (OUT/'r'/f'{k[0]}_{k[1]}.bin').write_bytes(hd+b''.join(b for _,b in v))
+        (TILES/'r'/f'{k[0]}_{k[1]}.bin').write_bytes(hd+b''.join(b for _,b in v))
     log(len(reg),'regions',f'{sz/1e6:.1f} MB')
     ft=defaultdict(list)
     for t,r in G['pr'].items():
         a=np.array(r['trees'],float).reshape(-1,5)
         if len(a): x,y=a[:,0]+X0+t[0]*TILE,a[:,1]+Y0+t[1]*TILE; ft[(t[0]//8,t[1]//8)].append(np.c_[x,y,dem[np.clip(((y-Y0)/4+.5).astype(int),0,dem.shape[0]-1),np.clip(((x-X0)/4+.5).astype(int),0,dem.shape[1]-1)],a[:,2:5],np.full(len(a),(t[0]%8)+(t[1]%8)*8)])
     G['ftree']={k:np.concatenate(v) for k,v in ft.items()}
-    nb,nc=build_far(S,ts); (OUT/'far').mkdir(exist_ok=True); [f.unlink() for f in (OUT/'far').glob('*.bin')]; fr=[]
+    nb,nc=build_far(S,ts); (TILES/'far').mkdir(exist_ok=True); [f.unlink() for f in (TILES/'far').glob('*.bin')]; fr=[]
     with mp.Pool(4) as p:
         for k,b,n in p.imap_unordered(far_region,list(G['far']['reg'])): 
-            if b: (OUT/'far'/f'{k[0]}_{k[1]}.bin').write_bytes(b); fr.append([k[0],k[1],n,len(b)])
+            if b: (TILES/'far'/f'{k[0]}_{k[1]}.bin').write_bytes(b); fr.append([k[0],k[1],n,len(b)])
     log(len(fr),'far regions',f'{sum(f[3] for f in fr)/1e6:.1f} MB')
     ng,nd=geoms('nta'); hood=[]
     for g,a,c in zip(ng,nd['ntaname'],nd['boroname']):
         if c=='Brooklyn': 
             r=[[round(float(v)) for v in p] for p in shapely.get_coordinates(max(shapely.get_parts(g),key=lambda q:q.area).simplify(25))[:-1]]; hood.append([a,r])
-    mp_=OUT/'map'/'index.json'; idx=dict(maps=sorted({(t[0]//8,t[1]//8) for t in G['gr']}),tile=TILE,x0=X0,y0=Y0,x1=X1,y1=Y1,ctx=list(B32),tiles=[list(map(int,a)) for a in ts],regions=[list(map(int,k)) for k in sorted(reg)],far=sorted(fr),names=names,hoods=hood,stations=[[a,r,round(x),round(y),k] for a,r,x,y,k in G['rl']['stations']],counts=dict(buildings=int(len(S['b_bin'])),far=int(nb),context=int(nc),trees=sum(len(r['trees']) for r in G['pr'].values()),cars=sum(1 for r in G['pr'].values() for p in r['props'] if p[0]==23),stores=sum(map(len,st.values()))))
+    mp_=TILES/'map'/'index.json'; idx=dict(maps=sorted({(t[0]//8,t[1]//8) for t in G['gr']}),tile=TILE,x0=X0,y0=Y0,x1=X1,y1=Y1,ctx=list(B32),tiles=[list(map(int,a)) for a in ts],regions=[list(map(int,k)) for k in sorted(reg)],far=sorted(fr),names=names,hoods=hood,stations=[[a,r,round(x),round(y),k] for a,r,x,y,k in G['rl']['stations']],counts=dict(buildings=int(len(S['b_bin'])),far=int(nb),context=int(nc),trees=sum(len(r['trees']) for r in G['pr'].values()),cars=sum(1 for r in G['pr'].values() for p in r['props'] if p[0]==23),stores=sum(map(len,st.values()))))
     (OUT/'index.json').write_text(json.dumps(idx,separators=(',',':'),default=lambda v:v.item() if hasattr(v,'item') else str(v))); log('index',(OUT/'index.json').stat().st_size, idx['counts'])
     d32=np.load(WORK/'dem32.npy'); a=np.clip(np.nan_to_num(d32,nan=-3)*50,-150,32000).astype('<i2'); (OUT/'dem32.bin').write_bytes(zlib.compress(np.diff(a.astype(int),axis=1,prepend=0).astype('<i2').tobytes(),9)); log('dem32',(OUT/'dem32.bin').stat().st_size)
 if __name__=='__main__': main()
