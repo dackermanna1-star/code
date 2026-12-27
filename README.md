@@ -61,7 +61,7 @@ Sixteen tiles around 6620 Bay Parkway (`web/data/street/index.json`) have a seco
 | | |
 |---|---|
 | Real | shop names and their place on the block, house numbers (city address points), where graffiti was reported (311), corner baskets (DSNY), wall colours and gables measured by eye on street photos |
-| Read from photos, may be out of date | the signs on Bay Parkway, Mapillary photos mostly a few years old. Later openings shown on current maps were added by name (`new=1`). 30 of 91 shop units are marked `g=1`, a guess |
+| Read from photos, may be out of date | the signs on Bay Parkway, from Mapillary photos of 15 July 2018. Later openings shown on current maps were added by name (`new=1`). 30 of 91 shop units are marked `g=1`, a guess |
 | Made up, in realistic amounts | the graffiti, stickers and flyers, trash, stains, cracks, window displays, bikes, sneakers on wires, and which house has a flag, dish, gas meter or flowerpots |
 | Left out because the records show none here | LinkNYC kiosks and licensed outdoor dining |
 
@@ -78,6 +78,6 @@ These changed everywhere, not only in the test area: tree leaves and branches, c
 - NYC 2024 orthophotography; USGS 3DEP lidar and 1 m elevation.
 - Shape of the pilot block: tax photographs 1983-88, NYC Municipal Archives (measured from, not included).
 - OpenStreetMap, © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). The derived tiles in `web/data` that contain OSM data are offered under the same licence.
-- Signs, colours and gables around Bay Parkway: read from street photos by [Mapillary](https://www.mapillary.com) contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (looked at, not included).
+- Signs, colours and gables around Bay Parkway: read from street photos of 15 July 2018 by lvl5 on [Mapillary](https://www.mapillary.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (looked at, not included).
 - NYC Open Data for the test area: 311 graffiti reports, DSNY litter baskets, address points.
 - `web/vendor`: earcut (ISC), Overpass font (SIL OFL 1.1). `web/vendor/fonts`: sixteen sign fonts, SIL OFL 1.1; the Chinese one is cut down to the characters used.
