@@ -337,7 +337,7 @@ def go(a):
 
 if __name__ == '__main__':
     plat()
-    if sys.argv[2] != '--all':
+    if not sys.argv[2].startswith('--'):
         for k in range(2, len(sys.argv), 2): t = time.time(); r = bake(int(sys.argv[k]), int(sys.argv[k + 1])); print(sys.argv[k:k + 2], '%.1fs' % (time.time() - t), dict(r)); print('  compressed bytes by section', pickle.load(open(f'{WORK}/tiles/{sys.argv[k]}_{sys.argv[k + 1]}.meta', 'rb'))['sizes'])
         sys.exit()
     jobs = sorted({tuple(map(int, d.split('_'))) for d in os.listdir(f'{WORK}/b')} | {tuple(map(int, d.split('_'))) for d in os.listdir(f'{WORK}/tran')} | {tuple(map(int, d.split('_'))) for d in os.listdir(f'{WORK}/water')}, key=lambda t: -sum(e.stat().st_size for e in os.scandir(f'{WORK}/b/{t[0]}_{t[1]}')) if os.path.isdir(f'{WORK}/b/{t[0]}_{t[1]}') else 0)

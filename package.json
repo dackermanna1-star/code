@@ -1,0 +1,11 @@
+{
+  "name": "tokyo-world",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000 --directory web",
+    "test": "node --test tests/unit.test.mjs tests/data.test.mjs",
+    "test:page": "node --test tests/page.test.mjs",
+    "verify": "node pipeline/verify.mjs"
+  }
+}

@@ -1,8 +1,8 @@
 // Places where the general rules give way to a hand-made reconstruction. Coordinates are EPSG:6677 metres (east, north).
 // SKIP: surveyed building left out because landmarks.js draws it. CUT: only the part above `y` metres is left out.
-export const SKIP = [[-3344, -32047, 9], [-3301, -31787, 12], [-3346, -31756, 5], [-5568, -31551, 4], [-7369, -32660, 40], [-7353, -32688, 40], [-7555, -34012, 14], [-9836, -31893, 5], [-8007, -35955, 45]];
-// STYLE: surveyed shapes whose walls need a particular finish [E, N, radius, facade, side, tint, bay, storey].
-export const STYLE = [[-6092, -35360, 6, 'brickfront', 'brickfront', [206, 112, 88], 4.6, 5.2], [-3310, -31650, 25, 'temple', 'temple', [214, 92, 70], 5, 6], [-12345, -34220, 30, 'curtain', 'curtain', [226, 234, 240], 3.4, 4], [-3606, -33623, 20, 'sideconc', 'sideconc', [226, 214, 190], 5, 5]];
+export const SKIP = [[-3344, -32047, 9], [-3301, -31787, 12], [-3346, -31756, 5], [-5568, -31551, 4], [-7369, -32660, 40], [-7353, -32688, 40], [-7555, -34012, 14], [-9836, -31893, 5], [-8007, -35955, 45], [-3582, -41050, 40]];
+// STYLE: surveyed shapes whose walls need a particular finish [E, N, radius, facade, side, tint, bay, storey, least height].
+export const STYLE = [[-12039, -37727, 14, 'curtain', 'curtain', [206, 220, 230], 3.6, 4.2, 40], [-6092, -35360, 45, 'brickfront', 'brickfront', [206, 112, 88], 4.6, 5.2, 30], [-3310, -31650, 25, 'temple', 'temple', [214, 92, 70], 5, 6, 20], [-12345, -34220, 45, 'curtain', 'curtain', [226, 234, 240], 3.4, 4, 150], [-3606, -33623, 20, 'sideconc', 'sideconc', [226, 214, 190], 5, 5, 30]];
 export const CUT = [[-7958, -37874, 60, 27], [-2046.7, -32168.8, 62, 34]];
 // suspended or trussed spans: no piers from the generic viaduct builder. [from, to, half width]
 export const SPANS = [[-6610, -40226, -6064, -40435, 34], [-440, -43072, -770, -43363, 30], [-320, -42967, -890, -43469, 30]];

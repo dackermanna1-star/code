@@ -185,15 +185,16 @@ void main(){ vec3 n = normalize(vN), c;
 `;
 // ---------- vegetation: crossed cards ----------
 export const treeVS = VS + `
-layout(location=0) in vec4 aV; layout(location=1) in vec3 iP; layout(location=2) in vec2 iH; uniform vec4 uO; uniform vec4 uTile; uniform vec3 uRange; out vec3 vR; out vec2 vU; out vec3 vC; flat out float vL; out vec3 vN; out float vT;
+layout(location=0) in vec4 aV; layout(location=1) in vec3 iP; layout(location=2) in vec2 iH; uniform vec4 uO; uniform vec4 uTile; uniform vec3 uRange; out vec3 vR; out vec2 vU; out vec3 vC; flat out float vL; out vec3 vN; out float vT; flat out vec3 vK;
 void main(){ float h = iH.x * .1, s = iH.y, a = s * 2.399; bool st = s > 127.5; vec3 b = vec3(iP.x / 60., iP.z / 32., iP.y / 60. - 1000.) + uO.xyz; int k = int(aV.w); vec3 p; float w = h * (st ? .3 : .34) * (.85 + .3 * fract(s * .37)); float ca = cos(a), sa = sin(a);
   vL = fract(s * .619) > .5 ? ${L.p_leaf}. : ${L.p_leaf2}.; vU = aV.xy * .5 + .5; vU.y = 1. - vU.y; vec2 sway = vec2(sin(uZen.a * 1.1 + s * 1.7 + b.x * .1), cos(uZen.a * .9 + s)) * .012 * h;
   if (k == 0) p = vec3(aV.x * w * ca, h * .64 + aV.y * h * .36, aV.x * w * sa); else if (k == 1) p = vec3(-aV.x * w * sa, h * .64 + aV.y * h * .36, aV.x * w * ca); else if (k == 2) p = vec3(aV.x * w * .95, h * .7, aV.y * w * .95); else { vec2 v = normalize(vec2(-b.z, b.x) + 1e-4); p = vec3(v.x, 0, v.y) * aV.x * h * .022; p.y = (aV.y * .5 + .5) * h * .55; vL = ${L.p_bark}.; vU *= vec2(1., 2.); }
-  if (k < 3) p.xz += sway * (p.y / h); vR = b + p; vT = p.y / h; float g = fract(s * .283); vC = k == 3 ? vec3(.8,.72,.62) : mix(vec3(.78, .9, .55), vec3(.6, .72, .5), g) * (.55 + .55 * vT); vN = k == 2 ? vec3(0,1,0) : normalize(vec3(p.x, h * .25, p.z)); gl_Position = place(vR); }
+  if (k < 3) p.xz += sway * (p.y / h); vR = b + p; vT = p.y / h; float g = fract(s * .283); vC = k == 3 ? vec3(.8,.72,.62) : mix(vec3(.78, .9, .55), vec3(.6, .72, .5), g) * (.55 + .55 * vT); vN = k == 2 ? vec3(0,1,0) : normalize(vec3(p.x, h * .25, p.z)); vK = k == 0 ? vec3(-sa, 0, ca) : k == 1 ? vec3(ca, 0, sa) : k == 2 ? vec3(0, 1, 0) : vec3(0); gl_Position = place(vR); }
 `;
 export const treeFS = LIT + FADE + `
-in vec3 vR; in vec2 vU; in vec3 vC; flat in float vL; in vec3 vN; in float vT; uniform sampler2DArray uTex; out vec4 o;
-void main(){ vec4 c = texture(uTex, vec3(vU, vL)); if (c.a < .42) discard; fade(); vec3 b = c.rgb * c.rgb * vC; float ndl = dot(uSun.xyz, normalize(vN)) * .5 + .5; vec3 col = b * (mix(uAmbGnd.rgb, uAmbSky.rgb, .4 + .5 * vT) + uSunCol.rgb * ndl * .85 * shadow(vR, vec3(0,1,0), 1.)) + b * vec3(1.,.85,.6) * uMisc.z * .22 * (1. - vT) + b * uFogSun.a; o = vec4(fog(col, vR), 1.); }
+in vec3 vR; in vec2 vU; in vec3 vC; flat in float vL; in vec3 vN; in float vT; flat in vec3 vK; uniform sampler2DArray uTex; out vec4 o;
+void main(){ vec4 c = texture(uTex, vec3(vU, vL)); if (c.a < .42) discard; fade(); if (vK != vec3(0) && smoothstep(vK.y > .5 ? .3 : .08, vK.y > .5 ? .6 : .3, abs(dot(normalize(vR), vK))) <= bayer(gl_FragCoord.xy)) discard; // a card seen edge-on is only a streak
+  vec3 b = c.rgb * c.rgb * vC; float ndl = dot(uSun.xyz, normalize(vN)) * .5 + .5; vec3 col = b * (mix(uAmbGnd.rgb, uAmbSky.rgb, .4 + .5 * vT) + uSunCol.rgb * ndl * .85 * shadow(vR, vec3(0,1,0), 1.)) + b * vec3(1.,.85,.6) * uMisc.z * .22 * (1. - vT) + b * uFogSun.a; o = vec4(fog(col, vR), 1.); }
 `;
 // ---------- moving things: cars, trains, people (instanced small meshes) ----------
 export const moverVS = VS + SURF_OUT + `
