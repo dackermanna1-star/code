@@ -2,7 +2,7 @@
 import bpy, json, math, os, base64
 import numpy as np
 from mathutils import Matrix, Vector
-A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets'); FPS = 24
+A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets'); FPS = 24; GRASS = False
 W = lambda p: Vector((p[0], -p[2], p[1])) # game space to Blender's
 def new(name, data, root): o = bpy.data.objects.new(name, data); bpy.context.scene.collection.objects.link(o); o.parent = root; return o
 def img(f, colour=False, size=None):
@@ -54,7 +54,14 @@ def surface(layer, wet, two):
         bar = n.m('MAXIMUM', *[n.m('LESS_THAN', n.m('FRACT', n.m('MULTIPLY', k, f)), w) for k in (a, b)]); out = n('ShaderNodeMixShader', bar, n('ShaderNodeBsdfTransparent'), B)
     if 42 <= layer < 46: # leaves, grass, needles: thin blades cut out of a card, light comes through them
         s = n('ShaderNodeSeparateXYZ', uv); s = n.t.nodes[-1]; u = n.m('FRACT', s.outputs[0]); v = s.outputs[1]
-        if layer == 43: c = n.m('FRACT', n.m('MULTIPLY', u, 11.)); a = n.m('LESS_THAN', n.m('ABSOLUTE', n.m('SUBTRACT', c, .5)), n.m('MULTIPLY', n.m('SUBTRACT', 1., v), .34))
+        if layer == 43 and GRASS: # every blade its own height, place and lean, or a card reads as a comb
+            card = n.m('MULTIPLY', n('ShaderNodeNewGeometry').node.outputs['Random Per Island'], 91.)
+            def blades(k, seed):
+                r = lambda i, z: n.m('FRACT', n.m('MULTIPLY', n.m('SINE', n.m('ADD', n.m('MULTIPLY', i, 12.99), n.m('ADD', card, seed + z))), 4375.5)); lean = n.m('MULTIPLY', n.m('MULTIPLY', v, v), n.m('SUBTRACT', r(n.m('FLOOR', n.m('MULTIPLY', u, 3.)), 5.), .5))
+                x = n.m('MULTIPLY', n.m('ADD', u, n.m('MULTIPLY', lean, .5)), k); i = n.m('FLOOR', x); top = n.m('ADD', .3, n.m('MULTIPLY', r(i, 1.), .7)); at_ = n.m('ADD', .3, n.m('MULTIPLY', r(i, 2.), .4)); wide = n.m('MULTIPLY', n.m('SUBTRACT', 1., n.m('DIVIDE', v, top)), n.m('ADD', .10, n.m('MULTIPLY', r(i, 3.), .16)))
+                return n.m('LESS_THAN', n.m('ABSOLUTE', n.m('SUBTRACT', n.m('FRACT', x), at_)), wide)
+            a = n.m('MAXIMUM', blades(9., 0.), blades(14., 40.))
+        elif layer == 43: c = n.m('FRACT', n.m('MULTIPLY', u, 11.)); a = n.m('LESS_THAN', n.m('ABSOLUTE', n.m('SUBTRACT', c, .5)), n.m('MULTIPLY', n.m('SUBTRACT', 1., v), .34))
         else:
             k = {42: 5., 44: 17., 45: 26.}[layer]; x = n.m('ABSOLUTE', n.m('SUBTRACT', u, .5)); y = n.m('FRACT', n.m('SUBTRACT', n.m('MULTIPLY', v, k), n.m('MULTIPLY', x, k * (.72 if layer == 42 else .45)))); a = n.m('MULTIPLY', n.m('LESS_THAN', n.m('ABSOLUTE', n.m('SUBTRACT', y, .5)), .30 if layer == 42 else .24), n.m('LESS_THAN', x, n.m('MULTIPLY', n.m('SUBTRACT', 1.02, v), .5))); a = n.m('MAXIMUM', a, n.m('LESS_THAN', x, .012))
         out = n('ShaderNodeMixShader', a, n('ShaderNodeBsdfTransparent'), n('ShaderNodeMixShader', .4, B, n('ShaderNodeBsdfTranslucent', col)))

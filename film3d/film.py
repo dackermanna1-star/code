@@ -1,6 +1,6 @@
 """The film, shot by shot. python film.py list | python film.py look name [pictures] | python film.py render name[,name]   (OUT, REC, W, N, TH in the environment)
 Rendering skips pictures that are already there, so it can be stopped and started. x is measured from where she stands when a take begins, y and z are the game's."""
-import sys, time; from hound import *
+import sys, time, stage; from hound import *
 E_ = os.environ.get; REC = E_('REC', '/tmp/rec') + '/'; OUT = E_('OUT', '/tmp/film') + '/'; GIRL = (0, 0); BLUE, COLD, WARM, RED = (.75, .88, 1.), (.86, .94, 1.), (1., .62, .30), (1., .12, .05); SHOTS = {}; MORE = {'22aim': 24, '26end': 20, '11above': 16, '08face': 16}; V = lambda *a: np.array(a, float)
 def shot(name, sec):
     def f(fn): SHOTS[name] = (fn, round(sec * FPS)); return fn
@@ -106,7 +106,7 @@ def _(n):
 def _(n):
     s = Set('20edge', .8, 1., .5, 1); s.hide(3); h = s.h(20); fog(.03, 0, 2); back(h, V(-4, 2.2, -3.5), 1400, BLUE, .25, 30); lamp(h + V(1.4, .4, 1.8), h, 10, COLD, 'AREA', .5); return lambda t, p: (s.h(p, 12) + V(1.5 - t * .12, -.03, .75 - t * .06), s.h(p, 12) + V(0, -.05, 0), s.h(p) + V(.09, -.05, .05)), 55, 2., .15, .5
 def build(name, w, samples):
-    fn, n = SHOTS[name]; fresh(); TOPS.clear(); path, lens, stop, shake, blur = fn(n)[:5]; camera(path, n, lens, stop, shake, seed=int(name[:2])); film(w, round(w * 536 / 1280 / 2) * 2, samples, blur); r = bpy.context.scene.render; r.threads_mode = 'FIXED'; r.threads = int(E_('TH', 2)); return n
+    stage.GRASS = name == '20edge'; fn, n = SHOTS[name]; fresh(); TOPS.clear(); path, lens, stop, shake, blur = fn(n)[:5]; camera(path, n, lens, stop, shake, seed=int(name[:2])); film(w, round(w * 536 / 1280 / 2) * 2, samples, blur); r = bpy.context.scene.render; r.threads_mode = 'FIXED'; r.threads = int(E_('TH', 2)); return n
 if __name__ == '__main__':
     what = sys.argv[1]
     if what == 'list': print(*[f'{k} {n}' for k, (f, n) in SHOTS.items()], sum(n for f, n in SHOTS.values()), sep='\n'); sys.exit()
