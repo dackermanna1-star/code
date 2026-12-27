@@ -54,6 +54,12 @@ T = {  # name: (host, id, select, where, page)
  'shoreline': (NYC,'59xk-wagz','the_geom,sub_code,feat_code',box(),2000),
  'curb': (NYC,'5xvt-8cbk','the_geom,sub_code,feat_code',bbox(),20000),
  'meters': (NYC,'693u-uax6','*',"borough='Brooklyn'",50000),
+ 'basins': (NYC,'2w2g-fk3i','the_geom,unitid',bbox(),50000),
+ 'parksigns': (NYC,'nfid-uabd','order_number,sign_code,sign_description,arrow_direction,support,sign_x_coord,sign_y_coord',"borough='Brooklyn' AND record_type='Current' AND sign_design_voided_on_date is null",50000),
+ 'humps': (NYC,'jknp-skuy','the_geom,on_street,humps',bbox(),5000),
+ 'alarms': (NYC,'v57i-gtxb','borobox,box_type,latitude,longitude',"borough='Brooklyn'",5000),
+ 'buslanes': (NYC,'ycrg-ses3','the_geom,street,facility,lane_type,lane_color,bltrafdir,direction,segmentid,streetwidt',bbox(),5000),
+ 'sheds': (NYC,'rbx6-tga4','bin,house_no,street_name,work_type,issued_date,expired_date,latitude,longitude',"upper(borough)='BROOKLYN' AND upper(work_type) in('SIDEWALK SHED','SCAFFOLD','SUPPORTED SCAFFOLD') AND issued_date>'2025-06-01'",50000),
  'subwayent': (NYS,'i9wp-a4ja','*',"borough='B'",5000),
  'stations': (NYS,'39hk-dx4f','*',None,5000),
 }

@@ -1,6 +1,7 @@
 // Instanced street furniture, vehicles, trees and people. +x is the way a thing faces (for kerbside things: the roadway).
 import { L } from './layers.js';
 import { QB, rnd, mul } from './qb.js';
+import { KIT } from './kit.js';
 const W = [255, 255, 255], IRON = [40, 42, 44], GALV = [150, 154, 154], GRN = [28, 74, 52], LENS = { r: 16, y: 32, g: 48 }, NIGHT = 64;
 const mk = f => { const q = new QB(256); q.z0 = 0; f(q); const o = q.out(); return o; };
 const bx = (q, x0, x1, y0, y1, z0, z1, lay, c, f = 47, s = 1) => q.box(0, 0, 1, 0, 0, 1, x0, x1, y0, y1, z0, z1, lay, c, f, s);
@@ -37,6 +38,7 @@ export const PROPS = {                                // [draw radius, model, op
   bollard: [120, q => q.cyl(0, 0, 0, .95, .09, .09, 8, L.plain, [70, 72, 72])],
   parklamp: [400, q => { q.cyl(0, 0, 0, .5, .16, .09, 8, L.plain, [34, 44, 38], false); q.cyl(0, 0, .5, 3.5, .06, .05, 7, L.plain, [34, 44, 38], false); q.flag = NIGHT; q.cyl(0, 0, 3.5, 4.0, .13, .2, 8, L.litstrip, [255, 236, 200], false); q.flag = 0; q.cyl(0, 0, 4.0, 4.3, .24, .02, 8, L.plain, [34, 44, 38]); }],
 };
+Object.assign(PROPS, KIT);
 export function train(q) {                             // stainless subway car, 18.4 m
   const w = 1.5, st = [206, 210, 212]; bx(q, -9.1, 9.1, -w, w, 1.0, 3.45, L.metal, st, 47, .5); q.quad(-9.1, -1.1, 3.72, 9.1, -1.1, 3.72, 9.1, 1.1, 3.72, -9.1, 1.1, 3.72, L.metal, [176, 178, 178]); for (const s of [1, -1]) { s > 0 ? q.quad(9.1, w, 3.45, -9.1, w, 3.45, -9.1, 1.1, 3.72, 9.1, 1.1, 3.72, L.plain, st) : q.quad(-9.1, -w, 3.45, 9.1, -w, 3.45, 9.1, -1.1, 3.72, -9.1, -1.1, 3.72, L.plain, st); const y = s * (w + .012), S = (x0, x1, z0, z1, lay, c) => s > 0 ? q.quad(x1, y, z0, x0, y, z0, x0, y, z1, x1, y, z1, lay, c) : q.quad(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1, lay, c); q.flag = NIGHT; for (const x of [-6.6, -2.2, 2.2, 6.6]) S(x - 1.25, x + 1.25, 1.95, 2.9, L.carglass, W); q.flag = 0; for (const x of [-8.3, -4.4, 0, 4.4, 8.3]) { S(x - .62, x + .62, 1.05, 3.1, L.plain, [170, 174, 176]); S(x - .5, x - .06, 1.95, 2.9, L.carglass, W); S(x + .06, x + .5, 1.95, 2.9, L.carglass, W); } }
   bx(q, -8.6, 8.6, -1.2, 1.2, .35, 1.0, L.plain, [40, 40, 42], 63); for (const e of [1, -1]) { const x = e * 9.112, F = (y0, y1, z0, z1, lay, c) => e > 0 ? q.quad(x, y0, z0, x, y1, z0, x, y1, z1, x, y0, z1, lay, c) : q.quad(x, y1, z0, x, y0, z0, x, y0, z1, x, y1, z1, lay, c); F(-1.3, 1.3, 1.9, 3.2, L.carglass, W); F(-.35, .35, 1.1, 3.1, L.plain, [150, 154, 156]); q.flag = NIGHT; for (const y of [-1.1, .75]) F(y, y + .35, 1.25, 1.5, L.litstrip, e > 0 ? [255, 250, 226] : [230, 40, 36]); F(-1.25, -.6, 3.05, 3.38, L.litstrip, [255, 170, 60]); q.flag = 0; }
@@ -59,11 +61,5 @@ export function tree(q, k, lod) {                      // drawn with scale (crow
   if (lod === 2) { q.flag = 128; for (const a of [.3, 1.87]) card(q, 0, 0, cz, w * 1.04, rz * 1.12, a, 0, 0, lay, W, cz, rz); card(q, 0, 0, cz + rz * .25, w * 1.0, w, 0, 1.5708, .4, lay, W, cz, rz); q.flag = 0; return; }
   const n = lod ? 26 : 120, s = (lod ? .40 : .235) * (cone ? .8 : 1);
   for (let i = 0; i < n; i++) { const u = (i + .5) / n, az = i * 2.39996 + R(i, 5) * .6; let rr, z; if (cone) { rr = (1 - u) * w * (.35 + .6 * R(i, 6)); z = b0 * .6 + (1 - b0 * .6) * u * .97; } else { const h = 1 - 2 * u, sh = Math.pow(.42 + .58 * R(i, 6), .55), lump = 1 + .13 * Math.sin(az * 3 + k) + .1 * Math.sin(h * 5 + az * 2); rr = Math.sqrt(Math.max(0, 1 - h * h)) * w * .84 * sh * lump; z = cz + h * rz * .88 * (.75 + .25 * sh) * (1 + .08 * Math.sin(az * 2)); } leafc(q, Math.cos(az) * rr, Math.sin(az) * rr, z, s * (.8 + .5 * R(i, 7)) * (cone ? 1.15 - u * .75 : 1), lay, cz, rz); }
-}
-// --- people: six boxes; limbs carry an id the shader swings (256 = left leg, 512 = right leg, 768 = left arm, 1024 = right arm)
-export function person(q, v) {
-  const sk = [[226, 184, 152], [150, 104, 76], [96, 66, 50], [206, 160, 124], [120, 82, 60], [236, 200, 172]][v % 6], tr = [[52, 62, 92], [40, 40, 44], [110, 100, 84], [70, 74, 80], [40, 46, 60], [130, 60, 70]][v % 6], hr = [[40, 30, 26], [24, 22, 22], [120, 86, 50], [70, 60, 56], [22, 20, 20], [160, 150, 140]][(v * 5 + 2) % 6], sh = [40, 40, 42];
-  bx(q, -.12, .12, -.21, .21, .88, 1.45, L.plain, W, 63); bx(q, -.1, .1, -.17, .17, .8, .92, L.plain, tr, 63); bx(q, -.1, .11, -.09, .09, 1.5, 1.72, L.plain, sk, 63); bx(q, -.12, .07, -.1, .1, 1.62, 1.76, L.plain, hr, 47); q.cyl(0, 0, 1.44, 1.52, .055, .05, 5, L.plain, sk, false);
-  for (const [f, s] of [[256, 1], [512, -1]]) { q.flag = f; bx(q, -.085, .085, s * .1 - .075, s * .1 + .075, .08, .86, L.plain, tr, 47); bx(q, -.09, .17, s * .1 - .07, s * .1 + .07, 0, .09, L.plain, sh, 47); } for (const [f, s] of [[768, 1], [1024, -1]]) { q.flag = f; bx(q, -.055, .055, s * .265 - .05, s * .265 + .05, 1.02, 1.42, L.plain, W, 63); bx(q, -.045, .045, s * .265 - .04, s * .265 + .04, .76, 1.02, L.plain, sk, 63); } q.flag = 0; if (v % 3 === 0) bx(q, -.3, -.12, -.15, .15, .98, 1.4, L.plain, hr, 47);
 }
 export const build = f => mk(f);

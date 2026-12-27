@@ -63,6 +63,7 @@ def tile(t):
         if len(a): a=a[np.argsort(a[:,0],kind='stable')]; c.put('mk_t',a[:,0],'u1'); c.put('mk_p',a[:,1:5].T*100,'i2'); c.put('mk_w',a[:,5]*1.0,'u1')
         a=pr['signs']
         if a: a=np.array(a,float); c.put('sg_p',a[:,:2].T*100,'i2'); c.put('sg_n',a[:,[2,4]].T,'u2'); c.put('sg_r',a[:,[3,5]].T*10000,'i2')
+        if pr.get('sheds'): c.put('sd_p',np.clip(np.array(pr['sheds'],float).T*100,-32000,32000),'i2')
         if pr['wires']: c.put('wr_p',np.array(pr['wires']).T*100,'i2')
         if pr['ents']: a=pr['ents']; c.put('en_p',np.array([[e[0]*100,e[1]*100,e[2]*5000,e[3]*100,e[4]*100,e[7],e[8]] for e in a]).T,'i2'); c.text('en_n',[e[5]+'|'+e[6] for e in a])
         if pr['streets']:

@@ -16,7 +16,14 @@ def simp(g,t): g=shapely.simplify(g,t); return g[~shapely.is_empty(g)]
 X0,Y0,X1,Y1=B4; T0=time.time(); G={}
 def log(*a): print(f'[{time.time()-T0:5.0f}s]',*a,flush=True)
 # prop ids shared with web/js/props.js
-P={k:i for i,k in enumerate('hydrant litter linknyc shelter bench bikerack mailbox meter busstop lamp lamp_double pole signal stopsign streetsign subway_stair subway_house subway_elev citibike picnic fountain flagpole bollard car newsbox grate parklamp'.split())}
+P={k:i for i,k in enumerate('hydrant litter linknyc shelter bench bikerack mailbox meter busstop lamp lamp_double pole signal stopsign streetsign subway_stair subway_house subway_elev citibike picnic fountain flagpole bollard car newsbox grate parklamp basin manhole parksign alarm pit cone barrel dumpster'.split())}
+# parking-sign faces: 0-3 street cleaning (Mon/Thu, Tue/Fri, other days, overnight), then no standing, no parking, bus stop, metered, pay-by-cell, truck loading, school, bus route panel
+def skind(t):
+    t=t.upper()
+    if 'BROOM' in t: return 3 if 'MOON' in t else 0 if 'MONDAY THURSDAY' in t else 1 if 'TUESDAY FRIDAY' in t else 2
+    for k,v in (('BUS STOP',6),('MTA BUS',11),('BUS ROUTE',11),('SCHOOL',10),('TRUCK',9),('COMMERCIAL',9),('PAY-BY-CELL',8),('METER',7),('HMP',7),('HOUR PARK',7),('HR PARK',7),('NO STANDING',4),('NO STOPPING',4),('NO PARKING',5)):
+        if k in t: return v
+    return -1
 WIRED={'Canarsie','Flatlands','Marine Park-Mill Basin-Bergen Beach','Sheepshead Bay-Manhattan Beach-Gerritsen Beach','Gravesend (West)','Gravesend (South)','Gravesend (East)-Homecrest','Madison','Midwood','Mapleton-Midwood (West)','Borough Park','Kensington','East Flatbush-Erasmus','East Flatbush-Farragut','East Flatbush-Rugby','East Flatbush-Remsen Village','East New York (North)','East New York-New Lots','East New York-City Line','Cypress Hills','Bushwick (East)','Bushwick (West)','Dyker Heights','Bensonhurst','Bath Beach','Flatbush','Flatbush (West)-Ditmas Park-Parkville','Brownsville','Ocean Hill','Coney Island-Sea Gate','Greenpoint','Red Hook','Sunset Park (East)-Borough Park (West)','Windsor Terrace-South Slope'}
 def ttype(s):
     s=s.lower()
@@ -39,6 +46,31 @@ def prep():
     add('bench',np.r_[pts('seating','the_geom',['asset_subtype'])[0],osm(lambda t:t.get('amenity')=='bench')]); add('mailbox',osm(lambda t:t.get('amenity')=='post_box'))
     md=load('meters'); lo=[k for k in md if 'long' in k][0]; la=[k for k in md if 'lat' in k][0]; x,y=ll2xy(num(md[lo],0),num(md[la],0)); add('meter',np.c_[x,y])
     add('busstop',osm(lambda t:t.get('highway')=='bus_stop')); add('citibike',osm(lambda t:t.get('amenity')=='bicycle_rental')); add('picnic',osm(lambda t:t.get('leisure')=='picnic_table')); add('fountain',osm(lambda t:t.get('amenity')=='drinking_water')); add('flagpole',osm(lambda t:t.get('man_made')=='flagpole')); add('bollard',osm(lambda t:t.get('barrier')=='bollard'))
+    d=load('alarms'); add('alarm',np.c_[ll2xy(num(d['longitude'],0),num(d['latitude'],0))])
+    d=load('parksigns'); xy=np.c_[(num(d['sign_x_coord'],1e9)-E0)*FT,(num(d['sign_y_coord'],1e9)-N0)*FT]; kd=np.array([skind(t) for t in d['sign_description']]); ok=(kd>=0)&(np.abs(xy)<20000).all(1); xy,kd=xy[ok],kd[ok]
+    grp=defaultdict(list)                                    # several plates share one post
+    for a,k in zip(np.round(xy/1.5).astype(int),range(len(xy))): grp[tuple(a)].append(k)
+    ps=[]
+    for g_ in grp.values():
+        seen=[]; [seen.append(kd[k]) for k in g_ if kd[k] not in seen]; ps+=[(xy[g_[0]][0],xy[g_[0]][1],k|(n<<4)) for n,k in enumerate(sorted(seen)[:3])]
+    ps=np.array(ps); S['psign']=ps; log('parking sign plates',len(ps),'on',len(grp),'posts')
+    S['basin']=pts('basins','the_geom',['unitid'])[0]
+    g,d=geoms('humps',['humps']); hm=[]
+    for q,n in zip(g,num(d['humps'],0)):
+        if q.is_empty or not n: continue
+        l=shapely.line_merge(q); l=l if l.geom_type=='LineString' else max(l.geoms,key=lambda a:a.length); L_=l.length; n=int(min(n,6,max(1,L_//35)))
+        for k in range(n): t=(k+.5)/n*L_; a,b=l.interpolate(t-1),l.interpolate(t+1); u=np.array([b.x-a.x,b.y-a.y]); hm.append((*np.array([a.x+b.x,a.y+b.y])/2,*(u/max(np.hypot(*u),1e-6))))
+    S['hump']=np.array(hm); log('speed humps',len(hm))
+    g,d=geoms('buslanes',['lane_type','lane_color','bltrafdir','direction','street']); BL=[]
+    for q,ty,col,tr,di in zip(g,d['lane_type'],d['lane_color'],d['bltrafdir'],d['direction']):
+        if q.is_empty: continue
+        BL.append((q,('Offset','Curbside','Median').index(ty) if ty in('Offset','Curbside','Median') else 0,col=='Red',{'NB':(0,1),'SB':(0,-1),'EB':(1,0),'WB':(-1,0)}.get(di[:2],(0,0))))
+    S['bl']=BL
+    # sidewalk sheds with a permit still in force
+    g,d=geoms('buildings',['bin']); at_={b:k for k,b in enumerate(d['bin'])}; e=load('sheds'); sh=set()
+    for b,w,x in zip(e['bin'],e['work_type'],e['expired_date']):
+        if w=='Sidewalk Shed' and x[:10]>='2026-12-01' and b in at_: sh.add(at_[b])
+    S['shed']=[shapely.get_coordinates(max(shapely.get_parts(shapely.simplify(g[k],.4)),key=lambda a:a.area).exterior) for k in sorted(sh) if not g[k].is_empty]; log('buildings behind a sidewalk shed',len(S['shed']))
     S['one']=np.concatenate(one); S['osmlamp']=osm(lambda t:t.get('highway')=='street_lamp'); S['sig']=osm(lambda t:t.get('highway')=='traffic_signals' or t.get('crossing')=='traffic_signals'); S['stop']=osm(lambda t:t.get('highway')=='stop')
     xs=[(c,t) for i,c,t in O['ways'] if t.get('footway')=='crossing' and t.get('crossing:markings',t.get('crossing')) not in('no','unmarked')]; ln=[]
     for c,t in xs:
@@ -76,27 +108,61 @@ def tilejob(t):
     def ras(k):
         ix=G['T'][k].query(box); g=G['L'][k][ix]; return rasterize([(x,1) for x in g if not x.is_empty],out_shape=(N,N),transform=tf,dtype='uint8')[::-1]>0 if len(g) else np.zeros((N,N),bool)
     road=ras('road')&~ras('median'); bld=ras('bld'); rail=ras('d_rail'); hw=ras('d_road')
-    at=lambda m,x,y:m[np.clip(((np.asarray(y)-oy+PAD)*Q).astype(int),0,N-1),np.clip(((np.asarray(x)-ox+PAD)*Q).astype(int),0,N-1)]
+    pg=G['gr'][t]['poly']; land=np.zeros((N,N),bool)
+    if len(pg['c']):                                        # everything but open water
+        ro_=np.r_[0,np.cumsum(pg['rl'].astype(int))]; o_=0; sh_=[]
+        for c_,n_ in zip(pg['c'],pg['nr']):
+            if c_!=7: rr=[pg['xy'][ro_[o_+z]:ro_[o_+z+1]]/100. for z in range(n_)]; rr=[r for r in rr if len(r)>=3]; rr and sh_.append(({'type':'Polygon','coordinates':[np.r_[r,r[:1]].tolist() for r in rr]},1))
+            o_+=n_
+        if sh_: land=rasterize(sh_,out_shape=(N,N),transform=from_origin(-PAD,TILE+PAD,1/Q,1/Q),dtype='uint8')[::-1]>0
+        pd=int(PAD*Q); land[:pd]=land[pd]; land[-pd:]=land[-pd-1]; land[:,:pd]=land[:,pd:pd+1]; land[:,-pd:]=land[:,-pd-1:-pd]
+    xg=[shapely.LineString(shapely.get_coordinates(S['xing'][k])[[0,-1]]).buffer(1.75,cap_style='flat') for k in G['xt'].query(box)]; xw=rasterize([(x,1) for x in xg if not x.is_empty],out_shape=(N,N),transform=tf,dtype='uint8')[::-1]>0 if xg else np.zeros((N,N),bool)
+    bx_,by_=ox-PAD,oy-PAD
+    def at(m,x,y):
+        if type(x) in(float,int,np.float64):
+            if x!=x: x=bx_
+            a=int((y-by_)*Q); b=int((x-bx_)*Q); return m[0 if a<0 else N-1 if a>=N else a,0 if b<0 else N-1 if b>=N else b]
+        with np.errstate(invalid='ignore'): return m[np.clip(((y-by_)*Q).astype(int),0,N-1),np.clip(((x-bx_)*Q).astype(int),0,N-1)]
     ins=lambda x,y:(x>=ox)&(x<ox+TILE)&(y>=oy)&(y<oy+TILE)
     pr=[]; mk=[]; signs=[]; wires=[]; ents=[]
     def put(k,x,y,rot=0.,var=0): pr.append((P[k],x-ox,y-oy,rot,var))
     # single surveyed objects, turned to face the nearest curb
-    O=S['one'][G['oi'].get(t,[])]; cd,ci=ndi.distance_transform_edt(~road,return_indices=True); hyd=O[O[:,0]==P['hydrant'],1:3]; stops=O[(O[:,0]==P['busstop'])|(O[:,0]==P['shelter']),1:3]
+    O=S['one'][G['oi'].get(t,[])]; cd,ci=ndi.distance_transform_edt(~road,return_indices=True); hyd=O[O[:,0]==P['hydrant'],1:3]; stops=O[(O[:,0]==P['busstop'])|(O[:,0]==P['shelter']),1:3]; cbk=O[O[:,0]==P['citibike'],1:3]
     for k,x,y,r,v in O:
         a,b=int((y-oy+PAD)*Q),int((x-ox+PAD)*Q); inroad=road[a,b]
         if inroad:                                             # nudge out of the carriageway
-            oi=G.get('_') ; d2,i2=G.setdefault(('o',t),ndi.distance_transform_edt(road,return_indices=True)); ny,nx=i2[0][a,b],i2[1][a,b]; dx,dy=nx-b,ny-a; l=np.hypot(dx,dy)
+            G[('o',t)]=G.get(('o',t)) or ndi.distance_transform_edt(road,return_indices=True); d2,i2=G[('o',t)]; ny,nx=i2[0][a,b],i2[1][a,b]; dx,dy=nx-b,ny-a; l=np.hypot(dx,dy)
             if l>24 or l==0: continue
             x+=dx/Q+dx/l*.45; y+=dy/Q+dy/l*.45; ang=np.arctan2(-dy,-dx)
         else: dx,dy=ci[1][a,b]-b,ci[0][a,b]-a; ang=np.arctan2(dy,dx) if cd[a,b]>0 else 0.
         if at(bld,x,y): continue
         pr.append((int(k),x-ox,y-oy,ang,int(v)))
-    G.pop(('o',t),None)
+    # posts for parking signs: brought to the back of the nearest curb, facing the roadway
+    ps=S['psign'][G['pi'].get(t,[])]; wd,wi=G.pop(('o',t),None) or ndi.distance_transform_edt(road,return_indices=True)
+    def curbside(x,y,off,far):
+        a,b=int((y-oy+PAD)*Q),int((x-ox+PAD)*Q)
+        if road[a,b]: ny,nx=wi[0][a,b],wi[1][a,b]; l=wd[a,b]; s_=1
+        else: ny,nx=ci[0][a,b],ci[1][a,b]; l=cd[a,b]; s_=-1
+        if l==0 or l>far*Q: return None
+        dx,dy=(nx-b)/l*s_,(ny-a)/l*s_; e=l*s_/Q+off; return x+dx*e,y+dy*e,np.arctan2(-dy,-dx)
+    for x,y,v in ps:
+        q=curbside(x,y,.5,7)
+        if q and ins(q[0],q[1]) and not at(bld,q[0],q[1]) and not at(road,q[0],q[1]): put('parksign',*q,int(v))
+    for x,y in S['basin'][G['bi'].get(t,[])]:
+        q=curbside(x,y,.0,7)
+        if q and ins(q[0],q[1]) and not at(xw,q[0]+np.cos(q[2])*.5,q[1]+np.sin(q[2])*.5): put('basin',*q)
     # trees
     T=S['tree'][G['ti'].get(t,[])]; dsm,dem=G['dsm'],G['dem']; tr=[]
     chm=G['chm'](ox,oy)
     for x,y,k,db,dead in T:
-        if at(bld,x,y): continue
+        if at(bld,x,y) or not at(land,x,y): continue
+        if at(road,x,y):
+            q=curbside(x,y,.8,3.)
+            if not q: continue
+            x,y=q[:2]
+            if not ins(x,y) or at(bld,x,y): continue
+        q=curbside(x,y,.0,3.4)
+        if q and not at(road,x,y): put('pit',x,y,q[2])
         a,b=int(y-oy)+8,int(x-ox)+8; h=np.nanmax(chm[max(0,a-2):a+3,max(0,b-2):b+3]); hd=2.2+db*.62 if db<14 else 8+db*.36
         h=np.clip(h if 2.5<h<34 and .45*hd<h<2.2*hd else hd,2.5,32); r=np.clip(.17*h+.045*db+.5,.9,9.5); tr.append((x-ox,y-oy,9 if dead else k,h,r))
     B=np.array([(a[0],a[1]) for a in tr]) if tr else np.zeros((0,2)); nsurv=len(tr)
@@ -105,7 +171,7 @@ def tilejob(t):
     for a,b in zip(aa,bb_):
         x,y=b-8+.5,a-8+.5
         if not(0<=x<TILE and 0<=y<TILE): continue
-        if at(road,x+ox,y+oy) or at(rail,x+ox,y+oy) or at(hw,x+ox,y+oy): continue
+        if at(road,x+ox,y+oy) or at(rail,x+ox,y+oy) or at(hw,x+ox,y+oy) or not at(land,x+ox,y+oy): continue
         if len(B) and np.min(np.hypot(B[:,0]-x,B[:,1]-y))<4.2: continue
         h=c[a,b]; tr.append((x,y,(2,8,0,2,3,6,8,4)[(a*31+b*17)%8] if h>7 else (7,4,6)[(a+b)%3],h,np.clip(.2*h+.7,1.2,7))); B=np.r_[B,[(x,y)]]
     # ---- streets
@@ -137,15 +203,26 @@ def tilejob(t):
             if e_==0: e0=v
             else: e1=v
         a0,a1=e0,L-e1
+        q=np.arange(0,L,.5); w_,u_=P_(q); w_=w_+np.c_[u_[:,1],-u_[:,0]]*mid; on=at(xw,w_[:,0],w_[:,1])         # nothing is painted or parked between a crosswalk and its junction
+        if len(S['node'].get((round(c[0][0]),round(c[0][1])),[]))>2 and on[:44].any() and q[np.nonzero(on[:44])[0][-1]]<L*.45: a0=max(a0,q[np.nonzero(on[:44])[0][-1]]+1.3) if q[np.nonzero(on[:44])[0][-1]]>e0-3 else a0
+        z_=np.nonzero(on[-44:])[0]
+        if len(S['node'].get((round(c[-1][0]),round(c[-1][1])),[]))>2 and len(z_) and L-q[-44:][z_[0]]<L*.45: a1=min(a1,q[-44:][z_[0]]-1.3) if L-q[-44:][z_[0]]>e1-3 else a1
+        # bus lanes published for this block
+        bls=[]
+        for k in G['blt'].query(shapely.Point(*P_(L/2)[0][0]),predicate='dwithin',distance=5.) if len(S['bl']) else []:
+            q_,ty,red,dv=S['bl'][k]; um=P_(L/2)[1][0]; e=um@np.array(dv)
+            if abs(e)<.15: e=1. if s['dir']!=2 else -1.
+            bls.append((1 if e>0 else -1,ty,red))
+        bls=sorted(set(bls))[:2]; noP={sg for sg,ty,_ in bls if ty==1}
         # parked cars against the real curb
         for side,pk in((1,s['pk']>=1),(-1,s['pk']>=2 or s['pk']==1 and False)):
-            if not pk or half<3.3: continue
+            if not pk or half<3.3 or side in noP: continue
             q=np.arange(a0+4.2,a1-3.4,5.75); 
             if not len(q): continue
             q=q+rng.uniform(-.35,.35,len(q)); d,p,u,n=curb(q,side); ok=~np.isnan(d)&(d>2.6)&(rng.random(len(q))<(.9 if half<9 else .82)); z=p+n*(d-1.22)[:,None]; ok&=ins(z[:,0],z[:,1])
             for sg in(-1,1):
                 for lat in(-.75,.75): w=z+u*sg*2.1+n*lat; ok&=at(road,w[:,0],w[:,1])
-            for H,rad in((hyd,4.3),(stops,9.5)):
+            for H,rad in((hyd,4.3),(stops,9.5),(cbk,7.5)):
                 if len(H): ok&=np.min(np.hypot(z[:,0,None]-H[None,:,0],z[:,1,None]-H[None,:,1]),1)>rad
             back=(s['dir']==0 and side==-1) or s['dir']==2
             for k in np.nonzero(ok)[0]: put('car',z[k,0],z[k,1],np.arctan2(u[k,1],u[k,0])+(np.pi if back else 0)+rng.normal(0,.012),int(rng.integers(0,256)))
@@ -168,13 +245,21 @@ def tilejob(t):
                     else:
                         if len(S['osmlamp_t'].get(t,[])) and np.min(np.hypot(*(S['osmlamp_t'][t]-[x,y]).T))<14: continue
                         put('lamp',x,y,ang,0)
+        # covers in the roadway: sewer manholes near the middle, smaller utility lids off to one side
+        if ins(*P_(L/2)[0][0]) and L>18:
+            for q0 in np.arange(a0+rng.uniform(3,14),a1-2,rng.uniform(26,44)):
+                p,u=P_(q0); n=np.array([u[0][1],-u[0][0]]); z=p[0]+n*(mid+rng.normal(0,.5)); 
+                if at(road,*z) and not at(xw,*z) and ins(*z): put('manhole',*z,rng.uniform(0,6.28),0)
+                if rng.random()<.55:
+                    z=p[0]+u[0]*rng.uniform(3,12)+n*(mid+half*rng.choice([-.55,.55])+rng.normal(0,.4))
+                    if at(road,*z) and ins(*z): put('manhole',*z,rng.uniform(0,6.28),1+int(rng.integers(0,2)))
         # paint
         if L>14 and a1-a0>8:
             pl=lambda qa,qb,off:[(p1[0]-ox+nn[0]*off,p1[1]-oy+nn[1]*off,p2[0]-ox+n2[0]*off,p2[1]-oy+n2[1]*off) for p1,p2,nn,n2 in _pl(c,cum,qa,qb,mid)]
             own=ins(*(P_(L/2)[0][0])); tl=s['tl']; dr=s['dir']
             if own and dr!=3:
                 busy=tl>=3 or half>5.6 or s['bike']>0
-                if dr==0 and (tl>=2 and half>4.4): 
+                if dr==0 and (tl>=4 or half>=5.6): 
                     for l in pl(a0,a1,0): mk.append((2,*l,3))
                 per=max(1,(tl/2 if dr==0 else tl)); park=2.45 if s['pk'] else .4; use=half-park
                 if busy and dr==0 and tl>=4:
@@ -195,6 +280,16 @@ def tilejob(t):
                 elif busy and s['pk']:
                     for sg in(1,-1):
                         for l in pl(a0,a1,sg*use): mk.append((0,*l,1.0))
+                for sg,ty,red in bls:
+                    o=half-1.75 if ty==1 else half-(2.45 if s['pk'] else 0)-1.75
+                    if ty==2: o,sg=(1.9,sg) if dr==0 else (half-1.75,-sg)
+                    if o<1.4 and dr==0: continue
+                    if red:
+                        for l in pl(a0,a1,sg*o): mk.append((14,*l,32))
+                    for l in pl(a0,a1,sg*(o-1.65)): mk.append((0,*l,1.6))
+                    um=P_(L/2)[1][0]
+                    for q0 in np.arange(a0+14,a1-9,46.):
+                        for l in pl(q0,q0+4.6,sg*o): mk.append((15,*(l if (sg>0)==(ty!=2 or dr==0) else (l[2],l[3],l[0],l[1])),28)); break
                 # stop bars and lane arrows on the approach
                 for e_,fw in((1,True),(0,False)):
                     if (e0 if e_==0 else e1)<2 or dr==(2 if fw else 1): continue
@@ -204,6 +299,22 @@ def tilejob(t):
                         nl=max(1,int(round(per))); ww=(use if dr==0 else 2*use)/nl
                         for z in range(nl):
                             cc=p-u*7+n*(m+((0 if dr==0 else -use)+ww*(z+.5))); f=cc+u*3.2; mk.append((5,cc[0]-ox,cc[1]-oy,f[0]-ox,f[1]-oy,(8 if z==nl-1 and nl>1 else 9 if z==0 and nl>2 else 7)))
+    # speed humps at their blocks, spaced evenly (the city lists how many per block, not where)
+    for x,y,ux,uy in S['hump'][G['hi'].get(t,[])] if len(S['hump']) else []:
+        n=np.array([uy,-ux]); r=np.arange(0,12,.2); e=[]
+        for sg in(1,-1): w=np.array([x,y])+n*sg*r[:,None]; k=np.nonzero(~at(road,w[:,0],w[:,1]))[0]; e.append(r[k[0]] if len(k) else 0)
+        if min(e)>1.5: a_=np.array([x,y])+n*(e[0]-.15); b_=np.array([x,y])-n*(e[1]-.15); mk.append((13,a_[0]-ox,a_[1]-oy,b_[0]-ox,b_[1]-oy,36))
+    # sidewalk sheds along the street walls of buildings under permit
+    sheds=[]
+    for k in G['shi'].get(t,[]):
+        c=S['shed'][k]; ar=np.sum(c[:-1,0]*c[1:,1]-c[1:,0]*c[:-1,1]); c=c if ar>0 else c[::-1]
+        for a_,b_ in zip(c[:-1],c[1:]):
+            l=np.hypot(*(b_-a_)); 
+            if l<3.5: continue
+            u=(b_-a_)/l; n=np.array([u[1],-u[0]]); m_=(a_+b_)/2; r=np.arange(.6,9,.25); w=m_+n*r[:,None]; hb=at(bld,w[:,0],w[:,1]); hr=at(road,w[:,0],w[:,1])
+            if not hr.any() or hb[:np.argmax(hr)].any(): continue
+            dp=min(3.4,r[np.argmax(hr)]-.75)
+            if dp>1.6 and -PAD<m_[0]-ox<TILE+PAD and -PAD<m_[1]-oy<TILE+PAD and ins(*m_): sheds.append((a_[0]-ox,a_[1]-oy,b_[0]-ox,b_[1]-oy,dp)); 
     # crosswalks: surveyed lines clipped to the carriageway
     ix=G['xt'].query(shapely.box(ox,oy,ox+TILE,oy+TILE))
     for k in ix:
@@ -254,7 +365,62 @@ def tilejob(t):
         m=ins(S['grate'][:,0],S['grate'][:,1])
         for x,y,a,l,w in S['grate'][m]:
             u=np.array([np.cos(a),np.sin(a)])*l/2; mk.append((12,x-u[0]-ox,y-u[1]-oy,x+u[0]-ox,y+u[1]-oy,min(250,w*10)))
-    return t,dict(props=pr,marks=mk,trees=tr,nsurv=nsurv,signs=signs,wires=wires,ents=ents,streets=[a[0] for a in st])
+    # ---- tidy: nothing inside a wall, afloat, in the carriageway, or standing in something else
+    DECK={P['bench'],P['litter'],P['fountain'],P['picnic'],P['flagpole'],P['lamp']}; FLAT={P['car'],P['basin'],P['manhole'],P['pit'],P['parksign'],P['cone'],P['barrel']}; st_=Counter()
+    RAD={'shelter':1.5,'linknyc':.7,'signal':.5,'alarm':.35,'lamp':.4,'lamp_double':.4,'pole':.4,'hydrant':.45,'busstop':.3,'citibike':2.4,'mailbox':.5,'newsbox':.4,'litter':.45,'bikerack':.8,'bench':.9,'meter':.25,'stopsign':.25,'fountain':.6,'picnic':1.2,'flagpole':.4,'bollard':.2}; order={P[k]:n for n,k in enumerate(RAD)}
+    keep=[]; occ=[(e[0],e[1],max(1.2,e[4]/2+.4)) for e in ents]; T_=np.array([(a[0],a[1]) for a in tr[:nsurv]]) if nsurv else np.zeros((0,2)); pn=[]
+    clear=lambda x,y,r: all((x-a)**2+(y-b)**2>(r+c)**2 for a,b,c in occ)
+    good=lambda x,y,dk: 0<=x<TILE and 0<=y<TILE and not at(road,x+ox,y+oy) and not at(bld,x+ox,y+oy) and (at(land,x+ox,y+oy) or dk)
+    for q in sorted((q for q in pr if q[0] not in FLAT),key=lambda q:order.get(q[0],99)):
+        k,x,y,r,v=q; nm=inv_[k]; rd=RAD.get(nm,.4); dk=k in DECK and at(G['L_board'](t,box,N,tf),x+ox,y+oy) if k in DECK else False
+        if good(x,y,dk) and clear(x,y,rd): keep.append(q); occ.append((x,y,rd)); continue
+        ok=False; tx,ty_=-np.sin(r),np.cos(r)
+        for d_ in(.5,-.5,1,-1,1.5,-1.5,2.2,-2.2,3,-3,4,-4):
+            for b_ in(0,.35,-.35):
+                X,Y=x+tx*d_-np.cos(r)*b_,y+ty_*d_-np.sin(r)*b_
+                if good(X,Y,dk) and clear(X,Y,rd): keep.append((k,X,Y,r,v)); occ.append((X,Y,rd)); ok=True; break
+            if ok: break
+        if not ok and nm in('signal','stopsign') and not at(road,x+ox,y+oy) and not at(bld,x+ox,y+oy): keep.append(q); occ.append((x,y,.2)); ok=True
+        st_['moved' if ok else 'dropped:'+nm]+=1
+    O_=np.array([(a,b,c) for a,b,c in occ]) if occ else np.zeros((0,3)); mv={}
+    for q in (q for q in pr if q[0] in FLAT):
+        k,x,y,r,v=q
+        if k==P['parksign']:                                # plates that share a post move together
+            key=(round(x,2),round(y,2)); 
+            if key not in mv:
+                mv[key]=None
+                for d_ in(0,.6,-.6,1.2,-1.2,2,-2):
+                    X,Y=x-np.sin(r)*d_,y+np.cos(r)*d_
+                    if good(X,Y,False) and (not len(O_) or (np.hypot(O_[:,0]-X,O_[:,1]-Y)>O_[:,2]+.15).all()) and (not len(T_) or np.hypot(T_[:,0]-X,T_[:,1]-Y).min()>.55): mv[key]=(X,Y); break
+            if mv[key]: keep.append((k,*mv[key],r,v)); st_['signs']+=1
+            else: st_['dropped:parksign']+=1
+            continue
+        keep.append(q)
+    # trees give way to fixed things and never share a trunk
+    tr2=[]; seen=set()
+    for n_,a_ in enumerate(tr):
+        key=(int(a_[0]/.9),int(a_[1]/.9))
+        if key in seen or n_<nsurv and len(O_) and (np.hypot(O_[:,0]-a_[0],O_[:,1]-a_[1])<O_[:,2]*.6+.15).any(): st_['dropped:tree']+=1; nsurv-=0; continue
+        seen.add(key); tr2.append(a_)
+    tr=tr2; nsurv=min(nsurv,len(tr))
+    # paint stays on the carriageway
+    mk2=[]
+    for m_ in mk:
+        k,xa,ya,xb,yb,w=m_
+        if k in(10,11,12,13): mk2.append(m_); continue
+        l=np.hypot(xb-xa,yb-ya); n_=max(2,int(l/.5)); z=np.linspace(0,1,n_); X,Y=xa+(xb-xa)*z,ya+(yb-ya)*z; o_=at(road,X+ox,Y+oy)&(~at(xw,X+ox,Y+oy) if k!=4 else True)
+        if o_.all(): mk2.append(m_); continue
+        if k in(5,15): st_['paint']+=1; continue
+        lab,c_=ndi.label(o_); st_['paint']+=1
+        for q in range(1,c_+1):
+            e=np.nonzero(lab==q)[0]
+            if z[e[-1]]*l-z[e[0]]*l>(1.6 if k==4 else 2.5): mk2.append((k,X[e[0]],Y[e[0]],X[e[-1]],Y[e[-1]],w))
+    mk=mk2; pr=keep
+    return t,dict(tidy=st_,sheds=sheds,props=pr,marks=mk,trees=tr,nsurv=nsurv,signs=signs,wires=wires,ents=ents,streets=[a[0] for a in st])
+inv_={v:k for k,v in P.items()}
+def board(t,box,N,tf):
+    if G.get('_bt',(None,))[0]!=t: g=G['L']['d_board'][G['T']['d_board'].query(box)]; G['_bt']=(t,rasterize([(x,1) for x in g if not x.is_empty],out_shape=(N,N),transform=tf,dtype='uint8')[::-1]>0 if len(g) else np.zeros((N,N),bool))
+    return G['_bt'][1]
 def _pl(c,cum,qa,qb,mid):
     """sub-polyline between arc lengths with normals (right-hand)"""
     qs=np.r_[qa,[v for v in cum if qa+.5<v<qb-.5],qb]; seg=np.diff(cum); k=np.clip(np.searchsorted(cum,qs,'right')-1,0,len(seg)-1); u=(c[k+1]-c[k])/np.maximum(seg[k],1e-6)[:,None]; p=c[k]+u*(qs-cum[k])[:,None]; n=np.c_[u[:,1],-u[:,0]]; p=p+n*mid
@@ -268,7 +434,11 @@ def main():
     S=prep(); G['S']=S; L={}
     g,_=geoms('roadbed'); L['road']=simp(shapely.make_valid(g),.1); g,d=geoms('median'); sc=np.array(d['sub_code']); L['median']=shapely.make_valid(g[np.isin(sc,['360020','360080','360050','360030','360040'])])
     g,d=geoms('transport'); fc=np.array(d['feat_code']); g=shapely.make_valid(g); L['d_road']=g[np.isin(fc,['2300','2350'])]; L['d_rail']=g[np.isin(fc,['2320','2340'])]
+    g,_=geoms('boardwalk'); L['d_board']=shapely.make_valid(g); G['L_board']=board; G['gr']=pickle.load(open(WORK/'ground.pkl','rb'))
     g,_=geoms('buildings'); L['bld']=shapely.make_valid(g); G['L']=L; G['T']={k:shapely.STRtree(v) for k,v in L.items()}; log('polygon layers')
+    G['pi']=bytile(S['psign'][:,:2]); G['bi']=bytile(S['basin']); G['hi']=bytile(S['hump'][:,:2]); G['shi']=defaultdict(list); G['blt']=shapely.STRtree([b[0] for b in S['bl']])
+    for k,c in enumerate(S['shed']):
+        for t_ in {(int((x-X0)//TILE),int((y-Y0)//TILE)) for x,y in c}: G['shi'][t_].append(k)
     G['oi']=bytile(S['one'][:,1:3]); G['ti']=bytile(S['tree'][:,:2]); ol=bytile(S['osmlamp']); S['osmlamp_t']={k:S['osmlamp'][v] for k,v in ol.items()}; add=np.c_[np.full(len(S['osmlamp']),P['lamp']),S['osmlamp'],np.full(len(S['osmlamp']),np.nan),np.zeros(len(S['osmlamp']))]; S['one']=np.r_[S['one'],add]; G['oi']=bytile(S['one'][:,1:3])
     si=defaultdict(list); mids=[]
     for k,s in enumerate(S['st']):
@@ -290,5 +460,6 @@ def main():
     log(len(ts),'tiles')
     with mp.Pool(4) as p: R=dict(p.imap_unordered(tilejob,ts,12))
     pickle.dump(dict(tiles=R,st=S['st'],names=S['names']),open(WORK/('props_test.pkl' if 'test' in sys.argv else 'props.pkl'),'wb'))
+    tc=Counter(); [tc.update(r['tidy']) for r in R.values()]; log('tidied',dict(tc.most_common())); log('shed runs',sum(len(r['sheds']) for r in R.values()))
     c=Counter(p[0] for r in R.values() for p in r['props']); inv={v:k for k,v in P.items()}; log({inv[k]:v for k,v in c.most_common()}); m=Counter(x[0] for r in R.values() for x in r['marks']); print('marks',dict(m)); print('trees',sum(len(r['trees']) for r in R.values()),'surveyed',sum(r['nsurv'] for r in R.values()),'signs',sum(len(r['signs']) for r in R.values()),'wires',sum(len(r['wires']) for r in R.values()),'entrances',sum(len(r['ents']) for r in R.values()))
 if __name__=='__main__': main()

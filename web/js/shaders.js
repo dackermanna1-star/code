@@ -1,4 +1,5 @@
 import { L } from './layers.js';
+import { SKEL } from './body.js';
 const H = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2D; precision highp sampler2DShadow;
 layout(std140) uniform F { mat4 VP; mat4 S0; mat4 S1; mat4 S2; vec4 cam; vec4 sun; vec4 sunC; vec4 sky; vec4 gnd; vec4 fog; vec4 hor; vec4 tm; vec4 org; vec4 lmo; vec4 fx; vec4 pl[16]; };
@@ -27,7 +28,6 @@ vec3 points(vec3 r, vec3 n) { vec3 s = vec3(0.); for (int i = 0; i < 8; i++) { v
 vec3 env(vec3 r, float rough) { return fx.w > 0. ? textureLod(uE, r, rough * 5.5).rgb : (r.z > -.05 ? skyc(normalize(vec3(r.xy, max(r.z, .02)))) : gnd.rgb * .6); }
 `;
 const DITH = `float bayer(vec2 p) { ivec2 q = ivec2(p) & 3; int v = q.x ^ q.y; int b = ((v & 1) << 3) | ((q.y & 1) << 2) | (v & 2) | ((q.y & 2) >> 1); return (float(b) + .5) / 16.; }\n`;
-const SKEL = `void person(int lim, inout vec3 p, inout vec3 n) { float w = iC.w * 6.283 + cam.w * 6.6, piv = lim <= 2 ? .84 : 1.4, a = sin(w + (lim == 1 || lim == 4 ? 0. : 3.1416)) * (lim <= 2 ? .55 : .42) * step(.01, iC.w); p = vec3(p.x * cos(a) + (p.z - piv) * sin(a), p.y, (p.z - piv) * cos(a) - p.x * sin(a) + piv); }`;
 // ---- everything built from quads: streets, buildings, furniture, vehicles, trees
 export const worldVS = inst => H + `
 in vec4 aP; in vec4 aN; in vec2 aU; in vec4 aC; ${inst ? 'in vec4 iP; in vec2 iS; in vec4 iC; in vec4 iQ; uniform vec4 uW;' : ''}
@@ -42,7 +42,7 @@ void main() {
   if ((f & 128) != 0) {                                 // leaves: cards keep their shape whatever the crown's proportions, and sway
     vec3 c0 = p * vec3(iS.x, iS.x, iS.y); float sz = float(lim & 127) / 64. * iS.x; if (sz > 0.) { float h = fract(sin(dot(aP.xyz, vec3(.1271, .3117, .0747))) * 437.5453), h2 = fract(h * 57.31), h3 = fract(h * 311.7); float az = h * 6.283, el = (h2 - .25) * 1.5, ro = h3 * 6.283; vec3 U = vec3(-sin(az), cos(az), 0.), V = vec3(-cos(az) * sin(el), -sin(az) * sin(el), cos(el)); vec2 q = rot(vU * 2. - 1., ro) * sz; c0 += U * q.x + V * q.y; col.rgb *= .80 + .40 * h2; }
     float w = cam.w * 1.1 + iP.x * .31 + c0.x * .5; float am = tm.y * .012 * c0.z; c0.xy += am * vec2(sin(w), cos(w * 1.17)) + tm.y * .035 * vec2(sin(cam.w * 4.3 + c0.z * 2.1 + c0.y * 3.), cos(cam.w * 3.7 + c0.x * 2.7)); p = c0; ao *= .96 + .04 * sin(w * 2.);
-  } else if (lim > 0 && lim < 8) { person(lim, p, n); p *= vec3(iS.x, iS.x, iS.y); }
+  } else if (lim > 31 && lim < 42) { person(lim, p, n); p *= vec3(iS.x, iS.x, iS.y); if (aC.y < .1 && lay == ${L.people}) col.rgb = pow(cloth(aC, iC.w), vec3(.4545)); }
   else { if (lim >= 20 && lim < 22) { vec2 pv = vec2(lim == 20 ? uW.x : uW.y, uW.z); p.xz = rot(p.xz - pv, -iQ.z) + pv; n.xz = rot(n.xz, -iQ.z); if (lim == 20) { vec2 c = vec2(uW.x, sign(aP.y) * uW.w); p.xy = rot(p.xy - c, iQ.w) + c; n.xy = rot(n.xy, iQ.w); } }
     else if (lim >= 8 && lim < 15) { int st = int(iC.w * 255. + .5); float bl = step(.5, fract(cam.w * 1.5 + iP.w)); lampk = lim == 8 ? ((st & 1) != 0 ? 2.2 : 0.) : lim == 9 ? ((st & 2) != 0 ? 2.6 : (st & 1) != 0 ? 1.15 : 0.) : lim == 10 ? ((st & 4) != 0 ? bl * 2.4 : 0.) : lim == 11 ? ((st & 8) != 0 ? bl * 2.4 : 0.) : lim == 12 ? ((st & 16) != 0 ? 1.6 : 0.) : (st & 32) != 0 ? step(.5, fract(cam.w * 2.3 + (lim == 14 ? .5 : 0.))) * 4. : 0.; }
     p *= vec3(iS.x, iS.x, iS.y); if (uW.z > 0.) { p.xz = rot(p.xz, iQ.x); n.xz = rot(n.xz, iQ.x); p.yz = rot(p.yz, iQ.y); n.yz = rot(n.yz, iQ.y); } }

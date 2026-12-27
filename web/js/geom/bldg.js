@@ -2,6 +2,7 @@
 // fire escapes and shopfronts for one 128 m cell. Both read the same surveyed walls and the same storey layout.
 import { L } from '../layers.js';
 import { QB, rnd, hash, mul, mix } from '../qb.js';
+import { shopClutter } from '../kit.js';
 import { SPEC, layout } from './spec.js';
 import earcut from '../../vendor/earcut.js';
 const c565 = c => [(c >> 11) * 8.2, (c >> 5 & 63) * 4.05, (c & 31) * 8.2];
@@ -154,7 +155,7 @@ function facade(Q, C, G, A, T, b, sp, e, y, m, front, main, r, side, st, store) 
   let doorBay = -1, z = e.gz; const trim = b.a === 0 ? mul(b.c, .92) : b.a === 2 ? mul(b.c, 1.05) : STONE, shop = store && (front || b.g & 8);
   if (main) doorBay = b.a <= 3 ? (side ? nb - 1 : 0) : b.a === 8 ? (nb > 1 ? (side ? nb - 1 : 0) : 0) : nb >> 1; const yd = b.y;
   // --- street level
-  if (shop) { shops(Q, C, G, A, b, e, y, m, st.get(e.v) || [], r, front); }
+  if (shop) { shops(Q, C, G, A, b, e, y, m, st.get(e.v) || [], r, front, T); }
   else if (y.stoop) {                                 // garden level, parlour floor raised over it
     const base = [m[0], m[1], mul(m[2], .97)], ops = []; for (let i = 0; i < nb; i++) { const u = (i + .5) * bw; if (i === doorBay) ops.push({ u0: u - .45, u1: u + .45, z0: z - .1, z1: z + 1.7, pane: L.door, col: IRON, d: .5 }); else { ops.push({ u0: u - w / 2, u1: u + w / 2, z0: z + .45, z1: z + 1.55, pane: ww[(k0 + i) % ww.length], d: .18 }); C.wall(...P2(e, u - w / 2, .02), ...P2(e, u + w / 2, .02), z + .45, z + 1.55, L.bars, IRON, 0, 0, 1, 1); } }
     storey(Q, e, base, z, z + y.g, ops, .7); Q.box(...O, 0, e.l, 0, .08, z + y.g - .16, z + y.g, L.plain, trim, 25, .5);
@@ -225,7 +226,7 @@ function frontyard(Q, C, T, b, e, yd, du, k0, r, high) {
   if (b.a <= 4 || b.a === 9 || b.a === 10) { const u = du > e.l / 2 ? .7 : e.l - .7; if (r(31) < .75) for (let k = 0; k < 2 + (k0 & 1); k++) { const [x, y] = P2(e, u + (du > e.l / 2 ? k * .62 : -k * .62), D - .45), zz = H(u); Q.cyl(x, y, zz - .1, zz + .82, .22, .27, 7, L.plain, [[52, 56, 60], [40, 70, 50], [90, 92, 94]][(k0 >>> k) % 3]); Q.cyl(x, y, zz + .82, zz + .9, .29, .24, 7, L.plain, [40, 42, 44]); }
     if (r(32) < .55 && D > 1.2) { const a = du > e.l / 2 ? 1.9 : .3, w = Math.max(1, e.l - 3.2), h = .5 + r(33) * .6; Q.box(...O, a, a + w, D - .8, D - .15, z - .2, z + h, L.hedge, mix([72, 98, 54], [120, 124, 70], r(34)), 47, .8); } }
 }
-function shops(Q, C, G, A, b, e, y, m, list, r, front) {
+function shops(Q, C, G, A, b, e, y, m, list, r, front, T) {
   const O = e.O, z = e.gz, n = Math.max(1, Math.round(e.l / 5.6), Math.min(list.length, Math.floor(e.l / 2.8))), uw = e.l / n, k0 = hash(b.s, e.v), zt = z + y.g, sh = Math.min(.95, y.g * .24), units = Array(n).fill(null);
   for (const s of list) { let i = Math.min(n - 1, Math.max(0, s[0] / uw | 0)); for (let t = 0; t < n && units[i]; t++) i = (i + 1) % n; if (!units[i]) units[i] = s; }
   for (let i = 0; i < n; i++) {
@@ -236,6 +237,7 @@ function shops(Q, C, G, A, b, e, y, m, list, r, front) {
     for (const [a, q] of [[u0, 1], [u1, -1]]) { const p = X(a, 0), w = X(a, bk); q > 0 ? Q.wall(...p, ...w, z, zs, L.plain, mul(b.c, .7), 0, 0, 1, 1) : Q.wall(...w, ...p, z, zs, L.plain, mul(b.c, .7), 0, 0, 1, 1); }
     if (shut) { Q.wall(...X(u0, .1), ...X(u1, .1), z - .1, zs, L.gate, mix([196, 196, 192], TRIM[h & 7], .3), (h >>> 4 & 3) * .25, 0, (h >>> 4 & 3) * .25 + uw / 3, 1, .8, .9); }
     else { pane(u0, du - dw, bk); pane(du + dw, u1, bk); const dd = .8; Q.wall(...X(du - dw, bk), ...X(du - dw, dd), z, zs, glz, W3, 0, 0, .3, 1, .7, .7); Q.wall(...X(du + dw, dd), ...X(du + dw, bk), z, zs, glz, W3, 0, 0, .3, 1, .7, .7); Q.wall(...X(du - dw, dd), ...X(du + dw, dd), z + .02, z + 2.3, L.doorglass, W3, 0, 0, 1, 1, .8, .6); Q.wall(...X(du - dw, dd), ...X(du + dw, dd), z + 2.3, zs, glz, W3, .02, .5, .3, .7, .6, .5); Q.quad(...X(du - dw, bk), z + .02, ...X(du + dw, bk), z + .02, ...X(du + dw, dd), z + .02, ...X(du - dw, dd), z + .02, L.concrete, CONC); Q.quad(...X(u0, bk), zs, ...X(u0, 0), zs, ...X(u1, 0), zs, ...X(u1, bk), zs, L.plain, dark, 0, 0, 1, 1, .5, .5); }
+    if (!shut && name !== 'FOR RENT') shopClutter(Q, C, T, e, du - dw - u0 > u1 - du - dw ? u0 : du + dw, du - dw - u0 > u1 - du - dw ? du - dw : u1, cat, h >>> 3);
     // roll-gate housing, sign and awning
     Q.box(...O, u0, u1, 0, .16, zs - .02, zs + .2, L.metal, [150, 150, 146], 31, .5); const aw = (h >>> 14) % 100 < 46, wide = Math.max(1, Math.min(2, Math.round(uw / 4)));
     if (aw && name !== 'FOR RENT') { const t = A.put(name, bg, fg, h % 5, 1), D = 1.0, zl = zs - .1, zh = zt - .05; Q.quad(...P2(e, u0, D), zl + .28, ...P2(e, u1, D), zl + .28, ...P2(e, u1, .02), zh, ...P2(e, u0, .02), zh, L.plain, bg); if (t) { const a = P2(e, u0, D), c = P2(e, u1, D); G.wall(...a, ...c, zl, zl + .3, 0, W3, t[0], t[1], t[2], t[3]); const mw = Math.min(uw * .8, 3.6) / 2, mu = (u0 + u1) / 2, q = f => zl + .28 + (zh - zl - .28) * f, dd = f => D - (D - .02) * f + .02; G.quad(...P2(e, mu - mw, dd(.18)), q(.18) + .02, ...P2(e, mu + mw, dd(.18)), q(.18) + .02, ...P2(e, mu + mw, dd(.85)), q(.85) + .02, ...P2(e, mu - mw, dd(.85)), q(.85) + .02, 0, W3, t[0], t[1], t[2], t[3]); } else Q.wall(...P2(e, u0, D), ...P2(e, u1, D), zl, zl + .3, L.plain, bg, 0, 0, 1, 1); Q.quad(...P2(e, u0, .02), zh - .03, ...P2(e, u1, .02), zh - .03, ...P2(e, u1, D), zl + .26, ...P2(e, u0, D), zl + .26, L.plain, mul(bg, .4), 0, 0, 1, 1, .4, .5); for (const [a, q] of [[u0, 0], [u1, 1]]) { const w = P2(e, a, .02), o = P2(e, a, D); q ? Q.tri(...o, zl + .28, ...w, zl, ...w, zh, L.plain, mul(bg, .8), [0, 0, 1, 0, 1, 1]) : Q.tri(...w, zl, ...o, zl + .28, ...w, zh, L.plain, mul(bg, .8), [0, 0, 1, 0, 1, 1]); } }

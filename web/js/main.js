@@ -13,7 +13,7 @@ async function start() {
   if (!gl) return fail('This needs WebGL 2, which this browser does not offer. A current Chrome, Safari, Edge or Firefox will run it.');
   try {
     const J = async u => { const r = await fetch('data/' + u); if (!r.ok) throw Error('Could not load ' + u + ' (' + r.status + ')'); return r.json(); }; prog(.03, 'Reading the street index'); [idx, places] = await Promise.all([J('index.json'), J('places.json')]);
-    W = window.W = new World(gl, 'data/', prog); apply(); await W.init(idx); P = window.P = new Player(W); life = window.LF = new Life(W, idx); ui();
+    W = window.W = new World(gl, 'data/', prog); apply(); await W.init(idx); P = window.P = new Player(W); life = window.LF = new Life(W, idx, P); ui();
     const s = store.get('pos', null), h = location.hash.slice(1), at = places.find(p => slug(p.n) === h); if (at) go(at); else if (s && s.length === 7 && !window.TEST) { [P.p[0], P.p[1], P.p[2], P.yaw, P.pitch] = s; P.fly = !!s[5]; W.hour = s[6]; } else go(places[0], true); mode(); prog(1, 'Ready'); $('#load').classList.add('off'); last = performance.now(); requestAnimationFrame(loop); setTimeout(() => $('#load').remove(), 900); if (!s) msg('Drag to look, W A S D to move, F to land and walk', 6000);
   } catch (e) { console.error(e); fail(String(e.message || e)); }
 }

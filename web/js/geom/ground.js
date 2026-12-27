@@ -3,6 +3,7 @@
 import { L } from '../layers.js';
 import { QB, rnd, hash, mul } from '../qb.js';
 import { rings, hung } from './tile.js';
+import { shed } from '../kit.js';
 import earcut from '../../vendor/earcut.js';
 //            layer, metres per repeat, tint, lift, takes the photo tint
 const W3 = [255, 255, 255], G = {
@@ -28,20 +29,22 @@ const nrm = (H, x, y) => { const a = H(x - 2, y) - H(x + 2, y), b = H(x, y - 2) 
 function flatEnough(T) { let m = 0; const z = T.z; for (let r = 0; r < 64; r += 2) for (let c = 0; c < 64; c += 2) { const o = r * 65 + c; m = Math.max(m, Math.abs(z[o] + z[o + 2] - 2 * z[o + 1]), Math.abs(z[o] + z[o + 130] - 2 * z[o + 65])); } return m; }
 export function ground(T, detailMarks = true) {
   const Q = new QB(9000), M = new QB(1200), C = new QB(600), d = T.d; Q.z0 = M.z0 = C.z0 = Math.round(T.h(128, 128)) + 60; const cell = flatEnough(T) < .07 ? 16 : CELL, H0 = (x, y) => T.h(x, y);
-  for (const p of rings(d, 'g_')) {
+  const R = rings(d, 'g_'), road = []; for (const p of R) { let ar = 0, pe = 0; const [o, n] = p.r[0], b = [1e9, 1e9, -1e9, -1e9]; for (let k = 0; k < n; k++) { const a = o + k, e = o + (k + 1) % n; ar += p.x[a] * p.y[e] - p.x[e] * p.y[a]; pe += Math.hypot(p.x[a] - p.x[e], p.y[a] - p.y[e]); b[0] = Math.min(b[0], p.x[a]); b[1] = Math.min(b[1], p.y[a]); b[2] = Math.max(b[2], p.x[a]); b[3] = Math.max(b[3], p.y[a]); } p.b = b; p.sliver = Math.abs(ar) / (pe + 1) < 16; if ((p.c === 0 || p.c === 18) && !p.sliver) road.push(p); }
+  for (const p of R) {
     const g = G[p.c] || G[2], xy = [], holes = []; for (let q = 0; q < p.r.length; q++) { if (q) holes.push(xy.length / 2); const [o, n] = p.r[q]; for (let k = 0; k < n; k++) xy.push(p.x[o + k] / 100, p.y[o + k] / 100); }
     const t = earcut(xy, holes), lift = g[3], H = (x, y) => T.h(x, y) + lift; Q.flag = g[4] ? 8 : 0;
     for (let k = 0; k < t.length; k += 3) { const a = t[k] * 2, b = t[k + 1] * 2, c = t[k + 2] * 2, s = (xy[b] - xy[a]) * (xy[c + 1] - xy[a + 1]) - (xy[b + 1] - xy[a + 1]) * (xy[c] - xy[a]); if (Math.abs(s) < 1e-4) continue; drape(Q, s > 0 ? [xy[a], xy[a + 1], xy[b], xy[b + 1], xy[c], xy[c + 1]] : [xy[a], xy[a + 1], xy[c], xy[c + 1], xy[b], xy[b + 1]], H, g, cell, false); }
-    if (p.c === 0 || p.c === 18) kerbs(Q, T, p);
+    if ((p.c === 0 || p.c === 18) && !p.sliver) kerbs(Q, T, p, road);
   }
-  Q.flag = 0; shore(Q, T); decks(Q, C, T); marks(M, T);
+  Q.flag = 0; shore(Q, T); decks(Q, C, T); marks(M, T); hump(Q, M, T); if (d.sd_p) { const n = d.sd_p.length / 5, s = d.sd_p; for (let k = 0; k < n; k++) shed(Q, C, T, s[k] / 100, s[n + k] / 100, s[2 * n + k] / 100, s[3 * n + k] / 100, s[4 * n + k] / 100); }
   if (d.wr_p) { const n = d.wr_p.length / 4, w = d.wr_p; for (let k = 0; k < n; k++) { const x0 = w[k] / 100, y0 = w[n + k] / 100, x1 = w[2 * n + k] / 100, y1 = w[3 * n + k] / 100, z0 = T.h(x0, y0), z1 = T.h(x1, y1), l = Math.hypot(x1 - x0, y1 - y0); if (l > 90) continue; for (const [h, o] of [[8.4, .5], [8.4, -.5], [7.1, 0], [6.6, .06], [6.2, 0]]) wire(C, x0 - 128, y0 - 128, z0 + h, x1 - 128, y1 - 128, z1 + h, l * .022 + (h < 8 ? .25 : 0), o, h < 8 ? .022 : .011); } }
   return [Q, M, C];
 }
 export function wire(C, x0, y0, z0, x1, y1, z1, sag, off, r) { const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * off, ny = (x1 - x0) / l * off; let p = null; for (let k = 0; k <= 5; k++) { const t = k / 5, q = [x0 + (x1 - x0) * t + nx, y0 + (y1 - y0) * t + ny, z0 + (z1 - z0) * t - sag * 4 * t * (1 - t)]; if (p) C.bar(...p, ...q, r, L.rubber, [40, 40, 42], 5); p = q; } }
-function kerbs(Q, T, p) {
-  const c = [186, 182, 174]; for (let q = 0; q < p.r.length; q++) { const [o, n] = p.r[q]; let ar = 0; for (let k = 0; k < n; k++) { const a = o + k, b = o + (k + 1) % n; ar += p.x[a] * p.y[b] - p.x[b] * p.y[a]; } const fl = (ar > 0) === (q === 0); for (let k = 0; k < n; k++) {
-    const a = fl ? o + k : o + (k + 1) % n, b = fl ? o + (k + 1) % n : o + k, xa = p.x[a], ya = p.y[a], xb = p.x[b], yb = p.y[b]; if ((xa === xb && (xa <= 0 || xa >= 25600)) || (ya === yb && (ya <= 0 || ya >= 25600))) continue; const x0 = xa / 100, y0 = ya / 100, x1 = xb / 100, y1 = yb / 100, l = Math.hypot(x1 - x0, y1 - y0); if (l < .02) continue; const n2 = Math.ceil(l / 12);
+function kerbs(Q, T, p, road) {
+  const c = [186, 182, 174], wet = (x, y) => { for (const r of road) if (x > r.b[0] && x < r.b[2] && y > r.b[1] && y < r.b[3] && inPoly(r, x, y)) return true; return false; }; // no kerb where one stretch of roadway simply meets the next
+  for (let q = 0; q < p.r.length; q++) { const [o, n] = p.r[q]; let ar = 0; for (let k = 0; k < n; k++) { const a = o + k, b = o + (k + 1) % n; ar += p.x[a] * p.y[b] - p.x[b] * p.y[a]; } const fl = (ar > 0) === (q === 0); for (let k = 0; k < n; k++) {
+    const a = fl ? o + k : o + (k + 1) % n, b = fl ? o + (k + 1) % n : o + k, xa = p.x[a], ya = p.y[a], xb = p.x[b], yb = p.y[b]; if ((xa === xb && (xa <= 0 || xa >= 25600)) || (ya === yb && (ya <= 0 || ya >= 25600))) continue; const x0 = xa / 100, y0 = ya / 100, x1 = xb / 100, y1 = yb / 100, l = Math.hypot(x1 - x0, y1 - y0); if (l < .02) continue; if (wet((xa + xb) / 2 + (yb - ya) / l * .35, (ya + yb) / 2 - (xb - xa) / l * .35)) continue; const n2 = Math.ceil(l / 12);
     for (let i = 0; i < n2; i++) { const ax = x1 + (x0 - x1) * i / n2, ay = y1 + (y0 - y1) * i / n2, bx = x1 + (x0 - x1) * (i + 1) / n2, by = y1 + (y0 - y1) * (i + 1) / n2, za = T.h(ax, ay), zb = T.h(bx, by); Q.quad(ax - 128, ay - 128, za - .02, bx - 128, by - 128, zb - .02, bx - 128, by - 128, zb + .155, ax - 128, ay - 128, za + .155, L.concrete, c, 0, 0, l / n2 / 2, .1, .72, 1);
       const w = .17, nx = -(by - ay) / (l / n2) * w, ny = (bx - ax) / (l / n2) * w; Q.quad(ax - 128, ay - 128, za + .157, bx - 128, by - 128, zb + .157, bx - 128 + nx, by - 128 + ny, zb + .16, ax - 128 + nx, ay - 128 + ny, za + .16, L.concrete, c, 0, 0, l / n2 / 2, .1); }
   } }
@@ -70,15 +73,23 @@ function decks(Q, C, T) {
   }
 }
 function marks(M, T) {
-  const d = T.d; if (!d.mk_t) return; const n = d.mk_t.length, p = d.mk_p, wh = [240, 240, 234], h = (x, y) => T.h(x, y) + .012, sett = rings(d, 'g_').filter(q => q.c === 18);
-  const strip = (x0, y0, x1, y1, w, lay, c, vs, across = false) => { const l = Math.hypot(x1 - x0, y1 - y0); if (l < .05) return; const ux = (x1 - x0) / l, uy = (y1 - y0) / l, nx = -uy * w / 2, ny = ux * w / 2, k = Math.max(1, Math.ceil(l / 8)); for (let i = 0; i < k; i++) { const a = l * i / k, b = l * (i + 1) / k, X = (t, s) => x0 + ux * t + nx * s, Y = (t, s) => y0 + uy * t + ny * s, P = [[a, 1], [a, -1], [b, -1], [b, 1]], V = P.map(([t, s]) => [X(t, s), Y(t, s)]); M.quad(V[0][0] - 128, V[0][1] - 128, h(...V[0]), V[1][0] - 128, V[1][1] - 128, h(...V[1]), V[2][0] - 128, V[2][1] - 128, h(...V[2]), V[3][0] - 128, V[3][1] - 128, h(...V[3]), lay, c, 0, a / vs % 8, 1, a / vs % 8 + (b - a) / vs); if (across) { const o = (M.n - 1) * 40, s = M.s; for (const [q, u, v] of [[0, a / vs, 1], [1, a / vs, 0], [2, b / vs, 0], [3, b / vs, 1]]) { s[o + q * 10 + 6] = u * 256; s[o + q * 10 + 7] = v * 256; } } } };
+  const d = T.d; if (!d.mk_t) return; const n = d.mk_t.length, p = d.mk_p, wh = [240, 240, 234], h = (x, y) => T.h(x, y) + .02, sett = rings(d, 'g_').filter(q => q.c === 18);
+  const strip = (x0, y0, x1, y1, w, lay, c, vs, across = false) => { const l = Math.hypot(x1 - x0, y1 - y0); if (l < .05) return; const ux = (x1 - x0) / l, uy = (y1 - y0) / l, nx = -uy * w / 2, ny = ux * w / 2, k = Math.max(1, Math.ceil(l / 4)); for (let i = 0; i < k; i++) { const a = l * i / k, b = l * (i + 1) / k, X = (t, s) => x0 + ux * t + nx * s, Y = (t, s) => y0 + uy * t + ny * s, P = [[a, 1], [a, -1], [b, -1], [b, 1]], V = P.map(([t, s]) => [X(t, s), Y(t, s)]); M.quad(V[0][0] - 128, V[0][1] - 128, h(...V[0]), V[1][0] - 128, V[1][1] - 128, h(...V[1]), V[2][0] - 128, V[2][1] - 128, h(...V[2]), V[3][0] - 128, V[3][1] - 128, h(...V[3]), lay, c, 0, a / vs % 8, 1, a / vs % 8 + (b - a) / vs); if (across) { const o = (M.n - 1) * 40, s = M.s; for (const [q, u, v] of [[0, a / vs, 1], [1, a / vs, 0], [2, b / vs, 0], [3, b / vs, 1]]) { s[o + q * 10 + 6] = u * 256; s[o + q * 10 + 7] = v * 256; } } } };
   for (let k = 0; k < n; k++) {
     const x0 = p[k] / 100, y0 = p[n + k] / 100, x1 = p[2 * n + k] / 100, y1 = p[3 * n + k] / 100, w = d.mk_w[k] / 10; if (sett.length && d.mk_t[k] < 9 && sett.some(q => inPoly(q, (x0 + x1) * 50, (y0 + y1) * 50))) continue;
     switch (d.mk_t[k]) {
       case 0: strip(x0, y0, x1, y1, Math.max(.1, w || .12), L.solidpaint, wh, 4); break; case 1: strip(x0, y0, x1, y1, .13, L.dash, wh, 9); break; case 2: strip(x0, y0, x1, y1, .42, L.dyel, W3, 5); break;
       case 3: strip(x0, y0, x1, y1, Math.max(1.2, w), L.solidpaint, [92, 160, 104], 5); break; case 4: strip(x0, y0, x1, y1, Math.max(.3, w), L.solidpaint, wh, 3); break; case 6: strip(x0, y0, x1, y1, .12, L.solidpaint, wh, 4); break;
+      case 14: strip(x0, y0, x1, y1, w || 3.2, L.solidpaint, [158, 66, 58], 5); break; case 15: strip(x0, y0, x1, y1, 2.7, L.busonly, wh, Math.max(1, Math.hypot(x1 - x0, y1 - y0))); break;
       case 5: strip(x0, y0, x1, y1, 1.5, d.mk_w[k] === 8 ? L.arrowR : d.mk_w[k] === 9 ? L.arrowL : L.arrowS, wh, Math.max(1, Math.hypot(x1 - x0, y1 - y0))); break;
       case 10: strip(x0, y0, x1, y1, w || 3, L.zebra, wh, 1.25, true); break; case 11: strip(x0, y0, x1, y1, w || 3, L.xline, wh, 3); { const o = (M.n - 1) * 40; } break; case 12: strip(x0, y0, x1, y1, w || 1.2, L.ventgrate, W3, 2); break;
     }
+  }
+}
+// speed humps: a real 9 cm rise across the carriageway with shark's teeth on both approaches
+function hump(Q, M, T) {
+  const d = T.d; if (!d.mk_t) return; const n = d.mk_t.length, p = d.mk_p; for (let k = 0; k < n; k++) { if (d.mk_t[k] !== 13) continue; const x0 = p[k] / 100, y0 = p[n + k] / 100, x1 = p[2 * n + k] / 100, y1 = p[3 * n + k] / 100, l = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l, nx = -uy, ny = ux, m = Math.max(2, Math.round(l / 1.5)), S = 6, W = 1.8, z = (a, s) => { const X = x0 + ux * a + nx * s, Y = y0 + uy * a + ny * s, e = Math.min(1, Math.min(a, l - a) / .4); return [X - 128, Y - 128, T.h(X, Y) + .012 + .09 * e * Math.max(0, Math.cos(s / W * 1.5708))]; };
+    for (let i = 0; i < m; i++) for (let j = 0; j < S; j++) { const a = l * i / m, b = l * (i + 1) / m, s = W * (2 * j / S - 1), t = W * (2 * (j + 1) / S - 1); Q.quad(...z(a, s), ...z(b, s), ...z(b, t), ...z(a, t), L.asphalt, [226, 224, 222], a / 7, s / 7 + .5, b / 7, t / 7 + .5); }
+    for (const s of [1, -1]) for (let i = 0; i < m; i++) { const a = l * (i + .12) / m, b = l * (i + .88) / m, up = q => { q[2] += .012; return q; }; s > 0 ? M.quad(...up(z(b, 1.7)), ...up(z(a, 1.7)), ...up(z(a, .5)), ...up(z(b, .5)), L.humpmark, [240, 240, 234]) : M.quad(...up(z(a, -1.7)), ...up(z(b, -1.7)), ...up(z(b, -.5)), ...up(z(a, -.5)), L.humpmark, [240, 240, 234]); }
   }
 }
