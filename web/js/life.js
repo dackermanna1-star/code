@@ -23,7 +23,26 @@ export class Life {
     this.nt = (this.nt || 0) - dt; if (this.nt <= 0) { this.nt = .5; this.refresh(); } const h = W.hour % 24, a = h | 0, act = DAY[a] + (DAY[a + 1] - DAY[a]) * (h - a), D = W.q.crowd ?? 1, list = this.list = []; const sub = Math.max(1, Math.ceil(dt / .05));
     if (on && alt < 420) { const want = Math.min(96, Math.round(this.cw / 115 * (.35 + .65 * act))) * D; for (let k = 0; k < sub; k++) this.traffic.update(dt / sub, want); this.traffic.draw(list); } else { this.traffic.cars.length = 0; this.traffic.warm = 0; }
     if (on && alt < 110) { this.people.update(dt, Math.min(190, this.pw / 7.5 * act + 5) * D); this.people.draw(); } else { for (const p of this.people.all) this.people.leave(p); this.people.all.length = 0; this.people.warm = 0; } if (this.extra) this.extra(dt, list);
-    this.trainsGo(cx, cy, alt, ox, oy, on); for (const m of M.train) W.flush(m); for (let v = 0; v < BODIES.length; v++) for (const m of M['p' + v]) W.flush(m); for (const [k, q, x, y, z, yaw, c, lamps, pt, rl, spin, steer] of list) W.put(M['m_' + k][q], x - ox, y - oy, z, yaw, 1, 1, c, lamps, pt, rl, spin, steer); for (const k of KINDS) for (const m of M['m_' + k]) W.flush(m);
+    this.trainsGo(cx, cy, alt, ox, oy, on, dt); for (const m of M.train) W.flush(m); for (let v = 0; v < BODIES.length; v++) for (const m of M['p' + v]) W.flush(m); for (const [k, q, x, y, z, yaw, c, lamps, pt, rl, spin, steer] of list) W.put(M['m_' + k][q], x - ox, y - oy, z, yaw, 1, 1, c, lamps, pt, rl, spin, steer); for (const k of KINDS) for (const m of M['m_' + k]) W.flush(m);
   }
-  trainsGo(cx, cy, alt, ox, oy, on) { const W = this.W, M = W.models; this.trains.length = 0; if (alt < 1600 && on) this.tr.forEach((t, i) => { const b = t.bb; if (cx < b[0] - 1500 || cx > b[2] + 1500 || cy < b[1] - 1500 || cy > b[3] + 1500) return; const gap = 1900, n = Math.max(1, Math.floor(t.len / gap)); for (let k = 0; k < n; k++) { const s0 = ((W.t * 10.5 + k * t.len / n + i * 400) % t.len); for (let c = 0; c < 8; c++) { let q = s0 - c * 18.7; if (q < 10 || q > t.len - 10) continue; if (t.dir < 0) q = t.len - q; if (t.cut && t.cut.some(e => Math.abs(e - q) < 60)) continue; const P = u => { const f = Math.max(0, Math.min(t.n - 1.001, u / 14)), a = f | 0, e = f - a, p = t.p, o = a * 3; return [p[o] + (p[o + 3] - p[o]) * e, p[o + 1] + (p[o + 4] - p[o + 1]) * e, p[o + 2] + (p[o + 5] - p[o + 2]) * e]; }, a = P(q - 6), e = P(q + 6), x = (a[0] + e[0]) / 2, y = (a[1] + e[1]) / 2, z = (a[2] + e[2]) / 2 + .2, r = Math.hypot(x - cx, y - cy); if (r > 1500) continue; const pt = Math.atan2(e[2] - a[2], 12) * t.dir; this.trains.push([x, y, z, r]); W.put(M.train[0], x - ox, y - oy, z, Math.atan2((e[1] - a[1]) * t.dir, (e[0] - a[0]) * t.dir), 1, 1, [255, 255, 255], 255, pt); } } }); }
+  // Trains keep their own place and speed. They brake for broken track and for a stopped train ahead; a car caught over a gap goes down through it.
+  trainsGo(cx, cy, alt, ox, oy, on, dt) {
+    const W = this.W, M = W.models, D = W.D && W.D.on ? W.D : null, CAR = 18.7, N = 8; this.trains.length = 0; if (alt > 1600 || !on) return;
+    for (let i = 0; i < this.tr.length; i++) {
+      const t = this.tr[i], b = t.bb; if (cx < b[0] - 1500 || cx > b[2] + 1500 || cy < b[1] - 1500 || cy > b[3] + 1500) continue;
+      const cuts = t.cut ? t.cut.map(e => t.dir < 0 ? t.len - e : e) : null; if (!t.T) { const n = Math.max(1, Math.floor(t.len / 1900)); t.T = []; for (let k = 0; k < n; k++) { let s = (W.t * 10.5 + k * t.len / n + i * 400) % t.len; if (cuts) for (const c of cuts) if (s > c - 45 && s < c + N * CAR + 20) s = c - 45; t.T.push({ s, v: 10.5, off: 0, stop: 0 }); } }
+      for (const T of t.T) {
+        let vm = T.stop ? 0 : 10.5, hard = T.stop; const see = d => { if (d < 0) { vm = 0; hard = 1; } else vm = Math.min(vm, Math.sqrt(2.4 * d)); };
+        if (cuts) for (const c of cuts) if (c > T.s - N * CAR - 12 && c < T.s + 160) { if (c < T.s + 6) { vm = 0; hard = 1; } else see(c - T.s - 34); }
+        for (const o of t.T) if (o !== T && o.s > T.s) { const d = o.s - N * CAR - T.s - 22; if (d < 90) see(Math.max(0, d)); }
+        T.v += Math.max(-(hard ? 3.4 : 1.5) * dt, Math.min(.9 * dt, vm - T.v)); if (T.v < .02) T.v = 0; T.s += T.v * dt; if (T.s > t.len + N * CAR) { T.s = 0; T.off = 0; }
+        for (let c = 0; c < N; c++) {
+          let q = T.s - c * CAR; if (q < 10 || q > t.len - 10 || T.off >> c & 1) continue; if (t.dir < 0) q = t.len - q;
+          const P = u => { const f = Math.max(0, Math.min(t.n - 1.001, u / 14)), a = f | 0, e = f - a, p = t.p, o = a * 3; return [p[o] + (p[o + 3] - p[o]) * e, p[o + 1] + (p[o + 4] - p[o + 1]) * e, p[o + 2] + (p[o + 5] - p[o + 2]) * e]; }, a = P(q - 6), e = P(q + 6), x = (a[0] + e[0]) / 2, y = (a[1] + e[1]) / 2, z = (a[2] + e[2]) / 2 + .2, r = Math.hypot(x - cx, y - cy); if (r > 1500) continue;
+          const pt = Math.atan2(e[2] - a[2], 12) * t.dir, yaw = Math.atan2((e[1] - a[1]) * t.dir, (e[0] - a[0]) * t.dir); if (D && cuts && (D.void(x, y) || D.zones.length && D.zcut(x, y) < z - W.groundFar(x, y) - 1)) { T.off |= 1 << c; T.stop = 1; D.derail(x, y, z, yaw, T.v); continue; }
+          this.trains.push([x, y, z, r, T, c, yaw]); W.put(M.train[0], x - ox, y - oy, z, yaw, 1, 1, [255, 255, 255], 255, pt);
+        }
+      }
+    }
+  }
 }
