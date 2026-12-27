@@ -111,7 +111,8 @@ const R = {
   grating: p => { p.fill([150, 150, 150], 0); for (let x = 0; x < S; x += 16) p.rect(x, 0, 6, S, [230, 230, 230], 1); for (let y = 0; y < S; y += 64) p.rect(0, y, S, 8, [230, 230, 230], 1); },
   bars: p => { p.fill([200, 200, 200], 0); for (let x = 4; x < S; x += 32) p.rect(x, 0, 7, S, [236, 236, 236], 1); p.rect(0, 0, S, 14, [236, 236, 236], 1); p.rect(0, 226, S, 30, [250, 250, 250], 1); },
   chain: p => { p.fill([190, 192, 194], 0); for (let k = -S; k < S; k += 32) { p.line(k, 0, k + S, S, 1.6, [226, 228, 230]); p.line(k + S, 0, k, S, 1.6, [226, 228, 230]); } p.rect(0, 246, S, 10, [236, 238, 240], 1); },
-  leafA: p => leaf(p, 260, 7, 12), leafB: p => leaf(p, 520, 4, 8), leafC: p => { p.fill([120, 130, 110], 0); for (let k = 0; k < 500; k++) { const a = p.r() * 6.3, r = Math.sqrt(p.r()) * 116, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, v = 130 + p.r() * 110; p.line(x, y, x + (p.r() - .5) * 26, y - 6 - p.r() * 14, 1.3, [v * .85, v, v * .85]); } },
+  leafA: p => leaves(p, 150, 15, .62, 0), leafB: p => leaves(p, 330, 9, .42, 1), leafD: p => leaves(p, 190, 13, .5, 2),
+  leafC: p => { p.fill([96, 108, 88], 0); for (let k = 0; k < 46; k++) { const a = p.r() * 6.3, r = Math.sqrt(p.r()) * 84, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, b = Math.atan2(y - 128, x - 128) + (p.r() - .5) * 1.4, l = 20 + p.r() * 24, v = .55 + p.r() * .45; for (let t = 0; t < l; t += 1.6) { const X = x + Math.cos(b) * t, Y = y + Math.sin(b) * t; for (const s of [1, -1]) { const e = b + s * (.9 - t / l * .4), q = 8 - t / l * 4; p.line(X, Y, X + Math.cos(e) * q, Y + Math.sin(e) * q, .7, [200 * v, 236 * v, 200 * v]); } } } },
   dash: p => { p.fill([240, 240, 234], 0); p.rect(0, 0, S, 86, [240, 240, 234], 1, .05); worn(p, .2); }, dyel: p => { p.fill([232, 184, 44], 0); p.rect(0, 0, 90, S, [232, 184, 44], 1, .06); p.rect(166, 0, 90, S, [232, 184, 44], 1, .06); worn(p, .26); },
   zebra: p => { p.fill([236, 236, 230], 0); p.rect(0, 0, 124, S, [236, 236, 230], 1, .05); worn(p, .34); }, xline: p => { p.fill([236, 236, 230], 0); p.rect(0, 0, S, 26, [236, 236, 230], 1, .05); p.rect(0, 230, S, 26, [236, 236, 230], 1, .05); worn(p, .3); },
   arrowS: p => arrow(p, 0), arrowR: p => arrow(p, 1), arrowL: p => arrow(p, -1),
@@ -126,10 +127,26 @@ const R = {
 };
 function worn(p, t) { const n = fbm(p.r, 9, 4), d = p.d; for (let i = 0; i < S * S; i++) if (n[i] < t + .12) d[i * 4 + 3] = Math.min(d[i * 4 + 3], n[i] < t ? 0 : 255); }
 function arrow(p, t) { p.fill([240, 240, 234], 0); const c = [240, 240, 234]; p.rect(114, 10, 28, t ? 120 : 160, c, 1); if (!t) for (let y = 0; y < 80; y++) p.rect(128 - (80 - y) * .7, 166 + y, (80 - y) * 1.4, 1, c, 1); else { p.rect(t > 0 ? 114 : 70, 120, 72, 28, c, 1); for (let x = 0; x < 70; x++) p.rect(t > 0 ? 180 + x : 76 - x, 134 - (70 - x) * .7, 1, (70 - x) * 1.4, c, 1); } worn(p, .22); }
+// a spray of separate leaves on twigs, open at the rim so that light comes through
+function leaves(p, n, len, wd, kind) {
+  p.fill([104, 112, 86], 0); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28 + p.r() * .5, l = 70 + p.r() * 38; p.line(128, 128, 128 + Math.cos(a) * l, 128 + Math.sin(a) * l, 1.1, [110, 94, 76]); }
+  const Q = []; for (let k = 0; k < n; k++) Q.push([p.r() * 6.283, Math.pow(p.r(), .58), p.r(), p.r()]); Q.sort((a, b) => a[2] - b[2]);
+  for (const [a, rr, z, t] of Q) { const r = rr * 108, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r, b = a + (t - .5) * 2.4, c = Math.cos(b), s = Math.sin(b), l = len * (.75 + t * .5), v = (.42 + z * .46 + p.r() * .14) * 255, u = v * (.86 + t * .2); for (let i = -l; i <= l; i += .8) { const e = i / l, w = kind === 0 ? l * wd * Math.sqrt(Math.max(0, 1 - e * e)) * (.74 + .34 * Math.abs(Math.cos(e * 7))) : kind === 1 ? l * wd * Math.sqrt(Math.max(0, 1 - e * e)) : l * wd * Math.pow(Math.max(0, 1 - e * e), .7) * (1 + .35 * e); for (let j = -w; j <= w; j += .8) { const m = Math.abs(j) < .8 ? 1.12 : j > 0 ? 1 : .86; p.px(Math.round(x + c * i - s * j), Math.round(y + s * i + c * j), [u * m, v * m, v * m * .74], 1); } } }
+}
 function leaf(p, n, r0, r1) { p.fill([110, 118, 96], 0); for (let k = 0; k < n; k++) { const a = p.r() * 6.3, r = Math.pow(p.r(), .62) * 114, x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r * .94, rr = r0 + p.r() * (r1 - r0), v = (116 + (y / S) * 84 + p.r() * 56); p.disc(x, y, rr, [v * .96, v, v * .84], 1, 1, .12); } }
 export function paint() {                             // returns one Uint8Array holding all layers
   const out = new Uint8Array(S * S * 4 * NL);
   for (const n in L) if (n !== 'CUT') { const k = L[n]; (R[n] || R.plain)(new P(out.subarray(k * S * S * 4, (k + 1) * S * S * 4), k + 1)); }
   return out;
 }
+// Relief and sheen per surface: [normal strength, roughness, roughness swing, metalness, invert]
+const MAT = { plain: [.5, .62, .1, 0], brick: [2.6, .86, .1, 0], brick2: [2.8, .9, .1, 0], stone: [2, .8, .1, 0], clap: [3, .7, .1, 0], shingle: [2.6, .92, .05, 0], tar: [1.6, .93, .05, 0], stucco: [1.6, .92, .05, 0], metal: [1.8, .38, .15, .7], asphalt: [2.2, .86, .1, 0], walk: [1.7, .84, .08, 0], grass: [1.6, .95, .03, 0], sand: [1.2, .96, .02, 0], gravel: [3, .95, .03, 0], plank: [2.4, .82, .1, 0], concrete: [1.4, .86, .08, 0], cmu: [2.2, .9, .05, 0], bark: [2.6, .95, .03, 0], steel: [2.2, .52, .3, .15], cobble: [3.4, .72, .15, 0], carside: [0, .1, 0, 0], carfront: [.8, .2, .2, 0], gate: [2.2, .42, .15, .5], hedge: [3, .95, 0, 0], door: [1.6, .5, .1, 0], ac: [1.6, .55, .1, .2], rubber: [.8, .85, .1, 0], pool: [1, .1, .1, 0], train: [1, .3, .1, .6] };
+export function relief(src) {                         // xy normal, z roughness, w metalness, from the painted height
+  const out = new Uint8Array(S * S * 4 * NL), H = new Float32Array(S * S); for (const n in L) { if (n === 'CUT') continue; const k = L[n], b = k * S * S * 4, facade = n.startsWith('f_') || n.startsWith('win') || n.startsWith('store'), [st, r, rv, m] = MAT[n] || (facade ? [1.5, .82, .1, 0] : k >= L.CUT ? [0, .8, 0, 0] : [1, .75, .1, 0]);
+    for (let i = 0; i < S * S; i++) { const o = b + i * 4; H[i] = (src[o] * .3 + src[o + 1] * .6 + src[o + 2] * .1) / 255; }
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x, o = b + i * 4, l = H[y * S + (x + 255 & 255)], R_ = H[y * S + (x + 1 & 255)], d = H[(y + 255 & 255) * S + x], u = H[(y + 1 & 255) * S + x], gl = src[o + 3] < 90 && k < L.CUT; let nx = gl ? 0 : (l - R_) * st, ny = gl ? 0 : (d - u) * st; const q = Math.hypot(nx, ny, 1); out[o] = 127.5 + nx / q * 127; out[o + 1] = 127.5 + ny / q * 127; out[o + 2] = clamp((gl ? .05 : r - (H[i] - .6) * rv) * 255); out[o + 3] = gl ? 0 : m * 255; } }
+  return out;
+}
+// tileable noise for weathering, clouds and water: broad fbm, grain, ridges, second grain
+export function noiseMap() { const o = new Uint8Array(S * S * 4), r = rng(4711), a = fbm(r, 4, 6), g = fbm(r, 32, 3), c = fbm(r, 5, 5), e = fbm(r, 24, 4); const nrm = f => { let lo = 1, hi = 0; for (const v of f) { if (v < lo) lo = v; if (v > hi) hi = v; } return v => (v - lo) / (hi - lo) * 255; }, A = nrm(a), G = nrm(g), C = nrm(c), E = nrm(e); for (let i = 0; i < S * S; i++) { o[i * 4] = A(a[i]); o[i * 4 + 1] = G(g[i]); o[i * 4 + 2] = C(c[i]); o[i * 4 + 3] = E(e[i]); } return o; }
 export const TS = S;

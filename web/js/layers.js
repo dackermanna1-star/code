@@ -4,7 +4,7 @@ const names = `plain brick brick2 stone clap shingle tar stucco metal asphalt wa
 win_dh win_blind win_curtain win_loft win_modern win_dark win_small
 f_brick f_brown f_tene f_apt f_nycha f_siding f_loft f_modern f_store f_garage f_base f_church f_side f_ware f_glass f_school f_blank
 subway rooftop litstrip rubber
-CUT ties grating bars chain leafA leafB leafC dash dyel zebra xline arrowS arrowR arrowL ventgrate wheel bikecut picket razor solidpaint branch people`.split(/\s+/);
+CUT ties grating bars chain leafA leafB leafC leafD dash dyel zebra xline arrowS arrowR arrowL ventgrate wheel bikecut picket razor solidpaint branch people`.split(/\s+/);
 export const L = {}; let k = 0;
 for (const n of names) { if (n === 'CUT') { L.CUT = k; continue; } L[n] = k++; }
 export const NL = k;

@@ -21,8 +21,10 @@ const J = {
     const T = await tile(i, j); if (!T) return [null]; const wy = IDX.y0 + (j + .5) * 256, [gq, gm, gc] = ground(T), [bq, bc] = mid(T), [rq, rc] = rail(T, wy), d = T.d, [ms, tr] = pack(join(gq, bq, rq), gm, join(gc, bc, rc));
     // collision walls + building lookup for the page
     const W = [], B = []; for (const b of walls(T)) for (const P of b.P) for (let k = 0; k < P.n; k++) { const c = P.c[k]; if (c === 0 || c === 5 || c === 1 && P.b[k] > 2.5) continue; const n = (k + 1) % P.n; W.push(P.x[k], P.y[k], P.x[n], P.y[n], b.z + P.zt[k]); }
+    // light spilling out of shopfronts after dark
+    const SL = []; for (const b of walls(T)) if (b.g & 1) for (const P of b.P) for (let k = 0; k < P.n; k++) if (P.c[k] === 6) { const n = (k + 1) % P.n, ax = P.x[k], ay = P.y[k], ex = P.x[n] - ax, ey = P.y[n] - ay, l = Math.hypot(ex, ey), m = Math.max(1, Math.round(l / 5.5)); if (l < 2) continue; for (let q = 0; q < m; q++) { const t = (q + .5) / m; SL.push(ax + ex * t + ey / l * 1.3, ay + ey * t - ex / l * 1.3, b.z + 2.6, ((ax * 7 + ay * 13 + q * 5) % 1 + 1) % 1); } } const sl = new Float32Array(SL);
     const w = new Float32Array(W), z = T.z.slice(), dz = T.dz ? T.dz.slice() : null, keep = {}; for (const k of ['pr_t', 'pr_x', 'pr_y', 'pr_r', 'pr_v', 'tr_x', 'tr_y', 'tr_k', 'tr_h', 'tr_r', 'g_c', 'g_nr', 'g_rl', 'g_x', 'g_y', 'd_c', 'd_nr', 'd_rl', 'd_x', 'd_y', 'st_k', 'st_x', 'st_y', 'st_n', 'st_a', 'b_no', 'b_st', 'b_yr', 'b_a', 'b_f', 'b_np', 'p_n', 'n_b', 'n_n', 'tk_k', 'tk_n', 'tk_p', 'bn', 'en_p', 'en_n', 'v_x', 'v_y', 'sa_z', 'sa_n', 'sa_x', 'sa_y', 'sa_k', 'p_z', 'p_g', 'b_z', 'b_c']) if (d[k]) keep[k] = d[k];
-    return [{ ms, w, z, dz, d: keep }, [...tr, w.buffer, z.buffer, ...(dz ? [dz.buffer] : [])]];
+    return [{ ms, w, z, dz, d: keep, sl }, [...tr, w.buffer, sl.buffer, z.buffer, ...(dz ? [dz.buffer] : [])]];
   },
   async det({ i, j, q }) {
     const T = await tile(i, j); if (!T) return [null]; const r = detail(T, q, IDX.names); street(r, T, q, IDX.names, IDX); const [ms, tr] = pack(r.Q, r.C, r.G); let img = null; if (r.G.n && r.A.cv) { img = r.A.cv.transferToImageBitmap(); tr.push(img); } return [{ ms, img }, tr];

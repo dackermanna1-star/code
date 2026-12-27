@@ -1,7 +1,7 @@
 // Thin WebGL2 helpers and 4x4 matrices (column major, z up world)
 export function program(gl, vs, fs, name) {
   const p = gl.createProgram(), S = []; for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); S.push(h); }
-  ['aP', 'aN', 'aU', 'aC', 'iP', 'iS', 'iC'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p);
+  ['aP', 'aN', 'aU', 'aC', 'iP', 'iS', 'iC', 'iQ'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(name + ': ' + S.map(h => gl.getShaderInfoLog(h)).join('\n') + gl.getProgramInfoLog(p));
   const u = { p }, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), l = gl.getUniformLocation(p, a.name); if (l) u[a.name.replace('[0]', '')] = l; }
   const b = gl.getUniformBlockIndex(p, 'F'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, b, 0); return u;

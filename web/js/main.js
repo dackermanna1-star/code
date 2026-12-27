@@ -5,7 +5,7 @@ import { LABEL } from './geom/spec.js';
 const $ = s => document.querySelector(s), cv = $('#v'), qs = new URLSearchParams(location.hash.slice(1)), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('bk.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bk.' + k, JSON.stringify(v)); } catch { } } };
 const prog = (f, m) => { $('#pb i').style.width = Math.round(f * 100) + '%'; $('#pm').textContent = m; };
 const fail = m => { $('#pm').textContent = m; $('#pb').style.visibility = 'hidden'; };
-const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
 let W, P, life, idx, places, S = { scale: 1, dist: 1, life: true, sens: 1, ...store.get('set', {}) };
 const nice = s => (s || '').toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bAve\b/g, 'Av');
 const msg = (t, ms = 3200) => { const e = $('#msg'); e.textContent = t; e.classList.add('on'); clearTimeout(msg.t); msg.t = setTimeout(() => e.classList.remove('on'), ms); };
