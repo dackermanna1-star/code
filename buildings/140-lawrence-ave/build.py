@@ -415,7 +415,7 @@ def picket(xa, xb, y):
     for x in np.arange(xa, xb, .47):
         box('white', WORLD, x, x + .29, y, y + .08, .15, 3.0)
         quad('white', [(x, y, 3.0), (x + .29, y, 3.0), (x + .145, y, 3.3)], (0, -1, 0)); quad('white', [(x, y + .08, 3.0), (x + .29, y + .08, 3.0), (x + .145, y + .08, 3.3)], (0, 1, 0))
-    for x in np.arange(xa, xb + .1, (xb - xa) / max(1, round((xb - xa) / 7))): box('white', WORLD, x - .2, x + .2, y, y + .4, 0, 3.4)
+    for x in np.arange(xa, xb + .1, (xb - xa) / max(1, round((xb - xa) / 7))): box('white', WORLD, x - .2, x + .2, y - .07, y + .4, 0, 3.4)
 picket(23.5, posts[2] - .2, .9)
 
 # ================================================================ STREET + NEIGHBOURS

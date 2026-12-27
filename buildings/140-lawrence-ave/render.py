@@ -32,4 +32,7 @@ e = math.radians(sun_el); so.matrix_world = Vector((d.x*math.cos(e), d.y*math.co
 if view == 'photo': L.energy = 1.1; L.angle = math.radians(20); bg.inputs[1].default_value = .14
 c = sc.cycles; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.max_bounces = 6; c.transparent_max_bounces = 16; c.caustics_reflective = False; c.caustics_refractive = False
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .35
-r.threads_mode = 'AUTO'; bpy.ops.render.render(write_still=True)
+if len(sys.argv) > 6:   # optional patch: left,top,right,bottom in pixels
+    a, b, c_, d_ = map(int, sys.argv[6].split(',')); r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = a / w, c_ / w, 1 - d_ / h, 1 - b / h
+bpy.ops.render.render(write_still=True)
