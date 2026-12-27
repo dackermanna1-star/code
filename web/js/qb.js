@@ -2,13 +2,13 @@
 //  i16 x,y,z (cm, cm, 1.25 cm)  i16 flag | i8 nx,ny,nz,ao | i16 u,v (1/256) | u8 layer,r,g,b
 export const ZS = 80, XS = 100;            // units per metre
 export class QB {
-  constructor(cap = 2048) { this.n = 0; this.cap = cap; this.z0 = 0; this.flag = 0; this.alloc(new ArrayBuffer(cap * 80)); }
+  constructor(cap = 2048) { this.n = 0; this.cap = cap; this.z0 = 0; this.flag = 0; this.k = 1; this.alloc(new ArrayBuffer(cap * 80)); }
   alloc(b) { this.b = b; this.s = new Int16Array(b); this.c = new Int8Array(b); this.u = new Uint8Array(b); }
   grow() { this.cap *= 2; const b = new ArrayBuffer(this.cap * 80); new Uint8Array(b).set(this.u); this.alloc(b); }
   // one vertex into slot k (0..3) of the current quad
   v(k, x, y, z, nx, ny, nz, ao, u, v, L, r, g, b) {
     const o = this.n * 80 + k * 20, s = o >> 1;
-    this.s[s] = x * XS; this.s[s + 1] = y * XS; this.s[s + 2] = (z - this.z0) * ZS; this.s[s + 3] = this.flag;
+    const K = this.k; this.s[s] = x * K * XS; this.s[s + 1] = y * K * XS; this.s[s + 2] = (z * K - this.z0) * ZS; this.s[s + 3] = this.flag;
     this.c[o + 8] = nx * 127; this.c[o + 9] = ny * 127; this.c[o + 10] = nz * 127; this.c[o + 11] = ao * 127;
     this.s[s + 6] = u * 256; this.s[s + 7] = v * 256; this.u[o + 16] = L; this.u[o + 17] = r; this.u[o + 18] = g; this.u[o + 19] = b;
   }

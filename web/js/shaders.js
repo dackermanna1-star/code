@@ -50,7 +50,7 @@ void main() {
   } else if (lim > 31 && lim < 42) { person(lim, p, n); p *= vec3(iS.x, iS.x, iS.y); if (aC.y < .1 && lay == ${L.people}) col.rgb = pow(cloth(aC, iC.w), vec3(.4545)); }
   else { if (lim >= 20 && lim < 22) { vec2 pv = vec2(lim == 20 ? uW.x : uW.y, uW.z); p.xz = rot(p.xz - pv, -iQ.z) + pv; n.xz = rot(n.xz, -iQ.z); if (lim == 20) { vec2 c = vec2(uW.x, sign(aP.y) * uW.w); p.xy = rot(p.xy - c, iQ.w) + c; n.xy = rot(n.xy, iQ.w); } }
     else if (lim >= 8 && lim < 15) { int st = int(iC.w * 255. + .5); float bl = step(.5, fract(cam.w * 1.5 + iP.w)); lampk = lim == 8 ? ((st & 1) != 0 ? 2.2 : 0.) : lim == 9 ? ((st & 2) != 0 ? 2.6 : (st & 1) != 0 ? 1.15 : 0.) : lim == 10 ? ((st & 4) != 0 ? bl * 2.4 : 0.) : lim == 11 ? ((st & 8) != 0 ? bl * 2.4 : 0.) : lim == 12 ? ((st & 16) != 0 ? 1.6 : 0.) : (st & 32) != 0 ? step(.5, fract(cam.w * 2.3 + (lim == 14 ? .5 : 0.))) * 4. : 0.; }
-    p *= vec3(iS.x, iS.x, iS.y); if (uW.z > 0.) { p.xz = rot(p.xz, iQ.x); n.xz = rot(n.xz, iQ.x); p.yz = rot(p.yz, iQ.y); n.yz = rot(n.yz, iQ.y); } }
+    p *= vec3(iS.x, iS.x, iS.y); if (uW.z > 0.) { p.xz = rot(p.xz, iQ.x); n.xz = rot(n.xz, iQ.x); p.yz = rot(p.yz, iQ.y); n.yz = rot(n.yz, iQ.y); } if (lim == 42 && aC.y < .1 && lay == ${L.people}) col.rgb = pow(cloth(aC, iC.w), vec3(.4545)); }
   p.xy = rot(p.xy, iP.w); n.xy = rot(n.xy, iP.w); p += iP.xyz; if (min(aC.y, min(aC.z, aC.w)) > .99) col.rgb *= iC.rgb;
   if (lampk >= 0.) { vF = 48; col.a = lampk > 0. ? 1. + lampk : .55; }
   ` : 'vFade = (f & 4) != 0 ? uD[f & 3] : 0.;'}
