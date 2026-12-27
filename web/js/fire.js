@@ -14,6 +14,8 @@ export class Fires {
   pool(x, y, z, r, life = 14, o = {}) { if (this.L.length >= this.max) return null; for (const f of this.L) if (!f.s && !f.b && Math.abs(f.x - x) + Math.abs(f.y - y) < r * .7 && Math.abs(f.z - z) < 1.5) { f.life = Math.max(f.life, f.t + life * .6); return f; } const f = { x, y, z, r, h: .6, f: 1, t: 0, life: life * (.7 + R() * .6), n: 0, out: 1, ...o }; this.L.push(f); return f; }
   // set light to whatever will burn around a point
   spread(x, y, z, r, k) { const D = this.D; for (const s of D.structs(x, y, r)) s.each(x, y, z, r, (i, d) => { if (R() < k * (1 - d / r)) this.ignite(s, i, .5); }); }
+  // every fire out at once; what it has already done stays done
+  quench() { for (const f of this.L) if (f.s && f.s.bn) f.s.bn[f.i] = 0; this.L.length = 0; this.lights.length = 0; }
   douse(x, y, z, r, k) { let n = 0; for (const f of this.L) { const d = hyp(f.x - x, f.y - y, (f.z - z) * .7); if (d > r + f.r) continue; f.h -= k * (1 - d / (r + f.r + .01)); f.wet = 1; n++; } return n; }
   update(dt) {
     const D = this.D, fx = D.fx, c = D.W.cam, L = this.L; this.t += dt; const load = L.length, th = load > 110 ? 110 / load : 1; let best = null, bd = 1e9, near = 0; for (let k = L.length - 1; k >= 0; k--) {

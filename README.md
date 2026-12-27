@@ -45,6 +45,8 @@ World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heig
 
 **Also inferred:** manholes, street clutter, every interior, and everything the people do.
 
+**Clearing the air.** "Clear smoke" (shown on screen while there is smoke, also in the Arsenal panel and on the B key) removes smoke, dust, haze and mushroom clouds and puts fires out. Damage, rubble and a blast front still on its way are left alone.
+
 **Destruction is a model for play, not engineering.** Buildings are divided into cells of a metre or more, usually three to a storey, with strengths typical of their type and age. No structural drawings are used. Loads are traced to the ground and unsupported cells fall as sections. A nuclear front travels at the shock speed its overpressure gives (Rankine–Hugoniot) and thins with distance by a standard fit, but fires that would last hours burn out in minutes. Nothing here predicts what would happen to a real building.
 
 ## Sources and licences
