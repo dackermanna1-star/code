@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Texture sheet</title><body style="margin:0;background:#334"><canvas id="c"></canvas><script type="module">
+import { paintAll } from '../src/textures.js'; import { NLAYERS, LAYER_NAMES } from '../src/layers.js';
+const t = performance.now(), a = paintAll(); console.log('painted', NLAYERS, 'layers in', Math.round(performance.now() - t), 'ms'); const n = 14, s = 112, c = document.getElementById('c'); c.width = n * s; c.height = Math.ceil(NLAYERS / n) * (s + 12); const x = c.getContext('2d'), o = new OffscreenCanvas(256, 256), q = o.getContext('2d');
+for (let i = 0; i < NLAYERS; i++) { const d = new ImageData(new Uint8ClampedArray(a.buffer, i * 262144, 262144).slice(), 256, 256), prop = LAYER_NAMES[i].startsWith('p_'); if (!prop) for (let k = 3; k < d.data.length; k += 4) d.data[k] = 255; q.putImageData(d, 0, 0); const X = i % n * s, Y = (i / n | 0) * (s + 12); x.drawImage(o, X, Y + 12, s - 2, s - 2); x.fillStyle = '#fff'; x.font = '10px sans-serif'; x.fillText(LAYER_NAMES[i], X + 2, Y + 10); } window.done = 1;
+</script>
