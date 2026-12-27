@@ -1,4 +1,5 @@
 // Time of day, sun and moon for Tokyo (35.68 N, 139.77 E, JST), weather, and the shared Env uniform block.
+import { ENV_FLOATS } from './shaders.js';
 import { DEG, clamp, lerp, smooth, norm } from './math.js';
 const LAT = 35.68 * DEG, LON = 139.77;
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -18,7 +19,7 @@ export function solar(day, hour) { // direction in world axes (+x east, +y up, -
 const TAU_ = d => 2 * Math.PI * d / 365;
 export const WEATHER = { clear: { cloud: .12, dark: 0, vis: 42000, rain: 0, storm: 0 }, cloudy: { cloud: .72, dark: .35, vis: 24000, rain: 0, storm: 0 }, haze: { cloud: .3, dark: .1, vis: 9000, rain: 0, storm: 0 }, rain: { cloud: 1, dark: .75, vis: 6500, rain: .65, storm: 0 }, storm: { cloud: 1, dark: 1, vis: 4200, rain: 1, storm: 1 } };
 export class Env {
-  constructor() { this.hour = 16.6; this.day = 288; this.rate = 1 / 60; this.weather = 'clear'; this.w = { ...WEATHER.clear }; this.t = 0; this.flash = 0; this.nextFlash = 5; this.wet = 0; this.onThunder = null; this.f = new Float32Array(84); this.update(0, [0, 0, 0]); }
+  constructor() { this.hour = 16.6; this.day = 288; this.rate = 1 / 60; this.weather = 'clear'; this.w = { ...WEATHER.clear }; this.t = 0; this.flash = 0; this.nextFlash = 5; this.wet = 0; this.onThunder = null; this.f = new Float32Array(ENV_FLOATS); this.expose = 1; this.update(0, [0, 0, 0]); }
   update(dt, cam) {
     this.t += dt; this.hour = (this.hour + dt * this.rate / 60 + 24) % 24; const T = WEATHER[this.weather], k = 1 - Math.exp(-dt * .35), w = this.w; for (const q in w) w[q] += (T[q] - w[q]) * k; this.wet += ((w.rain > .1 ? 1 : 0) - this.wet) * (1 - Math.exp(-dt * (w.rain > .1 ? .12 : .02)));
     const sun = this.sun = solar(this.day, this.hour), alt = Math.asin(clamp(sun[1], -1, 1)) / DEG; this.alt = alt; let i = 0; while (i < KEYS.length - 2 && alt > KEYS[i + 1][0]) i++; const [a, A] = KEYS[i], [b, B] = KEYS[i + 1], t = smooth(a, b, alt), C = {}; for (const q in A) C[q] = mix3(A[q], B[q], clamp(t, 0, 1));

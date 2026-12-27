@@ -1,6 +1,6 @@
 // GLSL. All positions are camera-relative metres; the shared Env block carries sun, sky, fog, weather and shadow state.
 import { L } from './layers.js';
-export const ENV_FLOATS = 4 * 9 + 16 * 3;
+export const NLIGHT = 8, ENV_FLOATS = 4 * 9 + 16 * 3 + 4 + NLIGHT * 8;
 const ENV = `
 layout(std140) uniform Env {
   vec4 uSun;     // direction to the light, 1 = sun 0 = moon
@@ -13,6 +13,8 @@ layout(std140) uniform Env {
   vec4 uCam;     // camera world position, share of lit windows
   vec4 uMisc;    // viewport w, h, streetlight level, cloud cover
   mat4 uVP; mat4 uS0; mat4 uS1;
+  vec4 uFx;      // number of point lights, dust in the air, spare, spare
+  vec4 uPL[8]; vec4 uPC[8]; // point lights: position relative to the camera, reach | colour
 };
 float hash(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13 + p.y); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
@@ -28,12 +30,14 @@ uniform sampler2DShadow uSh0, uSh1;
 float shadow(vec3 r, vec3 n, float ndl){
   if (uSunCol.a <= 0. || ndl <= 0.) return 1.; float d = length(r); float bias = 1.;
   vec3 q = r + n * (.04 + d * .0009); vec4 a = uS0 * vec4(q, 1.); vec3 c = vec3(a.xy * .5 + .5, a.z); float s = 1.;
-  if (all(lessThan(abs(a.xy), vec2(.97)))) { s = texture(uSh0, vec3(c.xy, c.z - .00015)); }
+  if (all(lessThan(abs(a.xy), vec2(.97)))) { float g = bayer(gl_FragCoord.xy) * 6.283, w = 1.15 / 1536.; vec2 e = vec2(cos(g), sin(g)) * w; float z = c.z - .00017; s = (texture(uSh0, vec3(c.xy + e, z)) + texture(uSh0, vec3(c.xy - e, z)) + texture(uSh0, vec3(c.xy + vec2(-e.y, e.x), z)) + texture(uSh0, vec3(c.xy + vec2(e.y, -e.x), z))) * .25; }
   else { a = uS1 * vec4(r + n * .5, 1.); if (all(lessThan(abs(a.xy), vec2(.98)))) { c = vec3(a.xy * .5 + .5, a.z); s = mix(texture(uSh1, vec3(c.xy, c.z - .0004)), 1., smoothstep(.85, .98, max(abs(a.x), abs(a.y)))); } }
   return mix(1., s, uSunCol.a);
 }
 vec3 skyAt(vec3 v){ float h = max(v.y, 0.); vec3 hz = mix(uFog.rgb, uFogSun.rgb, pow(max(dot(normalize(v + vec3(0,1e-4,0)), uSun.xyz), 0.), 6.)); return mix(hz, uZen.rgb, 1. - pow(1. - min(h, 1.), 3.2)); }
-vec3 light(vec3 r, vec3 n){ float ndl = dot(n, uSun.xyz); vec3 amb = mix(uAmbGnd.rgb, uAmbSky.rgb, n.y * .5 + .5); return amb + uSunCol.rgb * max(ndl, 0.) * shadow(r, n, ndl) + vec3(.55,.6,.8) * uFogSun.a * (.5 + .5 * n.y); }
+vec3 lamps(vec3 r, vec3 n){ vec3 s = vec3(0); int k = int(uFx.x); for (int i = 0; i < k; i++) { vec3 d = uPL[i].xyz - r; float q = dot(d, d), R = uPL[i].w * uPL[i].w; if (q > R) continue; s += uPC[i].rgb * (max(dot(n, d) / sqrt(q + .01), 0.) * .85 + .15) * (1. - q / R) * (1. - q / R) / (1. + q / (R * .03)); } return s; } // fires, explosions
+vec3 relief(vec3 n, vec3 p, float h, float k){ vec3 a = dFdx(p), b = dFdy(p), u = cross(b, n), v = cross(n, a); float e = dot(a, u); return normalize(abs(e) * n - sign(e) * k * (dFdx(h) * u + dFdy(h) * v)); } // bump from a height given in the picture
+vec3 light(vec3 r, vec3 n){ float ndl = dot(n, uSun.xyz); vec3 amb = mix(uAmbGnd.rgb, uAmbSky.rgb, n.y * .5 + .5); return amb + uSunCol.rgb * max(ndl, 0.) * shadow(r, n, ndl) + vec3(.55,.6,.8) * uFogSun.a * (.5 + .5 * n.y) + lamps(r, n); }
 vec3 fog(vec3 c, vec3 r){ float d = length(r); vec3 v = r / max(d, 1e-3); float cy = uCam.y, h = max(abs(r.y), 1.); float dens = uFog.a * exp(-max(min(cy, cy + r.y), 0.) / 900.); float f = 1. - exp(-d * dens); vec3 hz = mix(uFog.rgb, uFogSun.rgb, pow(max(dot(v, uSun.xyz), 0.), 6.) * .85); return mix(c, hz, f); }
 `;
 const FADE = `
@@ -110,8 +114,19 @@ void main(){
 #endif
     vec3 b = c.rgb * c.rgb; c.rgb = b * vC; glow = vP.y == 0. ? 0. : vP.x < 254.5 ? vP.x / 254. : 0.; em = b * vC * glow * 3. * (.1 + uAmbSky.a);
   }
+#ifndef SKYLINE
+  float far = length(vR); if (far < 90.) { float nr = smoothstep(90., 30., far), wall = fac ? 1. - glass : 1., gy = max(n.y, 0.);
+    if (fac) { float u = vU.x * 3.1 + vS * 5., st = smoothstep(.52, .86, noise(vec2(u * 2.6, vU.y * .5 + vS))) * smoothstep(.2, .9, noise(vec2(u * 9., vU.y * .3))), sp = exp(-max(vT.z, 0.) * 1.5) * (.35 + .65 * noise(vT.xy * 2.3)); c.rgb *= 1. - wall * nr * (.30 * st + .34 * sp); c.rgb = mix(c.rgb, c.rgb * vec3(1.02, .97, .88), wall * noise(vec2(u * .4, vU.y * .23 + vS)) * .8); }
+    else if (glow == 0.) c.rgb *= 1. - nr * .16 * smoothstep(.45, .9, noise(vT.xy * 1.7 + vR.y * .0 + n.xz * 3.)) * (1. - gy * .5);
+    float nn = smoothstep(26., 4., far); if (nn > 0. && glow == 0.) { vec2 g = abs(n.y) > .7 ? vR.xz + uCam.xz : vec2((vR.x + uCam.x) * n.z - (vR.z + uCam.z) * n.x, vR.y + uCam.y); c.rgb *= 1. + (noise(g * 34.) - .5) * .13 * nn * wall + (noise(g * 7.) - .5) * .10 * nn * wall; n = relief(n, vR, sqrt(dot(c.rgb, vec3(.33))), .022 * nn * wall * (fac ? 1. : .5)); }
+    c.rgb *= 1. - .3 * uAmbGnd.a * (.35 + .65 * gy);
+    if (fac && glass > .05 && vP.x > 0. && !(vP.x < 254.5 && vU.y < 1.) && far < 80.) { // a room behind the window: walls, floor and ceiling in true perspective
+      vec3 a = dFdx(vR), b = dFdy(vR); float e = dx.x * dy.y - dx.y * dy.x; if (abs(e) > 1e-10) { vec3 U = (a * dy.y - b * dx.y) / e, V = (b * dx.x - a * dy.x) / e, w = normalize(vR), f = vec3(dot(w, U) / dot(U, U), dot(w, V) / dot(V, V), max(-dot(w, normalize(vN)), .02) / (2.6 + 2.8 * hash(floor(vU) * 1.7 + vS))), p = vec3(fract(vU), 0.), k = (step(vec3(0.), f) - p) / (f + step(abs(f), vec3(1e-5)) * 1e-4); float m = min(k.x, min(k.y, k.z)); vec3 q = p + f * m; vec2 id = floor(vU); float h1 = hash(id + vS * .137), h2 = hash(id.yx + vS * .071 + 7.), h3 = hash(id * 1.31 + vS * .37); vec3 wc = mix(vec3(.62, .58, .50), vec3(.52, .56, .60), h2), rm;
+        if (m == k.y) rm = f.y > 0. ? vec3(.72) + 1.6 * step(.42, abs(fract(q.x * 2.) - .5) + .1) * step(.3, fract(q.z * 2.2)) * step(fract(q.z * 2.2), .7) : mix(vec3(.30, .22, .15), vec3(.24, .25, .27), step(.5, h3)); else if (m == k.z) { vec2 g = q.xy * vec2(4., 5.); float s = step(hash(floor(g) + h3 * 90.), .55) * step(q.y, .62) * step(.08, fract(g.x)) * step(.08, fract(g.y)); rm = mix(wc, mix(vec3(.36, .26, .18), vec3(.5, .5, .55), hash(floor(g) + 3.)), s); } else rm = wc * .82; rm *= rm * (1. - .55 * q.z);
+        float p0 = vP.y / 255. * uCam.w, on = step(h1, p0) * uAmbSky.a, open = step(.38, h3) * smoothstep(80., 55., far) * smoothstep(.05, .4, glass); vec3 warm = mix(vec3(1., .74, .42), vec3(.86, .95, 1.), step(.62, h2)); c.rgb = mix(c.rgb, rm * .5 * (1. - on), open * .85); em = mix(em, rm * warm * on * 2.1 * (.5 + .8 * h2) + em * .12, open * .85); } } }
+#endif
   vec3 lt = light(vR, n) * mix(.55, 1., vAO); lt *= mix(.74, 1., clamp(vT.z * .18 + .1, 0., 1.)); if (uHasLight < -.5) lt = vec3(.92, .88, .80) * (.58 + .24 * n.y + .14 * abs(n.x)); /* lamplit interior */ vec3 col = c.rgb * lt;
-  if (glass > .01) { vec3 v = normalize(vR), rf = reflect(v, n); float fr = .16 + .6 * pow(1. - max(dot(-v, n), 0.), 4.); vec3 sk = skyAt(rf); sk = mix(sk, sk * .35 + vec3(.02), step(rf.y, .06) * .7); col = mix(col, sk + uSunCol.rgb * pow(max(dot(rf, uSun.xyz), 0.), 220.) * 4. * uSunCol.a, glass * fr); }
+  if (glass > .01) { vec3 v = normalize(vR), rf = reflect(v, n); float fr = .16 + .6 * pow(1. - max(dot(-v, n), 0.), 4.); vec3 sk = skyAt(rf); { float az = atan(rf.x, rf.z) * 11. + vS * .9, b1 = floor(az), H = .05 + .42 * hash(vec2(b1, floor(vS))) * step(.25, hash(vec2(b1, 3.))); if (rf.y < H) { vec3 bc = mix(uFog.rgb, uAmbSky.rgb, .5) * (.22 + .4 * hash(vec2(b1, 9.))) * (rf.y < .0 ? .55 : 1.); vec2 wq = vec2(fract(az) * 5., rf.y * 46.); float wl = step(.25, fract(wq.x)) * step(.35, fract(wq.y)); bc *= 1. - .35 * wl; bc += wl * step(.6, hash(floor(wq) + b1)) * uAmbSky.a * vec3(.8, .62, .38) * .7; sk = mix(sk, bc, .82); } } col = mix(col, sk + uSunCol.rgb * pow(max(dot(rf, uSun.xyz), 0.), 220.) * 4. * uSunCol.a, glass * fr); }
   if (uHasLight > .5 && uMisc.z > 0.) { vec3 lm = texture(uLight, vec2(vT.x, vT.y) * .001).rgb; lm *= lm; col += c.rgb * lm * uMisc.z * 1.7 * exp(-max(vT.z, 0.) * .11) * (1. - max(n.y, 0.) * step(3., vT.z)); }
   o = vec4(fog(col + em, vR), 1.);
 }
@@ -146,6 +161,10 @@ void main(){
 #else
   vec4 m = texture(uCol, vec2(vL.x, vL.y + 1000.) * .001); c = m.rgb * m.rgb; if (m.a > .5) { vec3 v = normalize(vR), r = reflect(v, vec3(0,1,0)); float f = .06 + .7 * pow(1. - max(-v.y, 0.), 4.); c = mix(vec3(.018,.04,.05) * (uAmbSky.rgb + uSunCol.rgb * .4) * 1.4, skyAt(r), f) + uSunCol.rgb * pow(max(dot(normalize(r + vec3(0.)), uSun.xyz), 0.), 90.) * 1.2; o = vec4(fog(c + lm * uMisc.z * .12, vR), 1.); return; }
 #endif
+#ifdef NEAR
+  { float far = length(vR), nr = smoothstep(34., 4., far), oil = smoothstep(.62, .9, noise(vL * .55 + 40.)) * road; c *= 1. - .16 * oil; c *= 1. - .22 * smoothstep(.45, .8, m.r) * (1. - smoothstep(.8, 1., m.r)) * smoothstep(60., 25., far) * (.5 + .7 * n1); // gutters gather dirt
+    if (nr > 0.) { c *= 1. + (noise(vL * 46.) - .5) * .26 * nr * mix(.55, 1., road) + (hash(floor(vL * 90.)) - .5) * .12 * smoothstep(9., 2., far); n = relief(n, vR, sqrt(dot(c, vec3(.33))), .016 * nr); } }
+#endif
   c *= mix(1., .62, wet * (.4 + .6 * road)); vec3 col = c * light(vR, n) + c * lm * uMisc.z * 3.;
   if (wet > .02) { vec3 v = normalize(vR), r = reflect(v, n); float pud = smoothstep(.5, .75, noise(vL * .35) + wet * .25) * wet; float f = (.05 + .8 * pow(1. - max(dot(-v, n), 0.), 4.)) * mix(wet * .45, 1., pud); col = mix(col, skyAt(r), f * .8) + lm * uMisc.z * f * 1.6; }
   o = vec4(fog(col, vR), 1.);
@@ -155,8 +174,8 @@ export const waterVS = VS + `
 layout(location=0) in vec3 aP; uniform vec4 uO; out vec3 vR; out vec2 vL; void main(){ vL = aP.xz; vR = aP + uO.xyz; gl_Position = place(vR); }
 `;
 export const waterFS = LIT + FADE + `
-in vec3 vR; in vec2 vL; uniform sampler2D uLight; out vec4 o;
-void main(){ fade(); float t = uZen.a, d = length(vR); vec2 p = vL; float e = .35, s = exp(-d * .004); float a = noise(p * .7 + vec2(t * .5, t * .2)) + .6 * noise(p * 1.9 - vec2(t * .7, -t * .4)) + 1.3 * noise(p * .11 + t * .06);
+in vec3 vR; in vec2 vL; uniform sampler2D uLight, uMask; out vec4 o; // only inside the surveyed outline: a pond on a hill must not flood the valley
+void main(){ fade(); vec4 mk = texture(uMask, vec2(vL.x, vL.y + 1000.) * .001); if (min(mk.r, mk.b) < .22) discard; float t = uZen.a, d = length(vR); vec2 p = vL; float e = .35, s = exp(-d * .004); float a = noise(p * .7 + vec2(t * .5, t * .2)) + .6 * noise(p * 1.9 - vec2(t * .7, -t * .4)) + 1.3 * noise(p * .11 + t * .06);
   float b = noise((p + vec2(e, 0)) * .7 + vec2(t * .5, t * .2)) + .6 * noise((p + vec2(e, 0)) * 1.9 - vec2(t * .7, -t * .4)) + 1.3 * noise((p + vec2(e, 0)) * .11 + t * .06), c = noise((p + vec2(0, e)) * .7 + vec2(t * .5, t * .2)) + .6 * noise((p + vec2(0, e)) * 1.9 - vec2(t * .7, -t * .4)) + 1.3 * noise((p + vec2(0, e)) * .11 + t * .06);
   vec3 n = normalize(vec3((a - b) * (.05 + .3 * s), 1., (a - c) * (.05 + .3 * s))), v = normalize(vR), r = reflect(v, n); r.y = abs(r.y); float f = .05 + .75 * pow(1. - max(dot(-v, n), 0.), 4.);
   vec3 deep = vec3(.02, .045, .045) * (uAmbSky.rgb * 1.2 + uSunCol.rgb * max(uSun.y, 0.)) * 1.6; vec3 lm = texture(uLight, vec2(vL.x + n.x * 90., vL.y + 1000. + n.z * 90.) * .001).rgb; lm *= lm;
@@ -251,9 +270,19 @@ void main(){ vec4 q = uInv * vec4(vU * 2. - 1., .5, 1.); vec3 v = normalize(q.xy
 // ---------- post: bloom, tone curve, ordered dither to 15-bit colour, optional interlaced-era softness ----------
 export const brightFS = `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; void main(){ vec3 a = texture(uT, vU + uPx * vec2(-.5,-.5)).rgb + texture(uT, vU + uPx * vec2(.5,-.5)).rgb + texture(uT, vU + uPx * vec2(-.5,.5)).rgb + texture(uT, vU + uPx * .5).rgb; a *= .25; float l = max(a.r, max(a.g, a.b)); o = vec4(a * smoothstep(.72, 1.5, l), 1.); }`;
 export const blurFS = `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; void main(){ vec3 a = texture(uT, vU).rgb * .2; for (int i = 1; i < 5; i++) { float w = .2 - float(i) * .04 + .0; a += (texture(uT, vU + uPx * (float(i) * 1.7)).rgb + texture(uT, vU - uPx * (float(i) * 1.7)).rgb) * w * .95; } o = vec4(a * .72, 1.); }`;
+// ambient occlusion from depth at half size: corners, kerbs, the foot of walls, under vehicles
+export const aoFS = BAYER + `
+in vec2 vU; out vec4 o; uniform highp sampler2D uD; uniform vec4 uZ; uniform vec2 uT2; // z = x / (d * y + w); tan of the half angles
+float lin(vec2 u){ return uZ.x / max(textureLod(uD, u, 0.).r * uZ.y + uZ.w, 1e-7); }
+vec3 at(vec2 u){ vec2 r = vec2(textureSize(uD, 0)); u = (floor(u * r + .01) + .5) / r; float z = lin(u); return vec3((u * 2. - 1.) * uT2 * z, -z); }
+void main(){ vec3 p = at(vU); if (-p.z > 90.) { o = vec4(1.); return; } vec3 n = normalize(cross(dFdx(p), dFdy(p))); float R = .32 + -p.z * .02, px = clamp(R / (-p.z * uT2.y) * .5, .004, .10), a = bayer(gl_FragCoord.xy) * 6.283, s = 0.; for (int i = 0; i < 9; i++) { float t = (float(i) + .5) / 9., g = a + float(i) * 2.4; vec3 q = at(vU + vec2(cos(g) * uT2.y / uT2.x, sin(g)) * px * t) - p; float l = dot(q, q); s += max(dot(n, q) / sqrt(l + 1e-5) - .2, 0.) * smoothstep(R * R * 4., 0., l); } o = vec4(vec3(mix(1., clamp(1. - s / 9. * 2.6, .25, 1.), smoothstep(90., 45., -p.z))), 1.); }`;
 export const finalFS = BAYER + `
-in vec2 vU; out vec4 o; uniform sampler2D uT, uB; uniform vec4 uF; uniform vec4 uRain; uniform vec2 uRes; // exposure, bloom, dither, saturation
-void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb * uF.y; c *= uF.x; c = c * (1. + c * .12) / (1. + c * .62); c = pow(max(c, 0.), vec3(.4545)); float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, uF.w); c = mix(c, smoothstep(0., 1., c), .22);
+in vec2 vU; out vec4 o; uniform sampler2D uT, uB, uAO; uniform vec4 uF; uniform vec4 uX; uniform vec2 uRes; // exposure, bloom, dither, saturation | ao, smoothing, glare, heat shimmer
+float lum(vec3 c){ c = c / (1. + c); return dot(c, vec3(.3, .59, .11)); }
+void main(){ vec2 e = 1. / uRes, q = vU; if (uX.w > 0.) q += vec2(sin(q.y * 190. + uX.z * 0. + q.x * 40.), cos(q.x * 170.)) * uX.w * .0016; vec3 c = texture(uT, q).rgb;
+  if (uX.y > .5) { vec3 a = texture(uT, q + e * vec2(-1., -1.)).rgb, b = texture(uT, q + e * vec2(1., -1.)).rgb, f = texture(uT, q + e * vec2(-1., 1.)).rgb, g = texture(uT, q + e).rgb; float l = lum(c), la = lum(a), lb = lum(b), lf = lum(f), lg = lum(g), mn = min(l, min(min(la, lb), min(lf, lg))), mx = max(l, max(max(la, lb), max(lf, lg))); if (mx - mn > max(.03, mx * .12)) { vec2 d = vec2(-((la + lb) - (lf + lg)), (la + lf) - (lb + lg)); float r = max((la + lb + lf + lg) * .03125, .0078); d = clamp(d / (min(abs(d.x), abs(d.y)) + r), -6., 6.) * e; vec3 A = .5 * (texture(uT, q + d * -.1667).rgb + texture(uT, q + d * .1667).rgb), B = A * .5 + .25 * (texture(uT, q - d * .5).rgb + texture(uT, q + d * .5).rgb); float lB = lum(B); c = lB < mn || lB > mx ? A : B; } }
+  if (uX.x > .5) { vec2 k = e * 1.5; float ao = (texture(uAO, q + k).r + texture(uAO, q - k).r + texture(uAO, q + vec2(k.x, -k.y)).r + texture(uAO, q + vec2(-k.x, k.y)).r) * .25; c *= mix(ao, 1., smoothstep(.7, 1.6, max(c.r, c.g))); }
+  c += texture(uB, q).rgb * uF.y; c *= uF.x; c = c * (1. + c * .12) / (1. + c * .62); c = pow(max(c, 0.), vec3(.4545)); float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, uF.w); c = mix(c, smoothstep(0., 1., c), .22);
   vec2 v = vU - .5; c *= 1. - dot(v, v) * .22; if (uF.z > 0.) { float d = bayer(vU * uRes) - .5; c = mix(c, floor(c * 31. + .5 + d) / 31., uF.z); } o = vec4(c, 1.); }
 `;
 // ---------- rain ----------
