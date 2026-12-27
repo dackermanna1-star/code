@@ -21,7 +21,7 @@ def m_card(kind, key, sky):
 class Cards:
     """Pool of camera-facing flipbook sprites, one pool per atlas."""
     def __init__(s, kind, n, key=None, sky=None):
-        s.n = n; s.kind = kind; s.me = new_mesh('cards', np.zeros((n * 4, 3)), np.arange(n * 4).reshape(-1, 4), [m_card(kind, key or FXL['key'], sky or FXL['sky'])], None, np.zeros((n * 4, 2))); a = s.me.attributes.new('c', 'FLOAT_COLOR', 'POINT'); s.o = obj('cards_' + kind, s.me); s.items = []; s.o.visible_shadow = False
+        s.n = n; s.kind = kind; s.me = new_mesh('cards', np.zeros((n * 4, 3)), np.arange(n * 4).reshape(-1, 4), [m_card(kind, key or FXL['key'], sky or FXL['sky'])], None, np.zeros((n * 4, 2))); a = s.me.attributes.new('c', 'FLOAT_COLOR', 'POINT'); s.o = obj('cards_' + kind, s.me); s.items = []; s.flat = False; s.o.visible_shadow = False
     def add(s, t0, pos, size, dur=2.6, vel=(0, 0, 0), roll=0.0, heat=1.0, smoke=1.0, op=1.0, loop=False, anchor=.42, grow=0.0, start=0, flip=False, hold=False):
         s.items.append(dict(t0=t0, pos=np.asarray(pos, float), size=size, dur=dur, vel=np.asarray(vel, float), roll=roll, heat=heat, smoke=smoke, op=op, loop=loop, anchor=anchor, grow=grow, start=start, flip=flip, hold=hold)); return s
     def update(s, t):
@@ -30,7 +30,7 @@ class Cards:
             a = t - it['t0']
             if a < 0 or (a > it['dur'] and not it['loop'] and not it['hold']): continue
             if k >= s.n: break
-            p = it['pos'] + it['vel'] * a; d = p - c; L = np.linalg.norm(d) + 1e-6; d /= L; rr = np.cross(d, [0, 0, 1.0]); rr = rr / (np.linalg.norm(rr) + 1e-9) if np.linalg.norm(rr) > .05 else r; uu = np.cross(rr, d); q = it['roll']; R = rr * math.cos(q) + uu * math.sin(q); Up = uu * math.cos(q) - rr * math.sin(q); sz = it['size'] * (1 + it['grow'] * a)
+            p = it['pos'] + it['vel'] * a; d = p - c; L = np.linalg.norm(d) + 1e-6; d /= L; rr = np.cross(d, [0, 0, 1.0]); rr = rr / (np.linalg.norm(rr) + 1e-9) if np.linalg.norm(rr) > .05 else r; uu = np.cross(rr, d); rr, uu = (r, u) if s.flat else (rr, uu); q = it['roll']; R = rr * math.cos(q) + uu * math.sin(q); Up = uu * math.cos(q) - rr * math.sin(q); sz = it['size'] * (1 + it['grow'] * a)
             f = (it['start'] + a * 24) % 64 if it['loop'] else min(63, a / it['dur'] * 63); f = int(f); x0, y0 = (f % 8) / 8, 1 - (f // 8 + 1) / 8; e = .0015; h = it['anchor']
             V[k] = [p - R * sz / 2 - Up * sz * h, p + R * sz / 2 - Up * sz * h, p + R * sz / 2 + Up * sz * (1 - h), p - R * sz / 2 + Up * sz * (1 - h)]; xa, xb = (x0 + e, x0 + 1 / 8 - e) if not it['flip'] else (x0 + 1 / 8 - e, x0 + e); U[k] = [[xa, y0 + e], [xb, y0 + e], [xb, y0 + 1 / 8 - e], [xa, y0 + 1 / 8 - e]]
             fade = 1.0 if it['loop'] or it['hold'] else min(1, (1 - a / it['dur']) / .3); near = min(1.0, max(0.0, (L - .15 * sz) / (.35 * sz))); C[k] = [it['heat'], it['smoke'], 0, it['op'] * fade * near]; k += 1

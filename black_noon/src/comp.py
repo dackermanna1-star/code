@@ -51,7 +51,7 @@ def text(im, s, xy, sz, col=(1, .95, .86), a=1.0, track=0, anchor='l', jp=False)
     if a <= .003: return im
     ft = ImageFont.truetype('/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf', sz) if jp else font(sz); L = Image.new('L', (OW, OH), 0); d = ImageDraw.Draw(L); ws = [d.textlength(c, font=ft) + track for c in s]; x = xy[0] - (sum(ws) - track) / 2 if anchor == 'm' else xy[0]
     for c, w in zip(s, ws): d.text((x, xy[1]), c, font=ft, fill=255, anchor='lm'); x += w
-    k = np.asarray(L, np.float32)[..., None] / 255 * a; glow = cv2.GaussianBlur(k, (0, 0), 9)[..., None] * .35; return im * (1 - k) + (k + glow * (1 - k)) * np.array(col, np.float32)
+    k = np.asarray(L, np.float32)[..., None] / 255 * a; glow = cv2.GaussianBlur(k, (0, 0), 9)[..., None] * .35; im = im * (1 - np.clip(cv2.GaussianBlur(cv2.dilate(k, np.ones((19, 19))), (0, 0), 22) * 1.0, 0, .72))[..., None]; return im * (1 - k) + (k + glow * (1 - k)) * np.array(col, np.float32)
 def hud(im, m):
     h = m.get('hud')
     if not h: return im

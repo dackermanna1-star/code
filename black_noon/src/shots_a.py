@@ -36,7 +36,7 @@ def s01(X):
     base(X, radius=2900, sky=dict(cloud=.9)); set_glob(fog_density=.0008); em = Embers(260, (900, 900, 300), .9, (1, .75, .45), 1.2, (4, 3, .5))
     def u(t, f):
         k = t / 5.5; p = key(t, (0, (-330, -980, 175)), (5.5, (-150, -640, 285))); X.cam(t, p, (120 + 60 * k, 500, 120 + 40 * k), 28, -.03 + .05 * k); X.sky.set(rot=t * .004); set_glob(time=t); em.update(t, p + np.array([100, 400, 0]), .7)
-        X.m.update(exp=1.15, fade=1 - smooth(t, 0, 1.2), text=[dict(s='TOKYO', x=.07, y=.80, sz=54, a=smooth(t, 1.2, 2.0) * (1 - smooth(t, 4.6, 5.2)), track=22), dict(s='23:47', x=.072, y=.875, sz=30, a=smooth(t, 1.7, 2.5) * (1 - smooth(t, 4.6, 5.2)), track=9, col=(1, .72, .38))])
+        X.m.update(exp=1.15, fade=1 - smooth(t, 0, 1.2), text=[dict(s='TOKYO', x=.07, y=.80, sz=54, a=smooth(t, 1.2, 2.0) * (1 - smooth(t, 4.6, 5.2)), track=22), dict(s='23:47', x=.072, y=.875, sz=34, a=smooth(t, 1.7, 2.5) * (1 - smooth(t, 4.6, 5.2)), track=9, col=(1, .72, .38))])
     return u
 @shot('02_silhouette', 3.5)
 def s02(X):
@@ -211,7 +211,7 @@ def s14(X):
     return u
 @shot('15_collapse', 4.6)
 def s15(X):
-    tx, ty = 30.0, 84.0; base(X, radius=1000, dark=1.0, clear=[(tx, ty, 34), (22, 52, 16), (-24, 22, 22), (22, 30, 13)], sky=dict(cloud=.8)); set_glob(power_c=(0, 0, 0), power_r=600, fog_b=(.16, .064, .032)); X.hit(.35, .5, .9); X.hit(2.6, 1.2, 1.0); C = Collapse(tx, ty, 34, 34, 172, 0, 3.9, 5); B = Blasts(34, 3); rng = np.random.default_rng(15); cars = crowd_cars(X, rng, 20, 90, 6)
+    tx, ty = 30.0, 84.0; base(X, radius=1000, dark=1.0, clear=[(tx, ty, 34), (22, 52, 16), (-24, 22, 22), (22, 30, 13)], sky=dict(cloud=.8)); set_glob(power_c=(0, 0, 0), power_r=600, fog_b=(.16, .064, .032)); X.hit(.35, .5, .9); X.hit(2.6, 1.2, 1.0); C = Collapse(tx, ty, 34, 34, 172, 0, 3.9, 5); B = Blasts(34, 3); B.p['dust3'].flat = True; rng = np.random.default_rng(15); cars = crowd_cars(X, rng, 20, 90, 6)
     for i in range(6): B.air(.05 + .13 * i, (tx - 16 + 6 * (i % 6), ty - 18, 58 + 6 * (i % 3)), 26, 2.4, .45)
     for i in range(10): B.dust(.6 + .16 * i, (tx + rng.uniform(-18, 18), ty - 18, 62 - i * 6), 34, 3.6, .8, .8, (-3, -5, -9), .10)
     for i in range(20): B.dust(2.1 + .07 * i, (rng.uniform(-10, 34), ty - 22 - 3.4 * i, 0), 30, 3.6, .9, .92, (rng.uniform(-3, 1), -17, .8), .15)
