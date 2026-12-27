@@ -54,7 +54,7 @@ uniform vec4 uO; uniform vec4 uTile; // origin relative to the camera, 1/scale; 
 uniform float uUV; uniform float uWind;
 void main(){ vec3 p = aPos.xyz * uO.w; vR = p + uO.xyz; if (aP.w > .5 && aL > 50.) { vec3 k = aN * max(0., length(vR) * .0006 - aP.w * .004); p += k; vR += k; } // cables keep a minimum width on screen
   if (aP.z > .5 && aL > 50. && aL != ${L.p_signal}.) { float h = p.x * 1.7 + p.z * 1.3, g = sin(uZen.a * 1.9 + h) + .5 * sin(uZen.a * 4.7 + h * 2.3 + p.y * 2.); vec3 k = (aN * g * .06 + vec3(.02, 0., .015) * g) * (aP.z / 40.) * uWind; vR += k; } // cloth in the wind
-  vT = vec3(p.x + uTile.x, p.z + uTile.y, aL < 50. ? aU.y * uUV * 3.2 : uTile.w); vN = aN; vU = aU * uUV; if (aL == ${L.p_signal}. && aP.z > .5) { float t = mod(uZen.a + (mod(aP.z, 2.) < .5 ? 40. : 0.), 80.); if (aP.z < 2.5) vU.y += (t < 34. ? 0. : t < 37. ? .25 : .5); else vU.x += t < 32. && (t < 26. || fract(t * 2.) < .5) ? 0. : .25; } vC = aC; vC *= vC; vAO = aAO; vL = aL; vP = aP; vS = aPos.w; gl_Position = place(vR); }
+  vT = vec3(p.x + uTile.x, p.z + uTile.y, aL < 50. ? aU.y * uUV * 3.2 : uTile.w); vN = aN; vU = aU * uUV; if (aL == ${L.p_signal}. && aP.z > .5) { float q = floor(aP.z + .5) - 1., g = mod(q, 2.), ped = mod(floor(q / 2.), 2.), sc = step(64., q), t = mod(uZen.a + mod(floor(q / 4.), 16.) * 5., 80.); float go; if (sc > .5) { if (ped > .5) go = t >= 50. && t < 78. ? (t < 70. ? 2. : 1.) : 0.; else { t -= g * 25.; go = t < 0. || t >= 25. ? 0. : t < 20. ? 2. : t < 23. ? 1. : 0.; } } else { t = mod(t + g * 40., 80.); go = ped > .5 ? (t < 25. ? 2. : t < 32. ? 1. : 0.) : (t < 34. ? 2. : t < 37. ? 1. : 0.); } if (ped < .5) vU.y += go > 1.5 ? 0. : go > .5 ? .25 : .5; else vU.x += go > 1.5 || go > .5 && fract(uZen.a * 2.) < .5 ? 0. : .25; } vC = aC; vC *= vC; vAO = aAO; vL = aL; vP = aP; vS = aPos.w; gl_Position = place(vR); }
 `;
 export const boxVS = VS + SURF_OUT + `
 layout(location=0) in vec4 aV; // unit box corner, face
@@ -261,3 +261,58 @@ export const rainVS = VS + `
 layout(location=0) in vec4 aP; uniform vec4 uR; out float vA; void main(){ vec3 b = vec3(24., 16., 24.), v = vec3(1.4, -13., .6); vec3 p = aP.xyz * b; p += v * uZen.a * (.8 + .4 * fract(aP.x * 91.)); p = mod(p - uCam.xyz + b * .5, b) - b * .5; p += normalize(v) * aP.w * -.62; vA = uR.x * (1. - aP.w * .7) * smoothstep(12., 4., length(p)); gl_Position = uVP * vec4(p, 1.); }
 `;
 export const rainFS = `in float vA; out vec4 o; uniform vec4 uTint; void main(){ o = vec4(uTint.rgb * vA, vA * .0); }`;
+// ---------- vehicles: lamps, turning wheels, crushed bodywork, reflecting paint and glass ----------
+export const vehVS = VS + `
+layout(location=0) in vec4 aPos; layout(location=1) in vec3 aN; layout(location=3) in vec2 aU; layout(location=4) in vec3 aC; layout(location=6) in vec4 aP;
+layout(location=8) in vec4 iP; layout(location=9) in vec4 iQ; layout(location=10) in vec4 iR; layout(location=11) in vec4 iD;
+uniform float uQ; uniform vec4 uHub[8]; uniform vec4 uDim; out vec3 vR; out vec3 vN; out vec3 vC; out vec3 vL; out vec2 vU; flat out vec4 vM;
+vec2 rt(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
+void main(){ vec3 p = aPos.xyz * uQ, n = aN; int w = int(aP.w + .5), F = int(iR.w + .5), l = int(aP.y + .5); float T = uZen.a, id = iQ.r * 31. + iQ.g * 17.; bool gone = false;
+  if (w > 0) { vec4 h = uHub[w - 1]; p -= h.xyz; p.xy = rt(p.xy, -iR.y); n.xy = rt(n.xy, -iR.y); if (h.w > .5) { p.xz = rt(p.xz, iR.z); n.xz = rt(n.xz, iR.z); } p += h.xyz; int b = w <= 4 ? w : 4; if ((F & (128 << b)) != 0) gone = true; }
+  vL = p; float dm = iD.x + iD.y + abs(iD.z) + iD.w;
+  if (dm > .001 && w == 0 && aP.x != 250.) { float a = sin(p.y * 9. + p.z * 7. + id) * .5 + sin(p.z * 13. - p.y * 5. + p.x * 6.) * .5, e = smoothstep(uDim.x * .1, uDim.x, p.x), r = smoothstep(uDim.y * .1, uDim.y, -p.x), up = smoothstep(.75, uDim.w, p.y);
+    p.x -= e * iD.x * uDim.x * (.42 + .1 * a); p.y += e * iD.x * .16 * a * step(.5, p.y); p.x += r * iD.y * uDim.y * (.42 + .1 * a); float s = smoothstep(.15, 1., p.z * sign(iD.z) / uDim.z) * (1. - pow(abs(p.x) / (uDim.x + .5), 3.) * .6); p.z -= sign(iD.z) * s * abs(iD.z) * uDim.z * (.6 + .16 * a);
+    p.y = mix(p.y, .72 + (p.y - .72) * .22 + a * .05, up * iD.w); p += vec3(sin(p.y * 17. + p.x * 11.), sin(p.x * 14. + p.z * 9.), sin(p.x * 12. - p.y * 15.)) * .028 * min(1., dm); n = normalize(n + vec3(sin(p.y * 17. + p.z * 13.), sin(p.x * 11. + id), sin(p.x * 15. - p.y * 9.)) * .6 * min(1., dm)); }
+  float g = 0.; bool blink = fract(T * 1.45 + id * .13) < .52, lit = (F & 1) != 0 && (F & 128) == 0;
+  if (l == 1) g = lit ? 1. : .03; else if (l == 2) g = (lit ? .34 : .0) + ((F & 2) != 0 ? 1. : 0.); else if (l == 3) g = (F & 2) != 0 ? 1.2 : 0.; else if (l == 4) g = (F & 4) != 0 && blink ? 1.3 : 0.; else if (l == 5) g = (F & 8) != 0 && blink ? 1.3 : 0.; else if (l == 6) g = (F & 8192) != 0 ? 1. : 0.; else if (l == 7) g = lit ? .7 : .12; else if (l == 9) g = (F & 128) == 0 ? .75 : 0.; else if (l == 8) g = (F & 16) != 0 ? step(.5, fract(T * 2.6 + id)) * 2. + .15 : .05; else if (l == 10) g = (F & 16) != 0 ? step(fract(T * 2.6 + id), .5) * 2. + .15 : .05;
+  if ((F & 192) != 0) g = l == 0 ? 0. : (F & 128) != 0 && l != 4 && l != 5 ? 0. : g; 
+#ifdef DEPTH
+  if (aP.x == 250.) gone = true;
+#endif
+  if ((F & 32) != 0 && aP.x == 253. && l == 0) { p.y -= .0; g = -1.; }
+  p.yz = rt(p.yz, iR.x); n.yz = rt(n.yz, iR.x); p.xy = rt(p.xy, iQ.w); n.xy = rt(n.xy, iQ.w); p.xz = rt(p.xz, iP.w); n.xz = rt(n.xz, iP.w); vR = p + iP.xyz; vN = n; vC = aP.z > .5 ? iQ.rgb : aC; vC *= vC; vU = aU; vM = vec4(aP.x, g, (F & 64) != 0 ? 1. : 0., min(1., dm)); gl_Position = gone ? vec4(2., 2., 2., 1.) : place(vR); }
+`;
+export const vehFS = LIT + `
+in vec3 vR; in vec3 vN; in vec3 vC; in vec3 vL; in vec2 vU; flat in vec4 vM; out vec4 o;
+void main(){ float m = vM.x; if (m == 250.) { vec2 q = abs(vU - .5) * 2.; float a = (1. - smoothstep(.45, 1., q.x)) * (1. - smoothstep(.25, 1., q.y)); if (a * .8 <= bayer(gl_FragCoord.xy)) discard; o = vec4(fog(uAmbSky.rgb * .012, vR), 1.); return; }
+  vec3 n = normalize(vN), v = normalize(vR), c = vC; if (dot(n, v) > 0.) n = -n; float nd = max(dot(-v, n), 0.), wet = uAmbGnd.a, gl = 0., dirt = noise(vL.xz * 3. + vL.y * 5.) * smoothstep(.75, .15, vL.y) * .5;
+  if (vM.z > .5) { float s = noise(vL.xz * 4. + vL.y * 7.); c = mix(vec3(.012, .011, .010), vec3(.09, .05, .03), s * s * step(.62, s)); m = 255.; } else { c = mix(c, vec3(.17, .15, .12), dirt * (m == 254. ? .55 : .35)); if (vM.w > .02 && m == 254.) { float s = noise(vL.xy * 14. + vL.z * 9.); c = mix(c, vec3(.14, .14, .145), smoothstep(.62, .72, s) * vM.w * .8); } }
+  if (m == 254.) gl = .055 + .55 * pow(1. - nd, 4.); else if (m == 253.) gl = .16 + .7 * pow(1. - nd, 4.); else if (m == 252.) gl = .42;
+  float br = 0.; if (vM.y < -.5) { float s = noise(vL.xy * 26. + vL.z * 21.), q = noise(vL.xy * 7. + vL.z * 6.); br = 1.; c = mix(vec3(.02), vec3(.55, .62, .64), step(.6, q) * step(.45, s) * .7); gl *= step(.55, q); }
+  vec3 lt = light(vR, n) * mix(.5, 1., clamp(vL.y * 1.4 + .15 + max(n.y, 0.), 0., 1.)), col = c * (lt + vec3(1., .8, .56) * uMisc.z * .17 * (.6 + .4 * n.y));
+  if (gl > .01) { vec3 r = reflect(v, n), s = skyAt(r); float h = smoothstep(-.04, .42, r.y); s = mix(uAmbGnd.rgb * .5 + uAmbSky.rgb * .12, s * (.45 + .55 * h), smoothstep(-.12, .1, r.y)); s += vec3(1., .82, .6) * uMisc.z * .5 * smoothstep(.82, .97, sin(r.x * 9. + vL.x) * .5 + .5) * smoothstep(.0, .3, r.y); col = mix(col, s, gl) + uSunCol.rgb * pow(max(dot(r, uSun.xyz), 0.), m == 253. ? 420. : 160.) * (m == 253. ? 5. : 2.2) * shadow(vR, n, 1.) * uSunCol.a; }
+  if (vM.y > 0.) col += (vC * 1.6 + .15 * step(.5, vC.g)) * vM.y * (.55 + 2.2 * uAmbSky.a); o = vec4(fog(col, vR), 1.); }
+`;
+// ---------- people: skinned by joint angles ----------
+export const bodyVS = VS + `
+layout(location=0) in vec4 aPos; layout(location=1) in vec3 aN; layout(location=4) in vec3 aC; layout(location=6) in vec4 aP;
+layout(location=8) in vec4 iP; layout(location=9) in vec4 iC; layout(location=10) in vec4 iA; layout(location=11) in vec4 iB; layout(location=12) in vec4 iE; layout(location=13) in vec4 iF; layout(location=14) in vec4 iG;
+uniform float uQ; out vec3 vR; out vec3 vN; out vec3 vC; out float vG; out float vY; flat out float vB; // legs: hips, knees; arms: shoulders, elbows; lean, head yaw and pitch, drop; arms out, twist, size; whole body pitch, roll, hidden parts, accent
+vec2 rt(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
+vec3 unp(float f){ return vec3(floor(f / 65536.), mod(floor(f / 256.), 256.), mod(f, 256.)) / 255.; }
+void trunk(inout vec3 p, inout vec3 n){ p.y -= .95; p.xy = rt(p.xy, -iE.x); n.xy = rt(n.xy, -iE.x); p.y += .95; p.xz = rt(p.xz, iF.z); n.xz = rt(n.xz, iF.z); }
+void bone(int k, inout vec3 p, inout vec3 n){
+  if (k >= 7 && k <= 12) { bool r = k > 9; int j = (k - 7) % 3; float hp = r ? iA.y : iA.x, kn = r ? iA.w : iA.z; if (j == 2) { float a = clamp(kn - hp, -.5, .9) * .72; p.y -= .08; p.xy = rt(p.xy, a); n.xy = rt(n.xy, a); p.y += .08; } if (j > 0) { p.y -= .49; p.xy = rt(p.xy, -kn); n.xy = rt(n.xy, -kn); p.y += .49; } p.y -= .9; p.xy = rt(p.xy, hp); n.xy = rt(n.xy, hp); p.y += .9; return; }
+  if (k == 15) { float s = clamp(p.z * 5., -1., 1.), h = mix(iA.x, iA.y, s * .5 + .5) * .8, f = max(iA.x, iA.y); if (p.x > -.02) h = max(h, f * mix(.7, 1.03, smoothstep(.7, 1.2, f))); else h = min(h, min(iA.x, iA.y) * .8); if (f > 1.) p.x = abs(p.x) < .05 ? p.x : p.x + sign(p.x) * .02; p.y -= .92; p.xy = rt(p.xy, h); n.xy = rt(n.xy, h); p.y += .92; return; }
+  if (k == 0) return; if (k == 2) { p.y -= 1.47; p.xy = rt(p.xy, -iE.z); n.xy = rt(n.xy, -iE.z); p.xz = rt(p.xz, iE.y); n.xz = rt(n.xz, iE.y); p.y += 1.47; }
+  else if (k > 2) { bool r = k == 5 || k == 6 || k == 13; float sh = r ? iB.y : iB.x, el = r ? iB.w : iB.z, ab = r ? iF.y : iF.x, sd = r ? 1. : -1.; vec3 c = vec3(0., 1.4, sd * .19); if (k != 3 && k != 5) { vec3 e = vec3(0., 1.135, sd * .2); p -= e; p.xy = rt(p.xy, el); n.xy = rt(n.xy, el); float in_ = -sd * min(.75, el * .32); p.xz = rt(p.xz, in_); n.xz = rt(n.xz, in_); p += e; } p -= c; p.xy = rt(p.xy, sh); n.xy = rt(n.xy, sh); p.yz = rt(p.yz, -sd * ab); n.yz = rt(n.yz, -sd * ab); p += c; }
+  trunk(p, n); }
+int up(int k){ return k == 1 || k == 15 ? 0 : k == 2 || k == 3 || k == 5 ? 1 : k == 4 ? 3 : k == 6 ? 5 : k == 7 || k == 10 ? 0 : k == 13 ? 6 : k == 14 ? 4 : k - 1; }
+void main(){ int k = int(aP.w + .5), s = int(aP.y + .5), H = int(iG.z + .5); float w = aP.x / 255.; vec3 q = aPos.xyz * uQ, p = q, n = aN; if (k == 14 || k == 13 && s == 5) { vec3 g = vec3(.012, .83, k == 13 ? .2 : -.2), h = g, m = n; bone(k == 13 ? 6 : 4, h, m); p = h + p - g; } else bone(k, p, n); if (w < .99) { vec3 a = q, b = aN; bone(up(k), a, b); p = mix(a, p, w); n = normalize(mix(b, n, w)); }
+  int g = k == 2 ? 1 : k == 3 || k == 4 || k == 14 ? 2 : k == 5 || k == 6 || k == 13 ? 4 : k >= 7 && k <= 9 ? 8 : k >= 10 && k <= 12 ? 16 : 32; bool gone = (H & g) != 0; if (k == 13 && aPos.y * uQ > .735 && q.x < .06 && q.x > .015 && q.z > .16 && s == 0 && (H & 128) == 0) gone = true;
+  vY = q.y; p.y += iE.w; p.y -= .9; p.yz = rt(p.yz, iG.y); n.yz = rt(n.yz, iG.y); p.xy = rt(p.xy, iG.x); n.xy = rt(n.xy, iG.x); p.y += .9; p *= iF.w; p.xz = rt(p.xz, iP.w); n.xz = rt(n.xz, iP.w); vR = p + iP.xyz; vN = n; vec3 c = s == 1 ? unp(iC.x) : s == 2 ? unp(iC.y) : s == 3 ? unp(iC.z) : s == 4 ? unp(iC.w) : s == 5 ? unp(iG.w) : vec3(1.); vC = c * aC; vC *= vC; vG = aP.z / 60.; vB = (H & 64) != 0 ? 1. : 0.; gl_Position = gone ? vec4(2., 2., 2., 1.) : place(vR); }
+`;
+export const bodyFS = LIT + `
+in vec3 vR; in vec3 vN; in vec3 vC; in float vG; in float vY; flat in float vB; out vec4 o;
+void main(){ vec3 n = normalize(vN), v = normalize(vR), c = mix(vC, vec3(.02, .017, .015) * (1. + noise(vR.xz * 30.)), vB * .9); float rim = pow(1. - max(dot(-v, n), 0.), 3.); vec3 lt = light(vR, n) * mix(.55, 1., clamp(vY * .7 + .15, 0., 1.)); vec3 col = c * (lt + vec3(1., .8, .56) * uMisc.z * .2 * (.65 + .35 * n.y)) + c * uAmbSky.rgb * rim * .5; col += vC * vG * (.5 + 1.6 * uAmbSky.a); o = vec4(fog(col, vR), 1.); }
+`;

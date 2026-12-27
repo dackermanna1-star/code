@@ -1,12 +1,15 @@
 // Elevated roads, bridges, viaducts, tracks, platforms, revetments and power lines. Runs in the workers.
 import { Mesh } from './mesh.js';
 import { L } from './layers.js';
+const LY = L;
 import { inSpan } from './special.js';
 import { ground } from './tile.js';
 import { TS, CX } from './build.js';
+import { net, Segs } from './net.js';
+import { raster, at } from './build.js';
 
 const DECK = { 0: 1.5, 1: 1.3, 2: 1.2, 3: 1.1, 4: 1, 5: .9, 6: .8, 7: .7, 8: .7, 9: .6, 10: .5, 11: .5, 12: .4, 13: .5 };
-export const halfWidth = w => w.c >= 9 ? (w.c === 9 ? 2.5 : 1.4) : Math.max(1.8, (w.lanes || 1) * 1.72 + (w.c <= 1 ? 1 : .5));
+export const halfWidth = w => w.dk ? w.dk : w.c >= 9 ? (w.c === 9 ? 2.5 : 1.4) : Math.max(1.8, (w.lanes || 1) * 1.72 + (w.c <= 1 ? 1 : .5));
 
 // unit normals (to the right of travel) with mitre scale at every vertex
 export function normals(p, n) {
@@ -32,9 +35,10 @@ class Near { // coarse hash of elevated ribbons, used to leave parapets out wher
   hit(x, z, y, id, pad) { const a = this.m.get(Math.floor(x / 20) * 4096 + Math.floor(z / 20)); if (!a) return false; for (const s of a) { if (s[7] === id) continue; const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.min(1, Math.max(0, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) < s[6] + pad && Math.abs(s[4] + (s[5] - s[4]) * t - y) < 1.6) return true; } return false; }
 }
 export function infra(T) {
+  net(T); raster(T); const below = new Segs(); for (const w of T.rail) if (!w.el && w.n > 1) below.add(w, 0); const busy = (x, z) => { const b = at(T, x, z); if (b & 4 || (b & 3) === 1) return true; for (const s of below.near(x, z, 3)) { const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.min(1, Math.max(0, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) < 2.6) return true; } return false; };
   const M = new Mesh(TS, 128, 4096), y0 = T.y0, H = T.H; M.ox = CX; M.oz = -CX; M.oy = y0;
   const roads = new Near(), rails = new Near(); const el = [];
-  for (const w of T.ways) if (w.el && w.n > 1) { const r = resample(w, 14); r.hw = halfWidth(w); roads.add(r, r.hw, el.length); el.push(r); }
+  for (const w of T.ways) if (w.el && w.n > 1) { const r = resample(w, 14); r.src = w; r.hw = halfWidth(w); r.at = new Uint16Array(r.n); for (let i = 0, k = 0; i < r.n; i++) { while (k < w.n - 1 && r.p[i * 2] === w.p[k * 2 + 2] && r.p[i * 2 + 1] === w.p[k * 2 + 3]) k++; r.at[i] = k; } roads.add(r, r.hw, el.length); el.push(r); }
   el.forEach((w, id) => deck(w, id));
   const tr = T.rail.filter(w => w.el && w.n > 1).map(w => resample(w, 12)); tr.forEach((w, i) => rails.add(w, 1.9, i)); tr.forEach((w, i) => track(w, i));
   for (const w of T.rail) if (!w.el && w.n > 1) flat(w);
@@ -43,25 +47,29 @@ export function infra(T) {
 
   function strip(w, N, a, b, ya, yb, layer, col, us, u0, u1) { // ribbon between lateral offsets a and b (b right of a when seen along travel, facing up/out)
     M.layer = layer; M.c = col; let d = 0, p0, p1; for (let i = 0; i < w.n; i++) { if (i) d += Math.hypot(w.p[i * 2] - w.p[i * 2 - 2], w.p[i * 2 + 1] - w.p[i * 2 - 1]); }
-    d = 0; for (let i = 1; i < w.n; i++) { const l = Math.hypot(w.p[i * 2] - w.p[i * 2 - 2], w.p[i * 2 + 1] - w.p[i * 2 - 1]), P = (j, o, y) => [w.p[j * 2] + N[j * 2] * o, w.y[j] + y, w.p[j * 2 + 1] + N[j * 2 + 1] * o]; M.face(P(i - 1, b, yb), P(i, b, yb), P(i, a, ya), P(i - 1, a, ya), 0, 0, 1, 1); const k = (M.n - 4) * 12; const uv = [[d * us, u1], [(d + l) * us, u1], [(d + l) * us, u0], [d * us, u0]]; for (let q = 0; q < 4; q++) { M.i16[k + q * 12 + 6] = uv[q][0] * 128; M.i16[k + q * 12 + 7] = uv[q][1] * 128; } d = (d + l) % 64; }
+    d = 0; for (let i = 1; i < w.n; i++) { const l = Math.hypot(w.p[i * 2] - w.p[i * 2 - 2], w.p[i * 2 + 1] - w.p[i * 2 - 1]), P = (j, q, y) => { const o = typeof q === 'number' ? q : q[j]; return [w.p[j * 2] + N[j * 2] * o, w.y[j] + y, w.p[j * 2 + 1] + N[j * 2 + 1] * o]; }; M.face(P(i - 1, b, yb), P(i, b, yb), P(i, a, ya), P(i - 1, a, ya), 0, 0, 1, 1); const k = (M.n - 4) * 12; const uv = [[d * us, u1], [(d + l) * us, u1], [(d + l) * us, u0], [d * us, u0]]; for (let q = 0; q < 4; q++) { M.i16[k + q * 12 + 6] = uv[q][0] * 128; M.i16[k + q * 12 + 7] = uv[q][1] * 128; } d = (d + l) % 64; }
   }
   function deck(w, id) {
-    const N = normals(w.p, w.n), hw = w.hw, th = DECK[w.c] ?? .6, foot = w.c >= 9, mw = w.c <= 1; M.p = [255, 0, 0, 0]; M.seed = 0;
-    if (w.c === 12) { strip(w, N, -hw, hw, .02, .02, L.p_stairs, [205, 205, 200], .5, 0, hw); }
-    else strip(w, N, -hw, hw, 0, 0, foot ? L.s_paver : L.s_asphalt, foot ? [220, 214, 206] : [255, 255, 255], .25, 0, hw / 2);
-    strip(w, N, hw, -hw, -th, -th, L.p_concrete, [150, 150, 146], .2, 0, 1); const wall = mw ? 1.05 : foot ? 1.1 : .9, col = foot ? [196, 208, 204] : mw ? [214, 214, 208] : [205, 203, 196];
+    const N = normals(w.p, w.n), th = DECK[w.c] ?? .6, foot = w.c >= 9, mw = w.c <= 1, wide = k => { const a = new Float32Array(w.n), src = k < 0 ? w.src.dl : w.src.dr; for (let i = 0; i < w.n; i++) a[i] = k * (src ? Math.min(src[w.at[i]], src[Math.min(src.length - 1, w.at[i] + 1)]) : w.hw); return a; }, L = wide(-1), R = wide(1), pv = !foot && w.src.pv > 1, kb = pv ? w.src.h[0] : 0; M.p = [255, 0, 0, 0]; M.seed = 0;
+    if (w.c === 12) { strip(w, N, L, R, .02, .02, LY.p_stairs, [205, 205, 200], .5, 0, w.hw); }
+    else if (pv) { const kl = L.map(v => Math.max(v, -kb)), kr = R.map(v => Math.min(v, kb)); strip(w, N, kl, kr, 0, 0, LY.s_asphalt, [255, 255, 255], .25, 0, kb / 2); strip(w, N, L, kl, .14, .14, LY.s_paver, [220, 216, 208], .25, 0, .6); strip(w, N, kr, R, .14, .14, LY.s_paver, [220, 216, 208], .25, 0, .6); strip(w, N, kl, kl, .14, 0, LY.p_concrete, [206, 204, 196], .2, 0, .1); strip(w, N, kr, kr, 0, .14, LY.p_concrete, [206, 204, 196], .2, 0, .1); }
+    else strip(w, N, L, R, 0, 0, foot ? LY.s_paver : LY.s_asphalt, foot ? [220, 214, 206] : [255, 255, 255], .25, 0, w.hw / 2);
+    strip(w, N, R, L, -th, -th, LY.p_concrete, [150, 150, 146], .2, 0, 1); const wall = mw ? 1.05 : foot ? 1.1 : pv ? 1.15 : .9, col = foot ? [196, 208, 204] : mw ? [214, 214, 208] : [205, 203, 196];
     for (const s of [-1, 1]) for (let i = 1; i < w.n; i++) { // parapets and fascia, segment by segment
-      const mx = (w.p[i * 2] + w.p[i * 2 - 2]) / 2 + (N[i * 2] + N[i * 2 - 2]) / 2 * hw * s, mz = (w.p[i * 2 + 1] + w.p[i * 2 - 1]) / 2 + (N[i * 2 + 1] + N[i * 2 - 1]) / 2 * hw * s, my = (w.y[i] + w.y[i - 1]) / 2; if (roads.hit(mx, mz, my, id, -.35)) continue;
-      const one = { ...w, n: 2, p: w.p.subarray(i * 2 - 2, i * 2 + 2), y: w.y.subarray(i - 1, i + 1) }, NN = N.subarray(i * 2 - 2, i * 2 + 2), o = hw * s, q = (hw - .22) * s;
-      M.layer = L.p_concrete; if (s > 0) { strip(one, NN, o, o, wall, -th, L.p_concrete, col, .2, 0, .4); strip(one, NN, q, q, 0, wall, L.p_concrete, col, .2, 0, .2); strip(one, NN, q, o, wall, wall, L.p_concrete, col, .2, 0, .1); } else { strip(one, NN, o, o, -th, wall, L.p_concrete, col, .2, 0, .4); strip(one, NN, q, q, wall, 0, L.p_concrete, col, .2, 0, .2); strip(one, NN, o, q, wall, wall, L.p_concrete, col, .2, 0, .1); }
+      const E = s < 0 ? L : R, e = (E[i] + E[i - 1]) / 2, mx = (w.p[i * 2] + w.p[i * 2 - 2]) / 2 + (N[i * 2] + N[i * 2 - 2]) / 2 * e, mz = (w.p[i * 2 + 1] + w.p[i * 2 - 1]) / 2 + (N[i * 2 + 1] + N[i * 2 - 1]) / 2 * e, my = (w.y[i] + w.y[i - 1]) / 2; if (roads.hit(mx, mz, my, id, -.35)) continue;
+      const one = { ...w, n: 2, p: w.p.subarray(i * 2 - 2, i * 2 + 2), y: w.y.subarray(i - 1, i + 1) }, NN = N.subarray(i * 2 - 2, i * 2 + 2), o = [E[i - 1], E[i]], q = [E[i - 1] - .22 * s, E[i] - .22 * s];
+      if (s > 0) { strip(one, NN, o, o, wall, -th, LY.p_concrete, col, .2, 0, .4); strip(one, NN, q, q, 0, wall, LY.p_concrete, col, .2, 0, .2); strip(one, NN, q, o, wall, wall, LY.p_concrete, col, .2, 0, .1); } else { strip(one, NN, o, o, -th, wall, LY.p_concrete, col, .2, 0, .4); strip(one, NN, q, q, wall, 0, LY.p_concrete, col, .2, 0, .2); strip(one, NN, o, q, wall, wall, LY.p_concrete, col, .2, 0, .1); }
     }
-    piers(w, N, foot ? 18 : 30, th, foot ? .35 : 1.1, foot ? .35 : .9, hw * .86, id, roads, foot);
+    piers(w, N, foot ? 18 : 30, th, foot ? .35 : 1.1, foot ? .35 : .9, w.hw * .86, id, roads, foot);
   }
   function piers(w, N, gap, th, a, b, arm, id, near, slim) {
     let d = gap * .5; M.c = [176, 175, 168]; for (let i = 1; i < w.n; i++) {
       const dx = w.p[i * 2] - w.p[i * 2 - 2], dz = w.p[i * 2 + 1] - w.p[i * 2 - 1], l = Math.hypot(dx, dz) || 1; d += l; if (d < gap) continue; d = 0; const x = w.p[i * 2], z = w.p[i * 2 + 1], g = ground(H, x, z), top = w.y[i] - th, h = top - g; if (h < 2.5 || h > 40 && inSpan(T.tx * 1000 + x, T.ty * 1000 - z)) continue; if (near.hit(x, z, g, -1, 0) && !slim) continue; // do not stand on a lower deck
       let low = g; if (near.m.size) { const A = near.m.get(Math.floor(x / 20) * 4096 + Math.floor(z / 20)); if (A) for (const s of A) if (s[7] !== id) { const y = (s[4] + s[5]) / 2; if (y < top - 2 && y > low && Math.hypot((s[0] + s[2]) / 2 - x, (s[1] + s[3]) / 2 - z) < s[6] + 4) low = y; } } if (low > g) continue;
-      M.layer = L.p_concrete; M.box(x, g - 2, z, a, b, h + 2 - (slim ? 0 : 1.1), dx / l, dz / l, 1, 1, 2); if (!slim) M.box(x, top - 1.3, z, .9, arm, 1.3, dx / l, dz / l, 5, 1, .4);
+      const tx = dx / l, tz = dz / l, clear = (X, Z) => ![[0, 0], [a, b], [a, -b], [-a, b], [-a, -b]].some(([u, v]) => busy(X + tx * u - tz * v, Z + tz * u + tx * v)), column = (X, Z, k = 1) => { const G = ground(H, X, Z); M.box(X, G - 2, Z, a * k, b * k, top - G + 2 - (slim ? 0 : 1.1), tx, tz, 1, 1, 2); }; M.layer = L.p_concrete;
+      let done = false; for (const m of [0, 3, -3, 6, -6, 9, -9]) { const X = x + tx * m, Z = z + tz * m; if (Math.abs(m) > gap * .35 || !clear(X, Z)) continue; column(X, Z); if (!slim) M.box(X, top - 1.3, Z, .9, arm, 1.3, tx, tz, 5, 1, .4); done = true; break; } if (done || slim && h < 3.5) continue;
+      const foot = s => { for (let o = .8; o < arm + 11; o += .7) { const X = x - tz * o * s, Z = z + tx * o * s; if (clear(X, Z)) return o; } return 0; }, u = foot(-1), v = foot(1); if (!u && !v) { d = gap * .6; continue; } // the road below fills the space: legs stand beside it and a beam carries the deck
+      const lo = u ? -u : -arm, hi = v ? v : arm; if (u) column(x + tz * u, z - tx * u, .9); if (v) column(x - tz * v, z + tx * v, .9); const c0 = (lo + hi) / 2; M.box(x - tz * c0, top - 1.6, z + tx * c0, a * .9, (hi - lo) / 2 + b, 1.6, tx, tz, 7, 1, .4);
     }
   }
   function track(w, id) {

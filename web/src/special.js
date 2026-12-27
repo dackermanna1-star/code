@@ -11,6 +11,8 @@ export const SCREENS = [[-12020, -37760, 75], [-11900, -34060, 70], [-5640, -332
 export function marks(T) { // per tile: set of building indices to skip, map of indices to cut
   if (T.marks) return T.marks; const m = T.marks = { skip: new Set(), cut: new Map() }, B = T.B, P = T.pre; if (!B) return m; const ox = T.tx * 1000, oy = T.ty * 1000;
   for (const [e, n, r, y] of [...SKIP, ...CUT]) { if (e < ox - 300 || e > ox + 1300 || n < oy - 300 || n > oy + 1300) continue; for (let i = 0; i < B.n; i++) { const b = P.box[i]; if (y === undefined ? Math.hypot(b.x + ox - e, oy - b.z - n) < r : B.h[i] > 200 && Math.hypot(b.x + ox - e, oy - b.z - n) < r + 160) y === undefined ? m.skip.add(i) : m.cut.set(i, [e - ox, oy - n, r, y]); } }
+  // small sheds recorded in the middle of a carriageway (kiosks of old roadworks, ventilation shafts since moved) would block the traffic
+  for (let i = 0; i < B.n; i++) { const b = P.box[i]; if (b.hx > 5 || b.hz > 5 || B.h[i] > 5) continue; for (const w of T.ways) { if (w.c > 6 || w.el || !w.h) continue; let hit = false; for (let k = 1; k < w.n; k++) { const ax = w.p[k * 2 - 2], az = w.p[k * 2 - 1]; if (Math.abs(ax - b.x) > 200 || Math.abs(az - b.z) > 200) continue; const dx = w.p[k * 2] - ax, dz = w.p[k * 2 + 1] - az, q = Math.max(0, Math.min(1, ((b.x - ax) * dx + (b.z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * q - b.x, az + dz * q - b.z) < w.h * .7) { hit = true; break; } } if (hit) { m.skip.add(i); break; } } }
   return m;
 }
 export const inSpan = (e, n) => SPANS.some(([a, b, c, d, w]) => { const dx = c - a, dy = d - b, l = Math.hypot(dx, dy), t = ((e - a) * dx + (n - b) * dy) / l, o = Math.abs((e - a) * dy - (n - b) * dx) / l; return t > 0 && t < l && o < w; });

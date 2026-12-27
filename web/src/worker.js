@@ -5,13 +5,14 @@ import { prep, boxes, buildings, mask, groundColour, terrain, raster, at, TS } f
 import { infra, water } from './infra.js';
 import { rng, hash2, clamp } from './math.js';
 import { detail } from './detail.js';
-import { nightLights, shopPos } from './streets.js';
+import { nightLights, shopPos, trunks } from './streets.js';
+import { net, packNet } from './net.js';
 import { mapPicture } from './mappic.js';
 
 let pal = null; const cache = new Map(), KEEP = 10; // decoded tiles, least recently used first
 async function tile(tx, ty, buf) {
   const k = tx + ',' + ty; let p = cache.get(k); if (p) { cache.delete(k); cache.set(k, p); return p; }
-  if (!buf) return null; p = inflate(new Uint8Array(buf)).then(u => { const T = decode(u, tx, ty); prep(T); return T; });
+  if (!buf) return null; p = inflate(new Uint8Array(buf)).then(u => { const T = decode(u, tx, ty); prep(T); net(T); return T; });
   cache.set(k, p); while (cache.size > KEEP) cache.delete(cache.keys().next().value); return p;
 }
 const to4444 = a => { const n = a.length / 4, o = new Uint16Array(n); for (let i = 0; i < n; i++) o[i] = a[i * 4] >> 4 << 12 | a[i * 4 + 1] >> 4 << 8 | a[i * 4 + 2] >> 4 << 4 | a[i * 4 + 3] >> 4; return o; };
@@ -24,8 +25,8 @@ function kinds(T) {
 }
 // 8-byte tree instances: x, z, base height, height, seed. Surveyed street trees first, then planted by land cover.
 function trees(T) {
-  raster(T); const K = kinds(T), out = [], surveyed = T.pts[1] || []; const add = (x, z, h, s) => out.push([x, z, ground(T.H, x, z), h, s]);
-  for (let i = 0; i < surveyed.length; i += 4) add(surveyed[i], surveyed[i + 1], surveyed[i + 3] ? clamp(surveyed[i + 3] / 10, 2.5, 25) : 7, (hash2(surveyed[i] * 10, surveyed[i + 1] * 10) & 127) | 128);
+  raster(T); const K = kinds(T), out = []; const add = (x, z, h, s) => out.push([x, z, ground(T.H, x, z), h, s]);
+  for (const [x, z, h, sx, sz] of trunks(T)) add(x, z, h, (hash2(sx * 10, sz * 10) & 127) | 128);
   const step = 6.4, n = Math.floor(1000 / step), nS = out.length;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const h = hash2(T.tx * 4001 + i, T.ty * 4001 + j), r = rng(h), x = (i + r()) * step, z = -(j + r()) * step, k = K[((z + 1000) * .512 | 0) * 512 + (x * .512 | 0)], b = at(T, x, z), q = r();
@@ -55,8 +56,8 @@ const jobs = {
     const names = []; if (T.B) for (const [i, n] of T.B.name) names.push([T.pre.box[i].x, T.pre.box[i].z, T.pre.base[i] + T.B.h[i], n]);
     const wet = new Uint8Array(31250); for (let j = 0, i = 0; j < 500; j++) for (let x = 0; x < 500; x++, i++) if (at(T, x * 2 + 1, -j * 2 - 1) & 8) wet[i >> 3] |= 1 << (i & 7); // 2 m water map
     const doors = T.shops.filter(q => q.lv <= 1 || q.lv === 99).map(q => { const p = shopPos(T, q), r = clear(T, q.b, p); return r && [p.x, p.z, p.nx, p.nz, r[0], r[1], r[2], q.k, q.name || '']; }).filter(Boolean);
-    const ways = T.ways.filter(w => w.c <= 13).map(w => ({ c: w.c, p: w.p, y: w.y, h: w.h, el: w.el, n: w.n, lanes: w.lanes, one: w.one, name: w.name, sw: w.sw, deg: w.deg })), rail = T.rail.map(w => ({ c: w.c, p: w.p, y: w.y, n: w.n, el: w.el, name: w.name }));
-    return [{ b, mask: mk, col, names, doors, wet, ways, rail, addr: T.addr, parks: T.parks, sig: (T.pts[2] || new Float32Array(0)).slice(), cross: (T.pts[3] || new Float32Array(0)).slice() }, [mk.buffer, wet.buffer, col.pos.buffer, col.idx.buffer, col.start.buffer, col.list.buffer, ...bufs(b)]];
+    const ways = T.ways.filter(w => w.c > 8 && w.c <= 13).map(w => ({ c: w.c, p: w.p, y: w.y, h: w.h, el: w.el, n: w.n, name: w.name, deg: w.deg })), rail = T.rail.map(w => ({ c: w.c, p: w.p, y: w.y, n: w.n, el: w.el, name: w.name }));
+    return [{ b, mask: mk, col, names, doors, wet, ways, rail, addr: T.addr, parks: T.parks, net: packNet(T) }, [mk.buffer, wet.buffer, col.pos.buffer, col.idx.buffer, col.start.buffer, col.list.buffer, ...bufs(b)]];
   },
   async map(m) { const T = await tile(m.tx, m.ty, m.buf), c = mapPicture(T, m.size || 512), b = c.transferToImageBitmap(); return [{ b }, [b]]; },
   async cell(m) { const T = await tile(m.tx, m.ty, m.buf); return detail(T, m.cx, m.cz, pal, { mask, to4444, collider }); },

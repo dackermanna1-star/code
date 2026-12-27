@@ -4,6 +4,7 @@ import { Mesh } from './mesh.js';
 import { L } from './layers.js';
 import { marks, STYLE } from './special.js';
 import { ground } from './tile.js';
+import { net } from './net.js';
 import { rng, hash2, clamp } from './math.js';
 export const TS = 32, CX = 500; // tile vertex quantisation and centring offset
 const HOUSE = [[240, 238, 230], [232, 224, 206], [214, 206, 190], [246, 244, 240], [206, 200, 190], [222, 210, 186], [198, 190, 176], [180, 174, 166], [226, 222, 214], [170, 150, 128], [150, 132, 116], [108, 98, 92], [206, 212, 210], [188, 196, 190], [236, 226, 210], [84, 82, 84], [212, 190, 168]];
@@ -31,7 +32,7 @@ export function obb(a, o, n) { // minimum-area rectangle over the edge direction
 }
 // 1 m raster per tile: bit 1 road, 2 sidewalk, 4 building, 8 water, 16 green
 export function raster(T) {
-  if (T.ras) return T.ras; const N = 1024, cv = new OffscreenCanvas(N, N), g = cv.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N);
+  if (T.ras) return T.ras; net(T); const N = 1024, cv = new OffscreenCanvas(N, N), g = cv.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N);
   const path = P => { for (const r of P) { g.moveTo(r[0] * N / 1000, (r[1] + 1000) * N / 1000); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i] * N / 1000, (r[i + 1] + 1000) * N / 1000); g.closePath(); } };
   g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'lighter';
   g.fillStyle = '#f00'; for (const P of T.road) { g.beginPath(); path(P); g.fill('evenodd'); } g.fillStyle = '#0f0'; for (const P of T.walk) { g.beginPath(); path(P); g.fill('evenodd'); }
