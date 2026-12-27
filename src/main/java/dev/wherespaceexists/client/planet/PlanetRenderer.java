@@ -369,7 +369,8 @@ public final class PlanetRenderer {
 
 		this.captureChunks(gpu.rings);
 		if (this.chunkFade < 1.0F) {
-			gpu.coverage.update(minecraft.levelRenderer, this.explored, Mth.floor(this.camera.x) >> 4, Mth.floor(this.camera.z) >> 4, this.camera.y,
+			boolean loaded = level.getChunkSource().getChunkNow(Mth.floor(this.camera.x) >> 4, Mth.floor(this.camera.z) >> 4) != null;
+			gpu.coverage.update(minecraft.levelRenderer, this.explored, this.camera, new Matrix4f(projection).mul(view), loaded,
 					minecraft.options.getEffectiveRenderDistance());
 		}
 		double pixelsPerRadian = main.height * 0.5 * projection.m11();

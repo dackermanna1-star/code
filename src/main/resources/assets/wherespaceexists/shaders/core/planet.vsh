@@ -9,7 +9,7 @@ uniform sampler2D HeightMap;      // rg = height, b = surface, a = slope x
 uniform sampler2D ColorMap;       // rgb = colour, a = slope z
 uniform sampler2D Transmittance;
 #ifdef MASKED
-uniform sampler2D ChunkMap;
+#moj_import <wherespaceexists:chunks.glsl>
 #endif
 
 layout(std140) uniform Patches {
@@ -24,10 +24,11 @@ out vec3 through;      // fraction of surface light surviving the trip to the ca
 out float water;       // 0 for land, 1 for open water
 out float shade;       // brightness vanilla would give a face with this slope
 out vec2 arc;          // blocks along the ground from the camera
+out float elevation;   // world height of the surface
 #ifdef BLOCKY
-out float elevation;
 out vec2 cell;         // position in the terrain texture, in samples
 out vec2 melt;         // how far this ring has blended into the next, and the part of it that smooths blocks away
+out vec2 middle;       // centre of this cell, in blocks from the camera
 flat out ivec3 ring;   // level, coarser texel origin minus half the fine one
 #endif
 
@@ -106,11 +107,21 @@ void main() {
         Sample target = coarserIsBlocky ? fetchSample(level + 1, coarseOrigin + (owner >> 1)) : coarser(level, coarseOrigin, vertex);
         s = blend(s, target, morph);
     }
+    middle = place.xy + (vec2(owner) + 0.5) * spacing;
 #ifdef MASKED
-    // Real chunks are cut out of the planet. Sinking the ground there leaves a full wall around the hole, so a cave or an
+    // Finished chunks are cut out of the planet. Sinking the ground there leaves a full wall around the hole, so a cave or an
     // overhanging tree at the edge of a real chunk never looks out into nothing.
-    vec2 middle = place.xy + (vec2(owner) + 0.5) * spacing;
-    if (textureLod(ChunkMap, (middle + ChunkMask.xy) * ChunkMask.z, 0.0).r > 0.5) s.height -= 96.0;
+    // Where the game draws only the upper part of a chunk, the ground sinks just to where that part ends.
+    uint sections = sectionsAt(middle);
+    if (isFinished(sections)) {
+        s.height -= 96.0;
+    } else if (sections != 0u) {
+        float section = sectionOf(s.height);
+        for (int i = 0; i < 8 && hasSection(sections, section); i++) {
+            s.height = section * 16.0;
+            section -= 1.0;
+        }
+    }
 #endif
 #else
     Sample s = fetchSample(level, fineOrigin + vertex);
@@ -119,8 +130,8 @@ void main() {
     }
 #endif
 
-#ifdef BLOCKY
     elevation = s.height;
+#ifdef BLOCKY
     cell = texels.xy + vec2(vertex);
     melt = vec2(morph, coarserIsBlocky ? 0.0 : morph);
     ring = ivec3(level, coarseOrigin - (fineOrigin >> 1));

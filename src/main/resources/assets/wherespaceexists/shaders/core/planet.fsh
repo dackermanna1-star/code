@@ -7,7 +7,7 @@
 uniform sampler2D SkyView;
 uniform sampler2D CloudMap;
 #ifdef MASKED
-uniform sampler2D ChunkMap;
+#moj_import <wherespaceexists:chunks.glsl>
 #endif
 
 in vec3 position;
@@ -18,10 +18,11 @@ in vec3 through;
 in float water;
 in float shade;
 in vec2 arc;
-#ifdef BLOCKY
 in float elevation;
+#ifdef BLOCKY
 in vec2 cell;
 in vec2 melt;
+in vec2 middle;
 flat in ivec3 ring;
 uniform sampler2D ColorMap;
 uniform sampler2D HeightMap;
@@ -32,10 +33,11 @@ vec3 underground(vec3 top, ivec2 texel) {
     // The surface byte is 64 where the ground covers rock, 32 for a tree standing on such ground, and 0 where the whole
     // column is one material.
     float kind = h.b * 255.0;
-    // Seen from the side through real water, the sea is as dark as its depths.
-    if (kind > 80.0) return top * vec3(0.10, 0.12, 0.16);
     if (kind < 16.0) return top;
     float below = dot(floor(h.rg * 255.0 + 0.5), vec2(256.0, 1.0)) / 32.0 - 512.0 - elevation;
+    // Seen from the side through real water, the sea is as dark as its depths. The planet's water stands a sliver higher
+    // than the real one, and that sliver has to look like the surface.
+    if (kind > 80.0) return below < 0.15 ? top : top * vec3(0.10, 0.12, 0.16);
     if (kind < 48.0) return below < 6.0 ? top : vec3(0.42);
     bool soil = top.g > top.r * 1.04 && below < 3.0;
     float layer = fract(sin(floor(elevation) * 12.9898) * 43758.5453);
@@ -51,16 +53,19 @@ vec3 colorOf(int level, ivec2 texel) {
 out vec4 fragColor;
 
 void main() {
-    vec2 spot = arc;
 #ifdef BLOCKY
     vec3 face = normalize(cross(dFdx(position), dFdy(position)));
     face *= -sign(dot(face, position));
-    // A wall can stand exactly on the border between two chunks. It belongs to the taller block behind it.
-    if (face.y < 0.7) spot -= face.xz * 0.5;
 #endif
 #ifdef MASKED
     // Real chunks are standing here. They always win.
-    if (texture(ChunkMap, (spot + ChunkMask.xy) * ChunkMask.z).r > 0.5) discard;
+#ifdef BLOCKY
+    // Asked for the middle of a block, because on a border rounding could answer for the wrong chunk and leave a pinhole.
+    // A wall belongs to the block behind it.
+    if (hasSection(sectionsAt(face.y < 0.7 ? arc - face.xz * 0.5 : middle), sectionOf(elevation))) discard;
+#else
+    if (hasSection(sectionsAt(arc), sectionOf(elevation))) discard;
+#endif
 #endif
 
     vec3 n = normalize(normal);

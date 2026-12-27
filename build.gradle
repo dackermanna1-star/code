@@ -8,6 +8,8 @@ base {
 
 loom {
 	accessWidenerPath = file('src/main/resources/wherespaceexists.accesswidener')
+	// The test framework gives up on any frame over ten seconds, which the first one can take without a graphics card.
+	runs.configureEach { vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true' }
 }
 
 // Scripted flights in the real client. Run with: ./gradlew runClientGameTest
@@ -69,6 +71,7 @@ tasks.register('runProductionClientGameTest', net.fabricmc.loom.task.prod.Client
 	// Other mods to fly alongside, for example -PextraMods=/path/to/sodium.jar
 	if (project.hasProperty('extraMods')) mods.from files(project.property('extraMods').toString().split(','))
 	jvmArgs.add '-Dfabric.client.gametest'
+	jvmArgs.add '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
 	runDir = layout.buildDirectory.dir('run/production')
 }
 

@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class RenderSectionManagerMixin {
 	@ModifyReturnValue(method = "getSearchDistance", at = @At("RETURN"), require = 0, remap = false)
 	private float wherespaceexists$lookFurtherDown(float distance) {
-		return SodiumReach.extend(distance);
+		return SodiumReach.extend(distance, this);
 	}
 }

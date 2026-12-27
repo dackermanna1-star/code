@@ -136,7 +136,7 @@ final class FlightCheck {
 				out.append("ASCENT   ");
 				for (int x = centerX - 5; x <= centerX + 5; x++) {
 					Object snapshot = snapshots.get(net.minecraft.world.level.ChunkPos.asLong(x, z));
-					out.append(pixels.get((x & 127) + (z & 127) * 128) != 0 ? '#' : snapshot == null ? 'u' : '.');
+					out.append(pixels.getInt(((x & 127) + (z & 127) * 128) * 4) == -1 ? '#' : snapshot == null ? 'u' : '.');
 				}
 				out.append("   ");
 				for (int x = centerX - 5; x <= centerX + 5; x++) {
