@@ -26,6 +26,11 @@ def dem(x, y, G=D):
     return (G[j, i] * (1 - u) + G[j, i + 1] * u) * (1 - v) + (G[j + 1, i] * (1 - u) + G[j + 1, i + 1] * u) * v
 
 
+# Decks whose published height PLATEAU does not carry: axis start, axis end, half width, expressway level, other levels (m T.P.)
+# Rainbow Bridge: 52 m clearance under the lower deck (Metropolitan Expressway / Port of Tokyo). Tokyo Gate Bridge: 54.6 m clearance, 87.8 m truss top.
+SPANS = [((-6719, -40182), (-5858, -40511), 34, 60.5, 53.), ((-320, -42967), (-890, -43469), 30, 61., 61.)]
+
+
 def num(s, d=0):
     try: return float(str(s).split(';')[0].split()[0].replace('m', ''))
     except Exception: return d
@@ -105,6 +110,10 @@ def main():
     # expressways: OSM layer sets the storey height above smoothed ground
     H = np.array([0, 11, 18.5, 26, 34, 42, 50, 58.]); e_mw = mw[ids]
     gs = dem(N[ids, 0], N[ids, 1], DS); z[e_mw] = np.maximum(z[e_mw], gs[e_mw] + H[np.clip(lay[ids][e_mw], 0, 7)])
+    span = np.zeros(m, bool); seeds0 = {}
+    for p, q, hw, zm, zo in SPANS:
+        p, q = np.array(p, float), np.array(q, float); L_ = np.hypot(*(q - p)); d_ = (q - p) / L_; r_ = N[ids] - p; t_ = r_ @ d_; o_ = r_[:, 0] * -d_[1] + r_[:, 1] * d_[0]
+        k_ = np.flatnonzero((t_ > -2) & (t_ < L_ + 2) & (np.abs(o_) < hw)); k_ = k_[lay[ids][k_] > 1]; z[k_] = np.where(e_mw[k_], zm, zo); span[k_] = True; seeds0.update({int(i): float(z[i]) for i in k_}); print('span', p, len(k_), flush=True)
     # clearances where an elevated way crosses something lower
     segs, sl, sw = [], [], []
     for i, w in enumerate(W):
@@ -115,7 +124,7 @@ def main():
     ok = sl[hi] > sl[lo]; hi, lo = hi[ok], lo[ok]
     start = np.concatenate([[0], np.cumsum([len(w['xy']) - 1 for w in W if not (w['c'] in (10, 12, 13) and not w['el'])])]); 
     wi = np.array([i for i, w in enumerate(W) if not (w['c'] in (10, 12, 13) and not w['el'])]); pos = np.searchsorted(start, hi, 'right') - 1
-    seeds = {}
+    seeds = dict(seeds0)
     for lev in range(1, 6):
         s_ = np.flatnonzero(sl[hi] == lev)
         for k in s_:
@@ -143,6 +152,7 @@ def main():
     have = ~np.isnan(val) & (~fx | (np.abs(val - zg[ids]) < 1.5)); print('surveyed deck nodes %d of %d, median |solved-surveyed| %.2f m' % (have.sum(), m, np.nanmedian(np.abs(val - z))), flush=True)
     zs = z.copy(); zs[have] = val[have]
     # descend to the street where a ramp meets it
+    zs[span] = z[span]; have |= span
     U = np.full(m, 1e9); hp = [(float(zg[ids[i]]), int(i)) for i in np.flatnonzero(fx)]
     for v, i in hp: U[i] = v
     heapq.heapify(hp)
@@ -152,7 +162,7 @@ def main():
         for j, c in adj[i]:
             c *= 1.25
             if v + c < U[j]: U[j] = v + c; heapq.heappush(hp, (v + c, j))
-    zs = np.minimum(zs, U); anchor = np.where(fx, 1e3, np.where(have, .02, .002)); tgt = np.where(fx, zg[ids], zs)
+    zs = np.minimum(zs, U); anchor = np.where(fx, 1e3, np.where(span, 5., np.where(have, .02, .002))); tgt = np.where(fx, zg[ids], zs)
     zf, info = cg(lap + sparse.diags(anchor), anchor * tgt, x0=tgt.astype(float), rtol=1e-6, maxiter=3000, M=sparse.diags(1 / (lap.diagonal() + anchor)))
     zf = np.maximum(zf, zg[ids] + np.where(fx, 0, -.5)); zN = zg.copy(); zN[ids] = zf
     print('smoothed', info, 'max height above ground', float((zf - zg[ids]).max()), flush=True)

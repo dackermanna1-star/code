@@ -1,0 +1,14 @@
+// Places where the general rules give way to a hand-made reconstruction. Coordinates are EPSG:6677 metres (east, north).
+// SKIP: surveyed building left out because landmarks.js draws it. CUT: only the part above `y` metres is left out.
+export const SKIP = [[-3344, -32047, 9], [-3301, -31787, 12], [-3346, -31756, 5], [-5568, -31551, 4], [-7369, -32660, 40], [-7353, -32688, 40], [-7555, -34012, 14], [-9836, -31893, 5]];
+export const CUT = [[-7958, -37874, 60, 27], [-2046.7, -32168.8, 62, 34]];
+// suspended or trussed spans: no piers from the generic viaduct builder. [from, to, half width]
+export const SPANS = [[-6610, -40226, -6064, -40435, 34], [-440, -43072, -770, -43363, 30], [-320, -42967, -890, -43469, 30]];
+// crossings framed by large video screens [e, n, radius]
+export const SCREENS = [[-12020, -37760, 75], [-11900, -34060, 70], [-5640, -33290, 60], [-6215, -36455, 55], [-5310, -34850, 40]];
+export function marks(T) { // per tile: set of building indices to skip, map of indices to cut
+  if (T.marks) return T.marks; const m = T.marks = { skip: new Set(), cut: new Map() }, B = T.B, P = T.pre; if (!B) return m; const ox = T.tx * 1000, oy = T.ty * 1000;
+  for (const [e, n, r, y] of [...SKIP, ...CUT]) { if (e < ox - 300 || e > ox + 1300 || n < oy - 300 || n > oy + 1300) continue; for (let i = 0; i < B.n; i++) { const b = P.box[i]; if (y === undefined ? Math.hypot(b.x + ox - e, oy - b.z - n) < r : B.h[i] > 200 && Math.hypot(b.x + ox - e, oy - b.z - n) < r + 160) y === undefined ? m.skip.add(i) : m.cut.set(i, [e - ox, oy - n, r, y]); } }
+  return m;
+}
+export const inSpan = (e, n) => SPANS.some(([a, b, c, d, w]) => { const dx = c - a, dy = d - b, l = Math.hypot(dx, dy), t = ((e - a) * dx + (n - b) * dy) / l, o = Math.abs((e - a) * dy - (n - b) * dx) / l; return t > 0 && t < l && o < w; });

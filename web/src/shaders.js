@@ -111,7 +111,7 @@ void main(){
   }
   vec3 lt = light(vR, n) * mix(.55, 1., vAO); lt *= mix(.74, 1., clamp(vT.z * .18 + .1, 0., 1.)); vec3 col = c.rgb * lt;
   if (glass > .01) { vec3 v = normalize(vR), rf = reflect(v, n); float fr = .16 + .6 * pow(1. - max(dot(-v, n), 0.), 4.); vec3 sk = skyAt(rf); sk = mix(sk, sk * .35 + vec3(.02), step(rf.y, .06) * .7); col = mix(col, sk + uSunCol.rgb * pow(max(dot(rf, uSun.xyz), 0.), 220.) * 4. * uSunCol.a, glass * fr); }
-  if (uHasLight > .5 && uMisc.z > 0.) { vec3 lm = texture(uLight, vec2(vT.x, vT.y) * .001).rgb; lm *= lm; col += c.rgb * lm * uMisc.z * 1.1 * exp(-max(vT.z, 0.) * .11) * (1. - max(n.y, 0.) * step(3., vT.z)); }
+  if (uHasLight > .5 && uMisc.z > 0.) { vec3 lm = texture(uLight, vec2(vT.x, vT.y) * .001).rgb; lm *= lm; col += c.rgb * lm * uMisc.z * 1.7 * exp(-max(vT.z, 0.) * .11) * (1. - max(n.y, 0.) * step(3., vT.z)); }
   o = vec4(fog(col + em, vR), 1.);
 }
 `;
@@ -145,7 +145,7 @@ void main(){
 #else
   vec4 m = texture(uCol, vec2(vL.x, vL.y + 1000.) * .001); c = m.rgb * m.rgb; if (m.a > .5) { vec3 v = normalize(vR), r = reflect(v, vec3(0,1,0)); float f = .06 + .7 * pow(1. - max(-v.y, 0.), 4.); c = mix(vec3(.018,.04,.05) * (uAmbSky.rgb + uSunCol.rgb * .4) * 1.4, skyAt(r), f) + uSunCol.rgb * pow(max(dot(normalize(r + vec3(0.)), uSun.xyz), 0.), 90.) * 1.2; o = vec4(fog(c + lm * uMisc.z * .12, vR), 1.); return; }
 #endif
-  c *= mix(1., .62, wet * (.4 + .6 * road)); vec3 col = c * light(vR, n) + c * lm * uMisc.z * 1.5;
+  c *= mix(1., .62, wet * (.4 + .6 * road)); vec3 col = c * light(vR, n) + c * lm * uMisc.z * 3.;
   if (wet > .02) { vec3 v = normalize(vR), r = reflect(v, n); float pud = smoothstep(.5, .75, noise(vL * .35) + wet * .25) * wet; float f = (.05 + .8 * pow(1. - max(dot(-v, n), 0.), 4.)) * mix(wet * .45, 1., pud); col = mix(col, skyAt(r), f * .8) + lm * uMisc.z * f * 1.6; }
   o = vec4(fog(col, vR), 1.);
 }
@@ -200,8 +200,9 @@ export const moverVS = VS + SURF_OUT + `
 layout(location=0) in vec4 aPos; layout(location=1) in vec3 aN; layout(location=2) in float aAO; layout(location=3) in vec2 aU; layout(location=4) in vec3 aC; layout(location=5) in float aL; layout(location=6) in vec4 aP;
 layout(location=8) in vec4 iP; layout(location=9) in vec4 iQ; // rel position, yaw; colour, pitch
 uniform vec4 uO; uniform float uUV; uniform vec2 uWalk;
-void main(){ vec3 p = aPos.xyz * uO.w; float c = cos(iP.w), s = sin(iP.w), cp = cos(iQ.w), sp = sin(iQ.w); p.yz = vec2(p.y * cp - p.z * sp, p.y * sp + p.z * cp); if (uWalk.x > 0.) { p.y += abs(sin(uZen.a * 6. + iP.x)) * .04 * uWalk.x; }
-  vec3 r = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c); vR = r + iP.xyz; vN = vec3(aN.x * c - aN.z * s, aN.y, aN.x * s + aN.z * c); vU = aU * uUV; if (uWalk.y > 0. && aL > 70.) vU.x += floor(iQ.r * 8.) / 8.; vC = aP.z > .5 ? iQ.rgb : aC; vC *= vC; if (uWalk.y > 0.) vC = vec3(1); vAO = aAO; vL = aL; vP = aP; vP.z = 0.; vS = 0.; vT = vec3(0, 0, 9.); gl_Position = place(vR); }
+void main(){ vec3 p = aPos.xyz * uO.w; vec3 n = aN; float c = cos(iP.w), s = sin(iP.w), cp = cos(iQ.w), sp = sin(iQ.w);
+  if (uWalk.x > 0.) { float a = sin(uZen.a * 6.4 + iQ.r * 40. + iP.w) * .5; int k = int(aP.w); if (k > 0) { float h = k < 3 ? .84 : 1.36; a *= (k == 1 || k == 3) ? 1. : -1.; if (k > 2) a *= .8; vec2 q = vec2(p.x, p.y - h); p.x = q.x * cos(a) - q.y * sin(a); p.y = h + q.x * sin(a) + q.y * cos(a); } }
+  p.xy = vec2(p.x * cp - p.y * sp, p.x * sp + p.y * cp); vec3 r = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c); vR = r + iP.xyz; vN = vec3(n.x * c - n.z * s, n.y, n.x * s + n.z * c); vU = aU * uUV; vC = aP.z > .5 ? iQ.rgb : aC; vC *= vC; vAO = aAO; vL = aL; vP = vec4(aP.xy, 0., 0.); vS = 0.; vT = vec3(0, 0, 9.); gl_Position = place(vR); }
 `;
 // ---------- light sprites ----------
 export const glowVS = VS + `
@@ -212,6 +213,10 @@ void main(){ vec3 r = vec3(aP.x / 60. - 4., aP.z / 32., aP.y / 60. - 1004.) + uO
 `;
 export const glowFS = `
 in vec3 vC; in float vA; out vec4 o; void main(){ vec2 p = gl_PointCoord * 2. - 1.; float r = dot(p, p); if (r > 1.) discard; float a = (1. - r); a *= a; o = vec4(vC * a * vA, 0.); }
+`;
+export const sparkVS = VS + `
+layout(location=0) in vec4 aP; layout(location=1) in vec2 aD; uniform vec3 uG; out vec3 vC; out float vA;
+void main(){ float d = length(aP.xyz); gl_Position = place(aP.xyz * (1. - .25 / max(d, 1.))); float f = max(dot(normalize(aP.xz), -aD), 0.); gl_PointSize = clamp(uG.x * (aP.w < .5 ? 1.1 : .55) / d, 1.8, 60.); vC = aP.w < .5 ? vec3(1., .95, .82) : vec3(1., .1, .06); vA = uG.y * (aP.w < .5 ? f * f : .35 + .5 * f) * smoothstep(520., 380., d); }
 `;
 // ---------- depth only ----------
 export const depthFS = `void main(){}`;

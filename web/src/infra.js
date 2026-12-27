@@ -1,6 +1,7 @@
 // Elevated roads, bridges, viaducts, tracks, platforms, revetments and power lines. Runs in the workers.
 import { Mesh } from './mesh.js';
 import { L } from './layers.js';
+import { inSpan } from './special.js';
 import { ground } from './tile.js';
 import { TS, CX } from './build.js';
 
@@ -58,7 +59,7 @@ export function infra(T) {
   }
   function piers(w, N, gap, th, a, b, arm, id, near, slim) {
     let d = gap * .5; M.c = [176, 175, 168]; for (let i = 1; i < w.n; i++) {
-      const dx = w.p[i * 2] - w.p[i * 2 - 2], dz = w.p[i * 2 + 1] - w.p[i * 2 - 1], l = Math.hypot(dx, dz) || 1; d += l; if (d < gap) continue; d = 0; const x = w.p[i * 2], z = w.p[i * 2 + 1], g = ground(H, x, z), top = w.y[i] - th, h = top - g; if (h < 2.5) continue; if (near.hit(x, z, g, -1, 0) && !slim) continue; // do not stand on a lower deck
+      const dx = w.p[i * 2] - w.p[i * 2 - 2], dz = w.p[i * 2 + 1] - w.p[i * 2 - 1], l = Math.hypot(dx, dz) || 1; d += l; if (d < gap) continue; d = 0; const x = w.p[i * 2], z = w.p[i * 2 + 1], g = ground(H, x, z), top = w.y[i] - th, h = top - g; if (h < 2.5 || h > 40 && inSpan(T.tx * 1000 + x, T.ty * 1000 - z)) continue; if (near.hit(x, z, g, -1, 0) && !slim) continue; // do not stand on a lower deck
       let low = g; if (near.m.size) { const A = near.m.get(Math.floor(x / 20) * 4096 + Math.floor(z / 20)); if (A) for (const s of A) if (s[7] !== id) { const y = (s[4] + s[5]) / 2; if (y < top - 2 && y > low && Math.hypot((s[0] + s[2]) / 2 - x, (s[1] + s[3]) / 2 - z) < s[6] + 4) low = y; } } if (low > g) continue;
       M.layer = L.p_concrete; M.box(x, g - 2, z, a, b, h + 2 - (slim ? 0 : 1.1), dx / l, dz / l, 1, 1, 2); if (!slim) M.box(x, top - 1.3, z, .9, arm, 1.3, dx / l, dz / l, 5, 1, .4);
     }
