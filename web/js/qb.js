@@ -51,6 +51,9 @@ export class QB {
       this.quad(x + ca * r0, y + sa * r0, z0, x + cb * r0, y + sb * r0, z0, x + cb * r1, y + sb * r1, z1, x + ca * r1, y + sa * r1, z1, L, C, k / n * us, 0, (k + 1) / n * us, vs);
       if (top && r1 > .01) this.tri(x, y, z1, x + ca * r1, y + sa * r1, z1, x + cb * r1, y + sb * r1, z1, L, C, [.5, .5, .5 + ca * .5, .5 + sa * .5, .5 + cb * .5, .5 + sb * .5]); }
   }
+  // the same without a copy, for a builder that is filled and handed to the GPU on the spot
+  view() { return { n: this.n, b: this.u.subarray(0, this.n * 80), z0: this.z0 }; }
+  reset(z0 = 0) { this.n = 0; this.z0 = z0; this.flag = 0; this.k = 1; return this; }
   out() { return { n: this.n, b: this.b.slice(0, this.n * 80), z0: this.z0 }; }
 }
 export const hash = (a, b = 0) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return h >>> 0; };

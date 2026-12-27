@@ -30,11 +30,21 @@ function go(p, intro) {
 }
 let last = 0, acc = 0, frames = 0, tHud = 0, tSave = 0; const T = { cpu: 0 };
 function loop(now) {
-  const dt = Math.min(.1, (now - last) / 1000); last = now; frames++; acc += dt; step(dt); if (acc > 1) { T.fps = frames / acc; frames = 0; acc = 0; auto(T.fps); } requestAnimationFrame(loop);
+  const dt = Math.min(.1, (now - last) / 1000); last = now; frames++; acc += dt; pace(dt); step(dt); if (acc > 1) { T.fps = frames / acc; frames = 0; acc = 0; auto(T.fps); } requestAnimationFrame(loop);
 }
-let lowT = 0; function auto(f) { if (!S.auto && S.auto !== undefined) return; if (document.hidden) return; if (f < 27 && W.q.scale > .55) { if (++lowT > 3) { W.q.scale = Math.max(.55, W.q.scale - .12); lowT = 0; } } else if (f < 24 && topG > 0 && (S.gfx ?? 2) > 0) { if (++lowT > 5) { topG = Math.min(topG, S.gfx ?? 2) - 1; lowT = 0; apply(); } } else if (f > 55 && W.q.scale < 1) { if (--lowT < -6) { W.q.scale = Math.min(1, W.q.scale + .1); lowT = 0; } } else lowT = 0; }
+// Hold 60 frames a second: when drawing falls behind, the 3D picture is drawn a little coarser and sharpened back up, and as soon as
+// there is room it returns to full size. If coarser does not help (the limit is elsewhere) it stays at full size.
+const RS = { s: 1, e: 1 / 60, n: 0, ok: 0, wait: 3, hold: 0, e0: 0, dud: 0 };
+function pace(dt) {
+  if (S.auto === false || document.hidden || window.TEST && !window.PACE || dt > .095) return; RS.e += (dt - RS.e) * .14; if (RS.hold > 0) { RS.hold -= dt; return; } const e = RS.e, r = W.post;
+  if (RS.e0) { if (e > RS.e0 * .96) { if (++RS.dud > 1) { RS.dud = 0; RS.e0 = 0; RS.s = r.rs = 1; RS.hold = RS.cap = Math.min(600, (RS.cap || 12) * 2); return; } } else RS.dud = 0; RS.e0 = 0; }
+  if (RS.s <= .56 && RS.eF && e > RS.eF * .9) { RS.eF = 0; RS.s = r.rs = 1; RS.hold = RS.cap = Math.min(600, (RS.cap || 12) * 2); return; } if (RS.s === 1) RS.eF = e;
+  if (e > .0184) { RS.ok = 0; if (++RS.n > 7 && RS.s > .56 && T.cpu < e * 700) { const was = RS.up; if (was) RS.wait = Math.min(45, RS.wait * 2); RS.up = 0; RS.n = 0; RS.e0 = e; RS.s = r.rs = Math.max(.56, RS.s * (was ? .925 : Math.max(.8, Math.min(.94, Math.sqrt(.0165 / e))))); RS.hold = .3; } return; }
+  RS.n = 0; RS.ok += dt; if (RS.up && RS.ok > 6) { RS.up = 0; RS.wait = 3; RS.cap = 0; } if (RS.s < 1 && e < .0174 && RS.ok > RS.wait) { RS.s = r.rs = Math.min(1, RS.s * 1.08); RS.up = 1; RS.ok = 0; RS.hold = .2; }
+}
+let lowT = 0; function auto(f) { if (!S.auto && S.auto !== undefined) return; if (document.hidden) return; if (f < 24 && RS.s < .6 && topG > 0 && (S.gfx ?? 2) > 0) { if (++lowT > 5) { topG = Math.min(topG, S.gfx ?? 2) - 1; lowT = 0; apply(); } } else lowT = 0; }
 function step(dt) {
-  const d = Math.min(window.devicePixelRatio || 1, 1.5) * S.scale * W.q.scale, w = Math.max(2, Math.round(cv.clientWidth * d)), h = Math.max(2, Math.round(cv.clientHeight * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const d = Math.min(window.devicePixelRatio || 1, 1.5) * S.scale, w = Math.max(2, Math.round(cv.clientWidth * d)), h = Math.max(2, Math.round(cv.clientHeight * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   // wait for the street under your feet before gravity takes over
   if (P.fly || W.tileAt(P.p[0], P.p[1]) || !W.has.has(Math.floor((P.p[0] - W.x0) / 256) + '_' + Math.floor((P.p[1] - W.y0) / 256))) { if (P.settle && W.tileAt(P.p[0], P.p[1])) { P.settle = 0; W.cam = [P.p[0], P.p[1], P.p[2]]; curb(); P.p[2] = P.ground(P.p[0], P.p[1], W.groundFar(P.p[0], P.p[1]) + 3) + P.eye; P.onG = true; } if (!arms.remote) P.update(dt); }
   if (S.calm) ruin.fx.shake = Math.min(ruin.fx.shake, .25); const bob = P.fly ? 0 : Math.sin(P.bob * 2) * .022, t0 = performance.now(), [eye, yaw, pitch] = arms.view(bob); W.frame(dt, eye, yaw, pitch, S.fov || 1.13, w, h); if (W.lt) { life.update(dt); snd.update(dt); } T.cpu += (performance.now() - t0 - T.cpu) * .05;

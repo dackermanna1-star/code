@@ -58,15 +58,16 @@ void main() {
   ${inst ? 'int ln = (f >> 4) & 3; if (ln > 0 && (f & 128) == 0) { float ax = mod(floor(iP.w / 1.5708 + .5), 2.); float t = fract(tm.x + ax * .5); int on = t < .42 ? 3 : t < .48 ? 2 : 1; vC.a = on == ln ? 3. : .12; }' : ''}
 }`;
 // surface numbers: r normal strength is baked into uN (xy normal, z roughness, w metalness)
-export const worldFS = (inst, sign, dm = !inst, piece = false) => H + LIGHT + DITH + (dm ? DMG + ROOM : '') + `
+// solid: the same surface for meshes that are fully faded in, untouched and have no cut-outs. With no discard in it the GPU can reject hidden pixels before shading them
+export const worldFS = (inst, sign, dm = !inst, piece = false, solid = false) => H + LIGHT + DITH + (dm ? DMG + ROOM : '') + `
 in vec3 vR; in vec3 vN; in vec2 vU; in vec4 vC; flat in int vL; flat in int vF; in float vA; in float vFade; out vec4 o;
 uniform sampler2DArray uT, uN; uniform sampler2D uM, uNz; uniform vec4 uMo; ${sign ? 'uniform sampler2D uG;' : ''} uniform vec4 uO; uniform float uIn; ${dm ? 'in vec3 vQ;' : ''} ${piece ? 'in vec3 vN0;' : ''}
 void main() {
-  float bd = bayer(gl_FragCoord.xy); ${inst ? '' : 'if (vFade > 0. && vFade > bd) discard;'} if (uIn < bd) discard;
+  ${solid ? '' : `float bd = bayer(gl_FragCoord.xy); ${inst ? '' : 'if (vFade > 0. && vFade > bd) discard;'} if (uIn < bd) discard;`}
   ${dm ? `int dk = 0; float soot = 0.; vec4 scar = vec4(0.); if (tm.z > .5 && uPc != -1) { zgr = (vF & 256) != 0; dk = dmg(vQ, normalize(${piece ? 'vN0' : 'vN'}), soot, scar); if (dk == 1) discard; if (uPc == -2 ? scar.b <= .5 : (vF & 256) != 0 && scar.b > .5) discard; }` : ''}
-  bool cut = vL >= ${L.CUT}; vec2 dx = dFdx(vU), dy = dFdy(vU); vec3 px = dFdx(vR), py = dFdy(vR); float dist = length(vR); vec3 v = vR / max(dist, .001), wp = vR + cam.xyz;
+  ${solid ? 'const bool cut = false;' : `bool cut = vL >= ${L.CUT};`} vec2 dx = dFdx(vU), dy = dFdy(vU); vec3 px = dFdx(vR), py = dFdy(vR); float dist = length(vR); vec3 v = vR / max(dist, .001), wp = vR + cam.xyz;
   ${sign ? 'vec4 t = texture(uG, vU); t.a = .5; float g = 0.; vec3 c = lin(t.rgb); vec4 nm = vec4(.5, .5, .55, 0.);' : `vec4 t = texture(uT, vec3(vU, float(vL)));
-  if (cut) { float lod = .5 * log2(max(dot(dx, dx), dot(dy, dy)) * 65536.); t.a *= 1. + max(0., lod) * .22; if (t.a < .45) discard; }
+  ${solid ? '' : 'if (cut) { float lod = .5 * log2(max(dot(dx, dx), dot(dy, dy)) * 65536.); t.a *= 1. + max(0., lod) * .22; if (t.a < .45) discard; }'}
   float tint = cut ? 1. : clamp(t.a * 2. - 1., 0., 1.), g = cut ? 0. : clamp(1. - t.a * 2., 0., 1.); vec3 c = lin(t.rgb) * mix(vec3(1.), lin(vC.rgb), tint); vec4 nm = texture(uN, vec3(vU, float(vL)));`}
   vec3 n0 = normalize(vN), n; if (!gl_FrontFacing && cut && (vF & 128) == 0) n0 = -n0; n = n0; float leaf = (vF & 128) != 0 ? 1. : 0., rough = nm.z, met = nm.w;
   if (leaf < .5 && dist < 160.) { float det = dx.x * dy.y - dx.y * dy.x; vec3 T = (px * dy.y - py * dx.y) * sign(det), B = (py * dx.x - px * dy.x) * sign(det); T -= n0 * dot(T, n0); B -= n0 * dot(B, n0); float lt = dot(T, T), lb = dot(B, B); if (lt > 1e-20 && lb > 1e-20) { vec2 b = (nm.xy * 2. - 1.) * smoothstep(160., 60., dist); n = normalize(n0 + T * inversesqrt(lt) * b.x * 1.3 + B * inversesqrt(lb) * b.y * 1.3); } }
@@ -134,3 +135,5 @@ void main() { if (tf(iC.x) > .99) { gl_Position = vec4(2., 2., 2., 1.); return; 
 
 // a depth pass for the prisms once anything has been knocked out of them
 export const farDmgFS = roof => H + DMG + `in vec3 vQ; ${roof ? '' : 'flat in vec3 vN;'} void main() { if (tm.z > .5) { float a; vec4 b; if (dmg(vQ, ${roof ? 'vec3(0., 0., 1.)' : 'vN'}, a, b) == 1) discard; } }`;
+// depth only, for anything without holes in it
+export const depthFS = H + `void main() { }`;

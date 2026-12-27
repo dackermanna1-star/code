@@ -2,6 +2,7 @@
 import { noise3 } from './noise.js';
 import { Packs, decode, inflate } from './store.js';
 import { QB } from './qb.js';
+import { L } from './layers.js';
 import { Tile, rings } from './geom/tile.js';
 import { ground } from './geom/ground.js';
 import { mid, detail, walls } from './geom/bldg.js';
@@ -15,11 +16,14 @@ async function tile(i, j) {
 // how far a platform edge is from the nearest track: the outer edge gets the windscreen
 const edgeOut = T => q => { const p = T.d.tk_p; if (!p) return 0; const N = p.length / 3, x = (q[1][0] + q[2][0]) / 2 + 128, y = (q[1][1] + q[2][1]) / 2 + 128; let m = 1e9; for (let k = 0; k < N; k++) m = Math.min(m, Math.hypot(p[k] / 100 - x, p[N + k] / 100 - y)); return m; };
 const pack = (...qs) => { const m = qs.map(q => q.n ? q.out() : null); return [m, m.filter(Boolean).map(q => q.b)]; };
+// order: quadrant by quadrant, in each first what is always there and then what the close-up version replaces; last the few quads with holes in them.
+// r: 8 offsets and the start of the cut-outs, so whole ranges can be left out of a draw
+const sort = (q, cx = 0, cy = 0) => { const N = q.n, K = new Uint8Array(N), C = new Uint32Array(10); if (!N) return null; for (let i = 0; i < N; i++) { const o = i * 40, f = q.s[o + 3]; let k; if (q.u[i * 80 + 16] >= L.CUT) k = 8; else if (f & 4) k = (f & 3) * 2 + 1; else { const x = q.s[o] + q.s[o + 20] - cx, y = q.s[o + 1] + q.s[o + 21] - cy; k = (x > 0 ? 2 : 0) + (y > 0 ? 4 : 0); } K[i] = k; C[k + 1]++; } for (let k = 0; k < 9; k++) C[k + 1] += C[k]; const r = Array.from(C), at = C.slice(), b = new ArrayBuffer(N * 80), S = new Float64Array(q.b, 0, N * 10), D = new Float64Array(b); for (let i = 0; i < N; i++) { const o = at[K[i]]++ * 10, p = i * 10; for (let k = 0; k < 10; k++) D[o + k] = S[p + k]; } const bb = new Float32Array(24), s = new Int16Array(b); for (let g = 0; g < 4; g++) { let a = 1e9, c = 1e9, e = 1e9, f = -1e9, h = -1e9, l = -1e9; for (let i = r[g * 2] * 40, n = r[g * 2 + 2] * 40; i < n; i += 10) { const x = s[i], y = s[i + 1], z = s[i + 2]; if (x < a) a = x; if (x > f) f = x; if (y < c) c = y; if (y > h) h = y; if (z < e) e = z; if (z > l) l = z; } bb.set([a / 100, c / 100, e / 80 + q.z0, f / 100, h / 100, l / 80 + q.z0], g * 6); } return { n: N, b, z0: q.z0, r, bb }; };
 const join = (a, ...r) => { for (const b of r) { const n = b.n * 80; while (a.cap * 80 < a.n * 80 + n + 80) a.grow(); a.u.set(b.u.subarray(0, n), a.n * 80); a.n += b.n; } return a; };
 const J = {
   async init(m) { R = new Packs(m.base, 't', 3); F = new Packs(m.base, 'f', 2); IDX = m.idx; return [{}]; },
   async mid({ i, j }) {
-    const T = await tile(i, j); if (!T) return [null]; const wy = IDX.y0 + (j + .5) * 256, [gq, gm, gc] = ground(T), [bq, bc] = mid(T), [rq, rc] = rail(T, wy), d = T.d, [ms, tr] = pack(join(gq, bq, rq), gm, join(gc, bc, rc));
+    const T = await tile(i, j); if (!T) return [null]; const wy = IDX.y0 + (j + .5) * 256, [gq, gm, gc] = ground(T), [bq, bc] = mid(T), [rq, rc] = rail(T, wy), d = T.d, [ms, tr] = pack(gm, join(gc, bc, rc)), M0 = sort(join(gq, bq, rq)); ms.unshift(M0); if (M0) tr.push(M0.b);
     // collision walls + building lookup for the page
     const W = [], B = []; for (const b of walls(T)) for (const P of b.P) for (let k = 0; k < P.n; k++) { const c = P.c[k]; if (c === 0 || c === 5 || c === 1 && P.b[k] > 2.5) continue; const n = (k + 1) % P.n; W.push(P.x[k], P.y[k], P.x[n], P.y[n], b.z + P.zt[k], b.id); }
     // light spilling out of shopfronts after dark
@@ -28,7 +32,7 @@ const J = {
     return [{ ms, w, z, dz, d: keep, sl }, [...tr, w.buffer, sl.buffer, z.buffer, ...(dz ? [dz.buffer] : [])]];
   },
   async det({ i, j, q }) {
-    const T = await tile(i, j); if (!T) return [null]; const r = detail(T, q, IDX.names); street(r, T, q, IDX.names, IDX); const [ms, tr] = pack(r.Q, r.C, r.G); let img = null; if (r.G.n && r.A.cv) { img = r.A.cv.transferToImageBitmap(); tr.push(img); } return [{ ms, img }, tr];
+    const T = await tile(i, j); if (!T) return [null]; const r = detail(T, q, IDX.names); street(r, T, q, IDX.names, IDX); const S0 = sort(r.Q, ((q & 1) * 2 - 1) * 12800, ((q >> 1) * 2 - 1) * 12800), [ms, tr] = pack(r.C, r.G); ms.unshift(S0); if (S0) tr.push(S0.b); let img = null; if (r.G.n && r.A.cv) { img = r.A.cv.transferToImageBitmap(); tr.push(img); } return [{ ms, img }, tr];
   },
   // one building by itself, close-up quality, for the pieces that break off it
   async one({ i, j, b }) {

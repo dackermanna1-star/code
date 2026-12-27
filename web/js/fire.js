@@ -2,7 +2,7 @@
 // when the fuel is gone or somebody puts water on it.
 import { SLAB, WALL, PX, PY, COL, ROOF, FURN, STAIR, HARD } from './wreck.js';
 import { FIRE, SMOKE, GLOW, STREAK } from './fx.js';
-const R = Math.random, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const R = Math.random, hyp = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export class Fires {
   constructor(D) { this.D = D; this.L = []; this.max = 380; this.lights = []; this.t = 0; }
   fuel(s, i) { const v = s.m[i], M = s.mt; if (!v || s.pid[i]) return 0; return (v & WALL && M.wall.fire > .5 ? .5 : 0) + (v & (SLAB | ROOF) && M.floor.fire > .5 ? .5 : 0) + (v & FURN ? .8 : 0) + (v & (PX | PY) ? .35 : 0) + (v & STAIR ? .3 : 0) + (v ? M.fuel * .12 : 0); }
