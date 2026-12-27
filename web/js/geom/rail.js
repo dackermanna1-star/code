@@ -21,9 +21,20 @@ export function rail(T, wy) {
       o += n;
     }
   }
+  if (d.po_n) { let o = 0; const p = d.po_p; for (let k = 0; k < d.po_n.length; k++) { portal(Q, C, T, p.subarray(k * 6, k * 6 + 6), d.po_t.subarray(o, o + d.po_n[k])); o += d.po_n[k]; } }
   if (d.bn) for (let k = 0; k < d.bn.length / 15; k++) { const b = d.bn.subarray(k * 15, k * 15 + 15); bent(Q, C, b, col, hung(T.cx + b[0] - 128, T.cy + b[1] - 128)); }
   if (d.sa_n) { let o = 0; const nm = new TextDecoder().decode(d.sa_s).split('\n'), ns = d.sa_n.length; for (let k = 0; k < ns; k++) { const n = d.sa_n[k], p = []; for (let i = 0; i < n; i++) p.push([d.sa_x[o + i] / 100 - 128, d.sa_y[o + i] / 100 - 128]); o += n; station(Q, C, T, p, d.sa_z[k] / 100, d.sa_z[ns + k] / 100, d.sa_k[k], col); } }
   return [Q, C];
+}
+// the face of a street bridge over an open cut: concrete abutments, a dark opening for every track, the deck edge and its fence
+function portal(Q, C, T, p, tr) {
+  const [px, py, ux, uy, zf, zs] = p, x = px - 128, y = py - 128, lx = -uy, ly = ux, O = [x, y, lx, ly, -ux, -uy], a = tr[0] - 3, b = tr[tr.length - 1] + 3, c = [158, 152, 142], top = zs + .2, z0 = zf - .6, hd = Math.min(4.7, top - .75 - zf), S = [];
+  let s = a; for (const t of tr) { S.push([s, t - 2]); s = t + 2; } S.push([s, b]); for (const [m, n] of S) if (n - m > .1) hbox(Q, 0, O, m, n, -.5, .02, z0, top), Q.box(...O, m, n, -.5, .02, z0, top, L.concrete, c, 1 | 2 | 4, .4);
+  for (const t of tr) { Q.box(...O, t - 2, t + 2, -.5, .02, zf + hd, top, L.concrete, c, 1 | 16, .4); Q.box(...O, t - 2.02, t + 2.02, -.52, -.5, z0, zf + hd, L.plain, [13, 13, 15], 1, .4); }
+  Q.box(...O, a - .1, b + .1, -.5, .16, top - .55, top + .12, L.concrete, [172, 166, 156], 31, .4);
+  // the strip between this face and the street, level with the pavement, and the parapet with its chain-link fence
+  const D = 9; Q.box(...O, a, b, -D, .1, top - .3, top - .02, L.concrete, [168, 163, 154], 8 | 2 | 4, .4); hbox(Q, 2, O, a, b, -D, .1, top - .3, top); hbox(Q, 0, O, a, b, -.12, .14, top, top + 2.6);
+  const A = [x + lx * a, y + ly * a], B = [x + lx * b, y + ly * b]; Q.box(...O, a, b, -.12, .14, top - .02, top + .75, L.concrete, [176, 171, 162], 63, .4); C.wall(...A, ...B, top + .75, top + 2.6, L.chain, [150, 154, 152], 0, 0, (b - a) / 1.2, 1.55); const n = Math.max(2, Math.round((b - a) / 2.4)); for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n; Q.bar(x + lx * t, y + ly * t, top + .7, x + lx * t, y + ly * t, top + 2.65, .03, L.metal, [140, 144, 142]); } Q.bar(...A, top + 2.62, ...B, top + 2.62, .025, L.metal, [140, 144, 142]);
 }
 function bent(Q, C, b, col, hg) {
   const [x0, y0, z, ang, l, r, gl, gr, via, x1, y1, z1, l1, r1, a1] = b, x = x0 - 128, y = y0 - 128, u = [Math.cos(ang), Math.sin(ang)], n = [-u[1], u[0]], has = x1 < 1e5, w = l - r, O = [x, y, n[0], n[1], u[0], u[1]], X = x1 - 128, Y = y1 - 128, n1 = has ? [-Math.sin(a1), Math.cos(a1)] : null, A = (s, h) => [x + n[0] * s, y + n[1] * s, z + h], B = (s, h) => [X + n1[0] * s, Y + n1[1] * s, z1 + h], mid = s => (s - r) / w * (l1 - r1) + r1, sag = -.32;

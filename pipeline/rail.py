@@ -9,6 +9,40 @@ from common import *
 from dem import B4
 X0,Y0,X1,Y1=B4; T0=time.time()
 def log(*a): print(f'[{time.time()-T0:5.0f}s]',*a,flush=True)
+def under(lines,p,z,on,gap=130,step=6):
+    """Terrain along a line in an open cut jumps up to street level wherever a street bridges it, because the bare-earth survey
+    keeps the bridge deck. Rails stay down: humps shorter than `gap` with steep sides are replaced by the floor on either side."""
+    M=shapely.get_parts(shapely.line_merge(shapely.multilinestrings([l[3] for l in lines]))); T=shapely.STRtree(M); out=z.copy(); i,j=T.query_nearest(shapely.points(p),all_matches=False); s=shapely.line_locate_point(M[j],shapely.points(p[i])); n=0; ends=[]
+    for m in np.unique(j):
+        k=i[j==m]; o=np.argsort(s[j==m],kind='stable'); k=k[o]; a=s[j==m][o]
+        if a[-1]-a[0]<60: continue
+        q=np.arange(a[0],a[-1]+step,step); h=np.interp(q,a,z[k]); w=int(gap/step)|1; e=ndi.grey_opening(np.pad(h,w,mode='edge'),w)[w:-w]; b=h-e>1.6
+        if not b.any(): continue
+        lab,c=ndi.label(b)
+        for r in ndi.find_objects(lab):
+            r=r[0]; u,v=r.start-1,r.stop
+            while u>0 and h[u]-e[u]>.45: u-=1
+            while v<len(q)-1 and h[v]-e[v]>.45: v+=1
+            u=max(u,0); v=min(v,len(q)-1); side=max(h[r].max()-h[u],h[r].max()-h[v]) if r.start>0 and r.stop<len(q) else 0
+            if side<2 or on[k][(a>=q[u])&(a<=q[v])].mean()>.4: continue
+            lo=(a>q[u])&(a<q[v]); out[k[lo]]=np.minimum(z[k[lo]],np.interp(a[lo],[q[u],q[v]],[h[u],h[v]])); n+=1
+            top=float(h[r].max())
+            for e_,d_ in((u,1),(v,-1)):
+                c0,c1=shapely.get_coordinates(shapely.line_interpolate_point(M[m],[q[e_],q[e_]+d_*6])); g=c1-c0; g=g/max(np.hypot(*g),1e-6); ends.append((*c0,*g,float(h[e_]),top))
+    log('street bridges over open cuts',n,'| points lowered',int((z-out>.5).sum()),'of',len(z)); return out,portals(ends)
+def portals(E):
+    """One concrete face per street bridge and direction: neighbouring tracks that go under the same street share it.
+    (centre x,y, unit direction into the bridge, floor, street level, [track offsets to the left])"""
+    E=np.array(E); used=np.zeros(len(E),bool); out=[]
+    for a in range(len(E)):
+        if used[a]: continue
+        g=[a]; used[a]=True; k=0
+        while k<len(g):
+            c=E[g[k]]; k+=1; d=E[:,:2]-c[:2]; al=d@c[2:4]; ac=d@np.array([-c[3],c[2]])
+            for b in np.nonzero(~used&(E[:,2:4]@c[2:4]>.95)&(np.abs(al)<16)&(np.abs(ac)<9.5))[0]: used[b]=True; g.append(b)
+        e=E[g]; u=e[:,2:4].mean(0); u/=np.hypot(*u); l=np.array([-u[1],u[0]]); o=e[:,:2].mean(0); al=(e[:,:2]-o)@u; t=np.sort((e[:,:2]-o)@l); o=o+u*np.median(al); t=[x for i,x in enumerate(t) if i==0 or x-t[i-1]>2]
+        out.append((float(o[0]),float(o[1]),float(u[0]),float(u[1]),float(np.median(e[:,4])),float(np.median(e[:,5])),[float(x) for x in t]))
+    log('bridge faces',len(out)); return out
 def main():
     deck=np.load(WORK/'deck2.npy'); dem=np.nan_to_num(np.load(WORK/'dem4.npy'),nan=-1.5)
     def dk(p): 
@@ -23,9 +57,10 @@ def main():
         for ln in geo.geoms:
             if ln.length<4: continue
             n=max(2,int(round(ln.length/6))+1); p=np.array([ln.interpolate(t).coords[0] for t in np.linspace(0,ln.length,n)]); lines.append((fc[i],nm[i],p,ln))
-    allp=np.concatenate([l[2] for l in lines]); on=np.zeros(len(allp),bool); q=T.query(shapely.points(allp),predicate='intersects'); on[q[0]]=True; z0=dk(allp); zg=gd(allp); o=0
+    allp=np.concatenate([l[2] for l in lines]); on=np.zeros(len(allp),bool); q=T.query(shapely.points(allp),predicate='intersects'); on[q[0]]=True; z0=dk(allp); zg=gd(allp); nrm=np.concatenate([np.gradient(l[2],axis=0) if len(l[2])>1 else np.zeros((1,2)) for l in lines]); nrm=np.c_[-nrm[:,1],nrm[:,0]]/np.maximum(np.hypot(*nrm.T),1e-6)[:,None]
+    zg=np.max([gd(allp+nrm*q) for q in(-1.4,0,1.4)],0); zc,port=under(lines,allp,zg,on&np.isfinite(z0)&(z0>zg+1.2)); o=0
     for f,n_,p,ln in lines:
-        k=len(p); el=on[o:o+k]; z=np.where(el&np.isfinite(z0[o:o+k])&(z0[o:o+k]>zg[o:o+k]+1.2),z0[o:o+k],zg[o:o+k]+.12); el=el&(z>zg[o:o+k]+1.2); G=zg[o:o+k]; o+=k
+        k=len(p); el=on[o:o+k]; z=np.where(el&np.isfinite(z0[o:o+k])&(z0[o:o+k]>zg[o:o+k]+1.2),z0[o:o+k],zc[o:o+k]+.27); el=el&(z>zg[o:o+k]+1.2); G=zg[o:o+k]; o+=k
         # rails cannot jump: median then smooth
         if k>4: z=ndi.gaussian_filter1d(ndi.median_filter(z,5,mode='nearest'),1.6,mode='nearest')
         km['elev' if el.mean()>.5 else 'grade']+=ln.length/1000
@@ -73,5 +108,5 @@ def main():
             xs=np.array(x.exterior.coords)[:-1]; z=np.nanmedian(dk(xs)) if np.isfinite(dk(xs)).any() else np.nan; gz=float(gd(c[None])[0])
             sta[tl(c)].append((k,q,xs,float(z) if np.isfinite(z) else gz,gz,sn['stop_name'][m] if near else '',sn['daytime_routes'][m] if near else ''))
     log('station parts',sum(map(len,sta.values()))); print(Counter((a[0],a[1]) for v in sta.values() for a in v))
-    pickle.dump(dict(tracks=dict(tracks),bents=dict(bents),sta=dict(sta),stations=[(sn['stop_name'][i],sn['daytime_routes'][i],float(sx[i]),float(sy[i]),sn['structure'][i]) for i in range(len(sx)) if sn['borough'][i]=='Bk']),open(WORK/'rail.pkl','wb'))
+    pt=defaultdict(list); [pt[tl(x)].append(x) for x in port]; pickle.dump(dict(portals=dict(pt),tracks=dict(tracks),bents=dict(bents),sta=dict(sta),stations=[(sn['stop_name'][i],sn['daytime_routes'][i],float(sx[i]),float(sy[i]),sn['structure'][i]) for i in range(len(sx)) if sn['borough'][i]=='Bk']),open(WORK/'rail.pkl','wb'))
 if __name__=="__main__": main()

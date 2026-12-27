@@ -74,6 +74,7 @@ def tile(t):
         a=[]; 
         for x in rl['bents'][t]: n=x[9]; a.append([x[0]-ox,x[1]-oy,*x[2:9]]+([n[0]-ox,n[1]-oy,*n[2:]] if n else [1e6]*6))
         c.put('bn',a,'f4')
+    if t in rl.get('portals',{}): a=rl['portals'][t]; c.put('po_n',[len(x[6]) for x in a],'u1'); c.put('po_p',[[x[0]-ox,x[1]-oy,*x[2:6]] for x in a],'f4'); c.put('po_t',np.concatenate([x[6] for x in a]),'f4')
     if t in rl['sta']: a=rl['sta'][t]; c.put('sa_n',[len(x[2]) for x in a],'u2'); p=np.concatenate([x[2] for x in a])-[ox,oy]; c.put('sa_x',p[:,0]*100,'i2'); c.put('sa_y',p[:,1]*100,'i2'); c.put('sa_z',np.array([[x[3]*100,x[4]*100] for x in a]).T,'i2'); c.put('sa_k',[(0 if x[0]=='2140' else 2)+(1 if x[1][-2:]=='10' else 0) for x in a],'u1'); c.text('sa_s',[x[5]+'|'+x[6] for x in a])
     return t,c.done()
 def far_region(k):
