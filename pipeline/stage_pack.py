@@ -36,9 +36,9 @@ def tile(k):
 
 if __name__ == '__main__':
     t0 = time.time(); os.makedirs(OUT, exist_ok=True); D = np.load(f'{WORK}/dem.npy'); W, H = (TX1 - TX0) * PX, (TY1 - TY0) * PX
-    keys = sorted(tuple(map(int, os.path.basename(p)[:-4].split('_'))) for p in glob.glob(f'{WORK}/tiles/*.bin')); have = set(keys)
+    keys = sorted(tuple(map(int, os.path.basename(p)[:-4].split('_'))) for p in glob.glob(f'{WORK}/tiles/*.bin')); keys = [k for k in keys if TX0 <= k[0] < TX1 and TY0 <= k[1] < TY1]
     # tint for land without vector data: slope shaded forest green
-    small = ndimage.zoom(D[::4, ::4], (H / D[::4, ::4].shape[0], W / D[::4, ::4].shape[1]), order=1); gy, gx = np.gradient(small); ov = np.empty((H, W, 3), np.float32); ov[:] = COL[2]
+    small = ndimage.zoom(D[::4, ::4], (H / D[::4, ::4].shape[0], W / D[::4, ::4].shape[1]), order=1); gy, gx = np.gradient(small); ov = np.empty((H, W, 3), np.float32); low = np.clip((90 - small[::-1]) / 60, 0, 1)[..., None]; ov[:] = np.array(COL[2]) * (1 - low) + np.array((128, 130, 112)) * low
     sky = {}; tot = collections.Counter(); sz = collections.Counter()
     with Pool(4) as p:
         for (tx, ty), px, s, st, sizes in p.imap_unordered(tile, keys, 8):

@@ -2,11 +2,11 @@
 //  i16 x,y,z (1/scale m), i16 seed | i8 nx,ny,nz, u8 ao | i16 u,v (1/uvq) | u8 r,g,b, layer | u8 p0..p3
 import earcut from './vendor/earcut.js';
 export class Mesh {
-  constructor(scale, uvq, cap = 4096) { this.q = scale; this.uq = uvq; this.n = 0; this.ni = 0; this._alloc(cap); this.ix = new Uint32Array(cap * 2); this.c = [255, 255, 255]; this.layer = 0; this.seed = 0; this.p = [255, 0, 0, 0]; this.ao = 255; this.lo = 1e9; this.hi = -1e9; }
-  _alloc(cap) { const b = new ArrayBuffer(cap * 24); if (this.b) new Uint8Array(b).set(new Uint8Array(this.b)); this.b = b; this.i16 = new Int16Array(b); this.u8 = new Uint8Array(b); this.i8 = new Int8Array(b); this.cap = cap; }
+  constructor(scale, uvq, cap = 4096) { this.q = scale; this.uq = uvq; this.n = 0; this.ni = 0; this._alloc(cap); this.ix = new Uint32Array(cap * 2); this.c = [255, 255, 255]; this.layer = 0; this.seed = 0; this.p = [255, 0, 0, 0]; this.ao = 255; this.lo = 1e9; this.hi = -1e9; this.ox = 0; this.oy = 0; this.oz = 0; }
+  _alloc(cap) { const b = new ArrayBuffer(cap * 24); if (this.b) new Uint8Array(b).set(new Uint8Array(this.b)); this.b = b; this.i16 = new Int16Array(b); this.u8 = new Uint8Array(b); this.i8 = new Int8Array(b); this.room = cap; }
   v(x, y, z, nx, ny, nz, u, v) {
-    if (this.n === this.cap) this._alloc(this.cap * 2); const i = this.n * 12, k = this.n * 24, q = this.q, a = this.i16, c = this.u8, C = this.c, P = this.p; if (y < this.lo) this.lo = y; if (y > this.hi) this.hi = y;
-    a[i] = Math.round(x * q); a[i + 1] = Math.round(y * q); a[i + 2] = Math.round(z * q); a[i + 3] = this.seed; const s = this.i8; s[k + 8] = nx * 127; s[k + 9] = ny * 127; s[k + 10] = nz * 127; c[k + 11] = this.ao; a[i + 6] = Math.round(u * this.uq); a[i + 7] = Math.round(v * this.uq);
+    if (this.n === this.room) this._alloc(this.room * 2); const i = this.n * 12, k = this.n * 24, q = this.q, a = this.i16, c = this.u8, C = this.c, P = this.p; y -= this.oy; if (y < this.lo) this.lo = y; if (y > this.hi) this.hi = y;
+    a[i] = Math.round((x - this.ox) * q); a[i + 1] = Math.round(y * q); a[i + 2] = Math.round((z - this.oz) * q); a[i + 3] = this.seed; const s = this.i8; s[k + 8] = nx * 127; s[k + 9] = ny * 127; s[k + 10] = nz * 127; c[k + 11] = this.ao; a[i + 6] = Math.round(u * this.uq); a[i + 7] = Math.round(v * this.uq);
     c[k + 16] = C[0]; c[k + 17] = C[1]; c[k + 18] = C[2]; c[k + 19] = this.layer; c[k + 20] = P[0]; c[k + 21] = P[1]; c[k + 22] = P[2]; c[k + 23] = P[3]; return this.n++;
   }
   t(a, b, c) { if (this.ni + 3 > this.ix.length) { const n = new Uint32Array(this.ix.length * 2); n.set(this.ix); this.ix = n; } this.ix[this.ni++] = a; this.ix[this.ni++] = b; this.ix[this.ni++] = c; }

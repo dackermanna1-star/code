@@ -40,7 +40,7 @@ export function raster(T) {
   return T.ras = out;
 }
 export const at = (T, x, z) => { const i = x * 1.024 | 0, j = (z + 1000) * 1.024 | 0; return i < 0 || j < 0 || i > 1023 || j > 1023 ? 0 : T.ras[j * 1024 + i]; };
-const KG = { 0: [0, 0, 0, 0], 1: [0, 0, 255, 0], 2: [0, 0, 255, 255], 3: [0, 0, 120, 0], 4: [0, 0, 255, 120], 5: [0, 0, 0, 255], 6: [255, 0, 0, 0], 8: [0, 0, 255, 0], 9: [0, 0, 0, 255], 10: [0, 0, 140, 60], 11: [0, 0, 0, 200], 12: [0, 0, 0, 255], 13: [0, 0, 255, 100], 14: [0, 0, 0, 255], 15: [255, 0, 0, 0], 16: [255, 0, 255, 0], 17: [0, 255, 0, 0] };
+const KG = { 0: [0, 0, 0, 0], 1: [0, 0, 255, 0], 2: [0, 0, 255, 255], 3: [0, 0, 120, 0], 4: [0, 0, 255, 120], 5: [0, 0, 0, 255], 6: [255, 0, 0, 0], 8: [0, 0, 255, 0], 9: [0, 0, 0, 255], 10: [0, 0, 140, 60], 11: [0, 0, 0, 200], 12: [0, 0, 0, 255], 13: [0, 0, 255, 100], 14: [0, 0, 0, 255], 15: [255, 0, 0, 0], 16: [0, 255, 255, 0], 17: [0, 255, 0, 0] };
 // material mask: R asphalt, G paving, B vegetation, A bare soil / gravel; water = R and B
 export function mask(T, x0, z0, size, N) {
   const mk = () => { const c = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true }); c.fillStyle = '#000'; c.fillRect(0, 0, N, N); c.setTransform(N / size, 0, 0, N / size, -x0 * N / size, -z0 * N / size); return c; }, a = mk(), b = mk();
@@ -57,7 +57,8 @@ export function groundColour(T, pal, N = 256) {
   const fill = (P, c) => { g.fillStyle = c; g.beginPath(); for (const q of P) { g.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) g.lineTo(q[i], q[i + 1]); g.closePath(); } g.fill('evenodd'); };
   for (const { k: c, L: Ls } of T.green) for (const P of Ls) fill(P, FC[c] || '#96938c'); for (const P of T.path) fill(P, '#a39d92'); for (const P of T.road) fill(P, '#5c5c5e'); for (const P of T.walk) fill(P, '#8e897f');
   const B = T.B; if (B) for (let i = 0; i < B.n; i++) { const c = pal[B.rc[i]]; g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.beginPath(); for (let v = B.off[i]; v < B.off[i + 1]; v++) v === B.off[i] ? g.moveTo(B.xy[v * 2], B.xy[v * 2 + 1]) : g.lineTo(B.xy[v * 2], B.xy[v * 2 + 1]); g.fill(); }
-  if (T.water) for (const P of T.water) fill(P, '#3a545c'); return new Uint8Array(g.getImageData(0, 0, N, N).data.buffer);
+  if (T.water) for (const P of T.water) fill(P, '#fe00fe'); const o = new Uint8Array(g.getImageData(0, 0, N, N).data.buffer);
+  for (let i = 0; i < o.length; i += 4) { const w = o[i] > 235 && o[i + 1] < 30 && o[i + 2] > 235; o[i + 3] = w ? 255 : 0; if (w) { o[i] = 58; o[i + 1] = 84; o[i + 2] = 92; } else if (o[i] > 190 && o[i + 1] < 100 && o[i + 2] > 190) { o[i] = 120; o[i + 1] = 122; o[i + 2] = 112; } } return o;
 }
 export function prep(T) { // per-building base elevation, box and style; shared by all levels of detail
   if (T.pre) return T.pre; const B = T.B, n = B ? B.n : 0, P = T.pre = { base: new Float32Array(n), lo: new Float32Array(n), box: new Array(n), st: new Array(n), seed: new Int32Array(n) }; let m = 1e9; for (const h of T.H) if (h < m) m = h; T.y0 = Math.floor(m);
@@ -70,7 +71,7 @@ export function boxes(T, pal) { // 20-byte instances for the middle distance, sa
   return b;
 }
 export function buildings(T, pal) {
-  const B = T.B; if (!B) return null; const P = prep(T); raster(T); const M = new Mesh(TS, 128, B.n * 36), y0 = T.y0, shop = new Map(); for (const s of T.shops) if (s.lv === 99 || s.lv <= 1) { const k = s.b * 1000 + s.e; if (!shop.has(k)) shop.set(k, s.k); }
+  const B = T.B; if (!B) return null; const P = prep(T); raster(T); const M = new Mesh(TS, 128, B.n * 36), y0 = T.y0; M.ox = CX; M.oz = -CX; const shop = new Map(); for (const s of T.shops) if (s.lv === 99 || s.lv <= 1) { const k = s.b * 1000 + s.e; if (!shop.has(k)) shop.set(k, s.k); }
   const ranges = [], cuts = [1, .72, .5, .33, .2, .1]; let i = 0; T.front = new Uint8Array(B.off[B.n]);
   for (let cell = 0; cell < 16; cell++) { const n = B.cells[cell], i0 = i, marks = cuts.map(c => i0 + Math.ceil(n * c)), R = { s: M.ni, e: new Array(6).fill(0) }; for (; i < i0 + n; i++) { for (let k = 0; k < 6; k++) if (i === marks[k]) R.e[k] = M.ni; one(i); } for (let k = 0; k < 6; k++) if (marks[k] >= i) R.e[k] = M.ni; ranges.push(R); }
   function one(i) {
