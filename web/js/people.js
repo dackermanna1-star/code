@@ -28,7 +28,9 @@ export class People {
     const n = x.n, k = n.arms.length, c = x.ci, opt = []; for (const [a, side] of [[n.arms[c], 0], [n.arms[(c + 1) % k], 1]]) { const sd = a.e === 0 ? side : 1 - side; if (a.s.ty === 1 && this.net.walk(a.s, sd)) opt.push([a.ux * p.wx + a.uy * p.wy + R() * .5, a, sd]); } p.st = 'walk'; p.x1 = null; p.crossed = x.a.s; if (!opt.length) return false; opt.sort((a, b) => b[0] - a[0]); const [, a, sd] = opt[0]; return this.along(p, a.s, sd, a.e === 0 ? 1 : -1);
   }
   // ---- arrivals
-  spawn(cx, cy, first) {
+  // nobody walks out of a flattened block
+  spawn(cx, cy, first) { const n = this.all.length, D = this.W.D; this.spawn_(cx, cy, first); if (D && D.zones.length) for (let k = this.all.length - 1; k >= n; k--) if (D.dead(this.all[k].x, this.all[k].y)) { this.leave(this.all[k]); this.all.splice(k, 1); } }
+  spawn_(cx, cy, first) {
     const N = this.net, S = this.walkS; if (!S || !S.length) return; const rmin = first ? 3 : 45;
     if (R() < .16) {                                   // out of the subway, a shop, or sitting about in a park
       const t = pick(this.tiles); if (!t) return; const T = this.tile(t), out = R(); if (out < .3 && T.ent.length) { const e = pick(T.ent); if (hyp(e[0] - cx, e[1] - cy) > 130) return; return this.join(e[0], e[1], 1); } if (out < .55 && T.shop.length) { const e = pick(T.shop); if (hyp(e[0] - cx, e[1] - cy) > 150) return; return this.join(e[0], e[1], 1); }

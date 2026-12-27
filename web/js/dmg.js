@@ -9,14 +9,15 @@ float zh(ivec2 p) { uint h = uint(p.x) * 1597334677u ^ uint(p.y) * 3812015801u; 
 float zn2(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); ivec2 k = ivec2(i); return mix(mix(zh(k), zh(k + ivec2(1, 0)), f.x), mix(zh(k + ivec2(0, 1)), zh(k + ivec2(1, 1)), f.x), f.y); }
 float dem(vec2 q) { vec2 p = (q + dmo.xy) / 32., i = floor(p), f = p - i; ivec2 k = ivec2(i); return mix(mix(texelFetch(uZt, k, 0).r, texelFetch(uZt, k + ivec2(1, 0), 0).r, f.x), mix(texelFetch(uZt, k + ivec2(0, 1), 0).r, texelFetch(uZt, k + ivec2(1, 1), 0).r, f.x), f.y); }
 // large events: how high things still stand here, how burnt they are, and the share of glass that is gone
-void zone(vec2 q, out float cut, out float burn, out float gl) { cut = 1e4; burn = 0.; gl = 0.; for (int i = 0; i < 4; i++) { vec4 a = zo[i * 2], b = zo[i * 2 + 1]; if (a.z <= 0.) continue; float d = length(q - a.xy); if (d > a.z) continue; if (d < a.w) cut = min(cut, .3 + 2.4 * zn2(q / 5.)); else if (d < b.x) { float t = (d - a.w) / (b.x - a.w); cut = min(cut, (1.5 + 9. * t + 70. * t * t * t) * (.25 + 1.5 * zn2(q / 9. + b.w))); } burn = max(burn, 1. - smoothstep(b.z * .35, b.z, d)); gl = max(gl, clamp(1.35 * (1. - d / b.y) + .12, 0., 1.)); } }
+float zoff = 0., zrb = 0.; bool zgr = false;
+void zone(vec2 q, out float cut, out float burn, out float gl) { cut = 1e4; burn = 0.; gl = 0.; for (int i = 0; i < 8; i++) { vec4 a = zo[i * 2], b = zo[i * 2 + 1]; if (a.z <= 0.) continue; float d = length(q - a.xy); if (d > a.z) continue; if (d < b.x * 2.4) zoff = 1.; float lag = 1. - min(1., (a.z - d) / max(60., b.x * .7)); lag *= lag * 70.; if (d < a.w) cut = min(cut, lag + .3 + 2.4 * zn2(q / 5.)); else if (d < b.x) { float t = (d - a.w) / (b.x - a.w); cut = min(cut, lag + (1.5 + 5. * t + 36. * t * t * t * t) * (.25 + 1.5 * zn2(q / 9. + b.w))); } if (d < b.x) zrb = max(zrb, (1. - lag / 70.) * (1. - .85 * smoothstep(a.w, b.x, d))); burn = max(burn, 1. - smoothstep(b.z * .35, b.z, d)); gl = max(gl, clamp(1.35 * (1. - d / b.y) + .12, 0., 1.)); } }
 // 0 untouched, 1 gone, 2 the pane here is broken, 3 broken with a real room behind it
 int dmg(vec3 q, vec3 n, out float soot, out vec4 scar) {
-  soot = 0.; scar = vec4(0.); int res = 0; if (tm.z > 1.5) { float c, b, g; zone(q.xy, c, b, g); if (b > 0. || g > 0. || c < 1e3) { float h = q.z - dem(q.xy); if (h > c + 1.2 * zn2(q.xy * 1.7) && !(n.z > .6 && h < 1.6)) return 1; soot = b * (.55 + .45 * zn2(q.xy / 3. + q.z)); if (n.z < .6 && zh(ivec2(floor(vec2(q.x + q.y * .7, q.z) * vec2(.6, .55)))) < g) res = 2; } }
-  ivec2 ti = ivec2(floor(q.xy / 256.)); if (ti.x < 0 || ti.y < 0 || ti.x > 127 || ti.y > 127) return res; int ly = int(texelFetch(uF, ti, 0).g * 255. + .5) - 1; if (ly < 0) return res;
+  soot = 0.; scar = vec4(0.); int res = 0, zc = 0; if (tm.z > 1.5) { float c, b, g; zone(q.xy, c, b, g); if (b > 0. || g > 0. || c < 1e3) { float h = q.z - dem(q.xy); if (h > c + 1.2 * zn2(q.xy * 1.7) && !(n.z > .6 && h < 1.6) && !zgr && uPc != -2) zc = 1; soot = b * (.55 + .45 * zn2(q.xy / 3. + q.z)); if (n.z < .6 && zh(ivec2(floor(vec2(q.x + q.y * .7, q.z) * vec2(.6, .55)))) < g) res = 2; } }
+  ivec2 ti = ivec2(floor(q.xy / 256.)); if (ti.x < 0 || ti.y < 0 || ti.x > 127 || ti.y > 127) return zc > 0 ? 1 : res; int ly = int(texelFetch(uF, ti, 0).g * 255. + .5) - 1; if (ly < 0) return zc > 0 ? 1 : res;
   vec2 f = q.xy - vec2(ti) * 256.; if (uPc == -2) { scar = texture(uSc, vec3(f / 256., float(ly))); return 0; } int s = int(texelFetch(uIx, ivec3(ivec2(f * 2.), ly), 0).r);
-  if (s == 0) { scar = texture(uSc, vec3(f / 256., float(ly))); return res; }
-  ivec2 b = ivec2((s & 255) * 4, s >> 8); vec4 A = texelFetch(uTt, b, 0); vec3 l = q - A.xyz; if ((A.w > -.5 || A.w < -1.5) && (l.z < -.6 || n.z > .6 && l.z < .4)) { scar = texture(uSc, vec3(f / 256., float(ly))); return res; }
+  if (s == 0) { scar = texture(uSc, vec3(f / 256., float(ly))); return zc > 0 ? 1 : res; }
+  ivec2 b = ivec2((s & 255) * 4, s >> 8); vec4 A = texelFetch(uTt, b, 0); if (zc > 0 && A.w < .5) return 1; vec3 l = q - A.xyz; if ((A.w > -.5 || A.w < -1.5) && (l.z < -.6 || n.z > .6 && l.z < .4)) { scar = texture(uSc, vec3(f / 256., float(ly))); return res; }
   vec4 G = texelFetch(uTt, b + ivec2(3, 0), 0); if (G.w > 0. && res == 0 && n.z < .6) { vec3 d = G.xyz - q; if (zh(ivec2(floor(vec2(q.x + q.y * .7, q.z) * vec2(.6, .55)))) < G.w * (.62 + .38 * dot(n, normalize(d)))) res = 2; }
   if (A.w < -1.5) { soot = .5; return n.z > .6 && l.z < .8 ? 0 : l.z > texelFetch(uTt, b + ivec2(1, 0), 0).z * (.35 + 1.1 * zn2(q.xy * .8)) + .5 * zn2(q.xy * 2.9) ? 1 : 2; }
   if (A.w < -.5) { float e = (zn2(q.xy * 1.3) - .5) * 1.4; vec4 V = texelFetch(uTt, b + ivec2(1, 0), 0); vec2 m = vec2(l.x * V.x + l.y * V.y, l.y * V.x - l.x * V.y); return q.z > A.z && q.z < texelFetch(uTt, b + ivec2(2, 0), 0).z && abs(m.x) < V.z + e && abs(m.y) < V.w + e ? 1 : res; }
@@ -63,7 +64,11 @@ export class Damage {
   }
   get state() { return this.zones.length ? 2 : this.on ? 1 : 0; }
   get busy() { return this.dirtyIx.size > 0 || this.patchQ.size > 0; }
-  // the four largest events, as the shader wants them
-  zoneData(F, o) { for (let k = 0; k < 4; k++) { const z = this.zones[k]; if (!z) { F.fill(0, o + k * 8, o + k * 8 + 8); continue; } F.set([z.x - this.W.x0, z.y - this.W.y0, z.f, z.r0, z.r1, z.rg, z.rs, z.seed], o + k * 8); } }
-  zcut(x, y) { let c = 1e4; const qx = x - this.W.x0, qy = y - this.W.y0; for (const z of this.zones) { const d = Math.hypot(x - z.x, y - z.y); if (d > z.f) continue; if (d < z.r0) c = Math.min(c, .3 + 2.4 * zn2(qx / 5, qy / 5)); else if (d < z.r1) { const t = (d - z.r0) / (z.r1 - z.r0); c = Math.min(c, (1.5 + 9 * t + 70 * t * t * t) * (.25 + 1.5 * zn2(qx / 9 + z.seed, qy / 9 + z.seed))); } } return c; }
+  // the big events, as the shader wants them
+  zoneData(F, o) { for (let k = 0; k < 8; k++) { const z = this.zones[k]; if (!z) { F.fill(0, o + k * 8, o + k * 8 + 8); continue; } F.set([z.x - this.W.x0, z.y - this.W.y0, z.f, z.r0, z.r1, z.rg, z.rs, z.seed], o + k * 8); } }
+  // 0 untouched, 1 battered, 2 wrecked, 3 swept away: what an event has done to loose things here
+  zlev(x, y) { let s = 0; for (const z of this.zones) { const d = Math.hypot(x - z.x, y - z.y); if (d > z.f) continue; s = Math.max(s, d < z.r0 ? 3 : d < z.r1 ? 2 : d < z.r1 * 1.5 ? 1 : 0); } return s; }
+  dead(x, y) { for (const z of this.zones) { const d = Math.hypot(x - z.x, y - z.y); if (d < z.f && d < z.r1 * 1.25) return true; } return false; }
+  dark(x, y) { for (const z of this.zones) { const d = Math.hypot(x - z.x, y - z.y); if (d < z.f && d < z.r1 * 2.4) return true; } return false; }
+  zcut(x, y) { let c = 1e4; const qx = x - this.W.x0, qy = y - this.W.y0; for (const z of this.zones) { const d = Math.hypot(x - z.x, y - z.y); if (d > z.f) continue; if (d < z.r0) c = Math.min(c, .3 + 2.4 * zn2(qx / 5, qy / 5)); else if (d < z.r1) { const t = (d - z.r0) / (z.r1 - z.r0); c = Math.min(c, (1.5 + 5 * t + 36 * t * t * t * t) * (.25 + 1.5 * zn2(qx / 9 + z.seed, qy / 9 + z.seed))); } } return c; }
 }
