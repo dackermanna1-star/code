@@ -27,15 +27,28 @@ Then open <http://localhost:8000>. There is nothing to install or build. Any sta
 | E | Enter a shop, take the lift to a roof, go back |
 | M | Map: search a station, address or park, click to travel |
 | T, R | Next hour, next weather |
+| Tab | Arsenal: 25 tools in nine groups, and "Restore the city" |
+| 1 – 9, 0 | Next tool of that group, empty hands |
+| Click, right click | Use what is in hand, look closer |
+| X, G | Change the tool's setting, set off placed charges |
+| V | See yourself from behind |
 | Esc | Menu: time, season, weather, picture quality, sound |
 
 Touch screens get a stick and buttons. A gamepad works as well. The address bar always holds the present position, so a link brings you back to the same spot.
+
+## Destruction
+
+Every building, bridge deck, landmark, vehicle and street object can be damaged, and nothing in it is a recorded animation. A building that is touched turns into a lattice of cells with its own columns, floors and material. Loads are worked out again after every loss, so what falls depends on where it was hit. Debris has mass, lands on other things, blocks roads and stays. Fire spreads by what there is to burn and weakens what it burns; water puts it out. People run, take cover, are knocked down or killed; children are never killed. Traffic turns back at blocked roads, and fire engines, ambulances and police drive in from streets nearby.
+
+The nuclear device is one event played in order: light first, then a pressure front that crosses the city at its real speed, breaking windows and flattening blocks as it passes, with the sound arriving when it should. Around you the collapse is simulated; farther out it follows a rule from distance, height and material.
+
+Damage is kept in the browser until you choose "Restore the city". The arsenal only affects this copy of the city, on this device.
 
 ## What is real and what is filled in
 
 Surveyed or mapped: building outlines, heights and roof shapes, road surfaces, pavements, centre lines, names, crossings, signals, elevation, water, parks, trees where recorded, railways, stations, shop names and positions, address blocks, roof colours.
 
-Placed by rule, because nobody publishes it for a whole city: façade patterns, window layouts, air conditioners, water tanks, balconies, wires between poles, most poles, vending machines, bicycles, parked cars, bins, shop interiors, sign colours and advert pictures. The rules follow building use, age class, fire zone, road width and ward (for example, no overhead wires in the wards' cable-free areas). [docs/RESEARCH.md](docs/RESEARCH.md) lists both sides and every source.
+Placed by rule, because nobody publishes it for a whole city: façade patterns, window layouts, air conditioners, water tanks, balconies, wires between poles, most poles, vending machines, bicycles, parked cars, bins, shop interiors, sign colours, advert pictures, and the columns and floors inside buildings. The rules follow building use, age class, fire zone, road width and ward (for example, no overhead wires in the wards' cable-free areas). [docs/RESEARCH.md](docs/RESEARCH.md) lists both sides and every source.
 
 ## Checks
 
@@ -51,9 +64,9 @@ npm run test:page
 npm run verify
 ```
 
-`test` covers projection, collision, walking physics and the data files. `test:page` plays the real page in Chromium (needs Playwright). `verify` compares the shipped world with published heights, elevations and positions.
+`test` covers projection, collision, walking physics, blast pressure, the structural model, debris, fire, emergency routes and the data files. `test:page` plays the real page in Chromium (needs Playwright), including breaking a wall, reloading and restoring. `verify` compares the shipped world with published heights, elevations and positions.
 
-Frame rate on an M1 MacBook Air has not been measured: it was developed on a machine without a graphics card. The game watches its own frame time and lowers the picture resolution to stay smooth; the menu also has fixed settings.
+Frame rate on an M1 MacBook Air has not been measured: it was developed on a machine without a graphics card. The game watches its own frame time and lowers the picture resolution to stay smooth; the menu also has fixed settings. On that development machine the game's own script takes about 7 ms of a frame in Shinjuku with 500 people and 100 vehicles about, and 13 to 18 ms with 197 buildings damaged.
 
 ## Layout
 

@@ -40,6 +40,9 @@ Everything is in EPSG:6677 (JGD2011, Japan Plane Rectangular CS IX), in metres. 
 | Adverts, posters, screens | Invented artwork with names of nearby mapped shops |
 | Interiors | Invented, sized to fit the real footprint |
 | Trains, traffic, people | Simulated on the real tracks, lanes and pavements |
+| Lanes, turns, signal timing | Built from mapped lanes, one-way streets and signals. Junction curves and an 80-second cycle are rules |
+| Structure inside buildings | Rule: columns, bearing walls, core and floors from use, fire class, height and area |
+| Sounds | Made in the browser from noise and tones. No recordings |
 
 ## Hand-built landmarks
 
@@ -59,6 +62,26 @@ Position from OpenStreetMap or PLATEAU, main dimensions as published:
 
 The others (Budokan, Fuji TV sphere, Asahi flame, Liberty replica, Hachiko, Wako clock, shrine gates, pagodas, Kabukicho gate, thirteen Sumida bridges) are in `web/src/landmarks.js`. Landmarks that PLATEAU already surveys in detail, such as the Metropolitan Government towers, Tokyo Station, the Cocoon Tower and the National Stadium, use that geometry.
 
+## Destruction model
+
+| Part | How it works | File |
+|---|---|---|
+| Buildings | The drawn mesh is cut along a lattice of cells 1.5 to 5.6 m wide, one or more to a storey. Each cell has strength, mass and a path to the ground. Loads run down the shortest path, bending of the whole section is added, and columns without side support buckle. A cell fails when its load passes its reserve | `wreck.js` |
+| Collapse and debris | Groups that lose their support become rigid bodies with their real mass and crash into what is below. Broken cells become up to 900 moving pieces, then resting litter and rubble heaps you can climb | `quake.js`, `quake.worker.js` (own thread) |
+| Blast | Overpressure from the Kinney-Graham curve for TNT in free air, reduced by the parts of a building still standing in the way. People behind a wall are shielded | `raze.js`, `quake.js` |
+| Fire | Each cell has fuel by material, warms its neighbours and loses strength as it burns. Rain and hoses cool it | `quake.js` |
+| Smoke, dust, sparks | Particles lit by the sun, lamps and flames, carried by the wind | `fx.js` |
+| People, vehicles, services | Fright by distance and sight, ragdolls, wrecks that burn, closed roads, crews routed backwards from the incident | `mayhem.js`, `traffic.js`, `roads.js` |
+| Damage between visits | One record in the browser's IndexedDB: broken cells, rubble, litter, craters, removed objects, wrecks. Fires, smoke and people are not kept | `vault.js` |
+
+### The nuclear event
+
+Half the yield goes into the blast. A burst on the ground counts 1.7 times, one in the air five times, because the reflected front joins the first. With that, 5 psi and 1 psi reach 0.6 and 1.8 km for 1 kiloton at 200 m, and 1.6 and 4.9 km for 20 kilotons at 540 m. The table in [Effects of nuclear explosions](https://en.wikipedia.org/wiki/Effects_of_nuclear_explosions) gives 0.6 and 1.7 km, and 1.7 and 4.7 km. `tests/destroy.test.mjs` checks this within 10 %.
+
+The front's speed follows from its pressure, so it outruns sound near the burst and slows to 343 m/s. Windows, sound, shaking and collapse all wait for it. Buildings at your position get the full structural model; the rest of the city is lowered by a rule that the shaders and the collision share (`raze.js`), so what you see is what you can walk on. Radiation, fallout and burns are not modelled.
+
+Reference for the pressure curve: G. F. Kinney and K. J. Graham, *Explosive Shocks in Air*, 2nd edition, Springer, 1985.
+
 ## Verification
 
 `npm run verify` compares the shipped files with independent references. Result of the present build: 25 of 25 checks within tolerance.
@@ -73,4 +96,7 @@ The others (Budokan, Fuji TV sphere, Asahi flame, Liberty replica, Hachiko, Wako
 - Underground malls, station concourses and platforms below ground are not modelled. Entrances are.
 - The islands are left out.
 - Façades are plausible for each building's type and are not copies of the real ones.
+- Tunnels and basements do not exist below ground, so they cannot collapse.
+- Beyond the surroundings of the player, nuclear damage is a rule and not a simulation of each building.
+- The sounds have been checked for timing, position and errors, not by ear.
 - Overpasses and ramps follow OpenStreetMap layers. Heights between known points are interpolated.
