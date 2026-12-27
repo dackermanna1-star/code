@@ -52,7 +52,8 @@ export const meshVS = VS + SURF_OUT + `
 layout(location=0) in vec4 aPos; layout(location=1) in vec3 aN; layout(location=2) in float aAO; layout(location=3) in vec2 aU; layout(location=4) in vec3 aC; layout(location=5) in float aL; layout(location=6) in vec4 aP;
 uniform vec4 uO; uniform vec4 uTile; // origin relative to the camera, 1/scale; light map offset, tile base height
 uniform float uUV;
-void main(){ vec3 p = aPos.xyz * uO.w; vR = p + uO.xyz; vT = vec3(p.x + uTile.x, p.z + uTile.y, aL < 50. ? aU.y * uUV * 3.2 : uTile.w); vN = aN; vU = aU * uUV; vC = aC; vC *= vC; vAO = aAO; vL = aL; vP = aP; vS = aPos.w; gl_Position = place(vR); }
+void main(){ vec3 p = aPos.xyz * uO.w; vR = p + uO.xyz; if (aP.w > .5 && aL > 50.) { vec3 k = aN * max(0., length(vR) * .0006 - aP.w * .004); p += k; vR += k; } // cables keep a minimum width on screen
+  vT = vec3(p.x + uTile.x, p.z + uTile.y, aL < 50. ? aU.y * uUV * 3.2 : uTile.w); vN = aN; vU = aU * uUV; if (aL == ${L.p_signal}. && aP.z > .5) { float t = mod(uZen.a + (mod(aP.z, 2.) < .5 ? 40. : 0.), 80.); if (aP.z < 2.5) vU.y += (t < 34. ? 0. : t < 37. ? .25 : .5); else vU.x += t < 32. && (t < 26. || fract(t * 2.) < .5) ? 0. : .25; } vC = aC; vC *= vC; vAO = aAO; vL = aL; vP = aP; vS = aPos.w; gl_Position = place(vR); }
 `;
 export const boxVS = VS + SURF_OUT + `
 layout(location=0) in vec4 aV; // unit box corner, face
@@ -94,7 +95,7 @@ void main(){
 #endif
   float glass = 0.; vec3 em = vec3(0);
   if (fac) {
-    vec2 s = vec2(.5, -.5); bool gf = vP.x < 254.5 && vU.y < 1. && vU.y > -.4; if (gf) { la = vP.x; s = vec2(.5, -1.); } c = textureGrad(uTex, vec3(t * s, la), dx * s, dy * s); vec3 b = c.rgb * c.rgb;
+    vec2 s = vec2(.5, -.5); bool gf = vP.x < 254.5 && vU.y < 1. && vU.y > -.4; if (gf) { la = vP.x; s = vec2(.5, -1.); } else if (la == ${L.zakkyo}.) { float z = hash(floor(vU) + vS * .31); if (z > .3) la = z > .62 ? ${L.office70}. : ${L.boutique}.; else t.x += floor(z * 37.); } c = textureGrad(uTex, vec3(t * s, la), dx * s, dy * s); vec3 b = c.rgb * c.rgb;
     float wall = smoothstep(.62, .95, c.a); glass = 1. - smoothstep(.12, .44, c.a); c.rgb = b * mix(vec3(1), vC, wall);
     vec2 id = floor(vec2(gf ? vU.x * .5 : vU.x, vU.y)); float h1 = hash(id + vS * .137), h2 = hash(id.yx + vS * .071 + 7.);
     float p = vP.y / 255. * uCam.w; float on = gf ? (vP.x == ${L.g_house}. || vP.x == ${L.g_garage}. || vP.x == ${L.g_shutter}. || vP.x == ${L.g_blank}. || vP.x == ${L.g_dock}. ? step(h1, p * .5) : step(h1, .25 + p * 1.6)) : step(h1, p);
@@ -110,7 +111,7 @@ void main(){
   }
   vec3 lt = light(vR, n) * mix(.55, 1., vAO); lt *= mix(.74, 1., clamp(vT.z * .18 + .1, 0., 1.)); vec3 col = c.rgb * lt;
   if (glass > .01) { vec3 v = normalize(vR), rf = reflect(v, n); float fr = .16 + .6 * pow(1. - max(dot(-v, n), 0.), 4.); vec3 sk = skyAt(rf); sk = mix(sk, sk * .35 + vec3(.02), step(rf.y, .06) * .7); col = mix(col, sk + uSunCol.rgb * pow(max(dot(rf, uSun.xyz), 0.), 220.) * 4. * uSunCol.a, glass * fr); }
-  if (uHasLight > .5 && uMisc.z > 0.) { vec3 lm = texture(uLight, vec2(vT.x, vT.y) * .001).rgb; lm *= lm; col += c.rgb * lm * uMisc.z * 1.5 * exp(-max(vT.z, 0.) * .11) * (1. - max(n.y, 0.) * step(3., vT.z)); }
+  if (uHasLight > .5 && uMisc.z > 0.) { vec3 lm = texture(uLight, vec2(vT.x, vT.y) * .001).rgb; lm *= lm; col += c.rgb * lm * uMisc.z * 1.1 * exp(-max(vT.z, 0.) * .11) * (1. - max(n.y, 0.) * step(3., vT.z)); }
   o = vec4(fog(col + em, vR), 1.);
 }
 `;
@@ -144,7 +145,7 @@ void main(){
 #else
   vec4 m = texture(uCol, vec2(vL.x, vL.y + 1000.) * .001); c = m.rgb * m.rgb; if (m.a > .5) { vec3 v = normalize(vR), r = reflect(v, vec3(0,1,0)); float f = .06 + .7 * pow(1. - max(-v.y, 0.), 4.); c = mix(vec3(.018,.04,.05) * (uAmbSky.rgb + uSunCol.rgb * .4) * 1.4, skyAt(r), f) + uSunCol.rgb * pow(max(dot(normalize(r + vec3(0.)), uSun.xyz), 0.), 90.) * 1.2; o = vec4(fog(c + lm * uMisc.z * .12, vR), 1.); return; }
 #endif
-  c *= mix(1., .62, wet * (.4 + .6 * road)); vec3 col = c * light(vR, n) + c * lm * uMisc.z * 1.9;
+  c *= mix(1., .62, wet * (.4 + .6 * road)); vec3 col = c * light(vR, n) + c * lm * uMisc.z * 1.5;
   if (wet > .02) { vec3 v = normalize(vR), r = reflect(v, n); float pud = smoothstep(.5, .75, noise(vL * .35) + wet * .25) * wet; float f = (.05 + .8 * pow(1. - max(dot(-v, n), 0.), 4.)) * mix(wet * .45, 1., pud); col = mix(col, skyAt(r), f * .8) + lm * uMisc.z * f * 1.6; }
   o = vec4(fog(col, vR), 1.);
 }

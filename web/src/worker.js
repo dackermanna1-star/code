@@ -35,12 +35,12 @@ function trees(T) {
   const all = [...out.slice(0, nS), ...S], b = new ArrayBuffer(all.length * 8), u16 = new Uint16Array(b), u8 = new Uint8Array(b); all.forEach(([x, z, y, h, s], i) => { u16[i * 4] = x * 60; u16[i * 4 + 1] = (z + 1000) * 60; u16[i * 4 + 2] = clamp((y - T.y0) * 32, 0, 65535); u8[i * 8 + 6] = h * 10; u8[i * 8 + 7] = s; }); return { b, n: all.length, fixed: nS };
 }
 // triangle soup on a 64 x 64 grid for first-person collision (positions in 1/TS m)
-export function collider(meshes) {
+export function collider(meshes, Q = TS, half = 512, G = 64, skip = null) { // skip: index ranges of the first mesh that never block
   let nv = 0, ni = 0; for (const m of meshes) { nv += m.v.byteLength / 24; ni += m.ni; } const pos = new Int16Array(nv * 3), idx = new Uint32Array(ni); let o = 0, q = 0;
-  for (const m of meshes) { const a = new Int16Array(m.v), n = m.v.byteLength / 24, ix = m.w === 2 ? new Uint16Array(m.i) : new Uint32Array(m.i); for (let i = 0; i < n; i++) { pos[(o + i) * 3] = a[i * 12]; pos[(o + i) * 3 + 1] = a[i * 12 + 1]; pos[(o + i) * 3 + 2] = a[i * 12 + 2]; } for (let i = 0; i < m.ni; i++) idx[q + i] = ix[i] + o; o += n; q += m.ni; }
-  const G = 64, S = 1024 * TS / G, cnt = new Uint32Array(G * G + 1), cell = v => clamp(Math.floor((v + 512 * TS) / S), 0, G - 1), nt = ni / 3, span = t => { const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3; return [cell(Math.min(pos[a], pos[b], pos[c])), cell(Math.max(pos[a], pos[b], pos[c])), cell(Math.min(pos[a + 2], pos[b + 2], pos[c + 2])), cell(Math.max(pos[a + 2], pos[b + 2], pos[c + 2]))]; };
+  for (const m of meshes) { const a = new Int16Array(m.v), n = m.v.byteLength / 24, ix = m.w === 2 ? new Uint16Array(m.i) : new Uint32Array(m.i); for (let i = 0; i < n; i++) { pos[(o + i) * 3] = a[i * 12]; pos[(o + i) * 3 + 1] = a[i * 12 + 1]; pos[(o + i) * 3 + 2] = a[i * 12 + 2]; } let k = 0; for (let i = 0; i < m.ni; i++) { if (skip && m === meshes[0]) { while (k < skip.length && skip[k][1] <= i) k++; if (k < skip.length && i >= skip[k][0]) continue; } idx[q++] = ix[i] + o; } o += n; }
+  const S = 2 * half * Q / G, cnt = new Uint32Array(G * G + 1), cell = v => clamp(Math.floor((v + half * Q) / S), 0, G - 1), nt = q / 3 | 0, span = t => { const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3; return [cell(Math.min(pos[a], pos[b], pos[c])), cell(Math.max(pos[a], pos[b], pos[c])), cell(Math.min(pos[a + 2], pos[b + 2], pos[c + 2])), cell(Math.max(pos[a + 2], pos[b + 2], pos[c + 2]))]; };
   for (let t = 0; t < nt; t++) { const [a, b, c, d] = span(t); for (let z = c; z <= d; z++) for (let x = a; x <= b; x++) cnt[z * G + x + 1]++; } for (let i = 0; i < G * G; i++) cnt[i + 1] += cnt[i];
-  const list = new Uint32Array(cnt[G * G]), at2 = cnt.slice(); for (let t = 0; t < nt; t++) { const [a, b, c, d] = span(t); for (let z = c; z <= d; z++) for (let x = a; x <= b; x++) list[at2[z * G + x]++] = t; } return { pos, idx, start: cnt, list };
+  const list = new Uint32Array(cnt[G * G]), at2 = cnt.slice(); for (let t = 0; t < nt; t++) { const [a, b, c, d] = span(t); for (let z = c; z <= d; z++) for (let x = a; x <= b; x++) list[at2[z * G + x]++] = t; } return { pos, idx: idx.slice(0, q), start: cnt, list, q: Q, half, G };
 }
 const bufs = m => m ? [m.v, m.i] : [];
 const jobs = {
@@ -51,11 +51,11 @@ const jobs = {
     return [{ y0: T.y0, lo: y0, hi: Math.max(top, y1 + 12), H, box: bx, nb: T.B ? T.B.n : 0, col, inf, water: w, trees: tr, heights, light: nl.tex, lights: nl.b, nl: nl.n }, [nl.tex.buffer, nl.b, H, col.buffer, heights.buffer, tr.b, ...(bx ? [bx] : []), ...(w ? [w] : []), ...bufs(inf)]];
   },
   async near(m) {
-    const T = await tile(m.tx, m.ty, m.buf), b = buildings(T, pal), inf = infra(T), mk = to4444(mask(T, 0, -1000, 1000, 1024)), col = collider([b, inf].filter(Boolean)); if (b) { delete b.front; }
+    const T = await tile(m.tx, m.ty, m.buf), b = buildings(T, pal), inf = infra(T), mk = to4444(mask(T, 0, -1000, 1000, 1024)), col = collider([b, inf].filter(Boolean));
     const names = []; if (T.B) for (const [i, n] of T.B.name) names.push([T.pre.box[i].x, T.pre.box[i].z, T.pre.base[i] + T.B.h[i], n]);
     const ways = T.ways.filter(w => w.c <= 13).map(w => ({ c: w.c, p: w.p, y: w.y, h: w.h, el: w.el, n: w.n, lanes: w.lanes, one: w.one, name: w.name, sw: w.sw, deg: w.deg })), rail = T.rail.map(w => ({ c: w.c, p: w.p, y: w.y, n: w.n, el: w.el, name: w.name }));
     return [{ b, mask: mk, col, names, ways, rail, addr: T.addr, parks: T.parks, sig: (T.pts[2] || new Float32Array(0)).slice(), cross: (T.pts[3] || new Float32Array(0)).slice() }, [mk.buffer, col.pos.buffer, col.idx.buffer, col.start.buffer, col.list.buffer, ...bufs(b)]];
   },
-  async cell(m) { const T = await tile(m.tx, m.ty, m.buf); return detail(T, m.cx, m.cz, pal, { mask, to4444, buildings }); },
+  async cell(m) { const T = await tile(m.tx, m.ty, m.buf); return detail(T, m.cx, m.cz, pal, { mask, to4444, collider }); },
 };
 self.onmessage = async e => { const m = e.data; try { const [r, t] = await jobs[m.t](m); r.id = m.id; r.t = m.t; self.postMessage(r, [...new Set(t)]); } catch (err) { self.postMessage({ id: m.id, t: m.t, err: `${m.t} ${m.tx},${m.ty}: ${err && err.stack || err}` }); } };
