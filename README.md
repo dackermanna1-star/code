@@ -80,4 +80,4 @@ These changed everywhere, not only in the test area: tree leaves and branches, c
 - OpenStreetMap, © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). The derived tiles in `web/data` that contain OSM data are offered under the same licence.
 - Signs, colours and gables around Bay Parkway: read from street photos of 15 July 2018 by lvl5 on [Mapillary](https://www.mapillary.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (looked at, not included).
 - NYC Open Data for the test area: 311 graffiti reports, DSNY litter baskets, address points.
-- `web/vendor`: earcut (ISC), Overpass font (SIL OFL 1.1). `web/vendor/fonts`: sixteen sign fonts, SIL OFL 1.1; the Chinese one is cut down to the characters used.
+- `web/vendor`: earcut (ISC), Overpass font (SIL OFL 1.1). `web/vendor/fonts`: sixteen sign fonts, SIL OFL 1.1 (see `LICENSE.txt` there); the Chinese one is cut down to the characters used.
