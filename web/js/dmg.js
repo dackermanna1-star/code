@@ -24,7 +24,10 @@ int dmg(vec3 q, vec3 n, out float soot, out vec4 scar) {
   if (A.w < .5) return res; vec4 B = texelFetch(uTt, b + ivec2(1, 0), 0), C = texelFetch(uTt, b + ivec2(2, 0), 0); l.xy = vec2(l.x * B.x + l.y * B.y, l.y * B.x - l.x * B.y); vec3 cs = vec3(B.zw, C.z), c = l / cs;
   vec3 bk = floor(l * vec3(4.4, 4.4, 14.)); float j = zh(ivec2(int(bk.x) + int(bk.y) * 57, int(bk.z))); c += vec3(sin(l.y * 4.1 + l.z * 5.3) + sin(l.z * 11. + 1.), sin(l.x * 4.7 + l.z * 6.1) + sin(l.z * 9. + 2.), sin(l.x * 5. + l.y * 6.3)) * .13 + (j - .5) * vec3(.34, .34, .22);
   int di = int(C.y), ao = int(C.x), zo_ = int(C.w); ivec3 dm = ivec3(di & 255, di >> 8, zo_ >> 10), at = ivec3(ao & 255, ao >> 8, zo_ & 1023); uvec2 v = texelFetch(uVx, at + clamp(ivec3(floor(c)), ivec3(0), dm - 1), 0).rg;
-  int k = int(v.r), p = k >> 3; soot = max(soot, float(v.g >> 1) / 127.); if (p != uPc) return 1; if ((k & (n.z > .6 ? 2 : 1)) != 0) return 1; if ((k & 4) != 0) return (v.g & 1u) != 0u ? 3 : 2; return res;
+  int k = int(v.r), p = k >> 3; if (v.g > 1u || (v.r & 1u) == 0u) { vec2 ln = vec2(n.x * B.x + n.y * B.y, n.y * B.x - n.x * B.y); ivec3 tx = n.z > .6 || abs(ln.x) < abs(ln.y) ? ivec3(1, 0, 0) : ivec3(0, 1, 0), ty = n.z > .6 ? ivec3(0, 1, 0) : ivec3(0, 0, 1); vec3 h = c - .5 * vec3(tx + ty); ivec3 i0 = ivec3(floor(h)); vec3 w = h - vec3(i0); float wx = dot(w, vec3(tx)), wy = dot(w, vec3(ty));
+    #define SO(d) float(texelFetch(uVx, at + clamp(i0 + d, ivec3(0), dm - 1), 0).g >> 1)
+    float a = mix(mix(SO(ivec3(0)), SO(tx), wx), mix(SO(ty), SO(tx + ty), wx), wy) / 127.; soot = max(soot, a); }
+  if (p != uPc) return 1; if ((k & (n.z > .6 ? 2 : 1)) != 0) return 1; if ((k & 4) != 0) return (v.g & 1u) != 0u ? 3 : 2; return res;
 }`;
 export const zh = (x, y) => { let h = Math.imul(x, 1597334677) ^ Math.imul(y, 3812015801); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h & 65535) / 65535; };
 export const zn2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return (zh(i, j) * (1 - f) + zh(i + 1, j) * f) * (1 - g) + (zh(i, j + 1) * (1 - f) + zh(i + 1, j + 1) * f) * g; };
