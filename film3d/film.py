@@ -98,7 +98,8 @@ def _(n):
 # ---- what she is
 @shot('24fall', 3.2)
 def _(n):
-    s = Set('30fall', .3, 1.2, .9, 2); fog(.03, 0, -48, up=30); a = s.c(30); lamp(a + V(-1.6, 3.2, -1.4), a, 420, BLUE, 'AREA', .5); lamp(a + V(1.2, -3., 1.), a, 60, (.4, .6, .8), 'AREA', 1.); return lambda t, p: (s.c(p, 9) + V(1.0 - t * .1, 2.0 + t * .4, 1.4), s.c(p, 9), s.c(p), 32, t * .06), 32, 2., .3, .5
+    s = Set('30fall', .3, 1.2, .9, 2); fog(.05, 0, -48, up=30); l = lamp([0, 0, 0], [0, 0, 0], 42000, BLUE, 'SPOT', .5, 40, .7); up = V(.6, 11, -5.5); l.rotation_euler = W(-up).to_track_quat('-Z', 'Y').to_euler(); follow(l, lambda i: s.c(i, 9) + up, n)
+    b = s.c(74, 9); return lambda t, p: (b + V(.5, -2.5 + .5 * max(0, t / 3.1) ** 1.5, 1.35), s.h(p, 9) + V(0, .42, 0), s.h(p), 38, .10 - t * .08), 38, 2., .3, .5 # from below: the light opens behind her
 @shot('25bow', 3.8)
 def _(n):
     s = Set('31bow', 1.2, 1., .7, 3); fog(.026, 5, 4); back(V(8, 5, 0), V(14, 9, -8), 26000, size=.6); return lambda t, p: (s.c(p, 12) * [1, 0, 0] + V(-3.4 - t * .2, 7.0 + t * .15, 2.0), s.c(p, 12) + V(4, .3, -.4), s.c(p)), 26, 2.4, .25, .5
@@ -106,7 +107,7 @@ def _(n):
 def _(n):
     s = Set('20edge', .8, 1., .5, 1); s.hide(3); h = s.h(20); fog(.03, 0, 2); back(h, V(-4, 2.2, -3.5), 1400, BLUE, .25, 30); lamp(h + V(1.4, .4, 1.8), h, 10, COLD, 'AREA', .5); return lambda t, p: (s.h(p, 12) + V(1.5 - t * .12, -.03, .75 - t * .06), s.h(p, 12) + V(0, -.05, 0), s.h(p) + V(.09, -.05, .05)), 55, 2., .15, .5
 def build(name, w, samples):
-    stage.GRASS = name == '20edge'; fn, n = SHOTS[name]; fresh(); TOPS.clear(); path, lens, stop, shake, blur = fn(n)[:5]; camera(path, n, lens, stop, shake, seed=int(name[:2])); film(w, round(w * 536 / 1280 / 2) * 2, samples, blur); r = bpy.context.scene.render; r.threads_mode = 'FIXED'; r.threads = int(E_('TH', 2)); return n
+    stage.BARE = name == '20edge'; fn, n = SHOTS[name]; fresh(); TOPS.clear(); path, lens, stop, shake, blur = fn(n)[:5]; camera(path, n, lens, stop, shake, seed=int(name[:2])); film(w, round(w * 536 / 1280 / 2) * 2, samples, blur); r = bpy.context.scene.render; r.threads_mode = 'FIXED'; r.threads = int(E_('TH', 2)); return n
 if __name__ == '__main__':
     what = sys.argv[1]
     if what == 'list': print(*[f'{k} {n}' for k, (f, n) in SHOTS.items()], sum(n for f, n in SHOTS.values()), sep='\n'); sys.exit()
