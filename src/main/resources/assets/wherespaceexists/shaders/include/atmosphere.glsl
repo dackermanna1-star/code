@@ -88,3 +88,22 @@ float toSphere(float km, float cosZenith, float target, bool far) {
     if (far) return hi;
     return lo >= 0.0 ? lo : hi;
 }
+
+// Light lost along a path, by real-Earth altitude at each end's true curve.
+vec3 opticalDepth(float km, float cosZenith, float dist) {
+    const int STEPS = 6;
+    float r = EARTH + km;
+    vec3 total = vec3(0.0);
+    float previous = 0.0;
+    for (int i = 1; i <= STEPS; i++) {
+        float f = float(i) / float(STEPS);
+        float next = km < 60.0 ? f * f : 1.0 - (1.0 - f) * (1.0 - f);
+        float t = dist * (previous + next) * 0.5;
+        // Exact altitude above the sphere, without subtracting two huge numbers.
+        float c = t * t + 2.0 * r * t * cosZenith;
+        float altitude = km + c / (sqrt(r * r + c) + r);
+        total += extinction(airAt(altitude)) * dist * (next - previous);
+        previous = next;
+    }
+    return total;
+}

@@ -19,8 +19,14 @@ out vec3 normal;
 out vec3 sunlight;     // colour of direct sun reaching this point
 out vec3 through;      // fraction of surface light surviving the trip to the camera
 out vec3 haze;         // fraction of the sky's light in front of this point
-out vec2 surface;      // water 0..1, vanilla face shading
+out float water;       // 0 for land, 1 for open water
+out float shade;       // brightness vanilla would give a face with this slope
 out vec2 arc;          // blocks along the ground from the camera
+#ifdef BLOCKY
+out vec2 cell;         // position in the terrain texture, in samples
+out vec2 melt;         // how far this ring has blended into the next, and the part of it that smooths blocks away
+flat out ivec3 ring;   // level, coarser texel origin minus half the fine one
+#endif
 
 const int ATLAS_COLUMNS = 4;
 
@@ -62,25 +68,6 @@ Sample coarser(int level, ivec2 origin, ivec2 grid) {
     return s;
 }
 
-// Light lost along a path, by real-Earth altitude at each end's true curve.
-vec3 opticalDepth(float km, float cosZenith, float dist) {
-    const int STEPS = 6;
-    float r = EARTH + km;
-    vec3 total = vec3(0.0);
-    float previous = 0.0;
-    for (int i = 1; i <= STEPS; i++) {
-        float f = float(i) / float(STEPS);
-        float next = km < 60.0 ? f * f : 1.0 - (1.0 - f) * (1.0 - f);
-        float t = dist * (previous + next) * 0.5;
-        // Exact altitude above the sphere, without subtracting two huge numbers.
-        float c = t * t + 2.0 * r * t * cosZenith;
-        float altitude = km + c / (sqrt(r * r + c) + r);
-        total += extinction(airAt(altitude)) * dist * (next - previous);
-        previous = next;
-    }
-    return total;
-}
-
 void main() {
     vec4 place = Patch[gl_InstanceID * 2];
     vec4 texels = Patch[gl_InstanceID * 2 + 1];
@@ -93,21 +80,11 @@ void main() {
     bool coarserIsBlocky = Levels[level + 1].z > 0.5;
 
 #ifdef BLOCKY
-    // Twelve vertices per cell: a flat top, then walls down to the neighbours at +x and +z.
-    int cell = gl_VertexID / 12;
-    int part = (gl_VertexID % 12) / 4;
-    int corner = gl_VertexID % 4;
-    ivec2 grid = ivec2(cell % 32, cell / 32);
-    ivec2 offset = ivec2(corner & 1, corner >> 1);
-    ivec2 owner = grid;
-    if (part == 1) {
-        owner = grid + ivec2(offset.y, 0);
-        offset = ivec2(1, offset.x);
-    } else if (part == 2) {
-        owner = grid + ivec2(0, offset.y);
-        offset = ivec2(offset.x, 1);
-    }
-    ivec2 vertex = grid + offset;
+    // Two vertices per cell in each direction, one for either edge, both at that cell's own height. The strip between
+    // one cell's far edge and the next cell's near edge has no width, so it stands up as a wall.
+    ivec2 id = ivec2(gl_VertexID % 65, gl_VertexID / 65);
+    ivec2 owner = id >> 1;
+    ivec2 vertex = owner + (id & 1);
 #else
     ivec2 vertex = ivec2(gl_VertexID % 33, gl_VertexID / 33);
 #endif
@@ -126,23 +103,22 @@ void main() {
         Sample target = coarserIsBlocky ? fetchSample(level + 1, coarseOrigin + (owner >> 1)) : coarser(level, coarseOrigin, vertex);
         s = blend(s, target, morph);
     }
-    // Vanilla's fixed brightness per face direction.
-    float shade = part == 0 ? 1.0 : part == 1 ? 0.6 : 0.8;
-    // Where blocks melt into the smooth mesh, their shading has to follow.
-    float smoothness = coarserIsBlocky ? 0.0 : morph;
 #else
     Sample s = fetchSample(level, fineOrigin + vertex);
     if (morph > 0.0) {
         s = blend(s, coarser(level, coarseOrigin, vertex), morph);
     }
-    float shade = 1.0;
-    const float smoothness = 1.0;
+#endif
+
+#ifdef BLOCKY
+    cell = texels.xy + vec2(vertex);
+    melt = vec2(morph, coarserIsBlocky ? 0.0 : morph);
+    ring = ivec3(level, coarseOrigin - (fineOrigin >> 1));
 #endif
 
     vec3 n = vec3(s.slope.x, sqrt(max(0.0, 1.0 - dot(s.slope, s.slope))), s.slope.y);
-    n = normalize(mix(vec3(0.0, 1.0, 0.0), n, 1.0));
-    float slopeShade = n.x * n.x * 0.6 + n.y * n.y + n.z * n.z * 0.8;
-    surface = vec2(s.water, mix(shade, slopeShade, smoothness));
+    water = s.water;
+    shade = n.x * n.x * 0.6 + n.y * n.y + n.z * n.z * 0.8;
     albedo = s.color;
 
     // Wrap the flat world around the sphere, keeping true distance and direction from the point beneath the camera.

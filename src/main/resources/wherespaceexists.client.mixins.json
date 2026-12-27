@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "dev.wherespaceexists.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"ChunkSectionsToRenderMixin",
+		"FogRendererMixin",
+		"LevelRendererMixin",
+		"RenderSectionMixin",
+		"WeatherEffectRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

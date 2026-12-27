@@ -7,8 +7,12 @@
 	"license": "All-Rights-Reserved",
 	"environment": "*",
 	"accessWidener": "wherespaceexists.accesswidener",
+	"mixins": [
+		{ "config": "wherespaceexists.client.mixins.json", "environment": "client" }
+	],
 	"entrypoints": {
-		"main": ["dev.wherespaceexists.WhereSpaceExists"]
+		"main": ["dev.wherespaceexists.WhereSpaceExists"],
+		"client": ["dev.wherespaceexists.client.WhereSpaceExistsClient"]
 	},
 	"depends": {
 		"fabricloader": ">=0.19.2",
