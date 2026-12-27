@@ -11,6 +11,7 @@ const W3 = [255, 255, 255], G = {
   9: [L.concrete, 6, [150, 150, 150], .15, 1], 10: [L.grass, 5, [150, 150, 150], .15, 1], 11: [L.stucco, 4, [158, 92, 72], .15, 0], 12: [L.grass, 3, [150, 150, 150], .05, 1], 13: [L.gravel, 4, [150, 150, 150], .15, 1], 14: [L.gravel, 3, [150, 142, 134], .15, 0], 15: [L.concrete, 5, [168, 160, 148], .15, 0], 16: [L.concrete, 3, [176, 172, 164], .16, 0], 17: [L.cobble, 2.6, [255, 255, 255], .15, 0], 18: [L.cobble, 2.2, W3, 0, 0],
   32: [L.asphalt, 7, W3, 0, 0], 33: [L.concrete, 3, [178, 174, 166], 0, 0], 34: [L.ties, 3, [110, 98, 88], 0, 0], 35: [L.plank, 1.9, [176, 156, 132], 0, 0]
 };
+export { G as GROUND };
 export const LIFT = c => G[c] ? G[c][3] : 0;
 const CELL = 8;
 // Sutherland-Hodgman against one axis line; keeps x (or y) on the requested side
@@ -36,7 +37,7 @@ export function ground(T, detailMarks = true) {
     for (let k = 0; k < t.length; k += 3) { const a = t[k] * 2, b = t[k + 1] * 2, c = t[k + 2] * 2, s = (xy[b] - xy[a]) * (xy[c + 1] - xy[a + 1]) - (xy[b + 1] - xy[a + 1]) * (xy[c] - xy[a]); if (Math.abs(s) < 1e-4) continue; drape(Q, s > 0 ? [xy[a], xy[a + 1], xy[b], xy[b + 1], xy[c], xy[c + 1]] : [xy[a], xy[a + 1], xy[c], xy[c + 1], xy[b], xy[b + 1]], H, g, cell, false); }
     if ((p.c === 0 || p.c === 18) && !p.sliver) kerbs(Q, T, p, road);
   }
-  Q.flag = 0; shore(Q, T); decks(Q, C, T); marks(M, T); hump(Q, M, T); if (d.sd_p) { const n = d.sd_p.length / 5, s = d.sd_p; for (let k = 0; k < n; k++) shed(Q, C, T, s[k] / 100, s[n + k] / 100, s[2 * n + k] / 100, s[3 * n + k] / 100, s[4 * n + k] / 100); }
+  const own = (q, a) => { for (let k = a * 4; k < q.n * 4; k++) q.s[k * 10 + 3] |= 256; }; own(Q, 0); Q.flag = 0; shore(Q, T); decks(Q, C, T); marks(M, T); const h0 = Q.n; hump(Q, M, T); own(Q, h0); own(M, 0); if (d.sd_p) { const n = d.sd_p.length / 5, s = d.sd_p; for (let k = 0; k < n; k++) shed(Q, C, T, s[k] / 100, s[n + k] / 100, s[2 * n + k] / 100, s[3 * n + k] / 100, s[4 * n + k] / 100); }
   if (d.wr_p) { const n = d.wr_p.length / 4, w = d.wr_p; for (let k = 0; k < n; k++) { const x0 = w[k] / 100, y0 = w[n + k] / 100, x1 = w[2 * n + k] / 100, y1 = w[3 * n + k] / 100, z0 = T.h(x0, y0), z1 = T.h(x1, y1), l = Math.hypot(x1 - x0, y1 - y0); if (l > 90) continue; for (const [h, o] of [[8.4, .5], [8.4, -.5], [7.1, 0], [6.6, .06], [6.2, 0]]) wire(C, x0 - 128, y0 - 128, z0 + h, x1 - 128, y1 - 128, z1 + h, l * .022 + (h < 8 ? .25 : 0), o, h < 8 ? .022 : .011); } }
   return [Q, M, C];
 }

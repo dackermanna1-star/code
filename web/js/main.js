@@ -2,19 +2,20 @@ import { World } from './world.js';
 import { Player } from './player.js';
 import { Life } from './life.js';
 import { Sound } from './audio.js';
+import { Ruin } from './ruin.js';
 import { LABEL } from './geom/spec.js';
 const $ = s => document.querySelector(s), cv = $('#v'), qs = new URLSearchParams(location.hash.slice(1)), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('bk.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bk.' + k, JSON.stringify(v)); } catch { } } };
 const prog = (f, m) => { $('#pb i').style.width = Math.round(f * 100) + '%'; $('#pm').textContent = m; };
 const fail = m => { $('#pm').textContent = m; $('#pb').style.visibility = 'hidden'; };
 const gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-let W, P, life, snd, idx, places, S = { scale: 1, dist: 1, life: true, sens: 1, ...store.get('set', {}) };
+let W, P, life, snd, ruin, idx, places, S = { scale: 1, dist: 1, life: true, sens: 1, ...store.get('set', {}) };
 const nice = s => (s || '').toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bAve\b/g, 'Av');
 const msg = (t, ms = 3200) => { const e = $('#msg'); e.textContent = t; e.classList.add('on'); clearTimeout(msg.t); msg.t = setTimeout(() => e.classList.remove('on'), ms); };
 async function start() {
   if (!gl) return fail('This needs WebGL 2, which this browser does not offer. A current Chrome, Safari, Edge or Firefox will run it.');
   try {
     const J = async u => { const r = await fetch('data/' + u); if (!r.ok) throw Error('Could not load ' + u + ' (' + r.status + ')'); return r.json(); }; prog(.03, 'Reading the street index'); [idx, places] = await Promise.all([J('index.json'), J('places.json')]);
-    W = window.W = new World(gl, 'data/', prog); apply(); await W.init(idx); P = window.P = new Player(W); life = window.LF = new Life(W, idx, P); life.snd = snd = window.SND = new Sound(life, S); ui();
+    W = window.W = new World(gl, 'data/', prog); apply(); await W.init(idx); P = window.P = new Player(W); life = window.LF = new Life(W, idx, P); life.snd = snd = window.SND = new Sound(life, S); ruin = window.RU = new Ruin(W, life, S); ui();
     const s = store.get('pos', null), h = location.hash.slice(1), at = places.find(p => slug(p.n) === h); if (at) go(at); else if (s && s.length === 7 && !window.TEST) { [P.p[0], P.p[1], P.p[2], P.yaw, P.pitch] = s; P.fly = !!s[5]; W.hour = s[6]; } else go(places[0], true); mode(); prog(1, 'Ready'); $('#load').classList.add('off'); last = performance.now(); requestAnimationFrame(loop); setTimeout(() => $('#load').remove(), 900); if (!s) msg('Drag to look, W A S D to move, F to land and walk', 6000);
   } catch (e) { console.error(e); fail(String(e.message || e)); }
 }

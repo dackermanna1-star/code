@@ -1,12 +1,13 @@
 import { L } from './layers.js';
 import { SKEL } from './body.js';
-const H = `#version 300 es
+import { DMG } from './dmg.js';
+export const H = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2D; precision highp sampler2DShadow;
-layout(std140) uniform F { mat4 VP; mat4 S0; mat4 S1; mat4 S2; vec4 cam; vec4 sun; vec4 sunC; vec4 sky; vec4 gnd; vec4 fog; vec4 hor; vec4 tm; vec4 org; vec4 lmo; vec4 fx; vec4 pl[16]; };
+layout(std140) uniform F { mat4 VP; mat4 S0; mat4 S1; mat4 S2; vec4 cam; vec4 sun; vec4 sunC; vec4 sky; vec4 gnd; vec4 fog; vec4 hor; vec4 tm; vec4 org; vec4 lmo; vec4 fx; vec4 pl[16]; vec4 zo[8]; vec4 dmo; };
 // lmo: lamp map corner rel. camera, 1/size, on | fx: wind xy, moving-shadow on, reflections on | pl: 8 point lights (position rel. camera + reach, colour + falloff)
-// cam: xyz world position (z), w time | sun: dir, night 0..1 | fog: density, height falloff, -, exposure | tm: signal phase, wind, detail on, near pass | org: tile grid origin rel. camera, inv tile
+// cam: xyz world position (z), w time | sun: dir, night 0..1 | fog: density, height falloff, -, exposure | tm: signal phase, wind, detail on, near pass | zo: big blasts (centre, front, flat radius | ruin, glass, burn radius, seed) | dmo: grid origin in terrain samples | org: tile grid origin rel. camera, inv tile
 `;
-const LIGHT = `
+export const LIGHT = `
 uniform sampler2DShadow uS0, uS1, uS2; uniform sampler2D uLm; uniform samplerCube uE;
 vec3 skyc(vec3 d) { float h = max(d.z, 0.); vec3 c = mix(hor.rgb, sky.rgb, 1. - exp(-h * 4.2)); c *= 1. - .30 * h; float s = max(dot(d, sun.xyz), 0.); c += sunC.rgb * (pow(s, 5.) * .05 + pow(s, 48.) * .10) * vec3(1., .92, .8); return c; }
 float cascade(sampler2DShadow s, vec3 p, float t) { float k = 0.; k += texture(s, vec3(p.xy + t * vec2(-.5, -.5), p.z)); k += texture(s, vec3(p.xy + t * vec2(.5, -.5), p.z)); k += texture(s, vec3(p.xy + t * vec2(-.5, .5), p.z)); k += texture(s, vec3(p.xy + t * vec2(.5, .5), p.z)); return k * .25; }
@@ -27,11 +28,15 @@ vec3 lamps(vec3 r, vec3 n) { if (lmo.w <= 0.) return vec3(0.); vec2 q = (r.xy - 
 vec3 points(vec3 r, vec3 n) { vec3 s = vec3(0.); for (int i = 0; i < 8; i++) { vec4 p = pl[i * 2]; if (p.w <= 0.) break; vec3 d = p.xyz - r; float l = dot(d, d), a = 1. - l / (p.w * p.w); if (a <= 0.) continue; s += pl[i * 2 + 1].rgb * (max(dot(n, d) * inversesqrt(l), 0.) * .8 + .2) * a * a / (1. + l * pl[i * 2 + 1].w); } return s; }
 vec3 env(vec3 r, float rough) { return fx.w > 0. ? textureLod(uE, r, rough * 5.5).rgb : (r.z > -.05 ? skyc(normalize(vec3(r.xy, max(r.z, .02)))) : gnd.rgb * .6); }
 `;
+// what shows through a broken window where no real room has been built: a dark box with a floor, a ceiling and a back wall
+const ROOM = `vec3 room(float al, float z, vec3 v, vec3 n) { vec3 d = vec3(dot(v.xy, vec2(-n.y, n.x)), -dot(v.xy, n.xy), v.z); vec3 p = vec3(mod(al, 4.3), .02, mod(z, 3.2)); d.y = max(d.y, .02); float tx = ((d.x > 0. ? 4.3 : 0.) - p.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), tz = ((d.z > 0. ? 3.2 : 0.) - p.z) / (abs(d.z) < 1e-4 ? 1e-4 : d.z), ty = 4.6 / d.y, t = min(tx, min(ty, tz)); float s = zh(ivec2(floor(vec2(al / 4.3, z / 3.2)))); vec3 c = t == tz ? (d.z > 0. ? vec3(.5) : vec3(.26, .17, .10)) : mix(vec3(.42, .38, .32), vec3(.30, .36, .38), s) * (t == ty ? .8 : 1.); vec3 h = p + d * t; if (t == ty && h.z < 1.2 && fract(h.x * .7 + s) < .55) c = vec3(.10, .07, .05); return c * exp(-t * abs(d.y) * .55) * .42; }
+`;
 const DITH = `float bayer(vec2 p) { ivec2 q = ivec2(p) & 3; int v = q.x ^ q.y; int b = ((v & 1) << 3) | ((q.y & 1) << 2) | (v & 2) | ((q.y & 2) >> 1); return (float(b) + .5) / 16.; }\n`;
 // ---- everything built from quads: streets, buildings, furniture, vehicles, trees
-export const worldVS = inst => H + `
+// kind: static city mesh, 'inst' for repeated models, 'piece' for a slab of building in motion
+export const worldVS = (inst, piece) => H + `
 in vec4 aP; in vec4 aN; in vec2 aU; in vec4 aC; ${inst ? 'in vec4 iP; in vec2 iS; in vec4 iC; in vec4 iQ; uniform vec4 uW;' : ''}
-uniform vec4 uO; uniform vec4 uD; uniform mat4 uV; uniform float uZ;
+uniform vec4 uO; uniform vec4 uD; uniform mat4 uV; uniform float uZ; ${inst ? '' : `uniform vec4 uQo; out vec3 vQ;${piece ? ' uniform mat4 uMt; out vec3 vN0;' : ''}`}
 out vec3 vR; out vec3 vN; out vec2 vU; out vec4 vC; flat out int vL; flat out int vF; out float vA; out float vFade;
 ${inst ? `vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
 ${SKEL}` : ''}
@@ -49,15 +54,16 @@ void main() {
   p.xy = rot(p.xy, iP.w); n.xy = rot(n.xy, iP.w); p += iP.xyz; if (min(aC.y, min(aC.z, aC.w)) > .99) col.rgb *= iC.rgb;
   if (lampk >= 0.) { vF = 48; col.a = lampk > 0. ? 1. + lampk : .55; }
   ` : 'vFade = (f & 4) != 0 ? uD[f & 3] : 0.;'}
-  vR = p + uO.xyz; vN = n; vC = col; vL = lay; vA = ao; gl_Position = uV * vec4(vR, 1.);
+  ${piece ? 'vQ = p + uO.xyz; vN0 = n; vR = (uMt * vec4(vQ, 1.)).xyz; vN = mat3(uMt) * n;' : `vR = p + uO.xyz; vN = n; ${inst ? '' : 'vQ = vR - uQo.xyz;'}`} vC = col; vL = lay; vA = ao; gl_Position = uV * vec4(vR, 1.);
   ${inst ? 'int ln = (f >> 4) & 3; if (ln > 0 && (f & 128) == 0) { float ax = mod(floor(iP.w / 1.5708 + .5), 2.); float t = fract(tm.x + ax * .5); int on = t < .42 ? 3 : t < .48 ? 2 : 1; vC.a = on == ln ? 3. : .12; }' : ''}
 }`;
 // surface numbers: r normal strength is baked into uN (xy normal, z roughness, w metalness)
-export const worldFS = (inst, sign) => H + LIGHT + DITH + `
+export const worldFS = (inst, sign, dm = !inst, piece = false) => H + LIGHT + DITH + (dm ? DMG + ROOM : '') + `
 in vec3 vR; in vec3 vN; in vec2 vU; in vec4 vC; flat in int vL; flat in int vF; in float vA; in float vFade; out vec4 o;
-uniform sampler2DArray uT, uN; uniform sampler2D uM, uNz; uniform vec4 uMo; ${sign ? 'uniform sampler2D uG;' : ''} uniform vec4 uO; uniform float uIn;
+uniform sampler2DArray uT, uN; uniform sampler2D uM, uNz; uniform vec4 uMo; ${sign ? 'uniform sampler2D uG;' : ''} uniform vec4 uO; uniform float uIn; ${dm ? 'in vec3 vQ;' : ''} ${piece ? 'in vec3 vN0;' : ''}
 void main() {
   float bd = bayer(gl_FragCoord.xy); ${inst ? '' : 'if (vFade > 0. && vFade > bd) discard;'} if (uIn < bd) discard;
+  ${dm ? `int dk = 0; float soot = 0.; vec4 scar = vec4(0.); if (tm.z > .5 && uPc != -1) { dk = dmg(vQ, normalize(${piece ? 'vN0' : 'vN'}), soot, scar); if (dk == 1) discard; if (uPc == -2 ? scar.b <= .5 : (vF & 256) != 0 && scar.b > .5) discard; }` : ''}
   bool cut = vL >= ${L.CUT}; vec2 dx = dFdx(vU), dy = dFdy(vU); vec3 px = dFdx(vR), py = dFdy(vR); float dist = length(vR); vec3 v = vR / max(dist, .001), wp = vR + cam.xyz;
   ${sign ? 'vec4 t = texture(uG, vU); t.a = .5; float g = 0.; vec3 c = lin(t.rgb); vec4 nm = vec4(.5, .5, .55, 0.);' : `vec4 t = texture(uT, vec3(vU, float(vL)));
   if (cut) { float lod = .5 * log2(max(dot(dx, dx), dot(dy, dy)) * 65536.); t.a *= 1. + max(0., lod) * .22; if (t.a < .45) discard; }
@@ -65,6 +71,9 @@ void main() {
   vec3 n0 = normalize(vN), n; if (!gl_FrontFacing && cut && (vF & 128) == 0) n0 = -n0; n = n0; float leaf = (vF & 128) != 0 ? 1. : 0., rough = nm.z, met = nm.w;
   if (leaf < .5 && dist < 160.) { float det = dx.x * dy.y - dx.y * dy.x; vec3 T = (px * dy.y - py * dx.y) * sign(det), B = (py * dx.x - px * dy.x) * sign(det); T -= n0 * dot(T, n0); B -= n0 * dot(B, n0); float lt = dot(T, T), lb = dot(B, B); if (lt > 1e-20 && lb > 1e-20) { vec2 b = (nm.xy * 2. - 1.) * smoothstep(160., 60., dist); n = normalize(n0 + T * inversesqrt(lt) * b.x * 1.3 + B * inversesqrt(lb) * b.y * 1.3); } }
   if ((vF & 8) != 0) { vec2 w = (vR.xy - uMo.xy) * uMo.z; vec3 m = lin(texture(uM, w).rgb); c = lin(t.rgb) * m * 1.55; }
+  ${dm ? `if (dk > 1 && g > .5) { float al = dot(vQ.xy, vec2(-n0.y, n0.x)); if (zn2(vec2(al * 5.1 + vQ.z * 1.7, vQ.z * 4.3 - al)) < .80) { if (dk == 3) discard; c = room(al, vQ.z, v, n0); g = 0.; met = 0.; rough = 1.; nm.z = 1.; } }
+  if (soot > 0.) { float k = clamp(soot * 1.25 * (.55 + .9 * zn2(vQ.xy * .9 + vQ.z * vec2(.7, 1.1))), 0., 1.); c = mix(c, c * vec3(.10, .095, .09) + .004, k); g *= 1. - k * .7; rough = mix(rough, .95, k); met *= 1. - k; }
+  if (scar.r + scar.a > .004 && (n0.z > .4 || (vF & 256) != 0)) { float a = zn2(vQ.xy * .55), b = zn2(vQ.xy * 3.1), k = smoothstep(.12, .85, scar.r * 1.2 + (a - .5) * .5 * scar.r + (b - .5) * .3 * scar.r); if (scar.a > .01) { float q = smoothstep(.18, .62, scar.a + (b - .5) * .45 + (a - .5) * .3); vec4 u = texture(uT, vec3(vQ.xy / 2.6, float(${L.rubble}))); c = mix(c, lin(u.rgb), q * step(.004, scar.a)); vec4 m2 = texture(uN, vec3(vQ.xy / 2.6, float(${L.rubble}))); n = normalize(mix(n, normalize(vec3(m2.xy * 2. - 1., 1.)), q)); rough = mix(rough, .92, q); } c *= mix(vec3(1.), vec3(.085, .08, .075), k); rough = mix(rough, .96, k); if (dist < 60. && scar.r > .3) { vec2 w = vQ.xy * .8; float cr = abs(zn2(w) - .5); c *= 1. - .6 * smoothstep(.05, .0, cr) * smoothstep(.3, .7, scar.r); } }` : ''}
   ${sign ? '' : `
   // weather: broad staining, soot streaks down walls, splash dirt at the foot, grain close up
   if (leaf < .5 && !cut${inst ? ' && dist < 90.' : ''}) {
@@ -85,27 +94,27 @@ void main() {
   if ((vF & 64) != 0 && !cut) { e += c * nt * 5.; } int ln = (vF >> 4) & 3; if (ln > 0 && (vF & 128) == 0) { c *= min(vC.a, 1.); e += c * max(vC.a - 1., 0.) * (1.2 + 1.6 * nt); }`}
   o = fin(c * L0 + e, vR);
 }`;
-export const shadowFS = H + `in vec2 vU; flat in int vL; in float vFade; in vec3 vR; uniform sampler2DArray uT; void main() { if (vFade > .5) discard; if (vL >= ${L.CUT}) { if (texture(uT, vec3(vU, float(vL))).a < .45) discard; } }`;
+export const shadowFS = (dm, piece) => H + (dm ? DMG : '') + `in vec2 vU; in vec3 vN; flat in int vL; flat in int vF; in float vFade; in vec3 vR; ${dm ? 'in vec3 vQ;' : ''} ${piece ? 'in vec3 vN0;' : ''} uniform sampler2DArray uT; void main() { if (vFade > .5) discard; ${dm ? `if (tm.z > .5 && uPc > -1) { float a; vec4 b; if (dmg(vQ, normalize(${piece ? 'vN0' : 'vN'}), a, b) == 1 || (vF & 256) != 0 && b.b > .5) discard; }` : ''} if (vL >= ${L.CUT}) { if (texture(uT, vec3(vU, float(vL))).a < .45) discard; } }`;
 // ---- the whole city as prisms
 const FADE = `uniform sampler2D uF; uniform vec4 uO; uniform vec4 uTb; float tf(float t) { ivec2 q = ivec2(uTb.xy) + ivec2(int(t) & 7, int(t) >> 3); if (q.x < 0 || q.y < 0 || q.x > 127 || q.y > 127) return 0.; return texelFetch(uF, q, 0).r; } vec3 c565(float c) { int k = int(c + .5); return vec3(float(k >> 11) / 31., float((k >> 5) & 63) / 63., float(k & 31) / 31.); }`;
 export const farWallVS = cells => H + FADE + `
 layout(location=0) in vec4 aE; layout(location=1) in vec2 aZ; layout(location=2) in vec2 aH; layout(location=3) in vec4 aM; uniform mat4 uV;
-out vec3 vR; out vec2 vU; flat out vec3 vN; flat out vec3 vC; flat out int vL; out float vY; flat out float vS;
+uniform vec4 uQo; out vec3 vQ; out vec3 vR; out vec2 vU; flat out vec3 vN; flat out vec3 vC; flat out int vL; out float vY; flat out float vS;
 const int CE[23] = int[23](${cells.map(c => c[0]).join(',')}); const float BW[23] = float[23](${cells.map(c => c[1].toFixed(2)).join(',')});
 void main() { int k = gl_VertexID; float s = (k == 1 || k == 2 || k == 4) ? 1. : 0., t = (k == 2 || k == 4 || k == 5) ? 1. : 0.; int a = int(aM.y); bool ctx = a > 127; a &= 63; if (!ctx && tf(aM.x) > .99) { gl_Position = vec4(2., 2., 2., 1.); return; }
-  vec2 p0 = aE.xy * .05, p1 = aE.zw * .05, d = p1 - p0; float l = length(d), z = aZ.x * .1, h = aZ.y * .1; vec3 p = vec3(mix(p0, p1, s), z - 1.5 + (h + 1.5) * t); vR = p + uO.xyz; vN = vec3(d.y, -d.x, 0.) / max(l, .01); vC = c565(aH.x); vL = CE[a]; float fl = max(1., floor(aM.z + .0)); if (h / fl > 5.) fl = max(1., floor(h / 3.3)); float nb = max(1., floor(l / BW[a] + .5)); vU = vec2(s * nb, ((h + 1.5) * t - 1.5) / h * fl); vY = p.z - z; vS = aM.w; gl_Position = uV * vec4(vR, 1.); }`;
-export const farWallFS = H + LIGHT + DITH + `uniform sampler2DArray uT; uniform sampler2D uNz; in vec3 vR; in vec2 vU; flat in vec3 vN; flat in vec3 vC; flat in int vL; in float vY; flat in float vS; out vec4 o;
-void main() { vec4 t = texture(uT, vec3(vU, float(vL))); float tint = clamp(t.a * 2. - 1., 0., 1.), g = clamp(1. - t.a * 2., 0., 1.); vec3 c = lin(t.rgb) * mix(vec3(1.), lin(vC), tint); float nl = max(dot(vN, sun.xyz), 0.), sh = nl > 0. ? shadow(vR, vN, nl) : 0.; float ao = .62 + .38 * clamp(vY / 14., 0., 1.); vec3 amb = mix(gnd.rgb, skyA(), .5) * ao; vec3 v = normalize(vR), r = reflect(v, vN); vec3 rc = skyc(normalize(vec3(r.xy, max(abs(r.z), .03)))); float fr = .10 + .7 * pow(1. - max(dot(-v, vN), 0.), 4.); vec3 wp = vR + cam.xyz; vec2 wq = vec2(dot(wp.xy, vec2(-vN.y, vN.x)), wp.z); float so = texture(uNz, wq / 40.).r * .55 + texture(uNz, vec2(wq.x / 7., wq.y / 60.)).r * .45; c *= 1. - .42 * smoothstep(.46, .78, so) * (1. - g);
+  vec2 p0 = aE.xy * .05, p1 = aE.zw * .05, d = p1 - p0; float l = length(d), z = aZ.x * .1, h = aZ.y * .1; vec3 p = vec3(mix(p0, p1, s), z - 1.5 + (h + 1.5) * t); vR = p + uO.xyz; vQ = vR - uQo.xyz; vN = vec3(d.y, -d.x, 0.) / max(l, .01); vC = c565(aH.x); vL = CE[a]; float fl = max(1., floor(aM.z + .0)); if (h / fl > 5.) fl = max(1., floor(h / 3.3)); float nb = max(1., floor(l / BW[a] + .5)); vU = vec2(s * nb, ((h + 1.5) * t - 1.5) / h * fl); vY = p.z - z; vS = aM.w; gl_Position = uV * vec4(vR, 1.); }`;
+export const farWallFS = H + LIGHT + DITH + DMG + `uniform sampler2DArray uT; uniform sampler2D uNz; in vec3 vQ; in vec3 vR; in vec2 vU; flat in vec3 vN; flat in vec3 vC; flat in int vL; in float vY; flat in float vS; out vec4 o;
+void main() { int dk = 0; float soot = 0.; vec4 scar; if (tm.z > .5) { dk = dmg(vQ, vN, soot, scar); if (dk == 1) discard; } vec4 t = texture(uT, vec3(vU, float(vL))); float tint = clamp(t.a * 2. - 1., 0., 1.), g = clamp(1. - t.a * 2., 0., 1.); vec3 c = lin(t.rgb) * mix(vec3(1.), lin(vC), tint); float nl = max(dot(vN, sun.xyz), 0.), sh = nl > 0. ? shadow(vR, vN, nl) : 0.; float ao = .62 + .38 * clamp(vY / 14., 0., 1.); vec3 amb = mix(gnd.rgb, skyA(), .5) * ao; vec3 v = normalize(vR), r = reflect(v, vN); vec3 rc = skyc(normalize(vec3(r.xy, max(abs(r.z), .03)))); float fr = .10 + .7 * pow(1. - max(dot(-v, vN), 0.), 4.); vec3 wp = vR + cam.xyz; vec2 wq = vec2(dot(wp.xy, vec2(-vN.y, vN.x)), wp.z); float so = texture(uNz, wq / 40.).r * .55 + texture(uNz, vec2(wq.x / 7., wq.y / 60.)).r * .45; c *= 1. - .42 * smoothstep(.46, .78, so) * (1. - g); if (dk > 1) { c *= mix(1., .16, g); g = 0.; } c *= 1. - .9 * soot;
   float lit = h21(floor(vU) + vS * .173); vec3 e = g * rc * fr * .8 + g * sun.w * step(.58, lit) * mix(vec3(1., .68, .36), vec3(.8, .86, .95), step(.92, lit)) * (.3 + .6 * fract(lit * 17.)); o = fin(c * (amb + sunC.rgb * nl * sh * mix(.75, 1., ao)) + e, vR); }`;
-export const farRoofVS = H + FADE + `layout(location=0) in vec3 aQ; layout(location=1) in float aK; layout(location=2) in vec4 aM; uniform mat4 uV; out vec3 vR; flat out vec3 vC; flat out float vP; flat out float vS;
-void main() { if (aM.w < .5 && tf(aM.x) > .99) { gl_Position = vec4(2., 2., 2., 1.); return; } vR = vec3(aQ.xy * .05, aQ.z * .1) + uO.xyz; vC = c565(aK); vP = aM.y; vS = aM.z; gl_Position = uV * vec4(vR, 1.); }`;
-export const farRoofFS = H + LIGHT + `in vec3 vR; flat in vec3 vC; flat in float vP; flat in float vS; out vec4 o; void main() { vec3 n = vP < .5 ? vec3(0., 0., 1.) : normalize(cross(dFdx(vR), dFdy(vR))); if (n.z < 0.) n = -n; float nl = max(dot(n, sun.xyz), 0.), sh = shadow(vR, n, nl); vec3 c = lin(vC) * (.9 + .2 * fract(vS * .37)); vec3 amb = mix(gnd.rgb, skyA(), n.z * .5 + .5); o = fin(c * (amb + sunC.rgb * nl * sh), vR); }`;
+export const farRoofVS = H + FADE + `uniform vec4 uQo; out vec3 vQ; layout(location=0) in vec3 aQ; layout(location=1) in float aK; layout(location=2) in vec4 aM; uniform mat4 uV; out vec3 vR; flat out vec3 vC; flat out float vP; flat out float vS;
+void main() { if (aM.w < .5 && tf(aM.x) > .99) { gl_Position = vec4(2., 2., 2., 1.); return; } vR = vec3(aQ.xy * .05, aQ.z * .1) + uO.xyz; vQ = vR - uQo.xyz; vC = c565(aK); vP = aM.y; vS = aM.z; gl_Position = uV * vec4(vR, 1.); }`;
+export const farRoofFS = H + LIGHT + DMG + `in vec3 vQ; in vec3 vR; flat in vec3 vC; flat in float vP; flat in float vS; out vec4 o; void main() { vec3 n = vP < .5 ? vec3(0., 0., 1.) : normalize(cross(dFdx(vR), dFdy(vR))); if (n.z < 0.) n = -n; float soot = 0.; vec4 scar; if (tm.z > .5 && dmg(vQ, vec3(0., 0., 1.), soot, scar) == 1) discard; float nl = max(dot(n, sun.xyz), 0.), sh = shadow(vR, n, nl); vec3 c = lin(vC) * (.9 + .2 * fract(vS * .37)) * (1. - .9 * soot); vec3 amb = mix(gnd.rgb, skyA(), n.z * .5 + .5); o = fin(c * (amb + sunC.rgb * nl * sh), vR); }`;
 // ---- distant ground: 32 m terrain wearing the painted survey maps
 export const terrVS = H + `layout(location=0) in vec2 aQ; uniform mat4 uV; uniform vec4 uO; uniform highp sampler2D uZt; uniform vec4 uTz; out vec3 vR; out vec2 vW; void main() { vec2 w = aQ * uO.w; ivec2 q = ivec2(uTz.xy + w / 32. + .5); float z = texelFetch(uZt, clamp(q, ivec2(0), ivec2(1088)), 0).r; vR = vec3(w + uO.xy, z + uO.z); vW = w; gl_Position = uV * vec4(vR, 1.); }`;
 export const terrFS = H + LIGHT + `in vec3 vR; in vec2 vW; out vec4 o; uniform sampler2D uM, uOv, uCx, uF; uniform vec4 uMf, uOvm, uCxm; uniform vec3 uTg; uniform float uSea;
 void main() { vec2 w = vR.xy; vec2 tq = (w - org.xy) / 256.; ivec2 ti = ivec2(floor(tq)); if (ti.x >= 0 && ti.y >= 0 && ti.x < 128 && ti.y < 128 && texelFetch(uF, ti, 0).r > .6) discard;
   vec3 c; bool got = false; if (uMf.w > 0.) { c = texture(uM, vW * uMf.z).rgb; got = !(abs(c.r - .227) < .025 && abs(c.g - .29) < .025 && abs(c.b - .298) < .03); } if (!got) { vec2 ov = (w - uOvm.xy) * uOvm.zw; vec4 k = texture(uOv, ov); vec2 cx = (w - uCxm.xy) * uCxm.zw; vec3 x = texture(uCx, cx).rgb; bool in_ = ov.x > 0. && ov.y > 0. && ov.x < 1. && ov.y < 1.; bool wat = abs(k.r - .227) < .02 && abs(k.g - .29) < .02; c = in_ && !wat ? k.rgb : x; }
-  vec3 n = normalize(cross(dFdx(vR), dFdy(vR))); if (n.z < 0.) n = -n; float nl = max(dot(n, sun.xyz), 0.); vec3 amb = skyA(); o = fin(lin(c) * (amb * .82 + sunC.rgb * nl * shadow(vR, n, nl) * .92), vR); }`;
+  vec3 n = normalize(cross(dFdx(vR), dFdy(vR))); if (n.z < 0.) n = -n; if (tm.z > 1.5) for (int i = 0; i < 4; i++) { vec4 a = zo[i * 2]; float d = length(w - org.xy - a.xy); if (d < a.z) c *= 1. - .85 * (1. - smoothstep(zo[i * 2 + 1].z * .3, zo[i * 2 + 1].z, d)); } float nl = max(dot(n, sun.xyz), 0.); vec3 amb = skyA(); o = fin(lin(c) * (amb * .82 + sunC.rgb * nl * shadow(vR, n, nl) * .92), vR); }`;
 export const seaFS = H + LIGHT + `uniform sampler2D uNz; in vec3 vR; in vec2 vW; out vec4 o; void main() { vec2 p = vR.xy + cam.xy; float d = length(vR); float t = cam.w; vec3 v = vR / d; vec2 g = vec2(0.); float amp = 1. / (1. + d * .006); 
   for (int i = 0; i < 4; i++) { float f = .11 * pow(2.1, float(i)); vec2 k = vec2(cos(float(i) * 1.9 + .6), sin(float(i) * 1.9 + .6)); float ph = dot(p, k) * f + t * (.9 + .5 * float(i)); g += k * cos(ph + sin(dot(p, k.yx) * f * .7)) * .05 * (i > 1 ? amp : 1.) * (1. / (1. + d * .0012)); } { vec2 a = texture(uNz, p / 13. + t * vec2(.012, .009)).ga - .5, b = texture(uNz, p / 4.1 - t * vec2(.021, -.013)).ga - .5; g += (a * .30 + b * .22) / (1. + d * .012); } vec3 n = normalize(vec3(-g, 1.)); vec3 r = reflect(v, n); r.z = abs(r.z); float fr = .03 + .97 * pow(1. - max(dot(-v, n), 0.), 5.); vec3 c = mix(vec3(.018, .045, .048) * (sunC.rgb * .55 + sky.rgb), mix(skyc(r), env(r, .12), fx.w * exp(-d * .004)), fr * .86); float s = pow(max(dot(r, sun.xyz), 0.), 220.) * sunC.a; c += sunC.rgb * s * 2.2; o = fin(c, vR); }`;
 export const seaVS = H + `layout(location=0) in vec2 aQ; uniform mat4 uV; uniform vec4 uO; out vec3 vR; out vec2 vW; void main() { vR = vec3(aQ * uO.w + uO.xy, uO.z); vW = aQ; gl_Position = uV * vec4(vR, 1.); }`;
@@ -120,4 +129,7 @@ void main() { vec3 d = normalize(uFw + uR * q.x + uU * q.y); float up = max(d.z,
   o = vec4(min(c, vec3(200.)), 6e4); }`;
 // distant trees: crossed cards from the model set, 12 bytes each
 export const farTreeVS = H + FADE + `in vec4 aP; in vec4 aN; in vec2 aU; in vec4 aC; in vec4 iP; in vec4 iC; uniform mat4 uV; uniform vec3 uLf[10]; out vec3 vR; out vec3 vN; out vec2 vU; out vec4 vC; flat out int vL; flat out int vF; out float vA; out float vFade;
-void main() { if (tf(iC.x) > .99) { gl_Position = vec4(2., 2., 2., 1.); return; } vec3 p = aP.xyz * vec3(.01, .01, .0125); float h = iC.z / 7., r = max(iC.w / 25., h * (iC.y == 5. || iC.y == 6. ? .18 : .29)); float a = iP.x * .37, c = cos(a), s = sin(a); p *= vec3(r, r, h); p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz * .05; vec3 n = aN.xyz; vN = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z); vR = p + uO.xyz; vU = aU / 256.; vF = int(aP.w); vL = int(aC.x * 255. + .5); int k = int(iC.y); vC = vec4((vF & 128) != 0 ? uLf[k] * (.9 + .2 * fract(iP.y * .173)) : aC.yzw, 1.); vA = aN.w; vFade = 0.; gl_Position = uV * vec4(vR, 1.); }`;
+void main() { if (tf(iC.x) > .99) { gl_Position = vec4(2., 2., 2., 1.); return; } if (tm.z > 1.5) { vec2 w = iP.xy * .05 + uO.xy - org.xy; for (int i = 0; i < 4; i++) { float d = length(w - zo[i * 2].xy); if (zo[i * 2].z > d && d < zo[i * 2 + 1].x * 1.1) { gl_Position = vec4(2., 2., 2., 1.); return; } } } vec3 p = aP.xyz * vec3(.01, .01, .0125); float h = iC.z / 7., r = max(iC.w / 25., h * (iC.y == 5. || iC.y == 6. ? .18 : .29)); float a = iP.x * .37, c = cos(a), s = sin(a); p *= vec3(r, r, h); p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) + iP.xyz * .05; vec3 n = aN.xyz; vN = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z); vR = p + uO.xyz; vU = aU / 256.; vF = int(aP.w); vL = int(aC.x * 255. + .5); int k = int(iC.y); vC = vec4((vF & 128) != 0 ? uLf[k] * (.9 + .2 * fract(iP.y * .173)) : aC.yzw, 1.); vA = aN.w; vFade = 0.; gl_Position = uV * vec4(vR, 1.); }`;
+
+// a depth pass for the prisms once anything has been knocked out of them
+export const farDmgFS = roof => H + DMG + `in vec3 vQ; ${roof ? '' : 'flat in vec3 vN;'} void main() { if (tm.z > .5) { float a; vec4 b; if (dmg(vQ, ${roof ? 'vec3(0., 0., 1.)' : 'vN'}, a, b) == 1) discard; } }`;

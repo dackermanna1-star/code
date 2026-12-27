@@ -38,10 +38,10 @@ function slopeCap(Q, e, zt, m) {                      // wall above the last ful
   const hi = Math.max(e.za, e.zb); if (hi - zt < .05) return; const u = e.l / m[1], k = m[1];
   Q.quad(e.ax, e.ay, zt, e.bx, e.by, zt, e.bx, e.by, Math.max(e.zb, zt), e.ax, e.ay, Math.max(e.za, zt), m[0], m[2], 0, 0, u, (hi - zt) / k); const o = (Q.n - 1) * 40; Q.s[o + 27] = (Math.max(e.zb, zt) - zt) / k * 256; Q.s[o + 37] = (Math.max(e.za, zt) - zt) / k * 256;
 }
-export function mid(T) {
+export function mid(T, only = -1) {
   const Q = new QB(6000), C = new QB(256), B = walls(T), ext = []; Q.z0 = C.z0 = Math.round(T.h(128, 128)) + 60;
   for (const b of B) {
-    const qd = quadOf(b), sp = SPEC[b.a], store = b.g & 1;
+    if (only >= 0 && b.id !== only) continue; const qd = quadOf(b), sp = SPEC[b.a], store = b.g & 1;
     for (const P of b.P) {
       Q.flag = qd | 4;
       for (let k = 0; k < P.n; k++) {
@@ -104,10 +104,10 @@ export class Atlas {                                  // one text sheet per clos
 }
 const up = t => t.replace(/\s+/g, ' ').trim().toUpperCase();
 
-export function detail(T, qd, names) {
+export function detail(T, qd, names, only = -1) {
   const Q = new QB(16000), C = new QB(4000), G = new QB(256), A = new Atlas(), d = T.d; Q.z0 = C.z0 = G.z0 = Math.round(T.h(128, 128)) + 60;
   const st = new Map(); if (d.s_b) { const nm = new TextDecoder().decode(d.s_n).split('\n'); for (let k = 0; k < d.s_b.length; k++) { const v = d.s_v[k]; if (!st.has(v)) st.set(v, []); st.get(v).push([d.s_t[k] / 100, d.s_k[k], nm[k]]); } }
-  for (const b of walls(T)) { if (quadOf(b) !== qd) continue; building(Q, C, G, A, T, b, st, names); }
+  for (const b of walls(T)) { if (only >= 0 ? b.id !== only : quadOf(b) !== qd) continue; building(Q, C, G, A, T, b, st, names); }
   return { Q, C, G, A };
 }
 function building(Q, C, G, A, T, b, st, names) {
