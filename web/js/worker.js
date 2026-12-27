@@ -36,5 +36,6 @@ const J = {
   },
   async far({ i, j }) { return far(decode(await inflate(await F.get(i, j)))); },
 };
+J.zip = async ({ b, back }) => { const s = new Blob([b]).stream().pipeThrough(back ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw')), r = await new Response(s).arrayBuffer(); return [r, [r]]; };
 J.noise = async ({ n }) => { const d = noise3(n); return [d, [d.buffer]]; };
 onmessage = async e => { const { id, t } = e.data; try { const [r, tr] = await J[t](e.data); postMessage({ id, r }, tr || []); } catch (x) { postMessage({ id, err: String(x && x.stack || x) }); } };
