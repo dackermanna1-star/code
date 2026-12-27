@@ -1,1 +1,47 @@
-# code
+# Brooklyn, one to one
+
+A true-scale, walkable and flyable 3D reconstruction of all of Brooklyn, New York City, in the browser.
+One unit is one metre. Nothing is a sample block: the same data and engine cover the whole borough.
+
+## Run it
+
+It is a static site with no build step and no dependencies.
+
+```bash
+python3 -m http.server 8000 --directory web
+```
+
+Then open <http://localhost:8000>. It needs a browser with WebGL 2.
+
+## What is in it
+
+| | |
+|---|---|
+| Buildings in Brooklyn | 330,084 real footprints with surveyed heights; 291,924 with surveyed roof shapes |
+| Skyline beyond the borough | 113,703 more buildings in Manhattan, Queens and along the harbor |
+| Ground | about 183 km² of surveyed roadbed, sidewalk, park, beach, pier and yard polygons on lidar terrain |
+| Street trees and park trees | 426,290 (241,366 from the city's inventories, the rest found in lidar) |
+| Elevated and open-cut rail | structure, stations and running trains on the real alignments |
+| Shopfronts | 24,062 real business names from OpenStreetMap |
+
+## Layout
+
+- `pipeline/` turns public survey data into compact tiles (`web/data`). Stages, in order:
+  `fetch`, `gml`, `dem`, `ortho`, `orthogrid`, `osm`, `lidar`, `buildings`, `style`, `ground`, `surface`, `rail`, `props`, `landmarks`, `places`, `trains`, `pack`, `groundmap`.
+  Every stage works per 256 m tile, so another borough can be added by widening the bounds in `dem.py` and re-running.
+- `web/js/` is the engine: `world.js` (streaming, level of detail, drawing), `worker.js` and `geom/` (tiles to meshes, off the main thread), `shaders.js`, `tex.js` (all textures are painted in code), `models.js`, `player.js`, `life.js`, `landmarks.js`.
+
+World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heights NAVD88, z up.
+
+## Measured, and inferred
+
+**From survey or public record:** building outline, position, orientation, height, floors, year, class; roof form where the city's 3D model or lidar has it; street, sidewalk, curb, park and shoreline geometry; terrain; crosswalk and lane data from the street centreline; trees; hydrants, bus shelters, benches, bike racks, subway entrances; rail alignments; landmark positions, spans and heights; Belgian block streets tagged in OpenStreetMap.
+
+**Inferred, and only plausible:** everything about a facade that the city does not record. Window rhythm, brick and stone, cornices, stoops, fire escapes, awnings and air conditioners follow each building's class, year, floors, historic district and neighborhood. Roof and wall colors come from aerial photos, or a palette where those are unclear. Shop signs that name only a trade, parked cars, traffic, people, lamp spacing between surveyed points, bridge member layout and roller coaster profiles are generated. Business names come from records of different dates, so some have changed.
+
+## Sources and licences
+
+- NYC Open Data: building footprints, 3D building model, planimetric database, street centreline, PLUTO, street and park trees, LPC landmarks and historic districts, NTA boundaries.
+- NYC 2024 orthophotography; USGS 3DEP lidar and 1 m elevation.
+- OpenStreetMap, © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). The derived tiles in `web/data` that contain OSM data are offered under the same licence.
+- `web/vendor`: earcut (ISC), Overpass font (SIL OFL 1.1).

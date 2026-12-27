@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brooklyn at full scale</title>
+<meta name="claude:search" content="Walk and fly through a true 1:1 low-poly 3D reconstruction of all of Brooklyn, New York: 330,000 surveyed buildings, every mapped street, elevated trains, street trees, storefront names, bridges and Coney Island, built from NYC Open Data, lidar and OpenStreetMap.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Overpass;src:url(vendor/overpass.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--sign:#0b6b43;--signh:#0a5c3a;--ink:#23211e;--paper:#efeae0;--line:#cfc6b5;--brick:#8c4a3a;--soft:#6a645a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#b9c4c6;color:var(--ink);font:15px/1.4 Overpass,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#v{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px var(--ink)}
+.hud{position:fixed;z-index:3;pointer-events:none}.hud>*{pointer-events:auto}
+#where{left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));max-width:min(420px,calc(100vw - 150px));pointer-events:none}
+#blade{display:inline-block;background:var(--sign);color:#fff;font-weight:700;font-size:20px;line-height:1;padding:9px 13px 7px;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.25);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hood{color:#fff;font-weight:600;margin-top:6px;text-shadow:0 1px 3px rgba(20,18,14,.75),0 0 1px rgba(20,18,14,.8)}#facts{color:#fff;font-size:14px;text-shadow:0 1px 3px rgba(20,18,14,.8),0 0 1px rgba(20,18,14,.9);min-height:1.4em}
+#bar{right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.b{min-width:44px;height:44px;padding:0 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;font-weight:650}.b:hover{background:#fff}.b[aria-pressed=true],.b[aria-expanded=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#panel{position:fixed;z-index:4;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));bottom:14px;width:min(360px,calc(100vw - 28px));background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 16px 10px;overflow:auto;display:none;-webkit-user-select:text;user-select:text}#panel.on{display:block}
+#panel h2{font-size:20px;margin:0 0 4px;line-height:1.2;padding-right:52px}#panel h3{font-size:15px;margin:18px 0 4px;color:var(--brick)}#panel p{margin:6px 0 10px;max-width:60ch}#panel .x{position:sticky;float:right;top:0;margin:-6px -6px 0 0}
+.pl{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:7px 2px}.pl:hover{background:#fff}.pl span{color:var(--soft);font-size:14px;text-align:right}
+label.r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:14px 0;font-weight:600}label.r input{grid-column:1/3;width:100%;height:30px;accent-color:var(--sign)}label.r output{font-weight:400;color:var(--soft)}label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{width:22px;height:22px;accent-color:var(--sign)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0}dt{font-weight:700}dd{margin:0}
+#map{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:184px;height:184px;border:3px solid var(--paper);border-radius:6px;background:#3a4a4c;cursor:crosshair;touch-action:none}#map.big{width:min(88vw,78vh);height:min(88vw,78vh)}
+#mb{left:max(14px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 192px)}#mb.big{display:none}
+#x{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 2px rgba(0,0,0,.6);z-index:2;pointer-events:none;display:none}
+#load{position:fixed;inset:0;z-index:9;background:var(--paper);display:grid;place-content:center;padding:24px;gap:14px;transition:opacity .5s}#load.off{opacity:0;pointer-events:none}#load h1{font-size:clamp(34px,8vw,64px);line-height:1;margin:0;font-weight:800;letter-spacing:-.02em}#load p{margin:0;max-width:44ch;color:var(--soft)}#pb{height:10px;background:#dcd4c4;border-radius:2px;overflow:hidden;width:min(520px,80vw)}#pb i{display:block;height:100%;width:0;background:var(--sign)}#pm{min-height:1.4em;font-variant-numeric:tabular-nums}
+#stick,#updn{display:none}@media (pointer:coarse){#stick,#updn{display:block}#map{width:112px;height:112px;bottom:auto;top:128px}#mb{display:none}#stick{position:fixed;z-index:3;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(239,234,224,.3);border:2px solid rgba(239,234,224,.75);touch-action:none}#stick i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:rgba(239,234,224,.9)}#updn{position:fixed;z-index:3;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px}}
+#msg{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:3;background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:4px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100vw - 40px);text-align:center}#msg.on{opacity:1}
+@media (max-width:560px){#blade{font-size:17px}#where{max-width:calc(100vw - 130px)}}@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="v" tabindex="0" aria-label="3D view of Brooklyn. Use W A S D to move and the mouse to look."></canvas>
+<div id="x"></div>
+<div id="where" class="hud"><div id="blade">Brooklyn</div><div id="hood"></div><div id="facts"></div></div>
+<div id="bar" class="hud"><button class="b" id="mode" aria-pressed="false">Walk</button><button class="b" data-p="places" aria-expanded="false">Places</button><button class="b" data-p="view" aria-expanded="false">Time and view</button><button class="b" data-p="help" aria-expanded="false">Help</button></div>
+<canvas id="map" class="hud" width="368" height="368" role="img" aria-label="Map of Brooklyn. Click to travel."></canvas><button class="b hud" id="mb">Large map</button>
+<div id="stick" aria-hidden="true"><i></i></div><div id="updn"><button class="b" id="tu" aria-label="Go up">Up</button><button class="b" id="td" aria-label="Go down">Down</button></div>
+<aside id="panel" aria-live="polite"></aside><div id="msg" role="status"></div>
+<div id="load"><h1>Brooklyn,<br>one to one</h1><p>The whole borough at true size. Fly over it, then come down and walk it.</p><div id="pb"><i></i></div><div id="pm">Starting</div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
