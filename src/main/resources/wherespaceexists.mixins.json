@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "dev.wherespaceexists.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"ChunkMapMixin",
+		"FireworkRocketEntityMixin",
+		"LivingEntityMixin",
+		"PlayerMixin",
+		"ServerGamePacketListenerImplMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

@@ -16,12 +16,15 @@ import net.minecraft.world.level.block.Blocks;
  */
 final class BiomePalette {
 	/** What one biome looks like from above. Tree cover is the fraction of ground hidden under leaves. */
-	private record Look(Biome biome, Ground ground, int grass, int leaves, float treeCover, int treeHeight, int water, int seabed, boolean frozenSea) {
+	private record Look(Biome biome, Ground ground, int grass, int leaves, float treeCover, int treeHeight, int water, int seabed, boolean mayFreeze) {
 	}
 
 	private enum Ground {
 		GRASS, SAND, BADLANDS, WOODED_BADLANDS, SNOW, SNOWY_PEAK, STONE, GRAVEL, MYCELIUM, MUD, WINDSWEPT, PODZOL
 	}
+
+	/** Average alpha of the water texture. */
+	private static final float WATER_OPACITY = 0.70F;
 
 	private final Look[] looks;
 	private final int sand;
@@ -163,7 +166,7 @@ final class BiomePalette {
 		int water = BlockColorSampler.multiply(waterTexture, biome.getWaterColor());
 		boolean warm = name.contains("warm") || name.contains("beach");
 		int seabed = warm ? this.sand : name.contains("ocean") ? this.gravel : this.dirt;
-		return new Look(biome, ground, grass, leaves, cover, height, water, seabed, name.contains("frozen"));
+		return new Look(biome, ground, grass, leaves, cover, height, water, seabed, biome.getBaseTemperature() < 0.15F || name.contains("frozen"));
 	}
 
 	/** Tile samples are written here, ready for upload. */
@@ -172,20 +175,21 @@ final class BiomePalette {
 		int color;
 		/** 0 for land, up to 1 for open water. */
 		float water;
+		int base;
 	}
 
 	/**
 	 * @param slope steepness of the ground, as rise over run
-	 * @param clumps true to place individual trees, false to blend them in when they are smaller than a sample
+	 * @param spacing blocks between samples; when trees are smaller than that, they are blended in instead of placed
 	 */
-	void describe(int biomeId, int x, int z, float height, int seaLevel, float slope, boolean clumps, Result out) {
+	void describe(int biomeId, int x, int z, float height, int seaLevel, float slope, int spacing, Result out) {
 		Look look = biomeId >= 0 && biomeId < this.looks.length ? this.looks[biomeId] : null;
 		if (look == null) {
 			look = this.looks[0];
 		}
 		float grain = random(x, z, 1) - 0.5F;
 		if (height < seaLevel - 0.5F) {
-			this.describeWater(look, height, seaLevel, x, z, out);
+			this.describeWater(look, height, seaLevel, x, z, spacing, out);
 			return;
 		}
 
@@ -220,12 +224,15 @@ final class BiomePalette {
 
 		out.height = (float) Math.floor(height);
 		out.water = 0.0F;
+		out.base = look.ground == Ground.GRASS || look.ground == Ground.SNOW || look.ground == Ground.SNOWY_PEAK || look.ground == Ground.WINDSWEPT
+				|| look.ground == Ground.PODZOL || look.ground == Ground.MYCELIUM || snowy ? Tile.ROCK : Tile.SAME;
 		color = BlockColorSampler.scale(color, 1.0F + grain * 0.05F);
 		if (cover > 0.0F) {
-			if (clumps) {
+			if (spacing <= 4) {
 				float tree = treeAt(x, z, cover, look.treeHeight);
 				if (tree > 0.0F) {
 					out.height += tree;
+					out.base = Tile.TREE;
 					color = BlockColorSampler.scale(leaves, 0.90F + 0.14F * random(x, z, 2));
 				}
 			} else {
@@ -236,22 +243,30 @@ final class BiomePalette {
 		out.color = color;
 	}
 
-	private void describeWater(Look look, float floor, int seaLevel, int x, int z, Result out) {
+	private void describeWater(Look look, float floor, int seaLevel, int x, int z, int spacing, Result out) {
 		float depth = seaLevel - floor;
 		out.height = seaLevel - 0.11F;
-		if (look.frozenSea && random(x >> 4, z >> 4, 7) * 0.6F + random(x >> 2, z >> 2, 8) * 0.4F < 0.62F) {
-			out.color = this.ice;
-			out.water = 0.0F;
-			return;
+		out.base = Tile.SAME;
+		float frozen = 0.0F;
+		if (look.mayFreeze) {
+			// The generator's own rule for sea ice. Coarse samples average it, or floes would alias into speckles.
+			int count = spacing > 8 ? 3 : 1;
+			for (int j = 0; j < count; j++) {
+				for (int i = 0; i < count; i++) {
+					frozen += look.biome.coldEnoughToSnow(new BlockPos(x + i * spacing / count, seaLevel, z + j * spacing / count), seaLevel) ? 1.0F : 0.0F;
+				}
+			}
+			frozen /= count * count;
 		}
-		out.water = Math.min(1.0F, 0.55F + depth * 0.06F);
-		out.color = waterColor(look.water, look.seabed, depth);
+		out.water = Math.min(1.0F, 0.55F + depth * 0.06F) * (1.0F - frozen);
+		out.color = BlockColorSampler.mix(waterColor(look.water, look.seabed, depth), this.ice, frozen);
 	}
 
-	/** Water over a bed that fades with depth, the way translucent blocks layer up in the real game. */
+	/** One translucent layer of water over a bed that loses a level of sky light with every block of depth. */
 	static int waterColor(int water, int bed, float depth) {
-		float murk = 0.70F + 0.30F * (1.0F - (float) Math.exp(-depth * 0.16F));
-		return BlockColorSampler.mix(BlockColorSampler.scale(bed, 0.62F * (float) Math.exp(-depth * 0.05F)), water, murk);
+		float level = Math.clamp(1.0F - depth / 15.0F, 0.0F, 1.0F);
+		float light = 0.05F + 0.95F * level / (4.0F - 3.0F * level);
+		return BlockColorSampler.mix(BlockColorSampler.scale(bed, light), water, WATER_OPACITY);
 	}
 
 	private int badlands(float height, float slope) {

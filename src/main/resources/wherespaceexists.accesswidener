@@ -5,3 +5,4 @@ accessible	class	net/minecraft/world/level/levelgen/DensityFunctions$MarkerOrMar
 accessible	class	net/minecraft/world/level/levelgen/DensityFunctions$Marker$Type
 accessible	field	net/minecraft/client/renderer/texture/SpriteContents	originalImage	Lcom/mojang/blaze3d/platform/NativeImage;
 accessible	method	net/minecraft/client/renderer/RenderPipelines	register	(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)Lcom/mojang/blaze3d/pipeline/RenderPipeline;
+accessible	field	net/minecraft/client/renderer/LevelRenderer	visibleSections	Lit/unimi/dsi/fastutil/objects/ObjectArrayList;

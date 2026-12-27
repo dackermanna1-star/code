@@ -201,6 +201,12 @@ public final class AirModel {
 				through[c] *= stepThrough;
 			}
 		}
+		double grey = light[0] * 0.30 + light[1] * 0.55 + light[2] * 0.15;
+		double t = Math.clamp(Math.abs(sunHeight + 0.05) / 0.35, 0.0, 1.0);
+		double saturation = 1.0 + 0.7 * (1.0 - t * t * (3.0 - 2.0 * t));
+		for (int c = 0; c < 3; c++) {
+			light[c] = grey + (light[c] - grey) * saturation;
+		}
 		return new Vector3f(display(light[0] * exposure), display(light[1] * exposure), display(light[2] * exposure));
 	}
 

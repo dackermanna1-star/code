@@ -5,7 +5,9 @@
 	"client": [
 		"ChunkSectionsToRenderMixin",
 		"FogRendererMixin",
+		"GameRendererMixin",
 		"LevelRendererMixin",
+		"LocalPlayerMixin",
 		"RenderSectionMixin",
 		"WeatherEffectRendererMixin"
 	],

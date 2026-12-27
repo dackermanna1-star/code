@@ -28,6 +28,9 @@ public final class PlanetPipelines {
 			.withSampler("SceneDepth").blended(BlendFunction.TRANSLUCENT).register();
 	public static final RenderPipeline COPY = fullscreen("copy").withSampler("Source").register();
 
+	public static final RenderPipeline SURFACE_DEPTH = register(base("surface_depth", "fullscreen", "surface_depth").withSampler("PlanetDepth").withSampler("ChunkMap")
+			.withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(true).withColorWrite(false).withoutBlend());
+
 	private PlanetPipelines() {
 	}
 

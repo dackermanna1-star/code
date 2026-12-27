@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,8 +27,12 @@ final class ExploredChunks {
 	static final int SIZE = 8;
 	private static final int LIMIT = 32_768;
 
-	/** @param colors rgb, with water 0..255 in the top byte */
-	record Snapshot(short[] heights, int[] colors, int lowest, int highest) {
+	/**
+	 * @param deepest lowest visible block, counting the sea floor
+	 * @param lowest lowest surface block, counting water as a surface
+	 * @param colors rgb, with the surface byte from {@link Tile#set} above it
+	 */
+	record Snapshot(short[] heights, int[] colors, int deepest, int lowest, int highest) {
 	}
 
 	private final Map<Long, Snapshot> snapshots = new ConcurrentHashMap<>();
@@ -42,15 +47,15 @@ final class ExploredChunks {
 		this.oldest.clear();
 	}
 
-	/** Render thread only. Returns the number of blocks inspected, roughly. */
+	/** Render thread only. */
 	void capture(ClientLevel level, LevelChunk chunk, BlockColorSampler colors) {
 		BlockColors tints = Minecraft.getInstance().getBlockColors();
 		short[] heights = new short[SIZE * SIZE];
 		int[] result = new int[SIZE * SIZE];
+		int deepest = Integer.MAX_VALUE;
 		int lowest = Integer.MAX_VALUE;
 		int highest = Integer.MIN_VALUE;
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		int seaTint = -1;
 		for (int j = 0; j < SIZE; j++) {
 			for (int i = 0; i < SIZE; i++) {
 				int x = chunk.getPos().getMinBlockX() + i * 2;
@@ -61,22 +66,22 @@ final class ExploredChunks {
 					state = chunk.getBlockState(pos.set(x, --y, z));
 				}
 
-				int water = 0;
+				int surface = state.is(BlockTags.LEAVES) ? Tile.TREE : state.is(BlockTags.DIRT) || state.is(BlockTags.SNOW) ? Tile.ROCK : Tile.SAME;
 				int color;
 				float top = y + 1.0F;
 				if (state.is(Blocks.WATER) || !state.getFluidState().isEmpty() && state.getFluidState().is(Fluids.WATER) && !state.canOcclude()) {
-					int surface = y;
-					while (chunk.getBlockState(pos.set(x, y, z)).getFluidState().is(Fluids.WATER) && surface - y < 40) {
+					int waterline = y;
+					while (chunk.getBlockState(pos.set(x, y, z)).getFluidState().is(Fluids.WATER) && waterline - y < 40) {
 						y--;
 					}
 					BlockState bed = chunk.getBlockState(pos);
-					int depth = surface - y;
-					pos.set(x, surface, z);
-					seaTint = tints.getColor(Blocks.WATER.defaultBlockState(), level, pos, 0);
+					int depth = waterline - y;
+					pos.set(x, waterline, z);
+					int seaTint = tints.getColor(Blocks.WATER.defaultBlockState(), level, pos, 0);
 					int tinted = BlockColorSampler.multiply(colors.top(Blocks.WATER.defaultBlockState()).color(), seaTint);
 					color = BiomePalette.waterColor(tinted, colors.top(bed).color(), depth);
-					water = Math.round(Math.min(1.0F, 0.55F + depth * 0.06F) * 255.0F);
-					top = surface + 0.89F;
+					surface = 128 + Math.round(Math.min(1.0F, 0.55F + depth * 0.06F) * 127.0F);
+					top = waterline + 0.89F;
 				} else {
 					BlockColorSampler.TopFace face = colors.top(state);
 					color = face.color();
@@ -87,15 +92,16 @@ final class ExploredChunks {
 						}
 					}
 				}
-				lowest = Math.min(lowest, y);
-				highest = Math.max(highest, (int) top);
+				deepest = Math.min(deepest, y);
+				lowest = Math.min(lowest, (int) Math.ceil(top) - 1);
+				highest = Math.max(highest, (int) Math.ceil(top) - 1);
 				heights[i + j * SIZE] = (short) Math.round(top * 32.0F);
-				result[i + j * SIZE] = water << 24 | color & 0xFFFFFF;
+				result[i + j * SIZE] = surface << 24 | color & 0xFFFFFF;
 			}
 		}
 
 		long key = chunk.getPos().toLong();
-		if (this.snapshots.put(key, new Snapshot(heights, result, lowest, highest)) == null) {
+		if (this.snapshots.put(key, new Snapshot(heights, result, deepest, lowest, highest)) == null) {
 			this.oldest.add(key);
 			if (this.oldest.size() > LIMIT) {
 				this.snapshots.remove(this.oldest.remove());
@@ -111,7 +117,8 @@ final class ExploredChunks {
 		}
 		int at = (x & 15) / 2 + (z & 15) / 2 * SIZE;
 		int color = snapshot.colors[at];
-		tile.set(index, snapshot.heights[at] / 32.0F, color, (color >>> 24) / 255.0F);
+		int surface = color >>> 24;
+		tile.set(index, snapshot.heights[at] / 32.0F, color, Math.max(surface - 128, 0) / 127.0F, surface);
 		return true;
 	}
 }

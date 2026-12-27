@@ -39,8 +39,7 @@ vec3 locate(vec3 dir, float t) {
 float density(vec2 arc, float level, float footprint, float detail) {
     // Flat bases, rounded tops: the higher into the layer, the more cover it takes to reach.
     float needed = 0.52 + 0.24 * level * level + 0.30 * max(0.0, 0.12 - level);
-    vec2 lean = vec2(level * 14.0, level * 9.0);
-    return clamp((cloudCover(CloudMap, arc + lean, footprint, detail) - needed) * 6.5, 0.0, 1.0);
+    return clamp((cloudCover(CloudMap, arc, footprint, detail, level) - needed) * 5.0, 0.0, 1.0);
 }
 
 void main() {
@@ -68,7 +67,7 @@ void main() {
 
     // Long shallow paths near the horizon would need endless steps for clouds that are only pixels tall.
     float span = min(end - start, 60.0 * Weather.z);
-    int steps = int(clamp(span / Weather.z * 7.0, 7.0, 18.0));
+    int steps = int(clamp(span / Weather.z * 9.0, 10.0, 22.0));
     float dt = span / float(steps);
     float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
@@ -113,9 +112,7 @@ void main() {
     float reached = hit / alpha * Air.x;
     vec3 clear = exp(-opticalDepth(max(Air.y, 0.0), dir.y, reached));
     Horizon h = horizonAt(Air.y);
-    float whole = dir.y > cos(h.angle) ? toSphere(max(Air.y, 0.0), dir.y, AIR_TOP, true) : toSphere(max(Air.y, 0.0), dir.y, EARTH, false);
-    vec3 total = 1.0 - exp(-opticalDepth(max(Air.y, 0.0), dir.y, max(whole, reached)));
-    color = color * clear + skyRadiance(SkyView, h, dir, Sun.xyz) * clamp((1.0 - clear) / max(total, 1e-5), 0.0, 1.0);
+    color = color * clear + airColor(SkyView, h, dir, Sun.xyz) * (1.0 - clear);
 
     // Clouds dissolve into the haze rather than ending at a line.
     alpha *= mix(1.0, smoothstep(0.0, 0.05, clear.g), 1.0 - Air.w) * Weather.w;

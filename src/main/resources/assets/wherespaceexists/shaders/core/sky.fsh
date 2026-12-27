@@ -30,7 +30,11 @@ void main() {
     vec3 dir = normalize(far.xyz / far.w);
     Horizon h = horizonAt(Air.y);
     vec3 color = skyRadiance(SkyView, h, dir, Sun.xyz);
-    float above = step(acos(clamp(dir.y, -1.0, 1.0)), h.angle);
+    float zenith = acos(clamp(dir.y, -1.0, 1.0));
+    float above = step(zenith, h.angle);
+    // Looking down and seeing no ground means a real chunk is still missing a piece. Darkness suits a cave or a sea bed.
+    float unfinished = smoothstep(h.angle + 0.05, h.angle + 0.12, zenith) * step(ChunkMask.w, 0.999);
+    color = mix(color, toLinear(SkyLight.rgb * vec3(0.03, 0.05, 0.08)), unfinished);
 
     // Overcast sky, from beneath the clouds only.
     float overcast = Weather.x * (1.0 - smoothstep(Weather.y, Weather.y + Weather.z * 2.0, Planet.y));
@@ -39,6 +43,13 @@ void main() {
     float glare = dot(color, vec3(0.3, 0.6, 0.1));
     float dark = exp(-glare * 60.0) * above * (1.0 - overcast);
     color += galaxy(dir) * dark;
+
+    // Airglow: a thin shell of faint green light ninety kilometres up, drawn along the night side's edge.
+    if (dir.y < 0.0 && Air.y > 5.0) {
+        float lowest = (EARTH + Air.y) * sqrt(1.0 - dir.y * dir.y) - EARTH;
+        float shell = exp(-pow((lowest - 88.0) / 7.0, 2.0)) + 0.35 * smoothstep(0.0, 60.0, lowest) * (1.0 - smoothstep(70.0, 95.0, lowest));
+        color += vec3(0.20, 0.46, 0.24) * shell * 0.075 * dark * smoothstep(0.12, -0.12, dot(normalize(vec3(0.0, 1.0, 0.0) - dir * dir.y), Sun.xyz)) * smoothstep(5.0, 60.0, Air.y);
+    }
 
     // The sun: a small disc too bright to look at, with the soft glare any eye or lens adds around it.
     float toSun = acos(clamp(dot(dir, Sun.xyz), -1.0, 1.0));

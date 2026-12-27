@@ -74,7 +74,6 @@ public final class PlanetRenderer {
 	/** Where, in cells from the camera, a ring starts melting into the next. */
 	private static final float MELT_START = 136.0F;
 	private static final int STARS = 5000;
-	private static final float EXPOSURE = 14.0F;
 	private static final double TALLEST_LAND = 320.0 - PlanetGeometry.SEA_LEVEL;
 
 	private final CompletableFuture<AirModel> airModel = CompletableFuture.supplyAsync(AirModel::new, Util.backgroundExecutor());
@@ -91,11 +90,16 @@ public final class PlanetRenderer {
 	private Vec3 camera = Vec3.ZERO;
 	private double altitude;
 	private float chunkFade;
+	private boolean enabled = true;
 	private boolean drewThisFrame;
 	private int finest;
 
-	/** What the last frame cost. Read by the automated tests. */
-	public record Stats(int patches, int draws, long triangles, double cpuMillis, int tilesReceived, int tilesWaiting, boolean settled) {
+	/**
+	 * What the last frame cost. Read by the automated tests.
+	 *
+	 * @param logicMillis time spent deciding what to draw, before any of it is handed to the graphics driver
+	 */
+	public record Stats(int patches, int draws, long triangles, double logicMillis, int tilesReceived, int tilesWaiting, boolean settled) {
 	}
 
 	private Stats stats = new Stats(0, 0, 0L, 0.0, 0, 0, false);
@@ -104,7 +108,7 @@ public final class PlanetRenderer {
 	private static final class Gpu {
 		final GpuImages.Image transmittance;
 		final GpuImages.Image multiScatter;
-		final GpuImages.Image skyView = GpuImages.createHalfFloat("sky", 256, 192, null);
+		final GpuImages.Image skyView = GpuImages.createHalfFloat("sky", 192, 288, null);
 		final GpuImages.Image clouds;
 		final PlanetRings rings;
 		final ChunkCoverage coverage = new ChunkCoverage();
@@ -205,6 +209,11 @@ public final class PlanetRenderer {
 		return INSTANCE;
 	}
 
+	/** Turning the planet off brings back the vanilla sky and fog, for comparison. */
+	public void setEnabled(boolean enabled) {
+		this.enabled = enabled;
+	}
+
 	public Stats stats() {
 		return this.stats;
 	}
@@ -262,7 +271,7 @@ public final class PlanetRenderer {
 
 	/** Whether the planet stands in for the vanilla sky, fog and clouds right now. */
 	public boolean isActive(@Nullable ClientLevel level, Camera camera) {
-		if (level == null || level.dimension() != Level.OVERWORLD || !this.airModel.isDone() || !this.cloudMap.isDone()) {
+		if (!this.enabled || level == null || level.dimension() != Level.OVERWORLD || !this.airModel.isDone() || !this.cloudMap.isDone()) {
 			return false;
 		}
 		if (camera.getFluidInCamera() != FogType.NONE) {
@@ -305,7 +314,7 @@ public final class PlanetRenderer {
 		double sunX = -Math.sin(sunAngle);
 		double cosAzimuth = sunX >= 0.0 ? lookX : -lookX;
 		double km = PlanetGeometry.earthAltitudeKm(PlanetGeometry.altitude(camera.position().y));
-		Vector3f color = this.airModel.join().horizonColor(km, Math.cos(sunAngle), cosAzimuth, EXPOSURE, 1.0);
+		Vector3f color = this.airModel.join().horizonColor(km, Math.cos(sunAngle), cosAzimuth, exposure(km), 1.0);
 		float rain = level.getRainLevel(partialTick) * 0.8F;
 		Vector3f grey = skyLight(level, camera, partialTick).mul(0.52F, 0.56F, 0.62F);
 		return color.lerp(grey, rain);
@@ -368,6 +377,8 @@ public final class PlanetRenderer {
 		gpu.rings.update(this.camera.x, this.camera.z, this.finest, seconds);
 
 		this.writeFrame(gpu, level, camera, view, projection, sky, partialTick);
+		this.collectPatches(gpu);
+		long logicNanos = System.nanoTime() - started;
 		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
 		GpuSampler smooth = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
 		GpuBuffer frame = gpu.frame.currentBuffer();
@@ -393,7 +404,19 @@ public final class PlanetRenderer {
 			}
 		}
 
-		this.stats = new Stats(cost[0], cost[1], cost[2], (System.nanoTime() - started) / 1.0E6, this.store.received(), this.store.waiting(),
+		if (this.chunkFade < 1.0F) {
+			// Lets the planet hide whatever lies beneath it, such as the caves of a chunk that is still half built.
+			try (RenderPass pass = encoder.createRenderPass(() -> "Planet surface depth", main.getColorTextureView(), OptionalInt.empty(),
+					main.getDepthTextureView(), OptionalDouble.empty())) {
+				pass.setPipeline(PlanetPipelines.SURFACE_DEPTH);
+				pass.setUniform("PlanetFrame", frame);
+				pass.bindTexture("PlanetDepth", gpu.planetDepth.view(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+				pass.bindTexture("ChunkMap", gpu.coverage.image.view(), RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST));
+				pass.draw(0, 3);
+			}
+		}
+
+		this.stats = new Stats(cost[0], cost[1], cost[2], logicNanos / 1.0E6, this.store.received(), this.store.waiting(),
 				gpu.rings.settled(this.finest) && this.toCapture.isEmpty());
 	}
 
@@ -445,12 +468,13 @@ public final class PlanetRenderer {
 					.putMat4f(new Matrix4f(this.viewProjection).invert())
 					.putMat4f(scene.invert())
 					.putVec4((float) radius, (float) this.altitude, flattening, (float) seconds)
-					.putVec4((float) PlanetGeometry.kilometresPerBlock(this.altitude), (float) km, EXPOSURE, inSpace)
+					.putVec4((float) PlanetGeometry.kilometresPerBlock(this.altitude), (float) km, exposure(km), inSpace)
 					.putVec4((float) -Math.sin(sunAngle), (float) Math.cos(sunAngle), 0.0F, 1.0F)
 					.putVec4((float) -Math.sin(moonAngle), (float) Math.cos(moonAngle), 0.0F, moonLight)
 					.putVec4(light.x, light.y, light.z, physical)
 					.putVec4(level.getRainLevel(partialTick), (float) ((cloudHeight - PlanetGeometry.SEA_LEVEL) * flattening), 56.0F * flattening, clouds ? 1.0F : 0.0F)
-					.putVec4((float) Mth.positiveModulo(this.camera.x + drift, 16384.0), (float) Mth.positiveModulo(this.camera.z, 16384.0), 0.0F, 0.0F)
+					.putVec4((float) Mth.positiveModulo(this.camera.x + drift, 16384.0), (float) Mth.positiveModulo(this.camera.z, 16384.0),
+							1.0F / rangeSwap.m22(), -rangeSwap.m32() / rangeSwap.m22())
 					.putVec4((float) Mth.positiveModulo(this.camera.x, maskSize), (float) Mth.positiveModulo(this.camera.z, maskSize), (float) (1.0 / maskSize), this.chunkFade)
 					.putVec4(gpu.width, gpu.height, MELT_START, sky.starAngle);
 			for (int i = 0; i < 8; i++) {
@@ -461,6 +485,11 @@ public final class PlanetRenderer {
 				}
 			}
 		}
+	}
+
+	/** Eyes adapt to a bright sky on the ground. In space the sunlit planet sets the exposure instead. */
+	private static float exposure(double km) {
+		return (float) Mth.lerp(smoothstep(3.0, 60.0, km), 14.0, 5.0);
 	}
 
 	/** From very high up, mountains keep their shape but stop breaking the smooth line of the horizon. */
@@ -567,7 +596,6 @@ public final class PlanetRenderer {
 	}
 
 	private int[] drawPlanetAndSky(Gpu gpu, CommandEncoder encoder, GpuTextureView target, GpuSampler smooth) {
-		this.collectPatches(gpu);
 		gpu.patches.rotate();
 		GpuBuffer patchBuffer = gpu.patches.currentBuffer();
 		int used = 0;

@@ -27,6 +27,8 @@ public final class PlanetGeometry {
 	public static final double CHUNK_FADE_END = 760.0;
 	/** Altitude above sea level where the server stops loading chunks. Must stay above {@link #CHUNK_FADE_END}. */
 	public static final double CHUNK_LOAD_CEILING = 950.0;
+	/** On the way down chunks resume a little lower, so hovering at the ceiling does not load and unload endlessly. */
+	public static final double CHUNK_LOAD_RESUME = 880.0;
 
 	private PlanetGeometry() {
 	}
@@ -51,9 +53,18 @@ public final class PlanetGeometry {
 		return Math.max(altitude, 0.0) * kilometresPerBlock(altitude);
 	}
 
-	/** Air density relative to sea level. */
-	public static double airDensity(double worldY) {
-		return Math.exp(-earthAltitudeKm(altitude(worldY)) / 8.5);
+	/** How much the air still pushes on things: 1 anywhere people build, 0 in space. */
+	public static double airGrip(double worldY) {
+		double t = Math.clamp((earthAltitudeKm(altitude(worldY)) - 19.0) / 66.0, 0.0, 1.0);
+		return 1.0 - t * t * (3.0 - 2.0 * t);
+	}
+
+	/**
+	 * How much faster powered flight is than near the ground. Growing with altitude keeps the climb feeling steady: the
+	 * horizon falls away at the same rate all the way from the clouds to deep space.
+	 */
+	public static double travelScale(double worldY) {
+		return 1.0 + Math.max(0.0, altitude(worldY) - 260.0) / 300.0;
 	}
 
 	/**

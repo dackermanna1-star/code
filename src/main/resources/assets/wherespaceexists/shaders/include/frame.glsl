@@ -11,7 +11,7 @@ layout(std140) uniform PlanetFrame {
     vec4 Moon;           // direction to the moon, illuminated fraction
     vec4 SkyLight;       // colour of open sky in the vanilla lightmap, 0..1 blend towards physical lighting
     vec4 Weather;        // rain 0..1, cloud base altitude, cloud thickness, cloud opacity
-    vec4 CloudOrigin;    // camera position within the large cloud period, within the detail period
+    vec4 CloudOrigin;    // camera position within the cloud map (xy), scale and offset from planet depth to vanilla depth (zw)
     vec4 ChunkMask;      // camera position within the chunk mask, 1/mask size in blocks, 0..1 fade from chunks to planet
     vec4 Viewport;       // width, height, smooth-level morph start, star rotation
     vec4 Levels[8];      // spacing, fade-in 0..1, 1 if blocky, 1 if a coarser level exists

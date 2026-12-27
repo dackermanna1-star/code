@@ -43,7 +43,10 @@ Horizon horizonAt(float km) {
     return h;
 }
 
-const vec2 SKY_SIZE = vec2(256.0, 192.0);
+// Size of one picture. The table holds two, one above the other: the light of the whole sky, and the colour of the air
+// itself. The second is what makes haze simple: however far away something is, the air in front of it adds
+// airColor * (1 - light surviving), with no jump between looking just above and just below the horizon.
+const vec2 SKY_SIZE = vec2(192.0, 144.0);
 
 vec2 skyUv(Horizon h, vec3 dir, vec3 sun, out float beyondAir) {
     float zenith = acos(clamp(dir.y, -1.0, 1.0));
@@ -68,7 +71,13 @@ vec2 skyUv(Horizon h, vec3 dir, vec3 sun, out float beyondAir) {
 vec3 skyRadiance(sampler2D sky, Horizon h, vec3 dir, vec3 sun) {
     float beyondAir;
     vec2 uv = skyUv(h, dir, sun, beyondAir);
-    return texture(sky, uv).rgb * (1.0 - beyondAir);
+    return texture(sky, vec2(uv.x, uv.y * 0.5)).rgb * (1.0 - beyondAir);
+}
+
+vec3 airColor(sampler2D sky, Horizon h, vec3 dir, vec3 sun) {
+    float beyondAir;
+    vec2 uv = skyUv(h, dir, sun, beyondAir);
+    return texture(sky, vec2(uv.x, 0.5 + uv.y * 0.5)).rgb;
 }
 
 // Distance from altitude `km` along a ray to a sphere of radius `target`, or -1. Written to stay precise when the

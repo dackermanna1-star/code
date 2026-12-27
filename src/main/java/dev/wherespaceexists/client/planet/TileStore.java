@@ -104,7 +104,6 @@ final class TileStore {
 		int spacing = TileLayout.spacing(payload.level());
 		int originX = payload.x() * TileLayout.tileSpan(payload.level());
 		int originZ = payload.z() * TileLayout.tileSpan(payload.level());
-		boolean clumps = payload.level() < 2;
 		short[] heights = payload.heights();
 		float slopeScale = 1.0F / (TileLayout.HEIGHT_SCALE * 2.0F * spacing);
 		for (int j = 0; j < TileLayout.TILE; j++) {
@@ -117,8 +116,8 @@ final class TileStore {
 				float slope = (float) Math.sqrt(slopeX * slopeX + slopeZ * slopeZ);
 				int x = originX + i * spacing;
 				int z = originZ + j * spacing;
-				palette.describe(payload.biomes()[index], x, z, height, payload.seaLevel(), slope, clumps, result);
-				tile.set(index, result.height, result.color, result.water);
+				palette.describe(payload.biomes()[index], x, z, height, payload.seaLevel(), slope, spacing, result);
+				tile.set(index, result.height, result.color, result.water, result.base);
 				float length = (float) Math.sqrt(1.0F + slope * slope);
 				boolean flat = height < payload.seaLevel() - 0.5F;
 				tile.setSlope(index, flat ? 0.0F : -slopeX / length, flat ? 0.0F : -slopeZ / length);

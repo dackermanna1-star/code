@@ -5,10 +5,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.TextureFormat;
 import dev.wherespaceexists.client.GpuImages;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
+import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 
 /** Tracks which real chunks are on screen, so the planet can leave a hole of exactly that shape. */
 final class ChunkCoverage implements AutoCloseable {
@@ -16,6 +19,7 @@ final class ChunkCoverage implements AutoCloseable {
 
 	final GpuImages.Image image = GpuImages.create("chunk coverage", TextureFormat.RED8, SIZE, SIZE, 1);
 	private final ByteBuffer pixels = MemoryUtil.memCalloc(SIZE * SIZE);
+	private final boolean[] pending = new boolean[SIZE * SIZE];
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	private int centerX;
 	private int centerZ;
@@ -38,6 +42,7 @@ final class ChunkCoverage implements AutoCloseable {
 		this.centerX = chunkX;
 		this.centerZ = chunkZ;
 		this.radius = limit;
+		this.findPending(renderer, explored);
 		for (int z = chunkZ - limit; z <= chunkZ + limit; z++) {
 			for (int x = chunkX - limit; x <= chunkX + limit; x++) {
 				this.set(x, z, this.isDrawn(renderer, explored, x, z));
@@ -52,9 +57,35 @@ final class ChunkCoverage implements AutoCloseable {
 
 	private boolean isDrawn(LevelRenderer renderer, ExploredChunks explored, int x, int z) {
 		ExploredChunks.Snapshot snapshot = explored.get(x, z);
-		return snapshot != null
-				&& renderer.isSectionCompiledAndVisible(this.pos.set((x << 4) + 8, snapshot.highest() - 1, (z << 4) + 8))
-				&& renderer.isSectionCompiledAndVisible(this.pos.set((x << 4) + 8, snapshot.lowest(), (z << 4) + 8));
+		if (snapshot == null || this.pending[index(x, z)]) {
+			return false;
+		}
+		for (int section = snapshot.lowest() >> 4; section <= snapshot.highest() >> 4; section++) {
+			if (renderer.isSectionCompiledAndVisible(this.pos.set((x << 4) + 8, (section << 4) + 8, (z << 4) + 8))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Finds columns with a surface the game wants to draw but has not finished building. */
+	private void findPending(LevelRenderer renderer, ExploredChunks explored) {
+		Arrays.fill(this.pending, false);
+		for (SectionRenderDispatcher.RenderSection section : renderer.visibleSections) {
+			if (section.getSectionMesh() == CompiledSectionMesh.UNCOMPILED) {
+				int x = section.getRenderOrigin().getX() >> 4;
+				int y = section.getRenderOrigin().getY() >> 4;
+				int z = section.getRenderOrigin().getZ() >> 4;
+				ExploredChunks.Snapshot snapshot = explored.get(x, z);
+				if (snapshot != null && y >= snapshot.deepest() >> 4 && y <= snapshot.highest() >> 4) {
+					this.pending[index(x, z)] = true;
+				}
+			}
+		}
+	}
+
+	private static int index(int x, int z) {
+		return (x & SIZE - 1) + (z & SIZE - 1) * SIZE;
 	}
 
 	void clear() {
@@ -63,7 +94,7 @@ final class ChunkCoverage implements AutoCloseable {
 	}
 
 	private void set(int x, int z, boolean drawn) {
-		int at = (x & SIZE - 1) + (z & SIZE - 1) * SIZE;
+		int at = index(x, z);
 		byte value = (byte) (drawn ? 255 : 0);
 		if (this.pixels.get(at) != value) {
 			this.pixels.put(at, value);
@@ -73,7 +104,7 @@ final class ChunkCoverage implements AutoCloseable {
 
 	private boolean get(int x, int z) {
 		return Math.abs(x - this.centerX) <= this.radius && Math.abs(z - this.centerZ) <= this.radius
-				&& this.pixels.get((x & SIZE - 1) + (z & SIZE - 1) * SIZE) != 0;
+				&& this.pixels.get(index(x, z)) != 0;
 	}
 
 	enum Overlap {

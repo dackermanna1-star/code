@@ -5,7 +5,7 @@
 
 // No vertex buffers. Every vertex works out which terrain sample it stands on from its own index, so moving across the
 // world never rebuilds a mesh. The only traffic to the GPU is a small texture update when new terrain scrolls in.
-uniform sampler2D HeightMap;      // rg = height, b = water, a = slope x
+uniform sampler2D HeightMap;      // rg = height, b = surface, a = slope x
 uniform sampler2D ColorMap;       // rgb = colour, a = slope z
 uniform sampler2D Transmittance;
 
@@ -18,11 +18,11 @@ out vec3 albedo;       // as it would appear in vanilla
 out vec3 normal;
 out vec3 sunlight;     // colour of direct sun reaching this point
 out vec3 through;      // fraction of surface light surviving the trip to the camera
-out vec3 haze;         // fraction of the sky's light in front of this point
 out float water;       // 0 for land, 1 for open water
 out float shade;       // brightness vanilla would give a face with this slope
 out vec2 arc;          // blocks along the ground from the camera
 #ifdef BLOCKY
+out float elevation;
 out vec2 cell;         // position in the terrain texture, in samples
 out vec2 melt;         // how far this ring has blended into the next, and the part of it that smooths blocks away
 flat out ivec3 ring;   // level, coarser texel origin minus half the fine one
@@ -49,7 +49,7 @@ Sample fetchSample(int level, ivec2 texel) {
     ivec2 at = atlas(level, texel);
     vec4 h = texelFetch(HeightMap, at, 0);
     vec4 c = texelFetch(ColorMap, at, 0);
-    return Sample(heightOf(h), h.b, c.rgb, vec2(h.a, c.a) * 2.0 - 1.0);
+    return Sample(heightOf(h), max(h.b * 255.0 - 128.0, 0.0) / 127.0, c.rgb, vec2(h.a, c.a) * 2.0 - 1.0);
 }
 
 Sample blend(Sample a, Sample b, float t) {
@@ -111,6 +111,7 @@ void main() {
 #endif
 
 #ifdef BLOCKY
+    elevation = s.height;
     cell = texels.xy + vec2(vertex);
     melt = vec2(morph, coarserIsBlocky ? 0.0 : morph);
     ring = ivec3(level, coarseOrigin - (fineOrigin >> 1));
@@ -142,19 +143,10 @@ void main() {
     float altitude = max(height, 0.0) * Air.x;
     sunlight = sunThroughAir(Transmittance, altitude, dot(up, Sun.xyz));
 
-    // Air between here and the camera. Splitting it into "light lost" and "sky gained" lets the fragment shader finish
-    // the job with a single lookup.
     float dist = max(length(position), 1e-3);
     float cosView = position.y / dist;
     float km = max(Air.y, 0.0);
-    vec3 depth = opticalDepth(km, cosView, dist * Air.x);
-    through = exp(-depth);
-    float reachEnd = toSphere(km, cosView, EARTH, false);
-    if (cosView > 0.0 || reachEnd < 0.0) {
-        reachEnd = max(toSphere(km, cosView, AIR_TOP, true), dist * Air.x);
-    }
-    vec3 whole = 1.0 - exp(-opticalDepth(km, cosView, max(reachEnd, dist * Air.x)));
-    haze = clamp((1.0 - through) / max(whole, 1e-5), 0.0, 1.0);
+    through = exp(-opticalDepth(km, cosView, dist * Air.x));
 
     gl_Position = ViewProj * vec4(position, 1.0);
 }

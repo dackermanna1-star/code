@@ -8,6 +8,7 @@
 	"environment": "*",
 	"accessWidener": "wherespaceexists.accesswidener",
 	"mixins": [
+		"wherespaceexists.mixins.json",
 		{ "config": "wherespaceexists.client.mixins.json", "environment": "client" }
 	],
 	"entrypoints": {

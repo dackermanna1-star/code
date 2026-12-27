@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 /**
  * Flies the real client from the ground to deep space and photographs the journey.
  *
- * <p>Choose what to photograph with the {@code ASCENT_SHOTS} environment variable: entries of {@code name:time:y:yaw:pitch}
+ * <p>Choose what to photograph with the {@code ASCENT_SHOTS} environment variable: entries of {@code name:time:y:yaw:pitch[:x:z[:extra ticks]]}
  * separated by commas.
  */
 public final class AscentTest implements FabricClientGameTest {
@@ -27,8 +27,9 @@ public final class AscentTest implements FabricClientGameTest {
 		int renderDistance = Integer.parseInt(setting("ASCENT_DISTANCE", "8"));
 		context.runOnClient(client -> {
 			client.options.renderDistance().set(renderDistance);
+			client.options.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
 			client.options.hideGui = true;
-			client.getWindow().setWindowed(854, 480);
+			client.getWindow().setWindowed(Integer.parseInt(setting("ASCENT_WIDTH", "854")), Integer.parseInt(setting("ASCENT_WIDTH", "854")) * 9 / 16);
 			client.options.pauseOnLostFocus = false;
 		});
 		try (TestSingleplayerContext world = context.worldBuilder()
@@ -44,6 +45,26 @@ public final class AscentTest implements FabricClientGameTest {
 			world.getServer().runCommand("gamemode spectator @a");
 			for (String shot : shots.split(",")) {
 				String[] parts = shot.split(":");
+				if (parts[0].equals("fly")) {
+					FlightCheck.climb(context, world, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+					continue;
+				}
+				if (parts[0].equals("elytra")) {
+					FlightCheck.elytra(context, world, Integer.parseInt(parts[1]));
+					continue;
+				}
+				if (parts[0].equals("sweep")) {
+					FlightCheck.sweep(context, world, Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]));
+					continue;
+				}
+				if (parts[0].equals("probe")) {
+					FlightCheck.describeSea(context, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+					continue;
+				}
+				if (parts[0].equals("load")) {
+					FlightCheck.waitForChunks(context, world, renderDistance, Integer.parseInt(parts[1]));
+					continue;
+				}
 				String x = parts.length > 5 ? parts[5] : "0";
 				String z = parts.length > 6 ? parts[6] : "0";
 				String y = parts[2];
@@ -64,9 +85,29 @@ public final class AscentTest implements FabricClientGameTest {
 				} catch (AssertionError e) {
 					System.out.println("ASCENT " + parts[0] + " was not ready in time");
 				}
-				context.waitTicks(4);
-				System.out.println("ASCENT " + parts[0] + " y=" + y + " " + context.computeOnClient(client -> PlanetRenderer.get().stats()));
+				context.waitTicks(parts.length > 7 ? Integer.parseInt(parts[7]) : 4);
+				System.out.println("ASCENT " + parts[0] + " y=" + y + " " + context.computeOnClient(client -> PlanetRenderer.get().stats()) + " chunks=" + context.computeOnClient(client -> client.level.getChunkSource().getLoadedChunksCount() + " sections=" + client.levelRenderer.countRenderedSections()));
 				context.takeScreenshot(parts[0]);
+				if (parts[0].endsWith("Vanilla")) {
+					context.runOnClient(client -> PlanetRenderer.get().setEnabled(false));
+					context.waitTicks(3);
+					context.takeScreenshot(parts[0] + "Off");
+					StringBuilder drawn = new StringBuilder();
+					context.runOnClient(client -> {
+						for (int chunkZ = -4; chunkZ <= 4; chunkZ++) {
+							for (int chunkX = -4; chunkX <= 4; chunkX++) {
+								for (int height = 24; height < 88; height += 16) {
+									var pos = client.player.blockPosition().offset(chunkX * 16, 0, chunkZ * 16).atY(height);
+									drawn.append(client.levelRenderer.isSectionCompiledAndVisible(pos) ? '#' : '.');
+								}
+								drawn.append(client.level.getChunkSource().getChunkNow(client.player.chunkPosition().x + chunkX, client.player.chunkPosition().z + chunkZ) == null ? "x " : "o ");
+							}
+							drawn.append("\nASCENT ");
+						}
+						PlanetRenderer.get().setEnabled(true);
+					});
+					System.out.println("ASCENT sections (y 24, 40, 56, 72; o = chunk loaded)\nASCENT " + drawn);
+				}
 			}
 		}
 	}

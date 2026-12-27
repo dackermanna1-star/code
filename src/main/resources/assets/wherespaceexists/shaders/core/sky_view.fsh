@@ -16,7 +16,9 @@ void main() {
     float r = EARTH + km;
     Horizon h = horizonAt(km);
 
-    vec2 texel = floor(uv * SKY_SIZE);
+    vec2 texel = floor(uv * SKY_SIZE * vec2(1.0, 2.0));
+    bool airOnly = texel.y >= SKY_SIZE.y;
+    if (airOnly) texel.y -= SKY_SIZE.y;
     float azimuth = texel.x / (SKY_SIZE.x - 1.0);
     azimuth = azimuth * azimuth * PI;
     float halfHeight = SKY_SIZE.y * 0.5;
@@ -37,6 +39,8 @@ void main() {
 
     float start = km > AIR_TOP - EARTH ? toSphere(km, cosView, AIR_TOP, false) : 0.0;
     float end = ground ? toSphere(km, cosView, EARTH, false) : toSphere(km, cosView, AIR_TOP, true);
+    // A ray that only just grazes the ground can round to a miss.
+    if (ground && end < 0.0) end = sqrt((r - EARTH) * (r + EARTH));
     if (start < 0.0 || end <= start) {
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
@@ -79,5 +83,9 @@ void main() {
         light += through * source * (1.0 - stepThrough) / absorb;
         through *= stepThrough;
     }
+    // Film and eyes both exaggerate twilight. A true rendering of it looks oddly grey.
+    float grey = dot(light, vec3(0.30, 0.55, 0.15));
+    light = max(mix(vec3(grey), light, 1.0 + 0.7 * (1.0 - smoothstep(0.0, 0.35, abs(Sun.y + 0.05)))), 0.0);
+    if (airOnly) light /= max(1.0 - through, 1e-6);
     fragColor = vec4(light * Air.z, 1.0);
 }

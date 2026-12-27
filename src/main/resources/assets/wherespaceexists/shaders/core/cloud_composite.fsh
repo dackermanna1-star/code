@@ -28,5 +28,9 @@ void main() {
             nearest = texelFetch(Clouds, texel, 0);
         }
     }
-    fragColor = worst < 0.2 ? texture(Clouds, uv) : nearest;
+    // Four soft samples average out the noise that hides the steps through the cloud.
+    vec2 half_ = 0.5 / size;
+    vec4 smoothed = 0.25 * (texture(Clouds, uv + half_) + texture(Clouds, uv - half_)
+            + texture(Clouds, uv + vec2(half_.x, -half_.y)) + texture(Clouds, uv + vec2(-half_.x, half_.y)));
+    fragColor = worst < 0.2 ? smoothed : nearest;
 }
