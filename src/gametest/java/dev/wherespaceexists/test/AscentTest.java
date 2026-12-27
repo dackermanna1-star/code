@@ -53,6 +53,10 @@ public final class AscentTest implements FabricClientGameTest {
 					FlightCheck.climb(context, world, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
 					continue;
 				}
+				if (parts[0].equals("reentry")) {
+					FlightCheck.reentry(context, world, Integer.parseInt(parts[1]));
+					continue;
+				}
 				if (parts[0].equals("elytra")) {
 					FlightCheck.elytra(context, world, Integer.parseInt(parts[1]));
 					continue;

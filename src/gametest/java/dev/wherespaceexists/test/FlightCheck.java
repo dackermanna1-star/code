@@ -67,6 +67,46 @@ final class FlightCheck {
 		world.getServer().runCommand("gamemode spectator @a");
 	}
 
+	/** Lets go in space and falls until something solid or wet stops the player. */
+	static void reentry(ClientGameTestContext context, TestSingleplayerContext world, int from) {
+		world.getServer().runCommand("gamemode creative @a");
+		world.getServer().runCommand("tp @a 0 " + from + " 0 -60 40");
+		context.waitTicks(3);
+		context.runOnClient(client -> {
+			client.player.getAbilities().flying = false;
+			client.player.onUpdateAbilities();
+			client.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+		});
+		Object level = context.computeOnClient(client -> client.level);
+		double previous = context.computeOnClient(client -> client.player.getY());
+		double fastest = 0.0;
+		int waited = 0;
+		int tick = 0;
+		boolean landed = false;
+		while (!landed && tick < 700) {
+			context.waitTick();
+			tick++;
+			double y = context.computeOnClient(client -> client.player.getY());
+			if (y > previous + 0.01) {
+				throw new AssertionError("Thrown back up from " + previous + " to " + y);
+			}
+			fastest = Math.max(fastest, previous - y);
+			landed = context.computeOnClient(client -> client.player.onGround() || client.player.isInWater());
+			waited += !landed && previous - y < 0.2 && tick > 40 ? 1 : 0;
+			previous = y;
+			if (tick % 60 == 0) {
+				print("reentry", tick, look(context, world));
+			}
+		}
+		if (!landed || context.computeOnClient(client -> client.level) != level) {
+			throw new AssertionError("Never landed: y=" + previous + " after " + tick + " ticks");
+		}
+		System.out.printf(Locale.ROOT, "ASCENT reentry landed at y=%.1f after %d ticks, fastest %.1f blocks a tick, %d ticks spent hanging, %s%n",
+				previous, tick, fastest, waited, context.computeOnClient(client -> client.player.position() + " in water " + client.player.isInWater()));
+		context.takeScreenshot("landed");
+		world.getServer().runCommand("gamemode spectator @a");
+	}
+
 	/** Glides on an elytra at the given height, then fires a rocket and coasts. */
 	static void elytra(ClientGameTestContext context, TestSingleplayerContext world, int height) {
 		world.getServer().runCommand("gamemode survival @a");
