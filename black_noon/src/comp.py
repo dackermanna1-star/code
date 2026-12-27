@@ -90,6 +90,8 @@ def comp(im, z, m, mp=None):
     # bloom: three octaves + anamorphic streak
     h = np.minimum(np.maximum(im - .85, 0), 12); s2 = cv2.resize(h, (W // 2, H // 2), interpolation=cv2.INTER_AREA); s4 = cv2.resize(s2, (W // 4, H // 4), interpolation=cv2.INTER_AREA); s8 = cv2.resize(s4, (W // 8, H // 8), interpolation=cv2.INTER_AREA); u = lambda a: cv2.resize(a, (W, H), interpolation=cv2.INTER_LINEAR); bl = m.get('bloom', 1.0)
     im = im + bl * (u(cv2.GaussianBlur(s2, (0, 0), 2.2)) * .16 + u(cv2.GaussianBlur(s4, (0, 0), 4)) * .13 + u(cv2.GaussianBlur(s8, (0, 0), 9)) * .11 + u(cv2.GaussianBlur(s8, (0, 0), sigmaX=26, sigmaY=.6)) * np.array([.45, .62, 1.0], np.float32) * .10 * m.get('streak', 1.0))
+    if m.get('sun'):
+        dv, sr = m['sun']; dv = np.array(dv, float); dv /= np.linalg.norm(dv); y_, x_ = np.mgrid[0:H, 0:W].astype(np.float32); fl_ = m['lens'] / 36 * W; v = np.stack([(x_ - W / 2 + .5) / fl_, -(y_ - H / 2 + .5) / fl_, -np.ones_like(x_)], -1); v /= np.linalg.norm(v, axis=-1, keepdims=True); an = np.arccos(np.clip(v @ (np.array(m['cam'])[:3, :3].T @ dv).astype(np.float32), -1, 1)); im = im * (1 - .80 * np.clip((sr * .992 - an) / (sr * .05), 0, 1) * cv2.GaussianBlur(np.clip((z - 700) / 900, 0, 1).astype(np.float32), (0, 0), .9))[..., None]
     im = cv2.resize(im.astype(np.float32), (OW, OH), interpolation=cv2.INTER_CUBIC); im = np.maximum(im, 0)
     ca = m.get('ca', .0012)                       # lateral chromatic aberration
     for c, s in ((0, 1 + ca), (2, 1 - ca)): im[..., c] = cv2.warpAffine(im[..., c], np.array([[s, 0, OW / 2 * (1 - s)], [0, s, OH / 2 * (1 - s)]], np.float32), (OW, OH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -101,10 +103,14 @@ def comp(im, z, m, mp=None):
     im = hud(im, m) if m.get('hud') else im
     for tx in m.get('text', []): im = text(im, tx['s'], (tx['x'] * OW, tx['y'] * OH), tx['sz'], tx.get('col', (1, .95, .86)), tx['a'], tx.get('track', 0), tx.get('anchor', 'l'), tx.get('jp', False))
     im = im * (1 - m.get('fade', 0)) + g[..., None] * .016; return (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)
+def black_sun(d, t):
+    """(direction, angular radius) of the black sun: glare must never lift the disc itself."""
+    s = os.path.basename(d.rstrip('/'))[:2]; k = min(1, max(0, (t - .6) / 5.4)); k = k * k * (3 - 2 * k)
+    return {'30': ((0, 1, -.24 + .53 * k), .175), '32': ((0, 1, .175), .20), '35': ((0, 1, 1.0), .078 + .0014 * t)}.get(s)
 def one(d, f):
     m = json.load(open(f'{d}/{f:04d}.json')); mp = None
     if os.path.exists(f'{d}/{f - 1:04d}.json') and f > 0: mp = json.load(open(f'{d}/{f - 1:04d}.json'))
-    im, z = read(f'{d}/{f:04d}.exr'); return comp(im, z, m, mp)
+    m['sun'] = black_sun(d, m['t']); im, z = read(f'{d}/{f:04d}.exr'); return comp(im, z, m, mp)
 def movie(d, out, crf=14):
     fs = sorted(int(x[:4]) for x in os.listdir(d) if x.endswith('.json')); p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', str(crf), '-pix_fmt', 'yuv420p', '-threads', '1', out], stdin=subprocess.PIPE)
     for f in fs: p.stdin.write(one(d, f).tobytes())

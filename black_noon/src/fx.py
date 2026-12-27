@@ -187,10 +187,10 @@ class Flare:
         set_verts(s.me, np.stack([P - sd * w, P + sd * w], 2).reshape(-1, 3)); s.o.color = (q, q, q, 1); s.s.location = c; s.s.scale = (r,) * 3; s.s.color = (q, q, q, 1); s.L.location = c; s.L.data.energy = q * power * r * r * 900 + q * power * 4e3; s.L.data.shadow_soft_size = max(.5, r * .1)
 class Hand:
     """The sundial's hand: a blade of night with gilded edges, standing from horizon to horizon."""
-    def __init__(s, length=6000, height=900, w=1.0):
+    def __init__(s, length=6000, height=900, w=1.0, fat=1.0):
         def f(g):
-            u, v, _ = g.sep(g.uv()); q = g.sep(g.obj('Color'))[0]; x = (v * 2.0 - 1.0).abs(); n = g.noise(g.geo(), .02, 4.0, .65); core = 1.0 - x.smooth(.30, .42); e = (-((x - .40).abs() * 38.0)).exp() * (.5 + 1.3 * n) + (1.0 - x) ** 2.5 * .006; a = core * q; return g.adds(g.emit(g.scale(g.mix(n, (1.0, .60, .22), (1.0, .90, .70)), e * q * 5.0)), g.transp(g.xyz(1.0 - a, 1.0 - a, 1.0 - a)))
-        s.me = new_mesh('hand', np.zeros((8, 3)), np.array([[0, 1, 2, 3], [4, 5, 6, 7]]), [material('dialhand', f, fog=False)], None, [[0, 0], [1, 0], [1, 1], [0, 1]] * 2); s.o = obj('hand', s.me); s.o.visible_shadow = False; s.len, s.h, s.w = length, height, w
+            u, v, _ = g.sep(g.uv()); q = g.sep(g.obj('Color'))[0]; x = (v * 2.0 - 1.0).abs(); n = g.noise(g.geo(), .02, 4.0, .65); core = 1.0 - x.smooth(.30, .42); e = ((-((x - .40).abs() * (38.0 / fat))).exp() + (-((x - .40).abs() * 7.0)).exp() * (.10 if fat > 1 else 0.0)) * (.5 + 1.3 * n) + (1.0 - x) ** 2.5 * .006; q = q * (1.0 - u.smooth(.55, .98)) if fat > 1 else q; a = core * q; return g.adds(g.emit(g.scale(g.mix(n, (1.0, .60, .22), (1.0, .90, .70)), e * q * 5.0)), g.transp(g.xyz(1.0 - a, 1.0 - a, 1.0 - a)))
+        s.me = new_mesh('hand', np.zeros((8, 3)), np.array([[0, 1, 2, 3], [4, 5, 6, 7]]), [material(f'dialhand{fat}', f, fog=False)], None, [[0, 0], [1, 0], [1, 1], [0, 1]] * 2); s.o = obj('hand', s.me); s.o.visible_shadow = False; s.len, s.h, s.w = length, height, w
     def update(s, c, ang, q=1.0, w=None, tilt=0.0, reach=1.0, wn=None, wf=None):
         c = np.asarray(c, float); d = np.array([math.cos(ang), math.sin(ang), tilt]); d /= np.linalg.norm(d); e = c + d * s.len * reach; _, _, cam = cam_basis(); w = (w or s.w); sd = np.cross(d, c + d * 40 - cam); sd /= np.linalg.norm(sd) + 1e-9; wn = w * .25 if wn is None else wn; wf = w * 7 if wf is None else wf; set_verts(s.me, [c - sd * wn, e - sd * wf, e + sd * wf, c + sd * wn, [0, 0, -900]] + [[0, 0, -900]] * 3); s.o.color = (q, q, q, 1); s.o.hide_render = bool(q < .003)
 class Embers:
