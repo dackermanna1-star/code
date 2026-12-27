@@ -29,6 +29,8 @@ def build():
         for n, (g, w) in enumerate(E):
             near = [(h, v) for h, v in E[n + 1:] if h is not g and math.dist(getattr(g, w), getattr(h, v)) < .13]
             for h, v in near[:1]: m = tuple((i + j) / 2 for i, j in zip(getattr(g, w), getattr(h, v))); setattr(g, w, m); setattr(h, v, m)
+        for g in b.f:
+            if g.s[0][0] < c['ground_m'] - 2.5: g.s = [[c['ground_m'] - 2.5, *g.s[0][1:]], *g.s[1:]]      # foundations stop 2.5 m down
         geo = {'c': b.c, 'f': [{'a': [*W(*g.p)], 'b': [*W(*g.q)], 's': g.s, 'm': g.m, 'o': g.o, 'x': g.x, **({'hang': 1} if hasattr(g, 'hang') else {})} for g in b.f]}
         if b.skip: geo['k'] = b.skip
         if b.r: geo['r'] = [[[[*W(x, y), z] for x, y, z in q], k] for q, k in b.r]
@@ -39,7 +41,7 @@ def build():
             photos=[dict(id=f'nynyma_rec0040_3_05423_{int(k):04d}', rms_px=e.get('rms_px'), points=e.get('points')) for k, e in CAMS.items() if lot in e['shows'] and 'note' not in e], mapillary=[], mapillary_note='searched December 2026: no photo of block 5423 shows this front from a usable angle', confidence=round(sum(q['confidence'] for q in facts) / len(facts), 2), guessed_share=round(sum(q['guessed'] for q in facts) / len(facts), 2), facts=facts, geometry=geo))
         i, j = map(int, c['tile'].split('_')); ox, oy = -9728 + (i + .5) * 256, -13312 + (j + .5) * 256; loc = lambda p: [R3(p[0] - ox), R3(p[1] - oy), *map(R3, p[2:])]
         n = sum(q['guessed'] for q in b.facts); src = {q['source'] for q in b.facts}
-        t = {**tidy(geo), 'f': [{**tidy(g), 'a': loc(g['a']), 'b': loc(g['b'])} for g in geo['f']], 'e': 2 if src & {'tax80s', 'example140', 'brownstoner2014'} else 1 if 'row' in src else 0, 'g': [n, len(b.facts)]}
+        t = {**tidy(geo), 'f': [{**tidy(g), 'a': loc(g['a']), 'b': loc(g['b'])} for g in geo['f']], 'e': 2 if src & {'tax80s', 'example140', 'brownstoner2014'} else 1 if 'row' in src else 0, 'g': [n, len(b.facts)], 'w': next((q['value'] for q in b.facts if q['what'].startswith('walls')), None)}
         if b.r: t['r'] = [[[loc(p) for p in q], k] for q, k in geo['r']]
         tiles[c['tile']][str(bin)] = t
     return recs, tiles
