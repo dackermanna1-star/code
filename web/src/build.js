@@ -2,7 +2,7 @@
 import earcut from './vendor/earcut.js';
 import { Mesh } from './mesh.js';
 import { L } from './layers.js';
-import { marks } from './special.js';
+import { marks, STYLE } from './special.js';
 import { ground } from './tile.js';
 import { rng, hash2, clamp } from './math.js';
 export const TS = 32, CX = 500; // tile vertex quantisation and centring offset
@@ -65,6 +65,7 @@ export function prep(T) { // per-building base elevation, box and style; shared 
   if (T.pre) return T.pre; const B = T.B, n = B ? B.n : 0, P = T.pre = { base: new Float32Array(n), lo: new Float32Array(n), box: new Array(n), st: new Array(n), seed: new Uint32Array(n) }; let m = 1e9; for (const h of T.H) if (h < m) m = h; T.y0 = Math.floor(m);
   for (let i = 0; i < n; i++) { let lo = 1e9, hi = -1e9; for (let v = B.off[i]; v < B.off[i + 1]; v++) { const g = ground(T.H, B.xy[v * 2], B.xy[v * 2 + 1]); if (g < lo) lo = g; if (g > hi) hi = g; } P.lo[i] = lo; P.base[i] = lo + Math.min(.6, (hi - lo) * .3); const b = P.box[i] = obb(B.xy, B.off[i], B.nv[i]) || { x: B.xy[B.off[i] * 2], z: B.xy[B.off[i] * 2 + 1], hx: 1, hz: 1, c: 1, s: 0, A: 4 }; P.seed[i] = hash2(Math.round((T.tx * 1000 + b.x) * 2), Math.round((T.ty * 1000 - b.z) * 2)); P.st[i] = style(B.use[i] & 15, B.use[i] >> 4 & 3, B.sto[i], B.h[i], b.A, P.seed[i]); }
   // temple and shrine halls get timber fronts; the point data says which buildings they are
+  for (const [e, n0, r, F, S, tint, bay, fh] of STYLE) for (let i = 0; i < n; i++) if (B.h[i] > 14 && Math.hypot(T.tx * 1000 + P.box[i].x - e, T.ty * 1000 - P.box[i].z - n0) < r) P.st[i] = { F: L[F], S: L[S], G: 255, tint, bay, fh, blank: L.plaster, lit: 110 };
   if (B) { const holy = i => { const h = B.h[i], a = P.box[i].A; if (h < 31 && a > 30 && B.use[i] >> 4 !== 1 || a > 900 && B.use[i] % 16 === 10 && h < 31 && B.rt[i]) P.st[i] = { F: L.temple, S: L.temple, G: 255, tint: a > 900 ? [214, 92, 70] : [222, 206, 184], bay: 3.8, fh: Math.max(3.4, Math.min(6, h * .4)), blank: L.plaster, lit: 40 }; }; for (const s of T.shops) if (s.k === 33 || s.k === 34) holy(s.b); for (const s of T.loose) if (s.k === 33 || s.k === 34) for (let i = 0; i < n; i++) if (Math.hypot(P.box[i].x - s.x, P.box[i].z - s.z) < 45 && (B.rt[i] || (B.use[i] & 15) === 10)) holy(i); }
   return P;
 }

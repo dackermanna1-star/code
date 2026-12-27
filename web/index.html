@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tokyo at full size</title>
+<meta name="claude:search" content="A free-roaming 3D Tokyo at true 1:1 scale that runs in the browser. Walk, run or fly through 6.2 million buildings placed from PLATEAU and OpenStreetMap survey data, with streets, signs, trains, weather and a day and night cycle in a simple, early-2000s console look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1520">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Tokyo, first-person view"></canvas>
+
+<main id="start">
+  <div class="lead">
+    <h1><span lang="ja">東京</span>Tokyo at full size</h1>
+    <p>Six million buildings, every street and the real terrain, one metre for one metre. If you can find your way around Tokyo, you can find your way around here.</p>
+    <div id="load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100">
+      <ol><li data-s="map">Map</li><li data-s="terrain">Terrain</li><li data-s="skyline">Skyline</li><li data-s="streets">Streets</li></ol>
+      <div class="track"><i></i></div><p id="loadText">Connecting</p>
+    </div>
+    <div id="go" hidden>
+      <div class="acts"><button id="play" class="main">Walk from Shibuya Scramble</button><button id="resume" class="quiet" hidden></button></div>
+      <h2>Or begin somewhere else</h2><div id="quick" class="boards"></div>
+    </div>
+    <p id="fail" role="alert" hidden></p>
+  </div>
+</main>
+
+<div id="hud" hidden>
+  <div id="plate" lang="ja"><div class="town"></div><div class="block"></div><div class="latin" lang="en"></div></div>
+  <div id="stat"><b id="clock"></b><span id="sky"></span><span id="fly"></span></div>
+  <div id="hint" role="status"></div>
+  <div id="keys"></div>
+</div>
+<div id="touch" hidden><div id="stick"><i></i></div><div class="pads"><button data-t="menu">Menu</button><button data-t="map">Map</button><button data-t="fly">Fly</button><button data-t="use">Enter</button><button data-t="down">Down</button><button data-t="up">Jump</button></div></div>
+
+<div id="travel" aria-live="polite" hidden><div class="ekimei"><p class="to" lang="ja"></p><p class="en"></p><div class="band"><i></i></div><div class="ends"><span class="from"></span><span class="next"></span></div></div></div>
+
+<section id="map" hidden aria-label="Map"><canvas id="mapc" aria-label="Map of Tokyo. Drag to move, scroll to zoom, click to travel."></canvas>
+  <div class="find"><label for="q">Find a station, address or park</label><input id="q" type="search" autocomplete="off" placeholder="Shibuya, 松濤, Ueno Park"><ul id="hits"></ul></div>
+  <div class="mapbtns"><button data-z="1" aria-label="Zoom in">+</button><button data-z="-1" aria-label="Zoom out">−</button><button id="here">Me</button><button id="mapx">Close</button></div>
+  <p class="credit">© OpenStreetMap contributors, Project PLATEAU (MLIT), GSI</p></section>
+
+<section id="menu" hidden aria-label="Menu"><div class="sheet">
+  <header><h2>Paused</h2><button id="back" class="main">Back to the street</button></header>
+  <nav role="tablist"><button role="tab" data-p="places" aria-selected="true">Places</button><button role="tab" data-p="time">Time and weather</button><button role="tab" data-p="set">Settings</button><button role="tab" data-p="help">Controls</button><button role="tab" data-p="src">Sources</button></nav>
+  <div class="pane" data-p="places"></div>
+  <div class="pane" data-p="time" hidden>
+    <label for="hour">Time of day <output id="hourOut"></output></label><input id="hour" type="range" min="0" max="23.98" step="0.02">
+    <div class="row"><button data-h="5.6">Dawn</button><button data-h="12">Noon</button><button data-h="16.75">Sunset</button><button data-h="18">Dusk</button><button data-h="21">Night</button><button id="nowT">Tokyo time now</button></div>
+    <label for="rate">Speed of the day</label><select id="rate"><option value="0">Stopped</option><option value="0.016667">Real time</option><option value="0.5">One day in 48 minutes</option><option value="1">One day in 24 minutes</option><option value="6">One day in 4 minutes</option></select>
+    <label for="season">Season</label><select id="season"><option value="20">Winter, 20 January</option><option value="95">Spring, 5 April</option><option value="213">Summer, 1 August</option><option value="288">Autumn, 15 October</option></select>
+    <fieldset><legend>Weather</legend><div class="row" id="wx"><button data-w="clear">Clear</button><button data-w="haze">Haze</button><button data-w="cloudy">Cloudy</button><button data-w="rain">Rain</button><button data-w="storm">Thunderstorm</button></div></fieldset>
+    <label class="tick"><input type="checkbox" id="wxauto"> Let the weather change by itself</label>
+  </div>
+  <div class="pane" data-p="set" hidden>
+    <label for="qual">Picture</label><select id="qual"><option value="auto">Automatic, keeps movement smooth</option><option value="480">480 lines, closest to an old console</option><option value="720">720 lines</option><option value="1080">1080 lines</option></select>
+    <label for="dist">Detailed city out to <output></output></label><input id="dist" type="range" min="2500" max="10000" step="500">
+    <label for="dens">People and traffic <output></output></label><input id="dens" type="range" min="0" max="2" step="0.1">
+    <label for="fov">Field of view <output></output></label><input id="fov" type="range" min="50" max="100" step="1">
+    <label for="sens">Look speed <output></output></label><input id="sens" type="range" min="0.2" max="3" step="0.1">
+    <label for="vol">Sound volume <output></output></label><input id="vol" type="range" min="0" max="1" step="0.05">
+    <label class="tick"><input type="checkbox" id="shadow"> Sun shadows</label><label class="tick"><input type="checkbox" id="invert"> Invert vertical look</label><label class="tick"><input type="checkbox" id="stats"> Show frame rate and position</label>
+  </div>
+  <div class="pane" data-p="help" hidden></div>
+  <div class="pane" data-p="src" hidden>
+    <p>Building footprints, heights, roof shapes, roads, trees and street furniture come from Project PLATEAU, the national 3D city model. Street names, railways, shops, parks and rivers come from OpenStreetMap. Terrain and roof colours come from the Geospatial Information Authority of Japan. Block numbers come from the Ministry of Land, Infrastructure, Transport and Tourism.</p>
+    <p>Balconies, air conditioners, wires, meters, most poles, some signs and all interiors are placed by rules, because no public survey records them one by one. Traffic, trains and people are simulated.</p>
+    <ul class="links"><li><a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">Project PLATEAU, MLIT</a>, CC BY 4.0</li><li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL 1.0</li><li><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">GSI Tiles</a>, elevation and aerial photographs, processed</li><li><a href="https://nlftp.mlit.go.jp/isj/" target="_blank" rel="noopener">Block-level location reference, MLIT</a></li><li><a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps buildings</a>, outside Tokyo, ODbL 1.0</li></ul>
+  </div>
+</div></section>
+<pre id="dbg" hidden></pre>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

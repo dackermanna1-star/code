@@ -20,8 +20,8 @@ def part(a):
     if old: t = shapely.STRtree([shapely.Polygon(r) for r in old]); hit = np.zeros(len(g), bool); hit[t.query(g, predicate='intersects')[0]] = True
     else: hit = np.zeros(len(g), bool)
     out, P = [], []
-    for (p, h, fl, cl, nm), x in zip(rows, hit):
-        if x or p.area < 8: continue
+    for (p, h, fl, cl, nm, gap), x in zip(rows, hit):
+        if x or p.area < (45 if gap else 8): continue        # gap: an empty plot inside the surveyed area, e.g. sites PLATEAU leaves out
         if p.geom_type != 'Polygon': p = max(p.geoms, key=lambda q: q.area)
         p = p.simplify(.25); r = np.asarray(p.exterior.coords)[:-1]
         if len(r) < 3: continue
@@ -47,7 +47,7 @@ if __name__ == '__main__':
     G = np.zeros(((TY1 - TY0) * 10, (TX1 - TX0) * 10), bool); i = ((C[:, 0] - TX0 * 1000) // 100).astype(int); j = ((C[:, 1] - TY0 * 1000) // 100).astype(int); ok = (i >= 0) & (i < G.shape[1]) & (j >= 0) & (j < G.shape[0]); G[j[ok], i[ok]] = True
     inner = ndimage.binary_erosion(ndimage.binary_closing(G, iterations=4), iterations=2)      # surveyed interior: PLATEAU is authoritative
     R = duckdb.connect().execute(f"select wkb, height, num_floors, class, name from '{WORK}/overture.parquet'").fetchnumpy(); g = shapely.from_wkb([bytes(w) for w in R['wkb']]); T = Transformer.from_crs(4326, 6677, always_xy=True); xy = shapely.get_coordinates(g); g = shapely.set_coordinates(g, np.stack(T.transform(xy[:, 0], xy[:, 1]), 1)); c = shapely.centroid(g); x, y = shapely.get_x(c), shapely.get_y(c)
-    ok = (x >= TX0 * 1000) & (x < TX1 * 1000) & (y >= TY0 * 1000) & (y < TY1 * 1000); i, j = ((x - TX0 * 1000) // 100).astype(int), ((y - TY0 * 1000) // 100).astype(int); ok[ok] &= ~inner[j[ok], i[ok]]; n = np.flatnonzero(ok); T_ = collections.defaultdict(list); m = lambda a, k: None if np.ma.is_masked(a[k]) else a[k]
-    for k in n: T_[(math.floor(x[k] / 1000), math.floor(y[k] / 1000))].append((g[k], m(R['height'], k), m(R['num_floors'], k), m(R['class'], k), m(R['name'], k)))
-    print('candidates', len(n), 'tiles', len(T_), flush=True)
+    ok = (x >= TX0 * 1000) & (x < TX1 * 1000) & (y >= TY0 * 1000) & (y < TY1 * 1000); i, j = ((x - TX0 * 1000) // 100).astype(int), ((y - TY0 * 1000) // 100).astype(int); gap = np.zeros(len(ok), bool); gap[ok] = inner[j[ok], i[ok]]; n = np.flatnonzero(ok); T_ = collections.defaultdict(list); m = lambda a, k: None if np.ma.is_masked(a[k]) else a[k]
+    for k in n: T_[(math.floor(x[k] / 1000), math.floor(y[k] / 1000))].append((g[k], m(R['height'], k), m(R['num_floors'], k), m(R['class'], k), m(R['name'], k), gap[k]))
+    print('candidates', len(n), 'in surveyed area', int(gap.sum()), 'tiles', len(T_), flush=True)
     with Pool(4) as p: print('added', sum(p.imap_unordered(part, sorted(T_.items(), key=lambda t: -len(t[1])), 2)))

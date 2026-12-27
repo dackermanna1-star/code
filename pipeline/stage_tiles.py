@@ -57,7 +57,9 @@ def bseg(g):
 def buf(xy, w, flat=True): return shapely.buffer(shapely.LineString(xy), w, cap_style='flat' if flat else 'round', quad_segs=3)
 
 
-def load(d): return [r for f in sorted(glob.glob(f'{WORK}/{d}/*.pkl')) for r in pickle.load(open(f, 'rb'))]
+def load(d):
+    gone = {(f, i) for f, i in json.load(open(f'{WORK}/{d}/drop.json'))} if os.path.exists(f'{WORK}/{d}/drop.json') else ()  # replaced by newer.pkl (stage 1c)
+    return [r for f in sorted(glob.glob(f'{WORK}/{d}/*.pkl')) for i, r in enumerate(pickle.load(open(f, 'rb'))) if (os.path.basename(f), i) not in gone]
 
 
 def measure(W, S, maxd=28.):
@@ -340,6 +342,7 @@ if __name__ == '__main__':
         sys.exit()
     jobs = sorted({tuple(map(int, d.split('_'))) for d in os.listdir(f'{WORK}/b')} | {tuple(map(int, d.split('_'))) for d in os.listdir(f'{WORK}/tran')} | {tuple(map(int, d.split('_'))) for d in os.listdir(f'{WORK}/water')}, key=lambda t: -sum(e.stat().st_size for e in os.scandir(f'{WORK}/b/{t[0]}_{t[1]}')) if os.path.isdir(f'{WORK}/b/{t[0]}_{t[1]}') else 0)
     jobs = [j for j in jobs if TX0 <= j[0] < TX1 and TY0 <= j[1] < TY1]
+    if '--newer' in sys.argv: jobs = [tuple(t) for t in json.load(open(f'{WORK}/newer_tiles.json'))]
     if '--missing' in sys.argv: jobs = [j for j in jobs if not os.path.exists(f'{WORK}/tiles/{j[0]}_{j[1]}.bin')]
     tot = collections.Counter(); bad = 0; t0 = time.time()
     with Pool(4) as p:

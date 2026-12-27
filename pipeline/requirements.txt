@@ -1,0 +1,6 @@
+numpy
+shapely>=2
+scipy
+pyproj
+pillow
+duckdb

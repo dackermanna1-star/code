@@ -109,7 +109,7 @@ void main(){
 #endif
     vec3 b = c.rgb * c.rgb; c.rgb = b * vC; glow = vP.y == 0. ? 0. : vP.x < 254.5 ? vP.x / 254. : 0.; em = b * vC * glow * 3. * (.1 + uAmbSky.a);
   }
-  vec3 lt = light(vR, n) * mix(.55, 1., vAO); lt *= mix(.74, 1., clamp(vT.z * .18 + .1, 0., 1.)); vec3 col = c.rgb * lt;
+  vec3 lt = light(vR, n) * mix(.55, 1., vAO); lt *= mix(.74, 1., clamp(vT.z * .18 + .1, 0., 1.)); if (uHasLight < -.5) lt = vec3(.92, .88, .80) * (.58 + .24 * n.y + .14 * abs(n.x)); /* lamplit interior */ vec3 col = c.rgb * lt;
   if (glass > .01) { vec3 v = normalize(vR), rf = reflect(v, n); float fr = .16 + .6 * pow(1. - max(dot(-v, n), 0.), 4.); vec3 sk = skyAt(rf); sk = mix(sk, sk * .35 + vec3(.02), step(rf.y, .06) * .7); col = mix(col, sk + uSunCol.rgb * pow(max(dot(rf, uSun.xyz), 0.), 220.) * 4. * uSunCol.a, glass * fr); }
   if (uHasLight > .5 && uMisc.z > 0.) { vec3 lm = texture(uLight, vec2(vT.x, vT.y) * .001).rgb; lm *= lm; col += c.rgb * lm * uMisc.z * 1.7 * exp(-max(vT.z, 0.) * .11) * (1. - max(n.y, 0.) * step(3., vT.z)); }
   o = vec4(fog(col + em, vR), 1.);

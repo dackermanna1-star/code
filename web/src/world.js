@@ -13,11 +13,11 @@ export class World {
     this.cellPool = []; this.fadeRate = 2.2;
   }
   async load(progress) {
-    const j = async f => { const r = await fetch(this.base + f); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; }; this.idx = await (await j('index.json')).json(); progress(.15);
+    let got = 0, all = 0; const j = async f => { const r = await fetch(this.base + f); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); if (!r.body) return r; const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (all) progress({ got, all, step: 'map' }); } return new Response(new Blob(parts)); }; this.idx = await (await j('index.json')).json(); all = Object.values(this.idx.base || { a: 4.9e6 }).reduce((a, b) => a + b, 0);
     const I = this.idx, [x0, x1, y0, y1] = I.grid; this.grid = { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 }; this.has = new Set(I.tiles.map(t => t[0] + ',' + t[1])); this.pal = I.palette;
-    const [ov, rel, far, sky] = await Promise.all(['overview.webp', 'relief.bin', 'far.bin', 'skyline.bin'].map(j)); progress(.4); const [bmp, R, F, S] = await Promise.all([ov.blob().then(b => createImageBitmap(b, { resizeWidth: 3072, resizeHeight: Math.round(3072 * this.grid.h / this.grid.w), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })), ...[rel, far, sky].map(async r => inflate(new Uint8Array(await r.arrayBuffer())))]); progress(.7);
+    const [ov, rel, far, sky] = await Promise.all(['overview.webp', 'relief.bin', 'far.bin', 'skyline.bin'].map(j)); progress({ got, all, step: 'terrain' }); const [bmp, R, F, S] = await Promise.all([ov.blob().then(b => createImageBitmap(b, { resizeWidth: 3072, resizeHeight: Math.round(3072 * this.grid.h / this.grid.w), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })), ...[rel, far, sky].map(async r => inflate(new Uint8Array(await r.arrayBuffer())))]); progress({ got, all, step: 'skyline' });
     this.buildOverview(bmp, R); this.buildFar(new Uint16Array(F.buffer)); this.buildSkyline(S); this.buildShared();
-    const n = this.nw = clamp((navigator.hardwareConcurrency || 4) - 2, 2, 4); this.workers = []; await Promise.all(Array.from({ length: n }, (_, i) => new Promise((ok, no) => { const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); w.load = 0; w.onerror = e => no(new Error('worker: ' + (e.message || 'failed to start'))); w.onmessage = e => { if (e.data.t === 'init') ok(); this.done(w, e.data); }; this.workers[i] = w; w.postMessage({ t: 'init', id: 0, pal: this.pal }); }))); progress(1);
+    const n = this.nw = clamp((navigator.hardwareConcurrency || 4) - 2, 2, 4); this.workers = []; await Promise.all(Array.from({ length: n }, (_, i) => new Promise((ok, no) => { const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); w.load = 0; w.onerror = e => no(new Error('worker: ' + (e.message || 'failed to start'))); w.onmessage = e => { if (e.data.t === 'init') ok(); this.done(w, e.data); }; this.workers[i] = w; w.postMessage({ t: 'init', id: 0, pal: this.pal }); }))); progress({ got, all, step: 'streets' });
   }
   // ---- static far layers ----
   buildOverview(bmp, R) {
@@ -51,6 +51,12 @@ export class World {
     this.skyB = buffer(gl, b); this.skyV = gl.createVertexArray();
   }
   // ---- streaming ----
+  waterY(x, z) { // water surface height where there is water, else null
+    const [tx, ty] = this.tileAt(x, z), t = this.tiles.get(tx + ',' + ty); if (!t || !t.near || !t.far.WL) return null; const lx = x - t.X, lz = t.Z - z, i = Math.min(499, lz >> 1) * 500 + Math.min(499, lx >> 1); if (!(t.near.wet[i >> 3] >> (i & 7) & 1)) return null; return t.far.WL[(Math.min(10, Math.round(lz / 100)) * 11 + Math.min(10, Math.round(lx / 100))) * 3 + 1] + t.far.y0;
+  }
+  mapTile(tx, ty, size) { // street-map picture, painted by a worker
+    return new Promise(async (ok, no) => { const w = this.workers[Math.abs(tx + ty) % this.nw], id = this.id++; this.jobs.set(id, { kind: 'map', w, t: {}, ok, no }); w.load++; this.busy++; try { await this.send(w, { t: 'map', id, size }, tx, ty); } catch (e) { this.jobs.delete(id); w.load--; this.busy--; no(e); } });
+  }
   tileAt(x, z) { return [Math.floor((x + E0) / 1000), Math.floor((N0 - z) / 1000)]; }
   async pack(tx, ty) { const k = Math.floor(tx / 4) + '_' + Math.floor(ty / 4); let p = this.packs.get(k); if (p) { this.packs.delete(k); this.packs.set(k, p); return p; } p = fetch(`${this.base}p_${k}.bin`).then(r => { if (!r.ok) throw new Error(`pack ${k}: HTTP ${r.status}`); return r.arrayBuffer(); }); p.catch(() => { this.packs.delete(k); this.netError = performance.now(); }); this.packs.set(k, p); while (this.packs.size > 40) this.packs.delete(this.packs.keys().next().value); return p; }
   async send(w, m, tx, ty) { const p = await this.pack(tx, ty), i = ((tx % 4) + 4) % 4 + (((ty % 4) + 4) % 4) * 4, d = new Uint32Array(p, 0, 32), buf = p.slice(d[i * 2], d[i * 2] + d[i * 2 + 1]); w.postMessage({ ...m, tx, ty, buf }, [buf]); }
@@ -58,12 +64,12 @@ export class World {
     const w = this.workers[((t.tx * 7 + t.ty * 3) % this.nw + this.nw) % this.nw]; if (w.load >= (kind === 'cell' ? 4 : 2)) return false; const id = this.id++, j = { kind, t, c, w }; this.jobs.set(id, j); w.load++; this.busy++; (c || t)[c ? 'pend' : kind + 'P'] = true;
     this.send(w, { t: kind, id, cx: c && c.cx, cz: c && c.cz }, t.tx, t.ty).catch(e => { this.jobs.delete(id); w.load--; this.busy--; (c || t)[c ? 'pend' : kind + 'P'] = false; t.retry = performance.now() + 3000; this.errors.push(String(e)); }); return true;
   }
-  done(w, m) { const j = this.jobs.get(m.id); if (!j) return; this.jobs.delete(m.id); w.load--; this.busy--; const o = j.c || j.t; if (m.err) { this.errors.push(m.err); console.error(m.err); o[j.c ? 'bad' : j.kind + 'Bad'] = true; o[j.c ? 'pend' : j.kind + 'P'] = false; return; } this.uploads.push([j, m]); }
+  done(w, m) { const j = this.jobs.get(m.id); if (!j) return; this.jobs.delete(m.id); w.load--; this.busy--; if (j.kind === 'map') { m.err ? j.no(m.err) : j.ok(m.b); return; } const o = j.c || j.t; if (m.err) { this.errors.push(m.err); console.error(m.err); o[j.c ? 'bad' : j.kind + 'Bad'] = true; o[j.c ? 'pend' : j.kind + 'P'] = false; return; } this.uploads.push([j, m]); }
   upload(budget) { // GPU uploads are spread over frames
     const t0 = performance.now(); while (this.uploads.length && performance.now() - t0 < budget) { const [j, m] = this.uploads.shift(), o = j.c || j.t; o[j.c ? 'pend' : j.kind + 'P'] = false; if (j.t.dead || (j.c && j.c.dead)) continue; this['up_' + j.kind](j.t, m, j.c); }
   }
   up_far(t, m) {
-    const gl = this.gl, H = new Uint8Array(m.H), full = new Uint8Array((10201 + 404) * 4); full.set(H); this.skirtSrc.forEach((s, i) => full.set(H.subarray(s * 4, s * 4 + 4), (10201 + i) * 4)); const hb = buffer(gl, full), f = t.far = { heights: m.heights, y0: m.y0, lo: m.lo, hi: m.hi, nb: m.nb, nt: m.trees.n, fixed: m.trees.fixed, nl: m.nl, fade: 0, bufs: [hb], vaos: [], tex: [] };
+    const gl = this.gl, H = new Uint8Array(m.H), full = new Uint8Array((10201 + 404) * 4); full.set(H); this.skirtSrc.forEach((s, i) => full.set(H.subarray(s * 4, s * 4 + 4), (10201 + i) * 4)); const hb = buffer(gl, full), f = t.far = { heights: m.heights, y0: m.y0, lo: m.lo, hi: m.hi, nb: m.nb, nt: m.trees.n, fixed: m.trees.fixed, nl: m.nl, WL: m.water ? new Float32Array(m.water) : null, fade: 0, bufs: [hb], vaos: [], tex: [] };
     f.gv = vao(gl, [[this.gridV, [[0, 4, gl.UNSIGNED_BYTE, false, 4, 0]]], [hb, [[1, 1, gl.SHORT, false, 4, 0], [2, 2, gl.BYTE, true, 4, 2]]]], this.gridI); f.vaos.push(f.gv); f.col = texture(gl, 256, 256, gl.RGB5_A1, gl.RGBA, gl.UNSIGNED_SHORT_5_5_5_1, m.col, { mip: 1, aniso: 4 }); f.light = texture(gl, 256, 256, gl.RGB565, gl.RGB, gl.UNSIGNED_SHORT_5_6_5, m.light, { mip: 1 }); f.tex.push(f.col, f.light);
     if (m.box) { const b = buffer(gl, m.box); f.bv = vao(gl, [[this.boxV, [[0, 4, gl.BYTE, false, 4, 0]]], [b, [[1, 4, gl.UNSIGNED_SHORT, false, 20, 0, 1], [3, 4, gl.UNSIGNED_BYTE, false, 20, 8, 1], [4, 4, gl.UNSIGNED_BYTE, false, 20, 12, 1], [5, 4, gl.UNSIGNED_BYTE, false, 20, 16, 1]]]], this.boxI); f.bufs.push(b); f.vaos.push(f.bv); }
     if (m.trees.n) { const b = buffer(gl, m.trees.b); f.tv = vao(gl, [[this.treeV, [[0, 4, gl.BYTE, false, 4, 0]]], [b, [[1, 3, gl.UNSIGNED_SHORT, false, 8, 0, 1], [2, 2, gl.UNSIGNED_BYTE, false, 8, 6, 1]]]], this.treeI); f.bufs.push(b); f.vaos.push(f.tv); }
