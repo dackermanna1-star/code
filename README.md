@@ -29,7 +29,9 @@ Then open <http://localhost:8000>. It needs a browser with WebGL 2.
 - `pipeline/` turns public survey data into compact tiles (`web/data`). Stages, in order:
   `fetch`, `gml`, `dem`, `ortho`, `orthogrid`, `osm`, `lidar`, `buildings`, `style`, `ground`, `surface`, `rail`, `props`, `landmarks`, `places`, `trains`, `pack`, `groundmap`.
   Every stage works per 256 m tile, so another borough can be added by widening the bounds in `dem.py` and re-running.
-- `web/js/` is the engine: `world.js` (streaming, level of detail, drawing), `worker.js` and `geom/` (tiles to meshes, off the main thread), `shaders.js`, `tex.js` (all textures are painted in code), `models.js`, `player.js`, `life.js`, `landmarks.js`.
+- `web/js/` is the engine: `world.js` (streaming, level of detail, drawing), `worker.js` and `geom/` (tiles to meshes, off the main thread), `shaders.js`, `tex.js` (all textures are painted in code), `models.js`, `player.js`, `landmarks.js`, `post.js` (reflections, occlusion, glow, exposure, hot air).
+- City life: `net.js` (lane graph), `traffic.js`, `cars.js`, `people.js`, `body.js`, `life.js`, `audio.js`.
+- Destruction: `wreck.js` (buildings as structural cells, support and collapse), `dmg.js` (damage to the original meshes and ground), `ruin.js` (blasts and everything they touch), `phys.js` (rigid bodies, ragdolls), `piece.js` (falling building sections), `fire.js`, `fx.js` (smoke, dust, sparks), `nuke.js`, `arms.js` (the arsenal), `save.js` (damage kept in the browser).
 
 World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heights NAVD88, z up.
 
@@ -38,6 +40,12 @@ World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heig
 **From survey or public record:** building outline, position, orientation, height, floors, year, class; roof form where the city's 3D model or lidar has it; street, sidewalk, curb, park and shoreline geometry; terrain; crosswalk and lane data from the street centreline; trees; hydrants, bus shelters, benches, bike racks, subway entrances; rail alignments; landmark positions, spans and heights; Belgian block streets tagged in OpenStreetMap.
 
 **Inferred, and only plausible:** everything about a facade that the city does not record. Window rhythm, brick and stone, cornices, stoops, fire escapes, awnings and air conditioners follow each building's class, year, floors, historic district and neighborhood. Roof and wall colors come from aerial photos, or a palette where those are unclear. Shop signs that name only a trade, parked cars, traffic, people, lamp spacing between surveyed points, bridge member layout and roller coaster profiles are generated. Business names come from records of different dates, so some have changed.
+
+**Also from city records:** parking signs, catch basins, speed humps (which streets have them; their exact spacing is not recorded, so they are spread evenly), fire alarm boxes, bus lanes and active sidewalk sheds.
+
+**Also inferred:** manholes, street clutter, every interior, and everything the people do.
+
+**Destruction is a model for play, not engineering.** Buildings are divided into cells of a metre or more, usually three to a storey, with strengths typical of their type and age. No structural drawings are used. Loads are traced to the ground and unsupported cells fall as sections. A nuclear front travels at the shock speed its overpressure gives (Rankine–Hugoniot) and thins with distance by a standard fit, but fires that would last hours burn out in minutes. Nothing here predicts what would happen to a real building.
 
 ## Sources and licences
 
