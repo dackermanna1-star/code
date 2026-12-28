@@ -1,6 +1,6 @@
 // Drivers: lanes, following distance, signals, stop signs, turns, lane changes, parking, buses at stops, emergency runs.
 import { CARS, DIM } from './cars.js';
-const KINDS = Object.keys(CARS), PAINT = [[226, 227, 226], [226, 227, 226], [22, 23, 25], [26, 27, 30], [104, 108, 112], [176, 180, 183], [52, 56, 61], [132, 26, 30], [34, 58, 104], [190, 186, 172], [44, 74, 58], [168, 100, 44]], TAXI = [246, 190, 40], WHITE = [238, 238, 234], MIX = [['cross', 24], ['suv', 14], ['sedan', 20], ['old', 7], ['hatch', 5], ['bigsuv', 8], ['minivan', 5], ['van', 6], ['cargo', 2], ['pickup', 3], ['taxi', 5], ['truck', 3], ['truck2', 1], ['police', 1.2]];
+const KINDS = Object.keys(CARS), PAINT = [[205, 207, 206], [205, 207, 206], [22, 23, 25], [26, 27, 30], [104, 108, 112], [176, 180, 183], [52, 56, 61], [132, 26, 30], [34, 58, 104], [190, 186, 172], [44, 74, 58], [168, 100, 44]], TAXI = [246, 190, 40], WHITE = [212, 212, 208], MIX = [['cross', 24], ['suv', 14], ['sedan', 20], ['old', 7], ['hatch', 5], ['bigsuv', 8], ['minivan', 5], ['van', 6], ['cargo', 2], ['pickup', 3], ['taxi', 5], ['truck', 3], ['truck2', 1], ['police', 1.2]];
 const pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export class Traffic {
   constructor(L) { this.L = L; this.W = L.W; this.net = L.net; this.cars = []; this.max = 90; this.free = []; this.ev = []; this.emT = 40 + Math.random() * 80; }

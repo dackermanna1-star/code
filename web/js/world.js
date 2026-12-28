@@ -15,7 +15,7 @@ import { rings } from './geom/tile.js';
 import { landmarks } from './landmarks.js';
 import { Packs } from './store.js';
 export { PN };
-const PAINT = [[226, 227, 226], [22, 23, 25], [104, 108, 112], [176, 180, 183], [52, 56, 61], [30, 31, 34], [34, 58, 104], [214, 214, 210], [92, 96, 98], [24, 40, 60], [104, 84, 62], [44, 74, 58], [168, 160, 146], [70, 110, 150]];
+const PAINT = [[205, 207, 206], [22, 23, 25], [104, 108, 112], [176, 180, 183], [52, 56, 61], [30, 31, 34], [34, 58, 104], [214, 214, 210], [92, 96, 98], [24, 40, 60], [104, 84, 62], [44, 74, 58], [168, 160, 146], [70, 110, 150]];
 const PARK = 'cross cross cross cross cross suv suv suv sedan sedan sedan sedan sedan old old hatch bigsuv bigsuv minivan minivan van cargo pickup cross sedan suv cross cross cross cross cross suv suv suv sedan sedan sedan sedan sedan old old hatch bigsuv bigsuv minivan minivan van cargo pickup cross sedan suv truck truck2'.split(' ');
 const QMAX = 260000, TILE = 256, REG = 2048;
 const DINER = PN.indexOf('diner');
@@ -73,7 +73,7 @@ export class World {
   ipt(o) { const gl = this.gl; gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 44, o); gl.vertexAttribPointer(5, 2, gl.FLOAT, false, 44, o + 16); gl.vertexAttribPointer(6, 4, gl.UNSIGNED_BYTE, true, 44, o + 24); gl.vertexAttribPointer(7, 4, gl.FLOAT, false, 44, o + 28); }
   // street clutter kept at the chosen amount of small detail
   loose(t, k) { return this.q.small >= 1 || (hash(hash(k, 77), t.i * 131 + t.j) >>> 7 & 255) < this.q.small * 256; }
-  parked(t, k) { const h = hash(t.d.pr_v[k] * 7 + k, t.i * 91 + t.j), kind = PARK[h % PARK.length]; return { kind, h, c: kind === 'van' && h >> 9 & 3 || kind === 'cargo' && h >> 9 & 1 || kind === 'truck' || kind === 'truck2' ? [238, 238, 234] : PAINT[(h >>> 8) % 100 < 74 ? (h >>> 16) % 6 : (h >>> 16) % PAINT.length] }; }
+  parked(t, k) { const h = hash(t.d.pr_v[k] * 7 + k, t.i * 91 + t.j), kind = PARK[h % PARK.length]; return { kind, h, c: kind === 'van' && h >> 9 & 3 || kind === 'cargo' && h >> 9 & 1 || kind === 'truck' || kind === 'truck2' ? [212, 212, 208] : PAINT[(h >>> 8) % 100 < 74 ? (h >>> 16) % 6 : (h >>> 16) % PAINT.length] }; }
   put(m, x, y, z, r, sx, sz, c, a = 255, q0 = 0, q1 = 0, q2 = 0, q3 = 0) { if (m.cnt * 11 + 11 > m.data.length) { const d = new Float32Array(m.data.length * 2); d.set(m.data); m.data = d; m.u8 = new Uint8Array(d.buffer); } const o = m.cnt++ * 11, d = m.data, u = m.u8; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = r; if (m.fs) { sx *= m.fs; sz *= m.fs; } d[o + 4] = sx; d[o + 5] = sz; d[o + 7] = q0; d[o + 8] = q1; d[o + 9] = q2; d[o + 10] = q3; const q = o * 4 + 24; u[q] = c[0]; u[q + 1] = c[1]; u[q + 2] = c[2]; u[q + 3] = a; }
   flush(m) { const gl = this.gl; if (!m.cnt) return; gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); gl.bufferData(gl.ARRAY_BUFFER, m.data.subarray(0, m.cnt * 11), gl.DYNAMIC_DRAW); m.o[0] = this.po[0]; m.o[1] = this.po[1]; }
   // rebuild the lists of repeated things around the camera, a slice of a frame at a time, then swap them in together
