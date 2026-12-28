@@ -1,5 +1,5 @@
 import { L } from './layers.js';
-import { SKEL } from './body.js';
+import { SKEL, MAT } from './human.js';
 import { DMG } from './dmg.js';
 export const H = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2D; precision highp sampler2DShadow;
@@ -34,29 +34,36 @@ const ROOM = `vec3 room(float al, float z, vec3 v, vec3 n) { vec3 d = vec3(dot(v
 const DITH = `float bayer(vec2 p) { ivec2 q = ivec2(p) & 3; int v = q.x ^ q.y; int b = ((v & 1) << 3) | ((q.y & 1) << 2) | (v & 2) | ((q.y & 2) >> 1); return (float(b) + .5) / 16.; }\n`;
 // ---- everything built from quads: streets, buildings, furniture, vehicles, trees
 // kind: static city mesh, 'inst' for repeated models, 'piece' for a slab of building in motion
-export const worldVS = (inst, piece) => H + `
+export const worldVS = (inst, piece, hum) => H + `
 in vec4 aP; in vec4 aN; in vec2 aU; in vec4 aC; ${inst ? 'in vec4 iP; in vec2 iS; in vec4 iC; in vec4 iQ; uniform vec4 uW;' : ''}
 uniform vec4 uO; uniform vec4 uD; uniform mat4 uV; uniform float uZ; ${inst ? '' : `uniform vec4 uQo; out vec3 vQ;${piece ? ' uniform mat4 uMt; out vec3 vN0;' : ''}`}
-out vec3 vR; out vec3 vN; out vec2 vU; out vec4 vC; flat out int vL; flat out int vF; out float vA; out float vFade;
+out vec3 vR; out vec3 vN; out vec2 vU; out vec4 vC; flat out int vL; flat out int vF; out float vA; out float vFade;${hum ? ' out vec3 vX; out vec3 vZ; flat out vec4 vI;' : ''}
 ${inst ? `vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
 ${SKEL}` : ''}
 void main() {
   vec3 p = aP.xyz * vec3(.01, .01, .0125); int f = int(aP.w); vec3 n = aN.xyz; float ao = aN.w; int lay = int(aC.x * 255. + .5); vec4 col = vec4(aC.yzw, 1.); vU = aU / 256.; vF = f;
   ${inst ? `
   int lim = f >> 8; vFade = 0.; float lampk = -1.;
-  if ((f & 128) != 0) {                                 // leaves: cards keep their shape whatever the crown's proportions, and sway
+  bool hu = uW.y < -50.;
+  if (hu) {                                             // people: finer coordinates, joints with soft weights
+    int lo = f & 255; vF = 0; p *= uW.x; float h0 = fract(sin(dot(floor(iC * 255. + .5), vec4(12.9898, 78.233, 37.719, 4.581))) * 43758.5453); col = vec4(cloth(aC, iC, h0), aC.w);
+    ${hum ? 'vec3 q1 = p, q2 = p; vX = vec3(1., 0., 0.); vZ = vec3(0., 0., 1.); int sk = (int(iC.w * 255. + .5) >> 3) & 7; float h1 = fract(h0 * 97.31); vI = vec4(uW.z + ((sk > 1 && sk < 6) || sk == 7 ? (uW.z > 0. ? (h1 < .5 ? 0. : 1.) : (h1 < .5 ? 1. : 2.)) : uW.z > 0. ? floor(h1 * 3.99) : h1 < .6 ? 0. : h1 < .8 ? 1. : 3.), floor(fract(h0 * 311.7) * 25.), h0, uW.w);' : ''}
+    if (lim != 42) { ${hum ? 'if (lay == 1) { person(lim, lo, q1, vX); person(lim, lo, q2, vZ); }' : ''} person(lim, lo, p, n); p *= vec3(iS.x, iS.x, iS.y); }
+    else { p *= vec3(iS.x, iS.x, iS.y); p.xz = rot(p.xz, iQ.x); n.xz = rot(n.xz, iQ.x); p.yz = rot(p.yz, iQ.y); n.yz = rot(n.yz, iQ.y); ${hum ? 'vX.xz = rot(vX.xz, iQ.x); vZ.xz = rot(vZ.xz, iQ.x); vX.yz = rot(vX.yz, iQ.y); vZ.yz = rot(vZ.yz, iQ.y);' : ''} }
+    ${hum ? 'vX.xy = rot(vX.xy, iP.w); vZ.xy = rot(vZ.xy, iP.w);' : ''}
+  } else if ((f & 128) != 0) {                          // leaves: cards keep their shape whatever the crown's proportions, and sway
     vec3 c0 = p * vec3(iS.x, iS.x, iS.y); float sz = float(lim & 127) / 64. * iS.x; if (sz > 0.) { float h = fract(sin(dot(aP.xyz, vec3(.1271, .3117, .0747))) * 437.5453), h2 = fract(h * 57.31), h3 = fract(h * 311.7); float az = h * 6.283, el = (h2 - .25) * 1.5, ro = h3 * 6.283; vec3 U = vec3(-sin(az), cos(az), 0.), V = vec3(-cos(az) * sin(el), -sin(az) * sin(el), cos(el)); vec2 q = rot(vU * 2. - 1., ro) * sz; c0 += U * q.x + V * q.y; col.rgb *= .80 + .40 * h2; }
     float w = cam.w * 1.1 + iP.x * .31 + c0.x * .5; float am = tm.y * .012 * c0.z; c0.xy += am * vec2(sin(w), cos(w * 1.17)) + tm.y * .035 * vec2(sin(cam.w * 4.3 + c0.z * 2.1 + c0.y * 3.), cos(cam.w * 3.7 + c0.x * 2.7)); p = c0; ao *= .96 + .04 * sin(w * 2.);
-  } else if (lim > 31 && lim < 42) { person(lim, p, n); p *= vec3(iS.x, iS.x, iS.y); if (aC.y < .1 && lay == ${L.people}) col.rgb = pow(cloth(aC, iC.w), vec3(.4545)); }
+  }
   else { if (lim >= 20 && lim < 22) { vec2 pv = vec2(lim == 20 ? uW.x : uW.y, uW.z); p.xz = rot(p.xz - pv, -iQ.z) + pv; n.xz = rot(n.xz, -iQ.z); if (lim == 20) { vec2 c = vec2(uW.x, sign(aP.y) * uW.w); p.xy = rot(p.xy - c, iQ.w) + c; n.xy = rot(n.xy, iQ.w); } }
     else if (lim >= 8 && lim < 15) { int st = int(iC.w * 255. + .5); float bl = step(.5, fract(cam.w * 1.5 + iP.w)); lampk = lim == 8 ? ((st & 1) != 0 ? 2.2 : 0.) : lim == 9 ? ((st & 2) != 0 ? 2.6 : (st & 1) != 0 ? 1.15 : 0.) : lim == 10 ? ((st & 4) != 0 ? bl * 2.4 : 0.) : lim == 11 ? ((st & 8) != 0 ? bl * 2.4 : 0.) : lim == 12 ? ((st & 16) != 0 ? 1.6 : 0.) : (st & 32) != 0 ? step(.5, fract(cam.w * 2.3 + (lim == 14 ? .5 : 0.))) * 4. : 0.; }
-    p *= vec3(iS.x, iS.x, iS.y); if (uW.z > 0.) { p.xz = rot(p.xz, iQ.x); n.xz = rot(n.xz, iQ.x); p.yz = rot(p.yz, iQ.y); n.yz = rot(n.yz, iQ.y); } if (lim == 42 && aC.y < .1 && lay == ${L.people}) col.rgb = pow(cloth(aC, iC.w), vec3(.4545)); }
-  p.xy = rot(p.xy, iP.w); n.xy = rot(n.xy, iP.w); p += iP.xyz; if (min(aC.y, min(aC.z, aC.w)) > .99) col.rgb *= iC.rgb;
+    p *= vec3(iS.x, iS.x, iS.y); if (uW.z > 0.) { p.xz = rot(p.xz, iQ.x); n.xz = rot(n.xz, iQ.x); p.yz = rot(p.yz, iQ.y); n.yz = rot(n.yz, iQ.y); } }
+  p.xy = rot(p.xy, iP.w); n.xy = rot(n.xy, iP.w); p += iP.xyz; if (!hu && min(aC.y, min(aC.z, aC.w)) > .99) col.rgb *= iC.rgb;
   if (lim == 60) vF = 2048;                             // trim inside the car you sit in: the roof keeps the sky off it
   if (lampk >= 0.) { vF = 48; col.a = lampk > 0. ? 1. + lampk : .55; }
   ` : 'vFade = (f & 4) != 0 ? uD[f & 3] : 0.;'}
   ${piece ? 'vQ = p + uO.xyz; vN0 = n; vR = (uMt * vec4(vQ, 1.)).xyz; vN = mat3(uMt) * n;' : `vR = p + uO.xyz; vN = n; ${inst ? '' : 'vQ = vR - uQo.xyz;'}`} vC = col; vL = lay; vA = ao; gl_Position = uV * vec4(vR, 1.);
-  ${inst ? `int ln = (f >> 4) & 3; if (ln > 0 && (f & 128) == 0) { float t = fract(tm.x + floor(iC.w * 255. + .5) / 256.); int on = t < .42 ? 3 : t < .47 ? 2 : 1; vC.a = on == ln ? 3. : .12; }
+  ${inst ? `if (hu) return; int ln = (f >> 4) & 3; if (ln > 0 && (f & 128) == 0) { float t = fract(tm.x + floor(iC.w * 255. + .5) / 256.); int on = t < .42 ? 3 : t < .47 ? 2 : 1; vC.a = on == ln ? 3. : .12; }
   else if (lim > 43 && lim < 52) { float t = fract(tm.x + floor(iC.w * 255. + .5) / 256. + (lim > 47 ? .5 : 0.)); int k = lim & 3; float left = ceil((.42 - t) * 60.), on = k == 0 ? (t < .18 ? 0. : t < .42 ? step(.5, fract(t * 60.)) : 1.) : k == 1 ? (t < .18 ? 1. : 0.) : t >= .18 && t < .42 && (k == 3 || left > 9.) ? 1. : 0.; if (k > 1) { float d = k == 2 ? floor(left / 10.) : mod(left, 10.); vU += vec2(mod(d, 4.), floor(d / 4.)) * .25; } vF = 48; vC.a = on > .5 ? 3.4 : .1; if (on < .5) gl_Position.z += .00002 * gl_Position.w; else gl_Position.z -= .00004 * gl_Position.w; }` : ''}
 }`;
 // surface numbers: r normal strength is baked into uN (xy normal, z roughness, w metalness)
@@ -111,6 +118,32 @@ void main() {
     if (leaf < .5) { float occ = mix(ao, 1., .35) * (rg > .6 ? .55 : 1.) * (1. - mix(.70, .86, sun.w) * cabin); e += env(r, rg) * F * occ * (g > .5 ? 1.6 + 2.2 * (1. - f5) : 1.); e += sunC.rgb * min(D * vis, 60.) * F * max(nl, 0.) * sh; c *= 1. - met * .85; } else e += sunC.rgb * .05 * pow(nh, 12.) * sh; }
   ${sign ? 'e += c * nt * ((vF & 64) != 0 ? 1.9 : (vF & 512) != 0 ? .05 : 1.1);' : `if (g > .02) { c = mix(c, c * .62, g); float lit = h21(floor(vU) + floor(vR.xy + cam.xy * 0. - uO.xy) * .013 + vec2(float(vL)) * .37); bool shop = vL >= ${L.storeglass} && vL <= ${L.store3}; if (shop) lit = .7 + .2 * lit; e += (shop ? .42 : 1.) * (vL == ${L.carglass} ? 0. : 1.) * g * nt * step(.56, lit) * mix(vec3(1.0, .66, .34), vec3(.8, .85, .95), step(.93, lit)) * (.35 + .65 * fract(lit * 17.)) * (.3 + t.r * 2.2) * .9; }
   if ((vF & 64) != 0 && !cut) { e += c * nt * (vL == ${L.litstrip} ? 13. : 5.); } int ln = (vF >> 4) & 3; if (ln > 0 && (vF & 128) == 0) { c *= min(vC.a, 1.); e += c * max(vC.a - 1., 0.) * (1.2 + 1.6 * nt); }`}
+  o = fin(c * L0 + e, vR);
+}`;
+// ---- people: skin that lets light through, hair that shines along its strands, cloth with folds
+export const personFS = H + LIGHT + `
+in vec3 vR; in vec3 vN; in vec2 vU; in vec4 vC; flat in int vL; flat in int vF; in float vA; in vec3 vX; in vec3 vZ; flat in vec4 vI; out vec4 o; uniform sampler2DArray uH; uniform sampler2D uNz;
+vec4 cell(vec2 p, vec2 at, float k, float l, vec2 dx, vec2 dy) { return textureGrad(uH, vec3((at + clamp(p, .004, .996)) * k, l), dx * k, dy * k); }
+void main() {
+  int m = vL; float dist = length(vR); vec3 v = vR / max(dist, .001), n0 = normalize(vN), n, c = vC.rgb; if (!gl_FrontFacing) n0 = -n0; n = n0; vec2 dx = dFdx(vU), dy = dFdy(vU); vec3 px = dFdx(vR), py = dFdy(vR);
+  float det = dx.x * dy.y - dx.y * dy.x; vec3 T = (px * dy.y - py * dx.y) * sign(det), B = (py * dx.x - px * dy.x) * sign(det); T -= n0 * dot(T, n0); B -= n0 * dot(B, n0); T *= inversesqrt(max(dot(T, T), 1e-20)); B *= inversesqrt(max(dot(B, B), 1e-20));
+  float rough = .86, ao = clamp(vA, 0., 1.), f0 = .04, sheen = 0., skin = 0., hair = 0., x = floor(vC.a * 255. + .5), near = smoothstep(14., 3., dist);
+  if (m == ${MAT.face}) { float q = mod(vI.x, 4.); vec2 at = vec2(mod(q, 2.), floor(q / 2.)); float l = floor(vI.x / 4.); vec4 k = cell(vU, at, .5, l, dx, dy), g = cell(vU, at, .5, 3. + l, dx, dy); vec3 t = k.rgb * 1.25; c = mix(t * t * .9, c * t, k.a); vec3 w = g.rgb * 2. - 1.; n = normalize(vX * w.x + cross(vZ, vX) * w.y + vZ * w.z); ao *= g.a; float wet = 1. - k.a; rough = mix(.50, .10, wet); skin = 1. - .6 * wet; f0 = .028; }
+  else if (m == ${MAT.skin}) { skin = 1.; rough = .52; f0 = .028; float z = texture(uNz, vU * 1.7).g; c *= .92 + .16 * z; }
+  else if (m == ${MAT.hair}) { hair = 1.; float s = texture(uNz, vec2(vU.x * 1.9, vU.y * .11)).g, s2 = texture(uNz, vec2(vU.x * 7., vU.y * .23 + .3)).a; c *= mix(1., (.35 + 1.3 * s) * (.45 + 1.1 * s2), smoothstep(30., 6., dist)); ao *= mix(1., .55 + .6 * s, near); n = normalize(n0 + T * (s2 - .5) * .8 * near); }
+  else if (m == ${MAT.hard} || m == ${MAT.lens} || m == ${MAT.screen}) { rough = m == ${MAT.hard} ? .35 : .06; if (m != ${MAT.hard}) f0 = .08; }
+  else {
+    float k = x > 2.5 ? 3. : x; if (m == ${MAT.denim}) k = 1.; vec2 at = vec2(mod(k, 2.), floor(k / 2.)); vec4 g = cell(vec2(fract(vU.x), fract(vU.y)), at, .5, 5., dx, dy); vec2 b = g.rg * 2. - 1.; float amp = m == ${MAT.shoe} ? 0. : m == ${MAT.puff} ? .5 : m == ${MAT.wool} ? .7 : m == ${MAT.denim} ? 1.1 : 1.; n = normalize(n0 + (T * b.x + B * b.y) * amp * 1.5); ao *= mix(1., g.a, amp);
+    if (m == ${MAT.print}) { float id = vI.y; if (vI.w > .5) id = vI.z < .3 ? 2. : vI.z < .45 ? 8. : vI.z < .6 ? 11. : vI.z < .7 ? 1. : 0.; bool all = id == 1. || id == 2. || id == 8. || id == 11. || id == 15.; vec2 q; if (all) q = fract(vec2(vU.x * 4., vU.y * (x > 1.5 ? 2.36 : 2.56))); else { q = vec2((vU.x - .5) / .27 + .5, (vU.y - .62) * 2.35 + .5); if (id == 3.) q.x = fract(vU.x * 4.); }
+      if (id > .5 && id < 15.5 && (all || x < 1.5) && min(q.x, q.y) > 0. && max(q.x, q.y) < 1.) { vec2 s = all ? vec2(4., 2.5) : vec2(1. / .27, 2.35); vec4 t = cell(q, vec2(mod(id, 4.), floor(id / 4.)), .25, 2., dx * s, dy * s); vec3 tc = t.rgb / max(t.a, .01); tc *= tc; float lb = dot(c, vec3(.3, .55, .15)); if (lb > .30 && dot(tc, vec3(.333)) > .5) tc = vec3(.03, .035, .05); c = mix(c, tc, t.a * .92); } }
+    float w = texture(uNz, vU * vec2(9., 7.)).g - .5, w2 = texture(uNz, vU * 1.3).r - .5; c *= 1. + w * .30 * near + w2 * .22; if (m == ${MAT.denim}) { float fade = smoothstep(.1, .5, g.a) * texture(uNz, vU * .9).g; c = mix(c, c * 1.7 + .012, fade * .45 * (.4 + .6 * max(dot(n0, vX), 0.))); }
+    if (m == ${MAT.nylon} || m == ${MAT.puff}) { rough = .48; f0 = .045; } else if (m == ${MAT.shoe}) { rough = .55; } else if (m == ${MAT.wool}) sheen = .5; else if (m == ${MAT.canvas}) { rough = .75; sheen = .12; } else sheen = .28;
+  }
+  float nl = dot(n, sun.xyz), nv = max(dot(-v, n), 0.), g0 = dot(n0, sun.xyz); vec3 wr = skin * vec3(.25, .14, .10), d3 = clamp((nl + wr) / (1. + wr), 0., 1.); if (hair > .5) d3 = vec3(clamp((nl + .35) / 1.35, 0., 1.)) * .8; float sh = max(d3.r, 0.) > 0. && sunC.a > 0. ? shadow(vR, n0, max(g0, 0.)) : 0.; vec3 shc = mix(vec3(sh), pow(vec3(sh), vec3(.88, 1., 1.03)), skin);
+  vec3 amb = mix(gnd.rgb, skyA(), n.z * .5 + .5), aoc = mix(vec3(ao), pow(vec3(ao), vec3(.86, 1., 1.05)), skin), L0 = amb * aoc + sunC.rgb * d3 * shc * mix(1., ao, .45) + lamps(vR, n) * mix(1., ao, .5) + points(vR, n), e = vec3(0.);
+  vec3 r = reflect(v, n), h = normalize(sun.xyz - v); float f5 = pow(1. - nv, 5.), nh = max(dot(n, h), 0.), F = f0 + (max(1. - rough, f0) - f0) * f5, a2 = rough * rough; a2 = max(a2 * a2, .0004); float dd = nh * nh * (a2 - 1.) + 1., D = a2 / (3.1416 * dd * dd), vis = .25 / max(mix(max(nl, 0.) * nv, 1., .12 + rough * .4), .02);
+  if (hair < .5) { e += env(r, rough) * F * ao * (rough > .6 ? .5 : 1.) + sunC.rgb * min(D * vis, 40.) * F * max(nl, 0.) * sh; e += sheen * c * (amb * ao + sunC.rgb * sh * max(nl * .5 + .5, 0.)) * pow(1. - nv, 3.); }
+  else { float j = (texture(uNz, vU * vec2(3., .3)).b - .5) * .35; vec3 t1 = normalize(B + n0 * (j - .10)), t2 = normalize(B + n0 * (j + .16)); float a = dot(t1, h), b = dot(t2, h); e += sunC.rgb * sh * smoothstep(-.3, .4, g0) * (vec3(.055) * pow(max(1. - a * a, 0.), 60.) + c * 1.1 * pow(max(1. - b * b, 0.), 18.)) + env(r, .55) * (.02 + .10 * f5) * ao; }
   o = fin(c * L0 + e, vR);
 }`;
 // ---- paint, paper, stains, water, neon and shop interiors: thin quads blended over the finished surfaces (geom/decal.js)

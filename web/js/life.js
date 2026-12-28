@@ -3,7 +3,7 @@ import { Net } from './net.js';
 import { Traffic } from './traffic.js';
 import { People } from './people.js';
 import { CARS } from './cars.js';
-import { BODIES } from './body.js';
+import { BODIES } from './human.js';
 const KINDS = Object.keys(CARS), DAY = [.22, .15, .12, .12, .18, .35, .7, .95, 1, .92, .88, .9, .94, .94, .96, 1, 1, 1, .95, .82, .68, .55, .42, .3, .22];
 export class Life {
   constructor(W, idx, player) { this.W = W; this.idx = idx; this.player = player; this.t = 0; this.net = new Net(W); this.net.solid = (x, y) => { const t = W.tileAt(x, y); return !!t && !!t.d.b_np && player.roof(t, x - t.x, y - t.y, 1e9) > t.h(x - t.x + 128, y - t.y + 128) + 1.4; }; this.traffic = new Traffic(this); this.people = new People(this); this.trains = []; this.tr = W.tracks.map((a, i) => { const n = a.length / 3, p = new Float32Array(a.length); for (let k = 0; k < a.length; k++) p[k] = a[k] / 10; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let k = 0; k < n; k++) { x0 = Math.min(x0, p[k * 3]); x1 = Math.max(x1, p[k * 3]); y0 = Math.min(y0, p[k * 3 + 1]); y1 = Math.max(y1, p[k * 3 + 1]); } return { p, n, len: (n - 1) * 14, bb: [x0, y0, x1, y1], dir: i & 1 ? -1 : 1 }; }); }

@@ -18,7 +18,7 @@ export const SPEC = {
 // grip, drag and roughness of each kind of ground
 const SURF = c => c === 2 || c === 3 || c === 4 || c === 10 || c === 12 ? [.58, .055, .014] : c === 5 ? [.5, .13, .012] : c === 13 || c === 14 ? [.64, .045, .012] : c === 17 || c === 18 ? [.9, .018, .009] : c === 1 || c === 9 || c === 15 || c === 16 ? [.96, .014, .002] : c === 7 ? [.4, .3, .01] : c === 35 ? [.85, .016, .004] : [1, .012, .0016];
 const curve = (r, red) => { const x = r / red; return x < .16 ? .55 + x * 1.9 : x < .62 ? .854 + (x - .16) * .317 : x < .9 ? 1 - (x - .62) * .55 : Math.max(0, .846 - (x - .9) * 2.4); };
-const NEED = { litter: .8, cone: .2, barrel: .5, newsbox: 1.5, stopsign: 3, streetsign: 3.4, busstop: 3.6, meter: 4, mailbox: 4.5, citibike: 2, bench: 4, picnic: 3, bikerack: 4.5, hydrant: 7.5, bollard: 10, alarm: 6, parklamp: 6.5, flagpole: 8, linknyc: 7, shelter: 5, lamp: 11, lamp_double: 11.5, signal: 12, signal_l: 12, pole: 18, dumpster: 6 };
+const NEED = { litter: .8, cone: .2, barrel: .5, newsbox: 1.5, stopsign: 3, streetsign: 3.4, busstop: 3.6, meter: 4, mailbox: 4.5, citibike: 2, bench: 4, picnic: 3, bikerack: 4.5, hydrant: 7.5, bollard: 10, alarm: 6, parklamp: 6.5, flagpole: 8, linknyc: 7, shelter: 5, lamp: 11, lamp_double: 11.5, diner: 6, cafe: 1.4, signal: 12, signal_l: 12, pole: 18, dumpster: 6 };
 export class Drive {
   constructor(W, L, P, arms, D, S, msg) {
     Object.assign(this, { W, L, P, arms, D, S, msg }); this.c = null; this.cam = 0; this.mine = []; this.in = { t: 0, b: 0, s: 0, h: 0 }; this.orb = [0, 0, 9]; this.near = null; this.tNear = 0; this.shells = []; this.ext = { gas: 0, brk: 0, st: 0 }; this.cy = 0; this.cp = 0; this.fov = 1.13; this.head = [0, 0, 0]; this.note = null; this.odo = 0; this.pb = [];
