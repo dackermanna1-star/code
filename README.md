@@ -27,9 +27,10 @@ Shots not yet in `renders/` are still rendering.
 | `scripts/build.py` | Assembles terrain, forest, mist, bluff, plants, lights and cameras |
 | `scripts/render.py`, `scripts/grade.py` | Renders a camera to linear EXR, then applies the film grade |
 
-Everything runs on `bpy` 5.3.1 (Python 3.13) with `numpy`, `scipy`, `numba` and `pillow`. The
-scripts read and write a working folder set by the `WORK` environment variable, which must hold the
-downloaded assets listed below.
+Everything runs on `bpy` 5.3.1 (Python 3.13) with `numpy`, `scipy`, `numba` and `pillow`.
+`scripts/run_all.sh` runs the whole pipeline, starting with `scripts/fetch_assets.py`, which
+downloads the assets listed below. Intermediate files, including `scene.blend`, go to `./work`, or
+to the folder in the `WORK` environment variable.
 
 ### Asset credits
 

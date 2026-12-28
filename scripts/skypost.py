@@ -1,7 +1,7 @@
 """Finish the baked sky: multi-scale local contrast, fine wisps, pillar halo and stronger light shafts. sky_hi.npy -> sky_fin.npy"""
 import numpy as np, os
 from scipy.ndimage import gaussian_filter as G, map_coordinates
-S=os.environ.get('WORK','/tmp/claude-0/s/095232109767/scratchpad')+'/'
+S=os.path.realpath(os.environ.get('WORK','work'))+'/'
 A=np.load(S+'sky_hi.npy').astype(np.float32); A=np.stack([G(A[:,:,c],(1.7,1.1)) for c in range(3)],-1); H,W,_=A.shape; a0,a1,e0,e1=-40.,40.,-3.,40.
 az=np.linspace(a0,a1,W,dtype=np.float32)[None,:]; el=np.linspace(e1,e0,H,dtype=np.float32)[:,None]
 sm=lambda a,b,x:np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
@@ -19,7 +19,8 @@ edge=np.clip(G(L,2)-G(L,26),0,None); edge=edge/(np.percentile(edge,99)+1e-6); bx
 lit=sm(.05,.35,G(L,8)); fil=G(rid*(.25+1.1*np.clip(edge,0,1))*lit,.7)*fall
 A=A*np.exp(np.clip(D*m,-.80,1.25))[:,:,None]+ (fil*m*.42)[:,:,None]*np.array([.86,.92,1.],np.float32)
 # fine cloud grain (warped fractal noise riding on the lit surfaces) and storm-blue balance
-det=sum(a*warp(nz(c)) for c,a in((64,.50),(31,.42),(15,.36),(7.5,.30),(3.8,.22))); A*=np.exp(np.clip(det*.30*m*(.35+.65*lit),-.6,.6))[:,:,None]
+soft=[nz(150),nz(150)]                    # each octave is displaced by less than its own size: more would smear it into contour lines
+det=sum(a*map_coordinates(nz(c),[Y+soft[0]*c*.45+wy*min(1,c/110),X+soft[1]*c*.45+wx*min(1,c/110)],order=1,mode='nearest') for c,a in((64,.50),(31,.42),(15,.36),(7.5,.30),(3.8,.22))); A*=np.exp(np.clip(det*.30*m*(.35+.65*lit),-.6,.6))[:,:,None]
 hi=sm(5.,12.,el)[:,:,None]; A*=1+hi*(np.array([.90,.985,1.20],np.float32)-1)
 # pillar halo
 da=np.abs(az-bx); top=sm(11.6,15.2,el); v=top*(.34*np.exp(-(da/.22)**2)+.26*np.exp(-(da/.60)**2)+.17*np.exp(-da/1.6)); st=1+.25*np.interp(az,np.linspace(a0,a1,W),G(rng.normal(0,1,W),3)*2.2)*np.exp(-(da/1.0)**2); v=v*st

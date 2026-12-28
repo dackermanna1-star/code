@@ -1,7 +1,7 @@
 """Re-pose the CC0 Poly Haven rearing statue into a calm standing horse. Output: horse.npz (V metres, F), facing +X."""
 import bpy, bmesh, numpy as np, scipy.sparse as sp, sys, os
 from scipy.spatial import cKDTree
-S=os.environ.get('WORK','/tmp/claude-0/s/095232109767/scratchpad')
+S=os.path.realpath(os.environ.get('WORK','work'))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 with bpy.data.libraries.load(S+'/ph/horse_statue_01/horse_statue_01.blend') as (a,b): b.objects=['horse_statue_01']

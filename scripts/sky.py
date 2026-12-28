@@ -2,7 +2,7 @@
 Writes linear float32 npy: rows top->bottom elevation, columns azimuth left->right (0 = +Y view axis)."""
 import numpy as np, numba as nb, sys, time, os
 from numba import njit, prange
-S=os.environ.get('WORK','/tmp/claude-0/s/095232109767/scratchpad')
+S=os.path.realpath(os.environ.get('WORK','work'))
 az0,az1,el0,el1,W,H=[float(x) for x in sys.argv[2:8]]; W=int(W);H=int(H); out=sys.argv[1]
 fm=dict(fastmath=True,cache=True)
 @njit(**fm)

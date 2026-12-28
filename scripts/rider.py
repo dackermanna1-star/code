@@ -3,7 +3,7 @@ import bpy, bmesh, numpy as np, math, os, sys, scipy.sparse as sp
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 from scipy.spatial import cKDTree
-S=os.environ.get('WORK','/tmp/claude-0/s/095232109767/scratchpad'); rng=np.random.default_rng(3)
+S=os.path.realpath(os.environ.get('WORK','work')); rng=np.random.default_rng(3)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 col=bpy.data.collections.new('HorseRider'); sc.collection.children.link(col)
 def mesh(name,V,F,mat=None,smooth=True):
@@ -212,14 +212,25 @@ pr=[(.110,-.135),(.112,-.11),(.106,-.07),(.107,-.02),(.110,.03),(.107,.075),(.09
 for r,h in pr:
     for a in np.linspace(0,2*np.pi,n,endpoint=False):
         q=.86+.14*np.cos(a)**2; snout=max(np.cos(a),0)**5*np.exp(-((h+.035)/.055)**2)*.050; V.append(hc+hd*h+hf*(np.cos(a)*r*1.13+snout-.010*(h>.1)*(h*9))+hl*np.sin(a)*r*q)
-F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(pr)-1) for j in range(n)]; o=scl(mesh('Helmet',V,F,STEEL),hc); m=o.modifiers.new('b','SUBSURF'); m.levels=2; m=o.modifiers.new('s','SOLIDIFY'); m.thickness=.004; bake(o)
+F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(pr)-1) for j in range(n)]; o=scl(mesh('Helmet',V,F,STEEL),hc); m=o.modifiers.new('b','SUBSURF'); m.levels=2; m=o.modifiers.new('s','SOLIDIFY'); m.thickness=.004; helm=bake(o)
 def band(h,r,w,mat,a0=-np.pi,a1=np.pi,lift=.004,name='HelmBand',N=60,dark=False):
     V=[]
     for a in np.linspace(a0,a1,N):
         q=.86+.14*np.cos(a)**2; sn=max(np.cos(a),0)**5*np.exp(-((h+.035)/.055)**2)*.050
         for dz,l in((-w/2,0),(-w/2,lift),(w/2,lift),(w/2,0)): V.append(hc+hd*(h+dz)+hf*(np.cos(a)*(r+l)*1.13+sn)+hl*np.sin(a)*(r+l)*q)
     F=[(i*4+j,i*4+j+1,i*4+j+5,i*4+j+4) for i in range(N-1) for j in range(3)]; return scl(mesh(name,V,F,mat),hc)
-DARK=pbsdf('Void',(.002,.002,.002),.9); band(.026,.1105,.013,DARK,-1.0,1.0,.0045,'EyeSlit'); [band(h_,.110,.004,DARK,a_,a_+.05,.012,'Breath',6) for h_ in(-.030,-.045,-.060) for a_ in(-.62,-.50,-.38,.33,.45,.57)]; band(.052,.109,.016,GOLD); band(-.118,.112,.018,GOLD)
+DARK=pbsdf('Void',(.002,.002,.002),.9); band(.052,.109,.016,GOLD); band(-.118,.112,.018,GOLD)
+# eye slit and breathing holes: dark shapes laid flush on the visor by casting rays at the finished helmet
+hb=BVHTree.FromPolygons([v.co.copy() for v in helm.data.vertices],[tuple(f.vertices) for f in helm.data.polygons])
+def onhelm(a_,h_):
+    d=hf*np.cos(a_)+hl*np.sin(a_); q,nn,_,_=hb.ray_cast(Vector(hc+hd*h_*RK+d*.4),Vector(-d)); nn=np.array(nn); return np.array(q)+nn*np.sign(nn@d)*.0006
+_a=np.linspace(-1.0,1.0,81); _w=.0062*np.minimum(1,((1-np.abs(_a))/.05).clip(.15))**.5     # eye slit with rounded ends
+mesh('EyeSlit',[onhelm(a_,.026+j*w_) for a_,w_ in zip(_a,_w) for j in(-1,0,1)],[(i*3+j,i*3+j+1,i*3+j+4,i*3+j+3) for i in range(80) for j in(0,1)],DARK)
+def slot(h,a,wa=.055,wh=.0042,k=14):
+    V=[onhelm(a,h)]+[onhelm(a+wa/2*np.cos(t),h+wh/2*np.sin(t)) for t in np.linspace(0,2*np.pi,k,endpoint=False)]
+    mesh('Breath',V,[(0,i+1,(i+1)%k+1) for i in range(k)],DARK)
+for h_ in(-.026,-.042,-.058):
+    for a_ in(.30,.42,.54,.66): slot(h_,a_); slot(h_,-a_)
 V=[];N=60                                                                    # comb crest following the skull profile
 _h=np.array([h for r_,h in pr if h>=.05]+[.212]); _r=np.array([r_ for r_,h in pr if h>=.05]+[0.]); _t=np.linspace(0,1,len(_h)); _pts=[(np.interp(t_,_t,_r)*1.13-.010*(np.interp(t_,_t,_h)>.1)*np.interp(t_,_t,_h)*9,np.interp(t_,_t,_h)) for t_ in np.linspace(0,1,30)]+[(-np.interp(t_,_t,_r)*1.13-.010*(np.interp(t_,_t,_h)>.1)*np.interp(t_,_t,_h)*9,np.interp(t_,_t,_h)) for t_ in np.linspace(1,0,30)]
 for i,(fx_,hz_) in enumerate(_pts):

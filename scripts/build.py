@@ -1,7 +1,7 @@
 """Assemble the full scene -> scene.blend. Units metres. Hero camera at the origin looking +Y; horizon at z=0."""
 import bpy, numpy as np, math, os, sys, random, time
 from mathutils import Vector, Matrix, Euler
-S=os.environ.get('WORK','/tmp/claude-0/s/095232109767/scratchpad')+'/'; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import castle as CA
+S=os.path.realpath(os.environ.get('WORK','work'))+'/'; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import castle as CA
 t0=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; rng=np.random.default_rng(11); R=random.Random(5)
 def coll(n): c=bpy.data.collections.new(n); sc.collection.children.link(c); return c
 C_={n:coll(n) for n in('Sky','Valley','Forest','Castle','City','Foreground','Plants','Lights','Cameras')}
@@ -113,6 +113,8 @@ for i in range(30):
     if abs(x-PX)<1.9 and 29.5<y<33.2: continue
     inst(R.choice(rocks),'Foreground',(x,y,float(zfg(np.array([x]),np.array([y]))[0])-.06),(R.uniform(-.4,.4),R.uniform(-.4,.4),R.uniform(0,6.28)),R.uniform(.5,1.5)*(.55 if i<16 else .6))
 for (x,y,z,s_) in((-3.3,29.7,-6.5,1.0),(-3.25,30.9,-6.6,1.1),(-3.5,28.9,-6.6,1.0),(-3.2,32.2,-6.7,1.1),(-4.2,28.4,-6.6,1.1),(-3.0,30.2,-7.6,1.2),(-3.2,29.2,-7.5,1.2),(-3.5,29.9,-5.75,.6),(-3.35,31.5,-5.85,.7)): inst(R.choice(rocks),'Foreground',(x,y,z),(R.uniform(-.5,.5),R.uniform(-.5,.5),R.uniform(0,6.28)),s_)
+for i in range(26):                                        # broken rock over the bare end of the bluff
+    y=R.uniform(29.2,31.7); z=R.uniform(-6.7,-5.25); inst(R.choice(rocks),'Foreground',(-2.80+.10*(-5.1-z)+R.uniform(-.06,.04),y,z),(R.uniform(-3,3),R.uniform(-3,3),R.uniform(0,6.28)),R.uniform(.24,.44))
 fort=load('modular_fort_01',['modular_fort_01_wall_thick_end_02','modular_fort_01_wall_thick_straight_01','modular_fort_01_tower_round'])
 inst(fort[0],'Foreground',(-13.0,29.4,-9.75),(0,.02,math.pi/2),(1.,1.0,1.0)); inst(fort[1],'Foreground',(-28.3,29.7,-9.1),(0,-.01,math.pi/2),1.); inst(fort[2],'Foreground',(-33,38,-13.),(0,0,.4),1.)
 br=load('dry_branches_medium_01',['dry_branches_medium_01_a','dry_branches_medium_01_b','dry_branches_medium_01_c']); px,py=-.66,18.4
@@ -131,6 +133,7 @@ plat=lambda x,y:(x>-26)&(y>28.6)
 hoof=lambda x,y:plat(x,y)&~((np.abs(x-PX)<1.5)&(np.abs(y-PY)<.55)&(rng.random(len(x))<.55))
 scat(G1,6200,(-15,-2.2,28.4,39),.42,.9,hoof); scat(G2,2400,(-15,-2.2,28.4,39),.6,1.25,hoof); scat(S3,170,(-15,-2.3,28.6,31.),.7,1.4,plat); scat(RO,60,(-15,-7.6,28.7,36),.6,1.5,plat); scat(SH,46,(-16,-8.4,28.5,33),.5,1.2,plat); scat(G2,520,(-4.6,-2.3,29,33.5),1.0,2.3,plat); scat(S3,60,(-4.3,-2.4,29,33.5),.8,1.5,plat)
 for i in range(110): x=R.uniform(-16,-8.9); s=R.uniform(.35,.95); inst(R.choice(SH+RO),'Plants',(x,R.uniform(28.6,31.),-1.25+R.uniform(-.9,.02) if R.random()<.6 else R.uniform(-5,-2)),(R.uniform(-.9,.3),R.uniform(-.5,.5),R.uniform(0,6.28)),s)     # growth on the ruined wall
+for i in range(46): inst(R.choice(S3+RO+G2),'Plants',(R.uniform(-2.95,-2.50),R.uniform(29.2,31.9),R.uniform(-5.7,-5.0)),(R.uniform(-.5,.5),R.uniform(.2,1.2),R.uniform(0,6.28)),R.uniform(.5,1.15))      # growth hanging over the edge
 for me in {o.data for o in C_['Plants'].objects}|{q.data for q in rocks+[rf2,cl2]}:
     for mm in me.materials:
         if not mm or mm.get('tint'): continue
@@ -180,10 +183,11 @@ cr_=MR(M('ADD',M('POWER',M('DIVIDE',M('SUBTRACT',X,CX),170.),2.),M('POWER',M('DI
 near_=MR(Y,80.,270.,0.,1.); mist=M('MULTIPLY',M('MULTIPLY',M('MULTIPLY',lay,wis),.0150),near_)
 haze=M('MULTIPLY',M('MULTIPLY',M('EXPONENT',M('DIVIDE',M('ADD',Z,60.),-150.)),.00080),MR(Z,5.,80.,1.,.0)); haze=M('MULTIPLY',haze,MR(Y,35.,130.,0.,1.)); dens=M('ADD',mist,haze)
 far=MR(Y,90.,2300.,0.,1.); up=MR(Z,-90.,10.,.0,1.)
-c1=N.new('ShaderNodeMix'); c1.data_type='RGBA'; c1.inputs[6].default_value=(.74,.475,.205,1); c1.inputs[7].default_value=(1.26,.745,.310,1); L.new(far,c1.inputs[0]); 
+c1=N.new('ShaderNodeMix'); c1.data_type='RGBA'; c1.inputs[6].default_value=(.74,.475,.205,1); c1.inputs[7].default_value=(1.26,.745,.310,1); L.new(far,c1.inputs[0])
+c2=N.new('ShaderNodeMix'); c2.data_type='RGBA'; L.new(c1.outputs[2],c2.inputs[6]); c2.inputs[7].default_value=(1.22,.80,.355,1); L.new(MR(Z,-6.,-34.,0.,1.),c2.inputs[0])      # valley floor mist glows; the air at castle height stays dusky
 sh=MR(M('ADD',M('POWER',M('DIVIDE',M('SUBTRACT',X,CX),125.),2.),M('POWER',M('DIVIDE',M('SUBTRACT',Y,CY-70),120.),2.)),0.,1.6,.66,1.)      # the crag shades the mist below it
 gl=M('MULTIPLY',sh,M('ADD',M('MULTIPLY',up,.22),.88))
-ab=N.new('ShaderNodeVolumeAbsorption'); ab.inputs['Color'].default_value=(0,0,0,1); L.new(dens,ab.inputs['Density']); em=N.new('ShaderNodeEmission'); L.new(c1.outputs[2],em.inputs[0]); L.new(M('MULTIPLY',dens,gl),em.inputs[1]); ad=N.new('ShaderNodeAddShader'); L.new(ab.outputs[0],ad.inputs[0]); L.new(em.outputs[0],ad.inputs[1]); ou=N.new('ShaderNodeOutputMaterial'); L.new(ad.outputs[0],ou.inputs['Volume']); o.data.materials.append(m); m.cycles.emission_sampling='NONE'
+ab=N.new('ShaderNodeVolumeAbsorption'); ab.inputs['Color'].default_value=(0,0,0,1); L.new(dens,ab.inputs['Density']); em=N.new('ShaderNodeEmission'); L.new(c2.outputs[2],em.inputs[0]); L.new(M('MULTIPLY',dens,gl),em.inputs[1]); ad=N.new('ShaderNodeAddShader'); L.new(ab.outputs[0],ad.inputs[0]); L.new(em.outputs[0],ad.inputs[1]); ou=N.new('ShaderNodeOutputMaterial'); L.new(ad.outputs[0],ou.inputs['Volume']); o.data.materials.append(m); m.cycles.emission_sampling='NONE'
 for a in('visible_diffuse','visible_glossy','visible_transmission','visible_volume_scatter','visible_shadow'): setattr(o,a,False)
 # ---- lights + cameras ---------------------------------------------------------------------------------------------------
 def sun(n,az,el,col,e_,ang):
@@ -192,6 +196,8 @@ sun('LowSun',52,9,(1.,.55,.27),5.0,2.5); sun('PillarLight',7.3,19,(.78,.86,1.),.
 rc=bpy.data.collections.new('SunReceivers'); [rc.children.link(C_[k]) for k in('Valley','Forest','Castle','City')]; bpy.data.objects['LowSun'].light_linking.receiver_collection=rc
 rc3=bpy.data.collections.new('PillarReceivers'); [rc3.children.link(c_) for c_ in(C_['Foreground'],C_['Plants'],bpy.data.collections['HorseRider'])]; bpy.data.objects['PillarLight'].light_linking.receiver_collection=rc3
 sun('RimSun',32,8,(1.,.62,.30),1.5,2.5); rc2=bpy.data.collections.new('RimReceivers'); rc2.children.link(y.collections[0]) if False else rc2.children.link(bpy.data.collections['HorseRider']); bpy.data.objects['RimSun'].light_linking.receiver_collection=rc2
+sun('ForestFill',62,30,(1.,.70,.50),1.6,12); rc4=bpy.data.collections.new('ForestReceivers'); rc4.children.link(C_['Forest']); bpy.data.objects['ForestFill'].light_linking.receiver_collection=rc4
+sun('GrassLight',7.3,24,(.66,.86,1.),.7,8); rc5=bpy.data.collections.new('GrassReceivers'); rc5.children.link(C_['Plants']); bpy.data.objects['GrassLight'].light_linking.receiver_collection=rc5
 def cam(n,loc,az,el,lens,res,fstop=None,focus=None,vert=False,roll=0):
     c=bpy.data.cameras.new(n); c.lens=lens; c.clip_end=20000; c.clip_start=.05
     if vert: c.sensor_fit='VERTICAL'; c.sensor_height=24

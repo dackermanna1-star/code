@@ -1,6 +1,6 @@
 """render.py <camera> <scale%> <samples> <out.exr>   linear EXR (graded afterwards by grade.py)"""
 import bpy,sys,os,time,math
-S=os.environ.get('WORK','/tmp/claude-0/s/095232109767/scratchpad')+'/'; cam,pc,spp,out=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]),sys.argv[4]
+S=os.path.realpath(os.environ.get('WORK','work'))+'/'; cam,pc,spp,out=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]),os.path.abspath(sys.argv[4])
 bpy.ops.wm.open_mainfile(filepath=S+'scene.blend'); sc=bpy.context.scene; c=bpy.data.objects[cam]; sc.camera=c; sc.render.resolution_x,sc.render.resolution_y=[int(q) for q in c['res']]; sc.render.resolution_percentage=int(pc)
 rot={'03_vigil':(76,(-5.55,31.4))}.get(cam)
 if rot:
