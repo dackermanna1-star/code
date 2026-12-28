@@ -101,18 +101,20 @@ def skin():
     m,t,p=mat('Skin'); L=t.links.new; tc=N(t,'ShaderNodeTexCoord'); ob=tc.outputs['Object']
     im=N(t,'ShaderNodeTexImage',image=img(SK+'toigo_light_skin_female_ginger_2/young_lightskinned_female_diffuse_Ginger2.png'))
     hs=N(t,'ShaderNodeHueSaturation',i_Hue=.496,i_Saturation=.62,i_Value=1.18); L(im.outputs[0],hs.inputs['Color'])
-    bwt=N(t,'ShaderNodeRGBToBW'); L(im.outputs[0],bwt.inputs[0]); lv=N(t,'ShaderNodeMapRange',i_1=.22,i_2=.62,i_3=.58,i_4=1.20); ha=N(t,'ShaderNodeAttribute',attribute_name='handm'); lvh=N(t,'ShaderNodeMix',data_type='FLOAT'); L(ha.outputs['Fac'],lvh.inputs[0]); lvh.inputs[2].default_value=.41; L(bwt.outputs[0],lvh.inputs[3]); L(lvh.outputs[0],lv.inputs[0]); lc=N(t,'ShaderNodeCombineColor'); [L(lv.outputs[0],lc.inputs[i]) for i in range(3)]; c=mix(t,1.0,lc.outputs[0],(.74,.425,.315),'MULTIPLY'); c=mix(t,.10,c,hs.outputs[0]); 
+    bwt=N(t,'ShaderNodeRGBToBW'); L(im.outputs[0],bwt.inputs[0]); lv=N(t,'ShaderNodeMapRange',i_1=.22,i_2=.62,i_3=.58,i_4=1.20); ha=N(t,'ShaderNodeAttribute',attribute_name='handm'); lvh=N(t,'ShaderNodeMix',data_type='FLOAT'); L(ha.outputs['Fac'],lvh.inputs[0]); lvh.inputs[2].default_value=.41; L(bwt.outputs[0],lvh.inputs[3]); L(lvh.outputs[0],lv.inputs[0]); lc=N(t,'ShaderNodeCombineColor'); [L(lv.outputs[0],lc.inputs[i]) for i in range(3)]; c=mix(t,1.0,lc.outputs[0],(.68,.385,.280),'MULTIPLY'); c=mix(t,.10,c,hs.outputs[0]); 
     c=mix(t,math_(t,'MULTIPLY',ramp(t,noise(t,ob,26,4,.6),[(.42,0.),(.70,1.)]),.26),c,(.62,.30,.25))      # blotchy redness
     at=N(t,'ShaderNodeAttribute',attribute_name='flush'); c=mix(t,math_(t,'MULTIPLY',at.outputs['Fac'],.55),c,(.62,.20,.165))
-    fkm=N(t,'ShaderNodeAttribute',attribute_name='frk'); v=N(t,'ShaderNodeTexVoronoi',i_Scale=420.); L(ob,v.inputs['Vector']); sp=N(t,'ShaderNodeSeparateColor'); L(v.outputs['Color'],sp.inputs[0])
-    fr=math_(t,'MULTIPLY',math_(t,'LESS_THAN',v.outputs['Distance'],math_(t,'MULTIPLY',math_(t,'SUBTRACT',sp.outputs[0],.55),.85)),ramp(t,noise(t,ob,40,2),[(.4,0.),(.6,1.)]))
-    c=mix(t,math_(t,'MULTIPLY',math_(t,'MULTIPLY',fr,.42),fkm.outputs['Fac']),c,(.36,.17,.09))
+    fkm=N(t,'ShaderNodeAttribute',attribute_name='frk'); wn=N(t,'ShaderNodeTexNoise',i_Scale=700.,i_Detail=3); L(ob,wn.inputs['Vector']); wv_=N(t,'ShaderNodeVectorMath',operation='MULTIPLY_ADD'); L(wn.outputs['Color'],wv_.inputs[0]); wv_.inputs[1].default_value=(.0022,)*3; L(ob,wv_.inputs[2])
+    def frl(scl,thr,w_):
+        v=N(t,'ShaderNodeTexVoronoi',i_Scale=scl); L(wv_.outputs[0],v.inputs['Vector']); sp=N(t,'ShaderNodeSeparateColor'); L(v.outputs['Color'],sp.inputs[0]); rad=math_(t,'MULTIPLY',math_(t,'SUBTRACT',sp.outputs[0],thr),.74); return math_(t,'MULTIPLY',math_(t,'MULTIPLY',math_(t,'SUBTRACT',rad,v.outputs['Distance']),6.,True),math_(t,'ADD',math_(t,'MULTIPLY',sp.outputs[1],.75),.25))
+    fr=math_(t,'MULTIPLY',math_(t,'MAXIMUM',frl(520.,.30,1),frl(300.,.62,1)),ramp(t,noise(t,ob,40,2),[(.32,.25),(.6,1.)]))
+    c=mix(t,math_(t,'MULTIPLY',math_(t,'MULTIPLY',fr,1.0),fkm.outputs['Fac']),c,(.36,.17,.09))
     def msk(f): q=N(t,'ShaderNodeTexImage',image=img('/tmp/rainscene/ext/mpfb/data/textures/'+f,'Non-Color')); return q.outputs[0]
     lip=msk('mpfb_lips.jpg'); c=mix(t,math_(t,'MULTIPLY',lip,.80),c,(.47,.165,.140)); nail=msk('mpfb_fingernails.jpg'); c=mix(t,math_(t,'MULTIPLY',nail,.6),c,(.66,.36,.31)); mo=msk('mpfb_inside-mouth.jpg'); c=mix(t,mo,c,(.09,.018,.016)); lid=msk('mpfb_eyelids.jpg'); c=mix(t,math_(t,'MULTIPLY',lid,.25),c,(.50,.24,.20))
-    cr=N(t,'ShaderNodeTexImage',image=img(S+'/stage/creases.png','Non-Color'),interpolation='Cubic'); c=mix(t,math_(t,'MULTIPLY',cr.outputs[0],.42),c,(.42,.155,.12)); L(c,p.inputs['Base Color']); p.inputs['Subsurface Weight'].default_value=.75; p.inputs['Subsurface Radius'].default_value=(1.0,.35,.2); p.inputs['Subsurface Scale'].default_value=.0014; p.inputs['Subsurface Anisotropy'].default_value=.0
+    cr=N(t,'ShaderNodeTexImage',image=img(S+'/stage/creases.png','Non-Color'),interpolation='Cubic'); c=mix(t,math_(t,'MULTIPLY',cr.outputs[0],.42),c,(.42,.155,.12)); L(c,p.inputs['Base Color']); p.inputs['Subsurface Weight'].default_value=.70; p.inputs['Subsurface Radius'].default_value=(1.0,.35,.2); p.inputs['Subsurface Scale'].default_value=.0014; p.inputs['Subsurface Anisotropy'].default_value=.0
     p.inputs['IOR'].default_value=1.42; rg=N(t,'ShaderNodeMix',data_type='FLOAT'); L(lip,rg.inputs[0]); L(ramp(t,noise(t,ob,55,4),[(.3,.36),(.7,.54)]),rg.inputs[2]); rg.inputs[3].default_value=.24; L(rg.outputs[0],p.inputs['Roughness'])
     # pores + fine creases + beads of rain
-    v2=N(t,'ShaderNodeTexVoronoi',i_Scale=1500.); L(ob,v2.inputs['Vector']); b1=N(t,'ShaderNodeBump',i_Strength=.32,i_Distance=.0005); L(v2.outputs['Distance'],b1.inputs['Height'])
+    v2=N(t,'ShaderNodeTexVoronoi',i_Scale=1500.); L(ob,v2.inputs['Vector']); b1=N(t,'ShaderNodeBump',i_Strength=.42,i_Distance=.0005); L(v2.outputs['Distance'],b1.inputs['Height'])
     b2=N(t,'ShaderNodeBump',i_Strength=.34,i_Distance=.0014); L(noise(t,ob,420,5,.65),b2.inputs['Height']); L(b1.outputs[0],b2.inputs['Normal'])
     b0=N(t,'ShaderNodeBump',i_Strength=.55,i_Distance=.0022); L(lvh.outputs[0],b0.inputs['Height']); L(b2.outputs[0],b0.inputs['Normal']); bc=N(t,'ShaderNodeBump',i_Strength=1.0,i_Distance=.0016); bc.invert=True; L(cr.outputs[0],bc.inputs['Height']); L(b0.outputs[0],bc.inputs['Normal']); b2=bc; dr=drops(t,ob,210); b3=N(t,'ShaderNodeBump',i_Strength=.85,i_Distance=.0016); L(dr,b3.inputs['Height'])
     L(b2.outputs[0],p.inputs['Normal']); p.inputs['Coat Weight'].default_value=.0; L(math_(t,'ADD',math_(t,'MULTIPLY',math_(t,'GREATER_THAN',dr,.02),.75),ramp(t,noise(t,ob,18,3),[(.45,.05),(.65,.38)])),p.inputs['Coat Weight']); p.inputs['Coat Roughness'].default_value=.07; p.inputs['Coat IOR'].default_value=1.33; L(b3.outputs[0],p.inputs['Coat Normal'])
@@ -123,11 +125,11 @@ HV=np.array([v.co for v in h.data.vertices],float)
 T_=np.array([v.co for v in B['Teeth'].data.vertices]).mean(0); EY=np.array([v.co for v in B['Eyes'].data.vertices]); eL=EY[EY[:,0]>EY[:,0].mean()].mean(0); eR=EY[EY[:,0]<=EY[:,0].mean()].mean(0); eM=(eL+eR)/2; dn=(T_-eM); dn/=np.linalg.norm(dn); rt=(eL-eR)/np.linalg.norm(eL-eR); fw_=np.cross(dn,rt); fw_/=np.linalg.norm(fw_); fw_*=np.sign(fw_@(eM-np.array([0,.06,1.50])))
 np.savez('stage/face_frame.npz',eL=eL,eR=eR,teeth=T_,down=dn,right=rt,fwd=fw_)
 blob=lambda c,r:np.exp(-((HV-c)**2).sum(1)/r**2)
-fl=1.0*blob(eL+dn*.034+rt*.012+fw_*.012,.024)+1.0*blob(eR+dn*.034-rt*.012+fw_*.012,.024)+.9*blob(eM+dn*.040+fw_*.034,.013)+.4*blob(T_+dn*.03+fw_*.012,.018)
+fl=.62*blob(eL+dn*.032+rt*.014+fw_*.008,.036)+.62*blob(eR+dn*.032-rt*.014+fw_*.008,.036)+.75*blob(eM+dn*.040+fw_*.034,.015)+.30*blob(T_+dn*.03+fw_*.012,.022)
 hn=HV[:,2]<1.1; fl[hn]=.60
-fk=np.clip(1.1*blob(eM+dn*.030+fw_*.02,.045),0,1)+.10*(HV[:,2]>1.2)+.08*hn; h.data.attributes.new('frk','FLOAT','POINT').data.foreach_set('value',np.clip(fk,0,1).astype(np.float32)); h.data.attributes.new('handm','FLOAT','POINT').data.foreach_set('value',hn.astype(np.float32)); at_=h.data.attributes.new('flush','FLOAT','POINT'); at_.data.foreach_set('value',np.clip(fl,0,1).astype(np.float32))
+fk=np.clip(1.25*blob(eM+dn*.030+fw_*.02,.062),0,1)+.12*(HV[:,2]>1.2)+.08*hn; h.data.attributes.new('frk','FLOAT','POINT').data.foreach_set('value',np.clip(fk,0,1).astype(np.float32)); h.data.attributes.new('handm','FLOAT','POINT').data.foreach_set('value',hn.astype(np.float32)); at_=h.data.attributes.new('flush','FLOAT','POINT'); at_.data.foreach_set('value',np.clip(fl,0,1).astype(np.float32))
 # upper row sits right behind the smiling lip; lower row stays tucked in
-tv=np.array([q.co for q in B['Teeth'].data.vertices]); upm=((tv-tv.mean(0))@-dn)>0; tv=tv+np.where(upm[:,None],fw_*.0072-dn*.0038,fw_*.001); B['Teeth'].data.vertices.foreach_set('co',tv.astype(np.float32).ravel()); B['Teeth'].data.update()
+tv=np.array([q.co for q in B['Teeth'].data.vertices]); upm=((tv-tv.mean(0))@-dn)>0; tv=tv+np.where(upm[:,None],fw_*.0070-dn*.0022,fw_*.001); B['Teeth'].data.vertices.foreach_set('co',tv.astype(np.float32).ravel()); B['Teeth'].data.update()
 # seat the eyeballs behind the closed lids
 for v_ in B['Eyes'].data.vertices: v_.co=Vector(np.array(v_.co)-fw_*.0035)
 def simple(name,c,r=.5,**k):
@@ -136,10 +138,10 @@ def simple(name,c,r=.5,**k):
     return m
 tm=simple('Teeth',(.9,.8,.7),.16,Subsurface_Weight=.35,Subsurface_Scale=.0012,Coat_Weight=.7,Coat_Roughness=.05); t=tm.node_tree; p=t.nodes['Principled BSDF']
 import glob as _g; tf=sorted([q for q in _g.glob(SK.replace('skins','teeth')+'teeth_base/*') if q.lower().endswith(('.png','.jpg')) and not any(k in q.lower() for k in('norm','bump','spec','thumb'))]); print('teeth tex',tf)
-im=N(t,'ShaderNodeTexImage',image=img(tf[0])); gm=N(t,'ShaderNodeGamma',i_Gamma=.80); t.links.new(im.outputs[0],gm.inputs[0]); t.links.new(mix(t,1.0,gm.outputs[0],(1.0,.97,.90),'MULTIPLY'),p.inputs['Base Color']); B['Teeth'].data.materials.append(tm)
+im=N(t,'ShaderNodeTexImage',image=img(tf[0])); gm=N(t,'ShaderNodeGamma',i_Gamma=.80); t.links.new(im.outputs[0],gm.inputs[0]); t.links.new(mix(t,1.0,gm.outputs[0],(.90,.82,.69),'MULTIPLY'),p.inputs['Base Color']); B['Teeth'].data.materials.append(tm)
 B['Tongue'].data.materials.append(simple('Tongue',(.55,.17,.15),.3,Subsurface_Weight=.5,Subsurface_Scale=.005)); B['Eyes'].data.materials.append(simple('Eye',(.8,.8,.8),.1))
 bp=B['Brows'].data; np.savez('stage/brow.npz',v=np.array([q.co for q in bp.vertices]),f=np.array([list(q.vertices)[:4] for q in bp.polygons]),uv=np.array([[bp.uv_layers.active.data[i].uv[:] for i in list(q.loop_indices)[:4]] for q in bp.polygons])); bpy.data.objects.remove(B['Brows'])
-import glob; lf=[f for f in glob.glob(SK.replace('skins','eyelashes')+'eyelashes02/*.png')]; m,t,p=mat('Lashes'); im=N(t,'ShaderNodeTexImage',image=img(lf[0])); t.links.new(im.outputs[1],p.inputs['Alpha']); p.inputs['Base Color'].default_value=(.035,.014,.008,1); p.inputs['Roughness'].default_value=.4; B['Lashes'].data.materials.append(m)
+import glob; lf=[f for f in glob.glob(SK.replace('skins','eyelashes')+'eyelashes02/*.png')]; m,t,p=mat('Lashes'); im=N(t,'ShaderNodeTexImage',image=img(lf[0])); t.links.new(im.outputs[1],p.inputs['Alpha']); p.inputs['Base Color'].default_value=(.045,.019,.010,1); p.inputs['Specular IOR Level'].default_value=.0; p.inputs['Roughness'].default_value=.7; q_=math_(t,'MULTIPLY',im.outputs[1],1.15,True); t.links.new(q_,p.inputs['Alpha']); B['Lashes'].data.materials.append(m)
 np.savez('stage/face_pts.npz',V=V,fw=fw)
 # ================= jacket
 J=np.load('stage/jacket_sim.npz'); HM=np.load('stage/jk_height.npz'); x=J['x']; s_=.275; U=3
