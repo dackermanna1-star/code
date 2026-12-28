@@ -1,8 +1,20 @@
 """Finish the baked sky: multi-scale local contrast, fine wisps, pillar halo and stronger light shafts. sky_hi.npy -> sky_fin.npy"""
-import numpy as np, os
+import numpy as np, numba as nb, os
 from scipy.ndimage import gaussian_filter as G, map_coordinates
 S=os.path.realpath(os.environ.get('WORK','work'))+'/'
-A=np.load(S+'sky_hi.npy').astype(np.float32); A=np.stack([G(A[:,:,c],(1.7,1.1)) for c in range(3)],-1); H,W,_=A.shape; a0,a1,e0,e1=-40.,40.,-3.,40.
+@nb.njit(parallel=True,fastmath=True)
+def bilateral(A,g,R,ss,sr):
+    """edge-preserving smooth guided by log luminance g: clears faint ray-march dither, keeps cloud edges"""
+    H,W,_=A.shape; O=np.empty_like(A)
+    for y in nb.prange(H):
+        for x in range(W):
+            w=0.;r=0.;gg=0.;b=0.
+            for j in range(max(y-R,0),min(y+R+1,H)):
+                for i in range(max(x-R,0),min(x+R+1,W)):
+                    k=np.exp(-((i-x)**2+(j-y)**2)/(2*ss*ss)-((g[j,i]-g[y,x])/sr)**2*.5); w+=k; r+=k*A[j,i,0]; gg+=k*A[j,i,1]; b+=k*A[j,i,2]
+            O[y,x,0]=r/w;O[y,x,1]=gg/w;O[y,x,2]=b/w
+    return O
+A=np.load(S+'sky_hi.npy').astype(np.float32); A=np.stack([G(A[:,:,c],(1.7,1.1)) for c in range(3)],-1); A=bilateral(A,np.log(G(A.mean(2),1.2)+.015).astype(np.float32),9,5.,.07); H,W,_=A.shape; a0,a1,e0,e1=-40.,40.,-3.,40.
 az=np.linspace(a0,a1,W,dtype=np.float32)[None,:]; el=np.linspace(e1,e0,H,dtype=np.float32)[:,None]
 sm=lambda a,b,x:np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
 m=sm(2.,7.,el)*np.ones_like(az)                                                     # clouds only, leave the horizon glow smooth

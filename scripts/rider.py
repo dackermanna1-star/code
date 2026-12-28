@@ -58,17 +58,24 @@ def side(x,z,s):
 def midy(x):                                              # centre of the topline at x
     m=np.abs(HV[:,0]-x)<.02; q=HV[m]; t=q[q[:,2]>q[:,2].max()-.02]; return t[:,1].mean(),t[:,2].max()
 print('topline',[(round(x,2),*[round(float(v),2) for v in midy(x)]) for x in np.arange(-1.2,1.21,.2)])
-# ears
-def ear(base,d,side_):
-    d=np.array(d,float); d/=np.linalg.norm(d); f=np.array([1,0,.1]); f-=f@d*d; f/=np.linalg.norm(f); s=np.cross(d,f); V=[];F=[]; n,m=14,10; L=.17
+# ears: cupped leaf shells, rolled at the base, opening forward and outward, tips curving in
+def ear(base,d,side_,L=.205):
+    d=np.array(d,float); d/=np.linalg.norm(d); o=np.array([.80,side_*.60,.05]); o-=o@d*d; o/=np.linalg.norm(o); s=np.cross(d,o); inw=np.array([.25,-side_*1.,0]); n,m=26,22; V=[];F=[]; H=[]
     for i in range(n+1):
-        t=i/n; w=.042*np.sin(np.pi*min(t*.9+.16,1))**.8*(1-t**4*.9)
-        for j in range(m): a=np.pi*2*j/m; V.append(base+d*L*t+s*w*np.cos(a)+f*(.5*w*np.sin(a)+(.018*np.cos(a)**2)*(1-t))+s*side_*.02*np.sin(np.pi*t))
+        t=i/n; w=np.interp(t,[0,.12,.38,.62,.82,.94,1],[.026,.034,.0475,.043,.026,.011,.001]); A=np.interp(t,[0,.2,.5,1],[2.75,2.35,1.75,1.45]); dp=np.interp(t,[0,.3,1],[1.,.92,.70])
+        c=base+d*L*t+inw*.024*t**2.6-o*.010*np.sin(np.pi*t)
+        for j in range(m):
+            a=np.pi+A*(2*j/(m-1)-1); u=o*np.cos(a)*dp+s*np.sin(a); q=c+u*w; V.append(q)
+            if .04<t<.97:
+                for _ in range(5): h=q+d*rng.uniform(-.004,.004)+s*rng.uniform(-.003,.003); g=u*.35+d*1.+rng.normal(0,.16,3); H.append([h,h+g*.006,h+g*.012+d*.002])
+            if j in(0,1,m-2,m-1) and .06<t<.9:
+                for _ in range(7): h=q+d*rng.uniform(-.004,.004); g=(c-q)*9+d*.8+o*.35+rng.normal(0,.22,3); g/=np.linalg.norm(g); lh=rng.uniform(.010,.024); H.append([h,h+g*lh*.5,h+g*lh+d*lh*.15])
     for i in range(n):
-        for j in range(m): F.append((i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j))
-    return mesh('Ear',V,F,COAT)
+        for j in range(m-1): F.append((i*m+j,i*m+j+1,(i+1)*m+j+1,(i+1)*m+j))
+    e=mesh('Ear',V,F,COAT); mf=e.modifiers.new('sb','SUBSURF'); mf.levels=1; mf=e.modifiers.new('so','SOLIDIFY'); mf.thickness=.005; mf.offset=0; bake(e)
+    strands('EarHair',np.array(H),.00032,FUR); return e
 hx=.90; hy,hz=midy(hx)
-for s in(-1,1): ear(np.array([hx,hy+s*.055,hz-.03]),(.10,s*.22,1),s)
+for s in(-1,1): ear(np.array([hx-.01,hy+s*.058,hz-.040]),(.16,s*.20,1),s)
 # coat fuzz -------------------------------------------------------------------------------------------
 def surf(n,zmin=.1):
     A,B,C=HV[HF[:,0]],HV[HF[:,1]],HV[HF[:,2]]; N=np.cross(B-A,C-A); ar=np.linalg.norm(N,axis=1)+1e-20; i=rng.choice(len(HF),n,p=ar/ar.sum()); u=np.sqrt(rng.random(n))[:,None]; w=rng.random(n)[:,None]
