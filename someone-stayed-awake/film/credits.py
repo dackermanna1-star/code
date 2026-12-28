@@ -34,3 +34,20 @@ o += ["", "## Sounds" + head] + [row(x["what"].replace("|", "/")[:80], who(name(
 open(os.path.join(H, "..", "CREDITS.md"), "w").write("\n".join(o)); print(len(used), "clips", len(ph) + len(pl), "photos", len(snd), "sounds")
 uniq = lambda L: list(dict.fromkeys(L)); fa = uniq(who(name(x["author"])) for _, x in used); pa = uniq([name(x["author"]) for x in ph] + [name(x["by"]) for x in pl if x["lic"] != "cc0"]); sa = uniq(who(name(x["author"])) for n, x in snd if x["licence"].startswith("CC BY")); sp = uniq(who(name(x["author"])) for n, x in snd if not x["licence"].startswith("CC BY"))
 json.dump(dict(footage=fa, photos=pa, sounds_by=sa, sounds_pd=sp), open(f"{D}/w/names.json", "w"), indent=1, ensure_ascii=False); print("footage:", "; ".join(fa)); print("photos:", "; ".join(pa)); print("sounds CC BY:", "; ".join(sa)); print("sounds free:", "; ".join(sp))
+# the text under the video: YouTube takes 5000 characters, and no angle brackets
+mmss = lambda s: f"{int(s) // 60}:{int(s) % 60:02d}"; T = J("w/timeline.json")
+def byl(items, base):
+    """"name number, number; name number": the number goes behind the address in the heading"""
+    d = {}
+    for a, u in items: d.setdefault(a, []).append(u.rstrip("/").split("/")[-1])
+    return "; ".join(f"{a} {', '.join(dict.fromkeys(v))}" for a, v in d.items())
+cc = [(who(name(x["author"])), x["source"], x["licence"]) for n, x in snd if x["licence"].startswith("CC BY")]
+part = lambda host: byl([(a, u) for a, u, l in cc if host in u], host)
+photos = byl([(name(x["author"]), x["source"]) for x in ph] + [(name(x["by"]), x["obs"]) for x in pl if x["lic"] != "cc0"], "")
+sounds = f"\nfreesound.org/s/ (CC BY 3.0): {part('freesound.org')}\ninaturalist.org/observations/ (CC BY 4.0): {part('inaturalist.org')}\narchive.org/details/ (CC BY 4.0): {part('archive.org')}"
+fd = {}
+for x in dict((id(x), x) for _, x in used).values():
+    if x["licence"].startswith("CC BY"): fd.setdefault((re.sub(r" \(.*", "", name(x["author"])), x["licence"]), []).append(re.sub(r"^https?://(www\.)?", "", x["source"]).rstrip("/"))
+footage = "\n".join(f"{a} ({l}): {', '.join(dict.fromkeys(u))}" for (a, l), u in fd.items())
+d = open(os.path.join(H, "description.txt")).read().format(chapters="\n".join(f"{mmss(c['start'])} {c['title']}" for c in T["chapters"]), photos=photos, sounds=sounds, footage=footage)
+assert "<" not in d and ">" not in d; os.makedirs(f"{D}/out", exist_ok=True); open(f"{D}/out/description.txt", "w").write(d); print("description:", len(d), "characters, YouTube takes 5000"); assert len(d) <= 5000

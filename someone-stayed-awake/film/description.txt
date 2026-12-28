@@ -1,0 +1,38 @@
+You wake up, because you're cold. It's still dark. There's a fire a few steps away, and somebody is sitting next to it, with their back to you.
+
+This is one ordinary day, about 780,000 years ago, at a real place: a camp beside a lake in what is now the north of Israel. Breakfast, a stone, an elephant, a bad thought, a strange sunset, stories. And then it's your turn to keep the fire going.
+
+● A filled circle means it was found.
+○ An empty circle means I'm guessing.
+
+Nobody here has a face, because nobody has found one. The bones, tools, teeth and footprints are real. The stars are where they were. The animals are living ones, standing in. The camp is 3D. The narrator is a synthetic voice.
+
+CHAPTERS
+{chapters}
+
+WHERE IT COMES FROM
+Footprints at Happisburgh: Ashton et al. 2014, doi.org/10.1371/journal.pone.0088329
+The hearth: Alperson-Afil et al. 2017, doi.org/10.1371/journal.pone.0188091
+The oldest good evidence for making fire: Davis et al. 2025, Nature
+Food plants: Melamed et al. 2016, PNAS. Cooked fish: Zohar et al. 2022, Nature Ecology & Evolution
+The elephant: Goren-Inbar et al. 1994, Paléorient
+Casablanca: Daujeard et al. 2016, doi.org/10.1371/journal.pone.0152284, and Hublin et al. 2026, doi.org/10.1038/s41586-025-09914-y
+One tooth left: Lordkipanidze et al. 2005, Nature
+Gran Dolina: Mosquera et al. 2018, doi.org/10.1371/journal.pone.0190889
+Glass from the sky: Carling et al. 2024, doi.org/10.1186/s40645-024-00660-9
+Lice and clothes: Toups et al. 2011. Firelight talk: Wiessner 2014, PNAS
+About 1,280 people (disputed): Hu et al. 2023, Science
+
+CREDITS (everything cropped, graded or mixed)
+Knapping hands: Kuijt, Fajardo, Roussel, Soressi 2025, CC BY 4.0, zenodo.org/records/17506300
+Hand axes: Muller, Grosman 2024, CC BY 4.0, zenodo.org/records/14534846
+Finds: the papers above, CC BY 4.0. Nut: Goren-Inbar et al. 2014, CC BY 3.0, doi.org/10.11141/ia.37.1. Worn teeth: Bermúdez de Castro et al. 2014, CC BY 4.0, doi.org/10.1371/journal.pone.0088212. Cut marks: Pobiner et al. 2023, CC BY 4.0, doi.org/10.1038/s41598-023-35702-7. Louse: CDC / James Gathany
+Footage:
+{footage}
+U.S. National Park Service (public domain)
+Photos, inaturalist.org/observations/ (CC BY 4.0): {photos}
+Sounds:{sounds}
+Free sounds: NPS, radio aporee and others
+Piano: Salamander Grand, Alexander Holm, CC BY 3.0
+Skies, ground, wood: polyhaven.com. Stars: HYG database, CC BY-SA 4.0, github.com/astronexus/HYG-Database. Milky Way: NASA SVS, ESA Gaia. Hills: SRTM. Earth: NASA
+Licences: creativecommons.org/licenses
