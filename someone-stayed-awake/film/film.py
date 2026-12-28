@@ -32,7 +32,7 @@ def has(cam, who, *l): return all(os.path.exists(f"{WORK}/camp/{cam}{'_' + who i
 def campf(cam, who, w, t, fire=0.0, size=1.0, stars=0.0, lst=16.5, ev=1.0, amp=1.0, seed=0, ember=0.0, hz=0.0, **v):
     """One frame of the camp: lights w, a fire of some strength with real flames in it, the sky behind."""
     if not has(cam, who, *[k for k in w if w[k] > 0], *(["fire"] if fire or ember else [])): return miss(f"camp {cam} {who} {list(w)}")
-    s = camp(cam, who); k = flick(t, seed); w = dict(w); w["fire"] = fire * k + ember * .06; L = s.light(w, t, stars, lst, ev=ev, haze=hz)
+    s = camp(cam, who); k = flick(t, seed); w = dict(w); w["fire"] = (fire * k + ember * .06) * (9.0 if cam == "top" else 3.2); L = s.light(w, t, stars, lst, ev=ev, haze=hz)
     if fire: s.flames(L, t, size * (.93 + .07 * k), ev * min(1.0, fire * 1.6), seed=seed * 1.7)
     return s.view(L, **v)
 exec(open(os.path.join(HERE, "shots.py")).read())

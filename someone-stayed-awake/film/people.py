@@ -60,13 +60,22 @@ def pose(name, sex, D, scale=1.0, head=1.0, roll=None, seed=0):
     HV, HF = [], []; q = np.array([list(p_.vertices) for p_ in me.polygons if len(p_.vertices) == 4]); T = 1.69 if sex == "m" else 1.64; rz = rest / T; ax = np.abs(rz[:, 0])
     for lo_, hi_, wide, off in ((.43, .885, .165, .034),):
         w_ = (rz[:, 2] > lo_ + .022 * np.sin(rz[:, 0] * 70 + seed) + .016 * np.sin(rz[:, 0] * 190 + rz[:, 1] * 150 + seed * 3)) & (rz[:, 2] < hi_ - .06 * np.clip(ax - .06, 0, 1)) & (ax < wide)
-        w_ &= (rz[:, 1] > -.045) | (ax > .075) | (rz[:, 2] < .60)          # open down the front
         fq = q[w_[q].all(1)]; u, inv = np.unique(fq, return_inverse=True); fq = inv.reshape(-1, 4); hv = v[u] + no[u] * off; nb = [[] for _ in u]
         for a_ in fq:
             for i_ in range(4): nb[a_[i_]] += [a_[i_ - 1], a_[(i_ + 1) % 4]]
         for _ in range(26): hv = hv * .45 + .55 * np.array([hv[x_].mean(0) if x_ else hv[k_] for k_, x_ in enumerate(nb)])
         hv = v[u] + no[u] * np.maximum(((hv - v[u]) * no[u]).sum(1), off * .55)[:, None] + ((hv - v[u]) - ((hv - v[u]) * no[u]).sum(1)[:, None] * no[u]) * .8
         hv += no[u] * (.012 * np.sin(rest[u, 0] * 55 + rest[u, 2] * 21 + seed) * np.sin(rest[u, 2] * 34 + seed * 2) + r.normal(0, .0016, len(u)))[:, None]; b_ = sum(len(x_) for x_ in HV); HV.append(hv); HF.append(fq + b_)
+    # and one across the lap of everybody who sits, from the belly to the knees, hanging down in front
+    pt = lambda b_: np.array(A.matrix_world @ PB[b_].head); kl, kr, hp = pt("shin.L"), pt("shin.R"), pt("hips")
+    if min(kl[2], kr[2]) > hp[2] - .25 and not name.startswith("sleep"):
+        nu, nv = 25, 29; uu = np.linspace(-1, 1, nu); g_ = []; low_ = v[:, 2].min() + .03; kc = (kl + kr) / 2; fw = kc - hp; fw[2] = 0; run_ = max(np.linalg.norm(fw), .12); fw = fw / run_; wide_ = np.linalg.norm(kl - kr); wf = 1.16 if wide_ < .5 else .62; lift = .098 if wide_ < .5 else .060
+        for i_ in range(nv):
+            q_ = i_ / (nv - 1); f_ = min(q_ / .55, 1.0); h_ = max(q_ - .55, 0) / .45
+            for u_ in uu:
+                kn = kr + (kl - kr) * (u_ * wf + 1) / 2; at_ = hp + np.array([kl[0] - kr[0], kl[1] - kr[1], 0]) / wide_ * u_ * .20 + fw * .10 + np.array([0, 0, .10]); P_ = at_ * (1 - f_) + kn * f_; sag = (1 - u_ * u_) * min(.10, wide_ * .16) * math.sin(math.pi * min(f_, .9) * .75)
+                P_ = P_ + np.array([0, 0, lift - sag]) + fw * (.085 * math.sin(math.pi / 2 * min(h_ * 3, 1)) + .012 * math.sin(u_ * 9 + seed) * h_); P_[2] -= h_ * (.26 + .035 * math.sin(u_ * 7 + seed * 2) + .02 * math.sin(u_ * 19 + seed)); P_[2] = max(P_[2], low_); g_.append(P_)
+        b_ = sum(len(x_) for x_ in HV); k_ = np.arange(nu * nv).reshape(nv, nu); q4 = np.stack([k_[:-1, :-1], k_[1:, :-1], k_[1:, 1:], k_[:-1, 1:]], -1).reshape(-1, 4); g_ = np.array(g_); n_ = np.cross(g_[q4[0, 1]] - g_[q4[0, 0]], g_[q4[0, 3]] - g_[q4[0, 0]]); q4 = q4 if n_[2] > 0 else q4[:, ::-1]; HV.append(g_); HF.append(q4 + b_)
     hd_ = bpy.data.meshes.new(name + "_hide"); hd_.from_pydata(np.concatenate(HV).tolist(), [], np.concatenate(HF).tolist()); hd_.update(); do = bpy.data.objects.new(name + "_hide", hd_); S.collection.objects.link(do); do.parent = p; md = do.modifiers.new("s", "SOLIDIFY"); md.thickness = .010; md.offset = 1; md = do.modifiers.new("u", "SUBSURF"); md.levels = md.render_levels = 2
     for f_ in hd_.polygons: f_.use_smooth = True
     fv = np.concatenate(HV); fq = np.concatenate(HF); fn = np.empty(len(fv) * 3, np.float32); hd_.vertices.foreach_get("normal", fn); fn = fn.reshape(-1, 3); nf = 26000; e_ = fq[r.integers(0, len(fq), nf)]; bw = r.dirichlet((1, 1, 1, 1), nf)[..., None]; P = (fv[e_] * bw).sum(1) + (fn[e_] * bw).sum(1) * .010; d = (fn[e_] * bw).sum(1) * .55 + np.array([0, .05, -.75]) + r.normal(0, .22, (nf, 3)); L = r.uniform(.018, .042, nf); w = r.uniform(.0005, .0011, nf)[:, None]; V = []; seg = 3

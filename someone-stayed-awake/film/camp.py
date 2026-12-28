@@ -99,7 +99,7 @@ for i in range(120):
     x, y = rng.uniform(-22, 22), rng.uniform(-2, 11.5); hd = math.hypot((x - .3) / 1.35, y - 4.4)
     if hd < 4.0 or float(shore_y(np.float64(x))) - y < .6 or (abs(x + .3) < 2 and y < 3): continue
     put(("wild_rooibos_bush", "shrub_03", "wild_rooibos_bush", "searsia_burchellii")[i % 4 if hd > 7 else i % 3], x, y, rng.uniform(0, 6.3), rng.uniform(.7, 1.4) * (.6 if i % 4 == 3 else 1))
-if CAM not in ("top",):
+if CAM not in ("top", "above"):
     put("island_tree_02", -9.4, 8.0, 1.1, 1.15, part=0, dz=-.1); put("island_tree_01", 17.5, 9.5, 2.6, .9, part=0, dz=-.2)
 # reeds, made blade by blade
 def reeds(seed, k=70, hgt=2.1):
@@ -132,7 +132,7 @@ me = LIB["stone_01"][0].data.copy(); me.materials.clear(); me.materials.append(c
 for i in range(90): r_ = abs(rng.normal(0, .17)); a = rng.uniform(0, 6.28); q = bpy.data.objects.new("coal", me); S.collection.objects.link(q); q.location = (FIRE.x + r_ * math.cos(a), FIRE.y + r_ * math.sin(a), FIRE.z + .012 + .05 * math.exp(-(r_ / .13) ** 2)); s = rng.uniform(.06, .15) * .5; q.scale = (s * 1.3, s, s); q.rotation_euler = rng.uniform(0, 6, 3)
 
 # ------------------------------------------------------------------ people
-fur = plain("fur", (.120, .092, .066), .85, .2, .6, 6); skin, hair, hide = plain("skin", (.115, .058, .034), .55, .4, .18, 9), plain("hair", (.012, .009, .007), .5, .4), plain("hide", (.060, .046, .034), .95, .12, .7, 11)
+fur = plain("fur", (.120, .092, .066), .85, .2, .6, 6); skin, hair, hide = plain("skin", (.098, .052, .032), .80, .16, .50, 13), plain("hair", (.012, .009, .007), .5, .4), plain("hide", (.060, .046, .034), .95, .12, .7, 11)
 def person(pose, x, y, face, dz=0.0, s=1.0):
     """face: the point this one looks at"""
     if "people" not in LIB:
@@ -146,20 +146,20 @@ if WHO == "keeper": person("keeper", -.10, 3.92, F2)
 if WHO == "feed": person("feed", -.10, 3.90, F2)
 if WHO == "sleepers": person("keeper", -.10, 3.92, F2); person("sleep1", 2.7, 4.6, (2.7, 0), -.03); person("sleep2", -1.6, 4.9, (-3, 9), -.03)
 if WHO == "circle":
-    for p, a, r_ in (("cross", 200, 1.35), ("squat", 160, 1.45), ("lean", 118, 1.6), ("keeper", 72, 1.5), ("cross", 30, 1.5), ("feed", -18, 1.35), ("squat", -62, 1.55), ("keeper", 250, 1.6)): person(p, FIRE.x + r_ * math.cos(math.radians(a)), FIRE.y + r_ * math.sin(math.radians(a)), F2)
+    for p, a, r_ in (("lean", 203, 1.55), ("squat", 160, 1.45), ("cross", 118, 1.5), ("keeper", 72, 1.5), ("cross", 30, 1.5), ("feed", -18, 1.35), ("squat", -62, 1.55), ("keeper", 250, 1.6)): person(p, FIRE.x + r_ * math.cos(math.radians(a)), FIRE.y + r_ * math.sin(math.radians(a)), F2)
 if WHO == "tale": person("elephant", FIRE.x + .35, FIRE.y + 1.75, (F2[0] - .3, F2[1] - 2)); person("cross", FIRE.x - 1.35, FIRE.y - .55, F2); person("keeper", FIRE.x - .55, FIRE.y - 1.55, F2); person("squat", FIRE.x + 1.55, FIRE.y - .5, F2); person("lean", FIRE.x + 1.0, FIRE.y - 1.7, F2); person("cross", FIRE.x - 1.75, FIRE.y + .55, F2)
-if WHO == "look": person("keeper", FIRE.x + .10, FIRE.y + 1.55, (FIRE.x, FIRE.y - 3))
+if WHO == "look": put("dead_tree_trunk", FIRE.x + .35, FIRE.y + 1.92, .12, .62, dz=.02); person("keeper", FIRE.x + .10, FIRE.y + 1.55, (FIRE.x, FIRE.y - 3))
 
 # ------------------------------------------------------------------ cameras
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); S.collection.objects.link(cam); S.camera = cam; cam.data.clip_end = 90000; cam.data.clip_start = .03; ASPECT = 9 / 16
 def aim(p, t, lens, f=None, stop=2.8): cam.location = p; cam.rotation_euler = (Vector(t) - Vector(p)).to_track_quat("-Z", "Y").to_euler(); cam.data.lens = lens; cam.data.dof.use_dof = f is not None; f and (setattr(cam.data.dof, "focus_distance", f), setattr(cam.data.dof, "aperture_fstop", stop))
-CAMS = dict(wide=lambda: aim((-.35, -.6, 1.22), (.6, 30, 2.6), 31), low=lambda: aim((.15, 2.55, .22), (.75, 7, .42), 32, 2.2, 4.0), back=lambda: aim((-1.05, 1.75, .92), (.45, 4.9, .60), 48, 2.45, 2.8), west=lambda: aim((.6, .2, 1.25), (-24, 25, 2.6), 30), outside=lambda: aim((-6.6, -.3, .95), (.55, 4.75, .55), 50, 8.6, 4.0), top=lambda: aim((FIRE.x, FIRE.y - .01, 34), (FIRE.x, FIRE.y, 0), 30), mine=lambda: aim((.20, 3.15, .80), (.95, 6.6, .42), 26, 2.0, 5.6), far=lambda: aim((-1.5, -14, 2.4), (2.5, 20, 3.3), 45))
+CAMS = dict(wide=lambda: aim((-.35, -.6, 1.22), (.6, 30, 2.6), 31), low=lambda: aim((.15, 2.55, .22), (.75, 7, .42), 32, 2.2, 4.0), back=lambda: aim((-1.05, 1.75, .92), (.45, 4.9, .60), 48, 2.45, 2.8), west=lambda: aim((.6, .2, 1.25), (-24, 25, 2.6), 30), outside=lambda: aim((-6.6, -.3, .95), (.55, 4.75, .55), 50, 8.6, 4.0), top=lambda: aim((FIRE.x, FIRE.y - .01, 34), (FIRE.x, FIRE.y, 0), 30), above=lambda: aim((.55, 1.9, 8.4), (.55, 4.45, 0), 38), mine=lambda: aim((.20, 3.15, .80), (.95, 6.6, .42), 26, 2.0, 5.6), far=lambda: aim((-1.5, -14, 2.4), (2.5, 20, 3.3), 45))
 CAMS[CAM]()
 
 # ------------------------------------------------------------------ light, one kind at a time
 W = bpy.data.worlds.new("w"); S.world = W; W.use_nodes = True; nt = W.node_tree; bg = nt.nodes["Background"]; env = N(nt, "ShaderNodeTexEnvironment"); mp = N(nt, "ShaderNodeMapping"); tc = N(nt, "ShaderNodeTexCoord"); nt.links.new(tc.outputs["Generated"], mp.inputs[0]); nt.links.new(mp.outputs[0], env.inputs[0]); nt.links.new(env.outputs[0], bg.inputs[0])
 #            photographed sky   compass bearing of its bright side, brightness
-SKY = dict(night=("moonrise", 170, .020), moon=("moonrise", 150, .05), dawn=("dawn", 62, .35), sunrise=("sunrise", 64, .7), morning=("morning", 78, 1.0), midmorning=("mid_morning", 105, 1.0), noon=("noon", 180, 1.0), afternoon=("afternoon", 255, 1.0), late=("late_afternoon", 280, 1.0), sunset=("sunset", 297, 1.0), dusk=("dusk_1", 298, .5), dusk2=("dusk_2", 298, .35))
+SKY = dict(gold=("late_afternoon", 104, 1.0), night=("moonrise", 170, .020), moon=("moonrise", 150, .05), dawn=("dawn", 62, .35), sunrise=("sunrise", 64, .7), morning=("morning", 78, 1.0), midmorning=("mid_morning", 105, 1.0), noon=("noon", 180, 1.0), afternoon=("afternoon", 255, 1.0), late=("late_afternoon", 280, 1.0), sunset=("sunset", 297, 1.0), dusk=("dusk_1", 298, .5), dusk2=("dusk_2", 298, .35))
 HDRAZ = 216.0       # where the sun sits in all of these pictures
 fl = []
 for (x, y, z), e in (((0, 0, .34), 26), ((.09, .06, .62), 15), ((-.10, -.05, .16), 11)): l = bpy.data.lights.new("fire", "POINT"); l.energy = e; l.color = (1, .42, .12); l.shadow_soft_size = .13; o = bpy.data.objects.new("fire", l); S.collection.objects.link(o); o.location = FIRE + Vector((x, y, z)); fl.append(o)

@@ -8,12 +8,12 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(
 from stage import *                                                        # noqa: F401,F403
 import sky as SKYF
 VIEW, FIREAT = 38.0, (.75, 4.7)
-SKYW = dict(night=("moonrise", 170, .020), moon=("moonrise", 150, .05), dawn=("dawn", 62, .35), sunrise=("sunrise", 64, .7), morning=("morning", 78, 1.0), midmorning=("mid_morning", 105, 1.0), noon=("noon", 180, 1.0), afternoon=("afternoon", 255, 1.0), late=("late_afternoon", 280, 1.0), sunset=("sunset", 297, 1.0), dusk=("dusk_1", 298, .5), dusk2=("dusk_2", 298, .35))
+SKYW = dict(gold=("late_afternoon", 104, 1.0), night=("moonrise", 170, .020), moon=("moonrise", 150, .05), dawn=("dawn", 62, .35), sunrise=("sunrise", 64, .7), morning=("morning", 78, 1.0), midmorning=("mid_morning", 105, 1.0), noon=("noon", 180, 1.0), afternoon=("afternoon", 255, 1.0), late=("late_afternoon", 280, 1.0), sunset=("sunset", 297, 1.0), dusk=("dusk_1", 298, .5), dusk2=("dusk_2", 298, .35))
 ROOT = os.path.join(WORK, "..")
 
 def filmic(x):
-    """linear light -> the screen: a soft filmic curve"""
-    x = np.maximum(x, 0); y = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); return np.sqrt(np.clip(y, 0, 1)) ** .909
+    """linear light -> the screen: a soft filmic curve. A little of every colour leaks into the others, as on film, so that a flame burns out to a warm white and not to yellow"""
+    x = np.maximum(x, 0); x = x * .90 + (x @ np.float32([.45, .45, .10]))[..., None] * np.float32([.10, .10, .085]); y = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14); return np.sqrt(np.clip(y, 0, 1)) ** .909
 def lin(f): return np.clip(f, 0, 1) ** 2.2
 def flick(t, seed=0, deep=.16):
     """how bright the fire is just now: 1 on average, never the same twice"""
@@ -79,12 +79,14 @@ def groundsky(cam, lens, lst=5.2, lat=33.0, t=0.0, **k):
 class Camp:
     """One camera, one cast; every light is a layer. mix() adds them, puts the right sky behind, and moves the eye a little."""
     def __init__(s, cam, who=""):
-        s.tag = f"{WORK}/camp/{cam}{'_' + who if who else ''}"; q = np.load(s.tag + "_depth.npz"); s.cam, s.lens = q["cam"], float(q["lens"]); z = q["z"]; h, w = z.shape; s.id = cv2.resize(q["id"], (W, H), interpolation=cv2.INTER_NEAREST); s.z = cv2.resize(z, (W, H), interpolation=cv2.INTER_LINEAR if w >= W else cv2.INTER_NEAREST); near = max(.4, float(np.percentile(z, 1))); s.d = np.clip(near / np.maximum(s.z, near), 0, 1); d = cv2.resize(s.d, (960, 540), interpolation=cv2.INTER_AREA); s.D = cv2.resize(cv2.GaussianBlur(cv2.dilate(d, np.ones((5, 5), np.uint8)), (0, 0), 2.0), (W, H)); s.fx, s.fy = s.px(FIREAT[0], FIREAT[1], None); s.water = (s.id == 1).astype(np.float32)
+        s.tag = f"{WORK}/camp/{cam}{'_' + who if who else ''}"; q = np.load(s.tag + "_depth.npz"); s.cam, s.lens = q["cam"], float(q["lens"]); z = q["z"]; h, w = z.shape; s.id = cv2.resize(q["id"], (W, H), interpolation=cv2.INTER_NEAREST); s.z = cv2.resize(z, (W, H), interpolation=cv2.INTER_LINEAR if w >= W else cv2.INTER_NEAREST); near = max(.4, float(np.percentile(z, 1))); s.d = np.clip(near / np.maximum(s.z, near), 0, 1); d = cv2.resize(s.d, (960, 540), interpolation=cv2.INTER_AREA); s.D = cv2.resize(cv2.GaussianBlur(cv2.dilate(d, np.ones((5, 5), np.uint8)), (0, 0), 2.0), (W, H)); s.fx, s.fy = s.px(FIREAT[0], FIREAT[1], None); s.water = (s.id == 1).astype(np.float32); s.people = cv2.GaussianBlur((s.id == 3).astype(np.float32), (0, 0), 1.2)[..., None]
     def px(s, x, y, z=None):
         z = -.05 if z is None else z; v = np.linalg.inv(s.cam) @ np.array([x, y, z, 1.0]); k = W / 36 * s.lens / max(-v[2], .05); s.k = k; return W / 2 + v[0] * k, H / 2 - v[1] * k
     @functools.lru_cache(9)
     def layer(s, name):
-        a = np.load(f"{s.tag}_{name}.npy").astype(np.float32); a = cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC) if a.shape[1] != W else a; return np.maximum(a[..., :3], 0), np.clip(a[..., 3:], 0, 1)
+        a = np.load(f"{s.tag}_{name}.npy").astype(np.float32); a = cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC) if a.shape[1] != W else a; c = np.maximum(a[..., :3], 0)
+        if name == "fire": l = cv2.GaussianBlur(c @ L3, (0, 0), 6)[..., None]; c = c * ((l + .0016) / .11) ** -.40          # the eye gets used to a fire: what's near it is held back, what's far from it is lifted
+        return c, np.clip(a[..., 3:], 0, 1)
     @functools.lru_cache(9)
     def sky(s, name):
         f, brg, e = SKYW[name]; h = cv2.imread(f"{ROOT}/ph/a/s/qwantani_{f}_puresky.hdr", cv2.IMREAD_UNCHANGED)[..., ::-1]; h_, w_ = h.shape[:2]; F = W / 36 * s.lens; v = np.stack([(XX - W / 2 + .5) / F, -(YY - H / 2 + .5) / F, -np.ones_like(XX)], -1) @ s.cam[:3, :3].T.astype(np.float32); v /= np.linalg.norm(v, axis=-1, keepdims=True); b = VIEW + 90 - np.degrees(np.arctan2(v[..., 1], v[..., 0])); return cv2.remap(h, ((.6 + (b - brg) / 360) % 1 * w_).astype(np.float32), ((.5 - np.arcsin(np.clip(v[..., 2], -1, 1)) / math.pi) * h_).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP) * e
@@ -103,7 +105,10 @@ class Camp:
         """Real flames on the hearth, in linear light."""
         if a <= 0 or not glob.glob(f"{WORK}/clips/{clipname}/*.jpg"): return L
         p = foot(clipname); im = p.at((t * speed + seed) % (p.sec - .1), speed < .9); h, w = im.shape[:2]; hh = .62 * size * s.k; k = hh / h; ww = int(w * k); hh = int(hh); im = cv2.resize(im, (max(ww, 2), max(hh, 2)), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR); x0, y0 = int(s.fx - ww / 2), int(s.fy - hh * .93); X0, Y0, X1, Y1 = max(0, x0), max(0, y0), min(W, x0 + ww), min(H, y0 + hh)
-        if X1 > X0 and Y1 > Y0: q = lin(im[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0]); L[Y0:Y1, X0:X1] += q * 3.2 * a * s.front(X0, Y0, X1, Y1)
+        if X1 > X0 and Y1 > Y0:
+            q = lin(cv2.GaussianBlur(im, (0, 0), .8 + .0012 * hh)); q[..., 1] = np.maximum(q[..., 1], .27 * q[..., 0]); q[..., 2] = np.maximum(q[..., 2], .035 * q[..., 0]); q = q[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0] * s.front(X0, Y0, X1, Y1) * a; L[Y0:Y1, X0:X1] += q * np.float32([1.9, 1.55, 1.2])
+            g = np.zeros((H // 8, W // 8, 3), np.float32); u0, v0, u1, v1 = X0 // 8, Y0 // 8, X1 // 8, Y1 // 8  # light in the smoke and the damp air around it
+            if u1 > u0 and v1 > v0: g[v0:v1, u0:u1] = cv2.resize(q, (u1 - u0, v1 - v0), interpolation=cv2.INTER_AREA); r = max(3.0, hh / 8 * .33); L += cv2.resize(cv2.GaussianBlur(g, (0, 0), r) * .30 + cv2.GaussianBlur(g, (0, 0), r * 3.2) * .42, (W, H), interpolation=cv2.INTER_LINEAR) * np.float32([1.0, .82, .62]) * (1 - .8 * s.people)
         return L
     def front(s, x0, y0, x1, y1):
         """what stands before the fire hides it"""
