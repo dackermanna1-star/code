@@ -1,0 +1,21 @@
+"""Prepares the still pictures of the finds and the food: crops, tektites cut from their white page, black frames for bones. plates.py DAWN"""
+import sys, cv2, numpy as np
+R = sys.argv[1]; A = R + "/a/arch/photos/"; P = R + "/dl/pics/pl/"; O = R + "/pic/"; rd = cv2.imread
+def crop(im, cx, cy, w, r=16 / 9): h_, w_ = im.shape[:2]; ww = int(w_ * w); hh = int(ww / r); x = int(np.clip(cx * w_ - ww / 2, 0, w_ - ww)); y = int(np.clip(cy * h_ - hh / 2, 0, max(0, h_ - hh))); return im[y:y + hh, x:x + ww]
+def up(im, w=2304):
+    k = w / im.shape[1]
+    if k <= 1: return im
+    im = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC); b = cv2.GaussianBlur(im, (0, 0), 1.6 * k); return np.clip(im.astype(np.float32) + .35 * (im.astype(np.float32) - b), 0, 255).astype(np.uint8)
+def on_black(im, w, h=1296, W=2304, cx=.5, cy=.5): k = w / im.shape[1]; im = up(im, w) if k > 1 else cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); c = np.zeros((h, W, 3), np.uint8); H, w = im.shape[:2]; x, y = int(W * cx - w / 2), int(h * cy - H / 2); x0, y0 = max(0, x), max(0, y); s = im[y0 - y:min(H, h - y), x0 - x:min(w, W - x)]; c[y0:y0 + s.shape[0], x0:x0 + s.shape[1]] = s; return c
+sv = lambda n, im: (cv2.imwrite(O + n + ".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 95]), print(n, im.shape))
+sv("acorns", up(crop(rd(P + "Q0.jpg"), .48, .47, .92))); sv("olives", up(crop(rd(P + "O22.jpg"), .5, .55, 1.0))); sv("grapes", up(crop(rd(P + "V0.jpg"), .45, .55, 1.0))); sv("lily", up(crop(rd(P + "E0.jpg"), .5, .55, .95)))
+sv("nut", on_black(rd(A + "gby/fox_nut_seed_SEM_clean.jpg"), 1230, cy=.49)); f = rd(A + "thomas_quarry/ThI-GH_all_fossils_773ka.jpg"); h, w = f.shape[:2]; f[int(h * .535):int(h * .575), int(w * .71):int(w * .92)] = 0; sv("fossils", f); sv("jaw", on_black(rd(A + "thomas_quarry/ThI-GH-10717_jaw_from_above.jpg"), 1400, cx=.62)); sv("jaw_ground", up(rd(A + "thomas_quarry/adult_jaw_in_the_ground.jpg")))
+def frame_out(n, box):          # the paper's thin white frame round a tooth pit
+    im = rd(A + n); m = np.zeros(im.shape[:2], np.uint8); x0, y0, x1, y1 = [int(v) for v in box]; cv2.rectangle(m, (x0, y0), (x1, y1), 255, 25); q = (im.min(2) > 170).astype(np.uint8) * 255; return cv2.inpaint(im, cv2.dilate(cv2.bitwise_and(m, q), np.ones((5, 5), np.uint8)), 5, cv2.INPAINT_TELEA)
+sv("femur1", on_black(frame_out("thomas_quarry/chewed_femur_end_colour_1.jpg", (660, 198, 845, 360)), 2304)); sv("femur2", on_black(frame_out("thomas_quarry/chewed_femur_end_colour_2.jpg", (747, 200, 912, 357)), 2304))
+sv("worn", up(rd(A + "dmanisi/D2600_worn_teeth_closeup.jpg"))); s = rd(A + "koobi_fora/KNM-ER741_cutmarks_closeup.png"); sv("cuts", up(cv2.rotate(s, cv2.ROTATE_90_COUNTERCLOCKWISE))); s = rd(A + "koobi_fora/KNM-ER741_butchered_shinbone.png"); sv("shin", on_black(cv2.rotate(s, cv2.ROTATE_90_COUNTERCLOCKWISE), 2050)); g = rd(A + "olduvai/hyena_ravaged_giraffe_modern.jpg"); sv("ravaged", up(crop(g, .5, .60, 1.0)))
+t = rd(A + "tektites/tektites_from_the_ejecta_layer.png"); h, w = t.shape[:2]; T = t[int(h * .37):int(h * .955), :]; T = up(T, w * 2); g = cv2.cvtColor(T, cv2.COLOR_BGR2GRAY); g = cv2.GaussianBlur(g, (0, 0), 1.5); m = (g < 150).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((21, 21), np.uint8)); n, lab, st, ce = cv2.connectedComponentsWithStats(m); L = sorted([i for i in range(1, n) if st[i, 4] > 30000], key=lambda i: -st[i, 4]); print([tuple(st[i]) for i in L]); D = []
+for i in L[:8]: x, y, a, b, _ = st[i]; q = cv2.morphologyEx((lab == i).astype(np.uint8), cv2.MORPH_ERODE, np.ones((5, 5), np.uint8)); al = cv2.GaussianBlur(q.astype(np.float32), (0, 0), 2)[y:y + b, x:x + a]; D.append(np.dstack([T[y:y + b, x:x + a], (al * 255).astype(np.uint8)]))
+np.savez_compressed(O + "tektites.npz", *D)
+l = rd(R + "/dl/pics/l_9202.bin"); l = cv2.rotate(l, cv2.ROTATE_90_CLOCKWISE); sv("louse", on_black(l, 2250, cy=.5))
+d = rd(R + "/dl/pics/dol_001.png")[:3000].astype(np.float32) / 255; s = d.max(2) - d.min(2); ink = np.clip(1 - d.min(2), 0, 1); dots = np.clip((s - .22) / .3, 0, 1); pale = (d[..., 2] > .85) & (d[..., 1] > .7) & (d[..., 0] > .6) & (s > .05); ink[pale] *= .4; np.savez_compressed(O + "dolina.npz", ink=(np.clip(ink * (1 - dots), 0, 1) * 255).astype(np.uint8), dots=(dots * 255).astype(np.uint8)); print("dolina", ink.shape)
