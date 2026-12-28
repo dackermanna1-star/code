@@ -1,5 +1,6 @@
 // Quad buffer: every static mesh in the world is a list of quads with one 20-byte vertex layout.
 //  i16 x,y,z (cm, cm, 1.25 cm)  i16 flag | i8 nx,ny,nz,ao | i16 u,v (1/256) | u8 layer,r,g,b
+import { L as LAY } from './layers.js';
 export const ZS = 80, XS = 100;            // units per metre
 export class QB {
   constructor(cap = 2048) { this.n = 0; this.cap = cap; this.z0 = 0; this.flag = 0; this.k = 1; this.alloc(new ArrayBuffer(cap * 80)); }
@@ -43,7 +44,7 @@ export class QB {
     let dx = bx - ax, dy = by - ay, dz = bz - az; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
     let px = -dy, py = dx, pz = 0, m = Math.hypot(px, py); if (m < .01) { px = 1; py = 0; m = 1; } px *= r / m; py *= r / m; const qx = dy * pz - dz * py, qy = dz * px - dx * pz, qz = dx * py - dy * px;
     const c = [[px + qx, py + qy, qz], [-px + qx, -py + qy, qz], [-px - qx, -py - qy, -qz], [px - qx, py - qy, -qz]];
-    for (let k = 0; k < 4; k++) if (faces >> k & 1) { const a = c[k], b = c[(k + 1) & 3]; this.quad(ax + b[0], ay + b[1], az + b[2], ax + a[0], ay + a[1], az + a[2], bx + a[0], by + a[1], bz + a[2], bx + b[0], by + b[1], bz + b[2], L, C, 0, 0, r * 2, l); }
+    for (let k = 0; k < 4; k++) if (faces >> k & 1) { const b = c[k], a = c[(k + 1) & 3]; this.quad(ax + b[0], ay + b[1], az + b[2], ax + a[0], ay + a[1], az + a[2], bx + a[0], by + a[1], bz + a[2], bx + b[0], by + b[1], bz + b[2], L, C, 0, 0, r * 2, L === LAY.metal ? .02 : l); }   // brushed metal runs along the bar, not across it
   }
   // extruded prism / cylinder
   cyl(x, y, z0, z1, r0, r1, n, L, C, top = true, us = 1, vs = 1) {

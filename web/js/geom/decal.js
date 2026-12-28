@@ -20,6 +20,8 @@ export class Decals {
     const s = this.cell(n, i); if (!s) return; const [p, sx, sy, sw, sh, k] = s, ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => { const X = x + ca * u - sa * v, Y = y + sa * u + ca * v; return [X, Y, H(X, Y) + up]; }; let l = (sx + .7) * HALF, r = (sx + sw - .7) * HALF; if (fl) [l, r] = [r, l]; this.q.flag = flag;
     const nx = w > 2.6 ? Math.ceil(w / 2.2) : 1; for (let j = 0; j < nx; j++) { const u0 = -w / 2 + w * j / nx, u1 = u0 + w / nx, a0 = l + (r - l) * j / nx, a1 = l + (r - l) * (j + 1) / nx; this.q.quad(...P(u0, -h / 2), ...P(u1, -h / 2), ...P(u1, h / 2), ...P(u0, h / 2), p | k << 2, c, a0, (sy + sh - .7) * HALF, a1, (sy + .7) * HALF, op, op); } this.q.flag = 0;
   }
+  // shelves of stock on a face, drawn by the same code as the shops' insides
+  goods(e, u0, u1, z0, z1, d, h, kind) { const X = u => [e.ax + e.ux * u + e.nx * d, e.ay + e.uy * u + e.ny * d]; this.q.wall(...X(u0), ...X(u1), z0, z1, 2 | 6 << 2, [h & 255, kind, 0], h % 17, .13, h % 17 + u1 - u0, .13 + z1 - z0); }
   // a room behind the glass between u0..u1, z0..z1: W wide from uo, H high from zo. The picture is the back wall; the shader builds the rest
   room(e, u0, u1, z0, z1, d, idx, uo, W, zo, H, { shelf = 0, dark = 0, tone = 200 } = {}) {
     if (u1 - u0 < .04 || z1 - z0 < .04) return; const X = u => [e.ax + e.ux * u + e.nx * d, e.ay + e.uy * u + e.ny * d], q = this.q; q.flag = idx << 9 | (shelf ? 8192 : 0) | (dark ? 16384 : 0); q.wall(...X(u0), ...X(u1), z0, z1, 2 | 5 << 2, [Math.min(255, W * 10), Math.min(255, H * 40), tone], u0 - uo, z0 - zo, u1 - uo, z1 - zo); q.flag = 0;

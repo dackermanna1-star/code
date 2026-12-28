@@ -1,6 +1,7 @@
 import { L } from './layers.js';
 import { SKEL, MAT } from './human.js';
 import { DMG } from './dmg.js';
+import { SHOPFS } from './shopfs.js';
 export const H = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler2D; precision highp sampler2DShadow;
 layout(std140) uniform F { mat4 VP; mat4 S0; mat4 S1; mat4 S2; vec4 cam; vec4 sun; vec4 sunC; vec4 sky; vec4 gnd; vec4 fog; vec4 hor; vec4 tm; vec4 org; vec4 lmo; vec4 fx; vec4 pl[16]; vec4 zo[16]; vec4 dmo; vec4 am[6]; vec4 wx; };
@@ -82,6 +83,33 @@ vec4 mirror(vec3 p, vec3 d, float rg, float nv) {
   if (!hit) return vec4(0.); float a = pr, b = t; for (int i = 0; i < 5; i++) { float m = (a + b) * .5; vec3 q = p + d * m + uPs.xyz; c = uPv * vec4(q, 1.); u = c.xy / c.w * .5 + .5; if (length(q) > textureLod(uRf, u, 0.).a) b = m; else a = m; }
   vec2 sz = vec2(textureSize(uRf, 0)); float w = rg * rg * 1.35 * b / (l + .3) * sz.y * .9, lod = log2(max(w * .8, 1.)), st = min(w / max(nv, .12), sz.y * .16) / sz.y; vec3 s = vec3(0.); float ws = 0.; for (int i = -3; i <= 3; i++) { float f = float(i) / 3., k = exp(-f * f * 1.7); vec2 q = clamp(u + vec2((j - .5) * .3 * st, f * st), vec2(.002), vec2(.998)); s += textureLod(uRf, q, lod).rgb * k; ws += k; }
   vec2 e = min(u, 1. - u); return vec4(s / ws, smoothstep(0., .07, min(e.x, e.y + .02)) * smoothstep(150., 90., dist)); }` : ''}`;
+// ---- brick laid one by one: 20.3 cm long, 6.8 cm a course with its joint. The mortar has a colour of its own and lies a few millimetres back;
+// plain side walls show a course of headers every sixth row, as New York walls do. u: 1 = eight bricks or 24 courses (1.63 m)
+const BRICKG = `vec3 brickwork(vec2 u, vec2 dx, vec2 dy, vec3 base, float dist, vec3 T, vec3 B, vec3 n0, inout vec3 n, inout float rough) {
+  float bs = h21(floor(vC.rg * 255.) + vC.b * 77.), y = u.y * 24., r = floor(y); bool head = vL == ${L.brick2} && mod(r, 6.) < .5; float cw = head ? .1016 : .2032, x = u.x * (head ? 16. : 8.) + .5 * mod(r, 2.), i = floor(x); vec2 m = vec2((x - i) * cw, (y - r) * .068), f = (abs(dx) + abs(dy)) * 1.63 * .75 + 1e-5;
+  vec2 e = min(m, vec2(cw, .068) - m), k = clamp((vec2(.0052) + f * .5 - e) / f, 0., 1.) * min(vec2(1.), vec2(.0104) / f + .0); float mo = max(k.x, k.y); vec2 far = smoothstep(vec2(cw, .068) * .35, vec2(cw, .068) * 1.1, f); mo = mix(mo, .185, max(far.y, far.x * .4)); float keep = 1. - max(far.x, far.y);
+  float h = h21(vec2(i * 1.31 + bs * 41., r * .77 + bs * 17.)), h2 = fract(h * 57.3), h3 = fract(h * 211.7), mx = max(base.r, max(base.g, base.b)), st = 1. - min(base.r, min(base.g, base.b)) / max(mx, .001), pt = smoothstep(.40, .22, st) * smoothstep(.30, .48, mx);
+  float sp = vL == ${L.brick3} ? .30 : vL == ${L.brick2} ? .26 : .17, v = 1. + (h - .5) * 2. * sp; v *= h2 < (vL == ${L.brick2} ? .07 : .03) ? .62 : 1.; vec3 hue = vec3(1. + (h3 - .5) * .16, 1., 1. - (h3 - .5) * .14); vec3 b = base * mix(vec3(1.), mix(vec3(1.), v * hue, keep), 1. - pt * .85) * .98;
+  vec4 g = texture(uNz, u * 9.3), g2 = texture(uNz, u * 2.7 + .4); float near = smoothstep(26., 6., dist); b *= 1. + ((g.g - .5) * .42 + (g2.b - .5) * .16) * near; b *= 1. - .35 * smoothstep(.70, .80, g.a) * near * (1. - pt);
+  vec3 mc = bs < .3 ? vec3(.37, .345, .30) : bs < .62 ? vec3(.27, .255, .235) : bs < .82 ? vec3(.165, .155, .145) : mix(base, vec3(.33, .27, .21), .6); mc = mix(mc, base, .16); mc = mix(mc, base * .80, pt); mc *= .86 + .28 * g.g; float up = step(.034, m.y); mc *= mix(1., mix(1., .58, up), keep * smoothstep(60., 12., dist));
+  if (dist < 40.) { vec2 s = sign(m - vec2(cw, .068) * .5), bv = smoothstep(vec2(.0095), vec2(.0045), e) * smoothstep(vec2(.0015), vec2(.0045), e); vec2 t = s * bv * .75 * (1. - far) + (vec2(g.a, g.g) - .5) * .34 * near + (vec2(h2, h3) - .5) * .07 * (1. - mo); n = normalize(n0 + (T * t.x + B * t.y) * smoothstep(40., 14., dist)); } else n = n0;
+  rough = mix(.86, .95, mo); return mix(b, mc, mo); }`;
+// ---- upstairs windows: a covering hung a hand's breadth behind the glass and the room beyond it. u: place in the window 0..1, id: which window,
+// M: its size, d: the way you look (along, in, up), E: daylight on the front
+const BEHINDG = `float hw(vec2 p) { return fract(sin(dot(p, vec2(12.71, 78.23))) * 4375.85); }
+vec3 behind(vec2 u, vec2 id, vec2 M, vec3 d, vec3 E, float nt, float fp) {
+  float h = hw(id), h1 = hw(id + 3.3), h2 = hw(id + 7.9), h3 = hw(id + 13.1), on = step(.56, h) * nt; vec3 lc = h2 < .80 ? mix(vec3(1., .60, .28), vec3(1., .74, .46), h1) : h2 < .95 ? vec3(.86, .90, 1.) : vec3(.42, .55, 1.) * .6;
+  vec2 p = (u - vec2(.5, 0.)) * M, s = d.xz / d.y; float open = 1.; vec3 cov = vec3(0.); vec3 day = E * .30;
+  { float k = .07; vec2 q = p + s * k, r = vec2(q.x / M.x + .5, q.y / M.y); if (h1 < .34) { float lo = h3 < .3 ? 0. : h3 < .8 ? .35 + .4 * h2 : .82; if (r.y > lo) { float sl = q.y / .026, f = fract(sl), a = smoothstep(.012, .03, fp); vec3 c = h2 < .7 ? vec3(.60, .585, .54) : vec3(.42, .36, .27); c *= mix(.62 + .5 * f, .86, a); float gap = mix(step(f, .16), .12, a) * step(.45, h3); cov = c * day * 1.25 + c * lc * on * .30; open = gap; if (r.y < lo + .02) { cov *= 1.15; open = 0.; } } }
+    else if (h1 < .54) { float lo = .28 + .6 * h3; if (r.y > lo) { vec3 c = h2 < .6 ? vec3(.62, .60, .55) : h2 < .85 ? vec3(.50, .45, .35) : vec3(.22, .25, .30); cov = c * (day * 1.3 + lc * on * .42) * (.94 + .06 * sin(q.x * 9.)); if (r.y < lo + .022) cov *= .72; open = 0.; } }
+    else if (h1 < .86) { float w = .14 + .32 * h3, side = min(r.x, 1. - r.x) + .025 * sin(r.y * 5. + h * 9.); vec3 c = h2 < .45 ? vec3(.60, .58, .53) : h2 < .6 ? vec3(.33, .10, .09) : h2 < .75 ? vec3(.16, .20, .30) : h2 < .9 ? vec3(.38, .33, .22) : vec3(.20, .27, .19); if (side < w) { float f = sin(r.x * M.x * 62. + 2. * sin(r.x * M.x * 17.)); cov = c * (.72 + .28 * f) * (day * 1.2 + lc * on * .34); open = 0.; } else if (h3 > .55) { float f = sin(r.x * M.x * 95.); cov = vec3(.64, .63, .60) * (.9 + .1 * f) * (day * 1.05 + lc * on * .40); open = .42; } } }
+  if (open < .01) return cov;
+  float W = 3.0 + 1.6 * h2, H = 2.7, D = 3.6 + 1.4 * h3; vec3 o = vec3(p.x + W * (.32 + .36 * h1), 0., p.y + .72), iv = 1. / vec3(abs(d.x) < 1e-3 ? 1e-3 : d.x, d.y, abs(d.z) < 1e-3 ? 1e-3 : d.z); float tx = ((d.x > 0. ? W : 0.) - o.x) * iv.x, ty = D * iv.y, tz = ((d.z > 0. ? H : 0.) - o.z) * iv.z, t = min(tx, min(ty, tz)); vec3 q = o + d * t, wall = h3 < .5 ? vec3(.56, .54, .48) : h3 < .65 ? vec3(.40, .46, .47) : h3 < .8 ? vec3(.52, .42, .32) : vec3(.44, .47, .38), c = wall; float em = 0., fall = 1.;
+  if (t == tz) { if (d.z > 0.) { c = vec3(.66); vec2 k = q.xy - vec2(W * .5, D * .5); em = smoothstep(.20, .17, length(k)) * 7. * on; fall = 1.2 / (.6 + dot(k, k)); } else { c = vec3(.20, .12, .065) * (.8 + .4 * step(.5, fract(q.x / .18))); fall = .9; } }
+  else { vec2 w = t == ty ? q.xz : q.yz; float L_ = t == ty ? W : D, c0 = L_ * (.3 + .4 * h), k = hw(id + (t == ty ? 1. : 2.)); if (k < .4) { if (abs(w.x - c0) < .45 && w.y < 2.05) c = abs(w.x - c0) > .39 || w.y > 1.98 ? vec3(.62) : wall * .62; } else if (k < .72) { vec2 a = abs(w - vec2(c0, 1.62)) - vec2(.38, .28); float m = max(a.x, a.y); if (m < 0.) c = m > -.035 ? vec3(.05) : mix(vec3(.45, .42, .36), vec3(.15, .22, .28), hw(floor(w * 9.) + id)); } else if (abs(w.x - c0) < .55 && w.y < 1.95) { float r = fract(w.y / .33); c = r < .10 ? vec3(.26, .16, .09) : r < .82 ? mix(vec3(.30, .10, .08), vec3(.12, .20, .30), hw(vec2(floor(w.x / .035), floor(w.y / .33)) + id)) : vec3(.05); } fall = .55 + .6 * smoothstep(0., 2.2, w.y); if (w.y < .10) c = vec3(.55); }
+  if (h2 > .3) { float ts = (.9 + h1 - o.y) * iv.y; vec3 f = o + d * ts; vec2 a = vec2(f.x - W * h3, f.z); if (ts < t && abs(a.x) < .85 && a.y < .82 && a.y > 0.) { c = (h > .5 ? vec3(.17, .15, .14) : vec3(.26, .20, .15)) * (a.y > .74 ? 1.25 : 1.); q = f; em = 0.; fall = .7; } }
+  vec3 rm = c * (day * 1.05 * exp(-q.y / 1.7) + E * .012 + lc * on * 1.15 * fall + .0015) + lc * em; return mix(cov, rm, open);
+}`;
 const SOILG = `uniform sampler2DArray uSo;
 void soilG(vec4 a, vec4 b, vec3 wp, float dist, bool road, vec3 n0, inout vec3 c, inout vec3 n, inout float rough) {
   float near = smoothstep(45., 5., dist), fp = max(length(vec2(length(dFdx(vU)), length(dFdy(vU)))), 1e-6);
@@ -127,6 +155,7 @@ in vec3 vR; in vec3 vN; in vec2 vU; in vec4 vC; flat in int vL; flat in int vF; 
 uniform sampler2DArray uT, uN; uniform sampler2D uM, uNz; uniform vec4 uMo; ${sign ? 'uniform sampler2D uG;' : ''} uniform vec4 uO; uniform float uIn; ${dm ? 'in vec3 vQ;' : ''} ${piece ? 'in vec3 vN0;' : ''}
 ${!inst && !sign ? SOILG : ''}
 ${sign ? '' : WETG(solid && !inst)}
+${inst || sign ? 'float hw(vec2 p) { return h21(p); }' : BRICKG + BEHINDG}
 void main() {
   ${solid ? '' : `float bd = bayer(gl_FragCoord.xy); ${inst ? '' : 'if (vFade > 0. && vFade > bd) discard;'} if (uIn < bd) discard;`}
   ${dm ? `int dk = 0; float soot = 0.; vec4 scar = vec4(0.); if (tm.z > .5 && uPc != -1) { zgr = (vF & 256) != 0; dk = dmg(vQ, normalize(${piece ? 'vN0' : 'vN'}), soot, scar); if (dk == 1) discard; if (uPc == -2 ? scar.b <= .5 : (vF & 256) != 0 && scar.b > .5) discard; }` : ''}
@@ -135,7 +164,8 @@ void main() {
   ${solid ? '' : 'if (cut) { float lod = .5 * log2(max(dot(dx, dx), dot(dy, dy)) * 65536.); t.a *= 1. + max(0., lod) * .22; if (t.a < .45) discard; if ((vF & 128) != 0 && dist < 90. && abs(dot(normalize(cross(px, py)), v)) < .10 + .20 * bd) discard; }'}
   float tint = cut ? 1. : clamp(t.a * 2. - 1., 0., 1.), g = cut ? 0. : clamp(1. - t.a * 2., 0., 1.); vec3 c = lin(t.rgb) * mix(vec3(1.), lin(vC.rgb), tint); vec4 nm = texture(uN, vec3(vU, float(vL)));`}
   vec3 n0 = normalize(vN), n; if (!gl_FrontFacing && cut && (vF & 128) == 0) n0 = -n0; n = n0; float leaf = (vF & 128) != 0 ? 1. : 0., rough = nm.z, met = nm.w;
-  if (leaf < .5 && dist < 160.) { float det = dx.x * dy.y - dx.y * dy.x; vec3 T = (px * dy.y - py * dx.y) * sign(det), B = (py * dx.x - px * dy.x) * sign(det); T -= n0 * dot(T, n0); B -= n0 * dot(B, n0); float lt = dot(T, T), lb = dot(B, B); if (lt > 1e-20 && lb > 1e-20) { vec2 b = (nm.xy * 2. - 1.) * smoothstep(160., 60., dist); n = normalize(n0 + T * inversesqrt(lt) * b.x * 1.3 + B * inversesqrt(lb) * b.y * 1.3); } }
+  vec3 tT = vec3(0.), tB = vec3(0.); vec2 tM = vec2(0.); if (leaf < .5 && dist < 160.) { float det = dx.x * dy.y - dx.y * dy.x; vec3 T = (px * dy.y - py * dx.y) * sign(det), B = (py * dx.x - px * dy.x) * sign(det); T -= n0 * dot(T, n0); B -= n0 * dot(B, n0); float lt = dot(T, T), lb = dot(B, B); if (lt > 1e-20 && lb > 1e-20) { tT = T * inversesqrt(lt); tB = B * inversesqrt(lb); tM = vec2(sqrt(lt), sqrt(lb)) / max(abs(det), 1e-14); vec2 b = (nm.xy * 2. - 1.) * smoothstep(160., 60., dist); n = normalize(n0 + T * inversesqrt(lt) * b.x * 1.3 + B * inversesqrt(lb) * b.y * 1.3); } }
+  ${inst || sign ? '' : `if ((vL == ${L.brick} || vL == ${L.brick2} || vL == ${L.brick3}) && abs(n0.z) < .5 && dist < 420.) c = brickwork(vU, dx, dy, lin(vC.rgb), dist, tT, tB, n0, n, rough);`}
   bool paved = false; if ((vF & 8) != 0) { vec2 w = (vR.xy - uMo.xy) * uMo.z; vec3 m = lin(texture(uM, w).rgb); c = lin(t.rgb) * m * 1.55;
 ${inst || sign ? '' : `    if ((vF & 512) != 0 && vL == ${L.grass} && dist < 260.) {      // yards: the photograph from the air says whether it is planted or paved
       vec4 a = texture(uNz, wp.xy / 5.3), b = texture(uNz, wp.xy / 1.1), e3 = texture(uSo, vec3(vU * 4., 2.)); float cl = smoothstep(.35, .7, a.b); float lm = dot(m, vec3(.3, .55, .15)), gs = smoothstep(.98, 1.12, m.g / (m.r + .008)), dirt = smoothstep(.56, .70, a.r * .7 + b.g * .3), fd = smoothstep(260., 160., dist);
@@ -174,11 +204,12 @@ ${inst || sign ? '' : `    if ((vF & 512) != 0 && vL == ${L.grass} && dist < 260
     float wl = max(c.r, max(c.g, c.b)); c *= mix(vec3(1.), (.22 + .28 * c / max(wl, .001)) * (1. - .18 * rim), wt * por * (gr_ ? .5 : 1.)); c *= mix(vec3(1.), vec3(.52, .53, .52), pd); if (!gr_) rough = mix(rough, n0.z > .5 ? .13 + .26 * z.r - .06 * rim : .42, wt * .94 * (1. - g)); else rough = mix(rough, .55, wt); rough = mix(rough, .03, pd); nl = dot(n, sun.xyz); if (n0.z > .5) dif = max(nl, 0.);
   }`}
   vec3 amb = ambi(n); float ao = clamp(vA, 0., 1.), cabin = (vF & 2048) != 0 && (vF & 128) == 0 ? 1. : 0.; ao *= 1. - cabin * mix(-.15, .30, sun.w); c += cabin * (1. - sun.w) * vec3(.017, .0172, .018); vec3 pt = points(vR, n) * (1. - .72 * leaf * smoothstep(80., 400., dist)), L0 = amb * ao + sunC.rgb * dif * sh * mix(1., ao, .3) + sunC.rgb * leaf * vec3(.16, .17, .05) * max(-nl, 0.) * sh + lamps(vR, n0) * mix(1., ao, .5) * (1. - .68 * cabin) + pt;
-  float nt = sun.w * (1. - ${dm ? 'zoff' : '0.'}); vec3 e = vec3(0.);
+  float nt = sun.w * (1. - ${dm ? 'zoff' : '0.'}); vec3 e = vec3(0.); float wn = 0.;
+  ${inst || sign ? '' : `if (g > .5 && vL >= ${L.win_dh} && vL <= ${L.win_small} && dist < 150. && tM.x > 0.${dm ? ' && soot < .4' : ''}) { wn = 1.; e = behind(fract(vU), floor(vU) + float(vL) * 3.7, tM, vec3(dot(v, tT), max(-dot(v, n0), .04), dot(v, tB)), amb * .9 + sunC.rgb * dif * sh * .55, nt, (abs(dx.y) + abs(dy.y)) * tM.y); c = vec3(0.); }`}
   // specular: sun highlight plus what the reflection cube sees
   { vec3 r = reflect(v, n), h = normalize(sun.xyz - v); float nv = max(dot(-v, n), 0.), f5 = pow(1. - nv, 5.); bool paint = ${sign ? 'false' : `vL == ${L.carside} || vL == ${L.carfront}`}; float rg = paint ? .06 : g > .5 ? .03 : clamp(rough, pd > .4 ? .02 : .08, 1.); vec3 F0 = mix(vec3(.04), c, met); vec3 F = F0 + (max(vec3(1. - rg), F0) - F0) * f5; float a2 = rg * rg; a2 *= a2; a2 = max(a2, .0004); float nh = max(dot(n, h), 0.), dd = nh * nh * (a2 - 1.) + 1.; float D = a2 / (3.1416 * dd * dd), vis = .25 / max(mix(max(nl, 0.) * nv, 1., .12 + rg * .4), .02);
     if (leaf < .5) { float occ = mix(ao, 1., .35) * (rg > .6 ? .55 : 1.) * (1. - mix(.70, .86, sun.w) * cabin); vec3 rv = env(r, rg); ${solid && !inst && !sign ? 'if (wt > .12 && n0.z > .5 && dist < 150.) { vec4 s = mirror(vR, normalize(vec3(r.xy, max(r.z, .015))), rg, nv); rv = mix(rv, s.rgb, s.a); }' : ''} e += rv * F * occ * (g > .5 ? 1.6 + 2.2 * (1. - f5) : 1.); e += sunC.rgb * min(D * vis, 60.) * F * max(nl, 0.) * sh; c *= 1. - met * .85; } else e += sunC.rgb * .05 * pow(nh, 12.) * sh; }
-  ${sign ? 'e += c * nt * ((vF & 64) != 0 ? 1.9 : (vF & 512) != 0 ? .05 : 1.1);' : `if (g > .02) { c = mix(c, c * .62, g); float lit = h21(floor(vU) + floor(vR.xy + cam.xy * 0. - uO.xy) * .013 + vec2(float(vL)) * .37); bool shop = vL >= ${L.storeglass} && vL <= ${L.store3}; if (shop) lit = .7 + .2 * lit; e += (shop ? .42 : 1.) * (vL == ${L.carglass} ? 0. : 1.) * g * nt * step(.56, lit) * mix(vec3(1.0, .66, .34), vec3(.8, .85, .95), step(.93, lit)) * (.35 + .65 * fract(lit * 17.)) * (.3 + t.r * 2.2) * .9; }
+  ${sign ? 'e += c * nt * ((vF & 64) != 0 ? 1.9 : (vF & 512) != 0 ? .05 : 1.1);' : `if (g > .02 && wn < .5) { c = mix(c, c * .62, g); float lit = vL >= ${L.win_dh} && vL <= ${L.win_small} ? hw(floor(vU) + float(vL) * 3.7) : h21(floor(vU) + floor(vR.xy + cam.xy * 0. - uO.xy) * .013 + vec2(float(vL)) * .37); bool shop = vL >= ${L.storeglass} && vL <= ${L.store3}; if (shop) lit = .7 + .2 * lit; e += (shop ? .42 : 1.) * (vL == ${L.carglass} ? 0. : 1.) * g * nt * step(.56, lit) * mix(vec3(1.0, .66, .34), vec3(.8, .85, .95), step(.93, lit)) * (.35 + .65 * fract(lit * 17.)) * (.3 + t.r * 2.2) * .9; }
   if ((vF & 64) != 0 && !cut) { e += c * nt * (vL == ${L.litstrip} ? 13. : 5.); } int ln = (vF >> 4) & 3; if (ln > 0 && (vF & 128) == 0) { c *= min(vC.a, 1.); e += c * max(vC.a - 1., 0.) * (1.2 + 1.6 * nt); }`}
   o = fin(c * L0 + e, vR);
 }`;
@@ -291,22 +322,16 @@ export const decalFS = H + LIGHT + DMG + `
 in vec3 vR; in vec3 vN; in vec2 vU; in vec4 vC; flat in int vL; flat in int vF; in float vA; in float vFade; in vec3 vQ; out vec4 o;
 uniform sampler2DArray uA; uniform sampler2D uNz; uniform float uIn;
 vec4 art(vec2 p, vec2 dx, vec2 dy, int i) { return textureGrad(uA, vec3((vec2(float(i & 3) * 512., float(i >> 2) * 256.) + vec2(1.) + clamp(vec2(fract(p.x), 1. - p.y), 0., 1.) * vec2(510., 254.)) / 2048., 2.), dx * vec2(.25, -.125), dy * vec2(.25, -.125)); }
+float noise_(vec2 p) { return textureLod(uNz, p / 8., 1.).r; }
+${SHOPFS}
 void main() {
   int pg = vL & 3, kd = vL >> 2; vec2 u = vU / 64.; vec4 t = texture(uA, vec3(u, float(pg))); vec2 gx = dFdx(vU), gy = dFdy(vU); float dist = length(vR); vec3 v = vR / max(dist, .001), n = normalize(vN), wp = vR + cam.xyz; float soot = 0.;
   if (tm.z > .5 && uPc != -1) { zgr = (vF & 256) != 0; vec4 sc; int dk = dmg(vQ, n, soot, sc); if (dk == 1 || dk > 1 && (kd == 5 || (vF & 1024) != 0) || (vF & 256) != 0 && sc.b > .5) discard; }
   float nl = dot(n, sun.xyz), dif = max(nl, 0.), sh = dif > 0. && sunC.a > 0. ? shadow(vR, n, dif) : 0., nt = sun.w * (1. - zoff); vec3 amb = ambi(n), L0 = amb * .92 + sunC.rgb * dif * sh + lamps(vR, n) + points(vR, n), e = vec3(0.), c; float a = uIn * smoothstep(210., 150., dist);
   vec3 r = reflect(v, n); float f5 = pow(1. - max(dot(-v, n), 0.), 5.);
   if (kd == 5) {                                          // look into the shop: walls, ceiling, floor and a back wall with everything on it
-    float W = vC.r * 25.5, Hh = vC.g * 6.375, D = 3.4; int id = vF >> 9 & 15; vec3 q = vec3(vU.x, 0., vU.y), d = vec3(dot(v.xy, vec2(-n.y, n.x)), max(-dot(v.xy, n.xy), .03), v.z); float rp = max(1., floor(W / 4.8 + .4));
-    float tx = ((d.x > 0. ? W : 0.) - q.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), tz = ((d.z > 0. ? Hh : 0.) - q.z) / (abs(d.z) < 1e-4 ? 1e-4 : d.z), ty = D / d.y, m = min(tx, min(ty, tz)); vec3 h = q + d * m; float foot = dist * .0011 * rp / W;
-    vec2 bx = vec2(max(length(vec2(gx.x, gy.x)), .0006) * rp / W * (1. + ty * .5), 0.), by = vec2(0., bx.x * 2.);
-    vec3 av = lin(textureLod(uA, vec3((vec2(float(id & 3) * 512., float(id >> 2) * 256.) + vec2(256., 150.)) / 2048., 2.), 6.).rgb);
-    if (m == ty) c = lin(art(vec2(h.x / W * rp, h.z / Hh), bx, by, id).rgb);
-    else if (m == tx) c = lin(art(vec2(h.y / D * .72 + .1, h.z / Hh), bx * 1.6, by * 1.6, id).rgb) * .72;
-    else if (d.z > 0.) { vec2 g = abs(fract(vec2(h.x / 1.5, h.y / 1.7 + .2)) - .5); c = vec3(.62) + step(g.x, .40) * step(g.y, .10) * vec3(2.6, 2.5, 2.2) * ((vF & 16384) != 0 ? 0. : 1.); }
-    else { vec2 g = floor(h.xy / .42); c = mix(av, vec3(.34, .32, .29), .6) * (.62 + .22 * mod(g.x + g.y, 2.)); }
-    if ((vF & 8192) != 0) { float ts = .42 / d.y; vec3 s = q + d * ts; if (ts < m && s.z < 1.18 && s.x > .05 && s.x < W - .05) { vec4 k = textureGrad(uA, vec3((vec2(float(id & 1) * 512., 1536.) + vec2(1.) + vec2(fract(s.x / 2.4) , 1. - clamp(s.z / 1.18, 0., 1.)) * vec2(510., 254.)) / 2048., 2.), bx * .5, by * .5); c = lin(k.rgb) * .9; h.y = .42; } }
-    float lit = (vF & 16384) != 0 ? 0. : 1.; c *= (.20 + .34 * lit * mix(1., 1.55, nt)) * mix(1., .72, h.y / D) * (vC.b * 1.25) * mix(lit * .9 + .1, 1., 1. - nt); c += av * dif * sh * .10;
+    float W = vC.r * 25.5, Hh = vC.g * 6.375; int id = vF >> 9 & 15; vec3 q = vec3(vU.x, 0., vU.y), d = normalize(vec3(dot(v.xy, vec2(-n.y, n.x)), max(-dot(v.xy, n.xy), .03), v.z)); float tr, fp = max(length(gx), length(gy)) * .55; vec3 k = floor(vC.rgb * 255. + .5);
+    c = shoproom(id, q, d, W, Hh, fract(dot(k, vec3(.6180, .7548, .5698))) * 9., fp / max(dist, .5), dist, (vF & 16384) != 0 ? 0. : 1., nt, amb * .85 + sunC.rgb * dif * sh * .22, (vF & 8192) != 0, tr);
     e = env(r, .03) * (.045 + .955 * f5) * (1.5 + 1.6 * (1. - f5)) * .8; c += e; if (soot > 0.) c *= 1. - .7 * soot; o = vec4(fin(c, vR).rgb, a); return;
   }
   vec2 w = abs(n.z) > .6 ? wp.xy : vec2(dot(wp.xy, vec2(-n.y, n.x)), wp.z); vec4 z1 = texture(uNz, w / 1.3), z2 = texture(uNz, w / 7.); a *= t.a * vA;
@@ -315,7 +340,8 @@ void main() {
   else if (kd == 2) { c = lin(t.rgb) * lin(vC.rgb) * mix(.84, 1.04, z2.g); a = clamp(a * 1.15, 0., 1.); }
   else if (kd == 3) { c = lin(vC.rgb) * .5; a *= .75 + .5 * (z2.g - .3); }
   else if (kd == 4) { vec2 rp = (vec2(z1.g, z1.a) - .5) * .02; vec3 q = normalize(r + vec3(rp, 0.)); a = smoothstep(.22, .55, t.a) * vA * uIn; c = vec3(.012); e = env(q, .02) * (.06 + .94 * f5) * 1.25; vec3 hv = normalize(sun.xyz - v); e += sunC.rgb * min(pow(max(dot(n, hv), 0.), 900.) * 20., 30.) * sh; a = clamp(a * (.62 + f5), 0., .96); }
-  else if (kd == 7) { c = lin(t.rgb) * .25; e = lin(t.rgb) * (.75 + 2.4 * nt); }
+  else if (kd == 7) { c = lin(t.rgb) * .25; e = lin(t.rgb) * (.9 + 2.6 * nt); a *= smoothstep(.05, .45, max(t.r, max(t.g, t.b))); }
+  else if (kd == 6) { float sd = floor(vC.r * 255. + .5) * .37; c = goods(vU, sd, int(vC.g * 255. + .5), max(length(gx), length(gy)) * .55) * 1.05; a = uIn; }
   else c = lin(t.rgb) * lin(vC.rgb);
   if ((vF & 64) != 0) e += c * nt * 1.9; if (soot > 0.) c *= 1. - .85 * soot; o = vec4(fin(c * L0 + e, vR).rgb, clamp(a, 0., 1.));
 }`;
