@@ -165,6 +165,16 @@ def lay(i, road, med, ox, oy):
         if not z: return out, None
         lo, hi = float(np.median([a[0] for a in z])), float(np.median([a[1] for a in z]))
     if surf and s['w'] and hi-lo > max(s['w']*1.55, s['w']+5) and not (D == 0 and s['w'] > 14): return out, None     # shares its roadway with a bigger street, which carries the paint
+    if not surf and n > 40:                                # the city's centre line wanders across a highway's pavement: move it back over the middle, so paint and drivers follow the road
+        def drift(q):
+            m = min(runs(lambda t: np.full(np.shape(t), q))[0], key=lambda a: abs(a[0]-lo)+abs(a[1]-hi), default=None)
+            if m is None: return np.nan
+            a, b = m[0]-lo, m[1]-hi; v = (a+b)/2 if abs(a-b) < 1.2 else a if abs(a) < abs(b) else b
+            return v if abs(v) < 4 else np.nan
+        qs = np.linspace(3, n-3, max(5, int(n/6))); dv = np.array([drift(q) for q in qs]); ok = np.isfinite(dv)
+        if ok.mean() > .5:
+            dv = np.interp(qs, qs[ok], dv[ok]); dv = ndi.gaussian_filter1d(ndi.median_filter(dv, 5, mode='nearest'), 1.6, mode='nearest'); room = np.interp(np.minimum(qs, n-qs), [0, 30], [1.6, 3.6]); dv = np.clip(dv, -room, room)
+            if np.abs(dv).max() > .3: z = np.r_[np.arange(0, n-2, 4.), n]; c2 = shapely.get_coordinates(shapely.linestrings(S.w(z, np.interp(z, qs, dv))).simplify(.05)); G.setdefault('bend', {})[i] = c2; S = Seg(c2); n = S.n
     W = hi-lo; mid = (lo+hi)/2; pk = s['pk']; div = r.get('div', 0.); pR, pL = (PARK if pk >= 1 else .3), (PARK if pk >= 2 else .3)
     if W < 3 or W > 40: return out, None
     yellow = c['yellow'] and D == 0; yt = c.get('yt'); yt = mid if yt is None or not lo+2.2 < yt < hi-2.2 else yt; yf = path(r, yt, n) if yellow and c['own'] and r.get('yl') else (lambda q: np.full(np.shape(q), yt)); cen = yt if yellow else mid
@@ -380,12 +390,12 @@ def job(c):
     from rasterio.features import rasterize; from rasterio.transform import from_origin
     ix = G['jl'][c]; CH, PAD, Q = A.CH, A.PAD, A.Q; ox, oy = c[0]*CH-PAD, c[1]*CH-PAD; N = int((CH+2*PAD)*Q); bx = shapely.box(ox, oy, ox+N/Q, oy+N/Q); tr = from_origin(ox, oy+N/Q, 1/Q, 1/Q)
     def ras(k): g = G['L'][k][G['T'][k].query(bx)]; return rasterize([(q, 1) for q in g if not q.is_empty], out_shape=(N, N), transform=tr, dtype='uint8')[::-1] > 0 if len(g) else np.zeros((N, N), bool)
-    med = ras('median'); road = ras('road') & ~med; deck = road | ras('deckr'); o = {}
+    med = ras('median'); road = ras('road') & ~med; deck = road | ras('deckr'); o = {}; G['bend'] = {}
     for i in ix:
         try: o[i] = lay(i, road if G['st'][i]['lv'] == (13, 13) else deck, med, ox, oy)
         except Exception as e:
             import traceback; o[i] = ([], None); print('segment', i, repr(e), traceback.format_exc().splitlines()[-3].strip(), flush=True)
-    return o
+    return o, G['bend']
 # ------------------------------------------------------------------------------------------------ into the tiles
 def pieces(a, b):
     """cut a straight piece at the tile borders: (tile, start, end, metres from a)"""
@@ -457,10 +467,10 @@ def main():
         m = st[i]['c'].mean(0)
         if only and np.hypot(*(m-only[:2])) > only[2]: continue
         J[int(m[0]//A.CH), int(m[1]//A.CH)].append(i)
-    G['jl'] = J; R = {}; log(len(J), 'areas')
+    G['jl'] = J; R = {}; bend = {}; log(len(J), 'areas')
     with mp.get_context('fork').Pool(4) as p:
-        for o in p.imap_unordered(job, sorted(J, key=lambda c: -len(J[c]))): R.update(o)
-    log('laid', len(R), 'segments'); Z = []; T = collections.defaultdict(list); cn = collections.Counter()
+        for o, b in p.imap_unordered(job, sorted(J, key=lambda c: -len(J[c]))): R.update(o); bend.update(b)
+    log('laid', len(R), 'segments, centre line moved on', len(bend)); Z = []; T = collections.defaultdict(list); cn = collections.Counter()
     for i, (o, _) in R.items(): Z += [q[1:] for q in o if q[0] == 'Z']
     # the two halves of a crossing can both report the same crosswalk: keep the clearer one
     Z.sort(key=lambda z: -z[7]); C = np.array([((z[1]+z[3])/2, (z[2]+z[4])/2) for z in Z]).reshape(-1, 2); K = cKDTree(C) if len(Z) else None; dead = set()
@@ -479,11 +489,16 @@ def main():
         for p, q in zip(cu[:-1], cu[1:]): t = kk[p]; o = np.array([X0+t[0]*TILE, Y0+t[1]*TILE]); a_, b_ = a+d*per*p-o, a+d*min(L, per*(q-1)+BAR if q == m else per*q)-o; T[t].append((ty, *a_, *b_, min(255, dp*10), np.clip(sk*100+128, 0, 255)))
         cn['crosswalk']+=1
     tr = shapely.STRtree(poly) if poly else None; shapely.prepare(np.array(poly, object)) if poly else None
+    main_ = [i for i in R if st[i]['rt'] in (2, 3) and st[i]['w']]; mp_ = np.array([shapely.linestrings(bend.get(i, st[i]['c'])).buffer(st[i]['w']/2-.1, cap_style='flat') for i in main_], object); mt = shapely.STRtree(mp_) if len(mp_) else None; shapely.prepare(mp_) if len(mp_) else None
+    def offmain(g, i):                                     # a ramp's own lines stop where it joins the highway
+        hit = [h for h in mt.query(shapely.linestrings(g), predicate='intersects') if st[main_[h]]['lv'] == st[i]['lv'] or set(st[main_[h]]['lv']) & set(st[i]['lv'])] if mt is not None else []
+        yield from cutout(g, hit, mp_, 0.)
     def clip(g):                                           # long lines never run across a crosswalk
-        hit = tr.query(shapely.linestrings(g), predicate='intersects') if tr is not None else []
+        yield from cutout(g, tr.query(shapely.linestrings(g), predicate='intersects') if tr is not None else [], poly, .25)
+    def cutout(g, hit, poly, grow):
         if not len(hit): yield g, 0.; return
         cum = np.r_[0, np.cumsum(np.hypot(*np.diff(g, axis=0).T))]; l = cum[-1]; q = np.arange(0, l+.12, .12); q[-1] = l; p = np.c_[np.interp(q, cum, g[:, 0]), np.interp(q, cum, g[:, 1])]; f = np.ones(len(q), bool); pt = shapely.points(p)
-        for h in hit: f &= ~shapely.contains(poly[h].buffer(.25), pt)
+        for h in hit: f &= ~shapely.contains(poly[h].buffer(grow) if grow else poly[h], pt)
         lab, k = ndi.label(f)
         for z in (np.nonzero(lab == j)[0] for j in range(1, k+1)):
             if q[z[-1]]-q[z[0]] < 1.2: continue
@@ -493,7 +508,7 @@ def main():
         for q in o:
             if q[0] == 'L':
                 _, ty, g, w, ph = q
-                for h, off in (clip(g) if ty & 63 != 4 else [(g, 0.)]):
+                for h, off in ([(b, u+v) for a, u in offmain(g, i) for b, v in clip(a)] if st[i]['rt'] == 9 and ty & 63 != 4 else clip(g) if ty & 63 != 4 else [(g, 0.)]):
                     cum = off+ph
                     for a, b in zip(h[:-1], h[1:]):
                         for t, p0, p1, z in pieces(a, b): og = [X0+t[0]*TILE, Y0+t[1]*TILE]; T[t].append((ty, *(p0-og), *(p1-og), min(255, w), ((cum+z) % PER)/PER*255.99//1)); ln[ty & 63] += np.hypot(*(p1-p0))
@@ -505,8 +520,9 @@ def main():
     phases(st)
     if not only: signs(st, R)
     ctl = {k: (v['ctl'], G['PH'].get(k, 0)) for k, v in G['E'].items() if v.get('j')}; pickle.dump(ctl, open(WORK/'control.pkl', 'wb'))
-    if only: pickle.dump(dict(T), open(WORK/'lay_test.pkl', 'wb')); log('test only', sum(map(len, T.values())), 'marks'); return
+    if only: pickle.dump(dict(T), open(WORK/'lay_test.pkl', 'wb')); log('test only', sum(map(len, T.values())), 'marks'); [log(i, st[i]['name'], len(c), 'moved up to', round(float(shapely.hausdorff_distance(shapely.linestrings(c), shapely.linestrings(st[i]['c']))), 2)) for i, c in list(bend.items())[:12]]; return
     pr = pickle.load(open(WORK/'props.pkl', 'rb')); k0 = k1 = 0
+    for i, c in bend.items(): pr['st'][i]['c'] = c
     for t, r in pr['tiles'].items(): k0 += len(r['marks']); r['marks'] = [(*m[:6], 0) for m in r['marks'] if m[0] in (12, 13)]+T.pop(t, []); k1 += len(r['marks'])
     pickle.dump(pr, open(WORK/'props.pkl', 'wb')); log('marks', k0, '->', k1, 'outside the map', sum(map(len, T.values())))
 if __name__ == '__main__': main()

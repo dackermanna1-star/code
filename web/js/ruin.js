@@ -95,7 +95,7 @@ export class Ruin extends Damage {
     let p = B.P !== null ? B.p0 : over(d / B.q) * B.k * (B.o.dir ? this.cone(B, X - B.x, Y - B.y, Z - B.z) : 1); if (B.P === null && (k !== 'k' && k !== 'c' || d < 60)) { const h = this.los(B.x, B.y, B.z + .4, X, Y, Z); if (h) p *= h > 3 ? .12 : .3; } const l = Math.max(.5, d), nx = (X - B.x) / l, ny = (Y - B.y) / l;
     if (k === 'me') return this.hurt(p, nx, ny); if (k === 'p') { if (a.st === 'down' || p < 6) return; const v = clamp(p * .11, 1, 26); a.hp -= Math.max(0, p - 22) / 130; this.down(a, nx * v, ny * v, 1.2 + v * .45, p > 230 ? clamp((p - 200) / 700, .12, .85) : 0, [B.x, B.y]); }
     else if (k === 'r') { const T = a[4]; if (T.off >> a[5] & 1 || p < 14) return; this.fx.shards(a[0], a[1], a[2] + 2.4, 10, nx * 4, ny * 4, 4, .07, 3); if (p > 48) { T.off |= 1 << a[5]; T.stop = 1; this.derail(a[0], a[1], a[2], a[6], T.v, p, nx, ny, B.heat); } }
-    else if (k === 'c') { if (a.dead || p < 9) return; this.hitCar(a, p, nx, ny, B.heat); }
+    else if (k === 'c') { if (a.dead) return; if (a.me && p < 46 && this.L.drive) return this.L.drive.shock(a, p, nx, ny); if (p < 9) return; this.hitCar(a, p, nx, ny, B.heat); }
     else if (k === 'k') { const [t, i] = a; if (p < 5) { if (R() < .16 && d < 140) this.sound('caralarm', X, Y, Z, { g: .5, delay: R() * .6 }); return; } if (p < 14) { if (R() < .5) this.say('caralarm', X, Y, Z, .55, .8); if (p < 9 && R() < .5) return; } this.parkedHit(t, i, p, nx, ny, B.heat); }
     else if (k === 'f') this.topple(a[0], a[1], p, nx, ny); else if (k === 't') { if (p > 42) this.fell(a[0], a[1], nx, ny, p, B.heat > .4 && p > 90); }
   }

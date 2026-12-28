@@ -36,7 +36,7 @@ export class Drive {
   rest(c) { const g = this.grounds(c, true); c.z = g; c.vz = 0; c.th = c.pt; c.ro = c.rl; c.thd = c.rod = 0; for (const w of c.wh) { w.w = 0; w.gv = 0; } }
   // nearest car you could get into
   look() {
-    const P = this.P, [x, y] = P.p, zf = P.p[2] - P.eye; let b = null, bd = 2.3; const see = (cx, cy, hx, hy, l, w, z, o) => { if (Math.abs(z - zf) > 1.8) return; const dx = x - cx, dy = y - cy, u = Math.abs(dx * hx + dy * hy) - l, v = Math.abs(dx * hy - dy * hx) - w, d = hyp(Math.max(0, u), Math.max(0, v)), f = (-dx * Math.sin(P.yaw) - dy * Math.cos(P.yaw)) / (hyp(dx, dy) || 1), s = d - f * .5; if (d < 2.3 && s < bd) { bd = s; b = o; } };
+    const P = this.P, [x, y] = P.p, zf = P.p[2] - P.eye; let b = null, bd = 6; const see = (cx, cy, hx, hy, l, w, z, o) => { if (Math.abs(z - zf) > 1.8) return; const dx = x - cx, dy = y - cy, u = Math.abs(dx * hx + dy * hy) - l, v = Math.abs(dx * hy - dy * hx) - w, d = hyp(Math.max(0, u), Math.max(0, v)), f = (-dx * Math.sin(P.yaw) - dy * Math.cos(P.yaw)) / (hyp(dx, dy) || 1), s = d - f * .5 + (o.busy ? 3 : 0); if (d < 2.3 && s < bd) { bd = s; b = o; } };
     const W = this.W; for (const [ox, oy] of [[0, 0], [5, 5], [5, -5], [-5, 5], [-5, -5]]) { const t = W.tileAt(x + ox, y + oy); if (!t || !t.d.pr_t || (ox && t === W.tileAt(x, y))) continue; const X = x - t.x + 128, Y = y - t.y + 128, m = this.D.solids(t), done = new Set(); for (let i = X - 6 >> 2; i <= X + 6 >> 2; i++) for (let j = Y - 6 >> 2; j <= Y + 6 >> 2; j++) for (const e of m.get(i * 64 + j) || []) if (e.ty === 23 && !done.has(e)) { done.add(e); if (!(t.hid && t.hid.has(e.k))) see(e.X + t.x - 128, e.Y + t.y - 128, e.c, e.s, e.l, e.w, e.z, { t, k: e.k, kind: W.parked(t, e.k).kind }); } }
     for (const c of this.L.traffic.cars) if (!c.dead && Math.abs(c.x - x) < 12 && Math.abs(c.y - y) < 12) see(c.x, c.y, c.hx, c.hy, c.len / 2, c.wid / 2, c.z || 0, { c, kind: c.kind, busy: !c.idle }); return b;
   }
@@ -70,6 +70,7 @@ export class Drive {
   grounds(c, set) { let s = 0; for (const w of c.wh) { const lx = c.cg + w.x, X = c.x + c.hx * lx - c.hy * w.y, Y = c.y + c.hy * lx + c.hx * w.y; w.zt = this.tyre(c, w, X, Y, (c.z ?? 0) + .8); if (set) w.zg = w.zt; s += w.zt; } const [a, b, d, e] = c.wh; if (set) { const f = (a.zg + b.zg) / 2, r = (d.zg + e.zg) / 2; c.pt = Math.atan2(f - r, c.wb); c.rl = Math.atan2((a.zg + d.zg - b.zg - e.zg) / 2, a.y * 2); return r + (f - r) * -d.x / c.wb; } return s / 4; }
   // ---------------------------------------------------------------- one short step of the car itself
   tick(c, h, I) {
+    if (c.held) { if (I.t > .03) c.held = 0; else if (I.b < .5) I = { ...I, b: .5 }; }       // a knock while waiting: your foot is still on the brake
     const S = c.S, D = c.D, r = D[4], wh = c.wh, ca = Math.cos(c.ya), sa = Math.sin(c.ya), u = c.vx * ca + c.vy * sa, v = -c.vx * sa + c.vy * ca, sport = !this.opt('aids', true); let Fz = 0, Mp = 0, Mr = 0, Fx = 0, Fy = 0, Mz = 0;
     // springs, dampers, bump stops and anti-roll bars
     for (const w of wh) { const g0 = w.zg, d = w.zt - g0; w.zg += clamp(d, -5 * h, 3.4 * h); w.gv += ((w.zg - g0) / h - w.gv) * .5; w.comp = w.zg - (c.z + w.x * c.th + w.y * c.ro); const cd = w.gv - (c.vz + w.x * c.thd + w.y * c.rod); w.F = w.N0 + w.k * w.comp + w.d * cd * (cd > 0 ? .85 : 1.15) + (w.comp > .085 ? w.k * 9 * (w.comp - .085) : 0); }
@@ -176,11 +177,16 @@ export class Drive {
   // a car somebody was driving loses its line: from here it slides on its own weight
   knock(o) { const f = this.make(o.kind, o.x, o.y, Math.atan2(o.hy, o.hx), o.c), v = o.v || 0; if (o.cv) o.nx.n.occ = Math.max(0, o.nx.n.occ - 1); for (const k of ['m', 'I', 'wh', 'cg', 'wb', 'S', 'Iy', 'Ix', 'ya', 'dmg']) o[k] = f[k]; o.cg = 0; o.vx = o.hx * v; o.vy = o.hy * v; o.yr = 0; o.cv = null; o.by = null; o.manned = 1; o.pt ||= 0; o.rl ||= 0; }
   wake(o) { if (o.me) return; if (!o.m) this.knock(o); o.idle = 0; o.loose = 1; o.own = 1; o.still = 0; o.rec = 0; }
+  // a blast front that is not strong enough to wreck the car (p in kPa): it rocks on its springs, slides, loses glass and dents on that side
+  shock(c, p, nx, ny) {
+    if (p < 2.5) return; const D = this.D, v = clamp((p - 4) * .11, 0, 5) * Math.pow(1600 / c.m, .5), u = nx * c.hx + ny * c.hy, s = ny * c.hx - nx * c.hy; if (c.hold) c.held = 1; c.hold = 0; c.vx += nx * v; c.vy += ny * v; c.vz += clamp(p * .05, .1, 2); c.yr += clamp(u * s * p * .05, -1.6, 1.6); c.rod -= s * clamp(p * .07, .2, 2.4); c.thd -= u * clamp(p * .04, .1, 1.4); D.fx.shake = Math.max(D.fx.shake, clamp(p * .03, .12, .95)); this.rumble(clamp(p * .03, .2, 1), clamp(p * .04, .2, 1), 260); c.hit = this.L.t;
+    if (p > 7) { const k = Math.min(c.len / 2 / (Math.abs(u) + 1e-3), c.wid / 2 / (Math.abs(s) + 1e-3)); this.felt(c, clamp((p - 5) * .22, 1.3, 7), c.x - nx * k, c.y - ny * k, nx, ny, 'blast'); D.fx.shards(c.x, c.y, c.z + 1.15, 10, nx * 3, ny * 3, .5); c.hp -= clamp((p - 7) * .011, 0, .5); }
+  }
   // what a knock of q m/s does: noise, dents, sparks, a shaken picture
   felt(c, q, px, py, nx, ny, what, quiet) {
     const D = this.D, z = c.z + clamp(c.D[6] * .38, .45, 1.1), me = !!c.me, fx = D.fx; if (!quiet && (c.cr || 0) < this.L.t) { c.cr = this.L.t + .09; const g = clamp(.12 + q * .11, .1, 1); if (q > 5) D.sound('crash', px, py, z, { g, ref: 8, rate: .9 + R() * .2 }); else if (q > 1.1) D.sound('bang', px, py, z, { g, ref: 6, rate: .9 + R() * .3 }); else D.sound('scuff', px, py, z, { g: g * .9, ref: 4, rate: .85 + R() * .3 }); if (q > 3.4) D.sound('glass0', px, py, z, { g: g * .6, ref: 6 }); }
     if (q > .8 && what !== 'tree') fx.sparks(px, py, z - .1, Math.min(18, 2 + q * 3 | 0), 3 + q * .6); if (q > 3) fx.shards(px, py, z, Math.min(16, q * 2 | 0), nx * 2, ny * 2, 1.5, .05, 3); if (what === 'wall' && q > 2) fx.dust(px, py, z, 3, .5, undefined, 1.2, 2, .3); if (q > 1.2) { this.dent(c, px, py, z, nx, ny, q); c.dmg += q; } if (q > 2.4) c.hp -= (q - 2.4) * .03 * Math.pow(1600 / c.m, .3);
-    if (me) { fx.shake = Math.max(fx.shake, clamp(q * .11, 0, .95)); this.rumble(q * .14, q * .2, 90 + q * 22); c.hit = this.L.t; if (q > 6) this.L.people.alarm(px, py, 14, .4); c.hold = 0; } else if (q > 1) c.manned && (c.hurt = Math.max(c.hurt || 0, q));
+    if (me) { fx.shake = Math.max(fx.shake, clamp(q * .11, 0, .95)); this.rumble(q * .14, q * .2, 90 + q * 22); c.hit = this.L.t; if (q > 6) this.L.people.alarm(px, py, 14, .4); if (c.hold) c.held = 1; c.hold = 0; } else if (q > 1) c.manned && (c.hurt = Math.max(c.hurt || 0, q));
   }
   // ---------------------------------------------------------------- bodywork that bends
   // a car's own copy of its mesh, so it can carry its own dents

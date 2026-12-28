@@ -27,11 +27,12 @@ Then open <http://localhost:8000>. It needs a browser with WebGL 2.
 ## Layout
 
 - `pipeline/` turns public survey data into compact tiles (`web/data`). Stages, in order:
-  `fetch`, `gml`, `dem`, `ortho`, `orthogrid`, `osm`, `lidar`, `buildings`, `style`, `ground`, `surface`, `rail`, `props`, `landmarks`, `places`, `trains`, `pack`, `groundmap`.
+  `fetch`, `gml`, `dem`, `ortho`, `orthogrid`, `osm`, `lidar`, `buildings`, `style`, `ground`, `surface`, `rail`, `props`, `landmarks`, `places`, `trains`, `paint`, `lay`, `pack`, `groundmap`, `bundle`. (`lay` replaces the road marks that `props` left, so run it once on a fresh `props.pkl`.)
   Every stage works per 256 m tile, so another borough can be added by widening the bounds in `dem.py` and re-running.
 - `buildings/` holds the photo-matched buildings: one record each with source, date, confidence and guessed flags. See [buildings/README.md](buildings/README.md).
 - `web/js/` is the engine: `world.js` (streaming, level of detail, drawing), `worker.js` and `geom/` (tiles to meshes, off the main thread), `shaders.js`, `tex.js` (all textures are painted in code), `models.js`, `player.js`, `landmarks.js`, `post.js` (reflections, occlusion, glow, exposure, hot air).
-- City life: `net.js` (lane graph), `traffic.js`, `cars.js`, `people.js`, `body.js`, `life.js`, `audio.js`.
+- City life: `net.js` (lane graph, signals), `traffic.js`, `cars.js` and `carbody.js` (vehicles), `people.js`, `body.js`, `life.js`, `audio.js`.
+- Driving: `drive.js` (the car you drive: physics, crashes, cameras, instruments), `cabin.js` (interiors and mirrors).
 - Destruction: `wreck.js` (buildings as structural cells, support and collapse), `dmg.js` (damage to the original meshes and ground), `ruin.js` (blasts and everything they touch), `phys.js` (rigid bodies, ragdolls), `piece.js` (falling building sections), `fire.js`, `fx.js` (smoke, dust, sparks), `nuke.js`, `arms.js` (the arsenal), `save.js` (damage kept in the browser).
 
 World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heights NAVD88, z up.
@@ -53,6 +54,23 @@ World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heig
 **Destruction is a model for play, not engineering.** Buildings are divided into cells of a metre or more, usually three to a storey, with strengths typical of their type and age. No structural drawings are used. Loads are traced to the ground and unsupported cells fall as sections. A nuclear front travels at the shock speed its overpressure gives (Rankine–Hugoniot) and thins with distance by a standard fit, but fires that would last hours burn out in minutes. Nothing here predicts what would happen to a real building.
 
 **Photo-matched buildings.** The 41 buildings of tax block 5423 are drawn from measurements on 1980s tax photos and the 2024 aerial. Every detail that is guessed is marked so in its record, and the line at the bottom of the screen tells matched fronts from guessed ones.
+
+## Roads and driving
+
+**Markings.** `pipeline/lay.py` lays every line, arrow, word, stop bar and crosswalk at the sizes in the NYC DOT typical markings drawings (May 2024): 4 inch lines, 10 foot lane dashes with 30 foot gaps, a double yellow of 4 + 4 + 4 inches, 12 inch crosswalk bars every 3 feet, 24 inch stop bars.
+
+| | |
+|---|---|
+| Read from the 2024 aerial photo | where the paint shows: yellow centre lines, lane lines, stop bars, crosswalks |
+| From public records | street widths, directions, lane counts, bike and bus lanes, crosswalks and turn lanes tagged in OpenStreetMap, signals and stop signs |
+| Filled in by rule | worn or hidden paint, continued from the next block or from the street's width and direction; most arrows and words; highway lane lines the photo does not show clearly. The city's centre line is moved back onto the middle of the surveyed pavement on highways, by up to 3.6 m |
+| Not drawn | hatched yellow medians; a crosswalk or two at three-cornered junctions |
+
+**Signals.** Which junctions have lights is from records. Their timing is ours: plausible cycles, with walk signals and countdowns in step.
+
+**The car.** Each wheel has its own spring, damper and tyre grip (240 steps a second), with engine torque, gears, weight shift, and less grip on grass, sand and dirt. Bodywork dents where it is hit. A car can lean and slide but cannot roll right over. Weights, power and grip are typical of a type of car, not of a make. Speed limits shown are the city's default for that kind of street, not read from signs.
+
+**Other drivers** keep their distance, obey lights and stop signs, give way, brake and sound their horns for you, and pull out around you if you block the lane.
 
 ## Street detail (test area)
 
