@@ -90,7 +90,7 @@ def compose():
     for i in range(22): piano(b("p49", .5) + i * .55, (62, 69, 67, 64, 62, 69, 72, 69)[i % 8], .34, -5, .85, 1800, p=.6 * math.sin(i))
     pad(b("p50"), e("p50", 3), [38, 45, 53], "warm", -26, a=4, r=4); tune(e("p50", -.2), .95, M1, .5, low=34)
     z = e("p51"); tune(z + .3, 1.05, M3, 2.5, 0, 38, .75, 2300); chain(b("p51", -.5), END - 1, [Bb, F_, Dm], "warm", -21.5)
-    chain(END - 3, TOT - 1, [Bb, C_, Dm, F_, Bb, Dm], "warm", -20); tune(END + 1.5, .95, M1, 1.5, low=34); tune(END + 7.5, .95, M2, 1.5, low=41); tune(END + 13.5, 1.05, M3, 1.5, low=38); piano(END + 21.5, 50, .4, 0, .8); piano(END + 21.6, 62, .36, 0, .8)
+    chain(END - 3, TOT - 1, [Bb, C_, Dm, F_, Bb, Dm], "warm", -20); tune(END + 1.5, .95, M1, 1.5, low=34); tune(END + 7.5, .95, M2, 1.5, low=41); tune(END + 13.5, .95, M1, 1.5, low=34); tune(END + 19.5, 1.05, M3, 1.5, low=38); piano(END + 27.3, 50, .4, 0, .8); piano(END + 27.4, 62, .36, 0, .8)
 
 def fire(t0, t1, g=-38, name="fire_small_quiet_pops", at=0.0, a=2.5, r=2.5, **k): rec(name, t0, t1, g, a, r, at, lo=k.pop("lo", 60), **k)
 def world():
@@ -105,6 +105,7 @@ def world():
     rec("reeds_waves", b("p13", 4), b("p14", 1), -40, 4, 3); q = w("p13", "Most", -.8); rec("rain_distant_thunder", q, b("p14", 1.2), -31, 1.6, 2.5); rec("wind_dry_grass", b("p14"), b("p15"), -47, 2, 3, at=90, hi=1200)
     rec("lake_shore_lapping", b("p15", -1), b("p17"), -41, 3, 3, lo=120); rec("fire_crackle_birds", b("p15"), b("p17"), -42, 3, 3); rec("reeds_wind_lake", b("p16", -1), e("p18"), -42, 4, 4)
     # breakfast
+    rec("cranes_close", s0("cranes", 1.6), None, -39, .3, 2, wet=.25, p=.15)
     rec("garden_lake_tanzania_birds", b("p17", -1), b("p18", 2), -43, 3, 4, at=60); rec("nut_crack_shell", w("p17", "Acorns", .25), None, -36, .02, .4, wet=.1); q = w("p17", "popcorn", -.5); rec("fire_crackle_dry", w("p17", "off", -.6), q + 3.2, -31, .5, 1.4); [rec("twig_breaks", q + o, q + o + .16, -30 + g, .002, .08, at=.6, lo=900, p=p) for o, g, p in ((.1, 0, -.4), (.42, -3, .5), (.55, 1, .1), (.95, -2, -.6), (1.1, 0, .6), (1.7, -4, 0), (2.3, -3, .3))]
     rec("lake_shore_lapping", b("p18"), b("p19"), -39, 3, 3, at=50, lo=120); rec("stone_splash_big", b("p18", 1.6), None, -40, .01, .8, wet=.3, hi=2500); fire(w("p18", "warmed", -.6), b("p19", 1), -36, "fire_dying_sizzle", a=1.5); fire(w("p18", "Cooked"), b("p19", 1), -39, at=140)
     # the stone: his own sound, on his own frames
@@ -124,6 +125,7 @@ def world():
     rec("hippo_grunts", b("p26", -.4), None, -31, .3, 2, wet=.25, p=-.3); rec("wind_dry_grass", b("p26", -1), b("p30"), -41, 3, 5, at=20); rec("lion_sawing_grunts", w("p26", "somewhere", -.3), None, -37, .6, 4, wet=.45, p=.5); rec("bone_crack_wood", w("p27", "chewed", .05), None, -39, .02, .6, wet=.25, hi=3500); rec("night_hyena_close", w("p27", "hyena", -.2), None, -37, .8, 4, wet=.4, lo=250, p=-.4)
     rec("flies_near_ground", b("p28"), b("p29", 1), -45, 2, 3); rec("vulture_griffon", b("p28", 1), b("p29"), -48, 2, 3, wet=.3, lo=300); rec("wind_tree_leaves", b("p30", -1), b("p31", 1), -46, 4, 4, hi=5000); fire(w("p30", "somebody", -1), b("p31"), -42, at=30)
     # late
+    rec("fire_big_crackle", s0("lava", -.1), s1("lava", .3), -27, .25, .7, rate=.55, lo=45, hi=2600, wet=.2)
     rec("midday_cicadas_soft", b("p31", -2), w("p31", "It", .4), -42, 4, 1.5); rec("wind_prairie", b("p31", -1), b("p33"), -44, 3, 4, lo=70); q = w("p31", "comes"); rec("thunder_big_clap", q + .1, q + 9, -30, 1.2, 6, hi=420, wet=.35, rate=.62); rec("boom_distant_a", q + .3, None, -30, .01, .5, rate=.45, wet=.6); rec("hail_shower", w("p31", "splashes", -.2), w("p31", "looking", 1), -39, 1.5, 3.5, lo=700, wet=.3); rec("cranes_far", b("p32", -1), e("p32", 3), -38, 3, 4, at=70, wet=.4)
     pulse_ = b("p33"); bed(pulse_, w("p33", "mud", -.4), 60, 260, -30, 3, 3, seed=9, color=1.6, gust=(5, .5, 1), wet=.4); rec("lake_shore_lapping", w("p33", "mud", -1.2), b("p34", 2), -36, 2, 4, hi=620, at=20)
     # night
@@ -134,7 +136,7 @@ def world():
     fire(b("p40", -.6), b("p41", 1), -34, "fire_embers_sparse", lo=90); fire(b("p40"), b("p42"), -38, at=120)
     # your turn
     rec("breath_calming", b("p41", 2), None, -47, 1, 2, wet=.2, lo=200, rate=.8); fire(b("p41"), e("p42", 9), -40, at=150); rec("night_crickets_italy", b("p43", -1), b("p47", 2), -46, 4, 6, lo=300, at=20); fire(b("p43", -1), b("p44", 2), -38, at=12); fire(b("p45", -1), b("p47", 1), -38, at=40); fire(w("p45", "crumbs", -1.4), e("p45", 4), -36, "fire_embers_sparse", lo=90); rec("wind_dry_grass", b("p44"), b("p46"), -47, 4, 4, at=100)
-    rec("jackals_howling", b("p46", .3), None, -46, 2, 4, at=2, wet=.6, p=.5); [rec("breath_calming", b("p46", o), None, -46, .8, 1.5, p=p, lo=180, rate=.72, wet=.1) for o, p in ((1.6, -.6), (6.2, -.4), (10.4, -.65))]; q = w("p46", "put", .9); rec("wood_split", q, q + .7, -35, .004, .5, at=.75, hi=1300, wet=.1); rec("fire_crackle_dry", q + .3, q + 9, -34, .3, 5); rec("night_marsh_frogs", b("p46"), b("p47", 3), -45, 5, 5, at=70); rec("night_hyena_far", e("p46", 2.5), e("p46", 9), -47, 2, 3, wet=.6, at=20, p=-.5)
+    rec("jackals_howling", b("p46", .3), None, -46, 2, 4, at=2, wet=.6, p=.5); [rec("breath_calming", b("p46", o), None, -46, .8, 1.5, p=p, lo=180, rate=.72, wet=.1) for o, p in ((1.6, -.6), (6.2, -.4), (10.4, -.65))]; q = w("p46", "put", .9); rec("wood_split", q, q + .7, -35, .004, .5, at=.75, hi=1300, wet=.1); rec("fire_crackle_dry", q + .3, q + 9, -34, .3, 5); rec("night_marsh_frogs", b("p46"), b("p47", 3), -45, 5, 5, at=70); rec("night_hyena_far", e("p46", 2.5), e("p46", 9), -47, 2, 3, wet=.6, at=20, p=-.5); rec("breath_after_running", s0("wolf", .5), s0("wolf", 3.8), -40, .5, 1.2, rate=.52, hi=1100, lo=90, wet=.1); rec("feet_mud_jungle", s0("wolf", 1.0), s0("wolf", 2.6), -44, .1, .6, rate=.6, hi=900)
     # still lit
     q = b("p47"); rec("predawn_africa_kruger", q - 3, q + 10, -42, 4, 3, at=60); rec("dawn_africa_kruger_hippos", q + 3, b("p49", 2), -34, 4, 7, at=90); rec("garden_lake_tanzania_birds", b("p48"), b("p49", 2), -38, 3, 6, at=110); fire(q - 1, b("p49", 1), -35, at=80); rec("cranes_close", e("p48", 1.4), None, -37, .8, 2, wet=.45, p=.4)
     # since

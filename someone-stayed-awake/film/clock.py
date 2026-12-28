@@ -8,7 +8,7 @@ import json, os, re, sys
 import numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + "/../../documentary/video"); sys.path.insert(0, HERE + "/../../documentary/script")
 from timeline import by_script, srt
-WORK = os.environ["DOC_WORK"]; SR = 48000; LEAD, CREDITS = 5.0, 26.0
+WORK = os.environ["DOC_WORK"]; SR = 48000; LEAD, CREDITS = 5.0, 32.0
 CHAPTERS = [("p1", "Footprints"), ("p6", "Before light"), ("p12", "Morning"), ("p17", "Breakfast"), ("p19", "The stone"), ("p23", "The elephant"), ("p26", "Not at the top"), ("p31", "Late afternoon"), ("p34", "Night"), ("p37", "Stories"), ("p42", "Your turn"), ("p48", "Still lit")]
 
 def passages():

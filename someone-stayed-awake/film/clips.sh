@@ -28,6 +28,10 @@ grab lake_dawn $L/water/sunrise_still_lake.mp4 0 7 &
 wait
 grab emberlog $L/fire/dying_log_embers.mp4 0 11 &
 wait
+grab rain $L/rain/raindrops_on_wet_ground_slowmo.mp4 0 9 &
+grab river $L/water/river_pebbles_clouds_timelapse.mp4 8 22 &
+grab sea2 $L/sea/waves_draw_back_sand_slowmo.mp4 0 8.7 &
+grab sea $L/sea/grey_tide_over_sand_overcast.mp4 0 4.4 1 "setpts=2.5*PTS" &
 grab misty $L/water/misty_pool_golden.mp4 0 4.5 &
 grab lava $L/impact/lava_spatter_night.mp4 2 8 &
 wait

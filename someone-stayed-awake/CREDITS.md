@@ -22,14 +22,27 @@ Everything real in the film was made, found or recorded by somebody. Pictures an
 ## Footage
 | What | Who | Licence | Where |
 |---|---|---|---|
+| Grey sea, waves washing up a sand beach under overcast sky | NPS/Kristin Vinduska | PD-USGov | https://archive.org/details/nps-video-caco-duck-harbor-at-high-tide |
+| Thin waves sliding over and drawing back from wet sand, slow motion | NatureClip (natureclip.co.uk) | CC BY 3.0 | https://archive.org/details/WavesHDSlowMotionCCBYNatureclip2013 |
+| Pebble shore, wide calm river, clouds over green hills (time-lapse) | NPS/Josh Spice | PD-USGov | https://archive.org/details/nps-video-yuch-windfall-mountain-fire-timelapse |
+| Same kind of ember bed, longer | NatureClip (natureclip.co.uk) | CC BY 3.0 | https://archive.org/details/youtube-qoBY7lVzSXQ |
+| Sunrise on glassy lake with small mound | NPS/Neal Herbert | PD-USGov | https://archive.org/details/nps-video-yell-minute-out-in-it-fall-sunrise-at-west-thumb |
+| Raindrops splashing on wet ground, trees soft behind, super slow motion | Jeffrey Beach (Beachfront Productions) | CC BY 3.0 | https://archive.org/details/FreeStockFootageofRaindrops |
 | Sandhill cranes close up in dry marsh grass by water, calling | USFWS Mountain-Prairie | CC BY 2.0 | https://archive.org/details/Flickr-25955750417 |
+| Close up: dry twigs over coals, small flames catching | Theodoros Nikolaides | CC BY 3.0 | https://archive.org/details/camp_fire_01_1920x108022_ProRes422HQ |
 | Large fish holding in current over pebbles, one head passes close; underwater | BLM Oregon and Washington | CC BY 2.0 | https://archive.org/details/Flickr-29878988030 |
 | African elephant herd with calves standing in the river drinking, slow pan | NESTLER project (Zenodo 17036940; CTPH Uganda) | CC BY 4.0 | https://zenodo.org/records/17036940 |
 | Elephants with tusks bunched close at the water's edge | NESTLER project (Zenodo 17036940; CTPH Uganda) | CC BY 4.0 | https://zenodo.org/records/17036940 |
 | Two hippos drifting, only heads and backs above water, reed shore behind | NESTLER project (Zenodo 17036940; CTPH Uganda) | CC BY 4.0 | https://zenodo.org/records/17036940 |
 | Vulture circling, fairly close | NESTLER project (Zenodo 17036940; RINISOFT, Bulgaria) | CC BY 4.0 | https://zenodo.org/records/17036940 |
+| Lava fountain throwing glowing spatter in darkness | NPS/M. Newman | PD-USGov | https://archive.org/details/nps-video-havo-lava-fountains-from-southwest-side-vent-2023-summit-eruption |
+| Red sun sinking below horizon (time-lapse) | NatureClip (natureclip.co.uk) | CC BY 3.0 | https://archive.org/details/youtube-Dkx4LYeFnVY |
+| Sparks rising into black, flames return, then wide camp fire | NatureClip (natureclip.co.uk) | CC BY 3.0 | https://archive.org/details/youtube-_0rc3VrsSQg |
+| Glowing log and last coals, fire dying | NatureClip (natureclip.co.uk) | CC BY 3.0 | https://archive.org/details/youtube-_0rc3VrsSQg |
 | Wet wolf sniffs right up to the lens: huge eyes, face, fur | NPS, Glacier Bay | PD-USGov | https://archive.org/details/nps-video-glba-wolf-gets-a-closeup-with-a-remote-camera |
-| flame | ? | ? | ? |
+| Time-lapse: orange dusk band fades to stars over dark mountains | ESO/B. Tafreshi | CC BY 4.0 | https://www.eso.org/public/videos/uhd_bt_paranal_15_sun/ |
+| Golden mist over a marshy pool | NPS/Neal Herbert | PD-USGov | https://archive.org/details/nps-video-yell-minute-out-in-it-fall-sunrise-at-west-thumb |
+| Single flame in slow motion on pure black | NatureClip (natureclip.co.uk) | CC BY 3.0 | https://archive.org/details/FireBeaconInSlowMotionCCBYNatureClip |
 
 ## Photographs of animals and plants
 | What | Who | Licence | Where |

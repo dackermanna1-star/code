@@ -41,16 +41,23 @@ SHOTS.sort(key=lambda s: s["start"])
 for i, s in enumerate(SHOTS): s["end"] = SHOTS[i + 1]["start"] + SHOTS[i + 1]["x"] if i + 1 < len(SHOTS) else TOTAL
 _st = [s["start"] for s in SHOTS]
 CREDITS_ = json.load(open(os.path.join(HERE, "credits.json"))) if os.path.exists(os.path.join(HERE, "credits.json")) else []
+def small(f, s, x, y, c, a):
+    """one line of small type; the typeface has no c with a caron, so that gets its hook by hand"""
+    text(f, s.replace("\u010d", "c"), x, y, 21, "sans", c, a)
+    for i, ch in enumerate(s):
+        if ch == "\u010d": F_ = font("sans", 50); q = s.replace("\u010d", "c"); m = x + (F_.getlength(q[:i]) + F_.getlength(q[:i + 1])) / 4 + .3; polyline(f, np.array([(m - 3.4, y - 18.0), (m, y - 14.9), (m + 3.4, y - 18.0)]), c, a * .9, 1.5, 0)
 def credits(f, t):
-    n = TOTAL - STORY_END; a = window(t, .8, n - .5, 1.2, 1.4); y = 150
+    """two pages: who found it, and who filmed and recorded it"""
+    n = (TOTAL - STORY_END) / max(1, len(CREDITS_)); k = min(int(t / n), len(CREDITS_) - 1); a = window(t - k * n, .7, n - .3, 1.1, 1.0)
     if a <= 0: return
-    for h, b in CREDITS_:
-        if not b: text(f, h, 300, y, 46, "serif", BONE, a); y += 76; continue
-        text(f, h, 300, y, 21, "sans", (.72, .715, .69), a); cur = ""
+    y = 170 if k == 0 else 215
+    for h, b in CREDITS_[k]:
+        if not b: text(f, h, 300, y, 50, "serif", BONE, a); y += 84; continue
+        text(f, h, 300, y, 21, "sans", (.80, .795, .77), a); cur = ""
         for w_ in b.split():
-            if len(cur) + len(w_) > 108: text(f, cur, 480, y, 21, "sans", DIM, a); y += 31; cur = ""
+            if len(cur) + len(w_) > 104: small(f, cur, 520, y, (.60, .595, .58), a); y += 31; cur = ""
             cur = (cur + " " + w_).strip()
-        text(f, cur, 480, y, 21, "sans", DIM, a); y += 48
+        small(f, cur, 520, y, (.60, .595, .58), a); y += 52
 def run(s, t): return s["fn"](t - s["start"], s["end"] - s["start"], Q(s["start"]))
 def frame(i):
     t = i / FPS; k = max(0, bisect.bisect_right(_st, t) - 1); s = SHOTS[k]; f = run(s, t)

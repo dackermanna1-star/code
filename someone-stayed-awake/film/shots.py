@@ -10,10 +10,11 @@ still_("hap_close", "pic/c_close.png", "p2", ("heels", -.6), 1.0, zoom=(1.05, 1.
 still_("hap_toes", "pic/c_toes.png", "p2", ("In", -.4), .9, zoom=(1.02, 1.10), tn=dict(gain=1.05, gamma=1.2, sat=.5))
 @shot("p2", ("Some", -.6), 1.2)
 def hap_map(t, d, q): f = photo(pic("pic/c_map.png"), t, d, (2.3, 1.75), (.30, .40), (.40, .48)); f = tone(f, 1.0, 1.25, .45); return mark(f, "152 hollows. The people were between 0.9 and 1.7 metres tall.", window(t, .8, d - .4, .7, .6), True)
-clip_("sea2", "p3", ("sea", -1.3), 2.2, zoom=(1.05, 1.0), gain=.72, sat=.5)
+clip_("sea2", "p3", ("sea", -1.3), 2.2, zoom=(1.0, 1.05), gain=.72, gamma=1.15, sat=.35)
 @shot("p4", -.6, 1.6)
 def walk(t, d, q):
     f = photo(pic("pic/c_floor.png"), t, d, (1.75, 1.55), (.62, .86), (.62, .80)); f = tone(f, .62, 1.35, .35); v = np.exp(-(((XX - W * .5) / 900) ** 2 + ((YY - H * .62) / 480) ** 2)); return f * (.25 + .85 * v)[..., None]
+clip_("river", "p4", ("Somebody", -.5), 1.8, zoom=(1.0, 1.08), c=(.5, .6), gain=.78, gamma=1.2, sat=.5)
 @shot("p5", -.7, 1.8)
 def title(t, d, q):
     f = black(); e = q("p5", "end."); em = ramp(t, e + .4, e + 2.6); k = flick(t, 3, .3)
@@ -177,6 +178,8 @@ def ship(t, d, q): return D.one_light(t, d, "ship")
 @shot("p49", ("baby", -.9), .8)
 def room(t, d, q): return D.one_light(t, d, "room")
 @shot("p50", -.8, 1.6)
-def screen(t, d, q): return miss("the one watching")
+def screen(t, d, q):
+    if not has("back", "keeper", "fire"): return miss("the one watching")
+    s = camp("back", "keeper"); who = cv2.GaussianBlur((s.id == 3).astype(np.float32), (0, 0), 1.2); return s.view(D.screen(t, d, q, (s.light({"fire": 1.25}, t, 0), who)), zoom=lerp(1.02, 1.10, smooth(t / d)), dx=lerp(-8, 8, t / d), cx=.4, cy=.5)
 @shot("p51", -1.2, 2.0)
 def last(t, d, q): u = t / d; return campf("mine", "", {"night": .7}, t, .36 + .55 * ramp(t, 1.8, 5.5), .5 + .25 * ramp(t, 1.8, 5.5), .5, zoom=lerp(1.02, 1.10, u), cx=.55, cy=.62)
