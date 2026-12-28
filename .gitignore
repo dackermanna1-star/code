@@ -1,0 +1,7 @@
+# never commit real statements
+*.pdf
+*.csv
+*.qfx
+*.ofx
+*.qbo
+.DS_Store

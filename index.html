@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spending report</title>
+<meta name="claude:search" content="A personal spending report made from bank files. Drop in Capital One or other bank statements (PDF, CSV, QFX) and it adds up what was spent per month, per year, by category and by place. Plain white page with one yellow total and slate bars. Files are read on the device and are not uploaded or saved. Also known as an expense tracker, statement analyzer or budget summary.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--soft:light-dark(#56616c,#a3aeb9);--line:light-dark(#dfe3e7,#2b333b);--bar:light-dark(#4a5a6a,#93a4b5);--hover:light-dark(#f3f5f7,#1a2027);--slab:#ffd84a;--bad:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:28px max(5vw,16px) 64px}
+h1{font-size:24px;line-height:1.1;margin:0;font-weight:700}
+h2{font-size:20px;margin:0 0 10px;font-weight:700}
+p{margin:0}
+[hidden]{display:none!important}
+button,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover,select:hover{background:var(--hover)}
+:focus-visible{outline:3px solid var(--slab);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.top div{display:flex;flex-wrap:wrap;gap:8px}
+.soft{color:var(--soft)}
+#drop{display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;min-height:min(74vh,680px);border:2px dashed var(--bar);border-radius:14px;padding:32px 20px;cursor:pointer}
+#drop strong{font-size:clamp(28px,5vw,42px);line-height:1.1}
+#drop p{max-width:52ch}
+#drop button{background:var(--slab);color:#101418;border-color:var(--slab);font-weight:600;margin:8px 0}
+.over #drop,#drop:hover{background:var(--hover)}
+.over main{outline:4px solid var(--slab);outline-offset:-4px}
+#privacy{margin-top:14px;text-align:center;font-size:14px}
+#slab{background:var(--slab);color:#101418;border-radius:14px;padding:22px 26px 24px;display:flex;flex-wrap:wrap;gap:12px 48px;align-items:end;margin-bottom:28px}
+#slab b{display:block;font-size:clamp(44px,8vw,72px);line-height:1;letter-spacing:-.02em}
+#slab .avg{font-size:clamp(24px,4vw,32px)}
+#busy{padding:14px 0;font-weight:600}
+#alert{border:1px solid var(--bad);border-radius:10px;padding:12px 16px;margin-bottom:20px}
+#alert ul{margin:6px 0 0;padding-left:20px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px 56px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+section{margin-bottom:32px}
+.yr,.row{display:grid;align-items:center;width:100%;border:0;border-radius:6px;padding:0 8px;text-align:left}
+.yr{grid-template-columns:auto 1fr auto;gap:12px;border-top:1px solid var(--line);border-radius:0;margin-top:10px;font-weight:700}
+.yr small{font-weight:400;color:var(--soft);font-size:14px}
+.row{grid-template-columns:var(--name,44px) minmax(0,1fr) 84px;gap:12px;min-height:34px}
+.row.wide{--name:minmax(0,42%);min-height:36px}
+.row span:first-child{overflow-wrap:anywhere;line-height:1.25}
+.row i{display:block;height:14px;background:var(--bar);border-radius:0 4px 4px 0;min-width:1px}
+.gap{font-size:14px;color:var(--soft);padding:7px 8px}
+.num,.row>:last-child,.yr>:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dim .mrow:not([aria-pressed=true]) i{opacity:.35}
+[aria-pressed=true]{background:var(--hover);font-weight:700}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44px}
+summary .soft{font-weight:400}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--soft);font-size:14px}
+th,td{padding:7px 14px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{white-space:nowrap}
+td.d{overflow-wrap:anywhere;min-width:160px}
+td button{min-height:32px;padding:0 10px;font-size:14px;white-space:nowrap}
+.bad{color:var(--bad);font-weight:600}
+.more{margin:12px 0}
+@media(max-width:600px){table{font-size:13px}.c{display:none}th,td{padding-right:8px}td.d{min-width:96px}td button{padding:0 6px;font-size:13px}}
+@media print{.top div,#alert button,td:last-child button,.more{display:none}main{padding:0;max-width:none}#slab,.row i{print-color-adjust:exact;-webkit-print-color-adjust:exact}.cols{gap:20px}section{break-inside:avoid-page}#lists:not(:has([open])){display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Spending report</h1>
+    <div>
+      <button id="install" hidden>Install as app</button>
+      <select id="period" aria-label="Time period" hidden></select>
+      <button id="add" hidden>Add files</button>
+      <button id="csv" hidden>Save as spreadsheet</button>
+      <button id="print" hidden>Print</button>
+      <button id="clear" hidden>Start over</button>
+    </div>
+  </div>
+  <input id="pick" type="file" multiple hidden accept=".pdf,.csv,.txt,.tsv,.qfx,.ofx,.qbo">
+
+  <div id="start">
+    <div id="drop">
+      <strong>Drop your bank statements here</strong>
+      <p>All of them at once, or a whole folder. Capital One cards and 360 accounts, as PDF statements or CSV downloads.</p>
+      <button id="choose">Choose files</button>
+      <p class="soft">Other banks often work too. You get a warning if a statement doesn't add up.</p>
+    </div>
+    <p id="privacy" class="soft">Your files are read on this computer. Nothing is uploaded, and nothing is kept after you close this.</p>
+  </div>
+
+  <p id="busy" role="status" hidden></p>
+  <div id="alert" role="alert" hidden></div>
+
+  <div id="report" hidden>
+    <div id="slab">
+      <p><span id="what"></span><b id="total"></b></p>
+      <p><span id="avgwhat"></span><b id="avg" class="avg"></b></p>
+    </div>
+    <div class="cols">
+      <section><h2>By month</h2><div id="months"></div></section>
+      <div>
+        <section><h2>By category</h2><div id="cats"></div></section>
+        <section><h2>Top places</h2><div id="places"></div></section>
+      </div>
+    </div>
+    <div id="lists">
+      <details id="yes"><summary></summary><div class="body"></div></details>
+      <details id="no"><summary></summary><div class="body"></div></details>
+      <details id="files"><summary></summary><div class="body"></div></details>
+    </div>
+  </div>
+</main>
+
+<script src="vendor/pdfjs.js"></script>
+<script src="parse.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const exact = c => usd.format(c / 100), round = c => usd0.format(Math.round(c / 100) || 0);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const day = iso => `${MON[+iso.slice(5, 7) - 1]} ${+iso.slice(8)}, ${iso.slice(0, 4)}`;
+const plural = (n, w) => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
+
+let files = [], txns = [], period = '', shown = {};
+const mine = new Map();   // the person's own "count it" / "don't count" choices
+
+/* ---------- reading files ---------- */
+
+async function pdfLines(bytes) {
+  const task = pdfjsLib.getDocument({ data: bytes, useSystemFonts: false, disableFontFace: true, verbosity: 0 });
+  const doc = await task.promise;
+  const lines = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const items = (await page.getTextContent()).items.filter(i => i.str && i.str.trim())
+      .map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: Math.abs(i.transform[3]) || i.height || 9 }));
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    const rows = [];
+    for (const i of items) {
+      const last = rows[rows.length - 1];
+      if (last && Math.abs(last.y - i.y) < Math.max(2, i.h * 0.35)) last.items.push(i); else rows.push({ y: i.y, items: [i] });
+    }
+    for (const r of rows) {
+      r.items.sort((a, b) => a.x - b.x);
+      let text = '', end = null;
+      for (const i of r.items) { text += (end != null && i.x - end > i.h * 0.12 ? ' ' : '') + i.s; end = i.x + i.w; }
+      lines.push({ text: text.replace(/\s+/g, ' ').trim(), x: r.items[0].x, y: r.y, page: p });
+    }
+  }
+  await task.destroy();
+  return lines;
+}
+
+async function read(file) {
+  const out = { name: file.name, rows: [] };
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const start = new TextDecoder('latin1').decode(bytes.slice(0, 1024));
+    if (start.includes('%PDF-')) {
+      const lines = await pdfLines(bytes);
+      if (lines.length < 5) out.error = 'This PDF is a scan or a picture, so there is no text to read.';
+      else Object.assign(out, Bank.parsePdf(lines, file.name));
+    } else {
+      const text = new TextDecoder().decode(bytes);
+      if (/<OFX>|OFXHEADER/i.test(text)) Object.assign(out, Bank.parseOfx(text));
+      else if (/\.(csv|tsv|txt)$/i.test(file.name)) Object.assign(out, Bank.parseCsv(text, file.name));
+      else out.error = 'Not a PDF, CSV or QFX file.';
+    }
+    if (!out.error && !out.rows.length) out.error = 'No transactions found in this file.';
+  } catch (e) {
+    out.error = e?.name === 'PasswordException'
+      ? 'Locked with a password. Open it in Preview, export it as a PDF without one, then add it again.'
+      : 'This file could not be opened. It may be damaged.';
+    console.error(file.name, e);
+  }
+  return out;
+}
+
+async function take(list) {
+  list = list.filter(f => !f.name.startsWith('.'));
+  if (!list.length) return;
+  $('busy').hidden = false;
+  for (let i = 0; i < list.length; i++) {
+    $('busy').textContent = `Reading ${i + 1} of ${list.length}: ${list[i].name}`;
+    await new Promise(r => setTimeout(r));
+    files.push(await read(list[i]));
+  }
+  $('busy').hidden = true;
+  refresh();
+}
+
+// A dropped folder arrives as an entry to walk, not as files.
+async function dropped(dt) {
+  const got = [...dt.items].filter(i => i.kind === 'file').map(i => {
+    const e = i.webkitGetAsEntry?.();
+    return e?.isDirectory ? e : i.getAsFile();
+  });
+  const out = [];
+  const walk = async e => {
+    if (!e) return;
+    if (e instanceof File) out.push(e);
+    else if (e.isFile) out.push(await new Promise((ok, no) => e.file(ok, no)));
+    else {
+      const r = e.createReader();
+      for (let some; (some = await new Promise((ok, no) => r.readEntries(ok, no))).length;) for (const x of some) await walk(x);
+    }
+  };
+  for (const e of got) await walk(e);
+  return out;
+}
+
+/* ---------- the report ---------- */
+
+function refresh() {
+  txns = Bank.combine(files);
+  for (const t of txns) {
+    t.auto = t.counted;
+    if (mine.has(t.id)) t.counted = mine.get(t.id);
+  }
+  draw();
+}
+
+const inPeriod = t => t.date.startsWith(period);
+const periodName = p => !p ? 'All time' : p.length === 4 ? p : `${LONG[+p.slice(5) - 1]} ${p.slice(0, 4)}`;
+
+function bars(list) {
+  const max = Math.max(1, ...list.map(r => r.total));
+  return list.map(r => `<div class="row wide" title="${esc(plural(r.n, 'transaction'))}"><span>${esc(r.name)}</span><i style="width:${Math.max(0, r.total / max * 100)}%"></i><span>${round(r.total)}</span></div>`).join('');
+}
+
+// One line for a whole run of months with nothing in them.
+function gap(ms, i) {
+  let j = i;
+  while (ms[j + 1]?.empty) j++;
+  const a = MON[ms[i].month - 1], b = MON[ms[j].month - 1];
+  return `<p class="gap">${j > i ? `${a} to ${b}: nothing here. Missing statements?` : `${a}: nothing here. Missing a statement?`}</p>`;
+}
+
+function table(id, list) {
+  const n = shown[id] || 200;
+  return `<div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th class="c">${id === 'yes' ? 'Category' : 'Why not'}</th><th class="num">Amount</th><th></th></tr></thead><tbody>${
+    list.slice(0, n).map(t => `<tr><td>${day(t.date)}</td><td class="d">${esc(t.desc || t.place)}</td><td class="c">${esc(id === 'yes' ? t.cat : t.auto ? 'You took it out' : t.why)}</td><td class="num">${exact(t.amount)}</td><td><button data-t="${esc(t.id)}">${t.counted ? 'Leave out' : 'Count it'}</button></td></tr>`).join('')
+  }</tbody></table></div>${list.length > n ? `<button class="more" data-more="${id}">Show ${Math.min(500, list.length - n)} more</button>` : ''}`;
+}
+
+function fileNote(f) {
+  if (f.error) return [f.error, 1];
+  const got = plural(f.rows.length, 'transaction');
+  if (f.duplicate) return ['Same as another file you added, so it was skipped.'];
+  const again = f.repeats ? ` ${f.repeats} already in another file, counted once.` : '';
+  if (f.check && f.check.off) return [`Found ${got}, but they are ${exact(Math.abs(f.check.off))} off from the balances printed on the statement. Something was missed or misread.${again}`, 1];
+  if (f.check) return [`${got}. Adds up to the balances printed on the statement.${again}`];
+  if (f.kind === 'pdf') return [`${got}. No printed balances found to check against, so compare it with the statement yourself.${again}`, 1];
+  return [`${got}.${again}`];
+}
+
+function draw() {
+  const any = txns.length > 0;
+  $('start').hidden = any;
+  $('report').hidden = !any;
+  for (const id of ['period', 'add', 'clear']) $(id).hidden = !any;
+  $('csv').hidden = !any || !saveFile;
+  $('print').hidden = !any || !printPage;
+
+  const notes = files.map(f => [f, ...fileNote(f)]), bad = notes.filter(n => n[2]);
+  $('alert').hidden = !bad.length;
+  $('alert').innerHTML = `<b>${bad.length === 1 ? '1 file needs' : `${bad.length} files need`} a look</b><ul>${bad.map(n => `<li>${esc(n[0].name)}: ${esc(n[1])}</li>`).join('')}</ul>`;
+  if (!any) return;
+
+  const counted = txns.filter(t => t.counted), all = Bank.months(txns, counted);
+  const years = [...new Set(all.map(m => m.year))].reverse();
+  if (period && !all.some(m => m.id.startsWith(period))) period = '';
+  $('period').innerHTML = `<option value="">All time</option>` + years.map(y =>
+    `<optgroup label="${y}"><option value="${y}">All of ${y}</option>${all.filter(m => m.year === y).map(m => `<option value="${m.id}">${periodName(m.id)}</option>`).join('')}</optgroup>`).join('');
+  $('period').value = period;
+
+  const now = counted.filter(inPeriod), left = txns.filter(t => !t.counted && inPeriod(t));
+  $('what').textContent = period ? `Spent in ${periodName(period)}` : `Spent from ${day(txns[txns.length - 1].date)} to ${day(txns[0].date)}`;
+  $('total').textContent = round(Bank.sum(now));
+  const avg = Bank.average(period.length === 7 ? all : all.filter(m => m.id.startsWith(period)));
+  $('avgwhat').textContent = `${period.length === 7 ? 'Your usual month' : 'Average month'}, over ${plural(avg.n, avg.whole ? 'full month' : 'month')}`;
+  $('avg').textContent = round(avg.value);
+
+  const max = Math.max(1, ...all.map(m => m.total));
+  $('months').className = period ? 'dim' : '';
+  $('months').innerHTML = years.map(y => {
+    const ms = all.filter(m => m.year === y), a = Bank.average(ms);
+    return `<button class="yr" data-p="${y}" aria-pressed="${period === y}"><span>${y}</span><small>${round(a.value)} a month</small><span>${round(ms.reduce((s, m) => s + m.total, 0))}</span></button>` +
+      ms.map((m, i) => m.empty
+        ? (ms[i - 1]?.empty ? '' : gap(ms, i))
+        : `<button class="row mrow" data-p="${m.id}" aria-pressed="${!!period && m.id.startsWith(period)}" title="${periodName(m.id)}${m.partial ? ', part of the month only' : ''}"><span>${MON[m.month - 1]}${m.partial ? '*' : ''}</span><i style="width:${Math.max(0, m.total / max * 100)}%"></i><span>${round(m.total)}</span></button>`).join('');
+  }).join('') + (all.some(m => m.partial) ? '<p class="soft" style="font-size:14px;padding:8px">* Not every account is covered for this whole month, so averages skip it.</p>' : '');
+
+  $('cats').innerHTML = bars(Bank.byKey(now, 'cat'));
+  $('places').innerHTML = bars(Bank.byKey(now, 'place').sort((a, b) => b.total - a.total).slice(0, 12));
+
+  const fill = (id, head, body) => { $(id).firstElementChild.innerHTML = head; $(id).lastElementChild.innerHTML = body; };
+  fill('yes', `${plural(now.length, 'transaction')} counted <span class="soft">in ${esc(periodName(period).toLowerCase() === 'all time' ? 'total' : periodName(period))}</span>`, table('yes', now));
+  const why = Bank.byKey(left.map(t => ({ ...t, why: t.auto ? 'You took it out' : t.why })), 'why');
+  fill('no', `${plural(left.length, 'transaction')} not counted <span class="soft">${esc(why.map(w => `${w.name.toLowerCase()} (${w.n})`).join(', '))}</span>`, table('no', left));
+  fill('files', `${plural(files.length, 'file')} added`, `<div class="scroll"><table><tbody>${notes.map(n => `<tr><td class="d" style="white-space:normal">${esc(n[0].name)}</td><td class="${n[2] ? 'bad' : ''}">${esc(n[1])}</td></tr>`).join('')}</tbody></table></div>`);
+}
+
+/* ---------- saving, printing, installing ---------- */
+
+let saveFile = null, printPage = null;
+if (!window.claude?.use) {
+  // Opened straight from a folder: the browser can do both itself.
+  saveFile = (filename, data) => {
+    const a = Object.assign(document.createElement('a'), { download: filename, href: URL.createObjectURL(new Blob([data], { type: 'text/csv' })) });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  printPage = () => window.print();
+} else {
+  claude.use('downloads').then(d => { if (d) { saveFile = (filename, data) => d.save({ filename, data }).catch(e => console.warn(e)); draw(); } });
+  claude.use('desktop').then(async d => {
+    if (d?.window) { printPage = () => d.window.print().catch(e => console.warn(e)); draw(); }
+    if (d?.app) d.app.dock.setIcon(icon()).catch(e => console.warn(e));
+    const state = await d?.install?.state();
+    if (state !== 'available') return;
+    $('install').hidden = false;
+    $('install').onclick = async () => { if (await d.install.request() === 'installed') $('install').hidden = true; };
+  }).catch(e => console.warn(e));
+}
+
+function icon() {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = c.height = 256;
+  g.fillStyle = '#ffd84a'; g.beginPath(); g.roundRect(20, 20, 216, 216, 48); g.fill();
+  g.fillStyle = '#101418';
+  [[68, 60], [112, 104], [156, 82]].forEach(([x, h]) => { g.beginPath(); g.roundRect(x, 188 - h, 32, h, [6, 6, 0, 0]); g.fill(); });
+  g.fillRect(56, 192, 144, 8);
+  return c.toDataURL('image/png');
+}
+
+function spreadsheet() {
+  // A leading = + - @ would run as a formula in a spreadsheet, so quote it out.
+  const cell = v => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  const rows = txns.filter(inPeriod).map(t => [cell(t.date), cell(t.desc), cell(t.cat), cell(t.place), (t.amount / 100).toFixed(2), t.counted ? 'yes' : 'no', cell(t.counted ? '' : t.auto ? 'You took it out' : t.why), cell(t.file.name)].join(','));
+  return ['Date,Description,Category,Place,Amount,Counted,Why not,File', ...rows].join('\n');
+}
+
+/* ---------- events ---------- */
+
+const pick = () => $('pick').click();
+$('drop').onclick = pick;
+$('choose').onclick = e => { e.stopPropagation(); pick(); };
+$('add').onclick = pick;
+$('pick').onchange = e => { const l = [...e.target.files]; e.target.value = ''; take(l); };
+$('clear').onclick = () => { files = []; txns = []; period = ''; shown = {}; mine.clear(); draw(); };
+$('csv').onclick = () => saveFile(`spending ${periodName(period).toLowerCase()}.csv`, spreadsheet());
+$('print').onclick = () => printPage();
+$('period').onchange = e => { period = e.target.value; shown = {}; draw(); };
+$('report').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.p) { period = period === b.dataset.p ? '' : b.dataset.p; shown = {}; draw(); $('months').querySelector(`[data-p="${b.dataset.p}"]`)?.focus(); }
+  if (b.dataset.more) { shown[b.dataset.more] = (shown[b.dataset.more] || 200) + 500; draw(); }
+  if (b.dataset.t) { const t = txns.find(x => x.id === b.dataset.t); mine.set(t.id, !t.counted); t.counted = !t.counted; draw(); }
+};
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
+addEventListener('drop', async e => { e.preventDefault(); document.body.classList.remove('over');
+  try { await take(await dropped(e.dataTransfer)); }
+  catch (err) { console.warn(err); $('busy').hidden = false; $('busy').textContent = 'That folder could not be opened here. Open it, select all the files inside, and drop those instead.'; }
+});
+draw();
+</script>
+</body>
+</html>
