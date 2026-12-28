@@ -1,5 +1,7 @@
 // Mesh worker: fetch, inflate, decode, build. Nothing here touches the GPU or the page.
 import { noise3 } from './noise.js';
+import { soil } from './soil.js';
+import { foot } from './geom/foot.js';
 import { Packs, decode, inflate } from './store.js';
 import { QB } from './qb.js';
 import { L } from './layers.js';
@@ -50,7 +52,7 @@ const J = {
     const hd = new Float32Array([...(gq.hd || []), ...bq.hd, ...(rq.hd || [])]); return [{ ms, w, z, dz, d: keep, sl, hd, sk, mb }, [...tr, hd.buffer, w.buffer, sl.buffer, z.buffer, ...(dz ? [dz.buffer] : [])]];
   },
   async det({ i, j, q }) {
-    const T = await tile(i, j); if (!T) return [null]; const r = detail(T, q, IDX.names); street(r, T, q, IDX.names, IDX); if (T.street) { home(r, T); grime(r, T); } const S0 = sort(r.Q, ((q & 1) * 2 - 1) * 12800, ((q >> 1) * 2 - 1) * 12800), [ms, tr] = pack(r.C, r.G, r.D.q); ms.unshift(S0); if (S0) tr.push(S0.b); let img = null; if (r.G.n) { img = r.A.image(); if (img) tr.push(img); } const hd = new Float32Array(r.Q.hd); tr.push(hd.buffer); return [{ ms, img, hd }, tr];
+    const T = await tile(i, j); if (!T) return [null]; const r = detail(T, q, IDX.names); street(r, T, q, IDX.names, IDX); if (T.street) { home(r, T); grime(r, T); } const S0 = sort(r.Q, ((q & 1) * 2 - 1) * 12800, ((q >> 1) * 2 - 1) * 12800), [ms, tr] = pack(r.C, r.G, r.D.q, foot(T, q)); ms.unshift(S0); if (S0) tr.push(S0.b); let img = null; if (r.G.n) { img = r.A.image(); if (img) tr.push(img); } const hd = new Float32Array(r.Q.hd); tr.push(hd.buffer); return [{ ms, img, hd }, tr];
   },
   // one building by itself, close-up quality, for the pieces that break off it
   async one({ i, j, b }) {
@@ -59,5 +61,6 @@ const J = {
   async far({ i, j }) { return far(decode(await inflate(await F.get(i, j)))); },
 };
 J.zip = async ({ b, back }) => { const s = new Blob([b]).stream().pipeThrough(back ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw')), r = await new Response(s).arrayBuffer(); return [r, [r]]; };
+J.soil = async () => { const d = soil(); return [d, [d.buffer]]; };
 J.noise = async ({ n }) => { const d = noise3(n); return [d, [d.buffer]]; };
 onmessage = async e => { const { id, t } = e.data; try { const [r, tr] = await J[t](e.data); postMessage({ id, r }, tr || []); } catch (x) { postMessage({ id, err: String(x && x.stack || x) }); } };
