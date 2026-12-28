@@ -98,7 +98,7 @@ def flip(t, d, q):
 # ------------------------------------------------------------------ what they talked about
 def talk(f, t, q, d):
     """Over the firelit circle: five small lights, four of them stories."""
-    a = ramp(t, q("p38", "day") - .3, q("p38", "day") + .4) * (1 - ramp(t, d - 1.2, d - .3)); f *= 1 - .45 * a * smarr((YY / H - .5) / .28)[..., None]; n = ramp(t, q("p38", "dark") - .4, q("p38", "dark") + .4); y = 850; x0 = W / 2 - 4 * 62 / 2
+    a = ramp(t, q("p38", "day") - .3, q("p38", "day") + .4) * (1 - ramp(t, d - 1.2, d - .3)); f *= 1 - .35 * a * (1 - smarr((YY / H - .16) / .20))[..., None]; n = ramp(t, q("p38", "dark") - .4, q("p38", "dark") + .4); y = 232; x0 = W / 2 - 4 * 62 / 2
     if a * (1 - n) > .01: text(f, "by day", W / 2, y - 74, 30, "serif", BONE, a * (1 - n), anchor="c"); text(f, "plans", W / 2 - 40, y, 34, "sans", (.90, .89, .86), a * (1 - n) * ramp(t, q("p38", "plans") - .2, q("p38", "plans") + .3), anchor="r"); text(f, "complaints", W / 2 + 40, y, 34, "sans", (.90, .89, .86), a * (1 - n) * ramp(t, q("p38", "complaining") - .2, q("p38", "complaining") + .3))
     if n:
         text(f, "after dark", W / 2, y - 74, 30, "serif", BONE, a * n, anchor="c"); k = t - q("p38", "four") + .1

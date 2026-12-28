@@ -99,7 +99,7 @@ class Camp:
             if k not in ("fire", "ember"): nd = {"night": 1.0, "dawn": .42, "sunrise": .40, "dusk": .50, "dusk2": .55}.get(k, .55); S += s.sky(k) * v * nd; L -= q * v * s.water[..., None] * (1 - nd ** .5)          # a graduated filter, as on a real camera: sky and water are held back
         if A is None: A = s.layer("fire")[1]
         if haze: m = (np.clip(s.z / 9000, 0, 1) ** .6 * haze * (s.id == 2))[..., None]; L = L * (1 - m) + m * np.float32(hazec) * float(np.mean(S) + 1e-4)
-        if stars > 0: q = lin(groundsky(s.cam, s.lens, lst, t=t)) * stars; S += q; r = cv2.GaussianBlur(q[::-1], (0, 0), 9, sigmaY=22); hz = int(np.clip(H / 2 + W / 36 * s.lens * math.tan(math.asin(np.clip(-s.cam[2, 2], -1, 1))), 1, H - 1)); r = np.roll(r, 2 * hz - H, 0); L += r * s.water[..., None] * .45
+        if stars > 0: q = lin(groundsky(s.cam, s.lens, lst, t=t)) * stars; S += q; r = cv2.resize(cv2.GaussianBlur(cv2.resize(q, (W // 4, H // 4), interpolation=cv2.INTER_AREA)[::-1], (0, 0), 2.25, sigmaY=5.5), (W, H), interpolation=cv2.INTER_LINEAR); hz = int(np.clip(H / 2 + W / 36 * s.lens * math.tan(math.asin(np.clip(-s.cam[2, 2], -1, 1))), 1, H - 1)); r = np.roll(r, 2 * hz - H, 0); L += r * s.water[..., None] * .45
         return (L + S * (1 - A)) * ev
     def flames(s, L, t, size=1.0, a=1.0, clipname="flame", seed=0.0, speed=1.0):
         """Real flames on the hearth, in linear light."""
