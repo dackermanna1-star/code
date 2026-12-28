@@ -11,7 +11,7 @@ def dashed(f, pts, color=BONE, a=1.0, w=1.2, on=9, off=8):
 
 # ------------------------------------------------------------------ the sign
 def marks(t, d, q, bg):
-    f = bg * (1 - .80 * ramp(t, 0, 1.2)); a = ramp(t, q("p8", "filled") - .5, q("p8", "filled") + .2); e = ramp(t, q("p8", "empty") - .4, q("p8", "empty") + .8); out = 1 - ramp(t, d - 1.3, d - .4); x = lerp(W / 2, W / 2 - 330, smoother((t - q("p8", "empty") + .9) / 1.3)); y = H / 2 - 30
+    k = .80 * ramp(t, 0, 1.2); f = bg * np.float32([1 - k, 1 - k * 1.05, 1 - k * 1.07]); a = ramp(t, q("p8", "filled") - .5, q("p8", "filled") + .2); e = ramp(t, q("p8", "empty") - .4, q("p8", "empty") + .8); out = 1 - ramp(t, d - 1.3, d - .4); x = lerp(W / 2, W / 2 - 330, smoother((t - q("p8", "empty") + .9) / 1.3)); y = H / 2 - 30
     glow(f, x, y, 120, AMBER, .10 * a * out); disc(f, x, y, 46 * (.8 + .2 * a), AMBER, a * out, 1.2); text(f, "found", x, y + 118, 34, "serif", BONE, ramp(t, q("p8", "found") - .2, q("p8", "found") + .5) * out, anchor="c")
     if e: ring(f, W / 2 + 330, y, 45, BONE, out, 2.6, -math.pi / 2, -math.pi / 2 + 2 * math.pi * e + .001); text(f, "guessed", W / 2 + 330, y + 118, 34, "serif", BONE, ramp(t, q("p8", "guessing") - .2, q("p8", "guessing") + .4) * out, anchor="c")
     return f

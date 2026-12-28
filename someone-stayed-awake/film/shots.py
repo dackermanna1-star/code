@@ -40,7 +40,9 @@ def keeper(t, d, q): u = t / d; return campf("back", "keeper", {"night": .7}, t,
 @shot("p11", -1.0, 2.0)
 def oldsky(t, d, q): return D.oldsky(t, d, q)
 # ------------------------------------------------------------------ morning
-def dawnmix(h, **k): m = daymix(h); ev = math.exp(sum(v * math.log(EV[n]) for n, v in m.items())); return {n: v * ev for n, v in m.items()}
+def dawnmix(h, **k):
+    """light comes up by multiplying, not by adding: the first of it is hardly there"""
+    m = daymix(h); return {n: EV[n] * (v ** 3.2 if n in ("dawn", "dusk", "dusk2") and "night" in m else v) for n, v in m.items()}
 @shot("p12", -2.4, 2.6)
 def dawn(t, d, q):
     u = clamp((t - .5) / (d - 1.0)); h = lerp(5.25, 6.35, u ** .9); w = dawnmix(h); st = .8 * (1 - ramp(h, 5.2, 5.7)); return campf("wide", "keeper", w, t, .30 * (1 - .4 * u), .6, st, zoom=lerp(1.02, 1.10, smooth(u)), dx=lerp(12, -12, u), cx=.6, cy=.5)
@@ -54,7 +56,7 @@ def hand(t, d, q): return D.stencil(t, d, q)
 def pelt(t, d, q): return campf("back", "keeper", {"morning": .75}, t, .05, .5, zoom=lerp(1.55, 1.42, t / d), cx=.30, cy=.42)
 still_("louse", "pic/louse.jpg", "p15", ("louse", -.7), 1.0, "The body louse, which lives only in clothes", zoom=(1.0, 1.12), c2=(.56, .5), tn=dict(gain=.8, gamma=1.2, sat=.6))
 @shot("p16", -.5, 1.2)
-def noface(t, d, q): return campf("mine", "look", {"dawn": 2.2}, t, .18, .5, zoom=lerp(1.25, 1.12, t / d), cx=.55, cy=.4)
+def noface(t, d, q): return campf("mine", "look", {"dawn": .80}, t, .10, .5, zoom=lerp(1.25, 1.12, t / d), cx=.55, cy=.4)
 still_("fossils", "pic/fossils.jpg", "p16", ("Nobody", -.4), 1.0, "The nearest anyone has come: Casablanca, 773,000 years old", zoom=(1.55, 1.75), c=(.45, .17), c2=(.62, .30), tn=dict(gain=.86, gamma=1.2, sat=.6))
 clip_("hands_empty", "p16", ("look", -1.0, 1), 1.0, zoom=(1.02, 1.05), sat=None)
 # ------------------------------------------------------------------ breakfast

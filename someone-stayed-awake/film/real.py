@@ -96,7 +96,7 @@ class Camp:
         for k, v in w.items():
             if v <= 0: continue
             q, A = s.layer(k); L += q * v
-            if k not in ("fire", "ember"): S += s.sky(k) * v
+            if k not in ("fire", "ember"): nd = {"night": 1.0, "dawn": .42, "sunrise": .40, "dusk": .50, "dusk2": .55}.get(k, .55); S += s.sky(k) * v * nd; L -= q * v * s.water[..., None] * (1 - nd ** .5)          # a graduated filter, as on a real camera: sky and water are held back
         if A is None: A = s.layer("fire")[1]
         if haze: m = (np.clip(s.z / 9000, 0, 1) ** .6 * haze * (s.id == 2))[..., None]; L = L * (1 - m) + m * np.float32(hazec) * float(np.mean(S) + 1e-4)
         if stars > 0: q = lin(groundsky(s.cam, s.lens, lst, t=t)) * stars; S += q; r = cv2.GaussianBlur(q[::-1], (0, 0), 9, sigmaY=22); hz = int(np.clip(H / 2 + W / 36 * s.lens * math.tan(math.asin(np.clip(-s.cam[2, 2], -1, 1))), 1, H - 1)); r = np.roll(r, 2 * hz - H, 0); L += r * s.water[..., None] * .45
@@ -126,7 +126,7 @@ def daymix(h):
     for (a, n), (b, m) in zip(K, K[1:]):
         if a <= h <= b: u = smooth((h - a) / (b - a)); return {n: 1.0} if n == m else {n: 1 - u, m: u}
     return {"night": 1.0}
-EV = dict(night=30.0, moon=16, dawn=5.5, sunrise=2.2, morning=.85, midmorning=.62, noon=.55, afternoon=.62, late=.80, sunset=1.7, dusk=5.0, dusk2=11.0)          # how far the eye opens for each
+EV = dict(night=1.25, moon=1.2, dawn=.80, sunrise=.40, morning=.52, midmorning=.50, noon=.45, afternoon=.48, late=.50, sunset=.50, dusk=.62, dusk2=.85)          # how far the eye opens for each
 
 
 # ------------------------------------------------------------------ found, or guessed
