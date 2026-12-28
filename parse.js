@@ -243,7 +243,7 @@ function parseCsv(text, name) {
     }
     if (!date || !amount) continue;
     rows.push({
-      date, amount, card, issuer, desc: (r[at.desc] || '').trim(), bankCat: (r[at.cat] || '').trim(),
+      date, amount, card, issuer, desc: (r[at.desc] || '').replace(/\s+/g, ' ').trim(), bankCat: (r[at.cat] || '').trim(),
       acct: ((r[at.acct] || '').match(/(\d{4})\s*$/) || [])[1] || '',
     });
   }
@@ -273,12 +273,12 @@ const BRANDS = [
   ['Groceries', /safeway|trader joe|whole ?foods|kroger|publix|aldi|wegmans|h-e-b|\bheb\b|albertsons|food lion|giant food|stop & shop|shoprite|sprouts|instacart|costco(?! gas)|sam'?s ?club|meijer|harris teeter|winco|lidl|ralphs|vons|fred meyer|piggly wiggly|grocery|supermarket/i],
   ['Eating out', /^tst\s?\*|uber ?\*? ?eats|doordash|grubhub|postmates|starbucks|mcdonald|chipotle|chick-?fil-?a|taco bell|wendy'?s|burger king|subway|dunkin|panera|domino'?s|pizza hut|five guys|popeyes|panda express|dutch bros|sweetgreen|shake shack|sonic drive|\bkfc\b|restaurant|pizza|\bcafe\b|coffee|\bgrill\b|sushi|taqueria|bakery|\bdiner\b/i],
   ['Gas and car', /costco gas|shell (oil|service)|chevron|exxon|mobil\b|\bbp\b|sunoco|arco\b|speedway|marathon petro|valero|circle k|7-eleven|wawa|quiktrip|sheetz|phillips 66|jiffy lube|autozone|o'?reilly auto|parking|parkmobile|e-?zpass|carpay|auto (loan|finance)|car wash|\bdmv\b/i],
-  ['Travel', /\buber\b|\blyft\b|airbnb|vrbo|expedia|booking\.com|hotels?\.com|marriott|hilton|hyatt|delta air|united air|american air|southwes|jetblue|alaska air|spirit air|frontier air|amtrak|hertz|enterprise rent|avis\b|turo\b|\bmta\b|\btransit\b/i],
+  ['Travel', /\buber\b|\blyft\b|airbnb|vrbo|expedia|priceline|priceln|super\.com|booking\.com|hotels?\.com|marriott|hilton|hyatt|delta air|united air|american air|southwes|jetblue|alaska air|spirit air|frontier air|amtrak|hertz|enterprise rent|avis\b|turo\b|\bmta\b|\btransit\b/i],
   ['Subscriptions and fun', /netflix|hulu|spotify|disney ?plus|\bhbo\b|max\.com|paramount\+?|peacock|youtube|apple\.com\/bill|audible|kindle|patreon|openai|chatgpt|claude\.ai|anthropic|adobe|dropbox|google \*|playstation|xbox|nintendo|steam(games| purchase)|ticketmaster|\bamc\b|cinema|regal\b|theat(er|re)|planet fitness|\bgym\b/i],
-  ['Bills and phone', /verizon|at&t|\batt\b|t-?mobile|comcast|xfinity|spectrum|cox comm|google fi|mint mobile|electric|\bpower\b|\bwater\b|\bgas co|pg&?e|con ?ed|duke energy|national grid|utilit|insurance|geico|progressive|state farm|allstate|lemonade/i],
+  ['Bills and phone', /verizon|at&t|\batt\b|t-?mobile|comcast|xfinity|spectrum|cox ?(comm|res)|google fi|mint mobile|electric|\bpower\b|\bwater\b|\bgas co|pg&?e|con ?ed|duke energy|national grid|utilit|insurance|geico|progressive|state farm|allstate|lemonade/i],
   ['Rent and home', /\brent\b|mortgage|apartments?|property m|\bhoa\b|home depot|lowe'?s|ikea|ace hardware|wayfair/i],
   ['Health', /\bcvs\b|walgreens|rite aid|pharmacy|kaiser|dental|dentist|medical|hospital|\bclinic\b|optometr|labcorp|quest diag/i],
-  ['Shopping', /amazon|amzn|walmart|wal-?mart|target\b|best ?buy|ebay|etsy|apple store|macy'?s|nordstrom|tj ?maxx|marshalls|ross stores|old navy|\bgap\b|uniqlo|h&m|zara|nike|sephora|ulta\b|dollar (tree|general)|temu|shein|petsmart|petco|chewy|rei\b/i],
+  ['Shopping', /amazon|amzn|walmart|wal-?mart|target\b|best ?buy|ebay|etsy|apple store|macy'?s|nordstrom|t\.?j\.? ?maxx|marshall'?s|ross stores|old navy|\bgap\b|uniqlo|h&m|zara|nike|sephora|ulta\b|dollar (tree|general)|temu|shein|petsmart|petco|chewy|rei\b/i],
   ['Sent to people', /zelle|venmo|cash app/i],
   ['Cash and checks', /\batm\b|cash withdrawal|^check\b(?! ?card)/i],
 ];
@@ -290,7 +290,8 @@ const BANK_CATS = [
 ];
 const OTHER = 'Everything else';
 
-const NICE = { AMZN: 'Amazon', ATM: 'ATM cash', 'TRADER JOE': "Trader Joe's", MCDONALD: "McDonald's", 'WAL-MART': 'Walmart', 'WAL MART': 'Walmart' };
+const NICE = { AMZN: 'Amazon', ATM: 'ATM cash', 'TRADER JOE': "Trader Joe's", MCDONALD: "McDonald's", WENDYS: "Wendy's", "MARSHALL'S": 'Marshalls',
+  BESTBUY: 'Best Buy', PRICELN: 'Priceline', COXRES: 'Cox', 'COX COMM': 'Cox', TJMAXX: 'TJ Maxx', 'T.J.MAXX': 'TJ Maxx', 'WAL-MART': 'Walmart', 'WAL MART': 'Walmart' };
 const title = s => s.toLowerCase().replace(/(^|[\s&/-])([a-z])/g, (_, a, b) => a + b.toUpperCase());
 
 function tidy(desc) {

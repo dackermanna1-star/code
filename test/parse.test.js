@@ -78,3 +78,9 @@ test('months at the ends with a card missing are partial and left out of the ave
   const all = [t('2026-01-02', '1', false), t('2026-01-15', '2', true), t('2026-02-10', '1', false), t('2026-03-13', '2', true), t('2026-04-29', '1', false)];
   assert.deepEqual(Bank.months(all, all).map(m => m.partial), [true, false, true, true]);
 });
+
+test('Capital One pads names with spaces: Uber Eats is food, a ride is travel', () => {
+  const p = Bank.parseCsv('Transaction Date,Posted Date,Card No.,Description,Category,Debit,Credit\n' +
+    '2026-01-02,2026-01-03,1234,UBER   *EATS,Dining,20.00,\n2026-01-03,2026-01-04,1234,UBER   *TRIP,Other Travel,9.00,\n');
+  assert.deepEqual(Bank.combine([file('a.csv', p)]).map(t => [t.place, t.cat]), [['Uber', 'Travel'], ['Uber Eats', 'Eating out']]);
+});
