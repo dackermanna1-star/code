@@ -110,7 +110,8 @@ def world():
     # the stone: his own sound, on his own frames
     CL = json.load(open(f"{WORK}/clips/knap.json")); rec("reeds_wind_lake", b("p19", -1), b("p23"), -47, 3, 4, at=60)
     for n in ("knap_take", "knap_a"):
-        if n in SHOT and n in CL: d = min(CL[n]["sec"], s1(n) - s0(n)); stones(s0(n), CL[n]["at"], d, CL[n].get("g", -6), a=.3, r=.7)
+        if n in SHOT and n in CL:
+            for o, at in CL[n]["hits"]: stones(s0(n) + o - .05, at - .05, .62, CL[n].get("g", -5), .16, .004, .35)
     H = hits(); ST = json.load(open(os.environ["STRIKES"])); z = s0("making"); r = np.random.default_rng(2)
     for i, t in enumerate(ST):
         if z + t < s1("making", -.3): stones(z + t - .035, H[int(r.integers(len(H)))] - .035, .42, -7 + 1.5 * r.normal(), .22, .004, .25)

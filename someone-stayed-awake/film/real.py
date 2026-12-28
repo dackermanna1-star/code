@@ -128,7 +128,7 @@ EV = dict(night=30.0, moon=16, dawn=5.5, sunrise=2.2, morning=.85, midmorning=.6
 def mark(f, s, a, found=True, x=96, y=H - 84, size=25, sub=None, color=None):
     """The film's one sign: a filled circle for what was dug up and measured, an empty one for a guess."""
     if a <= 0: return f
-    w = textmask(s, "sans", size, 0)[1]; h = 60 if not sub else 92; m = np.clip(1.25 - np.hypot((XX[y - 170:y + 110, :int(w) + 420] - x - w * .4) / (w * .62 + 210), (YY[y - 170:y + 110, :int(w) + 420] - y + 6) / 120), 0, 1) ** 1.2; f[y - 170:y + 110, :int(w) + 420] *= 1 - .5 * a * m[..., None]
+    w = textmask(s, "sans", size, 0)[1]; h = 60 if not sub else 92; m = np.clip(1.25 - np.hypot((XX[y - 170:y + 110, :int(w) + 420] - x - w * .4) / (w * .62 + 210), (YY[y - 170:y + 110, :int(w) + 420] - y + 6) / 120), 0, 1) ** 1.2; z_ = f[y - 170:y + 110, :int(w) + 420]; lum = float((z_[120:200, 90:int(w) + 150] @ L3).mean()); z_ *= 1 - (.42 + .26 * clamp(lum * 2.2)) * a * m[..., None]
     c = color or (AMBER if found else BONE); (disc(f, x + 8, y - 8, 7.2, c, a) if found else ring(f, x + 8, y - 8, 6.8, c, a * .95, 1.7)); text(f, s, x + 34, y, size, "sans", (.92, .91, .88), a)
     if sub: text(f, sub, x + 34, y + 33, 20, "sans", (.66, .655, .63), a)
     return f

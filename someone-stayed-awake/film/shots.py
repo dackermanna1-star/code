@@ -1,5 +1,5 @@
 # The cut, in order. Run by film.py.
-FOOT = dict(gain=1.02, gamma=1.18, sat=.72, warm=.012)
+FOOT = dict(gain=.90, gamma=1.32, sat=.72, warm=.03)
 # ------------------------------------------------------------------ the beach
 clip_("sea", "p1", -99, x=0, zoom=(1.0, 1.05), gain=.80, sat=.55)
 SHOTS[-1]["start"] = 0.0
@@ -61,7 +61,7 @@ clip_("reeds", "p17", -.6, 1.4, zoom=(1.0, 1.07), gain=.95, sat=.75)
 for n_, w_, s_ in (("acorns", "Acorns", "acorn"), ("olives", "olives", "olive"), ("grapes", "wild", "wild grape"), ("lily", "water", "prickly water lily")): still_(n_, f"pic/{n_}.jpg", "p17", (w_, -.35), .5, s_, zoom=(1.05, 1.14), ca=.1, tn=dict(gain=.9, gamma=1.2, sat=.72))
 still_("nut", "pic/nut.jpg", "p17", ("seeds", -.35), .5, "One of the seeds from the camp, 780,000 years old", zoom=(1.0, 1.05), ca=.1)
 clip_("fire_close", "p17", ("fire", -.5), .7, zoom=(1.02, 1.10), gain=.85, sat=1.0, green=0)
-clip_("fish", "p18", -.5, 1.2, zoom=(1.0, 1.08), gain=.85, sat=.65)
+still_("fish", "pic/carp.jpg", "p18", -.5, 1.2, "A carp. The fish here were its cousins, and grew to about two metres.", False, zoom=(1.0, 1.12), c=(.45, .55), c2=(.36, .55), tn=dict(gain=1.05, gamma=1.15, sat=.55))
 @shot("p18", ("nothing", -.6), 1.0)
 def teeth(t, d, q): return mark(D.teeth(t, d, q), "40,000 pieces of fish, nearly all of them teeth", window(t, .9, d - .5, .7, .6), True)
 @shot("p18", ("Cooked", -.5), 1.4)
@@ -74,7 +74,7 @@ def making(t, d, q): f = block("axe_making").at(t); return f
 @shot("p21", -.7, 1.4)
 def real_axe(t, d, q): f = block("axe_real").at(t); return mark(f, "A hand axe from the same valley, Ma\u2019ayan Barukh", window(t, .5, d - .4, .6, .6), True, sub="Made later, in the same way")
 @shot("p22", ("People", -1.0), 1.2)
-def kin(t, d, q): B_ = block("axe_kin"); return D.axeline(t, d, q, [B_.raw(i)[..., ::-1].astype(np.float32) / 255 for i in range(len(B_.f))])
+def kin(t, d, q): B_ = block("axe_kin"); return D.axeline(t, d, q, [np.clip(B_.raw(i)[90:990, 330:1590, ::-1].astype(np.float32) / 255 - .016, 0, 1) * 1.12 for i in range(len(B_.f))])
 @shot("p22", ("sometimes", -.8), 1.4)
 def look_(t, d, q): return campf("outside", "circle", {"afternoon": .55}, t, .06, .4, zoom=lerp(1.06, 1.14, t / d))
 # ------------------------------------------------------------------ the elephant
@@ -86,11 +86,12 @@ def skull(t, d, q): return D.skull(t, d, q)
 def push(t, d, q): return D.push(t, d, q)
 # ------------------------------------------------------------------ not at the top
 clip_("hippo", "p26", -.6, 1.0, zoom=(1.0, 1.08), **FOOT)
-clip_("lion", "p26", ("somewhere", -.5), .8, zoom=(1.0, 1.06), **FOOT)
+still_("lion", "pic/lion.jpg", "p26", ("somewhere", -.5), .8, zoom=(1.02, 1.16), c=(.5, .55), c2=(.52, .50), tn=dict(gain=.80, gamma=1.3, sat=.62, warm=.03))
 still_("femur", "pic/femur1.jpg", "p27", -.5, 1.2, "Human thigh bone, Thomas Quarry, Casablanca, about 770,000 years old", zoom=(1.0, 1.10), c=(.40, .5), c2=(.60, .5), tn=dict(gain=.9, gamma=1.15, sat=.75))
 still_("femur2", "pic/femur2.jpg", "p27", ("ends", -.4), .9, zoom=(1.02, 1.24), c=(.6, .5), c2=(.86, .52), tn=dict(gain=.85, gamma=1.18, sat=.72))
-clip_("hyena", "p27", ("probably", -.7), .9, zoom=(1.0, 1.06), **FOOT)
+still_("hyena", "pic/hyena.jpg", "p27", ("probably", -.7), .9, zoom=(1.0, 1.14), c=(.5, .5), c2=(.36, .40), tn=dict(gain=.95, gamma=1.22, sat=.62, warm=.03))
 clip_("vulture", "p28", -.5, 1.4, zoom=(1.0, 1.04), **FOOT)
+still_("scorpion", "pic/scorpion.jpg", "p28", ("small", -.5), .8, zoom=(1.05, 1.14), tn=dict(gain=.72, gamma=1.3, sat=.6))
 still_("worn", "pic/worn.jpg", "p28", ("tooth", -.5), .8, zoom=(1.02, 1.12), c=(.45, .4), c2=(.4, .35), tn=dict(gain=.85, gamma=1.2, sat=.6))
 @shot("p28", ("fever", -.5), 1.0)
 def fever(t, d, q): u = t / d; return campf("top", "sleepers", {"night": .55}, t + 80, .30, .42, 0, zoom=lerp(1.95, 2.15, u), cx=.62, cy=.45)
@@ -124,6 +125,10 @@ def sundown(t, d, q):
 def sixsteps(t, d, q): u = smooth(t / d); return campf("top", "sleepers", {"night": .55}, t, .85, .5, 0, zoom=lerp(1.9, 1.04, u))
 @shot("p35", -.5, 1.0)
 def eyes(t, d, q): return D.eyes(t, d, q)
+@shot("p35", ("end", 3.1), 1.6)
+def watcher(t, d, q):
+    """One pair of eyes, and then what they belong to: a striped hyena, photographed at night."""
+    f = photo(pic("pic/hyena_night.jpg"), t, d, (1.30, 1.46), (.52, .44), (.52, .43)); l = (f @ L3)[..., None]; f = l + (f - l) * .35; g = lerp(3.4, 1.75, smooth(t / d)); v = np.exp(-(((XX - 1010) / 620) ** 2 + ((YY - 470) / 430) ** 2))[..., None]; return np.clip(f, 0, 1) ** g * lerp(.75, 1.0, smooth(t / d)) * (.12 + .95 * v)
 # ------------------------------------------------------------------ closer
 @shot("p36", -.6, 1.6)
 def circle(t, d, q): u = t / d; return campf("outside", "circle", {"night": .8}, t, .9, 1.0, .5, zoom=lerp(1.03, 1.12, smooth(u)), dx=lerp(-10, 10, u))
