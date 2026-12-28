@@ -5,8 +5,6 @@
 A knight on horseback overlooks a mist-filled valley, a hill castle and a storm sky split by a
 pillar of light. Rebuilt in 3D from a low-resolution reference image and rendered with Cycles.
 
-Shots not yet in `renders/` are still rendering.
-
 | File | Shot |
 | --- | --- |
 | `renders/01_hero.png` | Matches the reference framing |
