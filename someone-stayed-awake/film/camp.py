@@ -136,7 +136,7 @@ fur = plain("fur", (.120, .092, .066), .85, .2, .6, 6); skin, hair, hide = plain
 def person(pose, x, y, face, dz=0.0, s=1.0):
     """face: the point this one looks at"""
     if "people" not in LIB:
-        with bpy.data.libraries.load(f"{R}/hum/people.blend") as (a, b): b.objects = list(a.objects)
+        with bpy.data.libraries.load(os.environ.get("PEOPLE", f"{R}/hum/people.blend")) as (a, b): b.objects = list(a.objects)
         LIB["people"] = {o.name: o for o in b.objects}
     a = math.atan2(face[1] - y, face[0] - x) + math.pi / 2; M = Matrix.Translation((x, y, hz(x, y) + dz)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Scale(s, 4)
     for suf, m in (("", skin), ("_hair", hair), ("_hide", hide), ("_fur", fur)):

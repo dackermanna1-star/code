@@ -166,7 +166,7 @@ clip_("stars2dawn", "p46", ("end", 3.2), 2.4, zoom=(1.16, 1.10), c=(.62, .32), g
 def dawn2(t, d, q):
     u = clamp(t / d); h = lerp(5.2, 6.0, u); return campf("wide", "keeper", dawnmix(h), t, .32, .6, .8 * (1 - ramp(h, 5.2, 5.7)), zoom=lerp(1.10, 1.03, u), cx=.55, cy=.6)
 @shot("p48", -1.0, 1.6)
-def lit(t, d, q): u = t / d; return campf("back", "keeper", {"dawn": 3.4 + 1.2 * u}, t, .42, .8, zoom=lerp(1.04, 1.12, smooth(u)), dx=lerp(-8, 8, u), cx=.45, cy=.5)
+def lit(t, d, q): u = t / d; return campf("back", "keeper", {"dawn": .95 + .45 * u}, t, .42, .8, zoom=lerp(1.04, 1.12, smooth(u)), dx=lerp(-8, 8, u), cx=.45, cy=.5)
 # ------------------------------------------------------------------ since
 clip_("misty", "p48", ("end", 3.4), 1.8, zoom=(1.0, 1.05), speed=.8, gain=.85, gamma=1.1, sat=.7)
 @shot("p49", -1.4, 2.0)

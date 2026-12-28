@@ -133,8 +133,9 @@ def one_light(t, d, kind):
         slab(f, 230, 150, 1460, 930, (.020, .024, .033))
         for j in range(6):
             for i in range(12):
-                x, y = x0 + i * 112, y0 + j * 146; on = (i, j) == (7, 3); c = np.float32((.98, .80, .52)) * (.95 + .02 * math.sin(t * 1.1)) if on else np.float32((.030, .037, .052)) * r.uniform(.7, 1.35); slab(f, x, y, w, h, c); on and (glow(f, x + w / 2, y + h / 2, 110, (1, .72, .4), .20), slab(f, x + w * .5 - 1, y, 2, h, (.5, .38, .22)))
+                x, y = x0 + i * 112, y0 + j * 146; on = (i, j) == (7, 3); c = np.float32((.98, .80, .52)) * (.95 + .02 * math.sin(t * 1.1)) if on else np.float32((.030, .037, .052)) * r.uniform(.7, 1.35); slab(f, x, y, w, h, c); on and slab(f, x + w * .5 - 1, y, 2, h, (.5, .38, .22))
                 if on: m = np.exp(-(((XX - (x + 24 + 26 * smooth(t / 3))) / 11) ** 2 + ((YY - (y + 58)) / 34) ** 2) ** 2) * (XX > x) * (XX < x + w) * (YY > y) * (YY < y + h); f *= 1 - .72 * m[..., None]
+        glow(f, x0 + 7 * 112 + w / 2, y0 + 3 * 146 + h / 2, 120, (1, .72, .4), .10)
     if kind == "ship":
         hz = 560; f[:hz] += (np.linspace(.0, .018, hz)[:, None, None] * np.float32([.6, .8, 1.2])).astype(np.float32); f[hz:] = np.float32([.006, .009, .014]); stars(9000, 21).draw(f, .4, .3, a=.5, mask=lambda x, y: y < hz - 6); x = 1130 + 5 * t; point(f, x, hz - 20, (1, .82, .55), 1, 2.6); point(f, x - 26, hz - 9, (1, .7, .4), .7, 1.4); y = YY - hz; n = drift(5, t * 26, t * 40, .22, 6, 4, stretch=5.0); g = np.exp(-((XX - x) / (5 + .10 * np.maximum(y, 0))) ** 2) * (y > 1) * np.exp(-np.maximum(y, 0) / 210); f += (smarr((n - .42) / .25) * g * .75)[..., None] * np.float32([1, .72, .40]); sw = smarr((drift(8, t * 10, t * 16, .8, 4, 4, stretch=5) - .5) / .4) * np.clip(y / 420, 0, 1); f += (sw * .02)[..., None] * np.float32([.6, .8, 1.1])
     if kind == "room":
@@ -226,7 +227,7 @@ def cuts(t):
     r = np.random.default_rng(77); e = np.cumsum(r.uniform(1.1, 3.6, 40)); i = int(np.searchsorted(e, t + 3)); r = np.random.default_rng(900 + i); return r.uniform(.55, 1.0) * (1 + .03 * math.sin(t * 2.1)), lerp(np.array([.55, .74, 1.0]), np.array([.92, .93, 1.0]), r.random())
 def screen(t, d, q, stage):
     """The same back, eight hundred thousand years on; and what lights it is no longer a fire."""
-    L, person = stage; k, c = cuts(t); g = (L @ L3)[..., None]; return g * np.float32(c) * k * np.maximum(person, 0)[..., None]
+    L, person = stage; k, c = cuts(t); g = np.clip((L @ L3) * 9.0, 0, 1.2) ** .85; ys, xs = np.nonzero(person[::8, ::8] > .5); px, py = float(np.mean(xs)) * 8, float(np.mean(ys)) * 8; r = np.hypot(XX - px, (YY - py + 40) * 1.05); air = .150 * np.exp(-(r / 430) ** 2) + .035 * np.exp(-(r / 900) ** 2); table = .05 * np.exp(-((XX - px) / 620) ** 2) * np.clip((YY - H * .80) / 200, 0, 1); f = air + table; f = f * (1 - person) + g * person * 1.1; return f[..., None] * np.float32(c) * k
 
 # ------------------------------------------------------------------ breakfast, and what is left of it
 @functools.lru_cache(1)

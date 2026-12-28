@@ -5,6 +5,7 @@ usage: people.py BUNDLE.blend OUTDIR      -> OUTDIR/people.blend, one mesh per p
 """
 import bpy, sys, math, numpy as np
 from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 SRC, OUT = sys.argv[1:3]; bpy.ops.wm.read_factory_settings(use_empty=True); C = bpy.context; S = C.scene
 with bpy.data.libraries.load(SRC) as (a, b): b.objects = ["GEO-body_male_realistic", "GEO-body_female_realistic"]
 BASE = dict(m=b.objects[0], f=b.objects[1])
@@ -39,9 +40,21 @@ def pose(name, sex, D, scale=1.0, head=1.0, roll=None, seed=0):
     p = bpy.data.objects.new(name, me); S.collection.objects.link(p); p.vertex_groups.clear(); n = len(me.vertices); v = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", v); v = v.reshape(-1, 3)
     # hair: ribbons that grow from the scalp and hang
     rest = np.empty(n * 3, np.float32); o.data.vertices.foreach_get("co", rest); rest = rest.reshape(-1, 3); no = np.empty(n * 3, np.float32); me.vertices.foreach_get("normal", no); no = no.reshape(-1, 3); top = rest[:, 2].max(); hairline = (rest[:, 2] > top - .035 - .10 * np.clip((rest[:, 1] + .05) / .10, 0, 1.2)) & (np.abs(rest[:, 0]) < .1) & (rest[:, 2] > top - .16); idx = np.where(hairline)[0]
-    tot = 9000; pick = r.choice(idx, tot); L = r.uniform(.07, .15, tot) * (1.15 if sex == "f" else 1); clump = r.integers(0, 260, n); cd = r.normal(0, 1, (260, 3)); P = v[pick] + r.normal(0, .0035, (tot, 3)); d = no[pick] * .8 + cd[clump[pick]] * .33 + r.normal(0, .18, (tot, 3)); seg = 6; V = []; w = r.uniform(.0006, .0012, tot)[:, None]
+    # first some locks, which fall, and lie on the skull and the shoulders instead of going through them; then every hair follows its lock
+    nz = lambda x: x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-9); tree = BVHTree.FromPolygons(v.tolist(), [list(f_.vertices) for f_ in me.polygons]); low = np.array([rest[f_.vertices[0], 2] < top - .225 for f_ in me.polygons])
+    ng, seg = 520, 10; gi = r.choice(idx, ng); Lg = r.uniform(.10, .23, ng) * (1.25 if sex == "f" else 1); Q = v[gi] + no[gi] * .003; d = no[gi] * .70 + r.normal(0, .24, (ng, 3)); G = [Q.copy()]
+    for i in range(seg):
+        d = nz(nz(d) + np.array([0, .02, -.46]) + r.normal(0, .13, d.shape)); Q = Q + d * (Lg / seg)[:, None]
+        for j in range(ng):
+            at, nn, fi, _ = tree.find_nearest(Vector(Q[j]))
+            if at is None: continue
+            gap = .040 if low[fi] else .004 + .0011 * i
+            if (Vector(Q[j]) - at).dot(nn) < gap: Q[j] = np.array(at + nn * gap)
+        G.append(Q.copy())
+    G = np.stack(G); tot = 15000; pick = r.choice(idx, tot); P0 = v[pick] + r.normal(0, .003, (tot, 3)); near = np.concatenate([((P0[k:k + 500, None] - G[0][None]) ** 2).sum(2).argmin(1) for k in range(0, tot, 500)]); off = P0 - G[0][near]; cutf = r.uniform(.62, 1.0, tot); w = r.uniform(.0005, .0010, tot)[:, None]; ph = r.random((tot, 3)) * 6.28; V = []; prev = P0 - no[pick] * .01
     for i in range(seg + 1):
-        side = np.cross(d, r.normal(0, 1, 3)); side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9; ww = w * (1 - .8 * i / seg); V += [P - side * ww, P + side * ww]; d = d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9) + np.array([0, .02, -.34]); d += r.normal(0, .10, d.shape); P = P + d / np.linalg.norm(d, axis=1, keepdims=True) * (L / seg)[:, None]
+        u = i / seg * cutf * seg; k0 = np.minimum(u.astype(int), seg - 1); fr = (u - k0)[:, None]; P = G[k0, near] * (1 - fr) + G[k0 + 1, near] * fr + off * (1 - .70 * (i / seg) ** .7) + .0034 * (i / seg) * np.sin(ph + i * 1.15); d = nz(P - prev); prev = P
+        side = nz(np.cross(d, r.normal(0, 1, 3))); ww = w * (1 - .8 * i / seg); V += [P - side * ww, P + side * ww]
     V = np.stack(V, 1).reshape(-1, 3); st = 2 * (seg + 1); F = [(j * st + 2 * i, j * st + 2 * i + 1, j * st + 2 * i + 3, j * st + 2 * i + 2) for j in range(tot) for i in range(seg)]; hm_ = bpy.data.meshes.new(name + "_hair"); hm_.from_pydata(V.tolist(), [], F); hm_.update(); ho = bpy.data.objects.new(name + "_hair", hm_); S.collection.objects.link(ho); ho.parent = p
     # a pelt: one loose piece from the shoulders to the thighs, open at the front, with a ragged edge and fur
     HV, HF = [], []; q = np.array([list(p_.vertices) for p_ in me.polygons if len(p_.vertices) == 4]); T = 1.69 if sex == "m" else 1.64; rz = rest / T; ax = np.abs(rz[:, 0])

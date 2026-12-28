@@ -60,10 +60,12 @@ def credits(f, t):
         small(f, cur, 520, y, (.60, .595, .58), a); y += 52
 def run(s, t): return s["fn"](t - s["start"], s["end"] - s["start"], Q(s["start"]))
 def frame(i):
-    t = i / FPS; k = max(0, bisect.bisect_right(_st, t) - 1); s = SHOTS[k]; f = run(s, t)
+    t = i / FPS
+    if t > STORY_END: f = black(); credits(f, t - STORY_END); return finish(f, i, bloom=.12, grain=.013)
+    k = max(0, bisect.bisect_right(_st, t) - 1); s = SHOTS[k]; f = run(s, t)
     if k and s["x"] and t < s["start"] + s["x"]: u = smooth((t - s["start"]) / s["x"]); f = run(SHOTS[k - 1], t) * (1 - u) + f * u
     f = np.ascontiguousarray(f, np.float32)
-    if t > STORY_END - 3.5: f *= 1 - ramp(t, STORY_END - 3.5, STORY_END); credits(f, t - STORY_END) if t > STORY_END else None
+    if t > STORY_END - 3.5: f *= 1 - ramp(t, STORY_END - 3.5, STORY_END)
     return finish(f, i, bloom=.12, grain=.013)
 
 if __name__ == "__main__":                                                  # film.py: the cut as a table, for the sound

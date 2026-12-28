@@ -28,7 +28,7 @@ def rec(name, t0, t1=None, g=-34.0, a=2.0, r=2.5, at=0.0, p=0.0, lo=None, hi=Non
         F = min(int(3 * SR), x.shape[1] // 3); y = np.zeros((2, n + x.shape[1]), np.float32); i = 0; u = np.linspace(0, 1, F, dtype=np.float32); z = x.copy(); z[:, :F] *= np.sqrt(u); z[:, -F:] *= np.sqrt(1 - u)
         while i < n: y[:, i:i + z.shape[1]] += z[:, :y.shape[1] - i]; i += z.shape[1] - F
         x = y
-    x = x[:, :n].copy(); x = np.stack([filt(c, "highpass", lo, 2) for c in x]) if lo else x; x = np.stack([filt(c, "lowpass", hi, 2) for c in x]) if hi else x; a, r = min(a, n / SR * .45), min(r, n / SR * .5); x *= env(n, a, r) * db(g - L); x = x * slow(n, 6.0, 1 - breathe, 1 + breathe * .3, int(t0)) if breathe else x
+    x = x[:, :n].copy(); x = np.stack([filt(c, "highpass", lo, 2) for c in x]) if lo else x; x = np.stack([filt(c, "lowpass", hi, 2) for c in x]) if hi else x; a, r = min(a, n / SR * .45), min(r, n / SR * .5); x *= env(n, a, r) * db(g - L); x = db(g + 19) * np.tanh(x / db(g + 19)) if name.startswith("fire") else x; x = x * slow(n, 6.0, 1 - breathe, 1 + breathe * .3, int(t0)) if breathe else x
     if p: x = x * np.float32([[math.cos((p + 1) * math.pi / 4)], [math.sin((p + 1) * math.pi / 4)]]) * 1.414
     put("fxdry", t0, x, 1 - wet * .6); put("fxwet", t0, x, wet) if wet else None
 @functools.lru_cache(1)
@@ -146,4 +146,4 @@ def world():
 if __name__ == "__main__":
     t = time.time(); compose(); print("music", round(time.time() - t), "s", flush=True); world(); print("world", round(time.time() - t), "s", flush=True); json.dump(sorted(USED), open(f"{WORK}/used_sounds.json", "w"))
     m = bus["dry"] + K.space(bus["wet"], 8.0, 5) * .85; bus["dry"] = bus["wet"] = None; m = np.stack([filt(c, "highpass", 28, 2) for c in m]); sf.write(f"{WORK}/music.wav", m.T, SR, subtype="FLOAT"); del m
-    x = bus["fxdry"] + K.space(bus["fxwet"], 4.0, 8) * .8; x = np.stack([filt(c, "highpass", 32, 2) for c in x]); sf.write(f"{WORK}/sfx.wav", x.T, SR, subtype="FLOAT"); print("done", round(time.time() - t), "s")
+    x = bus["fxdry"] + K.space(bus["fxwet"], 4.0, 8) * .8; x = np.stack([filt(c, "highpass", 32, 2) for c in x]); h = np.abs(x); x = np.where(h > .5, np.sign(x) * (.5 + .4 * np.tanh((h - .5) / .4)), x).astype(np.float32); sf.write(f"{WORK}/sfx.wav", x.T, SR, subtype="FLOAT"); print("done", round(time.time() - t), "s")
