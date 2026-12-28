@@ -95,7 +95,7 @@ def palm_creases():
         tip=J2[1]-th; tip/=np.linalg.norm(tip); sd=np.cross(n,tip); sd/=np.linalg.norm(sd)
         for c_ in (J2[1],J2[1]-tip*.002,th): line([c_-sd*.009,c_+sd*.009],3,180)
         print('palm',S_,'len',round(Lp,3),'wid',round(Wp,3))
-    im=im.filter(ImageFilter.GaussianBlur(1.3)); im.save(S+'/stage/creases.png'); print('crease px',int((np.asarray(im)>40).sum()))
+    im=im.filter(ImageFilter.GaussianBlur(1.9)); im.save(S+'/stage/creases.png'); print('crease px',int((np.asarray(im)>40).sum()))
 palm_creases()
 def skin():
     m,t,p=mat('Skin'); L=t.links.new; tc=N(t,'ShaderNodeTexCoord'); ob=tc.outputs['Object']
@@ -111,12 +111,12 @@ def skin():
     c=mix(t,math_(t,'MULTIPLY',math_(t,'MULTIPLY',fr,1.0),fkm.outputs['Fac']),c,(.36,.17,.09))
     def msk(f): q=N(t,'ShaderNodeTexImage',image=img('/tmp/rainscene/ext/mpfb/data/textures/'+f,'Non-Color')); return q.outputs[0]
     lip=msk('mpfb_lips.jpg'); c=mix(t,math_(t,'MULTIPLY',lip,.80),c,(.47,.165,.140)); nail=msk('mpfb_fingernails.jpg'); c=mix(t,math_(t,'MULTIPLY',nail,.6),c,(.66,.36,.31)); mo=msk('mpfb_inside-mouth.jpg'); c=mix(t,mo,c,(.09,.018,.016)); lid=msk('mpfb_eyelids.jpg'); c=mix(t,math_(t,'MULTIPLY',lid,.25),c,(.50,.24,.20))
-    cr=N(t,'ShaderNodeTexImage',image=img(S+'/stage/creases.png','Non-Color'),interpolation='Cubic'); c=mix(t,math_(t,'MULTIPLY',cr.outputs[0],.42),c,(.42,.155,.12)); L(c,p.inputs['Base Color']); p.inputs['Subsurface Weight'].default_value=.70; p.inputs['Subsurface Radius'].default_value=(1.0,.35,.2); p.inputs['Subsurface Scale'].default_value=.0014; p.inputs['Subsurface Anisotropy'].default_value=.0
+    cr=N(t,'ShaderNodeTexImage',image=img(S+'/stage/creases.png','Non-Color'),interpolation='Cubic'); c=mix(t,math_(t,'MULTIPLY',cr.outputs[0],.24),c,(.45,.18,.14)); L(c,p.inputs['Base Color']); p.inputs['Subsurface Weight'].default_value=.70; p.inputs['Subsurface Radius'].default_value=(1.0,.35,.2); p.inputs['Subsurface Scale'].default_value=.0014; p.inputs['Subsurface Anisotropy'].default_value=.0
     p.inputs['IOR'].default_value=1.42; rg=N(t,'ShaderNodeMix',data_type='FLOAT'); L(lip,rg.inputs[0]); L(ramp(t,noise(t,ob,55,4),[(.3,.36),(.7,.54)]),rg.inputs[2]); rg.inputs[3].default_value=.24; L(rg.outputs[0],p.inputs['Roughness'])
     # pores + fine creases + beads of rain
     v2=N(t,'ShaderNodeTexVoronoi',i_Scale=1500.); L(ob,v2.inputs['Vector']); b1=N(t,'ShaderNodeBump',i_Strength=.42,i_Distance=.0005); L(v2.outputs['Distance'],b1.inputs['Height'])
     b2=N(t,'ShaderNodeBump',i_Strength=.34,i_Distance=.0014); L(noise(t,ob,420,5,.65),b2.inputs['Height']); L(b1.outputs[0],b2.inputs['Normal'])
-    b0=N(t,'ShaderNodeBump',i_Strength=.55,i_Distance=.0022); L(lvh.outputs[0],b0.inputs['Height']); L(b2.outputs[0],b0.inputs['Normal']); bc=N(t,'ShaderNodeBump',i_Strength=1.0,i_Distance=.0016); bc.invert=True; L(cr.outputs[0],bc.inputs['Height']); L(b0.outputs[0],bc.inputs['Normal']); b2=bc; dr=drops(t,ob,210); b3=N(t,'ShaderNodeBump',i_Strength=.85,i_Distance=.0016); L(dr,b3.inputs['Height'])
+    b0=N(t,'ShaderNodeBump',i_Strength=.55,i_Distance=.0022); L(lvh.outputs[0],b0.inputs['Height']); L(b2.outputs[0],b0.inputs['Normal']); bc=N(t,'ShaderNodeBump',i_Strength=.75,i_Distance=.0011); bc.invert=True; L(cr.outputs[0],bc.inputs['Height']); L(b0.outputs[0],bc.inputs['Normal']); b2=bc; dr=drops(t,ob,210); b3=N(t,'ShaderNodeBump',i_Strength=.85,i_Distance=.0016); L(dr,b3.inputs['Height'])
     L(b2.outputs[0],p.inputs['Normal']); p.inputs['Coat Weight'].default_value=.0; L(math_(t,'ADD',math_(t,'MULTIPLY',math_(t,'GREATER_THAN',dr,.02),.75),ramp(t,noise(t,ob,18,3),[(.45,.05),(.65,.38)])),p.inputs['Coat Weight']); p.inputs['Coat Roughness'].default_value=.07; p.inputs['Coat IOR'].default_value=1.33; L(b3.outputs[0],p.inputs['Coat Normal'])
     return m
 h.data.materials.append(skin())

@@ -29,7 +29,7 @@ def setup(n,scale=1.,spp=32,thr=.03):
         c.rotation_euler=(math.pi/2,0,0); c.data.shift_y=-(384-285)/1376; c.data.shift_x=.0
     else: c.rotation_euler=(Vector(tgt)-L).to_track_quat('-Z','Y').to_euler()
     if n in CLEAR: tread(loc,foc,*CLEAR[n])
-    R_=bpy.data.objects['Rain'].data; nv=len(R_.vertices); co=np.empty(nv*3,np.float32); R_.vertices.foreach_get('co',co); al=np.empty(nv,np.float32); at=R_.attributes['al']; at.data.foreach_get('value',al); dd=np.linalg.norm(co.reshape(-1,3)-np.array(loc,np.float32),axis=1); al*=np.clip((dd-(1.9 if n in('hero','low','wide','back') else .75))/.5,0,1); 
+    R_=bpy.data.objects['Rain'].data; nv=len(R_.vertices); co=np.empty(nv*3,np.float32); R_.vertices.foreach_get('co',co); al=np.empty(nv,np.float32); at=R_.attributes['al']; at.data.foreach_get('value',al); dd=np.linalg.norm(co.reshape(-1,3)-np.array(loc,np.float32),axis=1); al*=np.clip((dd-(3.2 if n=='back' else 1.9 if n in('hero','low','wide') else .75))/.5,0,1); 
     # no streaks across the face: clear a narrow tunnel from the lens to the head
     hd=np.array([-.01,-.08,1.575]); a_=np.array(loc); dv=hd-a_; Dh=np.linalg.norm(dv); dv/=Dh; pq=co.reshape(-1,3)-a_; s_=pq@dv; ld=np.linalg.norm(pq-s_[:,None]*dv,axis=1); al[(s_>0)&(s_<Dh+.05)&(ld<.045+.10*s_/Dh)]=0; al=al.reshape(-1,8); al[(al==0).sum(1)>4]=0; al=al.ravel(); at.data.foreach_set('value',al)
     # close the pinhole gap at the top of the inseam
@@ -38,7 +38,7 @@ def setup(n,scale=1.,spp=32,thr=.03):
         for j in range(16): t_,p_=math.pi*i/8,2*math.pi*j/16; v_.append((.013*math.sin(t_)*math.cos(p_),.045*math.sin(t_)*math.sin(p_),.747+.024*math.cos(t_)))
     for i in range(8):
         for j in range(16): f_.append((i*16+j,(i+1)*16+j,(i+1)*16+(j+1)%16,i*16+(j+1)%16))
-    g_=new_mesh('Inseam',v_,f_); smooth(g_); g_.data.materials.append(bpy.data.materials['BlackDenim'])
+    if n!='back': g_=new_mesh('Inseam',v_,f_); smooth(g_); g_.data.materials.append(bpy.data.materials['BlackDenim'])
     f=c.matrix_world; bpy.context.view_layer.update(); fw=c.matrix_world.to_3x3()@Vector((0,0,-1)); c.data.dof.use_dof=True; c.data.dof.focus_distance=(Vector(foc)-L).dot(fw); c.data.dof.aperture_fstop=fs
     r=s.render; r.engine='CYCLES'; r.resolution_x=int(w*scale); r.resolution_y=int(h*scale); r.resolution_percentage=100; r.use_persistent_data=False
     y=s.cycles; y.device='CPU'; y.samples=spp; y.use_adaptive_sampling=True; y.adaptive_threshold=thr; y.use_denoising=True; y.denoiser='OPENIMAGEDENOISE'; y.max_bounces=6; y.diffuse_bounces=2; y.glossy_bounces=3; y.transmission_bounces=5; y.transparent_max_bounces=16; y.caustics_reflective=False; y.caustics_refractive=False; y.sample_clamp_indirect=6; y.blur_glossy=.5

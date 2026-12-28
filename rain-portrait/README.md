@@ -1,7 +1,8 @@
 # Rain portrait: photo recreated in Blender
 
 A 3D recreation of a reference photo: a woman with wet red hair standing in a
-rainy meadow. Everything is modelled in Blender 5.3 and path-traced with Cycles.
+rainy meadow. The scene is built in Blender 5.3, partly from the free assets
+credited below, and path-traced with Cycles.
 The photo was only measured for layout and colour; no pixels from it appear in any render.
 
 ## Renders (`renders/`)
@@ -47,6 +48,15 @@ The assets are not in this repo. Run order:
 
 The scripts were run step by step in one session. A clean rebuild from an empty
 folder has not been tested.
+
+## Retouched areas
+
+Five of the seven images were finished by re-rendering a small area after a fix
+and blending it over the first render, instead of rendering the whole frame again:
+the face and inseam in the hero, the face in the portrait, the palm in the hand
+shot, two spots in the back view, and the head in the wide shot (rendered at four
+times the size, then scaled down). `patch.py` lists the areas. The scripts contain
+all the fixes, so a new render should not need them, except the wide-shot head.
 
 ## Credits
 
