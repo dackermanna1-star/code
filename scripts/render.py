@@ -8,5 +8,6 @@ if rot:
     if rot[1]: r.location.x,r.location.y=rot[1]
 bpy.data.lights['RimSun'].energy=3.2 if cam in('06_knight','02_rider') else 1.8
 bpy.data.lights['CloudFill'].energy={'02_rider':.35,'06_knight':1.7,'03_vigil':.35}.get(cam,.10)
+if cam=='04_castle': bpy.data.materials['Mist'].node_tree.nodes['HazeAmount'].inputs[1].default_value=.55      # clearer air for the long lens
 if len(sys.argv)>5: exec(sys.argv[5])
 sc.cycles.samples=spp; sc.render.image_settings.file_format='OPEN_EXR'; sc.render.image_settings.color_depth='16'; sc.render.filepath=out; t=time.time(); bpy.ops.render.render(write_still=True); print('RENDERED',cam,round(time.time()-t,1),'s')

@@ -79,9 +79,9 @@ for i in range(26):                                        # scanned rock walls 
 V=[];F=[];b=CA.B()
 for i in range(210):
     y=R.uniform(3000,4700); u=R.gauss(.13,.22) if R.random()<.6 else R.uniform(-.62,.75); x=u*y; k=R.random(); h=R.uniform(6,24)+(R.uniform(10,40) if k<.16 else 0)+(26 if k<.025 else 0); w=R.uniform(10,30) if k>.16 else R.uniform(7,15); z0=-34+R.uniform(-6,8)
-    if k<.55: b.lathe(x,y,[(w*.62,z0-30),(w*.52,z0+h),(w*.64,z0+h+1),(w*.62,z0+h+w*.4),(w*.45,z0+h+w*.4),(.1,z0+h+w*R.uniform(.5,1.7))],10)
-    else: b.box(x,y,z0-30,w*1.6,w*1.2,30+h*.7,R.uniform(-.4,.4)); 
-for i in range(26): b.box(R.uniform(-.55,.7)*3600,3600+R.uniform(-300,300),-64,R.uniform(80,240),12,44+R.uniform(0,12),R.uniform(-.2,.2))
+    if k<.55: b.lathe(x,y,[(w*.62,z0-230),(w*.54,z0-30),(w*.52,z0+h),(w*.64,z0+h+1),(w*.62,z0+h+w*.4),(w*.45,z0+h+w*.4),(.1,z0+h+w*R.uniform(.5,1.7))],10)
+    else: b.box(x,y,z0-230,w*1.6,w*1.2,230+h*.7,R.uniform(-.4,.4))      # footings reach far below the mist, so no flat bottoms show; 
+for i in range(26): b.box(R.uniform(-.55,.7)*3600,3600+R.uniform(-300,300),-264,R.uniform(80,240),12,244+R.uniform(0,12),R.uniform(-.2,.2))
 me=bpy.data.meshes.new('City'); me.from_pydata(b.v,[],b.f); me.materials.append(M_ST); lk(bpy.data.objects.new('City',me),'City')
 # ---- forest ----------------------------------------------------------------------------------------------------
 trees=load('island_tree_01',['island_tree_01_LOD1'])+load('island_tree_02',['island_tree_02_LOD1'])+load('tree_small_02',['tree_small_02_LOD1'])+load('searsia_burchellii',['searsia_burchellii_large_LOD1'])
@@ -181,7 +181,7 @@ def NZ(sc_,det,stretch=(1,1,1.8),off=0):
 n1=NZ(210,3); n2=NZ(62,4,(1,1,2.2),3.3)
 cr_=MR(M('ADD',M('POWER',M('DIVIDE',M('SUBTRACT',X,CX),170.),2.),M('POWER',M('DIVIDE',M('SUBTRACT',Y,CY),150.),2.)),.25,1.9,20.,0.); topz=M('ADD',M('ADD',M('MULTIPLY',M('SUBTRACT',n1,.5),72.),-56.),cr_); lay=MR(M('SUBTRACT',Z,topz),0.,-30.,0.,1.); wis=MR(n2,.34,.68,.22,1.8)
 near_=MR(Y,80.,270.,0.,1.); mist=M('MULTIPLY',M('MULTIPLY',M('MULTIPLY',lay,wis),.0150),near_)
-haze=M('MULTIPLY',M('MULTIPLY',M('EXPONENT',M('DIVIDE',M('ADD',Z,60.),-150.)),.00080),MR(Z,5.,80.,1.,.0)); haze=M('MULTIPLY',haze,MR(Y,35.,130.,0.,1.)); dens=M('ADD',mist,haze)
+haze=M('MULTIPLY',M('MULTIPLY',M('EXPONENT',M('DIVIDE',M('ADD',Z,60.),-150.)),.00080),MR(Z,5.,80.,1.,.0)); haze=M('MULTIPLY',haze,MR(Y,35.,130.,0.,1.)); haze=M('MULTIPLY',haze,1.); haze.node.name='HazeAmount'; dens=M('ADD',mist,haze)
 far=MR(Y,90.,2300.,0.,1.); up=MR(Z,-90.,10.,.0,1.)
 c1=N.new('ShaderNodeMix'); c1.data_type='RGBA'; c1.inputs[6].default_value=(.74,.475,.205,1); c1.inputs[7].default_value=(1.26,.745,.310,1); L.new(far,c1.inputs[0])
 c2=N.new('ShaderNodeMix'); c2.data_type='RGBA'; L.new(c1.outputs[2],c2.inputs[6]); c2.inputs[7].default_value=(1.22,.80,.355,1); L.new(MR(Z,-6.,-34.,0.,1.),c2.inputs[0])      # valley floor mist glows; the air at castle height stays dusky
