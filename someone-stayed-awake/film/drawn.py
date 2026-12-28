@@ -110,7 +110,10 @@ def talk(f, t, q, d):
 def quote(f, t, q, d):
     a = ramp(t, q("p40", "government") - 1.2, q("p40", "government") - .2) * (1 - ramp(t, d - 1.6, d - .5)); f = f * (1 - .55 * a)
     for i, s in enumerate(("\u201cOur old people long ago had a government,", "and it was an ember from the fire where we last lived,", "which we used to light the fire", "at the new place we were going.\u201d")): text(f, s, W / 2, 410 + i * 64, 44, "serif", BONE, a * ramp(t, q("p40", "government") - .9 + .8 * i, q("p40", "government") + .2 + .8 * i), anchor="c", blur=2.5 * (1 - ramp(t, q("p40", "government") - .9 + .8 * i, q("p40", "government") + .4 + .8 * i)))
-    text(f, "Di//xao \u01c2Oma, 1998", W / 2, 410 + 4 * 64 + 26, 24, "sans", (.72, .715, .69), a * ramp(t, q("p40", "carried") - .2, q("p40", "carried") + .8), anchor="c"); return f
+    a_ = a * ramp(t, q("p40", "carried") - .2, q("p40", "carried") + .8); c_ = (.72, .715, .69); F_ = font("sans", 48); w1, w2, g_ = F_.getlength("Di//xao ") / 2, F_.getlength("Oma, 1998") / 2, 20.0; x_, y_ = W / 2 - (w1 + g_ + w2) / 2, 410 + 4 * 64 + 26
+    text(f, "Di//xao", x_, y_, 24, "sans", c_, a_); text(f, "Oma, 1998", x_ + w1 + g_, y_, 24, "sans", c_, a_)          # the click in his name is not in the typeface, so it is drawn
+    if a_ > 0: m_ = x_ + w1 + 11.5; polyline(f, [(m_, y_ - 18), (m_, y_ + 2)], c_, a_, 1.7); [polyline(f, [(m_ - 4.6, y_ - z), (m_ + 4.6, y_ - z)], c_, a_, 1.6) for z in (11.0, 6.0)]
+    return f
 
 # ------------------------------------------------------------------ thirteen hundred
 @functools.lru_cache(1)

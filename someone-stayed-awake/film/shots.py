@@ -7,7 +7,11 @@ still_("hap_sea", "pic/c_sea.png", "p1", ("tide", -.7), 1.4, "Happisburgh, Norfo
 still_("hap_floor", "pic/c_floor.png", "p1", ("footprints", -1.0), 1.0, zoom=(1.04, 1.16), c=(.55, .62), c2=(.60, .80), tn=FOOT)
 still_("hap_ledge", "pic/c_ledge.png", "p2", -.6, 1.2, zoom=(1.18, 1.06), c=(.60, .62), c2=(.5, .60), tn=FOOT)
 still_("hap_close", "pic/c_close.png", "p2", ("heels", -.6), 1.0, zoom=(1.05, 1.22), c=(.5, .5), c2=(.66, .42), tn=dict(gain=1.12, gamma=1.25, sat=.55))
-still_("hap_toes", "pic/c_toes.png", "p2", ("In", -.4), .9, zoom=(1.02, 1.10), tn=dict(gain=1.05, gamma=1.2, sat=.5))
+@shot("p2", ("In", -.4), .9)
+def hap_toes(t, d, q):
+    """the only photograph of it is 322 pixels wide, so it is shown small, by itself, turned upright, and not blown up"""
+    a = cv2.imread(f"{ROOT}/pic/c_toes.png")[..., ::-1].astype(np.float32) / 255; k = 3.7 * (1 + .035 * t / d); M = cv2.getRotationMatrix2D((172, 166), -56.5, k); M[0, 2] += W / 2 - 172; M[1, 2] += H / 2 - 20 - 166; g = cv2.warpAffine(cv2.GaussianBlur(a, (0, 0), .55), M, (W, H), flags=cv2.INTER_LANCZOS4); g = tone(cv2.GaussianBlur(np.clip(g, 0, 1), (0, 0), 1.5), 1.12, 1.25, .45)
+    r = np.abs((XX - W / 2) / 330) ** 2.6 + np.abs((YY - H / 2 + 20) / 440) ** 2.6; return mark(black() + g * (np.clip((1.0 - r) / .75, 0, 1) ** 1.3)[..., None], "The one that shows its toes", window(t, .4, d - .4, .5, .5), True)
 @shot("p2", ("Some", -.6), 1.2)
 def hap_map(t, d, q): f = photo(pic("pic/c_map.png"), t, d, (2.3, 1.75), (.30, .40), (.40, .48)); f = tone(f, 1.0, 1.25, .45); return mark(f, "152 hollows. The people were between 0.9 and 1.7 metres tall.", window(t, .8, d - .4, .7, .6), True)
 clip_("sea2", "p3", ("sea", -1.3), 2.2, zoom=(1.0, 1.05), gain=.72, gamma=1.15, sat=.35)
@@ -48,7 +52,7 @@ def dawn(t, d, q):
     u = clamp((t - .5) / (d - 1.0)); h = lerp(5.25, 6.35, u ** .9); w = dawnmix(h); st = .8 * (1 - ramp(h, 5.2, 5.7)); return campf("wide", "keeper", w, t, .30 * (1 - .4 * u), .6, st, zoom=lerp(1.02, 1.10, smooth(u)), dx=lerp(12, -12, u), cx=.6, cy=.5)
 clip_("lake_dawn", "p12", ("end", 2.4), 1.6, zoom=(1.0, 1.05), speed=.46, gain=.95, sat=.75)
 @shot("p13", -.5, 1.4)
-def notcave(t, d, q): return campf("west", "", {"morning": EV["morning"]}, t, 0, zoom=lerp(1.03, 1.10, t / d), dx=lerp(-16, 16, t / d))
+def notcave(t, d, q): return campf("west", "", {"morning": .80}, t, 0, zoom=lerp(1.03, 1.10, t / d), dx=lerp(-16, 16, t / d))
 clip_("rain", "p13", ("Most", -.6), 1.2, zoom=(1.0, 1.06), gain=.75, sat=.5)
 @shot("p14", -.5, 1.2)
 def hand(t, d, q): return D.stencil(t, d, q)
@@ -77,8 +81,9 @@ clip_("knap_a", "p20", ("hit", -.5), .8, zoom=(1.0, 1.05), sat=None)
 def making(t, d, q): f = block("axe_making").at(t); return f
 @shot("p21", -.7, 1.4)
 def real_axe(t, d, q): f = block("axe_real").at(t); return mark(f, "A hand axe from the same valley, Ma\u2019ayan Barukh", window(t, .5, d - .4, .6, .6), True, sub="Made later, in the same way")
+def clean_(a): e = np.concatenate([a[:40].reshape(-1, 3), a[-20:].reshape(-1, 3)]); return np.clip(a - np.percentile(e, 99.5, 0).astype(np.float32) - .004, 0, 1) * 1.14
 @shot("p22", ("People", -1.0), 1.2)
-def kin(t, d, q): B_ = block("axe_kin"); return D.axeline(t, d, q, [np.clip(B_.raw(i)[90:990, 330:1590, ::-1].astype(np.float32) / 255 - .016, 0, 1) * 1.12 for i in range(len(B_.f))])
+def kin(t, d, q): B_ = block("axe_kin"); return D.axeline(t, d, q, [clean_(B_.raw(i)[90:990, 330:1590, ::-1].astype(np.float32) / 255) for i in range(len(B_.f))])
 @shot("p22", ("sometimes", -.8), 1.4)
 def look_(t, d, q): return campf("outside", "circle", {"gold": .55}, t, .06, .4, zoom=lerp(1.06, 1.14, t / d))
 # ------------------------------------------------------------------ the elephant
