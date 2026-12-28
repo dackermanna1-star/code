@@ -18,5 +18,17 @@ wait
 grab flames $L/fire/campfire_flames_close.mp4 0 13 &
 grab sparks $L/fire/sparks_black_sky.mp4 0 11 &
 wait
-grab hyena $A/jackal_night_eyeshine_walking.mp4 0 13 1 &
+grab wolf $A/wolf_night_closeup_eyes.mp4 6 7 &
+grab bigfish $A/big_fish_underwater_gravel_a.mp4 0 10 &
 wait
+grab cranes $A/cranes_marsh_close.mp4 0 12 &
+grab pelicans $A/pelicans_still_water_reflection.mp4 0 9 &
+wait
+grab lake_dawn $L/water/sunrise_still_lake.mp4 0 7 &
+wait
+grab emberlog $L/fire/dying_log_embers.mp4 0 11 &
+wait
+grab misty $L/water/misty_pool_golden.mp4 0 4.5 &
+grab lava $L/impact/lava_spatter_night.mp4 2 8 &
+wait
+if [ -z "$WANT" ] || [[ " $WANT " == *" stars2dawn "* ]]; then n=$W/stars2dawn; [ -f $n/fps ] || { mkdir -p $n; ffmpeg -v error -y -ss 5 -t 21 -i $L/sky/dusk_to_stars_horizon.mp4 -vf fps=9.6 -q:v 3 $n/t%04d.jpg; k=$(ls $n/t*.jpg | wc -l); for f in $n/t*.jpg; do mv $f $n/$(printf %05d $k).jpg; k=$((k-1)); done; echo 24 > $n/fps; echo "stars2dawn $(ls $n | wc -l)"; }; fi      # an evening, run backwards: that is what a morning looks like
