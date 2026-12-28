@@ -87,7 +87,7 @@ export class Phys {
 const PIV = [[0, .09, .92], [0, -.09, .92], [0, .09, .5], [0, -.09, .5], [0, .2, 1.43], [0, -.2, 1.43], [0, .2, 1.14], [0, -.2, 1.14], [0, 0, 1.66], [0, 0, 1.45]];
 const whole = {}, skirted = b => b.top === 3 || b.legs === 2;
 function part(q, v, p) {
-  const w = whole[v] || (whole[v] = new QB(2048)); if (!w.n) { w.k = 8; w.flag = 0; body(w, BODIES[v], 1); } while (q.cap < w.n + 1) q.grow(); const s = q.s, S = w.s, P = PIV[p]; let n = 0;
+  const w = whole[v] || (whole[v] = new QB(2048)); if (!w.n) { w.k = 8; w.flag = 0; body(w, { ...BODIES[v], doll: 1 }, 1); } while (q.cap < w.n + 1) q.grow(); const s = q.s, S = w.s, P = PIV[p]; let n = 0;
   // knees and elbows belong to both halves, so that nothing gapes when they fold
   for (let i = 0; i < w.n; i++) { const f = S[i * 40 + 3], g = f >> 8, lo = f & 255, k = g & 1, low = lo > 166, up = lo < 218, on = g < 34 ? (up && p === k) || (low && p === 2 + k) : g < 36 ? p === 2 + k : g < 38 ? (up && p === 4 + k) || (low && p === 6 + k) : g === 40 ? p === 8 : p === 9; if (!on) continue; q.u.set(w.u.subarray(i * 80, i * 80 + 80), n * 80); const e = n * 40; for (let j = 0; j < 4; j++) { s[e + j * 10] -= P[0] * 800; s[e + j * 10 + 1] -= P[1] * 800; s[e + j * 10 + 2] -= P[2] * 640; s[e + j * 10 + 3] = 42 << 8 | (p === 8 ? 1 : 0); } n++; } if (!n) { q.u.fill(0, 0, 80); n = 1; } q.n = n; // thighs under a long dress: nothing to see, but the joint still needs a mesh
 }

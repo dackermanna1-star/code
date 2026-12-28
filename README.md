@@ -27,11 +27,11 @@ Then open <http://localhost:8000>. It needs a browser with WebGL 2.
 ## Layout
 
 - `pipeline/` turns public survey data into compact tiles (`web/data`). Stages, in order:
-  `fetch`, `gml`, `dem`, `ortho`, `orthogrid`, `osm`, `lidar`, `buildings`, `style`, `ground`, `surface`, `rail`, `props`, `landmarks`, `places`, `trains`, `paint`, `lay`, `pack`, `groundmap`, `bundle`. (`lay` replaces the road marks that `props` left, so run it once on a fresh `props.pkl`.)
+  `fetch`, `gml`, `dem`, `ortho`, `orthogrid`, `osm`, `lidar`, `buildings`, `style`, `ground`, `surface`, `rail`, `props`, `landmarks`, `places`, `trains`, `paint`, `lay`, `pack`, `groundmap`, `bundle`, then `street` and `streetall` for the close-up records. (`lay` replaces the road marks that `props` left, so run it once on a fresh `props.pkl`.)
   Every stage works per 256 m tile, so another borough can be added by widening the bounds in `dem.py` and re-running.
 - `buildings/` holds the photo-matched buildings: one record each with source, date, confidence and guessed flags. See [buildings/README.md](buildings/README.md).
 - `web/js/` is the engine: `world.js` (streaming, level of detail, drawing), `worker.js` and `geom/` (tiles to meshes, off the main thread), `shaders.js`, `tex.js` (all textures are painted in code), `models.js`, `player.js`, `landmarks.js`, `post.js` (reflections, occlusion, glow, exposure, hot air).
-- City life: `net.js` (lane graph, signals), `traffic.js`, `cars.js` and `carbody.js` (vehicles), `people.js`, `body.js`, `life.js`, `audio.js`.
+- City life: `net.js` (lane graph, signals), `traffic.js`, `cars.js`, `carbody.js` and `heavy.js` (vehicles), `people.js`, `human.js`, `life.js`, `weather.js`, `audio.js`.
 - Driving: `drive.js` (the car you drive: physics, crashes, cameras, instruments), `cabin.js` (interiors and mirrors).
 - Destruction: `wreck.js` (buildings as structural cells, support and collapse), `dmg.js` (damage to the original meshes and ground), `ruin.js` (blasts and everything they touch), `phys.js` (rigid bodies, ragdolls), `piece.js` (falling building sections), `fire.js`, `fx.js` (smoke, dust, sparks), `nuke.js`, `arms.js` (the arsenal), `save.js` (damage kept in the browser).
 
@@ -72,23 +72,32 @@ World frame: metres east and north of EPSG:2263 (1,000,000 ft, 180,000 ft), heig
 
 **Other drivers** keep their distance, obey lights and stop signs, give way, brake and sound their horns for you, and pull out around you if you block the lane.
 
-## Street detail (test area)
+## Street detail
 
-Sixteen tiles around 6620 Bay Parkway (`web/data/street/index.json`) have a second layer of close-up detail. Setting `"all": true` in that file turns the general part on everywhere; signs redrawn from photos exist only where `pipeline/street.py` lists them.
+Every tile has a second layer of close-up detail (`"all": 1` in `web/data/street/index.json`). Signs redrawn from photos exist only on the blocks around 6620 Bay Parkway that `pipeline/street.py` lists; everywhere else a shop's real name is set on a sign of our own design.
 
 | | |
 |---|---|
-| Real | shop names and their place on the block, house numbers (city address points), where graffiti was reported (311), corner baskets (DSNY), wall colours and gables measured by eye on street photos |
+| Real | shop names and where they stand, house numbers (city address points), the 19,743 addresses where graffiti was reported to 311 since 2022, corner baskets (DSNY), 660 licensed outdoor dining spots, LinkNYC kiosks |
 | Read from photos, may be out of date | the signs on Bay Parkway, from Mapillary photos of 15 July 2018. Later openings shown on current maps were added by name (`new=1`). 30 of 91 shop units are marked `g=1`, a guess |
-| Made up, in realistic amounts | the graffiti, stickers and flyers, trash, stains, cracks, window displays, bikes, sneakers on wires, and which house has a flag, dish, gas meter or flowerpots |
-| Left out because the records show none here | LinkNYC kiosks and licensed outdoor dining |
+| Made up, in realistic amounts | the graffiti itself, stickers and flyers, trash, stains, cracks, oil, tyre tracks and worn paint, window displays, bikes, sneakers on wires, and which house has a flag, dish, gas meter or flowerpots |
 
-- `pipeline/art/` paints the picture sheets (`web/data/art`): tags, posters, stains, rooms behind shop windows. All of it is original artwork made in code.
-- `web/js/geom/`: `shop.js` (fronts), `sign.js` (lettering), `decal.js` and `grime.js` (things lying on surfaces), `litter.js` (trash, bikes), `home.js` (house numbers, bells, meters), `out.js` (fruit stands and furniture). `junk.js` holds the models.
+- `pipeline/art/` paints the picture sheets (`web/data/art`): tags, posters, stains, faces and cloth (`faces.mjs`), lamps and grilles (`cars.mjs`), leaves and bark (`flora.mjs`). All of it is original artwork made in code.
+- `web/js/geom/`: `shop.js` (fronts), `sign.js` (lettering), `decal.js` and `grime.js` (things lying on surfaces), `litter.js` (trash, bikes), `home.js` (house numbers, bells, meters), `out.js` (fruit stands and furniture), `foot.js` (dirt where walls meet the ground). `junk.js` and `kit.js` hold the models.
 - The slider "Small street detail" under Time and view sets how much is drawn and how far away.
 - Names and logos of real businesses are their owners' trademarks. They are here to show the street as it is. A version for sale would need them removed or licensed.
 
-These changed everywhere, not only in the test area: tree leaves and branches, car shapes, street lamps and traffic signals, corner baskets, road and sidewalk textures, and tracks and lamps near open cuts.
+## How the picture is made
+
+- **Ground.** `soil.js` paints asphalt, flags, concrete and grass; `wear.js` lays wheel tracks, patches, joints and leaves near you. Where a street is worn is a guess from its width and traffic.
+- **Walls.** Bricks are laid one by one in the shader at true size (8 inches long, three courses to 8 inches, joints included), with mortar in its own colour. The bond is typical, not measured.
+- **Windows.** Shop windows look into rooms of sixteen kinds (`shopfs.js`: bodega, laundromat, barber, pizza and so on, chosen by the shop's trade). Upstairs windows have blinds, shades, curtains and a room behind. All interiors are invented, and the goods on the shelves carry no real brands.
+- **People** (`human.js`, `people.js`) are built and dressed in code. None is modelled on a real person.
+- **Cars** (`carbody.js`, `heavy.js`, `cars.js`, `carface.js`) are types, not makes: no real badges, and plates that cannot be read.
+- **Trees** (`flora.js`) grow by rule in nine kinds of crown, plus bare dead ones, at the recorded place and size.
+- **Light.** Sun, sky, one bounce measured in a small reflection cube around you, contact shadows, street lamps, and exposure that adapts like an eye.
+- **Weather** (`weather.js`): clear, overcast, rain, thunderstorm, after rain. Streets get wet, puddles stand in low spots and mirror what is on screen, umbrellas open, wipers run, and tyres hold about three quarters as well.
+- **Field of view** is a slider, 60 to 120 degrees across a 16:9 picture.
 
 ## Sources and licences
 
@@ -97,5 +106,5 @@ These changed everywhere, not only in the test area: tree leaves and branches, c
 - Shape of the pilot block: tax photographs 1983-88, NYC Municipal Archives (measured from, not included).
 - OpenStreetMap, © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). The derived tiles in `web/data` that contain OSM data are offered under the same licence.
 - Signs, colours and gables around Bay Parkway: read from street photos of 15 July 2018 by lvl5 on [Mapillary](https://www.mapillary.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (looked at, not included).
-- NYC Open Data for the test area: 311 graffiti reports, DSNY litter baskets, address points.
+- NYC Open Data for street detail: 311 graffiti reports, DSNY litter baskets, address points, LinkNYC kiosks, Dining Out NYC licences.
 - `web/vendor`: earcut (ISC), Overpass font (SIL OFL 1.1). `web/vendor/fonts`: sixteen sign fonts, SIL OFL 1.1 (see `LICENSE.txt` there); the Chinese one is cut down to the characters used.
