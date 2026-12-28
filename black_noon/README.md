@@ -43,7 +43,8 @@ existing anime character. His power is the *sun's shadow*:
 | `render.py`, `farm.py` | render one shot / the whole film (resumable) |
 | `comp.py` | depth-based motion blur and focus, lensing, shock rings, bloom, light rays, HUD, titles, grade |
 | `events.py`, `audio.py` | picture-accurate event list; synthesised score, sound design and mix |
-| `assemble.py` | composite, join, mux |
+| `assemble.py` | composite, join, two-pass encode, mux |
+| `qa.py` | checks frames for flicker and faults, and the finished film for black, frozen or silent stretches |
 
 Rebuild (Python 3.13 with `bpy`, `numba`, `scipy`, `opencv-python-headless`, `OpenEXR`, `pillow`; set `BN_WORK` and
 `BN_ASSETS` to your own folders):
