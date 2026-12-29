@@ -25,13 +25,17 @@ import net.minecraft.world.Difficulty;
  * Creates a Hearthwild world and photographs a list of places in it. The list comes from the file named by the
  * HW_SHOTS environment variable; without it a short default tour runs, which doubles as a smoke test.
  *
- * <pre>name | place | eye height above ground | yaw | pitch | command; command</pre>
+ * <pre>name | place | eye height above ground | yaw | pitch | command; command | ticks to wait</pre>
  * where place is {@code x z}, {@code region:broadwood}, {@code site:village}, or {@code landmark:arch}, optionally
- * followed by {@code +dx,dz}.
+ * followed by {@code +dx,dz}. {@code front:hospital+0,-60} instead counts from the middle of a site as seen from its
+ * front, with the yaw measured from looking straight at it.
  */
 public final class Photographer implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		if (System.getenv("HW_BENCH") != null) {
+			return;
+		}
 		String seed = System.getenv().getOrDefault("HW_SEED", "1");
 		int view = Integer.parseInt(System.getenv().getOrDefault("HW_VIEW", "10"));
 		Path out = Path.of(System.getenv().getOrDefault("HW_OUT", "screenshots"));
@@ -62,19 +66,23 @@ public final class Photographer implements FabricClientGameTest {
 				String[] f = line.split("\\|");
 				String name = f[0].trim();
 				double up = Double.parseDouble(f[2].trim());
+				double yaw = Double.parseDouble(f[3].trim());
 				double[] at = world.getServer().computeOnServer(s -> locate(s, f[1].trim()));
 				if (at == null) {
 					Hearthwild.LOG.warn("PHOTO {} not found: {}", name, f[1]);
 					continue;
 				}
+				yaw += at[3];
 				if (f.length > 5) {
 					for (String c : f[5].split(";")) {
 						world.getServer().runCommand(c.trim());
 					}
 				}
 				long t0 = System.nanoTime();
-				world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %s %s", at[0], at[1] + up, at[2], f[3].trim(), f[4].trim()));
+				int wait = f.length > 6 ? Integer.parseInt(f[6].trim()) : 0;
+				world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.1f %s", at[0], at[1] + up, at[2], yaw, f[4].trim()));
 				settle(ctx);
+				ctx.waitTicks(wait);
 				ctx.runOnClient(mc -> mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FAST));
 				ctx.waitTick();
 				ctx.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withSize(width, width * 9 / 16).withDestinationDir(out));
@@ -88,10 +96,12 @@ public final class Photographer implements FabricClientGameTest {
 	private static void settle(ClientGameTestContext ctx) {
 		int last = -1;
 		int quiet = 0;
+		int view = ctx.computeOnClient(mc -> mc.options.renderDistance().get());
+		int enough = (int) ((2 * view + 1) * (2 * view + 1) * 0.55);
 		for (int i = 0; i < 1500 && quiet < 25; i++) {
 			ctx.waitTick();
 			int now = ctx.computeOnClient(mc -> mc.levelRenderer.hasRenderedAllSections() ? mc.level.getChunkSource().getLoadedChunksCount() : -1);
-			quiet = now >= 0 && now == last ? quiet + 1 : 0;
+			quiet = now >= enough && now == last ? quiet + 1 : 0;
 			last = now;
 		}
 	}
@@ -116,10 +126,20 @@ public final class Photographer implements FabricClientGameTest {
 			place = place.substring(0, plus).trim();
 		}
 		double[] p = null;
+		if (place.startsWith("front:")) {
+			// Site coordinates: across the frontage and into the depth from the centre; heights count from its platform.
+			Site s = find(land, SiteKind.valueOf(place.substring(6).toUpperCase(Locale.ROOT)));
+			if (s == null) {
+				return null;
+			}
+			int c = s.facing == 0 ? 1 : s.facing == 2 ? -1 : 0, k = s.facing == 1 ? 1 : s.facing == 3 ? -1 : 0;
+			return new double[] {s.x + c * dx - k * dz, s.y, s.z + k * dx + c * dz, s.facing * 90};
+		}
 		if (place.startsWith("region:")) {
 			p = region(land, place.substring(7));
 		} else if (place.startsWith("site:")) {
-			p = site(land, SiteKind.valueOf(place.substring(5).toUpperCase(Locale.ROOT)));
+			Site s = find(land, SiteKind.valueOf(place.substring(5).toUpperCase(Locale.ROOT)));
+			p = s == null ? null : new double[] {s.x, s.z};
 		} else if (place.startsWith("landmark:")) {
 			byte kind = switch (place.substring(9)) {
 				case "butte" -> 1;
@@ -149,7 +169,7 @@ public final class Photographer implements FabricClientGameTest {
 		p[1] += dz;
 		Column c = new Column();
 		land.column(p[0], p[1], c);
-		return new double[] {p[0], c.submerged() ? c.water : c.ground, p[1]};
+		return new double[] {p[0], c.submerged() ? c.water : c.ground, p[1], 0};
 	}
 
 	/** Nearest place whose surroundings all belong to the region. */
@@ -176,13 +196,13 @@ public final class Photographer implements FabricClientGameTest {
 		return null;
 	}
 
-	private static double[] site(Landscape land, SiteKind kind) {
+	private static Site find(Landscape land, SiteKind kind) {
 		for (int r = 0; r < 16; r++) {
 			for (int i = -r; i <= r; i++) {
 				for (int j = -r; j <= r; j++) {
 					Site s = Math.max(Math.abs(i), Math.abs(j)) == r ? land.sites().inCell(i, j) : null;
 					if (s != null && s.kind == kind) {
-						return new double[] {s.x, s.z};
+						return s;
 					}
 				}
 			}

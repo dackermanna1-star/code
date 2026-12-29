@@ -114,6 +114,10 @@ public final class HwBlocks {
 		return e == null ? "" : e.kind;
 	}
 
+	public static boolean isPlant(Block b) {
+		return b instanceof PlantBlock || b instanceof net.minecraft.world.level.block.VegetationBlock;
+	}
+
 	public static boolean has(String id) {
 		return BY_ID.containsKey(id);
 	}

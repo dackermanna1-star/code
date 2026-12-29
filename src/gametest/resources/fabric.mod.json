@@ -5,7 +5,7 @@
 	"name": "Hearthwild in-game tests",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-client-gametest": ["dev.hearthwild.test.Photographer"]
+		"fabric-client-gametest": ["dev.hearthwild.test.Photographer", "dev.hearthwild.test.Benchmark"]
 	},
 	"depends": { "hearthwild": "*" }
 }

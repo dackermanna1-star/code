@@ -520,10 +520,19 @@ for v in range(3):
     refs.append(model('surface_roots' if v == 0 else f'surface_roots_v{v}', m))
 random_state('surface_roots', refs, True); item('surface_roots'); add('surface_roots', 'flat', 'wood', 'nature', shape=[[0, 0, 0, 16, 2.6, 16]])
 T('shelf_top', mt.log_end('d8b080', 'a86a3a', 'shf')); _m = Model('shelf_top'); [_m.box(*b, 'shelf_top') for b in ((2, 10, 11, 9, 11.4, 16), (7, 6, 12, 14, 7.4, 16), (3, 2, 12.4, 8, 3.2, 16))]; facing_state('shelf_fungus', model('shelf_fungus', _m)); item('shelf_fungus'); add('shelf_fungus', 'wall', 'plant', 'nature', shape=_m.shape(), layer='cutout')
-def climber(id, t):
-    T(id, t); m = Model(id, ao=False); m.plane(0, 0, 16, 16, id, z=0.7, tint=None); m.plane(0, 0, 16, 16, id, z=2.2, rot=((8, 8, 2), 5, 0, 4)); a = model(id, m); u = Model(id, ao=False); u.ground(id, 15.3, both=True); b = model(f'{id}_ceiling', u)
-    parts = [{'when': {f: 'true'}, 'apply': rot_ref(a, y)} for f, y in FACINGS.items()] + [{'when': {'up': 'true'}, 'apply': rot_ref(b)}]; state(id, {'multipart': parts}); flat_item(id, id); add(id, 'vine', 'plant', 'nature', layer='cutout', sway='vine', tags=['climbable'], drop='shears')
-climber('ivy', fl.ivy('ivyx', DP)); climber('autumn_creeper', fl.ivy('crp', ['5a1a16', '862a1c', 'b0442a', 'd46a3a', 'ea9a58'])); climber('climbing_rose', fl.ivy('crs', G, 0.6, bloom=('e06a86', 8, 2.0)))
+def climber(id, make):
+    """Three drawings from dense to straggling, mixed by position, so that a covered wall shows no grid."""
+    walls = []
+    for k, cover in enumerate((0.66, 0.54, 0.40)):
+        tx = id if k == 0 else f'{id}_{k}'
+        T(tx, make(f'{id}{k}', cover))
+        m = Model(id, ao=True); m.plane(0, 0, 16, 16, tx, z=0.7, tint=None, shade=True); m.plane(0, 0, 16, 16, tx, z=2.0 + 0.3 * k, rot=((8, 8, 2), 5 - 4 * k, 0, 4 - 3 * k), shade=True)
+        walls.append(model(tx, m))
+    u = Model(id, ao=False); u.ground(id, 15.3, both=True); b = model(f'{id}_ceiling', u)
+    parts = [{'when': {f: 'true'}, 'apply': [{**rot_ref(a, y), 'weight': w} for a, w in zip(walls, (4, 3, 2))]} for f, y in FACINGS.items()] + [{'when': {'up': 'true'}, 'apply': rot_ref(b)}]; state(id, {'multipart': parts}); flat_item(id, id); add(id, 'vine', 'plant', 'nature', layer='cutout', sway='vine', tags=['climbable'], drop='shears')
+climber('ivy', lambda s, c: fl.ivy(s, ['18301c', '234628', '315a33', '447244', '5e8b54'], c, 3.0))
+climber('autumn_creeper', lambda s, c: fl.ivy(s, ['4a1713', '732419', '993a25', 'bb5c35', 'd48a54'], c))
+climber('climbing_rose', lambda s, c: fl.ivy(s, ['2a421c', '395a26', '4c7030', '63873d', '7f9f50'], c, bloom=('d8627e', 8, 2.0)))
 T('cobweb_corner', (lambda t: t)(Tex())); _t = TEX['cobweb_corner']; _t.a[:] = 0; _t.rgb[:] = hexrgb('e2e2de'); _y, _x = np.mgrid[0:N, 0:N]; _d = np.hypot(_x, _y); _an = np.arctan2(_y, _x + 0.01); _t.a[((np.abs((_an * 180 / np.pi) % 18) < 60 / np.maximum(_d, 2)) | (np.abs((_d + 2 * np.sin(_an * 10)) % 6) < 0.8)) & (_d < 29)] = 1
 _m = Model('cobweb_corner', ao=False); _m.plane(0, 0, 16, 16, 'cobweb_corner', z=8, rot=((8, 8, 8), 0, 45, 0)); facing_state('corner_web', model('corner_web', _m)); flat_item('corner_web', 'cobweb_corner'); add('corner_web', 'ghost', 'cloth', M_, layer='cutout', shape=[[2, 4, 2, 14, 16, 14]])
 # Rain puddles: shallow translucent film.
@@ -550,5 +559,6 @@ for n, (m, mat, kind, kw) in PROPS.items():
 EXTRA_LANG = {
     f'itemGroup.{MOD}.nature': 'Hearthwild: Nature', f'itemGroup.{MOD}.timber': 'Hearthwild: Timber', f'itemGroup.{MOD}.materials': 'Hearthwild: Materials', f'itemGroup.{MOD}.objects': 'Hearthwild: Objects',
     f'generator.{MOD}.hearthwild': 'Hearthwild', f'container.{MOD}.storage': 'Storage',
+    **{f'subtitles.{MOD}.{k}': v for k, v in dict(leaves='Leaves rustle', wind='Wind blows', hollow='Building hums', crickets='Crickets chirp', bird='Bird sings', frog='Frog croaks', creak='Metal groans', drip='Water drips').items()},
     f'resourcePack.{MOD}.materials.name': 'Hearthwild Materials', f'resourcePack.{MOD}.living_world.name': 'Hearthwild Living World',
 }

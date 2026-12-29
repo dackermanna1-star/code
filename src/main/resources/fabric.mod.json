@@ -19,7 +19,11 @@
     ]
   },
   "mixins": [
-    "hearthwild.mixins.json"
+    "hearthwild.mixins.json",
+    {
+      "config": "hearthwild.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "accessWidener": "hearthwild.accesswidener",
   "depends": {

@@ -17,6 +17,7 @@ public final class Hearthwild implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		HwSounds.register();
 		HwBlocks.register();
 		HwWorldgen.register();
 	}

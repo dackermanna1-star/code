@@ -1,0 +1,72 @@
+{
+ "ambient.leaves": {
+  "subtitle": "subtitles.hearthwild.leaves",
+  "sounds": [
+   {
+    "name": "hearthwild:ambient/leaves",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.wind": {
+  "subtitle": "subtitles.hearthwild.wind",
+  "sounds": [
+   {
+    "name": "hearthwild:ambient/wind",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.hollow": {
+  "subtitle": "subtitles.hearthwild.hollow",
+  "sounds": [
+   {
+    "name": "hearthwild:ambient/hollow",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.crickets": {
+  "subtitle": "subtitles.hearthwild.crickets",
+  "sounds": [
+   {
+    "name": "hearthwild:ambient/crickets",
+    "stream": true
+   }
+  ]
+ },
+ "ambient.bird": {
+  "subtitle": "subtitles.hearthwild.bird",
+  "sounds": [
+   "hearthwild:ambient/bird0",
+   "hearthwild:ambient/bird1",
+   "hearthwild:ambient/bird2",
+   "hearthwild:ambient/bird3",
+   "hearthwild:ambient/bird4"
+  ]
+ },
+ "ambient.frog": {
+  "subtitle": "subtitles.hearthwild.frog",
+  "sounds": [
+   "hearthwild:ambient/frog0",
+   "hearthwild:ambient/frog1",
+   "hearthwild:ambient/frog2"
+  ]
+ },
+ "ambient.creak": {
+  "subtitle": "subtitles.hearthwild.creak",
+  "sounds": [
+   "hearthwild:ambient/creak0",
+   "hearthwild:ambient/creak1",
+   "hearthwild:ambient/creak2"
+  ]
+ },
+ "ambient.drip": {
+  "subtitle": "subtitles.hearthwild.drip",
+  "sounds": [
+   "hearthwild:ambient/drip0",
+   "hearthwild:ambient/drip1",
+   "hearthwild:ambient/drip2"
+  ]
+ }
+}
