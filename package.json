@@ -1,0 +1,19 @@
+{
+  "name": "the-long-evening",
+  "version": "1.0.0",
+  "description": "A first-person interactive drama: an evening with Adrian and Lauren.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "test": "node --test test/"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "three": "^0.186.1"
+  }
+}

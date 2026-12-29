@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset=utf-8><base href="../"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c></canvas><script type=module>
+import * as T from '../vendor/three.module.js'; import {World,at} from '../js/world.js'; import {Post} from '../js/post.js'; import {loadPerson} from '../js/people.js'; import {Mocap,Body} from '../js/body.js';
+const r=new T.WebGLRenderer({canvas:c,preserveDrawingBuffer:true}); r.toneMapping=T.AgXToneMapping; r.toneMappingExposure=2; r.shadowMap.enabled=true; r.shadowMap.type=T.PCFShadowMap; const W=innerWidth,H=innerHeight; r.setSize(W,H); const w=new World(r), p=new Post(r); p.size(W,H); const cam=new T.PerspectiveCamera(50,W/H,.03,60);
+try{ const [,A,L,M]=await Promise.all([w.load(),loadPerson('adrian','assets/'),loadPerson('lauren','assets/'),Mocap.load('assets/')]);
+window.A=new Body(A,M);window.L=new Body(L,M);w.scene.add(A.root,L.root);for(const q of [A,L])for(const m of q.mats){m.envMap=w.env.living}
+window.run=(s)=>{for(let t=0;t<s;t+=1/30){window.A.update(1/30);window.L.update(1/30)}};
+window.shot=(a,b,f=50)=>{cam.fov=f;cam.updateProjectionMatrix();cam.position.copy(at(...a));cam.lookAt(at(...b));cam.updateMatrixWorld();for(const q of [window.A,window.L]){w.sample(q.pos.x,-q.pos.z,0,q.p.shA);w.sample(q.pos.x,-q.pos.z,1,q.p.shB)}w.first=true;w.update(.016,[]);p.render(w.scene,cam,1);r.getContext().finish()};
+window.T=T;window.at=at;window.W=w;window.R=r;window.C=cam;window.ready=1}catch(e){window.err=String(e.stack||e)}
+</script>

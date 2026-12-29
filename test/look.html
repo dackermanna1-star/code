@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset=utf-8><base href="../"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c></canvas><script type=module>
+import * as T from '../vendor/three.module.js'; import {World,at} from '../js/world.js'; import {Post} from '../js/post.js';
+const r=new T.WebGLRenderer({canvas:c,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true}); r.toneMapping=T.AgXToneMapping; r.toneMappingExposure=2; r.shadowMap.enabled=true; r.shadowMap.type=T.PCFShadowMap; const W=innerWidth,H=innerHeight; r.setSize(W,H); const w=new World(r), p=new Post(r); p.size(W,H); const cam=new T.PerspectiveCamera(50,W/H,.03,60);
+window.shot=(a,b,f=50)=>{cam.fov=f;cam.updateProjectionMatrix();cam.position.copy(at(...a));cam.lookAt(at(...b));cam.updateMatrixWorld();const t=performance.now();w.update(.016,[{x:0,y:0}]);p.render(w.scene,cam,1);r.getContext().finish();return [performance.now()-t,r.info.render.triangles,r.info.render.calls]};
+w.load().then(()=>{w.setTime(8.2);window.W=w;window.T=T;window.R=r;window.ready=1}).catch(e=>{window.err=String(e.stack||e)});
+</script>

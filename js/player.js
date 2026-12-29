@@ -1,0 +1,42 @@
+// You: a pair of eyes at 1.66 m, two feet, and a hand that may be holding a glass.
+import * as T from '../vendor/three.module.js';
+import { at } from './world.js';
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// Everything you can bump into, in plan coordinates: [x0, y0, x1, y1]
+export const WALLS = [[-1, -1, 0, 6], [-1, 5.4, 12, 6], [10.6, -1, 12, 6], [-1, -1, 4.6, 0], [3.0, -3.72, 4.6, 0], [6.2, -3.72, 12, 0], [3.0, -3.72, 4.95, -3.6], [5.87, -3.72, 7.8, -3.6], [2.6, -6.5, 3.2, -3.6], [7.6, -6.5, 8, -3.6], [2.6, -6.6, 8, -6.0]];
+export const FURNITURE = { sofa: [1.2, .12, 3.72, 1.12], table: [1.9, 1.88, 3.1, 2.52], armchair: [4.08, 2.13, 4.98, 2.97], lounge: [.5, 3.05, 1.45, 4.05], media: [1.2, 4.82, 3.7, 5.4], shelf: [4.38, 4.86, 5.58, 5.4], sidetable: [3.74, .28, 4.3, .78], lamp: [.3, .26, .62, .58], plant: [.2, 4.6, .86, 5.3], chess: [.27, 2.37, .63, 2.73], fridge: [6.5, 4.7, 7.3, 5.4], counterN: [7.3, 4.76, 10.6, 5.4], counterE: [9.98, 3.3, 10.6, 5.4], island: [7.46, 2.86, 9.44, 3.78], stool1: [7.83, 2.55, 8.21, 2.93], stool2: [8.69, 2.55, 9.07, 2.93], dining: [7.66, .68, 9.44, 1.56], ch1: [7.9, .22, 8.34, .7], ch2: [8.76, .2, 9.2, .7], ch3: [7.88, 1.5, 8.32, 2.04], ch4: [8.78, 1.52, 9.24, 2.08], console: [4.6, -3.08, 4.94, -2.02], suitcase: [4.6, -.82, 4.92, -.06] };
+export const boxes = () => [...WALLS, ...Object.values(FURNITURE)];
+
+export class Player {
+  constructor(cam, dom) {
+    this.cam = cam; this.dom = dom; this.pos = at(5.4, -5.35); this.yaw = 0; this.pitch = 0; this.eye = 1.64; this.h = this.eye; this.vel = new T.Vector3(); this.keys = new Set(); this.bob = 0; this.roll = 0; this.locked = false; this.free = false; this.seat = null; this.sitK = 0; this.lx = 0; this.ly = 0; this.move = { x: 0, y: 0 }; this.bodies = []; this.drink = null; this.sipT = 0; this.path = null; this.breath = 0; this.sway = 1; this.travelled = 0;
+    dom.addEventListener('mousemove', e => { if (this.locked) this.turn(e.movementX, e.movementY); });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === dom; this.onLock?.(this.locked); });
+    const isText = t => /INPUT|TEXTAREA/.test(t?.tagName || ''); addEventListener('keydown', e => { if (isText(e.target) || e.metaKey || e.ctrlKey || e.altKey) return; this.keys.add(e.code); }); addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => this.keys.clear());
+    // touch and drag-look: used when the pointer cannot be captured
+    let id = null, px = 0, py = 0; dom.addEventListener('pointerdown', e => { if (this.locked) return; id = e.pointerId; px = e.clientX; py = e.clientY; this.dragged = 0; }); addEventListener('pointermove', e => { if (e.pointerId !== id || this.locked) return; const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; this.dragged += Math.abs(dx) + Math.abs(dy); this.turn(-dx * 1.7, -dy * 1.7); }); addEventListener('pointerup', e => { if (e.pointerId === id) id = null; });
+  }
+  lock() { try { const p = this.dom.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* dragging still works */ } }
+  turn(dx, dy) { if (!this.free && !this.looking) return; const s = .0021 * (this.sens || 1); this.lx -= dx * s; this.ly -= dy * s; }
+  get forward() { return new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
+  get plan() { return { x: this.pos.x, y: -this.pos.z }; }
+  get speed() { return Math.hypot(this.vel.x, this.vel.z); }
+  sit(seat) { this.seat = seat; this.from = this.pos.clone(); this.stage = 'down'; } stand() { if (this.seat) this.stage = 'up'; }
+  /** Ease the head towards a point; only ever a nudge, never a cutaway. */
+  nudge(p, secs = 1) { this.pull = { p, t: secs, T: secs }; }
+  collide(p) {
+    const R = .23; for (let k = 0; k < 2; k++) { const x = p.x, y = -p.z; for (const [a, b, c, d] of this.solid ||= boxes()) { const nx = clamp(x, a, c), ny = clamp(y, b, d); let dx = p.x - nx, dy = -p.z - ny, l = Math.hypot(dx, dy); if (l < R) { if (l < 1e-5) { const o = [[p.x - a, -1, 0], [c - p.x, 1, 0], [-p.z - b, 0, -1], [d + p.z, 0, 1]].sort((u, v) => u[0] - v[0])[0]; p.x += o[1] * (o[0] + R); p.z -= o[2] * (o[0] + R); } else { p.x += dx / l * (R - l); p.z -= dy / l * (R - l); } } } if (this.door && this.door.closed) { if (p.z > 3.4 && p.z < 3.9 && p.x > 4.7 && p.x < 6.1) { const s = this.pos.z > 3.66 ? 1 : -1, lim = 3.66 + s * (.10 + R); if ((p.z - lim) * s < 0) p.z = lim; } } for (const b of this.bodies) { const dx = p.x - b.x, dz = p.z - b.z, l = Math.hypot(dx, dz), m = .52; if (l < m && l > 1e-4) { p.x += dx / l * (m - l); p.z += dz / l * (m - l); } } }
+  }
+  update(dt) {
+    const K = this.keys, on = (...c) => c.some(k => K.has(k)); let mx = this.move.x, my = this.move.y; if (this.free) { mx += (on('KeyD') ? 1 : 0) - (on('KeyA') ? 1 : 0); my += (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0); this.lx += ((on('ArrowLeft') ? 1 : 0) - (on('ArrowRight') ? 1 : 0)) * dt * 1.5; }
+    const g = 1 - Math.exp(-22 * dt), ax = this.lx * g, ay = this.ly * g; this.lx -= ax; this.ly -= ay; this.yaw += ax; this.pitch = clamp(this.pitch + ay, -1.35, 1.3); if (this.pull) { const p = this.pull; p.t -= dt; const d = p.p.clone().sub(this.cam.position), k = 1 - Math.exp(-2.6 * dt * clamp(p.t / p.T * 2)); this.yaw += wrap(Math.atan2(-d.x, -d.z) - this.yaw) * k; this.pitch += (Math.atan2(d.y, Math.hypot(d.x, d.z)) - this.pitch) * k; if (p.t <= 0) this.pull = null; }
+    if (this.seat) { if (this.stage === 'down') { this.sitK = Math.min(1, this.sitK + dt / 1.3); } else { this.sitK = Math.max(0, this.sitK - dt / 1.1); if (!this.sitK) { this.seat = null; this.onStood?.(); } } if (this.seat && this.stage === 'down' && this.sitK === 1 && this.free && Math.hypot(mx, my) > .5) this.stage = 'up'; }
+    const l = Math.hypot(mx, my), run = on('ShiftLeft', 'ShiftRight') ? 1.55 : 1, sp = l > .05 && !this.seat ? 1.42 * run * Math.min(1, l) : 0, f = this.forward, r = new T.Vector3(-f.z, 0, f.x), want = new T.Vector3(); if (sp) want.addScaledVector(f, my / l * sp).addScaledVector(r, mx / l * sp * .85); this.vel.x = damp(this.vel.x, want.x, 9, dt); this.vel.z = damp(this.vel.z, want.z, 9, dt);
+    if (this.seat) { const e = this.sitK * this.sitK * (3 - 2 * this.sitK), s = at(this.seat.x, this.seat.y); this.pos.lerpVectors(this.from, s, e); this.h = this.eye + (this.seat.h + .74 - this.eye) * e - Math.sin(Math.PI * this.sitK) * .03; } else { const p = this.pos.clone().addScaledVector(this.vel, dt); this.collide(p); this.travelled += p.distanceTo(this.pos); this.pos.copy(p); this.h = damp(this.h, this.eye, 6, dt); }
+    const v = this.speed; this.bob += v * dt * 4.6; this.breath += dt; const s = Math.sin(this.bob), step = Math.floor(this.bob / Math.PI); if (step !== this._st) { this._st = step; if (v > .3) this.onStep?.(clamp(v / 2)); } this.roll = damp(this.roll, -mx * .006 * (sp ? 1 : 0), 4, dt); const k = clamp(v / 1.4), y = this.h + Math.abs(s) * -.022 * k + .011 * k + Math.sin(this.breath * 1.5) * .0022 * this.sway; const side = new T.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(Math.sin(this.bob) * .010 * k);
+    this.cam.position.set(this.pos.x, y, this.pos.z).add(side); this.cam.rotation.set(this.pitch + Math.sin(this.breath * .9) * .0011 * this.sway, this.yaw + Math.sin(this.breath * .53) * .0014 * this.sway, this.roll + Math.sin(this.bob) * .0022 * k, 'YXZ'); this.cam.updateMatrixWorld(); this.hand(dt, k);
+  }
+  // ---- your own right arm: borrowed from a body, posed in front of the eyes
+  hand(dt, k) { const d = this.arm; if (!d) return; d.k = damp(d.k, d.show ? 1 : 0, 5, dt); d.group.visible = d.k > .02; if (!d.group.visible) return; if (this.sipT > 0) { this.sipT = Math.max(0, this.sipT - dt); if (this.sipT < .9 && !this.sipped) { this.sipped = true; this.onSip?.(); } } const u = this.sipT > 0 ? Math.sin(Math.PI * clamp(1 - this.sipT / 2.0)) ** .8 : 0; d.s = damp(d.s || 0, u, 9, dt); const e = d.s, look = clamp(-this.pitch * .5, -.1, .35); d.group.position.set(.20 - e * .165 + Math.sin(this.bob) * .006 * k, -.235 - (1 - d.k) * .35 + e * .125 + Math.abs(Math.sin(this.bob)) * .006 * k + look * .12, -.40 + e * .17); d.group.rotation.set(-look * .5 + e * .75, e * .1, -e * .05); }
+  sip() { if (this.arm?.show && this.sipT <= 0) { this.sipT = 2.0; this.sipped = false; return true; } return false; }
+}
