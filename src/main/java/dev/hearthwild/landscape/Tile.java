@@ -27,6 +27,8 @@ public final class Tile {
 	private final float[] roadLateral = new float[SIZE * SIZE];
 	private final float[] roadAlong = new float[SIZE * SIZE];
 	private final float[] roadY = new float[SIZE * SIZE];
+	private final float[] roadDirX = new float[SIZE * SIZE];
+	private final float[] roadDirZ = new float[SIZE * SIZE];
 	private final float[] moisture = new float[SIZE * SIZE];
 	private final float[] temperature = new float[SIZE * SIZE];
 	private final float[] steepWater = new float[SIZE * SIZE];
@@ -65,6 +67,8 @@ public final class Tile {
 					this.roadLateral[i] = (float) c.road.lateral;
 					this.roadAlong[i] = (float) c.road.along;
 					this.roadY[i] = (float) c.road.elevation;
+					this.roadDirX[i] = (float) c.road.dirX;
+					this.roadDirZ[i] = (float) c.road.dirZ;
 					roads |= c.road.edge() < 4;
 				}
 			}
@@ -192,5 +196,14 @@ public final class Tile {
 
 	public float roadY(int x, int z) {
 		return this.roadY[index(x, z)];
+	}
+
+	/** Unit direction of travel of the nearest road. */
+	public float roadDirX(int x, int z) {
+		return this.roadDirX[index(x, z)];
+	}
+
+	public float roadDirZ(int x, int z) {
+		return this.roadDirZ[index(x, z)];
 	}
 }

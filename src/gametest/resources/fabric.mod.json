@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "hearthwild-gametest",
+	"version": "1.0.0",
+	"name": "Hearthwild in-game tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["dev.hearthwild.test.Photographer"]
+	},
+	"depends": { "hearthwild": "*" }
+}

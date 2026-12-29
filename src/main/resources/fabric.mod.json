@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "hearthwild",
+  "version": "${version}",
+  "name": "Hearthwild",
+  "description": "A lifelike overhaul of world generation, vegetation, materials and architecture.",
+  "authors": [
+    "Hearthwild contributors"
+  ],
+  "license": "MIT",
+  "icon": "assets/hearthwild/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.hearthwild.Hearthwild"
+    ],
+    "client": [
+      "dev.hearthwild.client.HearthwildClient"
+    ]
+  },
+  "mixins": [
+    "hearthwild.mixins.json"
+  ],
+  "accessWidener": "hearthwild.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.19.2",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,192 @@
+package dev.hearthwild.test;
+
+import dev.hearthwild.Hearthwild;
+import dev.hearthwild.landscape.Column;
+import dev.hearthwild.landscape.Landscape;
+import dev.hearthwild.landscape.Region;
+import dev.hearthwild.landscape.Site;
+import dev.hearthwild.landscape.SiteKind;
+import dev.hearthwild.worldgen.HearthwildGenerator;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.Difficulty;
+
+/**
+ * Creates a Hearthwild world and photographs a list of places in it. The list comes from the file named by the
+ * HW_SHOTS environment variable; without it a short default tour runs, which doubles as a smoke test.
+ *
+ * <pre>name | place | eye height above ground | yaw | pitch | command; command</pre>
+ * where place is {@code x z}, {@code region:broadwood}, {@code site:village}, or {@code landmark:arch}, optionally
+ * followed by {@code +dx,dz}.
+ */
+public final class Photographer implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext ctx) {
+		String seed = System.getenv().getOrDefault("HW_SEED", "1");
+		int view = Integer.parseInt(System.getenv().getOrDefault("HW_VIEW", "10"));
+		Path out = Path.of(System.getenv().getOrDefault("HW_OUT", "screenshots"));
+		int width = Integer.parseInt(System.getenv().getOrDefault("HW_WIDTH", "1280"));
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(view);
+			mc.options.simulationDistance().set(5);
+			mc.options.hideGui = true;
+			mc.options.fov().set(75);
+			mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
+			mc.options.enableVsync().set(false);
+		});
+		try (TestSingleplayerContext world = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(ui -> {
+			ui.setSeed(seed);
+			ui.setGameMode(net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode.CREATIVE);
+			ui.setDifficulty(Difficulty.PEACEFUL);
+			ui.setAllowCommands(true);
+			var preset = ui.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(ResourceKey.create(Registries.WORLD_PRESET, Hearthwild.id("hearthwild")));
+			ui.setWorldType(new net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.WorldTypeEntry(preset));
+		}).create()) {
+			for (String c : List.of("gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false", "gamemode spectator @a", "time set 3500", "weather clear")) {
+				world.getServer().runCommand(c);
+			}
+			for (String line : shots()) {
+				if (line.isBlank() || line.startsWith("#")) {
+					continue;
+				}
+				String[] f = line.split("\\|");
+				String name = f[0].trim();
+				double up = Double.parseDouble(f[2].trim());
+				double[] at = world.getServer().computeOnServer(s -> locate(s, f[1].trim()));
+				if (at == null) {
+					Hearthwild.LOG.warn("PHOTO {} not found: {}", name, f[1]);
+					continue;
+				}
+				if (f.length > 5) {
+					for (String c : f[5].split(";")) {
+						world.getServer().runCommand(c.trim());
+					}
+				}
+				long t0 = System.nanoTime();
+				world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %s %s", at[0], at[1] + up, at[2], f[3].trim(), f[4].trim()));
+				settle(ctx);
+				ctx.runOnClient(mc -> mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FAST));
+				ctx.waitTick();
+				ctx.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withSize(width, width * 9 / 16).withDestinationDir(out));
+				Hearthwild.LOG.info(String.format(Locale.ROOT, "PHOTO %s at %.0f %.0f %.0f took %.1fs", name, at[0], at[1] + up, at[2], (System.nanoTime() - t0) / 1e9));
+				ctx.runOnClient(mc -> mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF));
+			}
+		}
+	}
+
+	/** Waits until no more chunks arrive and every visible section is meshed. */
+	private static void settle(ClientGameTestContext ctx) {
+		int last = -1;
+		int quiet = 0;
+		for (int i = 0; i < 1500 && quiet < 25; i++) {
+			ctx.waitTick();
+			int now = ctx.computeOnClient(mc -> mc.levelRenderer.hasRenderedAllSections() ? mc.level.getChunkSource().getLoadedChunksCount() : -1);
+			quiet = now >= 0 && now == last ? quiet + 1 : 0;
+			last = now;
+		}
+	}
+
+	private static List<String> shots() {
+		String file = System.getenv("HW_SHOTS");
+		try {
+			return file != null ? Files.readAllLines(Path.of(file)) : List.of("smoke | region:rolling_meadows | 12 | 30 | 15");
+		} catch (IOException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static double[] locate(MinecraftServer server, String place) {
+		Landscape land = ((HearthwildGenerator) server.overworld().getChunkSource().getGenerator()).landscape();
+		double dx = 0, dz = 0;
+		int plus = place.indexOf('+');
+		if (plus > 0) {
+			String[] d = place.substring(plus + 1).split(",");
+			dx = Double.parseDouble(d[0].trim());
+			dz = Double.parseDouble(d[1].trim());
+			place = place.substring(0, plus).trim();
+		}
+		double[] p = null;
+		if (place.startsWith("region:")) {
+			p = region(land, place.substring(7));
+		} else if (place.startsWith("site:")) {
+			p = site(land, SiteKind.valueOf(place.substring(5).toUpperCase(Locale.ROOT)));
+		} else if (place.startsWith("landmark:")) {
+			byte kind = switch (place.substring(9)) {
+				case "butte" -> 1;
+				case "caldera" -> 2;
+				case "cenote" -> 3;
+				case "arch" -> 4;
+				default -> 5;
+			};
+			for (int r = 0; r < 12 && p == null; r++) {
+				for (int i = -r; i <= r && p == null; i++) {
+					for (int j = -r; j <= r && p == null; j++) {
+						var m = Math.max(Math.abs(i), Math.abs(j)) == r ? land.landmarks().inCell(i, j) : null;
+						if (m != null && m.kind() == kind) {
+							p = new double[] {m.x(), m.z()};
+						}
+					}
+				}
+			}
+		} else {
+			String[] d = place.split("\\s+");
+			p = new double[] {Double.parseDouble(d[0]), Double.parseDouble(d[1])};
+		}
+		if (p == null) {
+			return null;
+		}
+		p[0] += dx;
+		p[1] += dz;
+		Column c = new Column();
+		land.column(p[0], p[1], c);
+		return new double[] {p[0], c.submerged() ? c.water : c.ground, p[1]};
+	}
+
+	/** Nearest place whose surroundings all belong to the region. */
+	private static double[] region(Landscape land, String id) {
+		Column c = new Column();
+		for (int r = 0; r < 140; r++) {
+			for (int i = 0; i < Math.max(1, r * 8); i++) {
+				double a = i * Math.PI * 2 / Math.max(1, r * 8);
+				double x = Math.cos(a) * r * 60, z = Math.sin(a) * r * 60;
+				land.natural(x, z, c);
+				if (!c.region.id.equals(id)) {
+					continue;
+				}
+				int same = 0;
+				for (int k = 0; k < 8; k++) {
+					land.natural(x + 45 * Math.cos(k * Math.PI / 4), z + 45 * Math.sin(k * Math.PI / 4), c);
+					same += c.region == Region.valueOf(c.region.name()) && c.region.id.equals(id) ? 1 : 0;
+				}
+				if (same >= (id.contains("river") ? 2 : 7)) {
+					return new double[] {x, z};
+				}
+			}
+		}
+		return null;
+	}
+
+	private static double[] site(Landscape land, SiteKind kind) {
+		for (int r = 0; r < 16; r++) {
+			for (int i = -r; i <= r; i++) {
+				for (int j = -r; j <= r; j++) {
+					Site s = Math.max(Math.abs(i), Math.abs(j)) == r ? land.sites().inCell(i, j) : null;
+					if (s != null && s.kind == kind) {
+						return new double[] {s.x, s.z};
+					}
+				}
+			}
+		}
+		return null;
+	}
+}
