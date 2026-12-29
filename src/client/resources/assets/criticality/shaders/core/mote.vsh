@@ -111,7 +111,7 @@ void main() {
         }
         q = mod(r.xyz * box + drift - Anchor.xyz, box) - box * 0.5;
         vec3 edge = smoothstep(vec3(0.5), vec3(0.36), abs(q / box));
-        opacity = edge.x * edge.y * edge.z * smoothstep(0.35, 1.4, length(q));
+        opacity = edge.x * edge.y * edge.z * smoothstep(1.2, kind == ASH ? 4.0 : 6.0, length(q));
         // Nothing falls through roofs.
         vec2 uv = (q.xz - Canopy.xz) / Canopy.w;
         float roof = Canopy.y + textureLod(CanopyMap, uv, 0.0).r * 255.0 - 128.0;
@@ -121,14 +121,14 @@ void main() {
         }
         vec3 fromOrigin = q - D.Origin.xyz;
         if (kind == ASH) {
-            size = 0.022 + 0.045 * s.z * s.z;
+            size = 0.016 + 0.030 * s.z * s.z;
             spin = Clock.x * (s.w - 0.5) * 4.0 + s.x * 6.0;
             opacity *= 0.85;
             color = vec3(0.50, 0.485, 0.47) * (0.55 + 0.5 * s.w) * ambientAt(fromOrigin);
             // A few flakes still glow while the fires are fresh.
             hot = step(0.93, s.y) * 1.1 * exp(-Anchor.w * 0.02);
         } else {
-            size = 0.03 + 0.10 * s.z * s.z;
+            size = 0.018 + 0.045 * s.z * s.z;
             opacity *= 0.55 * smoothstep(0.0, 0.06, Wind.w) * smoothstep(5.0, 1.6, Wind.w);
             color = D.Dust.rgb * (0.6 + 0.5 * s.w) * ambientAt(fromOrigin);
         }
@@ -155,6 +155,7 @@ void main() {
         q += streak * (dot(right * o.x + up * o.y, normalize(streak)) > 0.0 ? 1.0 : -1.0);
     }
 
+    opacity *= horizonVeil(q.y - D.Origin.y, q);
     float haze = 1.0 - exp(-distance * Haze.w);
     // Hidden by the cloud once behind its near side.
     float toAxis = length(D.Origin.xz);

@@ -6,7 +6,7 @@ layout(std140) uniform CriticalityFrame {
     vec4 Screen;        // xy: size of the current target, zw: size of the main target
     vec4 LightDir;      // xyz: towards sun or moon, w: direct light strength
     vec4 LightColor;    // rgb: direct light colour, w: rain level
-    vec4 SkyLight;      // rgb: ambient from above, w: camera height above build bottom
+    vec4 SkyLight;      // rgb: ambient from above, w: distance at which the terrain ends
     vec4 GroundLight;   // rgb: bounce from below, w: night factor
     vec4 Haze;          // rgb: aerial perspective colour, w: extinction per block
     vec4 Clock;         // x: animation time (s), y: dither phase, z: detonation count, w: exposure
@@ -40,4 +40,11 @@ float luma(vec3 c) {
 vec3 incandescence(float t) {
     t = max(t, 0.04);
     return min(exp(vec3(3.0) - vec3(3.0, 4.05, 5.9) / t), vec3(24.0));
+}
+
+// Where the terrain ends at the render distance, everything close to the ground fades out like an object behind the horizon.
+// Otherwise the foot of a distant cloud would float in front of an empty sky.
+float horizonVeil(float height, vec3 view) {
+    float d = length(view.xz);
+    return 1.0 - smoothstep(0.80, 1.05, d / SkyLight.w) * smoothstep(1.0, 0.2, max(height, 0.0) / (10.0 + 0.09 * d));
 }

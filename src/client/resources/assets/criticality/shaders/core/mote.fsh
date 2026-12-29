@@ -30,7 +30,7 @@ void main() {
             }
             rgb *= local.y * (0.5 + look.y) > local.x * 0.6 ? 1.25 : 0.7;
         } else {
-            alpha *= smoothstep(1.0, 0.55, max(abs(local.x), abs(local.y)));
+            alpha *= smoothstep(1.0, 0.35, length(local));
         }
         rgb = (rgb + incandescence(look.x) * step(0.3, look.x)) * alpha;
     }

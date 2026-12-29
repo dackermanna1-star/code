@@ -192,7 +192,7 @@ public final class DetonationRenderer implements AutoCloseable {
 		i = put(frame, i, targets.volume.width, targets.volume.height, main.width, main.height);
 		i = put(frame, i, lighting.direction.x, lighting.direction.y, lighting.direction.z, lighting.strength);
 		i = put(frame, i, lighting.color.x, lighting.color.y, lighting.color.z, lighting.rain);
-		i = put(frame, i, lighting.sky.x, lighting.sky.y, lighting.sky.z, (float) eye.y);
+		i = put(frame, i, lighting.sky.x, lighting.sky.y, lighting.sky.z, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16.0F);
 		i = put(frame, i, lighting.ground.x, lighting.ground.y, lighting.ground.z, lighting.night);
 		// Rain shortens the view.
 		i = put(frame, i, lighting.haze.x, lighting.haze.y, lighting.haze.z, HAZE * (1.0F + 2.5F * lighting.rain));

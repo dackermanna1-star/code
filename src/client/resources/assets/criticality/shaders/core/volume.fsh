@@ -19,6 +19,8 @@ uniform sampler2D GroundMap;
 in vec2 texCoord;
 out vec4 fragColor;
 
+const float FINE_DEPTH = 1.3;
+
 struct Shape {
     float sdf;    // signed distance to the undisturbed hull
     float amp;    // billow displacement
@@ -102,8 +104,10 @@ Shape hull(vec3 p) {
     if (D.Stem.w > 0.0) {
         float radius;
         float d = stemSdf(p, radius);
-        float k = D.CapShape.x * 0.35;
-        float w = clamp(0.5 + 0.5 * (s.sdf - d) / k, 0.0, 1.0);
+        float k = D.CapShape.x * 0.5;
+        // The hulls melt together over a wide zone, but the stem keeps its own finer texture right up into the cap.
+        // The coarse billows of the cap would eat straight through it.
+        float w = clamp(0.5 + 0.5 * (s.sdf - d) / (radius * 0.5), 0.0, 1.0);
         s.sdf = smin(s.sdf, d, k);
         s.amp = mix(s.amp, radius * 0.46, w);
         s.soft = mix(s.soft, radius * mix(0.16, 0.9, D.Dust.w), w);
@@ -145,9 +149,10 @@ vec3 flow(vec3 p, float body) {
     vec3 q = p - D.Cap.xyz;
     float r = max(length(q.xz), 0.001);
     vec2 out2 = q.xz / r;
-    vec2 m = vec2(r - D.Cap.w, q.y / D.CapShape.y);
     float a = max(D.CapShape.x, 1.0);
-    float swirl = D.Flow.x / (1.0 + dot(m, m) / (a * a) * 0.55);
+    vec2 m = vec2(r - D.Cap.w, q.y / D.CapShape.y) / a;
+    // Solid rotation in the core of the ring, falling off outside. Fastest, at Flow.x, near the surface.
+    float swirl = D.Flow.x * 2.0 / (1.0 + dot(m, m));
     float vr = swirl * m.y * smoothstep(0.0, max(D.Cap.w, a) * 0.7, r);
     float vy = -swirl * m.x * D.CapShape.y;
     vec3 cap = vec3(out2.x * vr, vy, out2.y * vr);
@@ -165,7 +170,9 @@ struct Medium {
 
 // Two half-period offset copies of the noise are advected and cross-faded, so the smoke keeps rolling for as
 // long as the cloud lives without the texture ever being stretched apart.
-Medium sampleMedium(vec3 p, Shape s) {
+// `foot` is the width of a pixel at this distance: detail that a pixel cannot resolve is faded to its mean, which
+// keeps far clouds smooth instead of frayed.
+Medium sampleMedium(vec3 p, Shape s, float foot) {
     float period = D.Flow.z;
     float cycle = D.Origin.w / period + D.Ground.w;
     float a = fract(cycle);
@@ -185,12 +192,16 @@ Medium sampleMedium(vec3 p, Shape s) {
 
     float d = s.sdf + s.amp * (0.62 - n) * 1.7;
     float ragged = s.amp * (0.30 + 0.9 * D.Dust.w);
-    if (d < ragged && Quality.z > 0.5) {
+    float cell = D.Flow.w / 25.0;
+    float sharp = smoothstep(1.2, 4.0, cell / foot);
+    if (d < ragged && Quality.z > 0.5 && sharp > 0.0) {
         float fine = wb < 0.5 ? volumeNoise(pa * 3.1 + 9.0).y : volumeNoise(pb * 3.1 + 9.0).y;
-        if (Quality.z > 1.5) {
-            fine = fine * 0.68 + 0.32 * (wb < 0.5 ? volumeNoise(pa * 8.3).y : volumeNoise(pb * 8.3).y);
+        float sharper = smoothstep(1.2, 4.0, cell / (2.7 * foot));
+        if (Quality.z > 1.5 && sharper > 0.0) {
+            fine = mix(fine, wb < 0.5 ? volumeNoise(pa * 8.3).y : volumeNoise(pb * 8.3).y, 0.32 * sharper);
         }
-        d += ragged * (0.55 - fine) * 1.25;
+        // Billows are never deeper than they are wide, or the surface would dissolve into flakes.
+        d += min(ragged, cell * FINE_DEPTH) * (0.55 - fine) * 1.25 * sharp;
     }
 
     Medium m;
@@ -301,6 +312,7 @@ void main() {
         return;
     }
 
+    float cone = 2.0 * length(dFdy(rd)) + 1e-5;
     float grain = dither(gl_FragCoord.xy, Clock.y);
     int steps = int(Quality.x);
     float feature = max(D.CapShape.x, 1.0);
@@ -328,10 +340,11 @@ void main() {
         float stride;
 
         if (s.sdf < reach) {
-            stride = fine * (0.85 + 0.3 * grain);
-            Medium m = sampleMedium(p, s);
+            // Short steps while the ray is still near the visible surface, longer ones deep inside.
+            stride = fine * mix(1.5, 0.55, trans) * (0.85 + 0.3 * grain);
+            Medium m = sampleMedium(p, s, t * cone);
             if (m.density > 0.004) {
-                float sigma = m.density * D.Smoke.w;
+                float sigma = m.density * D.Smoke.w * horizonVeil(p.y, rd * t);
                 float absorb = 1.0 - exp(-sigma * stride);
 
                 // Direct light with a two-octave multiple scattering approximation.
@@ -375,6 +388,9 @@ void main() {
                 weightDepth += trans * absorb * t;
                 weight += trans * absorb;
                 trans *= 1.0 - absorb;
+            } else {
+                // Between the billows. The displaced distance is steeper than a true one, hence the safety factor.
+                stride = max(stride, -m.depth * 0.42);
             }
         } else {
             stride = max((s.sdf - reach) * 0.85, fine);

@@ -129,7 +129,7 @@ public final class Studio implements FabricClientGameTest {
 		}
 		CriticalityClient.detonations().add(new DetonationInfo(mc.level.random.nextInt(), key, scale, new Vec3(x, y, z), burst,
 				mc.level.getGameTime() - Math.round(Double.parseDouble(a[2]) * 20.0), 0.37F, a.length > 6 ? Float.parseFloat(a[6]) : 0.6F,
-				a.length > 7 ? Float.parseFloat(a[7]) : 0.2F, 120.0F, new BurstSite(0.9F, 0x7F9A55, 0.0F, 0.45F)));
+				a.length > 7 ? Float.parseFloat(a[7]) : 0.2F, 120.0F, new BurstSite(0.9F, 0x976D4D, 0.0F, 0.45F)));
 	}
 
 	private static void set(String name, String value) {

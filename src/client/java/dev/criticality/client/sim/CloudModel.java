@@ -93,12 +93,14 @@ public final class CloudModel {
 		// --- Gas motion. ---
 		// Billow size follows the height of the cloud, which pins the noise to the rising gas (it is self-similar about
 		// ground zero) and reproduces the inverse cascade: fine turbulence early, huge rolls later.
-		float finalWave = Math.max(topRadius * (1.0F - look.ringRatio()) * 2.1F * look.billowScale(), 6.0F);
+		float finalWave = Math.max(topRadius * (1.0F - look.ringRatio()) * 2.9F * look.billowScale(), 6.0F);
 		float anchor = fireballR * 1.5F;
 		out.noiseWavelength = finalWave * (capY + anchor) / (Math.max(target, start) + anchor);
+		// Billows deeper than wide would tear the surface into flakes. The noise has four cells per wavelength.
+		out.billow = Math.min(out.billow, out.noiseWavelength * 0.25F * 0.7F);
 		out.flowPeriod = 3.5F + tau * 0.16F;
 		// More displacement than this would visibly smear the billows into rings.
-		float maxShear = out.noiseWavelength * 0.42F / out.flowPeriod;
+		float maxShear = out.noiseWavelength * 0.62F / out.flowPeriod;
 		float rollRate = (climb * 1.15F + out.tubeRadius * 0.045F * (1.0F - 0.75F * smooth(tau * 2.0F, size.lingerSeconds(), t))) * look.roll();
 		out.roll = Math.min(rollRate, maxShear);
 		out.updraught = Math.min(climb * 0.9F + topRadius * 0.02F * (1.0F - 0.8F * smooth(tau * 2.5F, size.lingerSeconds(), t)), maxShear);
@@ -109,7 +111,7 @@ public final class CloudModel {
 		float dissolve = smooth(size.lingerSeconds(), size.totalSeconds(), t);
 		out.stemRadius = width * look.stemRatio() * lerp(0.75F, 1.0F, stemOn) * (1.0F + 0.2F * dissolve);
 		out.stemFlare = out.stemRadius * lerp(0.9F, 2.2F, stemOn);
-		out.stemCollar = out.stemRadius * 0.9F;
+		out.stemCollar = out.stemRadius * 1.5F;
 		out.stemDensity = look.stemDensity() * stemOn * (1.0F - 0.55F * smooth(size.lingerSeconds() * 0.75F, size.totalSeconds() * 0.9F, t));
 
 		// --- Dust skirt thrown out by the reflected wave and then dragged back inwards by the updraught. ---
