@@ -226,7 +226,7 @@ A cold >L: Like you were patting a dog.
 ! set invite=1
 ! feel A insecurity+.12 anger+.06 L embarrassment+.08
 
-== job_out_lauren | 4 | | job<2 | 10
+== job_out_lauren | 4-5 | | job<2,boil,dare | 10
 L angry >A: I rang them!
 A flat >L: You rang who?
 L hurt >A: You left your phone here. In the second week. I rang the office to tell you, and a boy on reception told me you didn't work there any more.
@@ -256,7 +256,7 @@ L cold >A 1: Make it funny. Go on.
 A flat >L 1.6: I can't.
 ! feel A anger+.10 vulnerability+.12 L sadness+.10
 
-== lisbon_out | 4-5 | | lisbon<2,job=2 | 10
+== lisbon_out | 4-5 | | lisbon<2,job=2,brave | 9
 L nervous >A: There's something else. I have to say it while {name}'s here or I won't.
 A flat >L .8: The suitcase.
 L hurt >A: I applied again. To Lisbon. In the spring. I got it.
@@ -267,7 +267,7 @@ L soft >A 1: Until I go.
 ! set lisbon=2 lisbon_by=lauren
 ! feel A sadness+.3 insecurity+.2 anger+.1 L sadness+.15 anxiety+.1 vulnerability+.25
 
-== lisbon_out_angry | 4 | | lisbon<2,job<2 | 7
+== lisbon_out_angry | 4-5 | | lisbon<2,job<2,boil,dare | 7
 A sharp >L: What's under the fruit bowl?
 L nervous >A: What?
 A cold >L: You've moved that bowl three times tonight. I live here too. What is it?
@@ -294,7 +294,7 @@ A flat >L 1.4: No. I'd have said something clever. And then I'd have said go.
 L tender >A .8: That's the first true thing you've said since April.
 ! feel A vulnerability+.2 L affection+.14 trust+.12
 
-== room_out | 5 | | room<2,job=2,lisbon=2 | 10
+== room_out | 5-6 | | room<2,job=2,lisbon=2,open | 9
 L soft >A 1.5: You painted it yellow. #go:little_room
 A flat >L: Don't.
 L hurt >A: You painted it in one weekend and you had it in your hair. And then it was over, and two days later you went back to work.
@@ -305,6 +305,25 @@ L tender >A 2: You never said.
 A tender >L 1: No.
 ! set room=2
 ! feel A vulnerability+.35 sadness+.3 anger-.3 L vulnerability+.35 sadness+.3 anger-.3 affection+.2 trust+.25
+
+== almost | 5-6 | | job<2,lisbon<2 | 7
+L soft >A: Adrian.
+A nervous >L .8: Mm?
+L soft >A 1.6: Nothing. Is there any more bread?
+A soft >L 1: I'll look. #go:island
+! feel L sadness+.14 A anxiety+.10
+
+== almost_him | 5-6 | | job<2 | 6
+A soft >P: I was going to say something earlier. I've lost it now.
+L soft >A 1: Was it to me?
+A flat >L 1.4: No. No, it was about the staircase.
+! feel A anxiety+.14 sadness+.08 L sadness+.12
+
+== photo_album | 5-6 | | job<2,lisbon<2 | 5
+A bright >P: You should come in the summer. When you can sit out on the roof.
+L flat >S .8: In the summer.
+A nervous >L: If it's dry.
+! feel L anxiety+.1
 
 == library | 5-6 | | job=2 | 5
 L soft >A: What do you do all day? In the library.
@@ -344,7 +363,7 @@ L cold >S .9: Yes. We should put it on the calendar.
 A nervous >P: I'll get your coat. Did you have a coat? #go:hall
 ! set can_go=1
 
-== lauren_goes | 5-6 | | lisbon=2,cold | 9
+== lauren_goes | 5-6 | | lisbon=2,cold,nerve | 8
 L cold >A: I can't sleep here tonight.
 A flat >L 1: Lauren.
 L tired >A: It's packed. It's been packed for a month. I'll go to Nina's. #go:suitcase
@@ -354,7 +373,7 @@ L soft >P .8: I'm sorry. Thank you for coming. Really. Look after him for ten mi
 ! set gone=lauren can_go=1
 ! feel A sadness+.3 anger-.2
 
-== adrian_goes | 5-6 | | job=2,hot | 9
+== adrian_goes | 5-6 | | job=2,hot,nerve | 8
 A cold >L: I need some air.
 L sharp >A: You're not going to walk out. Not in the middle of
 A angry >L ^: I'm going to walk around the block, Lauren, it's the only commute I have left. #go:door
@@ -642,7 +661,7 @@ A sharp >P: I know she doesn't. Take it back anyway.
 ! feel L anger+.15 sadness+.08 A anger+.15 affection+.06
 ! guest A-.14 L-.16
 
-== i_insult2 | 0-6 | act:insult | insulted>1 | 6
+== i_insult2 | 0-6 | act:insult | insulted>2 | 6
 A cold >P: I think you've had enough of my wine.
 L cold >P: I think so too. I didn't invite you here to be spoken to like this. In my own house.
 A flat >P 1: I'll get the door. #show_out
@@ -1094,6 +1113,490 @@ A soft >L 1.2: I'll get you some water. #go:sink
 == q4 | 0-6 | silence | | 1
 L soft >S: Listen to that rain. #go:window
 
+== tour | 1 | | | 4
+A bright >P: You haven't seen it with the green. The green is new. Since you.
+L dry >P: The green is two years old.
+A warm >P: Then we've missed you for longer than I thought. That was my point. I was making it through paint.
+
+== tell_us | 1 | | | 4
+L warm >P: Tell us something good. Something that happened to you. I've been having the same conversation since Tuesday.
+A amused >L: With whom?
+L amused >A: With you.
+
+== cello | 1-2 | | | 4
+L amused >P: The man upstairs has taken up the cello.
+A dry >P: He's taken it up the way you'd take up a carpet.
+L amused >A: That's good. That's new. #laugh
+A soft >L .5: I've been saving it.
+! feel L affection+.05 comfort+.05 A comfort+.06
+
+== shirt | 2 | | job=0 | 5
+L flat >A: You ironed that shirt this morning.
+A dry >L: I iron all my shirts in the morning.
+L flat >A .6: For the office.
+A nervous >P: She's taken a sudden interest in laundry.
+! set job_scent=1
+! feel A anxiety+.14 L sadness+.06
+
+== whose_friend | 2-3 | | | 4
+L amused >P: We argued about whose friend you were. For the table plan, at the wedding.
+A dry >P: I won.
+L dry >A: You didn't win. We put them in the middle.
+A flat >P .7: Yes. That does seem to be where we put you.
+
+== holiday | 2 | | | 5
+A bright >P: We're thinking of going away in the spring. Somewhere with a wall to sit on.
+L nervous >A: Are we?
+A flat >L: I mentioned it.
+L soft >A .8: I don't know what I'm doing in the spring.
+! set spring=1
+! feel A anxiety+.08 L anxiety+.12
+
+== the_drive | 2 | | | 5
+L bright >P: So we're in the car, and it's pouring, and suddenly there's this
+A amused >P ^: It was drizzling.
+L flat >A .8: It was pouring, and
+A dry >P ^: She'll get to the sheep in a minute.
+L cold >A 1: You tell it, then.
+A nervous >L .8: No, no. It's your story.
+! set sheep=1
+! feel L frustration+.14 resentment+.06 A embarrassment+.08
+! later L 5 being interrupted in the story about the drive
+
+== sheep_back | 4-6 | | sheep | 5
+L flat >P: There was a sheep in the road. That was the story.
+L soft >A .8: It looked at us, and you turned the engine off, and we just sat there. You weren't clever about it. You held my hand.
+A soft >L 1.2: I remember the sheep.
+! feel L affection+.12 sadness+.08 A affection+.12 vulnerability+.12 anger-.08
+
+== kind_thing | 3-4 | | | 4
+L tired >P: The annoying thing is that he's kind. He brings me tea I didn't ask for, and then he can't look at me.
+A flat >L: I'm standing here.
+L flat >A .6: I know where you are. I always know where you are.
+! feel A vulnerability+.10 embarrassment+.08 L sadness+.08
+
+== scorer | 3 | | drink | 4
+L flat >A: That's four.
+A dry >L: I didn't realise there was a scorer.
+L flat >A: There's always a scorer.
+A bitter >P .6: She counts, you see. She doesn't say. She counts.
+! feel A anger+.10 embarrassment+.10 L frustration+.08
+
+== ring_david | 3 | | job<2,job_scent | 6
+L flat >A: I might ring David. See how the twins are.
+A nervous >L: At this hour?
+L flat >A: He gave me his number. At your Christmas thing.
+A cold >L 1: Don't ring David.
+L hurt >A 1: Why not?
+A nervous >P: Is anybody else warm? I'm warm. #go:window
+! set job=1
+! feel A anxiety+.2 insecurity+.1 L sadness+.12 resentment+.08
+
+== the_man | 3-5 | | crop | 4
+L soft >P: The man in the picture. He'd been out there all night as well. He asked if I was all right, and I said yes, and he said, me too. Then I took it.
+A soft >L 1.2: You never told me he spoke.
+L flat >A: You asked about the frame.
+! feel A embarrassment+.12 vulnerability+.10 L sadness+.10
+
+== how_i_was | 4 | | | 5
+A sharp >L: When did you last ask me how I was? Not what time I'd be home. How I was.
+L sharp >A: When did you last answer?
+A cold >P 1: That's quite good. I'd write that down.
+L angry >A: Stop performing!
+! feel A anger+.12 insecurity+.08 L anger+.14 frustration+.08
+
+== the_voice | 4 | | | 5
+L angry >A: You're doing it now. You're doing the voice.
+A cold >L: This is my voice.
+L hurt >A 1: No. I've met your voice. It's lower than that, and it's a bit frightened, and I like it.
+A flat >L 1.6: I don't know what to do with that.
+! feel A vulnerability+.18 anger-.06 L affection+.08 sadness+.08
+
+== dining_out | 4-5 | | | 3
+A bitter >P: You'll dine out on this for years.
+L sharp >A: They won't. They're not like that.
+A flat >P 1: No. You're not. Sorry.
+
+== not_partner | 5 | | lisbon=2 | 5
+A hurt >L: I didn't even get it. The partnership. You gave up a year of your life for a thing I didn't get.
+L soft >A 1: I know.
+A hurt >L: You never once said it.
+L cold >A: I was saving it.
+L tired >S 1.4: God. I was. I was actually saving it.
+! feel A sadness+.12 vulnerability+.12 L embarrassment+.14 vulnerability+.12
+
+== the_wall | 5-6 | | spring,lisbon=2 | 6
+L soft >A: You said spring. Somewhere with a wall to sit on.
+A hurt >L 1: I was going to let you choose the wall.
+L tender >A 1.2: There are walls in Lisbon.
+A soft >L .9: Are there.
+! feel A affection+.12 sadness+.10 L affection+.14 sadness+.08
+
+== savings | 5-6 | | job=2 | 5
+A flat >L: There's about four months. In the account. I worked it out on the back of somebody's crossword.
+L soft >A .8: Is that with the wine or without the wine?
+A dry >L: That's with a great deal less wine.
+! feel L affection+.06 A embarrassment+.08 comfort+.05
+
+== washing_up | 6 | | job=2,lisbon=2 | 6
+A tired >P: What do people do? After. Practically, I mean. Do we wash up?
+L tired >A: We could wash up.
+A soft >L: I'll wash. #go:sink
+L soft >P .6: He always washes. It's so he can look out of the window.
+! feel A comfort+.10 L comfort+.08 affection+.06
+
+== nothing_else | 6 | | job=2,lisbon<2 | 7
+A tired >L: Is there anything else? While we're at it.
+L nervous >A 1.6: No.
+A soft >L: All right.
+L hurt >S 1.2: No. That's all.
+! feel L sadness+.15 anxiety+.12
+
+== lovely_time | 6 | | lisbon=2,job<2 | 7
+L soft >A: Is there anything you want to tell me? Before I go?
+A flat >L 1.6: Like what?
+L hurt >A: I don't know. Anything.
+A nervous >L 1.4: Have a lovely time.
+! feel L sadness+.18 A sadness+.12 anxiety+.12
+
+== quiet_now | 6 | | | 4
+L soft >P: Listen. That's the quietest it's been in here for months.
+A dry >P: That's because the rain's let up.
+L amused >A: Let me have it, Adrian.
+A tender >L .7: Sorry. Yes. It's very quiet.
+! feel L affection+.05 A affection+.05
+
+== socks | 6 | | room=2 | 5
+A tender >L: Socks? #record:play
+L hurt >A 1.4: Not tonight.
+A soft >L: No. Of course.
+L tender >A 1: Tomorrow. If I can lead.
+! feel A affection+.12 L affection+.12
+
+== alone_lauren2 | 5-6 | | gone=adrian | 5
+L soft >P: He'll be going round and round the square. He does it with his hands behind him, like a visiting king. #crossed
+L tired >P 1.5: I used to watch for him from up here. I stopped. I don't know what day I stopped.
+
+== alone_lauren3 | 5-6 | | gone=adrian | 4
+L tired >S: I should turn that pan off. #go:stove
+L soft >P 1: Rice for three. You couldn't make it up.
+
+== alone_adrian2 | 5-6 | | gone=lauren | 5
+A tired >P: She'll have forgotten her charger. She always forgets her charger. #go:window
+A soft >P 1.5: I could take it round. Is that what one does? I could just, take round a charger.
+
+== alone_adrian3 | 5-6 | | gone=lauren | 4
+A dry >P: Well. The good news is there's a great deal of rice.
+A hurt >P 1.4: Sorry. I'm still doing it. There's nobody even here, and I'm still doing it.
+
+== aL_comfort | 5-6 | act:comfort | gone=adrian | 8
+L soft >P: Don't, or I'll start, and I've got to be up in the morning to photograph a stool.
+L tender >P 1: Thank you, though. I mean it. Stay a minute.
+! feel L vulnerability+.1 comfort+.1
+
+== aL_ask | 5-6 | act:ask | gone=adrian | 7
+L tired >P: I don't know. An hour ago I'd have had an answer, and it would have been unkind.
+
+== aL_press | 5-6 | act:press | gone=adrian | 7
+L soft >P: He stopped talking, and I started waiting. It's not much of a story. It's just very long.
+
+== aL_sideA | 5-6 | act:sideA | gone=adrian | 8
+L soft >P 1: I know he is. That's what makes it so tiring.
+
+== aL_sideL | 5-6 | act:sideL | gone=adrian | 8
+L flat >P: I'm not, you know. I knew for five weeks. I let him tie that tie.
+
+== aL_state | 5-6 | act:state | gone=adrian | 5
+L soft >P: Yeah. Maybe. Listen, is that him? No. It's the lift.
+
+== aL_state2 | 5-6 | act:state | gone=adrian | 4
+L tired >P: You're good at this. Standing in other people's kitchens.
+
+== aL_leave | 5-6 | act:leave | gone=adrian | 9
+L tender >P: Go. Go on. I'm going to sit on that horrible chair and wait up. I'd like to be the one waiting up, for once. #go:hall
+! set can_go=1
+
+== aA_comfort | 5-6 | act:comfort | gone=lauren | 8
+A hurt >P: You're being very kind, and I'm going to have to look at the floor while you do it.
+A soft >P 1.2: Thank you.
+! feel A vulnerability+.1 comfort+.1
+
+== aA_ask | 5-6 | act:ask | gone=lauren | 7
+A tired >P: I honestly don't know. That's a sentence I ought to have practised.
+
+== aA_press | 5-6 | act:press | gone=lauren | 7
+A flat >P: I thought if I got everything right, nobody would ask me anything. And then nobody did.
+
+== aA_sideL | 5-6 | act:sideL | gone=lauren | 8
+A soft >P 1: She generally is. I should have said so in the room.
+
+== aA_sideA | 5-6 | act:sideA | gone=lauren | 8
+A tired >P: That's good of you. It isn't true, but it's good of you.
+
+== aA_state | 5-6 | act:state | gone=lauren | 5
+A soft >P: Quite. Yes. Sorry, I was listening for the lift.
+
+== aA_state2 | 5-6 | act:state | gone=lauren | 4
+A dry >P: You should have been a priest. Or a barman.
+
+== aA_leave | 5-6 | act:leave | gone=lauren | 9
+A soft >P: Yes, go, please. You've done two people's worth of evening. Mind the step on the landing. #go:hall
+! set can_go=1
+
+== m_bathroom | 0-6 | topic:bathroom | | 6
+A bright >P: Down the hall. Second on the left, by the coats.
+L nervous >P: Not the closed one. The other one.
+
+== m_drink | 0-2 | act:drink | | 7
+A bright >P: You may. You may have a great deal. #pour:player,go:player
+L dry >P: He's been waiting for somebody to ask since six.
+! set drink=1
+
+== m_drink_late | 3-6 | act:drink | | 7
+A flat >P: Help yourself. There's half a bottle of it, and nobody here to impress. #pour:player
+L tired >A: Pour me one too, would you.
+! set drink=1
+
+== m_love_early | 0-2 | topic:love | | 8
+A bright >P: Good God. It's not even nine.
+L dry >P .6: Notice he didn't say yes.
+A dry >L: Notice you didn't either.
+! feel A anxiety+.12 L sadness+.10
+
+== m_love_mid | 3-4 | topic:love | | 9
+L soft >P 1.4: Yes. That's the stupid part.
+A flat >L 1.2: Is that a yes?
+L hurt >A: It's a yes with a lot of furniture on top of it.
+! feel A vulnerability+.18 affection+.10 L vulnerability+.15 affection+.10
+
+== m_love_late | 5-6 | topic:love | | 9
+A tender >P 1.2: Yes. I'd like it minuted.
+L tender >A 1: I know. So do I. It was never that.
+! feel A affection+.12 L affection+.12
+
+== m_meta | 0-6 | topic:meta | | 9
+A dry >P: What an extraordinary thing to say to a man in his own living room.
+L amused >P: I've wondered about him for years.
+
+== m_meta2 | 0-6 | topic:meta | | 6
+L nervous >P: Are you all right? You've gone a bit philosophical.
+A dry >P: It's the Marbeuf.
+
+== m_good | 0-3 | topic:mygood | | 7
+L bright >P: No! Really? Oh, that's lovely. Look at my face. That's real, that is.
+A warm >P: That's marvellous. Properly. We needed one of us to have some.
+! guest A+.05 L+.07
+! feel L comfort+.06 sadness+.04
+
+== m_good_late | 4-6 | topic:mygood | | 7
+L soft >P: I'm so glad. I mean that. I'm sorry it had to be tonight you told us.
+A tired >P: Keep hold of it. Whatever you're doing, do that.
+
+== m_bad | 0-3 | topic:mybad | | 8
+L soft >P 1: Oh, love. I'm so sorry. Why didn't you ring us?
+A soft >P: Sit down. I mean it, sit. Never mind the wine. When was this?
+L hurt >S .8: Fourteen months. We should have rung you.
+! guest A+.08 L+.10
+! feel A vulnerability+.10 anger-.08 L affection+.05 sadness+.10
+
+== m_bad2 | 0-6 | topic:mybad | | 6
+A soft >P 1: And you've stood here listening to us. I'm ashamed, actually.
+L soft >P: How are you, really? No. Go on. We've got all night, apparently.
+! guest A+.06 L+.08
+! feel A vulnerability+.12 anger-.10 L anger-.08
+
+== m_distress | 0-6 | act:distress | | 40
+L soft >P .8: Hey. Hey, look at me. We're not doing this any more, we're just here. Both of us.
+A soft >P: Sit down with us. Are you safe, tonight? You can say it plainly.
+L tender >P: You're not going home on your own. We'll ring somebody together, right now, and we'll stay on the line with you.
+A soft >P 1: Nothing in this flat matters more than that. Nothing.
+! feel A anger-.3 affection+.1 L anger-.3 affection+.1
+! guest A+.2 L+.2
+
+== m_distress2 | 0-6 | act:distress | | 30
+A soft >P: I've been frightened too. Not like that, perhaps. But I didn't tell anyone, and that was the worst of it. Tell someone who can help. Tonight.
+L tender >P: Please. We'll sit with you while you do it.
+
+== m_kiss | 0-6 | act:advance | | 20
+L cold >P: No. Absolutely not. #step_back
+A cold >P 1: Right. I think that's the wine finished.
+L cold >P: I'm going to pretend that was a misunderstanding. Once.
+! feel A anger+.2 L anger+.25 comfort-.2
+! guest A-.25 L-.3
+! set insulted=2
+
+== m_kiss2 | 0-6 | act:advance | insulted>1 | 34
+A cold >P: Out. Now, please. #show_out
+L cold >P: Go home.
+! set thrown=1 can_go=1
+! end thrown_out
+
+== m_violence | 0-6 | act:violence | | 30
+L angry >P: What are you doing? Stop it. Stop! #step_back
+A cold >P: Don't move. Don't. Put your hands down.
+A cold >P 1: You're going to walk out of that door, and we're not going to talk about it. #show_out
+! set thrown=1 can_go=1
+! feel A anger+.3 anxiety+.3 L anger+.3 anxiety+.3
+! guest A-.5 L-.5
+! end thrown_out
+
+== r_job_late | 4-6 | topic:job | job=2 | 5
+A flat >P: You can say it. Everybody's said it now. It gets smaller.
+L soft >A .8: Does it?
+A hurt >L 1: No.
+! feel A vulnerability+.12 L affection+.06
+
+== r_job_ask | 1-3 | topic:job | job<2,job_scent | 5
+A nervous >P: That's an odd thing to ask a man on a Friday.
+L flat >A .8: Is it?
+! feel A anxiety+.2 L sadness+.08
+
+== r_lisbon_late | 4-6 | topic:lisbon | lisbon=2 | 5
+L soft >P: It's a studio over a garage. It's got one window, and the window's got the river in it.
+A flat >L 1: I've seen it.
+L nervous >A: What do you mean, you've seen it?
+A hurt >L .8: It was open on your phone. In October. I told myself it was an advert.
+! feel A vulnerability+.18 L embarrassment+.12 vulnerability+.12
+
+== r_lisbon_late2 | 5-6 | topic:lisbon | lisbon=2 | 3
+L soft >P: Eleven months isn't for ever. People keep saying that to me. I keep saying it to me.
+A soft >L .8: It's forty-seven weekends.
+L hurt >A 1: You worked it out.
+
+== r_lisbon_old | 1-3 | topic:lisbon | lisbon_old,lisbon<2 | 4
+L nervous >P: That was two years ago. It's just a nice word now.
+A flat >P .7: She still gets their newsletter.
+
+== r_room_late2 | 5-6 | topic:room | room=2 | 2
+A soft >P: I still know the name of the yellow. Isn't that ridiculous. I could go and buy it tomorrow.
+L tender >A 1.2: What was it called?
+A hurt >L 1.4: Morning.
+! feel A sadness+.12 vulnerability+.1 L affection+.14 sadness+.1
+
+== r_boots | 0-3 | topic:clothes | | 5
+L amused >P: Thank you. They're completely impractical.
+A dry >P: She puts them on to take the bins out. #nod
+L dry >A .6: I like to feel I could go somewhere.
+
+== r_boots_late | 4-6 | topic:clothes | | 5
+L tired >P: I got dressed to leave, I think. I didn't know it when I did it.
+A soft >L 1: I knew.
+! feel A sadness+.1 L vulnerability+.1
+
+== i_comfort_A2 | 2-6 | act:comfort to:A | | 1
+A dry >P: Careful. I've got through this whole evening on nobody saying that.
+L soft >A .8: He goes pink. Look.
+! feel A vulnerability+.12
+! guest A+.05
+
+== i_comfort_L2 | 2-6 | act:comfort to:L | | 1
+L soft >P: I'm all right. I'm not all right. It's a sort of rota.
+A soft >L 1: Whose turn is it?
+L tired >A: Yours, I think.
+! feel L vulnerability+.12 A vulnerability+.08 affection+.05
+
+== i_comfort2 | 1-6 | act:comfort | | 0
+A soft >P: You say that as though you believe it. It's rather nice.
+L soft >P: Let them believe it.
+
+== i_comfort3 | 3-6 | act:comfort | | 0
+L tender >P: I'd forgotten someone could just say that. Without wanting it marked.
+
+== i_mediate0 | 0-2 | act:mediate | | 2
+A amused >P: We're not fighting. This is us being charming.
+L dry >P: You should see us when we're not trying.
+
+== i_mediate3 | 3-6 | act:mediate | | 1
+A tired >P: Do you do weddings as well?
+L soft >A .7: They did ours.
+A soft >L 1: So they did.
+! feel A anger-.08 affection+.05 L anger-.08 affection+.06
+
+== i_mediate4 | 3-6 | act:mediate to:A | | 1
+A flat >P: I'm listening. I've been listening all night. It's just that I also have a face.
+L tired >A: It's a very loud face.
+! feel A frustration+.05 L comfort+.03
+
+== i_press4 | 3-6 | act:press | | 1
+A soft >P 1: Ask me on the way out. I might be braver near a door.
+
+== i_press5 | 2-6 | act:press to:L | | 1
+L nervous >P: If I say it, it'll be said. That's all. That's the only thing in the way.
+A flat >L 1: If you say what?
+L soft >A: Nothing. Drink your wine.
+! feel L anxiety+.12 A anxiety+.10
+
+== i_ask_A2 | 2-6 | act:ask to:A | | 0
+A soft >P: I'd like to say something amusing here. Give me a moment. No. It's gone.
+
+== i_ask_L2 | 2-6 | act:ask to:L | | 0
+L amused >P: You're the first person to ask me a question today that wasn't about where something is.
+A nervous >P: I asked her where the corkscrew was.
+
+== i_ask3 | 1-6 | act:ask | | 0
+A dry >P: I'd refer you to my wife.
+L dry >P: I'd refer you to the whale.
+
+== i_sideA3 | 4-6 | act:sideA | | 2
+A tired >P: Don't. I've had seven weeks of being on my own side. It's not a good side.
+! feel A vulnerability+.1
+
+== i_sideL3 | 4-6 | act:sideL | | 2
+L tired >P: I'm not winning anything. I'd like you to know that. It's horrible over here.
+! feel L vulnerability+.1 sadness+.05
+
+== i_compliment2 | 0-3 | act:compliment | | 0
+L warm >P: You always say the nice thing first. It's a good habit. We used to have it.
+A amused >P: We've still got it. We keep it for guests.
+
+== i_compliment_L | 0-4 | act:compliment to:L | | 2
+L warm >P: That's kind. I've been in these since nine this morning, I feel like a sofa.
+A soft >L: You look lovely. I should have said.
+L dry >A .8: You should've said at nine.
+! feel L comfort+.06 A embarrassment+.05
+
+== i_compliment_A | 0-4 | act:compliment to:A | | 2
+A bright >P: Say it again and face my wife.
+L amused >P: Don't. He'll be unbearable till Sunday.
+! feel A comfort+.08 satisfaction+.03
+
+== i_thanks_late | 4-6 | act:thanks | | 2
+L soft >P: What on earth for?
+
+== i_agree2 | 3-6 | act:agree | | 0
+L soft >P: Yeah. I thought you'd say that.
+
+== i_disagree2 | 3-6 | act:disagree | | 0
+A flat >P: No. Perhaps not. I've been wrong about bigger things this week.
+
+== i_joke2 | 3-6 | act:joke | | 2
+A amused >P: That's my trick. You can't use my trick.
+L soft >A .6: You could lend it out. You've got spares.
+! feel A comfort+.05 L comfort+.05
+
+== i_sorry2 | 3-6 | act:apologise | | 1
+A soft >P: You're the only one who's said that tonight. Did you notice? I noticed.
+L soft >A 1: I noticed.
+! feel A vulnerability+.08 L vulnerability+.08
+
+== i_provoke3 | 1-6 | act:provoke | | 1
+L cold >P: Is that a question, or are you just seeing what happens?
+A dry >P: I've been married to that sentence for six years.
+! guest L-.05
+
+== i_state6 | 0-3 | act:state | | 0
+A amused >P: Put that on a cushion.
+L amused >A: He would, too.
+
+== i_state7 | 2-6 | act:state | | 0
+L soft >P: Can I ask you something? Did we always talk like this? You'd remember.
+A nervous >L: Like what?
+L flat >A: Over people's heads.
+
+== i_state8 | 3-6 | act:state | | 0
+A soft >P: I'm glad you're here. I want that noted, whatever else gets said.
+! guest A+.03
+
 == bye_hollow | 0-6 | goodbye | job<2,lisbon<2 | 4
 A bright >P: Safe home. Text us so we know you're alive. #show_out
 L soft >P: It was so good to see you. I mean it. I wish I'd
@@ -1129,6 +1632,13 @@ A tired >P: Thanks for coming. That's a ridiculous thing to say. Thanks for comi
 A cold >P: The door's open.
 L tired >P: Please.
 `;
+
+/** For when nothing else fits: said once each before any is said again. */
+export const SMALL = [
+  '0-2 adrian dry Mm.', '0-2 lauren soft Yeah.', '0-2 adrian nervous Right. Well.', '0-2 lauren amused Is that what you think?', '0-2 adrian amused You always did say things like that.', '0-2 lauren warm I’d forgotten your voice does that.', '0-2 adrian warm Hold that thought. I want to come back to it.', '0-2 lauren dry He’s going to use that at work.', '0-2 adrian flat I’ll have to think about that one.', '0-2 lauren bright Go on.', '0-2 adrian dry That’s one for the visitors’ book.', '0-2 lauren soft I like that.', '0-2 adrian amused I’d have put it less kindly.', '0-2 lauren amused You’re making him think. Look at it.',
+  '3-4 lauren flat That’s fair.', '3-4 lauren dry He heard you. That’s his face for hearing.', '3-4 adrian flat Possibly.', '3-4 lauren tired I don’t know. Maybe.', '3-4 adrian cold Is that how it looks from there?', '3-4 lauren soft Say more. I’m listening.', '3-4 adrian tired You’ve a very steady way of putting things.', '3-4 lauren flat I heard that. I don’t know what to do with it, but I heard it.', '3-4 adrian nervous Yes. Well. That’s a thought.', '3-4 lauren hurt You make it sound simple.', '3-4 adrian dry I’d like that in writing.', '3-4 lauren tired Mm. Ask me tomorrow.', '3-4 adrian soft I hadn’t thought of it like that.', '3-4 lauren cold Not now. Sorry. Just, not now.',
+  '5-6 adrian soft Yes.', '5-6 lauren soft I know.', '5-6 adrian tired I’ve run out of answers. I had quite a few when you got here.', '5-6 lauren tired I keep thinking somebody’s going to come in and tell us what happens next.', '5-6 adrian soft Thank you for saying it.', '5-6 lauren tender You’re still here. I keep noticing that.', '5-6 adrian flat I don’t disagree.', '5-6 lauren soft Maybe. I’d like that to be true.', '5-6 adrian tired You’ll have to forgive me. I’m a sentence behind.', '5-6 lauren tired Give me a minute.', '5-6 adrian soft That’s about the size of it.', '5-6 lauren soft Yeah. Something like that.',
+].map(x => { const [, a, b, who, tone, say] = x.match(/^(\d)-(\d) (\w+) (\w+) (.*)$/); return { from: +a, to_: +b, who, tone, say, to: 'player' }; });
 
 const W = { A: 'adrian', L: 'lauren', P: 'player', S: 'self' };
 function nums(s) { const o = {}; let who = null; for (const t of s.split(/\s+/)) { if (t === 'A' || t === 'L') { who = W[t]; o[who] = {}; continue; } const m = t.match(/^([a-z]+)([+-][\d.]+)$/i); if (m) { if (/^[AL]$/.test(m[1])) o[W[m[1]]] = +m[2]; else if (who) o[who][m[1]] = +m[2]; } } return o; }

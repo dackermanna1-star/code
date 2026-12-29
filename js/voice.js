@@ -8,12 +8,12 @@ export function estimate(l, cps = 15.2) { const t = l.say, p = (t.match(/[.!?](\
 /** Timed silence: subtitles and faces only. Also the base for the sound-making providers below. */
 export class Voice {
   constructor() { this.q = []; this.now = null; this.token = 0; this.onStart = this.onEnd = this.onIdle = () => {}; this.kind = 'text'; this.label = 'Subtitles only'; this.cps = 14; this.rate = 1; }
-  get busy() { return !!this.now || this.q.length > 0; }
+  get busy() { return !!(this.now || this.next) || this.q.length > 0; }
   push(...lines) { this.q.push(...lines); lines.forEach(l => this.prepare?.(l)); if (!this.running) this.run(); }
   /** Stop talking now; unspoken lines are dropped. Returns the line that was cut into, if any. */
-  cut() { this.token++; this.q = []; const n = this.now; this.now = null; this.running = false; this.hush?.(); if (n) this.onEnd(n, false); return n; }
+  cut() { this.token++; this.q = []; const n = this.now; this.now = this.next = null; this.running = false; this.hush?.(); if (n) this.onEnd(n, false); return n; }
   async run() {
-    const k = ++this.token; this.running = true; while (this.q.length && k === this.token) { const l = this.q.shift(); const g = l.gap ?? (l.cut ? 0 : .22 + Math.random() * .3); if (g > 0) { await this.sleep(g * 1000, k); } if (k !== this.token) return; if (!l.say) { this.onStart(l, 0); this.onEnd(l, true); continue; } this.now = l; const over = this.q[0]?.cut && !this.q[0].gap && this.overlaps ? 260 : 0; await this.utter(l, k, over); if (k !== this.token) return; this.now = null; this.onEnd(l, true); } if (k === this.token) { this.running = false; this.onIdle(); }
+    const k = ++this.token; this.running = true; while (this.q.length && k === this.token) { const l = this.next = this.q.shift(); const g = l.gap ?? (l.cut ? 0 : .22 + Math.random() * .3); if (g > 0) { await this.sleep(g * 1000, k); } if (k !== this.token) return; this.next = null; if (!l.say) { this.onStart(l, 0); this.onEnd(l, true); continue; } this.now = l; const over = this.q[0]?.cut && !this.q[0].gap && this.overlaps ? 260 : 0; await this.utter(l, k, over); if (k !== this.token) return; this.now = null; this.onEnd(l, true); } if (k === this.token) { this.running = false; this.onIdle(); }
   }
   async sleep(ms, k) { const t = performance.now(); while (performance.now() - t < ms && k === this.token) { await wait(Math.min(50, ms)); while (this.held && k === this.token) await wait(80); } }
   async utter(l, k) { const d = estimate(l, this.cps); this.onStart(l, d); await this.sleep(d, k); }
