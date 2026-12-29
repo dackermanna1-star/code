@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign-Off</title>
+<meta name="claude:search" content="Sign-Off is a first-person interactive drama, playable in the browser. You walk into a snowed-in harbour radio station on the last night of its midnight show and type whatever you like to Nell and Dez, a brother and sister who each have a secret. Clay stop-motion puppets, full voice acting, eight endings. A narrative game, conversation game or story game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="The studio loft of a harbour radio station"></canvas>
+<div id="vig"></div>
+<div id="air" hidden>On air</div>
+<div id="hint" role="status" hidden></div>
+<div id="subs" aria-live="polite"></div>
+<div id="said" aria-hidden="true"></div>
+<div id="tip" hidden></div>
+<form id="say" autocomplete="off" hidden><input id="words" maxlength="120" aria-label="Say something" placeholder="Say anything. Type and press Enter" enterkeyhint="send"><button>Say it</button></form>
+<nav id="bar" hidden><button id="b-set" type="button">Options</button></nav>
+<section id="title">
+  <h1>Sign-Off</h1>
+  <p>Nine years ago you ran the sound board for a midnight radio show, and then you left without a word. Tonight Nell and Dez Arkwright are on the air, the ferry is off, and somebody has asked you to come back.</p>
+  <form class="go" id="go"><label for="name">Your first name<input id="name" maxlength="20" autocomplete="given-name" spellcheck="false"></label><button class="main" id="start" disabled>Loading the voices</button></form>
+  <div id="load"><i></i></div>
+  <small>About a quarter of an hour. Headphones help. Say whatever you like by typing it. Look around by dragging, walk with the arrow keys or by clicking the floor, and click things to touch them.</small>
+</section>
+<section id="letter" class="sheet" hidden><div class="card"><pre></pre><em></em><div class="row"><button type="button" data-close>Put it back</button></div></div></section>
+<section id="options" class="sheet" hidden><div class="card"><h2>Options</h2>
+  <label class="set" for="o-sub">Subtitles<input type="checkbox" id="o-sub" checked></label>
+  <label class="set" for="o-big">Larger text<input type="checkbox" id="o-big"></label>
+  <label class="set" for="o-mute">Mute all sound<input type="checkbox" id="o-mute"></label>
+  <label class="set" for="o-turn">Turn gently toward whoever is speaking<input type="checkbox" id="o-turn" checked></label>
+  <label class="set" for="o-smooth">Smooth movement instead of stop-motion<input type="checkbox" id="o-smooth"></label>
+  <label class="set" for="o-low">Simpler picture for slower machines<input type="checkbox" id="o-low"></label>
+  <div class="row"><button type="button" data-close>Carry on</button><button type="button" class="main" id="again">Start the night again</button></div></div></section>
+<div id="fade"></div>
+<section id="end" class="sheet" hidden><div class="card"><h2></h2><p id="blurb"></p><ul id="marks"></ul><div class="row"><button class="main" id="replay" type="button">Play another night</button><button id="copy" type="button">Copy the log</button></div><div id="log" tabindex="0" aria-label="The station log of your night"></div></div></section>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

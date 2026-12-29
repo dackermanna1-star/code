@@ -1,0 +1,1294 @@
+# SIGN-OFF. The main scenes.
+#
+# N = Nell, D = Dez, O = Ottoline (on tape), V = Pruitt (on the phone), C = Maud (a caller)
+# N(mood): line          a spoken line. "a || b" picks between versions.
+# ^ line                 comes in on top of the end of the last line
+# ^^ line                cuts the last line off
+# * action               stage direction, once the last line is done
+# & action               stage direction, while the last line is still going
+# [cond] ...             only if true
+# {name}: a ~~ b         a if the player's name can be spoken, otherwise b
+
+@open_1
+* air on
+* N at mic
+* D at board
+* N look mic
+* wait 1.2
+N(onair): ...and she writes, "The harbour has frozen over, and so has my husband, but your voice keeps at least one of us warm." Signed, Awake on Saltery Row.
+N(onair): Well, Awake. There are two of us up here, one heater, and a great deal of weather.
+* sfx door
+& D look P
+& N look P
+* D face surprised
+* N face surprised
+N(onair): And the door has just opened, listeners, and in has walked... a surprise.
+* D gesture hush
+D(whisper): Don't say anything. We're live. Red light. Live.
+
+@open_spoke
+* N face onair
+N(onair): That voice you may have caught belongs to an old friend of the programme, who has forgotten what the red light means.
+D(whisper): It means that. It means don't do that.
+
+@open_swore
+* D face laugh
+N(onair): And that is a word we have now broadcast to eleven parishes.
+D(whisper): First one since ninety-eight. I'm so proud.
+
+@open_silent
+N(onair): A surprise who still remembers how to stand very still in a studio. That's breeding, listeners. You can't teach it.
+* N gesture nod
+
+@open_out
+N(onair): We'll take some music. This is the one my mother opened every night with, and you'll hum it whether you like it or not.
+* music theme
+* wait 1.0
+* air off
+* N face flat
+N(flat): Are we clear?
+D(flat): We're clear.
+* wait 0.6
+
+@greet_1
+* D goto greet
+* D look P
+* D face bright
+D(bright): {name}! ~~ Ha! Look who it is!
+D(warm): Nine years, and you still come in on the wrong cue.
+* N goto greetN
+* N look P
+N(dry): Hold on. Give me one second. I have to stop being charming.
+* N gesture breathe
+* wait 0.7
+N(warm): {name}. ~~ There you are.
+N(warm): You're covered in snow. Of course you are. You always did arrive looking like something that had happened to somebody.
+* gist
+N(bright): Well, go on. You've not seen us in nine years. How do we look?
+
+@greet_praise
+* N gesture touchhair
+N(bright): Liar. You can stay all night.
+D(laugh): She's been up since Tuesday. You want to be careful, she'll believe you.
+
+@greet_bad
+* D gesture laugh
+D(laugh): Oh, that's lovely. Nine years, and they came back honest!
+N(dry): One forgets how refreshing it isn't.
+
+@greet_missed
+* N face touched
+N(soft): Oh. Well.
+D(soft): Yeah. Us too. It's been... it's been very quiet through that glass.
+* bond both 1
+
+@greet_howru
+D(bright): Us? Fine. We're fine. Nell, are we fine?
+N(bright): We're wonderful.
+* wait 0.8
+D(dry): There you go. Wonderful.
+
+@greet_silent
+* wait 0.6
+N(dry): That's a long pause for a radio studio.
+D(dry): Give them a minute. It's a lot of cardigan to take in.
+
+@greet_other
+N(dry): Still answering a different question. I have missed that.
+D(warm): Nine years. Not a day more normal.
+
+@asked_1
+* N goto mic
+* N look D
+N(warm): I must say, it was good of you to answer Dez's letter.
+* D look N
+D(confused): My letter? You wrote.
+N(dry): I certainly did not write.
+^D(tense): Well, somebody did, Nell. Nobody comes up those stairs for the parking.
+* gist
+* N look P
+N(bright): Which of us was it, then? Who asked you to come tonight?
+
+@asked_dez
+* D face nervous
+* D gesture rubneck
+D(nervous): Okay. Yes. It was me. It's a big night, I wanted a full room.
+N(suspicious): What's big about it?
+D(nervous): Nine thousand, Nell. It's the nine-thousandth show.
+N(dry): You've never counted anything in your life.
+* hint sale
+* side nell 1
+
+@asked_nell
+* N face surprised
+N(confused): Did I? No. That's one of Dez's. He signs things for me and forgets to say.
+D(tense): Signs things. Yeah. Ha.
+* D look away
+* hint sale
+
+@asked_nobody
+N(soft): Nobody. You just came.
+D(soft): Tonight. Out of every night there's been. You just came up the stairs tonight.
+* D look N
+N(suspicious): Why are you saying it like that?
+D(nervous): No, nothing. It's just nice.
+* hint sale
+* bond both 1
+
+@asked_other
+D(nervous): It was me. All right? I wrote. It's the nine-thousandth show, I thought there should be somebody here who'd... who'd know what that was.
+N(soft): That's almost sentimental.
+D(dry): Don't tell the listeners.
+* hint sale
+
+# ---------------------------------------------------------------- act one
+
+@heater_in
+* D goto heater
+* wait 0.5
+* sfx clunk
+* D gesture kick
+D(dry): Don't sit too close to that. It bites.
+N(dry): It's temperamental.
+D(tense): It's fifty years old, Nell. It isn't temperamental. It's dying.
+* D look P
+D(tense): See, we had some money. In the spring. Not a lot. Enough for one thing. And I said, heater. I said, people with fingers. And we got...
+N(cold): Do finish.
+D(sharp): We got a piano tuner.
+* N goto piano
+N(tense): The piano was flat.
+^D(sharp): There's no piano in the show! There's not been one note of piano in the show since Mum died!
+* gist
+* N look P
+N(cold): Then let's have it settled by somebody sensible. One small pot of money, one cold room. The piano, or the heater?
+
+@heater_piano
+N(bright): Thank you. It isn't sentiment. It's maintenance.
+* D gesture throwhands
+D(sharp): Maintenance of what, though? Who's it for?
+* N look piano
+N(quiet): It holds its tune very well now. If anyone should want it.
+* side nell 2
+* tension 5
+
+@heater_heater
+* D gesture point
+D(bright): Thank you! Somebody with a circulatory system!
+N(cold): Well. I am glad everyone will be warm.
+D(tired): Nobody's warm, Nell. We didn't get it. That's the whole... that's what the story's about.
+* side dez 2
+* tension 5
+
+@heater_both
+N(dry): Diplomatic. You used to be no use in a fight then, either.
+D(dry): Best seat in the house, that board. Nice thick bit of glass in front of it.
+* tension 2
+
+@heater_why
+* N look piano
+* N face sad
+* wait 0.6
+N(soft): Because if it's kept in tune, someone might come in and play it.
+* wait 0.9
+D(quiet): She's not coming in, Nell.
+N(quiet): I know that, thank you.
+* insight nell 1
+* tension 3
+
+@heater_silent
+D(dry): No, they're right. Never answer that. It's a trap with a lid on.
+N(dry): It was a simple question about a piano.
+
+@heater_back
+D(tense): So. The heater. I'm not finished about the heater.
+
+@mail_in
+* N goto basket
+* N face bright
+N(bright): Now, you'll like this. Come and look. That's this week's.
+* D look basket
+D(flat): Full basket.
+N(bright): By hand! In ink! People go on about loneliness, and then they sit down and do this. It rather makes you believe in people.
+D(dry): Makes you believe in something.
+* N look D
+N(sharp): Meaning what, Desmond?
+D(nervous): Meaning nothing. Meaning, lovely penmanship. Really... consistent.
+* hint letters
+* gist
+* N look P
+N(bright): Ignore him. You choose tonight's for me. What do they need out there, something sad or something funny?
+
+@mail_sad
+* N gesture read
+N(onair): "Dear Small Hours. I put two cups out again this morning. I didn't notice until the kettle boiled, and then I thought, well, I'll drink both."
+* wait 0.8
+N(quiet): Yes. That one, I think.
+* D look N
+D(soft): That's a good one, Nell. You... that's a really good one.
+N(tense): I only read them.
+* hint letters
+* insight dez 1
+
+@mail_funny
+* N gesture read
+N(onair): "Dear Small Hours. My neighbour's goat has learned to open doors, and I'm sorry to say it prefers me."
+* D gesture laugh
+D(laugh): That's... okay, that's actually funny.
+N(bright): Isn't it? I thought the "sorry to say" was the...
+* wait 0.5
+D(suspicious): The what?
+N(tense): The best bit. When I read it. This afternoon.
+* hint letters
+
+@mail_who
+N(tense): Regulars, mostly. Night people. Nobody you'd know.
+D(dry): Nobody anybody would know.
+N(sharp): Is there something wrong with your throat, Desmond, or does it just come out like that?
+* hint letters
+* tension 4
+
+@mail_accuse
+* N face shocked
+* wait 1.0
+N(cold): What an extraordinary thing to say.
+D(tense): Is it?
+N(cold): I'd like us to talk about something else, please. We have a record ending in three minutes and I'd like to not be asked that.
+* know letters
+* tension 12
+* bond nell -1
+
+@mail_silent
+N(dry): Nobody wants to be responsible. I'll choose. I generally do.
+
+@mail_other
+N(dry): I'll put that down as "either".
+
+@mail_back
+N(tense): The letters. I was asking you about the letters.
+
+@music_in
+* D goto turntable
+* D look P
+D(bright): Quick, while she's not looking. New thing. Three kids out of Tarrow with a broken organ. It's alive, you know? It sounds like somebody made it on purpose.
+* N look D
+N(dry): It's past midnight, not a fairground.
+D(tense): We've played the same forty records for thirty-one years!
+N(cold): Forty-three.
+* gist
+* D look P
+D(tense): What goes on next? You're holding it. Mum's theme again, or something from this century?
+
+@music_new
+* music organ
+* D gesture dance
+D(bright): There! Listen to that! Hear that bit? That's a mistake, and they kept it!
+N(dry): It does rather go on.
+D(quiet): She used to like new things. Mum. She used to send me to the harbour to buy records off the boats.
+N(tense): She did not.
+D(quiet): You were asleep. You always missed the good part.
+* side dez 2
+* tension 4
+
+@music_old
+* music theme
+N(warm): Thank you. Some things are good because they stay the same.
+D(tired): Some things stay the same because nobody's allowed to touch them.
+* side nell 2
+* tension 5
+
+@music_both
+D(dry): Diplomatic. Great. I'll play half of each, very fast.
+N(dry): That would be the organ one again.
+* D gesture laugh
+* tension -3
+
+@music_silent
+D(tired): Right. Nobody ever wants to pick. That's how you get thirty-one years.
+
+@music_back
+D(tense): Anyway. A record. Somebody's got to pick a record.
+
+@photo_in
+* N goto photos
+* N look photos
+N(soft): You won't have seen the wall since... no. You wouldn't have. It's two years in March since she died.
+D(quiet): They know, Nell.
+* gist
+* N look P
+N(cold): Do they? Did you know? Only there wasn't a card.
+
+@photo_yes
+N(cold): And there wasn't a card.
+D(sharp): Nell.
+N(cold): I'm not cross. I'm just noting it.
+* bond nell -1
+* tension 5
+
+@photo_no
+* D gesture rubneck
+D(sad): That's on me. I should've rung you. I had your number in my hand. I stood there with it.
+N(soft): You never told me that.
+D(quiet): It was a bad week for telling people things.
+* bond dez 1
+
+@photo_sorry
+* N face touched
+N(soft): Thank you. You'd be surprised how few people just say that. They say "at least."
+D(quiet): "At least it was quick."
+N(quiet): "At least you've got the programme."
+* bond nell 1
+* insight nell 1
+
+@photo_other
+N(quiet): Well. She'd have said something rude about your coat, and then given you hers.
+
+@photo_2
+* D goto centre
+* D look N
+D(quiet): Tell them where you were.
+N(tense): I was here.
+D(quiet): She was on the air.
+N(tense): I finished the programme. It's what she would have done.
+* gist
+D(hurt): I was sat holding her hand with the wireless on, Nell. I was listening to you read out a letter about somebody's cat.
+* wait 1.4
+N(quiet): She liked the letters.
+* tension 10
+* D look P
+D(hurt): Would you have stopped? If that was you, at that microphone, and you knew? Would you have stopped the show?
+
+@photo_stop
+D(hurt): Yeah. Yeah, so would I.
+* N look away
+* N face hurt
+N(cold): It's very easy to be good at somebody else's worst night.
+* side dez 2
+* tension 6
+
+@photo_goon
+N(quiet): Thank you.
+D(hurt): Right. So it's just me, then. It's just me that thinks that's mad.
+* side nell 2
+* tension 6
+
+@photo_kind
+* wait 0.5
+N(sad): I knew what time it was. I looked at that clock and I knew, and I turned the page over and kept reading.
+* D face soft
+D(soft): You never said that.
+N(quiet): You never asked me. You've only ever told me.
+* insight nell 1
+* insight dez 1
+* tension -4
+
+@photo_silent
+* wait 0.8
+D(tired): No. Okay. That's not a fair thing to ask a person in a wet coat.
+
+@photo_back
+N(tense): We were talking about my mother, I think. We generally are.
+
+@iv_in
+D(flat): Record's running out. Thirty seconds.
+* N goto mic
+* D goto board
+N(bright): Good. You take the guest microphone. It's painless.
+D(dry): It's never been painless.
+* N face bright
+D(flat): In five. Four. Three.
+* music duck
+* air on
+* wait 0.6
+N(onair): You're with The Small Hours. And beside me tonight, in a wet coat, is the best pair of hands that ever ran this board.
+N(onair): They left us nine years ago, on a Thursday, between the shipping news and the weather.
+* gist
+* N look P
+N(onair): So, for everyone at home who has been wondering. Why did you go?
+
+@iv_money
+N(onair): The money! Well, nobody can say this programme ever tempted anybody with that.
+D(onair): We offered them a pie once.
+
+@iv_fighting
+* N face onair
+N(onair): The bickering? Listeners, we never bicker.
+D(onair): We do a bit.
+N(onair): We do not.
+D(onair): There you go. That's one now.
+* tension 4
+
+@iv_mother
+* N face shocked
+* wait 1.2
+N(onair): My mother asked you. Well! That's... we'll save that one for after the weather, I think.
+* D look N
+D(whisper): Did you know that?
+* tension 8
+* hint tape
+
+@iv_love
+N(onair): Ah. Well. It's that sort of hour, isn't it?
+D(whisper): In love with who?
+N(onair): My brother is mouthing something. I shall ignore him, as is traditional.
+
+@iv_self
+* N face soft
+* wait 0.6
+N(soft): That's a better answer than I was ready for.
+N(onair): There'll be somebody listening tonight who needed to hear that. I hope they've got a pencil.
+* bond nell 1
+
+@iv_sorry
+N(onair): An apology, live, in front of the whole harbour. You could have used a stamp.
+D(onair): Accepted. She's nodding. You can't hear it, but she's nodding.
+* bond both 1
+
+@iv_refuse
+N(onair): A mystery guest! We had one of those in the first year. He turned out to be here about the drains.
+
+@iv_insult
+* N face onair
+N(onair): And there it is, the famous charm! We'll be sending that round the harbour for days.
+D(whisper): That went out. You know that went out?
+* tension 8
+
+@iv_reveal
+* N face shocked
+* D face shocked
+* wait 1.0
+N(onair): I'm so sorry, listeners, we seem to have a crossed line. Isn't that funny?
+D(whisper): Music. Music, music, music.
+* tension 16
+
+@iv_swore
+N(onair): And good evening to the Broadcasting Standards people, who I believe are also awake.
+* tension 4
+
+@iv_silent
+* wait 0.6
+N(onair): Listeners, that sound is a person thinking. Or it's dead air. We've had both.
+
+@iv_other
+N(onair): As clear as ever! You see why we kept them behind glass.
+
+@iv_out
+D(onair): And we're glad to have them back. For the last... for the big one.
+* N look D
+N(onair): The nine-thousandth.
+D(onair): That. Yeah.
+N(onair): More after this.
+* music theme
+* air off
+* wait 0.8
+* N face suspicious
+N(suspicious): Why did you say "the last"?
+D(nervous): Slip of the tongue.
+N(cold): You don't slip. You're an engineer.
+* hint sale
+* tension 6
+
+@phone_ring
+* phone ring
+* D look phone
+* N look phone
+N(confused): Who rings at this hour?
+D(nervous): I'll get it. In a second. It'll stop.
+
+@phone_dez
+* D goto phone
+* phone stop
+D(nervous): I've got it, I've got it. Hello? Yes. No, not now. Yes. One o'clock. I said yes.
+* sfx hangup
+N(suspicious): Well?
+D(nervous): Weather people.
+* gist
+* N look P
+N(suspicious): Did that sound like the weather to you?
+
+@phone_player
+* phone stop
+* sfx pickup
+V(phone): Evening. Pruitt here, from Placid. Just confirming the one o'clock cutover. Once she's switched, she's switched, so if anybody up there wants to say their goodbyes, say them before one.
+V(phone): You'll let Mr Arkwright know? Tell him it's all signed and through. Night, then.
+* sfx hangup
+* know sale
+* D look P
+* D face afraid
+* N look P
+D(nervous): Who was that?
+
+@phone_cover
+* D face relieved
+D(warm): Right. Yeah. We get a lot of those.
+N(suspicious): Do we?
+* wait 0.6
+D(whisper): Thank you.
+* bond dez 2
+* set covered
+
+@phone_yes
+D(nervous): See? Weather. There's a lot of it about.
+N(dry): There is. I can see it. I'm not sure who'd need to telephone.
+* bond dez 1
+* set covered
+
+@phone_no
+N(cold): No. It didn't to me, either.
+D(tense): It was a man about the mast. It's boring. I'll tell you tomorrow.
+N(cold): You'll tell me tomorrow.
+* hint sale
+* tension 8
+
+@phone_silent
+* N look D
+N(cold): You see, they've gone all quiet as well. It's catching.
+D(tense): It's one phone call, Nell.
+* hint sale
+* tension 5
+
+@adez_in
+* N look kettle
+N(tired): I'm going down to fill the kettle. Nobody else will. Nobody else has ever once been thirsty in this building.
+* N goto out
+* sfx door
+* wait 0.8
+* D goto near
+* D look P
+D(whisper): Okay. Quick. How does she seem to you? Nell. Does she seem all right?
+* gist
+
+@adez_fine
+D(quiet): Yeah. She's good at that. She isn't, though.
+
+@adez_bad
+* D face relieved
+D(quiet): Yeah. Thank you. I thought it was only me that could see it.
+* bond dez 1
+
+@adez_other
+D(quiet): You don't know. No. Me neither, and I'm sat four feet away every night.
+
+@adez_2
+* D look door
+D(nervous): I've done something. And I need to tell someone who'll not make a face.
+* gist
+* D look P
+D(pleading): Can you keep something from her? Only until one o'clock.
+
+@adez_tell
+* D face sad
+* wait 0.5
+D(sad): I sold it. The frequency, the mast, the name. Placid have it from one o'clock tonight. It's rain sounds. It's rain sounds, and adverts for mattresses.
+D(nervous): She thinks it's the nine-thousandth show. It's the last one. I made up the nine thousand. I've no idea what number it is.
+* know sale
+* set promised
+
+@adez_refuse
+* D face hurt
+D(tired): No. No, you never could. Forget it. It's a boiler thing. It's just the boiler.
+* hint sale
+* bond dez -1
+
+@adez_ask
+D(pleading): Say something. Say I'm not a monster.
+
+@adez_kind
+* D face touched
+D(soft): Okay. Okay. I've been carrying that about since October.
+D(quiet): I kept thinking she'd ask me. "What's wrong, Dez?" One time. And I'd have told her. She asked me if I'd moved her scissors.
+* insight dez 2
+* bond dez 1
+
+@adez_harsh
+* D face hurt
+D(hurt): Yeah. That's what it says in my head and all, only it does it in her voice.
+* insight dez 1
+* tension 6
+
+@adez_truth
+D(nervous): I know. I know I do. I've had the sentence ready for three months. It's only got four words in it.
+* insight dez 1
+
+@adez_silent
+D(tired): Right. That's about what I say to myself.
+
+@adez_out
+* sfx door
+* N goto centre
+* N look D
+N(bright): What are we whispering about?
+D(nervous): Scissors.
+
+@anell_in
+* D look window
+D(tired): Mast's icing up. If I don't go and hit it with a broom we'll be broadcasting to the car park.
+* D goto out
+* sfx door
+* wait 0.8
+* N goto near
+* N look P
+N(quiet): He's been strange all week. He has been... nice.
+* gist
+N(quiet): Has he said something to you? You'd tell me, wouldn't you?
+
+@anell_no
+[knows.sale] * set lied
+N(quiet): No. No, you'd have said. You were always the one who said.
+
+@anell_yes
+N(tense): What, then? No. Don't. If it's bad, let him say it. He's never once finished a difficult sentence, and I'd like to see it.
+* bond nell 1
+* hint sale
+
+@anell_sale
+* N face shocked
+* wait 1.8
+N(quiet): Say that again. No. Don't.
+N(cold): I'm going to be perfectly normal when he comes back in. Watch me. It's what I do for a living.
+* know sale
+* set nellknows
+* tension 18
+* bond nell 1
+
+@anell_other
+N(tired): You don't have to answer. I ask people things for a living, I forget they're allowed not to.
+
+@anell_2
+* N goto basket
+* N look basket
+* wait 0.6
+N(soft): I'm going to tell you something, and I would like you to remember that I'm very tired.
+N(quiet): They stopped. The winter after she died. I came in one night and the basket was just... a basket. And I had ten minutes to fill, and it was so quiet out there.
+* wait 1.0
+N(sad): So I wrote one. It was only going to be one.
+* know letters
+* gist
+* N look P
+N(pleading): Please say something. I can't bear it when nobody says anything. That's rather the whole trouble.
+
+@anell_kind
+* N face touched
+N(soft): You're kind. You were always kind, it was very annoying at the time.
+N(quiet): She's got a name, you know. Awake, on Saltery Row. She's a widow. I worry about her. Isn't that ridiculous? I lie there and I worry about her.
+* insight nell 2
+* bond nell 1
+
+@anell_harsh
+* N face hurt
+N(cold): Yes. Well. You wanted to know what the glass was for.
+* insight nell 1
+* bond nell -1
+* tension 6
+
+@anell_truth
+N(quiet): Tell Dez. Yes. He buys the stamps, did you know that? He bought me a new pen for Christmas. I nearly died.
+* insight nell 1
+
+@anell_silent
+* wait 0.6
+N(sad): No. All right. That's just what it was like.
+* insight nell 1
+
+@anell_out
+* sfx door
+* D goto centre
+D(bright): Mast's clear. I only fell off it the once. What did I miss?
+N(bright): Nothing at all.
+
+# ---------------------------------------------------------------- on-air links
+
+@link_low
+D(flat): Twenty seconds, boss.
+* N goto mic
+* D goto board
+* N face onair
+* music duck
+* air on
+N(onair): The Small Hours, still here, and so are you. The ferry's off until morning, the road's gone, and nobody can get to you and ask you to do anything. Enjoy it. || That was that, and this is The Small Hours. If you're up, you're in good company. If you're asleep, I don't know how you're doing this.
+D(onair): Snow on the high ground, snow on the low ground, and snow on my van.
+N(onair): Here's something to hold on to.
+* music next
+* air off
+
+@link_mid
+D(tense): Nell. Ten seconds. Nell.
+* N goto mic
+* D goto board
+* N face onair
+* music duck
+* air on
+N(onair): You're with The Small Hours, where it is a perfectly lovely evening. My brother is here. He's been so quiet. I expect he's thinking of ways to improve us.
+D(onair): I'm just pressing the buttons, listeners. That's what I'm for.
+N(onair): And doesn't he do it well.
+* wait 0.5
+N(onair): Music.
+* music next
+* air off
+* N face cold
+N(cold): "That's what I'm for."
+D(cold): You started it.
+* tension 4
+
+@link_high
+D(tense): Record's done. We're on. Nell, we're on, we're on.
+* N goto mic
+* N face onair
+* music duck
+* air on
+* wait 0.5
+N(onair): The Small Hours. This next one goes out to anybody who was ever let down by a person whose shoelaces they used to tie.
+D(onair): And I'd like to send it to anyone who's never once been asked what they wanted.
+N(onair): That's a lovely thought, Desmond. Do you want something?
+D(onair): I want you to play the record, Nell.
+* music next
+* air off
+* tension 6
+
+# ---------------------------------------------------------------- the break
+
+@blow_sale_dez
+* D face afraid
+* D goto centre
+D(nervous): Nell. Can you stop doing that a second. Can you put the pen down.
+N(suspicious): I'm listening.
+D(nervous): It's not the nine-thousandth show.
+* wait 0.6
+D(sad): It's the last one. I've sold it, Nell.
+
+@blow_sale_told
+* N look P
+* D look P
+* N face shocked
+* wait 1.0
+N(quiet): What did you say?
+* D look N
+D(nervous): Nell...
+N(cold): No. I heard it. I'd like to hear you say it.
+D(sad): It's sold. It goes over at one o'clock. I've sold it, Nell.
+
+@blow_sale_nell
+* N goto centre
+* N look D
+N(cold): Desmond. What happens at one o'clock?
+* D face afraid
+* wait 0.8
+D(nervous): Who said anything happens at...
+^^N(angry): What happens at one o'clock!
+D(sad): Placid. They have it from one. I sold it, Nell.
+
+@blow_sale_2
+* music stop
+* N face angry
+N(quiet): When?
+D(sad): October.
+N(angry): October! We did the whole of Christmas! You let me book the choir!
+* D gesture throwhands
+D(angry): There's no money, Nell! I've been paying the electric! I've been paying it out of my van!
+N(angry): Then you tell me that! You come up the stairs and you tell me that, with your mouth!
+* tension 14
+* out sale
+* gist
+[!told] * N look P
+[!told] N(cold): Did you know?
+
+@knew_yes
+* N face hurt
+N(hurt): You knew. You stood there, and you let me read out the weather.
+* D look P
+D(quiet): Leave them out of it. It's not theirs.
+* bond nell -1
+* insight dez 1
+
+@knew_no_true
+N(quiet): No. No, I can see that. Then it's just the one of you.
+* bond nell 1
+
+@knew_no_lie
+* D look P
+D(quiet): They did, Nell. They knew. Don't... it's all right. We're not doing any more of that tonight.
+* N face hurt
+N(hurt): I asked you. I asked you straight out.
+* bond nell -2
+* bond dez -1
+
+@knew_silent
+N(cold): That's a yes. I know what a yes sounds like with nobody talking in it.
+* bond nell -1
+
+@blow_letters_told
+* N face shocked
+* N look P
+* wait 0.8
+N(quiet): Please don't.
+D(tense): No. Go on. Let's have it. Let's have it out loud.
+
+@blow_letters_dez
+* D goto basket
+* D look N
+D(sharp): There's nobody listening, Nell!
+^N(angry): There are letters! Every week, there are letters!
+D(angry): I do the post! I buy the stamps! Do you think I don't know what a postmark looks like?
+
+@blow_letters_2
+* music stop
+* N face hurt
+* wait 1.2
+N(quiet): How long have you known?
+D(hurt): I drove out to Saltery Row. In the spring. She'd said she couldn't get about, so I took her some soup.
+* wait 0.8
+D(hurt): It's a car park, Nell. I stood in a car park with soup.
+* wait 1.2
+N(sad): What kind of soup?
+D(sad): Leek.
+* out letters
+* insight dez 1
+* tension 6
+* gist
+* N look P
+N(sad): You must think I've lost my mind.
+
+@mad_kind
+* N face touched
+N(quiet): I don't feel mad. That's what frightens me. It felt like company.
+D(quiet): It was good, Nell. That's what killed me. They were good.
+* insight nell 1
+* insight dez 1
+* tension -6
+
+@mad_harsh
+* N face cold
+N(cold): Well. There's one letter I didn't have to write.
+D(sharp): Hey. Easy. Only I get to do that.
+* bond nell -2
+* bond dez -1
+* tension 6
+
+@mad_silent
+N(tired): No. Don't answer. I'd have it on the air by Friday.
+
+@silence_in
+* wait 1.5
+* music runout
+* D look turntable
+D(quiet): Nell. The record's finished.
+N(cold): I know.
+D(quiet): There's nothing going out. We're on dead air.
+* N goto window
+* N look window
+N(quiet): Good.
+* wait 5.0
+
+@silence_spoken
+* N look P
+* wait 0.6
+N(quiet): Thirty-one years, and we've never had a silence longer than four seconds. She used to count them on her fingers.
+D(quiet): What was that one?
+N(quiet): Longer than four.
+* insight nell 1
+
+@silence_kept
+* wait 4.0
+* N face soft
+N(quiet): It isn't as loud as I thought it would be.
+* D face soft
+* wait 1.0
+D(quiet): No.
+* insight nell 2
+* insight dez 1
+* tension -10
+
+@silence_music
+* N face sad
+N(tired): You see? You can't stand it, either. Nobody can. That's the job.
+* tension -4
+
+# ---------------------------------------------------------------- the reckoning
+
+@rn1
+* N goto near
+* N look P
+N(quiet): You watched us through that glass for years. You must have thought something.
+* gist
+N(pleading): What is it that I'm so afraid of? Go on. I'd like to hear somebody else say it.
+
+@rn1_hit
+* N face shocked
+* wait 1.2
+N(sad): Yes.
+* wait 0.6
+N(sad): As long as I'm talking, somebody might be there. And if I stop, and it's quiet, then I'm just a woman in a shed.
+* D look N
+D(soft): You're a woman in a shed with me in it.
+* insight nell 2
+* insight dez 1
+* tension -8
+
+@rn1_near
+N(soft): That's not it. But it's near it. It's in the same street.
+* insight nell 1
+
+@rn1_miss
+N(tired): No. Never mind. It was an unfair thing to ask, at this hour, in those shoes.
+
+@rn1_harsh
+* N face cold
+N(cold): That's one theory. It has the advantage of being short.
+* tension 6
+* bond nell -1
+
+@rn1_silent
+* wait 0.8
+N(quiet): You did that then, as well. I'd look up, and you'd be looking at the dials.
+
+@rd1
+* D goto near2
+* D look P
+D(quiet): Why didn't I just tell her? I've had since October. I had it written on my hand one day. I washed up.
+* gist
+D(pleading): You tell me. Because I honestly can't work it out.
+
+@rd1_hit
+* D face sad
+* wait 1.0
+D(sad): Because then it'd be me. Mum started it, Nell kept it going, and I'm the one that turned it off.
+N(soft): Oh, Dez.
+D(hurt): I'm not even in the name of it. Do you know that? "Nell Arkwright, and Dez on the buttons."
+* insight dez 2
+* insight nell 1
+* tension -8
+
+@rd1_near
+D(quiet): Maybe. Yeah. Maybe that's some of it.
+* insight dez 1
+
+@rd1_miss
+D(tired): No. Okay. I thought somebody might just know.
+
+@rd1_harsh
+D(hurt): Right. That's on the list. That one's quite near the top.
+* tension 6
+* bond dez -1
+
+@rd1_silent
+D(tired): Yeah. That's what I got, too.
+
+@callback_mother
+N(quiet): You said it on the air. That my mother asked you to go. Was that true?
+
+@callback_mother_yes
+* wait 0.8
+N(sad): She was clearing the place out, wasn't she? She was trying to get us all to go home, one at a time. And we thought she was being cruel.
+D(quiet): She did me at Easter. Told me I'd make a good plumber.
+* insight nell 1
+* insight dez 1
+* hint tape
+
+@callback_fighting
+D(quiet): You said you left because of the fighting. You said it live, and we laughed.
+N(quiet): I laughed. You did the joke.
+D(sad): It wasn't a joke, though, was it?
+
+@callback_fighting_yes
+N(sad): We drove you out of the only warm chair in the building.
+D(sad): We're not even good at it. All this practice, and look.
+* insight nell 1
+* insight dez 1
+
+@callback_self
+N(quiet): I keep thinking about what you said on the air. About why you went. I thought, you can just do that. A person can simply do that.
+D(quiet): I thought it as well.
+* insight nell 1
+* insight dez 1
+
+@callback_money
+D(quiet): You said you left for the money. I was angry about that for nine years. And then in October I signed a thing, for money.
+N(quiet): How much was it?
+D(sad): Eleven thousand. And they're keeping the van.
+* insight dez 1
+
+@callback_love
+N(quiet): You left for love, you said. Nobody's ever left here for love. My husband left for daylight.
+D(quiet): Rowan was all right.
+N(sad): Rowan was lovely. I used to come home and he'd be getting up.
+* insight nell 1
+
+@callback_sorry
+D(quiet): You said sorry, before. On the air. Nobody in this family's ever done that sober.
+N(quiet): I should like to see how it's done.
+* insight nell 1
+* insight dez 1
+
+@callback_silent
+N(quiet): I asked you why you left, and you didn't say. I've been turning it over all night. I think I'd made up my mind it was me.
+
+@tape_found
+* N look P
+* N face afraid
+N(tense): Put that down, please.
+D(confused): What is it?
+N(tense): It's blank. I've checked it.
+
+@tape_in
+* N goto tapes
+* N look tapes
+* wait 0.8
+N(quiet): There's a tape.
+D(confused): What tape?
+N(quiet): She made it the week before. It's got "for after" on it, in her writing. I told you it was blank.
+* wait 1.0
+D(hurt): You said you'd checked it.
+N(sad): I had checked it. I heard her breathe in, and I turned it off.
+* out tape
+* tension 6
+* gist
+* D look P
+D(quiet): Two years. What do we do? Do we play it?
+
+@tape_no
+* wait 0.8
+N(quiet): No. Not tonight. It's enough to know she said something.
+D(quiet): We'll do it at home. In daylight. With a sandwich.
+* insight nell 1
+
+@tape_play
+* N goto tapes
+* sfx tape
+* wait 1.2
+* N look tapes
+* D look tapes
+O(tape): Is it going? The little wheels are going. Right.
+O(tape): Nell. Dez. If you've got this on, then you've been arguing, so sit down, the pair of you.
+O(tape): I started that programme because I couldn't sleep. That's all it was. People tell it as though I'd had a calling. I had a bad back.
+& N face laugh
+O(tape): I never asked you to keep it going. I asked you to keep each other company, and I think you may have thought I meant on the wireless.
+* N face sad
+* D face sad
+O(tape): So. When it's time, turn the heater off, lock the door, and have some breakfast. That's all. It was lovely. How do you stop this thing?
+* sfx tapeend
+* wait 2.0
+* set tapeplayed
+* insight nell 2
+* insight dez 2
+* tension -20
+D(sad): "How do you stop this thing."
+N(laugh): She never did know.
+
+@last_ask
+* N goto centre
+* D goto board
+* D look N
+D(quiet): It's ten to. We've got one more link in us, if you want it.
+* gist
+* N look P
+N(quiet): What would you do? If it was yours. You've got the last ten minutes of it. What do you say to them?
+
+@last_truth
+* N face afraid
+* wait 1.0
+N(nervous): The truth. On that. To them.
+D(soft): There might be nobody there, Nell.
+N(quiet): Then it won't matter, will it?
+* insight nell 1
+
+@last_truth_no
+* wait 0.8
+N(tired): The truth. I think I've had enough of it for one night. I don't know how people drink it neat.
+
+@last_cold
+N(cold): I expect you're right. I expect everybody's right. It must be so restful.
+
+@last_keep
+* D look N
+D(quiet): There's nothing to keep, though. It goes over at one whether we're stood here or not.
+N(quiet): Let me have the ten minutes, then.
+
+@last_end
+N(soft): Yes. I think so too. I think I've thought so for a while.
+* insight nell 1
+
+@last_other
+N(quiet): Well. We'll find out what I say when I've said it.
+
+# ---------------------------------------------------------------- endings
+
+@end_breakfast
+* N goto mic
+* D goto micD
+* D look N
+D(soft): Whenever you like. There's no hurry.
+* music sofly
+* air on
+* wait 0.8
+N(soft): This is The Small Hours. It's nearly one, and this is the last one there is.
+N(soft): My mother started this programme because she couldn't sleep. I kept it going because I didn't want to. And my brother has sat four feet away from me the whole time, and I've been telling you about him instead of talking to him.
+D(soft): Hello.
+N(laugh): Hello, Dez.
+N(soft): I'm Nell Arkwright.
+D(soft): I'm Dez Arkwright.
+N(soft): And there's somebody here by the board tonight who came up the stairs when they didn't have to. Thank you for that. Go to bed, everyone. We're going to go and have some breakfast.
+* air off
+* sfx heateroff
+* wait 1.5
+D(quiet): Four words. Do you want to hear them? I'd rehearsed them.
+N(quiet): Go on.
+D(soft): "Nell, I'm really tired."
+* N gesture hug
+* wait 1.5
+N(soft): So am I, love. So am I.
+* light dawn
+* wait 3
+
+@end_linetwo
+* N goto mic
+* D goto board
+* N face afraid
+* music stop
+* air on
+* wait 1.5
+N(nervous): This is The Small Hours. I haven't got anything to read you.
+N(sad): I haven't had anything to read you for two years. There weren't any letters. I wrote them. There's no Awake on Saltery Row. There's a car park.
+N(sad): I made her up because I was frightened that there was nobody there. And I'd rather have told a hundred lies to somebody than the truth to an empty room.
+* wait 1.0
+N(quiet): So. If you're there, I'm sorry. And if you're not, then good night.
+* wait 3.5
+* phone ring
+* D look phone
+* N look phone
+* wait 1.5
+* D goto phone
+* phone stop
+* sfx pickup
+D(quiet): Small Hours.
+C(phone): Is that the wireless? This is Maud Teague, I'm at the lifeboat cottages. I've had you on every night for nineteen years.
+C(phone): I never wrote in, dear. You always seemed to have such a lot of letters.
+* N face touched
+* wait 1.5
+* phone lights
+* sfx ringmany
+D(laugh): Nell. Nell, look at the lines.
+N(sad): Oh. Oh, look at them all.
+D(soft): Which one do you want?
+* N gesture wipe
+N(laugh): Line two.
+* light warm
+* wait 3
+
+@end_nellgoes
+* N goto coat
+* N look door
+D(tense): Where are you going? Nell. There's ten minutes left.
+N(cold): They're your ten minutes. You signed for them.
+D(hurt): Nell, it's a blizzard out there!
+N(quiet): I've described this weather every night of my life. I should like to go and see it.
+* N look P
+N(quiet): Look after the levels.
+* N goto out
+* sfx doorslam
+* wait 3.0
+* D goto mic
+* D look mic
+* air on
+* wait 1.2
+D(sad): This is... hello. This is The Small Hours. It's Dez. I do the buttons.
+D(sad): She'll be back in a minute.
+* wait 4.0
+* sfx cutover
+* music rain
+
+@end_dezgoes
+* D goto coat
+D(tired): I can't do this one, Nell. I thought I could stand here for it, and I can't.
+N(cold): No. You just arrange things, don't you? You don't stay for them.
+D(hurt): I stayed for thirty years!
+* D look P
+D(sad): Watch the needle for her. She peaks when she's upset.
+* D goto out
+* sfx doorslam
+* wait 2.5
+* N goto mic
+* N face onair
+* air on
+N(onair): You're with The Small Hours, and here's one from a listener. She writes...
+* wait 1.8
+N(sad): She writes that her brother's just gone out without his gloves.
+* wait 2.0
+* sfx cutover
+* music rain
+* wait 1.0
+N(quiet): Am I on? Is this still on?
+
+@end_deadair
+N(cold): I've nothing to say to you.
+D(cold): First time for everything.
+* N goto coat
+* D goto coat
+* wait 1.0
+N(cold): After you.
+D(cold): No. After you. It's always after you.
+* N goto out
+* D goto out
+* sfx doorslam
+* wait 3
+* air on
+* wait 7
+* sfx cutover
+* music rain
+* wait 4
+
+@end_static
+D(flat): Five to one, boss.
+N(bright): Is it? It's flown. It's been so nice, just talking.
+* N goto mic
+* D goto board
+D(quiet): Yeah.
+* air on
+N(onair): You've been with The Small Hours, the nine-thousandth, and a very jolly one. We'll be here tomorrow, same time, same...
+* sfx cutover
+* music rain
+* air off
+* N face confused
+N(confused): Dez? I've lost my ears. There's something on the line. It sounds like rain.
+* D look P
+* wait 1.5
+D(quiet): Yeah. I was going to say.
+* wait 3
+
+@end_out_nell
+* N goto near
+* N face angry
+N(cold): No. That's enough. I've had drunks, I've had a man with a goat, and I have never been spoken to like that in this room. Off you go.
+* D goto door
+* D look P
+D(cold): Mind the stairs. They're iced.
+* sfx doorslam
+* wait 1
+
+@end_out_dez
+* D goto near
+* D face angry
+D(cold): Right. No. We're not doing this. Coat. Out.
+N(cold): Do hold the rail. I'd hate for you to be found up here.
+* sfx doorslam
+* wait 1
+
+@end_again_early
+* N look P
+N(cold): Oh. I see. Again.
+D(hurt): You only just got here!
+* wait 1
+
+@end_again
+* N look P
+* D look P
+D(hurt): Wait, you're not... now?
+N(quiet): Let them go, Dez. They did it before. There's a way they have of taking the coat.
+* wait 1
+
+@leave_warn
+* D look P
+D(nervous): You're not off, are you? There's no ferry. There's no road. You've got us until morning.
+
+@knew_yes_told
+* N look P
+N(hurt): And it took somebody in a wet coat to say it.
+* insight dez 1

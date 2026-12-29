@@ -1,0 +1,12 @@
+{
+  "name": "sign-off",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sign-Off: an original real-time interactive drama set in a harbour radio station",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "sim": "node tools/sim.mjs"
+  }
+}

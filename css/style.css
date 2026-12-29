@@ -1,0 +1,63 @@
+@font-face{font-family:"Bowlby One";src:url(../fonts/bowlby.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(../fonts/atkinson.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(../fonts/atkinson-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--deep:#10282b;--teal:#1f5c5f;--wool:#e6ab3c;--brick:#d4583d;--paper:#efe6d2;--ink:#1d1a16;--air:#ff4526}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--paper);font:17px/1.45 "Atkinson Hyperlegible",Verdana,sans-serif;-webkit-tap-highlight-color:transparent}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 52%,rgba(6,14,15,.62) 100%)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px}
+:focus-visible{outline:3px solid var(--wool);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* title */
+#title{position:fixed;inset:0;display:grid;align-content:end;padding:clamp(20px,5vh,56px) max(5vw,20px);background:linear-gradient(to top,rgba(11,28,30,.96) 0%,rgba(11,28,30,.80) 34%,rgba(11,28,30,0) 72%);overflow:auto}
+#title h1{font:400 clamp(56px,12vw,132px)/.86 "Bowlby One",Impact,sans-serif;margin:0 0 14px;color:var(--wool);letter-spacing:-.01em}
+#title p{max-width:54ch;margin:0 0 18px;text-wrap:pretty}
+form.go{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+form.go label{display:grid;gap:4px;font-size:15px}
+form.go input{height:52px;width:min(270px,70vw);padding:0 14px;border:0;background:var(--paper);color:var(--ink);font-size:19px;border-radius:3px}
+.main{height:52px;padding:0 26px;background:var(--brick);color:#fff;font-weight:700;font-size:19px;border-radius:3px}
+.main:hover{background:#e26a4d}.main:disabled{background:#4a5a5a;cursor:progress}
+#load{height:4px;background:rgba(239,230,210,.18);margin-top:16px;max-width:470px}#load i{display:block;height:100%;width:0;background:var(--wool)}
+#title small{display:block;margin-top:14px;font-size:14px;color:#c4beac;max-width:66ch}
+
+/* the lines */
+#subs{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);width:min(760px,calc(100% - 32px));display:grid;gap:6px;justify-items:center;pointer-events:none}
+.sub{background:rgba(13,28,30,.84);padding:7px 15px 8px;border-radius:3px;font-size:clamp(17px,2.1vw,21px);line-height:1.35;text-align:center;text-wrap:balance}
+.sub b{font-weight:700;margin-right:.45em}.sub.nell b{color:var(--wool)}.sub.dez b{color:#f08a6e}.sub.ottoline b,.sub.maud b,.sub.pruitt b{color:#9fd0c9}
+.sub.whisper span{font-style:italic;opacity:.86}.sub.cut span::after{content:" —"}.sub.old{opacity:.5}
+.big .sub{font-size:clamp(21px,2.8vw,28px)}
+
+/* the player's words, punched out on label tape */
+#say{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;width:min(660px,calc(100% - 32px));gap:8px}
+#say input{flex:1;height:52px;border:0;border-radius:4px;padding:0 16px;background:#0c3134;color:#fff;font-weight:700;font-size:18px;letter-spacing:.055em;text-transform:uppercase;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -3px 0 rgba(0,0,0,.35);text-shadow:0 1px 0 #7fa5a5}
+#say input::placeholder{color:#a9c4c1;text-transform:none;letter-spacing:0;font-weight:400;text-shadow:none}
+#say input:focus-visible{outline:2px solid rgba(230,171,60,.55);outline-offset:1px}
+#say button{height:52px;padding:0 18px;background:var(--teal);border-radius:4px;font-weight:700}
+#said{position:fixed;left:50%;bottom:86px;transform:translate(-50%,0);background:#0c3134;color:#fff;font-weight:700;letter-spacing:.055em;text-transform:uppercase;padding:5px 14px 6px;border-radius:3px;max-width:min(680px,calc(100% - 40px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #7fa5a5;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.35);opacity:0;pointer-events:none}
+#said.up{animation:up 3.2s ease-out forwards}
+@keyframes up{0%{opacity:0;transform:translate(-50%,14px) rotate(-.6deg)}8%{opacity:1;transform:translate(-50%,0) rotate(-.6deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px) rotate(-.6deg)}}
+.onair #say input{box-shadow:inset 0 0 0 3px var(--air),inset 0 2px 0 rgba(255,255,255,.12)}.onair #said{background:#7c1c0e}
+#air{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--air);color:#fff;font:400 18px/1 "Bowlby One",Impact,sans-serif;padding:10px 16px 11px;border-radius:3px}
+#tip{position:fixed;background:var(--paper);color:var(--ink);padding:5px 11px 6px;border-radius:3px;font-size:15px;font-weight:700;pointer-events:none;max-width:280px;transform:translate(-50%,-140%)}
+#bar{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;display:flex;gap:6px}
+#bar button{background:rgba(13,34,37,.78);padding:0 13px;border-radius:3px;font-size:15px}#bar button:hover{background:var(--teal)}
+#hint{position:fixed;top:max(70px,12vh);left:50%;transform:translateX(-50%);background:var(--wool);color:var(--ink);padding:8px 16px 9px;border-radius:3px;font-weight:700;text-align:center;max-width:calc(100% - 32px);pointer-events:none}
+
+/* sheets: letters, settings, the log */
+.sheet{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,16,18,.72);padding:16px;overflow:auto}
+.card{background:var(--paper);color:var(--ink);max-width:620px;width:100%;padding:clamp(20px,4vw,38px);border-radius:3px;max-height:100%;overflow:auto}
+.card h2{font:400 clamp(26px,5vw,38px)/1.05 "Bowlby One",Impact,sans-serif;margin:0 0 10px;color:#7d2f26}
+.card .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.card .row button{padding:0 20px;border-radius:3px;background:var(--teal);color:#fff;font-weight:700}.card .row button.main{background:#b5432e}
+#letter .card{max-width:470px;transform:rotate(-1.1deg)}#letter pre{white-space:pre-wrap;font:italic 21px/1.5 "Segoe Print","Bradley Hand",Georgia,serif;color:#24405f;margin:0}#letter em{display:block;margin-top:18px;font-style:normal;border-top:2px solid #cbbd9c;padding-top:12px;font-size:16px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:52px;border-bottom:1px solid #d3c7ab}.set input{width:24px;height:24px;accent-color:#b5432e}
+#end{background:rgba(8,20,22,.90)}#end .card{max-width:788px;background:none;color:var(--paper);padding:4px}#end h2{font-size:clamp(42px,8vw,84px);color:var(--wool)}
+#log{margin-top:22px;background:var(--paper);color:var(--ink);padding:16px 20px;max-height:42vh;overflow:auto;border-radius:3px;font-size:16px}
+#log div{display:grid;grid-template-columns:4.2em 5.4em minmax(0,1fr);gap:8px;padding:3px 0}#log time{color:#7b6f58;font-variant-numeric:tabular-nums}#log b{font-weight:700}#log .you b{color:#1f5c5f}#log .live time{color:#b5432e;font-weight:700}#log .act{font-style:italic}
+#marks{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:16px;color:#8fa3a1}#marks .got{color:var(--wool)}
+#fade{position:fixed;inset:0;background:#0a191b;opacity:0;pointer-events:none;transition:opacity 2.4s}
+@media(max-width:600px){#subs{bottom:126px}#bar button{padding:0 10px}#log div{grid-template-columns:3.4em minmax(0,1fr)}#log div p{grid-column:2}#title{padding-bottom:24px}}
+#log p{margin:0}
+@media(prefers-reduced-motion:reduce){#said.up{animation:none;opacity:1}#fade{transition:none}}
