@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 1,
+	"id": "ashlar-gametest",
+	"version": "1.0.0",
+	"name": "Ashlar game tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["dev.ashlar.gametest.InteractionTest", "dev.ashlar.gametest.VisualTour"]
+	},
+	"depends": {
+		"ashlar": "*"
+	}
+}

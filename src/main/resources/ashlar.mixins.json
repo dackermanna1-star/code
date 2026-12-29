@@ -1,0 +1,32 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.ashlar.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AbstractContainerScreenAccessor",
+		"AbstractContainerScreenLabels",
+		"AbstractContainerScreenMixin",
+		"AbstractSelectionListMixin",
+		"AbstractWidgetMixin",
+		"ClientTextTooltipAccessor",
+		"ContainerSlotMixin",
+		"FontMixin",
+		"GuiAccessor",
+		"GuiCrosshairInvoker",
+		"GuiGraphicsMixin",
+		"HeaderAndFooterLayoutMixin",
+		"KeyboardHandlerMixin",
+		"LocatorBarRendererMixin",
+		"MouseHandlerMixin",
+		"PreparedTextBuilderMixin",
+		"ScreenMixin",
+		"SplashRendererAccessor",
+		"TabButtonMixin",
+		"TitleScreenMixin",
+		"ToastManagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "ashlar",
+	"version": "${version}",
+	"name": "Ashlar",
+	"description": "A clean, cohesive redesign of Minecraft's HUD, inventories and menus: solid blocks, thin joints, light from above.",
+	"authors": ["Ashlar contributors"],
+	"license": "MIT",
+	"icon": "assets/ashlar/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.ashlar.Ashlar"],
+		"modmenu": ["dev.ashlar.compat.ModMenuIntegration"]
+	},
+	"mixins": ["ashlar.mixins.json"],
+	"accessWidener": "ashlar.accesswidener",
+	"depends": {
+		"fabricloader": ">=0.19.2",
+		"minecraft": "1.21.11",
+		"java": ">=21",
+		"fabric-api": ">=0.141.0"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

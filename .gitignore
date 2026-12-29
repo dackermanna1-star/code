@@ -1,0 +1,10 @@
+.gradle/
+build/
+run/
+logs/
+*.iml
+.idea/
+.vscode/
+bin/
+out/
+.DS_Store

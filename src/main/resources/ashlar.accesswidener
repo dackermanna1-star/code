@@ -1,0 +1,3 @@
+accessWidener	v2	named
+# Protected nested class that AbstractSelectionListMixin has to name in its signatures.
+accessible	class	net/minecraft/client/gui/components/AbstractSelectionList$Entry
