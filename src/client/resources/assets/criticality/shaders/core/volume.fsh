@@ -229,15 +229,16 @@ float coarseDensity(vec3 p) {
     return smoothstep(0.0, s.soft, -d) * s.dens;
 }
 
+// Every quality level integrates over the same distance. Fewer taps cost accuracy, but do not brighten the cloud.
 float lightMarch(vec3 p, vec3 dir, float reach) {
     float tau = 0.0;
-    float at = reach * 0.06;
     float last = 0.0;
     int taps = int(Quality.y);
+    float at = reach * 0.75 * pow(2.4, float(1 - taps));
     for (int i = 0; i < taps; i++) {
-        tau += coarseDensity(p + dir * at) * (at - last);
+        tau += coarseDensity(p + dir * (last + at) * 0.5) * (at - last);
         last = at;
-        at *= 2.3;
+        at *= 2.4;
     }
     return tau * D.Smoke.w;
 }

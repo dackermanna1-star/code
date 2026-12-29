@@ -41,7 +41,7 @@
   "commands.criticality.drop": "Dropped %s from %s blocks",
   "commands.criticality.stop": "Cleared %s detonation(s)",
   "commands.criticality.status.none": "No active detonations",
-  "commands.criticality.status.entry": "%s at %s, %s: %s s old, %s",
+  "commands.criticality.status.entry": "%s at %s, %s: %s s old, %s done, %s ms per tick, worst tick %s ms",
   "commands.criticality.reload": "Reloaded the gameplay configuration",
   "death.attack.criticality.blast": "%1$s was crushed by a shock front",
   "death.attack.criticality.blast.player": "%1$s was crushed by a shock front set off by %2$s",

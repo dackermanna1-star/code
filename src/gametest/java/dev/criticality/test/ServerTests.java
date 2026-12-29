@@ -11,28 +11,35 @@ import dev.criticality.entity.NuclearDeviceEntity;
 import dev.criticality.profile.DetonationProfile;
 import dev.criticality.registry.ModBlocks;
 import dev.criticality.registry.ModEntities;
+import dev.criticality.registry.ModItems;
 import dev.criticality.registry.ModRegistries;
 import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -243,6 +250,34 @@ public final class ServerTests {
 			site.check(live.getFirst().isRemoved(), "the device is still there");
 			DetonationManager.of(site.level).stop(site.level);
 			helper.succeed();
+		});
+	}
+
+	/** Link, walk away, click: must work although nobody is near enough to keep the device's chunk loaded. */
+	@GameTest(environment = "criticality-test:detonator", maxTicks = 6400)
+	public void detonatorWorksFromAfar(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		DetonationManager.of(level).stop(level);
+		BlockPos pos = new BlockPos(20_008, level.getMinY() + 8, 20_008);
+		level.setBlockAndUpdate(pos, ModBlocks.LITTLE_BOY.defaultBlockState());
+		((NuclearDeviceBlockEntity) level.getBlockEntity(pos)).setSettings(new DeviceSettings(ModRegistries.DAVY_CROCKETT, 0.25F, 60));
+		Player player = helper.makeMockPlayer(GameType.CREATIVE);
+		ItemStack detonator = new ItemStack(ModItems.DETONATOR);
+		player.setItemInHand(InteractionHand.MAIN_HAND, detonator);
+		// Unlinked: nothing happens.
+		detonator.use(level, player, InteractionHand.MAIN_HAND);
+		helper.assertTrue(level.getBlockState(pos).is(ModBlocks.LITTLE_BOY), Component.literal("an unlinked detonator did something"));
+		detonator.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+		helper.assertTrue(detonator.has(ModItems.LINKED_DEVICE), Component.literal("the detonator was not linked"));
+		// Long enough for the chunk to unload again.
+		helper.runAfterDelay(100, () -> {
+			helper.assertTrue(level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null, Component.literal("test setup: chunk is still loaded"));
+			detonator.use(level, player, InteractionHand.MAIN_HAND);
+			// Test servers do not pace their ticks, so this is a few seconds of chunk generation at most.
+			waitUntil(helper, 6000, () -> DetonationManager.of(level).active().stream().anyMatch(d -> d.info().profile().equals(ModRegistries.DAVY_CROCKETT)), () -> {
+				DetonationManager.of(level).stop(level);
+				helper.succeed();
+			});
 		});
 	}
 

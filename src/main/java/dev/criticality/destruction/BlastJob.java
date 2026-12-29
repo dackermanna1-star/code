@@ -154,7 +154,7 @@ public final class BlastJob {
 					int cz = flipZ ? 15 - (column & 15) : column & 15;
 					column++;
 					processColumn(level, chunk, x * 16 + cx, z * 16 + cz);
-					if ((column & 7) == 0 && System.nanoTime() >= deadline) {
+					if (System.nanoTime() >= deadline) {
 						return;
 					}
 				}
@@ -376,7 +376,7 @@ public final class BlastJob {
 	}
 
 	private void ignite(ServerLevel level, BlockPos pos) {
-		if (GameplayConfig.get().fires && fires < MAX_FIRES && level.getBlockState(pos).isAir()) {
+		if (GameplayConfig.get().fires && fires < MAX_FIRES && neighboursLoaded(level, pos) && level.getBlockState(pos).isAir()) {
 			BlockState fire = BaseFireBlock.getState(level, pos);
 			if (fire.canSurvive(level, pos)) {
 				// Normal placement rules here, because fire has to schedule its own ticks to spread and burn out.
@@ -384,6 +384,18 @@ public final class BlastJob {
 				fires++;
 			}
 		}
+	}
+
+	/** Fire looks at the blocks around it. Across the border of a loaded area that would generate terrain on the spot. */
+	private static boolean neighboursLoaded(ServerLevel level, BlockPos pos) {
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			int x = pos.getX() + side.getStepX() >> 4;
+			int z = pos.getZ() + side.getStepZ() >> 4;
+			if ((x != pos.getX() >> 4 || z != pos.getZ() >> 4) && level.getChunkSource().getChunkNow(x, z) == null) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** The job suppresses neighbour updates, so water cut open by the crater wall has to be woken up once. */

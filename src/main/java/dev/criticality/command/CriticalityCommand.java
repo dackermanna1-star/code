@@ -16,6 +16,7 @@ import dev.criticality.profile.DetonationProfile;
 import dev.criticality.registry.ModBlocks;
 import dev.criticality.registry.ModRegistries;
 import java.util.List;
+import java.util.Locale;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -119,7 +120,8 @@ public final class CriticalityCommand {
 			DetonationInfo info = detonation.info();
 			long age = (source.getLevel().getGameTime() - info.startTick()) / 20;
 			source.sendSuccess(() -> Component.translatable("commands.criticality.status.entry", info.profile().identifier().toString(),
-					Math.round(info.groundZero().x), Math.round(info.groundZero().z), age, detonation.describeProgress()), false);
+					Math.round(info.groundZero().x), Math.round(info.groundZero().z), age, detonation.describeProgress(),
+					String.format(Locale.ROOT, "%.1f", detonation.averageMillis()), String.format(Locale.ROOT, "%.1f", detonation.worstMillis())), false);
 		}
 		return active.size();
 	}

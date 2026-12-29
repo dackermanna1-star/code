@@ -10,6 +10,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import dev.criticality.client.config.ClientConfig;
 import dev.criticality.client.config.QualityPreset;
+import dev.criticality.client.render.AdaptiveQuality;
 import dev.criticality.client.sim.CloudModel;
 import dev.criticality.client.sim.CloudState;
 import dev.criticality.config.GameplayConfig;
@@ -165,6 +166,38 @@ class ModelTest {
 				assertTrue(p.resolution() > last.resolution() && p.steps() > last.steps() && p.particles() > last.particles());
 			}
 			last = p;
+		}
+	}
+
+	@Test
+	void adaptiveQualityFollowsFrameTime() {
+		ClientConfig config = new ClientConfig();
+		config.targetFps = 50;
+		for (double frame : new double[]{0.04, 0.2, 0.9}) {
+			AdaptiveQuality quality = new AdaptiveQuality();
+			run(quality, config, frame, 30.0);
+			assertTrue(quality.cost() < 0.3F, "still at " + quality.cost() + " with frames of " + frame + " s");
+			run(quality, config, 0.012, 300.0);
+			assertEquals(1.0F, quality.cost(), "does not recover");
+		}
+		AdaptiveQuality smooth = new AdaptiveQuality();
+		run(smooth, config, 0.018, 20.0);
+		assertEquals(1.0F, smooth.cost());
+		// One long pause, for example while a world loads, must not cost quality.
+		clock += 3_000_000_000L;
+		run(smooth, config, 0.018, 5.0);
+		assertEquals(1.0F, smooth.cost());
+		config.adaptiveQuality = false;
+		run(smooth, config, 0.2, 20.0);
+		assertEquals(1.0F, smooth.cost(), "must stay off when disabled");
+	}
+
+	private static long clock = 1L;
+
+	private static void run(AdaptiveQuality quality, ClientConfig config, double frame, double seconds) {
+		for (double t = 0.0; t < seconds; t += frame) {
+			clock += (long) (frame * 1.0e9);
+			quality.frame(config, clock);
 		}
 	}
 

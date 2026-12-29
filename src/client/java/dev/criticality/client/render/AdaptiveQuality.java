@@ -17,7 +17,10 @@ public final class AdaptiveQuality {
 	private static final double PROBE_SECONDS = 6.0;
 	private static final double RETRY_SECONDS = 45.0;
 
+	private static final double STALL_SECONDS = 0.5;
+
 	private int level;
+	private int stalls;
 	private double average;
 	private double sinceChange;
 	private double sinceFailure = RETRY_SECONDS;
@@ -32,10 +35,16 @@ public final class AdaptiveQuality {
 			level = 0;
 			return;
 		}
-		// Loading screens, alt-tabbing and garbage collection say nothing about the cost of a cloud.
-		if (dt <= 0.0 || dt > 0.5) {
+		if (dt <= 0.0) {
 			return;
 		}
+		// Loading screens, alt-tabbing and garbage collection say nothing about the cost of a cloud. Several very long
+		// frames in a row do: that is what an overloaded machine looks like.
+		stalls = dt > STALL_SECONDS ? stalls + 1 : 0;
+		if (stalls == 1) {
+			return;
+		}
+		dt = Math.min(dt, STALL_SECONDS);
 		average = average == 0.0 ? dt : average + (dt - average) * Math.min(dt * 5.0, 1.0);
 		sinceChange += dt;
 		sinceFailure += dt;

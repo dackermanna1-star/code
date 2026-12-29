@@ -42,6 +42,10 @@ public final class Detonation {
 	private @Nullable BlastJob job;
 	private boolean finished;
 
+	private long workNanos;
+	private long worstNanos;
+	private int workTicks;
+
 	private Detonation(DetonationInfo info, float front, int progress) {
 		this.info = info;
 		this.front = front;
@@ -74,8 +78,30 @@ public final class Detonation {
 		return job == null || job.totalChunks() == 0 ? "-" : job.progress() * 100 / job.totalChunks() + "%";
 	}
 
-	/** @param deadline {@link System#nanoTime} after which no more blocks may be processed this tick */
+	/** Mean server time per tick spent on this detonation while it was changing the world, in milliseconds. */
+	public float averageMillis() {
+		return workTicks == 0 ? 0.0F : workNanos / 1.0E6F / workTicks;
+	}
+
+	/** Longest single tick of this detonation, in milliseconds. */
+	public float worstMillis() {
+		return worstNanos / 1.0E6F;
+	}
+
 	void tick(ServerLevel level, long deadline) {
+		boolean working = isWorking();
+		long start = System.nanoTime();
+		update(level, deadline);
+		if (working) {
+			long spent = System.nanoTime() - start;
+			workNanos += spent;
+			worstNanos = Math.max(worstNanos, spent);
+			workTicks++;
+		}
+	}
+
+	/** @param deadline {@link System#nanoTime} after which no more blocks may be processed this tick */
+	private void update(ServerLevel level, long deadline) {
 		if (profile == null && !resolve(level)) {
 			finished = true;
 			return;

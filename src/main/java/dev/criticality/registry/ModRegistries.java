@@ -28,6 +28,10 @@ public final class ModRegistries {
 	public static final TicketType BLAST_TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE, Criticality.id("blast"),
 			new TicketType(100L, TicketType.FLAG_LOADING));
 
+	/** Keeps the surroundings of a live device ticking, so that it also goes off with nobody nearby. Renewed by the device. */
+	public static final TicketType DEVICE_TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE, Criticality.id("device"),
+			new TicketType(60L, TicketType.FLAG_PERSIST | TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE));
+
 	private ModRegistries() {
 	}
 

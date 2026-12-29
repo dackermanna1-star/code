@@ -22,6 +22,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.TraceableEntity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -55,6 +56,7 @@ public final class NuclearDeviceEntity extends Entity implements TraceableEntity
 		entity.entityData.set(CASING, casing);
 		entity.entityData.set(FUSE, Math.max(settings.fuseTicks(), 1));
 		entity.owner = EntityReference.of(igniter);
+		keepLoaded(level, pos);
 		return entity;
 	}
 
@@ -69,6 +71,7 @@ public final class NuclearDeviceEntity extends Entity implements TraceableEntity
 		entity.entityData.set(DROPPED, true);
 		entity.entityData.set(FUSE, DeviceSettings.MAX_FUSE);
 		entity.owner = EntityReference.of(source);
+		keepLoaded(level, entity.blockPosition());
 		return entity;
 	}
 
@@ -103,6 +106,9 @@ public final class NuclearDeviceEntity extends Entity implements TraceableEntity
 		if (!(level() instanceof ServerLevel server)) {
 			return;
 		}
+		if (tickCount % 20 == 0) {
+			keepLoaded(server, blockPosition());
+		}
 		int fuse = fuse() - 1;
 		entityData.set(FUSE, fuse);
 		if (isDropped()) {
@@ -117,6 +123,10 @@ public final class NuclearDeviceEntity extends Entity implements TraceableEntity
 		} else if (fuse % beepInterval(fuse) == 0) {
 			server.playSound(null, getX(), getY(), getZ(), ModSounds.DEVICE_BEEP, SoundSource.BLOCKS, 1.0F, fuse < 60 ? 1.12F : 1.0F);
 		}
+	}
+
+	private static void keepLoaded(ServerLevel level, BlockPos pos) {
+		level.getChunkSource().addTicketWithRadius(ModRegistries.DEVICE_TICKET, new ChunkPos(pos), 2);
 	}
 
 	private static int beepInterval(int fuse) {

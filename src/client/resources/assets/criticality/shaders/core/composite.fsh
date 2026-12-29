@@ -260,7 +260,7 @@ void main() {
     result = 1.0 - (1.0 - clamp(result, 0.0, 1.0)) * exp(-flash * 3.2 * Post.x);
 
     // Break up 8 bit banding in the smooth gradients, only where something was added.
-    float touched = step(0.002, volume.a + luma(added) + luma(flash) + luma(bloom));
+    float touched = step(0.0003, volume.a + luma(added) + luma(flash) + luma(bloom));
     result += (dither(gl_FragCoord.xy, 0.0) - 0.5) / 255.0 * touched;
     fragColor = vec4(result, 1.0);
 }
