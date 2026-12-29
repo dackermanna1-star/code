@@ -32,7 +32,8 @@ You need:
 For a dedicated server, set `level-type=hearthwild:hearthwild` in `server.properties` before the world is created. Server and clients both need the mod.
 
 **Existing worlds are safe.** Terrain only changes in worlds created with the Hearthwild type. In any other world you get the blocks, the
-redrawn materials, wind, wet surfaces and sounds, but generation stays exactly as it was.
+redrawn materials, wind, wet surfaces, puddles and sounds, but generation stays exactly as it was: none of the mod's structures appear there.
+One rule changes everywhere: the outer leaves of a tree let daylight through, so forests are a little brighter underneath.
 
 ## What is in it
 
@@ -88,6 +89,9 @@ Two built-in resource packs can be switched off in the *Resource Packs* screen:
 
 All materials include LabPBR normal and specular maps. Plain Minecraft ignores them; shader packs that read LabPBR use them.
 
+Wind and wet surfaces depend on Minecraft's own terrain shader. A mod that replaces the terrain renderer, such as Sodium or a shader loader, replaces that shader too, so expect
+those two effects to be missing there; this combination has not been tested.
+
 ## Performance
 
 - Decoration is made of blocks, not entities. Only containers have block entities.
@@ -125,7 +129,7 @@ Other tasks:
 | `./gradlew releaseClient` | Run the finished JAR in an ordinary Fabric client, outside the development environment, with the same photo test |
 | `./gradlew runClientGameTest` | Create a world in the real client and photograph it; `HW_SHOTS=<file>` names a shot list, described in `Photographer` |
 | `HW_BENCH=1 ./gradlew runClientGameTest` | Generation benchmark against vanilla, and `/locate` times |
-| `HW_REOPEN=1 ./gradlew runClientGameTest` | Save a world, change the options, open it again and compare |
+| `HW_REOPEN=1 ./gradlew runClientGameTest` | Save a world, change the options, open it again and compare; check the end portal, and that normal worlds stay normal |
 
 ### Assets
 

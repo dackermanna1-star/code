@@ -3,20 +3,31 @@ package dev.hearthwild.test;
 import dev.hearthwild.Hearthwild;
 import dev.hearthwild.HearthwildConfig;
 import dev.hearthwild.worldgen.HearthwildGenerator;
+import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces;
 
 /**
  * Creates a world without choosing a type, saves it, changes the options and opens it again. The preselected type must be
- * Hearthwild, and the terrain and the recorded densities must be the same as before. Runs when {@code HW_REOPEN} is set.
+ * Hearthwild, and the terrain and the recorded densities must be the same as before. The world needs a stronghold with an end
+ * portal, and a normal world with the same seed must not receive any structure of the mod. Runs when {@code HW_REOPEN} is set.
  */
 public final class Reopening implements FabricClientGameTest {
 	private record Look(String generator, String settings, long saved, long fresh) {
@@ -44,6 +55,22 @@ public final class Reopening implements FabricClientGameTest {
 			config.vegetationDensity = 2;
 			try (TestSingleplayerContext world = save.open()) {
 				after = world.getServer().computeOnServer(Reopening::look);
+				int frames = world.getServer().computeOnServer(Reopening::portalFrames);
+				Hearthwild.LOG.info("CHECK end portal frames in the nearest stronghold: {}", frames);
+				if (frames != 12) {
+					throw new AssertionError("No complete end portal: " + frames + " frames");
+				}
+			}
+			try (TestSingleplayerContext world = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(ui -> {
+				ui.setSeed("7");
+				var presets = ui.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET);
+				ui.setWorldType(new WorldCreationUiState.WorldTypeEntry(presets.getOrThrow(WorldPresets.NORMAL)));
+			}).create()) {
+				List<String> sets = world.getServer().computeOnServer(Reopening::structureSets);
+				Hearthwild.LOG.info("CHECK structure sets of a normal world: {}", sets);
+				if (sets.stream().anyMatch(s -> s.startsWith(Hearthwild.ID)) || !sets.contains("minecraft:strongholds")) {
+					throw new AssertionError("A normal world is not left alone: " + sets);
+				}
 			}
 		} finally {
 			config.vegetationDensity = usual;
@@ -53,6 +80,31 @@ public final class Reopening implements FabricClientGameTest {
 		if (!before.equals(after) || !before.generator.equals("HearthwildGenerator") || !before.settings.contains("vegetationDensity=0.5")) {
 			throw new AssertionError("The world changed when it was opened again: " + before + " / " + after);
 		}
+	}
+
+	private static List<String> structureSets(MinecraftServer server) {
+		return server.overworld().getChunkSource().getGeneratorState().possibleStructureSets().stream().map(h -> h.unwrapKey().orElseThrow().identifier().toString()).sorted().toList();
+	}
+
+	/** Goes where an eye of ender leads and counts the portal frames there. */
+	private static int portalFrames(MinecraftServer server) {
+		ServerLevel level = server.overworld();
+		BlockPos at = level.findNearestMapStructure(StructureTags.EYE_OF_ENDER_LOCATED, BlockPos.ZERO, 100, false);
+		if (at == null) {
+			return -1;
+		}
+		Structure stronghold = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValueOrThrow(BuiltinStructures.STRONGHOLD);
+		var start = level.getChunk(at.getX() >> 4, at.getZ() >> 4).getStartForStructure(stronghold);
+		int n = 0;
+		for (var piece : start == null ? List.<StructurePiece>of() : start.getPieces()) {
+			if (piece instanceof StrongholdPieces.PortalRoom) {
+				var b = piece.getBoundingBox();
+				for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+					n += level.getBlockState(p).is(Blocks.END_PORTAL_FRAME) ? 1 : 0;
+				}
+			}
+		}
+		return n;
 	}
 
 	private static Look look(MinecraftServer server) {
