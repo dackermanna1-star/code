@@ -41,7 +41,7 @@ public final class SettingsScreen extends Screen {
 	private static int lastPage;
 
 	private final @Nullable Screen parent;
-	private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+	private HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
 	private final List<Button> navigation = new ArrayList<>();
 	private @Nullable SettingsList list;
 	private int navigationWidth;
@@ -58,6 +58,8 @@ public final class SettingsScreen extends Screen {
 	protected void init() {
 		this.typeface = AshlarConfig.TYPEFACE.get();
 		this.navigation.clear();
+		// Also called when the window is resized; a used layout would keep the previous title.
+		this.layout = new HeaderAndFooterLayout(this);
 		this.compact = this.width < COMPACT_BELOW;
 		this.navigationWidth = this.compact ? 32 : 120;
 		int content = Math.min(MAX_CONTENT, this.width - this.navigationWidth - 8);

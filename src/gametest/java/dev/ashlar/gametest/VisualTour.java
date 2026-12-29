@@ -1,16 +1,22 @@
 package dev.ashlar.gametest;
 
 import java.util.List;
+import java.util.Locale;
 
 import dev.ashlar.config.AshlarConfig;
+import dev.ashlar.config.Choices;
 import dev.ashlar.screen.HudEditorScreen;
 import dev.ashlar.screen.settings.SettingsScreen;
+import dev.ashlar.theme.Accent;
+import dev.ashlar.theme.ThemePreset;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -33,7 +39,7 @@ import net.minecraft.network.chat.Component;
  * Walks through the interface in a real client and saves a picture of every stop.
  *
  * <p>Set the environment variable {@code ASHLAR_TOUR} to a comma-separated list of {@code menus},
- * {@code hud}, {@code containers}, {@code ingame}, {@code settings} and {@code rare} to run only those parts.
+ * {@code hud}, {@code containers}, {@code ingame}, {@code settings}, {@code rare}, {@code looks} and {@code sizes} to run only those parts.
  */
 public final class VisualTour implements FabricClientGameTest {
 	private static final int WIDTH = 1600;
@@ -50,7 +56,7 @@ public final class VisualTour implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext gameTest) {
-		if (List.of("menus", "hud", "containers", "ingame", "settings", "rare").stream().noneMatch(VisualTour::includes)) {
+		if (List.of("menus", "hud", "containers", "ingame", "settings", "rare", "looks", "sizes").stream().noneMatch(VisualTour::includes)) {
 			return;
 		}
 
@@ -93,6 +99,14 @@ public final class VisualTour implements FabricClientGameTest {
 				this.settings();
 			}
 
+			if (includes("looks")) {
+				this.looks(world);
+			}
+
+			if (includes("sizes")) {
+				this.sizes(world);
+			}
+
 			if (includes("rare")) {
 				new RareScreens(this.context, this.stage, world).visit();
 			}
@@ -121,6 +135,21 @@ public final class VisualTour implements FabricClientGameTest {
 		this.stage.picture("menu_options");
 		this.context.setScreen(() -> new VideoSettingsScreen(new TitleScreen(), minecraft, minecraft.options));
 		this.stage.picture("menu_video");
+
+		// With these mods installed, the tour also shows how their own screens fit in.
+		if (FabricLoader.getInstance().isModLoaded("sodium")) {
+			this.context.setScreen(() -> new OptionsScreen(new TitleScreen(), minecraft.options));
+			this.context.clickScreenButton("options.video");
+			this.stage.picture("menu_sodium");
+		}
+
+		if (FabricLoader.getInstance().isModLoaded("modmenu")) {
+			this.context.setScreen(TitleScreen::new);
+			this.context.clickScreenButton("modmenu.title");
+			this.context.waitTicks(10);
+			this.stage.picture("menu_mods");
+		}
+
 		this.context.setScreen(() -> new KeyBindsScreen(new TitleScreen(), minecraft.options));
 		this.stage.picture("menu_keys");
 		this.context.setScreen(() -> new LanguageSelectScreen(new TitleScreen(), minecraft.options, minecraft.getLanguageManager()));
@@ -136,10 +165,18 @@ public final class VisualTour implements FabricClientGameTest {
 		TestServerContext server = world.getServer();
 		this.context.waitTicks(50);
 		this.stage.picture("hud_idle");
-		server.runCommand("damage @a 7");
+		server.runCommand("damage @p 9 minecraft:out_of_world");
 		server.runCommand("effect give @a hunger 2 120 true");
-		this.context.waitTicks(4);
+		this.context.waitTicks(3);
 		this.stage.pictureNow("hud_damage");
+		this.context.runOnClient(minecraft -> {
+			minecraft.getToastManager().addToast(new SystemToast(SystemToast.SystemToastId.PERIODIC_NOTIFICATION, Component.literal("World backup finished"), Component.literal("12 MB in 3 seconds")));
+			minecraft.getToastManager().addToast(new SystemToast(SystemToast.SystemToastId.NARRATOR_TOGGLE, Component.translatable("narrator.toast.enabled"), null));
+		});
+		server.runCommand("advancement grant @a only minecraft:adventure/kill_a_mob");
+		this.context.waitTicks(25);
+		this.stage.picture("hud_toasts");
+		this.stage.clearToasts();
 		server.runCommand("effect give @a speed 180 1");
 		server.runCommand("effect give @a absorption 180 1");
 		server.runCommand("effect give @a poison 12 0");
@@ -222,6 +259,74 @@ public final class VisualTour implements FabricClientGameTest {
 		this.stage.cursor(266, 270);
 		this.stage.picture("own_editor_hover");
 		this.stage.closeScreen();
+	}
+
+	/** The HUD and the inventory in windows of different shapes: 16:10, ultrawide, 4:3, and small ones. */
+	private void sizes(TestSingleplayerContext world) {
+		int[][] windows = {{1920, 1200, 5}, {1708, 960, 4}, {1920, 600, 2}, {1920, 1080, 1}, {640, 480, 2}, {960, 1100, 3}};
+		world.getServer().runCommand("effect give @a speed 180 1");
+		world.getServer().runCommand("effect give @a absorption 120 1");
+
+		for (int[] window : windows) {
+			String name = window[0] + "x" + window[1] + "_scale" + window[2];
+			this.stage.window(window[0], window[1], window[2]);
+			this.stage.picture("size_" + name + "_hud");
+			this.context.runOnClient(client -> client.setScreen(new InventoryScreen(client.player)));
+			this.stage.picture("size_" + name + "_inventory");
+			this.stage.closeScreen();
+		}
+
+		this.stage.window(WIDTH, HEIGHT, SCALE);
+		world.getServer().runCommand("effect clear @a");
+	}
+
+	/** The settings that change how everything looks. */
+	private void looks(TestSingleplayerContext world) {
+		for (ThemePreset theme : ThemePreset.values()) {
+			String name = theme.name().toLowerCase(Locale.ROOT);
+			this.context.runOnClient(client -> AshlarConfig.THEME.set(theme));
+			this.stage.openBlock(world, "chest", "item replace block ~ ~ ~2 container.13 with emerald 7");
+			this.stage.hoverSlot(13);
+			this.stage.picture("look_" + name + "_chest");
+			this.stage.closeScreen();
+			this.context.setScreen(() -> new VideoSettingsScreen(new PauseScreen(true), Minecraft.getInstance(), Minecraft.getInstance().options));
+			this.stage.picture("look_" + name + "_menu");
+			this.stage.closeScreen();
+		}
+
+		this.context.runOnClient(client -> {
+			AshlarConfig.THEME.reset();
+			AshlarConfig.HUD_LAYOUT.set(Choices.HudLayout.EXPANDED);
+		});
+		world.getServer().runCommand("effect give @a speed 180 1");
+		world.getServer().runCommand("effect give @a poison 12 0");
+		world.getServer().runCommand("damage @p 9 minecraft:out_of_world");
+		this.context.waitTicks(20);
+		this.stage.picture("look_expanded");
+		this.context.runOnClient(client -> {
+			AshlarConfig.HUD_LAYOUT.reset();
+			AshlarConfig.HIGH_CONTRAST.set(true);
+			AshlarConfig.CORNERS.set(Choices.Corners.SQUARE);
+		});
+		this.context.setScreen(() -> new SettingsScreen(null));
+		this.stage.picture("look_high_contrast");
+		this.stage.closeScreen();
+		this.stage.picture("look_high_contrast_hud");
+		this.context.runOnClient(client -> {
+			AshlarConfig.HIGH_CONTRAST.reset();
+			AshlarConfig.CORNERS.set(Choices.Corners.ROUNDED);
+			AshlarConfig.TYPEFACE.set(Choices.Typeface.MINECRAFT);
+			AshlarConfig.ACCENT.set(Accent.values()[4]);
+		});
+		this.context.setScreen(() -> new SettingsScreen(null));
+		this.stage.picture("look_classic");
+		this.stage.closeScreen();
+		this.context.runOnClient(client -> {
+			AshlarConfig.CORNERS.reset();
+			AshlarConfig.TYPEFACE.reset();
+			AshlarConfig.ACCENT.reset();
+		});
+		world.getServer().runCommand("effect clear @a");
 	}
 
 	private void inGameMenus() {

@@ -49,14 +49,19 @@ public final class OverlaySkin {
 	}
 
 	private static void toast(Canvas canvas, int x, int y, int width, int height) {
-		darkSurface(canvas, x + 1, y + 1, width - 3, height - 3);
-		canvas.rect(x + 1, y + 1 + Radius.PANEL.size(), 2.0F, height - 3 - Radius.PANEL.size() * 2, Palette.get().accent);
+		// Pop-ups are stacked closely, so shadows would only make stripes in the gaps.
+		darkFace(canvas, x + 1, y + 1, width - 2, height - 2);
+		canvas.rect(x + 4, y + 6, 1.0F, height - 12, Palette.get().accent);
 	}
 
 	/** Floating surfaces stay dark in every theme, because item and chat colours are made for dark. */
 	public static void darkSurface(Canvas canvas, float x, float y, float width, float height) {
-		int face = AshlarConfig.HIGH_CONTRAST.on() ? Colors.BLACK : 0xF217181B;
 		canvas.shadow(x, y, width, height, 1.0F);
+		darkFace(canvas, x, y, width, height);
+	}
+
+	private static void darkFace(Canvas canvas, float x, float y, float width, float height) {
+		int face = AshlarConfig.HIGH_CONTRAST.on() ? Colors.BLACK : 0xF217181B;
 		canvas.face(x, y, width, height, Radius.PANEL, face, Palette.get().hudEdge, 0x40000000);
 	}
 }

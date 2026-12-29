@@ -28,8 +28,8 @@ exactly as before. New: `Ctrl+F` (`Cmd+F` on a Mac) finds items in an open conta
 enchantment and dims everything else. Tooltips show durability and food values.
 
 **Menus.** Title screen and pause menu use a navigation column over the panorama or the world. All
-other screens, including those of other mods, share the same buttons, switches, sliders, lists, tabs
-and text fields.
+other screens share the same buttons, switches, sliders, lists, tabs and text fields, and so do
+screens of other mods wherever they use the game's own widgets.
 
 **Yours to change.** Five themes, nine accents plus a custom colour, opacity, corner style, two
 typefaces, compact or expanded HUD. Every HUD part can be moved, resized and hidden by dragging it.
@@ -83,10 +83,10 @@ The mod is `build/libs/ashlar-1.0.0+1.21.11.jar`. Other useful tasks:
 |---|---|
 | `./gradlew runClient` | Starts the game with the mod |
 | `./gradlew test` | Unit tests: colours and contrast, settings file, HUD placement, animation, search |
-| `./gradlew runClientGameTest` | Starts a real client, uses the interface with mouse and keyboard, and saves pictures of about 60 screens to `build/run/clientGameTest/screenshots` |
+| `./gradlew runClientGameTest` | Starts a real client, uses the interface with mouse and keyboard, and saves pictures of about 90 screens to `build/run/clientGameTest/screenshots` |
 
 Set `ASHLAR_TOUR=tests` to run only the checks, or name parts of the tour (`menus`, `hud`,
-`containers`, `ingame`, `settings`, `rare`).
+`containers`, `ingame`, `settings`, `rare`, `looks`, `sizes`).
 
 ## How it is put together
 
@@ -108,7 +108,8 @@ tools/        Sources of the icons and fonts, and the scripts that build them
 **Restyling instead of replacing.** Except for its own settings, Ashlar has no screens of its own.
 When the game asks for a GUI sprite such as `widget/button`, a painter draws the themed version at the
 same place. The screens keep their logic, so clicking, dragging, shortcuts, narration and multiplayer
-behave as before, and screens of other mods match without knowing about Ashlar.
+behave as before. Screens of other mods that use the game's own widgets match without knowing about
+Ashlar; widgets they draw themselves, such as Sodium's settings list, keep their look.
 
 **HUD.** Each part takes the place of its vanilla counterpart through Fabric's HUD API. When a part is
 switched off or something unexpected is active, the original one draws.
@@ -116,9 +117,10 @@ switched off or something unexpected is active, the original one draws.
 **Mixins.** Small wrappers and injections. There are no overwrites and no redirects, and nothing
 touches packets, inventories or the world.
 
-**Resource packs.** A pack that brings its own version of a sprite or container wins over the skin,
-so server packs with custom menus keep working. Chat, signs and books always use the game's font, as
-do boss bars and scoreboards on servers.
+**Resource packs.** Images from a pack that a *server* sends always win over the skin, so servers with
+custom menus keep working. Packs you install yourself still change items, blocks and everything else,
+but the interface keeps Ashlar's look; switch the area off under *Appearance* to see the pack's version
+instead. Chat, signs, books, boss bars and scoreboards always use the game's font.
 
 **Icons and fonts** are generated from `tools/icons.txt` and the Rubik originals in `tools/fonts`:
 

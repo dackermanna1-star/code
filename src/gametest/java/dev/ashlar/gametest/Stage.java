@@ -66,8 +66,18 @@ final class Stage {
 		});
 	}
 
+	/**
+	 * Closes the screen as the player would. A container has to be closed on the server too, or the
+	 * server closes it later, and with it whatever screen is open by then.
+	 */
 	void closeScreen() {
-		this.context.setScreen(() -> null);
+		this.context.runOnClient(minecraft -> {
+			if (minecraft.screen instanceof AbstractContainerScreen && minecraft.player != null) {
+				minecraft.player.closeContainer();
+			} else {
+				minecraft.setScreen(null);
+			}
+		});
 		this.context.waitTicks(2);
 	}
 

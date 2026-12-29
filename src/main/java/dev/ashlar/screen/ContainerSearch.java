@@ -210,6 +210,12 @@ public final class ContainerSearch {
 			this.search.open();
 		}
 
+		/** The field it opens gets the focus instead. */
+		@Override
+		public boolean shouldTakeFocusAfterInteraction() {
+			return false;
+		}
+
 		@Override
 		public boolean isActive() {
 			return super.isActive() && !this.search.field.visible;

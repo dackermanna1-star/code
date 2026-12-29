@@ -36,7 +36,6 @@ public final class HudEditorScreen extends Screen {
 	private float grabY;
 	private float guideX = -1.0F;
 	private float guideY = -1.0F;
-	private boolean toolbarAtTop;
 
 	private Button resetPart;
 
@@ -59,7 +58,7 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	private int toolbarY() {
-		return this.toolbarAtTop ? 26 : (this.height - TOOLBAR_HEIGHT) * 2 / 5;
+		return (this.height - TOOLBAR_HEIGHT) * 2 / 5;
 	}
 
 	@Override

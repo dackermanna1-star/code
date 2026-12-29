@@ -31,14 +31,30 @@ final class HudBenchmark {
 
 	void run() {
 		this.context.runOnClient(minecraft -> {
+			int[] pieces = this.count(minecraft);
 			double[] hud = this.compare(minecraft, graphics -> minecraft.gui.render(graphics, DeltaTracker.ONE));
 			InventoryScreen screen = new InventoryScreen(minecraft.player);
 			minecraft.setScreen(screen);
 			double[] inventory = this.compare(minecraft, graphics -> screen.renderWithTooltipAndSubtitles(graphics, 10, 10, 1.0F));
 			minecraft.setScreen(null);
-			Ashlar.LOGGER.info(String.format("BENCHMARK HUD: original %.1f µs, Ashlar %.1f µs per frame", hud[0], hud[1]));
+			Ashlar.LOGGER.info(String.format("BENCHMARK HUD: original %.1f µs, Ashlar %.1f µs per frame; %d and %d drawn pieces", hud[0], hud[1], pieces[0], pieces[1]));
 			Ashlar.LOGGER.info(String.format("BENCHMARK inventory: original %.1f µs, Ashlar %.1f µs per frame", inventory[0], inventory[1]));
 		});
+	}
+
+	/** The number of separately sorted and submitted pieces, which is what the renderer has to work through. */
+	private int[] count(Minecraft minecraft) {
+		int[] counts = new int[2];
+
+		for (int variant = 0; variant < 2; variant++) {
+			this.use(variant == 1);
+			GuiRenderState state = new GuiRenderState();
+			minecraft.gui.render(new GuiGraphics(minecraft, state, 0, 0), DeltaTracker.ONE);
+			int index = variant;
+			state.forEachElement(element -> counts[index]++, GuiRenderState.TraverseRange.ALL);
+		}
+
+		return counts;
 	}
 
 	private double[] compare(Minecraft minecraft, Consumer<GuiGraphics> frame) {

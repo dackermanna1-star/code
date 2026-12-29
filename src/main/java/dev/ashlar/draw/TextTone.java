@@ -29,9 +29,6 @@ public final class TextTone {
 	/** Pure yellow, used for the titles of advancement and system pop-ups. */
 	private static final int TOAST_TITLE = 0xFFFF00;
 
-	/** Pure green, used for the description of an advancement. */
-	private static final int ADVANCEMENT_DESCRIPTION = 0x00FF00;
-
 	private static final float MIN_CONTRAST = 3.6F;
 
 	private static Mode mode = Mode.OFF;
@@ -111,8 +108,6 @@ public final class TextTone {
 
 		if (rgb == TOAST_TITLE) {
 			return 0xF5D76E;
-		} else if (rgb == ADVANCEMENT_DESCRIPTION) {
-			return 0xA9CF86;
 		}
 
 		if (Colors.isNeutral(rgb) && (rgb & 0xFF) < 0x70) {

@@ -182,38 +182,39 @@ public final class InteractionTest implements FabricClientGameTest {
 		List<Supplier<Screen>> screens = List.of(TitleScreen::new, () -> new OptionsScreen(new TitleScreen(), Minecraft.getInstance().options),
 				() -> new SettingsScreen(new TitleScreen()), () -> new HudEditorScreen(new TitleScreen()));
 
+		List<String> problems = new ArrayList<>();
+
 		for (Supplier<Screen> screen : screens) {
 			this.context.setScreen(screen);
 
 			for (int[] window : new int[][] {{640, 480, 2}, {854, 480, 1}, {1280, 800, 3}, {1440, 900, 3}, {2560, 1080, 4}, {1920, 1080, 4}, {2560, 1600, 6}}) {
 				this.stage.window(window[0], window[1], window[2]);
-				String problem = this.context.computeOnClient(client -> layoutProblem(client.screen));
-				check(problem == null, problem + " at " + window[0] + "×" + window[1] + ", GUI scale " + window[2]);
+				String place = " at " + window[0] + "×" + window[1] + ", GUI scale " + window[2];
+				this.context.runOnClient(client -> collectLayoutProblems(client.screen, place, problems));
 			}
 		}
 
+		check(problems.isEmpty(), String.join("\n", problems));
 		this.context.setScreen(TitleScreen::new);
 		this.stage.window(1280, 720, 2);
 	}
 
-	private static String layoutProblem(Screen screen) {
+	private static void collectLayoutProblems(Screen screen, String place, List<String> problems) {
 		List<AbstractWidget> widgets = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast).filter(widget -> widget.visible).toList();
 
 		for (AbstractWidget widget : widgets) {
 			String name = screen.getClass().getSimpleName() + ": \"" + widget.getMessage().getString() + "\"";
 
 			if (widget.getX() < 0 || widget.getY() < 0 || widget.getRight() > screen.width || widget.getBottom() > screen.height) {
-				return name + " is outside the screen";
+				problems.add(name + " is outside the screen" + place);
 			}
 
 			for (AbstractWidget other : widgets) {
 				if (other != widget && widget.getX() < other.getRight() && other.getX() < widget.getRight() && widget.getY() < other.getBottom() && other.getY() < widget.getBottom()) {
-					return name + " overlaps \"" + other.getMessage().getString() + "\"";
+					problems.add(name + " overlaps \"" + other.getMessage().getString() + "\"" + place);
 				}
 			}
 		}
-
-		return null;
 	}
 
 	// ---------------------------------------------------------------- containers
