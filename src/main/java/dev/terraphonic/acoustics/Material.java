@@ -13,7 +13,7 @@ public enum Material {
 	AIR(0.00f, 0.00f, 0.0f, 0.0f),
 	FOLIAGE(0.12f, 0.45f, 0.5f, 1.8f),
 	WOOD(0.12f, 0.14f, 7.0f, 17.0f),
-	STONE(0.03f, 0.06f, 13.0f, 32.0f),
+	STONE(0.045f, 0.08f, 13.0f, 32.0f),
 	SOIL(0.24f, 0.55f, 12.0f, 28.0f),
 	SAND(0.20f, 0.50f, 11.0f, 27.0f),
 	SNOW(0.45f, 0.85f, 4.0f, 14.0f),

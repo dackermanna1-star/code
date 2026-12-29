@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -252,8 +253,13 @@ public final class SoundRewriter {
 		destruction.blockChanged(x, y, z, before, after);
 	}
 
-	public void landed(FallingBlockEntity block) {
-		destruction.landed(block);
+	/** An entity left the world for good. */
+	public void vanished(Entity entity) {
+		if (entity instanceof FallingBlockEntity block && block.tickCount > 2) {
+			destruction.landed(block);
+		} else {
+			destruction.vanished(entity);
+		}
 	}
 
 	public void reset() {

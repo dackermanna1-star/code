@@ -7,7 +7,10 @@ import dev.terraphonic.sound.SoundFamily;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
@@ -29,6 +32,7 @@ final class Destruction {
 	private static final int WINDOW = 3;
 	private static final int MEMORY = 24;
 	private static final int MAX_REMEMBERED = 512;
+	private static final double ANNOUNCED = 64;
 
 	private final Mixer mixer;
 	private final Soundscape soundscape;
@@ -156,6 +160,17 @@ final class Destruction {
 			settle(x, y, z, 6, 3, 1, 3, delay + 12, 6);
 		}
 		soundscape.blast(x, y, z, distance);
+	}
+
+	/**
+	 * Servers only announce explosions within 64 blocks. Further out the one trace is that burning TNT
+	 * or a swollen creeper suddenly ceases to exist.
+	 */
+	void vanished(Entity entity) {
+		boolean exploded = entity instanceof PrimedTnt tnt && tnt.getFuse() <= 2 || entity instanceof Creeper creeper && creeper.getSwelling(1) > 0.85f;
+		if (exploded && entity.position().distanceToSqr(mixer.ear()) > ANNOUNCED * ANNOUNCED) {
+			explosion(entity.getX(), entity.getY(), entity.getZ(), SoundSource.BLOCKS, 4);
+		}
 	}
 
 	/** Sand, gravel and friends reaching the ground. */

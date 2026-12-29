@@ -134,7 +134,7 @@ public final class Surroundings {
 
 		float altitude = Mth.clamp(((float) ear.y - 80) / 140, 0, 1);
 		float strength = weather ? (0.2f + 0.28f * rain + 0.4f * thunder + 0.3f * altitude) * habitat.windExposure : habitat == Habitat.END ? 0.25f : 0;
-		wind.tick(Math.min(strength, 1));
+		wind.tick(Math.min(strength, 1), ear.x, ear.z);
 		fresh = false;
 	}
 

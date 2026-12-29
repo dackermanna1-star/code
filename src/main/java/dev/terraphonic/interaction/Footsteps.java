@@ -36,8 +36,10 @@ final class Footsteps {
 	boolean step(ClientLevel level, String type, SoundSource source, double x, double y, double z, float strength, float pitch) {
 		BlockPos feet = BlockPos.containing(x, y + 0.05, z);
 		BlockState inside = level.getBlockState(feet);
-		BlockState ground = inside.getSoundType().getStepSound().location().getPath().equals("block." + type + ".step") && !inside.isAir()
-				? inside : level.getBlockState(BlockPos.containing(x, y - 0.2, z));
+		// Snow layers, carpets and leaf litter are walked on; grass and flowers are walked through.
+		Surface layer = inside.isAir() ? null : Surface.of(inside);
+		boolean covered = layer != null && layer.step != null && inside.getSoundType().getStepSound().location().getPath().equals("block." + type + ".step");
+		BlockState ground = covered ? inside : level.getBlockState(BlockPos.containing(x, y - 0.2, z));
 		Player walker = source == SoundSource.PLAYERS ? walker(level, x, y, z) : null;
 		float effort = walker == null ? 0.8f : walker.isSprinting() ? 1.2f : walker.isCrouching() ? 0.45f : 0.9f;
 		float gain = strength * effort;

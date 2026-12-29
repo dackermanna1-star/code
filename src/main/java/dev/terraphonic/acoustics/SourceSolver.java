@@ -71,8 +71,8 @@ public final class SourceSolver {
 		if (blocked && scene.propagation && scene.field.find(scene.view, sx, sy, sz, scene.x, scene.y, scene.z, path)) {
 			double bend = path.bend / Math.PI;
 			double extra = Math.max(0, path.length - distance);
-			double lossLow = 1.2 + 5 * bend + 0.12 * extra;
-			double lossHigh = 4 + 16 * bend + 0.3 * extra;
+			double lossLow = 1.2 + 8 * bend + 0.16 * extra;
+			double lossHigh = 4 + 18 * bend + 0.32 * extra;
 			detour = Math.pow(10, -lossLow / 10);
 			detourHigh = Math.pow(10, -lossHigh / 10);
 			double hx = path.x - scene.x;
@@ -94,6 +94,7 @@ public final class SourceSolver {
 			}
 		}
 
+		out.distance = (float) apparent;
 		double low = Math.min(1, directLow + detour);
 		double high = Math.min(low, directHigh + detourHigh);
 		double gain = Math.sqrt(low);
@@ -132,9 +133,10 @@ public final class SourceSolver {
 		// Energy reaching the listener's space; reverberation is diffuse so occlusion bites less.
 		double excite = Math.pow(low, 0.35);
 		double falloff = range > 0 ? Math.sqrt(Math.max(0, 1 - distance / range)) : 1;
-		// Below the critical distance the dry sound dominates, beyond it the room does.
-		double wet = Math.clamp(0.35 + distance / 18, 0.35, 1);
-		double roomGain = Math.pow(here.enclosure(), 1.6) * Math.clamp(0.25 + here.decay() / 3.5, 0, 1);
+		// A room answers with the same loudness wherever the source is, while the dry sound fades with
+		// distance. Holding back a little up close keeps one's own footsteps from sounding distant.
+		double wet = Math.clamp(0.6 + distance / 25, 0.6, 1);
+		double roomGain = Math.pow(here.enclosure(), 1.6);
 		out.room = (float) Math.clamp(scene.reverb * roomGain * excite * falloff * wet, 0, 1);
 
 		// Is the source itself in a bigger, livelier space than the listener?

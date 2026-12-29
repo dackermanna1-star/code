@@ -31,18 +31,18 @@ public final class AcousticsOverlay implements HudElement {
 		}
 	}
 
-	static List<String> lines() {
+	public static List<String> lines() {
 		AcousticEngine engine = Terraphonic.engine();
 		Surroundings w = Terraphonic.soundscape().surroundings();
 		ListenerEnvironment room = engine.environment();
 		return List.of(
 				text("Terraphonic | %d filtered voices, %d one-shots, %d reverb buses", engine.trackedVoices(), Terraphonic.mixer().activeShots(), engine.reverbBuses()),
-				text("room: enclosure %.2f, sky %.2f, RT60 %.2f s, volume %.0f m3, first echo %.0f ms, tunnel %.2f", room.enclosure(), room.skyOpenness(), room.decay(), room.volume(),
-						room.firstDelay() * 1000, room.tunnel()),
+				text("room: enclosure %.2f, sky %.2f, tunnel %.2f, volume %.0f m3", room.enclosure(), room.skyOpenness(), room.tunnel(), room.volume()),
+				text("reverb: RT60 %.2f s, treble x%.2f, first reflection %.0f ms", room.decay(), room.decayHfRatio(), room.firstDelay() * 1000),
 				text("place: %s (%s), outdoors %.2f, underground %.2f, depth %.0f", w.habitat, w.localHabitat, w.outdoors, w.underground, w.depth),
 				text("weather: wind %.2f, rain %.2f%s, wetness %.2f, hour %.1f", w.wind.mean(), w.rain, w.snowing ? " (snow)" : "", w.wetness, w.hour),
 				text("animals: %d, way out: %.0f blocks", Terraphonic.soundscape().wildlife().population(), Math.min(999, engine.field().outdoorDistance)),
-				text("cost: field %.1f ms, voices %.2f ms (worker), %d sections pending", engine.fieldMillis(), engine.solveMillis(), engine.pendingSections()));
+				text("cost: %.2f ms per tick; background: paths %.1f ms, voices %.2f ms; %d sections pending", Terraphonic.tickMillis(), engine.fieldMillis(), engine.solveMillis(), engine.pendingSections()));
 	}
 
 	private static String text(String format, Object... args) {

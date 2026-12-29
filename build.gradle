@@ -30,6 +30,17 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Runs the real client: ./gradlew runClientGameTest (see tools/stage for headless recording).
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'terraphonic-stage'
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
 processResources {
 	def version = project.version
 	inputs.property 'version', version
@@ -62,5 +73,14 @@ test {
 		events 'passed', 'failed'
 		exceptionFormat = 'full'
 		showStandardStreams = true
+	}
+}
+
+// ./gradlew runClientGameTest -Pstage.scenes=acoustics -Pstage.wave=/tmp/stage/stage.wav
+loom.runs.named('clientGameTest') {
+	['scenes', 'places', 'wave', 'vanilla'].each { key ->
+		if (project.hasProperty("stage.$key")) {
+			vmArg "-Dterraphonic.$key=${project.property("stage.$key")}"
+		}
 	}
 }

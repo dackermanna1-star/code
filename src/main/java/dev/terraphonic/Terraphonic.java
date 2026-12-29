@@ -27,7 +27,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,6 +43,7 @@ public final class Terraphonic implements ClientModInitializer {
 	private static final Mixer MIXER = new Mixer();
 	private static final Soundscape SOUNDSCAPE = new Soundscape(MIXER, ENGINE);
 	private static final SoundRewriter REWRITER = new SoundRewriter(MIXER, SOUNDSCAPE);
+	private static double tickMillis;
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(ID, path);
@@ -82,8 +82,8 @@ public final class Terraphonic implements ClientModInitializer {
 			}
 		});
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
-			if (CONFIG.enabled && entity instanceof FallingBlockEntity block && block.tickCount > 2 && entity.getRemovalReason() == Entity.RemovalReason.DISCARDED) {
-				REWRITER.landed(block);
+			if (CONFIG.enabled && level == Minecraft.getInstance().level && entity.getRemovalReason() == Entity.RemovalReason.DISCARDED) {
+				REWRITER.vanished(entity);
 			}
 		});
 		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloader(id("wildlife"), new SimplePreparableReloadListener<List<Species>>() {
@@ -137,10 +137,16 @@ public final class Terraphonic implements ClientModInitializer {
 		}
 	}
 
+	/** Smoothed cost of one client tick. */
+	public static double tickMillis() {
+		return tickMillis;
+	}
+
 	private static void tick(Minecraft client) {
 		if (client.isPaused()) {
 			return; // the game has paused every channel; keep the world exactly as it was
 		}
+		long start = System.nanoTime();
 		ENGINE.tick(client);
 		Vec3 ear = ENGINE.ear();
 		MIXER.tick(ear);
@@ -148,6 +154,7 @@ public final class Terraphonic implements ClientModInitializer {
 			REWRITER.tick(client.player, client.level);
 		}
 		SOUNDSCAPE.tick(client, CONFIG, ear);
+		tickMillis += ((System.nanoTime() - start) / 1e6 - tickMillis) * 0.05;
 	}
 
 	/** The sound engine has (re)started; everything that was playing is gone. */

@@ -222,7 +222,16 @@ class AcousticsTest {
 		SourceAcoustics bedroom = solve(TestWorld.scene(TestWorld.view(TestWorld.room(-1, 0, -1, 3, 2, 3, Material.WOOD)), 0.5, EYE, 0.5), 2.5, 1, 0.5);
 		assertTrue(outside.room < 0.02, "outside " + outside.room);
 		assertTrue(cave.room > 0.35, "cave " + cave.room);
-		assertTrue(bedroom.room < cave.room * 0.6, "bedroom " + bedroom.room + " cave " + cave.room);
+		assertTrue(bedroom.room > 0.35, "a bare wooden room sounds like a room: " + bedroom.room);
+	}
+
+	@Test
+	void smallHardRoomsAnswerLouderThanHugeOnes() {
+		float bathroom = probe(TestWorld.room(0, 0, 0, 3, 2, 3, Material.STONE), 2, EYE, 2).reverbLevel();
+		float hall = probe(TestWorld.room(-12, 0, -12, 12, 12, 12, Material.STONE), 0.5, EYE, 0.5).reverbLevel();
+		float cavern = probe(TestWorld.room(-28, -10, -28, 28, 20, 28, Material.STONE), 0.5, EYE, 0.5).reverbLevel();
+		assertTrue(bathroom > hall && hall > cavern, bathroom + " " + hall + " " + cavern);
+		assertTrue(decibels(cavern / bathroom) > -14, "but all of them can be heard");
 	}
 
 	@Test

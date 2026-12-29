@@ -35,4 +35,14 @@ public record ListenerEnvironment(
 	private static float mix(float a, float b, float k) {
 		return a + (b - a) * k;
 	}
+
+	/**
+	 * Loudness of the reverberant field as a linear gain. Physics says its energy goes with RT60 / volume
+	 * (a tiled bathroom is loud, a cathedral of the same material is not); the exponent and offset
+	 * compress that range so that small rooms stay comfortable and big caves stay audible.
+	 */
+	public float reverbLevel() {
+		double energy = 1248 * decay / Math.max(20, volume); // relative to the direct sound at two metres
+		return (float) Math.pow(10, Math.clamp(4 * Math.log10(energy) - 5, -14, -1.5) / 20);
+	}
 }

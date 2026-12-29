@@ -15,6 +15,8 @@ public final class SourceAcoustics {
 	public float shiftX;
 	public float shiftY;
 	public float shiftZ;
+	/** Length of the way the sound took. */
+	public float distance;
 
 	public void set(SourceAcoustics o) {
 		gain = o.gain;
@@ -26,6 +28,7 @@ public final class SourceAcoustics {
 		shiftX = o.shiftX;
 		shiftY = o.shiftY;
 		shiftZ = o.shiftZ;
+		distance = o.distance;
 	}
 
 	/** Moves towards a target; k = 1 snaps. */
@@ -39,5 +42,6 @@ public final class SourceAcoustics {
 		shiftX += (o.shiftX - shiftX) * k;
 		shiftY += (o.shiftY - shiftY) * k;
 		shiftZ += (o.shiftZ - shiftZ) * k;
+		distance += (o.distance - distance) * k;
 	}
 }

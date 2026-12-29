@@ -7,6 +7,8 @@ import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
 import org.lwjgl.openal.ALC10;
 import org.lwjgl.openal.EXTEfx;
+import org.lwjgl.openal.EXTSourceRadius;
+import org.lwjgl.openal.SOFTHRTF;
 
 import static org.lwjgl.openal.EXTEfx.*;
 
@@ -26,7 +28,12 @@ public final class Efx {
 	private static final int HALL = 1;
 	private static final int ECHO = 2;
 
+	/** Share of its distance over which a source is spread for plain stereo; see {@link #route}. */
+	private static final float STEREO_SPREAD = 0.8f;
+
 	private boolean ready;
+	private boolean spreads;
+	private boolean hrtf;
 	private int buses;
 	private final int[] slots = new int[3];
 	private final int[] effects = new int[3];
@@ -49,6 +56,8 @@ public final class Efx {
 			return;
 		}
 		int available = ALC10.alcGetInteger(device, ALC_MAX_AUXILIARY_SENDS);
+		spreads = AL10.alIsExtensionPresent("AL_EXT_SOURCE_RADIUS");
+		hrtf = ALC10.alcIsExtensionPresent(device, "ALC_SOFT_HRTF") && ALC10.alcGetInteger(device, SOFTHRTF.ALC_HRTF_SOFT) == ALC10.ALC_TRUE;
 		AL10.alGetError();
 		dryFilter = lowPass();
 		wetFilter = lowPass();
@@ -108,6 +117,11 @@ public final class Efx {
 		send(source, ROOM, a.room, a.wetHf);
 		send(source, HALL, a.hall, a.wetHf);
 		send(source, ECHO, a.echo, a.wetHf * 0.8f);
+		if (spreads) {
+			// Without HRTF, OpenAL pans a sound at your side entirely into one ear, which no real sound
+			// ever does. A little width lets it cross the head; HRTF does that properly by itself.
+			AL10.alSourcef(source, EXTSourceRadius.AL_SOURCE_RADIUS, hrtf ? 0.3f : STEREO_SPREAD * a.distance);
+		}
 	}
 
 	/** Dry signal only: interface-like and head-relative sounds. */
@@ -145,7 +159,7 @@ public final class Efx {
 		float mfp = Math.max(0.5f, e.meanFreePath());
 		alEffectf(fx, AL_EAXREVERB_DENSITY, clamp((float) Math.sqrt(e.volume()) / 55, 0.12f, 1));
 		alEffectf(fx, AL_EAXREVERB_DIFFUSION, clamp(1 - 0.4f * e.tunnel(), 0.3f, 1));
-		alEffectf(fx, AL_EAXREVERB_GAIN, clamp(0.36f * level, 0, 1));
+		alEffectf(fx, AL_EAXREVERB_GAIN, clamp(0.62f * level * e.reverbLevel(), 0, 1));
 		alEffectf(fx, AL_EAXREVERB_GAINHF, clamp(0.45f + 0.5f * e.hardness(), 0, 1));
 		alEffectf(fx, AL_EAXREVERB_GAINLF, 0.9f);
 		alEffectf(fx, AL_EAXREVERB_DECAY_TIME, clamp(e.decay(), 0.1f, 8));
@@ -199,7 +213,7 @@ public final class Efx {
 	}
 
 	private static boolean audiblyDifferent(ListenerEnvironment a, ListenerEnvironment b) {
-		return differs(a.decay(), b.decay(), 0.06f) || differs(a.decayHfRatio(), b.decayHfRatio(), 0.08f) || differs(a.meanFreePath(), b.meanFreePath(), 0.1f)
+		return differs(a.decay(), b.decay(), 0.06f) || differs(a.reverbLevel(), b.reverbLevel(), 0.06f) || differs(a.decayHfRatio(), b.decayHfRatio(), 0.08f) || differs(a.meanFreePath(), b.meanFreePath(), 0.1f)
 				|| Math.abs(a.enclosure() - b.enclosure()) > 0.03f || Math.abs(a.hardness() - b.hardness()) > 0.05f || Math.abs(a.tunnel() - b.tunnel()) > 0.08f
 				|| differs(a.firstDelay(), b.firstDelay(), 0.12f) || differs(a.echoDelay(), b.echoDelay(), 0.12f);
 	}

@@ -10,14 +10,30 @@ public final class WindModel {
 	private float base = 0.2f;
 	private float direction;
 	private double time;
+	/** Gust phase at the anchor, which follows the listener; keeps the maths small far from spawn. */
+	private double phase;
+	private double anchorX;
+	private double anchorZ;
 
-	/** @param strength target mean strength, 0 calm to 1 storm */
-	public void tick(float strength) {
+	/**
+	 * @param strength target mean strength, 0 calm to 1 storm
+	 * @param x listener position
+	 * @param z listener position
+	 */
+	public void tick(float strength, double x, double z) {
 		time += 0.05;
+		double moved = (x - anchorX) * directionX() + (z - anchorZ) * directionZ();
+		phase += 0.05 - (Math.abs(moved) < 32 ? moved / speed() : 0); // a teleport may land anywhere in the pattern
+		anchorX = x;
+		anchorZ = z;
 		// Slow weather-scale breathing: minutes-long lulls and freshenings.
 		float breathing = 0.72f + 0.45f * noise(time / 47, 3) + 0.2f * noise(time / 13, 5);
 		base += (strength * breathing - base) * 0.01f;
 		direction += (noise(time / 90, 7)) * 0.004f;
+	}
+
+	private float speed() {
+		return 4 + base * 14;
 	}
 
 	/** Mean strength without gusts. */
@@ -27,9 +43,9 @@ public final class WindModel {
 
 	/** Momentary strength at a place, 0..about 1.2. */
 	public float at(double x, double z) {
-		double along = x * Mth.cos(direction) + z * Mth.sin(direction);
-		double travel = time - along / (4 + base * 14);
-		float gust = 0.6f * noise(travel / 6.5, 11) + 0.35f * noise(travel / 2.3, 13) + 0.15f * noise(travel / 0.9 + z * 0.05, 17);
+		double along = (x - anchorX) * directionX() + (z - anchorZ) * directionZ();
+		double travel = phase - along / speed();
+		float gust = 0.6f * noise(travel / 6.5, 11) + 0.35f * noise(travel / 2.3, 13) + 0.15f * noise(travel / 0.9 + (z - anchorZ) * 0.05, 17);
 		return Math.max(0, base * (1 + 0.75f * gust));
 	}
 
