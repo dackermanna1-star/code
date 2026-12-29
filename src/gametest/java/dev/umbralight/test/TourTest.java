@@ -8,10 +8,13 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.imageio.ImageIO;
 
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -21,7 +24,12 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.commands.arguments.item.ItemParser;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.phys.Vec3;
 
 import dev.umbralight.client.config.Quality;
@@ -133,6 +141,15 @@ public final class TourTest implements FabricClientGameTest {
 					throw new AssertionError("Held item is " + data);
 				}
 			}
+			// craft <nine items, - for an empty slot> = <text>: checks that the recipe's result contains the text, or is "nothing"
+			case "craft" -> {
+				String[] sides = arguments.split(" = ", 2);
+				String result = this.world.getServer().computeOnServer(server -> craft(server, sides[0].split("\\s+")));
+				System.out.println("TOUR crafted: " + result);
+				if (!result.contains(sides[1])) {
+					throw new AssertionError("Crafted " + result);
+				}
+			}
 			case "assert" -> this.check(arguments);
 			// bench <seconds> <name>: logs the mean frame time
 			case "bench" -> {
@@ -159,6 +176,28 @@ public final class TourTest implements FabricClientGameTest {
 			}
 			default -> throw new IllegalArgumentException("Unknown step " + step);
 		}
+	}
+
+	private static String craft(MinecraftServer server, String[] grid) {
+		ItemParser parser = new ItemParser(server.registryAccess());
+		List<ItemStack> items = new ArrayList<>();
+		for (String name : grid) {
+			if (name.equals("-")) {
+				items.add(ItemStack.EMPTY);
+			} else {
+				try {
+					ItemParser.ItemResult parsed = parser.parse(new StringReader(name));
+					items.add(new ItemStack(parsed.item(), 1, parsed.components()));
+				} catch (CommandSyntaxException e) {
+					throw new IllegalArgumentException(name, e);
+				}
+			}
+		}
+		CraftingInput input = CraftingInput.of(3, 3, items);
+		return server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, server.overworld())
+			.map(recipe -> recipe.value().assemble(input, server.registryAccess()))
+			.map(result -> result + " " + result.getComponentsPatch())
+			.orElse("nothing");
 	}
 
 	private void createWorld(ClientGameTestContext context, String[] words) {

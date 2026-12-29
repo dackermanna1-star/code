@@ -1,15 +1,94 @@
+# A short tour through everything the mod does. See TourTest for the steps.
 world flat
-hud off
-option distance 6
+option distance 5
 config adaptiveQuality false
-# sealed stone room, floor at -60
-cmd fill -8 -61 -8 8 -53 8 stone_bricks
-cmd fill -5 -60 -5 5 -56 5 air
-cmd fill 2 -60 -2 2 -57 -2 oak_log
-cmd setblock 0 -60 0 torch
-tp 4 -60 4 135 10
 cmd time set midnight
 settle
-print room
+
+# Recipes
+craft iron_ingot glass_pane iron_ingot lever redstone_torch iron_ingot copper_ingot redstone copper_ingot = umbralight:flashlight
+craft - iron_nugget - copper_ingot redstone copper_ingot copper_ingot redstone copper_ingot = umbralight:battery
+craft umbralight:battery[umbralight:charge=0] redstone - - - - - - - = umbralight:charge=>600
+craft - umbralight:flashlight[umbralight:charge=300] - redstone redstone - - - - = umbralight:charge=>1500
+craft umbralight:battery[umbralight:charge=2000] redstone redstone - - - - - - = nothing
+craft umbralight:battery redstone - - - - - - - = nothing
+craft umbralight:battery umbralight:flashlight redstone - - - - - - = nothing
+
+# Flashlight controls and battery
+cmd gamemode survival
+cmd item replace entity @p weapon.mainhand with umbralight:flashlight[umbralight:charge=5]
+wait 10
+key toggle
+assert lit
+key mode
+item beam_mode=>HIGH
+wait 110
+assert unlit
+item umbralight:charge=>0
+key toggle
+assert unlit
+cmd item replace entity @p inventory.3 with umbralight:battery[umbralight:charge=1200]
+key toggle
+assert lit
+item umbralight:charge=>1200
+key toggle
+assert unlit
+cmd setblock 0 -61 0 redstone_block
+tp 0.5 -60 0.5 0 90
+use
+item umbralight:charge=>1320
+wait 12
+use
+item umbralight:charge=>1440
+cmd gamemode creative
+
+# A sealed room is black without a light and warm with a torch
+cmd fill -8 -61 -8 8 -53 8 stone_bricks
+cmd fill -5 -60 -5 5 -56 5 air
+tp 4 -60 4 135 10
+hud off
+settle
+shot room_dark
+expect 0 3
+cmd setblock 0 -60 0 torch
+settle
 shot room_torch
-bench 20
+expect 5 80
+cmd setblock 0 -60 0 air
+settle
+key toggle
+wait 20
+shot room_flashlight
+expect 5 80
+key toggle
+
+# Outside at night and by day, then with the engine switched off
+tp 30 -60 0 0 5
+settle
+shot night
+expect 1 16
+cmd time set noon
+wait 20
+shot noon
+expect 90 200
+config enabled false
+wait 10
+assert inactive
+config enabled true
+settle
+assert active
+
+# All quality presets
+config quality PERFORMANCE
+settle
+assert active
+config quality HIGH
+settle
+assert active
+config quality ULTRA
+settle
+assert active
+config quality BALANCED
+screen config
+wait 5
+shot settings
