@@ -100,6 +100,19 @@ public final class Studio implements FabricClientGameTest {
 				context.waitTicks(a.length > 2 ? Integer.parseInt(a[2]) : 2);
 				context.takeScreenshot(TestScreenshotOptions.of(a[1]).disableCounterPrefix().withDestinationDir(dir));
 			}
+			case "screen" -> context.runOnClient(mc -> {
+				switch (a[1]) {
+					case "config" -> mc.setScreen(new dev.criticality.client.gui.ConfigScreen(null));
+					case "none" -> mc.setScreen(null);
+					case "inventory" -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.level.enabledFeatures(), true));
+					case "device" -> dev.criticality.client.gui.DeviceScreen.open(mc, new dev.criticality.network.OpenDeviceScreenPayload(
+							new net.minecraft.core.BlockPos(Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4])),
+							dev.criticality.block.DeviceSettings.of(ResourceKey.create(ModRegistries.DEVICE, Criticality.id(a[5]))), true));
+					default -> throw new IllegalArgumentException(a[1]);
+				}
+			});
+			case "scroll" -> context.runOnClient(mc -> mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0.0, -Double.parseDouble(a[1])));
+			case "camera" -> context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.valueOf(a[1])));
 			case "fps" -> {
 				long start = System.nanoTime();
 				context.waitTicks(20);

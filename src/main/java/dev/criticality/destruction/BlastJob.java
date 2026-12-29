@@ -330,10 +330,11 @@ public final class BlastJob {
 			}
 		} else if (severity > 0.42F) {
 			if (ground.is(ModTags.SOIL)) {
-				float r = hash(x, z, 6) + (severity - 0.42F) * 1.1F;
+				float r = 0.45F * hash(x, z, 6) + 0.55F * noise(x + 911, z, 5.0) + (severity - 0.42F) * 1.1F;
 				skin = r > 0.95F ? ModBlocks.SCORCHED_EARTH.defaultBlockState() : r > 0.45F ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.DIRT.defaultBlockState();
 			}
-		} else if (severity > 0.17F && ground.is(Blocks.GRASS_BLOCK) && hash(x, z, 6) < (severity - 0.17F) * 3.2F) {
+		} else if (severity > 0.17F && ground.is(Blocks.GRASS_BLOCK)
+				&& 0.35F * hash(x, z, 6) + 0.65F * noise(x + 911, z, 5.0) < 0.15F + (severity - 0.17F) * 2.8F) {
 			skin = hash(x, z, 7) < 0.5F ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.DIRT.defaultBlockState();
 		}
 		if (skin != null && skin != ground) {
@@ -361,10 +362,14 @@ public final class BlastJob {
 			float r = hash(x, z, 12);
 			if (heat > 0.22F && r < 0.016F * profile.blast().fires() * config.fireDensity * Math.min(heat * 2.0F, 2.0F)) {
 				ignite(level, cursor.immutable());
-			} else if (severity > 0.45F && severity < 1.9F && coarse > 0.55F && r > 0.80F) {
-				BlockState ash = ModBlocks.ASH_LAYER.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1 + (int) (hash(x, z, 13) * 2.4F));
-				if (ash.canSurvive(level, cursor)) {
-					level.setBlock(cursor, ash, FLAGS);
+			} else if (severity > 0.45F && severity < 1.9F) {
+				// Ash settles in drifts.
+				float drift = (noise(x - 4021, z, 7.0) - 0.62F) * 14.0F + r * 0.8F;
+				if (drift > 0.0F) {
+					BlockState ash = ModBlocks.ASH_LAYER.defaultBlockState().setValue(SnowLayerBlock.LAYERS, Math.min(1 + (int) drift, 4));
+					if (ash.canSurvive(level, cursor)) {
+						level.setBlock(cursor, ash, FLAGS);
+					}
 				}
 			}
 		}

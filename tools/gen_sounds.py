@@ -107,6 +107,15 @@ def saturate(x, drive):
     return np.tanh(unit(x) * drive) / np.tanh(drive)
 
 
+def translate(x, bass_gain=0.55, body_gain=1.9):
+    """Makes heavy recordings work on laptop speakers, which play almost nothing below 120 Hz: tames the lowest octaves
+    and adds their harmonics, from which the ear reconstructs the missing fundamental."""
+    bass = signal.sosfiltfilt(signal.butter(2, 85, "lowpass", fs=SR, output="sos"), x)
+    harmonics = band(np.tanh(unit(bass) * 3.5 + 0.5), 110, 520)
+    harmonics *= bass.std() / (harmonics.std() + 1e-9)
+    return bass * bass_gain + (x - bass) * body_gain + harmonics * 0.55
+
+
 def fades(x, fade_in=0.0, fade_out=0.05):
     a, b = int(fade_in * SR), int(fade_out * SR)
     x = x.copy()
@@ -340,7 +349,7 @@ SOUNDS = {
     "blast.mid": (blast_mid, 2, -6.5, "blast"),
     "blast.far": (blast_far, 2, -8.0, "distant_blast"),
     "blast.megaton": (blast_megaton, 2, -5.5, "blast"),
-    "blast.sub": (blast_sub, 1, -5.0, None),
+    "blast.sub": (blast_sub, 1, -9.0, None),
     "blast.rumble": (rumble, 2, -10.0, "rumble"),
     "blast.echo": (echo, 3, -11.0, None),
     "blast.flash": (flash, 1, -20.0, None),
@@ -357,6 +366,9 @@ SOUNDS = {
     "device.fall": (fall, 1, -13.0, "device_fall"),
     "device.detonator": (detonator_click, 1, -16.0, "detonator"),
 }
+
+
+HEAVY = {"blast.tactical", "blast.near", "blast.mid", "blast.far", "blast.megaton", "blast.rumble", "blast.echo", "shock.arrival", "shock.ground"}
 
 
 def loudest(x, sec=0.4):
@@ -379,7 +391,10 @@ def render(job):
     name, index = job
     make, variants, target, _ = SOUNDS[name]
     rng = np.random.default_rng(sum(map(ord, name)) * 31 + index * 977)
-    x = master(fades(make(rng), 0.0, 0.02 if name.startswith("device") else 0.6), target)
+    raw = make(rng)
+    if name in HEAVY:
+        raw = translate(raw)
+    x = master(fades(raw, 0.0, 0.02 if name.startswith("device") else 0.6), target)
     out = ASSETS / "sounds" / name.split(".")[0] / f"{name.split('.')[1]}{index + 1 if variants > 1 else ''}.ogg"
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:

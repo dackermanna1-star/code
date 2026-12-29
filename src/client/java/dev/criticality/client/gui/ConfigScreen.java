@@ -33,7 +33,7 @@ public final class ConfigScreen extends OptionsSubScreen {
 				toggle("adaptive", config.adaptiveQuality, v -> config.adaptiveQuality = v),
 				integer("target_fps", config.targetFps, 20, 240, 1, "fps", v -> config.targetFps = v),
 				percent("resolution", config.resolutionScale, 50, 200, v -> config.resolutionScale = v),
-				integer("distance", config.renderDistance, 256, 12_000, 64, "blocks", v -> config.renderDistance = v));
+				integer("distance", config.renderDistance, 300, 12_000, 100, "blocks", v -> config.renderDistance = v));
 		header("clouds");
 		list.addSmall(
 				toggle("mushroom_clouds", config.mushroomClouds, v -> config.mushroomClouds = v),

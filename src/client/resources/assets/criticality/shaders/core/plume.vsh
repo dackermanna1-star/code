@@ -93,11 +93,11 @@ void main() {
             // Plumes bend over as they climb into faster air.
             p.xz += Wind.xz * life * x * (0.35 + 1.1 * x);
             p.xz += vec2(sin(x * 7.0 + r.z * 6.28), cos(x * 6.0 + r.w * 6.28)) * x * 1.8;
-            size = vec2((0.9 + 5.6 * x) * grow);
-            opacity = clamp(e.w, 0.0, 1.0) * smoothstep(0.0, 0.10, x) * pow(1.0 - x, 1.3) * 0.58;
+            size = vec2((1.5 + 7.5 * sqrt(x) * (0.35 + 0.65 * x)) * grow);
+            opacity = clamp(e.w, 0.0, 1.0) * smoothstep(0.0, 0.10, x) * pow(1.0 - x, 1.3) * 0.50;
             spin = r.z * 6.28 + x * (r.w - 0.5) * 3.0;
             // Soot from fuel fires, pale steam when it rains.
-            tint.rgb = mix(vec3(0.115, 0.105, 0.10), vec3(0.62), 0.55 * LightColor.w) * (0.8 + 0.4 * r.y) * ambientAt(p);
+            tint.rgb = mix(vec3(0.115, 0.105, 0.10), vec3(0.62), 0.55 * LightColor.w) * (0.92 + 0.16 * r.y) * ambientAt(p);
             heat.rgb = incandescence(1.05) * exp(-x * 13.0) * 0.9;
             spriteA = spriteB = cell(id * 5 + int(floor(at)), corner);
         } else {

@@ -355,7 +355,7 @@ void main() {
                 float up = 0.5 + 0.5 * clamp((p.y - D.Cap.y) / (feature * 1.4), -1.0, 1.0);
                 float bury = exp(-max(m.depth, 0.0) / (feature * 0.5));
                 vec3 ambient = mix(GroundLight.rgb, SkyLight.rgb, mix(0.35 + 0.65 * up, 0.8, s.dust))
-                        * (0.42 + 0.58 * hollow) * (0.45 + 0.55 * bury);
+                        * (0.50 + 0.50 * hollow) * (0.62 + 0.38 * bury);
 
                 vec3 albedo = mix(D.Smoke.rgb, D.Dust.rgb, m.dust);
                 albedo *= 0.8 + 0.4 * m.billow;

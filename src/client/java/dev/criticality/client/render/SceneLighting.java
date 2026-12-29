@@ -49,14 +49,14 @@ final class SceneLighting {
 			float moonAngle = (float) Math.toRadians(probe.getValue(EnvironmentAttributes.MOON_ANGLE, partialTick));
 			orbit(moonAngle);
 			float phase = DimensionType.MOON_BRIGHTNESS_PER_PHASE[probe.getValue(EnvironmentAttributes.MOON_PHASE, partialTick).index()];
-			strength = (0.05F + 0.11F * phase) * smooth(0.0F, 0.25F, direction.y) * overcast;
+			strength = (0.09F + 0.15F * phase) * smooth(0.0F, 0.25F, direction.y) * overcast;
 			color.set(0.62F, 0.72F, 1.0F);
 		}
 		int rgb = probe.getValue(EnvironmentAttributes.SKY_COLOR, partialTick);
 		float r = (rgb >> 16 & 0xFF) / 255.0F;
 		float g = (rgb >> 8 & 0xFF) / 255.0F;
 		float b = (rgb & 0xFF) / 255.0F;
-		sky.set(r, g, b).mul(0.55F).add(0.12F * day + 0.022F, 0.12F * day + 0.026F, 0.12F * day + 0.040F);
+		sky.set(r, g, b).mul(0.55F).add(0.12F * day + 0.030F, 0.12F * day + 0.036F, 0.12F * day + 0.055F);
 		ground.set(0.30F, 0.27F, 0.22F).mul(Math.max(day * (1.0F - 0.4F * rain), 0.06F));
 	}
 

@@ -140,8 +140,8 @@ def blocks():
 
     rng = np.random.default_rng(77)
     v = rank(field(rng, n, (4, 8, 16), 0.9) + 0.5 * rng.random((n, n)))
-    rgb = ramp(v, [(118, 114, 110), (132, 128, 123), (144, 140, 135), (156, 152, 146), (168, 164, 158)])
-    rgb[rng.random((n, n)) > 0.965] = (62, 58, 56)
+    rgb = ramp(v, [(78, 74, 71), (90, 86, 82), (101, 96, 92), (112, 107, 102), (125, 120, 114)])
+    rgb[rng.random((n, n)) > 0.965] = (46, 42, 40)
     save(BLOCK, "ash", rgb)
 
 
