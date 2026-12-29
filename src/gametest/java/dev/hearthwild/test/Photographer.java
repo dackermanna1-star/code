@@ -35,7 +35,7 @@ import net.minecraft.world.Difficulty;
 public final class Photographer implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
-		if (System.getenv("HW_BENCH") != null) {
+		if (System.getenv("HW_BENCH") != null || System.getenv("HW_REOPEN") != null) {
 			return;
 		}
 		String seed = System.getenv().getOrDefault("HW_SEED", "1");

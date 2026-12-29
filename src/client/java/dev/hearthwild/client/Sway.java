@@ -79,6 +79,7 @@ final class Sway {
 	}
 
 	private static final class Model extends WrapperBlockStateModel {
+		private static final int ENCLOSED = 1 << 6;
 		private final Kind kind;
 
 		Model(BlockStateModel wrapped, Kind kind) {
@@ -117,21 +118,31 @@ final class Sway {
 			return n;
 		}
 
-		/** Bit set of the sides on which at least two more leaf blocks follow: nothing can look in that far. */
+		/**
+		 * Bit set of the sides on which at least two more leaf blocks follow: nothing can look in that far. {@link #ENCLOSED} is
+		 * added when there are leaves or solid blocks all around, so that the sprays inside the block cannot be seen either.
+		 */
 		private static int buried(BlockAndTintGetter view, BlockPos pos) {
 			int bits = 0;
+			int closed = 0;
 			BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
 			for (Direction d : Direction.values()) {
-				if (view.getBlockState(p.setWithOffset(pos, d)).getBlock() instanceof LeavesBlock && view.getBlockState(p.move(d)).getBlock() instanceof LeavesBlock) {
-					bits |= 1 << d.ordinal();
+				BlockState next = view.getBlockState(p.setWithOffset(pos, d));
+				if (next.getBlock() instanceof LeavesBlock) {
+					closed++;
+					if (view.getBlockState(p.move(d)).getBlock() instanceof LeavesBlock) {
+						bits |= 1 << d.ordinal();
+					}
+				} else if (next.isSolidRender()) {
+					closed++;
 				}
 			}
-			return bits;
+			return closed == 6 ? bits | ENCLOSED : bits;
 		}
 
 		private boolean mark(MutableQuadView q, int chain, int buried) {
 			Direction face = q.cullFace();
-			if (face != null && (buried >> face.ordinal() & 1) != 0) {
+			if (face == null ? (buried & ENCLOSED) != 0 : (buried >> face.ordinal() & 1) != 0) {
 				return false;
 			}
 			for (int i = 0; i < 4; i++) {

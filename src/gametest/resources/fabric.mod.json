@@ -6,7 +6,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": ["dev.hearthwild.test.ServerTests"],
-		"fabric-client-gametest": ["dev.hearthwild.test.Photographer", "dev.hearthwild.test.Benchmark"]
+		"fabric-client-gametest": ["dev.hearthwild.test.Photographer", "dev.hearthwild.test.Benchmark", "dev.hearthwild.test.Reopening"]
 	},
 	"depends": { "hearthwild": "*" }
 }

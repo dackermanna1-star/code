@@ -116,7 +116,9 @@ Other tasks:
 | `./gradlew test --tests '*SketchTest' -Psketch=13@0:5` | Print the floor plans of one building |
 | `./gradlew runGameTest` | Checks on a dedicated server: every block state, loot, puddles, world data |
 | `./gradlew releaseClient` | Run the finished JAR in an ordinary Fabric client, outside the development environment, with the same photo test |
-| `./gradlew runClientGameTest` | Create a world in the real client and photograph it; see `Photographer` for the shot list |
+| `./gradlew runClientGameTest` | Create a world in the real client and photograph it; `HW_SHOTS=<file>` names a shot list, described in `Photographer` |
+| `HW_BENCH=1 ./gradlew runClientGameTest` | Generation benchmark against vanilla, and `/locate` times |
+| `HW_REOPEN=1 ./gradlew runClientGameTest` | Save a world, change the options, open it again and compare |
 
 ### Assets
 
@@ -145,7 +147,7 @@ src/main/java/dev/hearthwild/
 src/client/java/    Wind, wetness, ambience and render layers.
 tools/assetgen/     Everything drawn or synthesised.
 src/test/           Determinism, seams, water, reachability and furnishing of rooms.
-src/gametest/       Photographer and generation benchmark in the real client, checks on a dedicated server.
+src/gametest/       Photographer and generation benchmark in the real client, save-and-reopen check, checks on a dedicated server.
 ```
 
 A site is chosen by `Sites`, levelled into the terrain by `Landscape`, and registered as a normal Minecraft structure so that `/locate` works. Its blueprint is drawn once in memory and then
