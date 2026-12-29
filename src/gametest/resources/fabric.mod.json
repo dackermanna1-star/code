@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "stratus-test",
+	"version": "1.0.0",
+	"name": "Stratus tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["dev.stratus.test.StratusClientTest", "dev.stratus.test.StratusSystemsTest"],
+		"fabric-gametest": ["dev.stratus.test.StratusServerTest"]
+	},
+	"depends": {
+		"stratus": "*"
+	}
+}

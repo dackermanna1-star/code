@@ -1,0 +1,18 @@
+{
+	"weather.rain.ground": { "subtitle": "subtitles.weather.rain", "sounds": ["stratus:rain/ground"] },
+	"weather.rain.leaves": { "sounds": ["stratus:rain/leaves"] },
+	"weather.rain.stone": { "sounds": ["stratus:rain/stone"] },
+	"weather.rain.glass": { "sounds": ["stratus:rain/glass"] },
+	"weather.rain.water": { "sounds": ["stratus:rain/water"] },
+	"weather.rain.roof": { "subtitle": "stratus.subtitles.rain.roof", "sounds": ["stratus:rain/roof"] },
+	"weather.thunder.near": { "subtitle": "stratus.subtitles.thunder.near", "sounds": ["stratus:thunder/near1", "stratus:thunder/near2"] },
+	"weather.thunder.mid": { "subtitle": "stratus.subtitles.thunder.mid", "sounds": ["stratus:thunder/mid1", "stratus:thunder/mid2"] },
+	"weather.thunder.far": { "subtitle": "stratus.subtitles.thunder.far", "sounds": ["stratus:thunder/far1", "stratus:thunder/far2"] },
+	"ambient.wind.soft": { "sounds": ["stratus:wind/soft"] },
+	"ambient.wind.strong": { "subtitle": "stratus.subtitles.wind.strong", "sounds": ["stratus:wind/strong"] },
+	"ambient.wind.leaves": { "sounds": ["stratus:wind/leaves"] },
+	"ambient.drip": {
+		"subtitle": "stratus.subtitles.drip",
+		"sounds": ["stratus:drip/drip1", "stratus:drip/drip2", "stratus:drip/drip3", "stratus:drip/drip4"]
+	}
+}

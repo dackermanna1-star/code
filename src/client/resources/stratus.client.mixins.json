@@ -1,0 +1,27 @@
+{
+	"required": true,
+	"package": "dev.stratus.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AtmosphericFogEnvironmentMixin",
+		"BufferBuilderMixin",
+		"ChunkSectionsToRenderMixin",
+		"ClientLevelMixin",
+		"EnvironmentAttributeSystemMixin",
+		"LevelRendererMixin",
+		"LevelWeatherAccessor",
+		"LightTextureMixin",
+		"LightningBoltMixin",
+		"LightningBoltRendererMixin",
+		"RenderPipelineBuilderMixin",
+		"SectionCompilerMixin",
+		"SkyRendererMixin",
+		"WeatherEffectRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

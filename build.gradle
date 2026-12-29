@@ -1,0 +1,153 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+	accessWidenerPath = file('src/main/resources/stratus.accesswidener')
+
+	runs {
+		// Not part of the public options: lets a quick test run cover only some scenes.
+		configureEach {
+			// The packet synchroniser of the test framework gives up after ten seconds, too little without a GPU.
+			vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+			['stratus.scenes', 'stratus.distance'].each { name ->
+				if (project.hasProperty(name)) {
+					vmArg "-D${name}=${project.property(name)}"
+				}
+			}
+		}
+	}
+
+	mods {
+		"stratus" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'stratus-test'
+		enableGameTests = false
+		enableClientGameTests = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	modClientCompileOnly("maven.modrinth:modmenu:${project.modmenu_version}") {
+		transitive = false
+	}
+
+	productionRuntimeMods("net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}") {
+		transitive = false
+	}
+	productionRuntimeMods(fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)) {
+		transitive = false
+	}
+	if (project.hasProperty('stratus.sodium')) {
+		productionRuntimeMods("maven.modrinth:sodium:${project.sodium_version}") {
+			transitive = false
+		}
+	}
+}
+
+// Runs the finished JAR in an unmodified game with the exact loader version, as a launcher would.
+// Usage: ./gradlew testReleaseJar [-Pstratus.scenes=stage_street] [-Pstratus.sodium]
+def gametestJar = tasks.register('gametestJar', Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = 'gametest-dev'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = gametestJar.flatMap { it.archiveFile }
+	classpath.from sourceSets.gametest.compileClasspath
+	archiveClassifier = 'gametest'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+	addNestedDependencies = false
+}
+
+tasks.register('testReleaseJar', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	group = 'verification'
+	description = 'Runs the client tests against the release JAR in a production environment.'
+	mods.from configurations.productionRuntimeMods, remapGametestJar
+	runDir = layout.buildDirectory.dir('run/releaseJar')
+	jvmArgs.add '-Dfabric.client.gametest'
+	jvmArgs.add '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+	['stratus.scenes', 'stratus.distance'].each { name ->
+		if (project.hasProperty(name)) {
+			jvmArgs.add "-D${name}=${project.property(name)}"
+		}
+	}
+}
+
+tasks.register('testReleaseJarServer', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+	group = 'verification'
+	description = 'Loads the release JAR on a dedicated server, runs the server tests and stops.'
+	mods.from configurations.productionRuntimeMods, remapGametestJar
+	installerVersion = project.fabric_installer_version
+	runDir = layout.buildDirectory.dir('run/releaseJarServer')
+	jvmArgs.add '-Dfabric-api.gametest'
+	def accepted = project.hasProperty('stratus.acceptEula')
+	def eula = layout.buildDirectory.file('run/releaseJarServer/eula.txt')
+	doFirst {
+		// Without this the server quits before the first test and the task would look successful.
+		if (!accepted) {
+			throw new GradleException('A server only runs once you accept the Minecraft EULA (https://aka.ms/MinecraftEULA). If you do, add -Pstratus.acceptEula')
+		}
+		eula.get().asFile.parentFile.mkdirs()
+		eula.get().asFile.text = 'eula=true\n'
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+
+	filesMatching('fabric.mod.json') {
+		expand version: version
+	}
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 21
+	options.encoding = 'UTF-8'
+}
+
+// Archives should not depend on file timestamps or the order in which the file system lists files.
+tasks.withType(AbstractArchiveTask).configureEach {
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+}
