@@ -127,7 +127,7 @@ public final class EnvironmentProbe {
 		double low = 0.0402 * freePath / Math.max(0.012, -Math.log(1 - alphaLow));
 		double high = 0.0402 * freePath / (-Math.log(1 - alphaHigh) + air * freePath);
 		double enclosure = 1 - (double) escaped / rays;
-		double decay = Math.clamp(low, 0.1, 7.5);
+		double decay = audible(low);
 		double tunnel = enclosure * Math.clamp((elongation(txx, tyy, tzz, txy, txz, tyz) - 0.25) / 0.35, 0, 1);
 		double near = nearCount == 0 ? 34 : nearSum / nearCount;
 		return new ListenerEnvironment(
@@ -166,5 +166,14 @@ public final class EnvironmentProbe {
 		double smallest = q + 2 * p * Math.cos(angle + 2 * Math.PI / 3);
 		double middle = trace - largest - smallest;
 		return (largest - middle) / trace;
+	}
+
+	/**
+	 * Calculated decay times are kept as they are up to three seconds. Beyond that, block worlds lack the
+	 * cracks and rubble that calm real halls and caves, and several seconds of ringing would smear every
+	 * footstep, so they flatten towards five and a half. A bigger space still always rings longer.
+	 */
+	static double audible(double seconds) {
+		return seconds <= 3 ? Math.max(0.1, seconds) : 3 + 2.5 * (1 - Math.exp((3 - seconds) / 2.5));
 	}
 }

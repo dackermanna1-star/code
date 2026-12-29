@@ -39,7 +39,7 @@ public final class WindSystem implements SoundscapeSystem {
 		float driving = Mth.clamp((here - 0.42f) / 0.4f, 0, 1);
 		open.set(out * shelter * Mth.clamp(here * 1.15f, 0, 1) * (1 - 0.5f * driving) * (dry ? 0.35f : 1), bright, pitch);
 		desert.set(dry ? out * shelter * Mth.clamp(here * 1.3f, 0, 1) : 0, bright, pitch);
-		storm.set(snow ? 0 : out * driving * 0.9f, bright, pitch);
+		storm.set(snow ? 0 : out * driving * 0.75f, bright, pitch);
 		blizzard.set(snow ? out * world.rain * Mth.clamp(0.35f + here, 0, 1) : 0, bright, pitch);
 
 		if (world.tick % 8 != 0) {

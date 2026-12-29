@@ -10,8 +10,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.sounds.SoundSource;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Set;
 
 /**
@@ -49,6 +54,9 @@ public final class SoundStage implements FabricClientGameTest {
 			context.setScreen(() -> null);
 		}
 
+		if (scenes.contains("settings")) {
+			settings(); // on its own: reopening the sound device starts the recording over
+		}
 		if (scenes.contains("acoustics") || scenes.contains("interaction") || scenes.contains("screens")) {
 			try (TestSingleplayerContext world = context.worldBuilder().create()) {
 				server = world.getServer();
@@ -82,6 +90,62 @@ public final class SoundStage implements FabricClientGameTest {
 			}
 			recorder.save("stage.json");
 		}
+	}
+
+	// ---- settings while playing ---------------------------------------------------------------
+
+	private void settings() {
+		Path file = FabricLoader.getInstance().getConfigDir().resolve("terraphonic.json");
+		context.runOnClient(client -> {
+			TerraphonicConfig config = new TerraphonicConfig();
+			config.windVolume = 0.37f;
+			config.occlusionQuality = TerraphonicConfig.Occlusion.FAST;
+			config.save();
+			TerraphonicConfig back = TerraphonicConfig.load();
+			check(back.windVolume == 0.37f && back.occlusionQuality == TerraphonicConfig.Occlusion.FAST, "settings survive saving and loading");
+			write(file, "{\"windVolume\": 99, \"environmentalDetail\": \"NO_SUCH\", \"unknown\": 1}");
+			back = TerraphonicConfig.load();
+			check(back.windVolume == 1.5f && back.environmentalDetail == TerraphonicConfig.Detail.HIGH, "wrong values are repaired");
+			write(file, "{ this is not json");
+			check(TerraphonicConfig.load().windVolume == 1, "a broken file means defaults");
+			new TerraphonicConfig().save();
+		});
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			server = world.getServer();
+			world.getClientWorld().waitForChunksRender();
+			command("gamemode creative @a", "weather rain", "time set 6000");
+			context.waitTicks(200);
+			check(playing() > 0, "rain and wind are playing");
+			context.runOnClient(client -> Terraphonic.config().enabled = false);
+			context.waitTicks(120);
+			check(playing() == 0, "nothing of ours plays while switched off, found " + playing());
+			context.runOnClient(client -> Terraphonic.config().enabled = true);
+			context.waitTicks(200);
+			check(playing() > 0, "everything comes back");
+			for (TerraphonicConfig.Reverb quality : new TerraphonicConfig.Reverb[] {TerraphonicConfig.Reverb.OFF, TerraphonicConfig.Reverb.LOW, TerraphonicConfig.Reverb.MEDIUM, TerraphonicConfig.Reverb.HIGH}) {
+				context.runOnClient(client -> {
+					Terraphonic.config().reverbQuality = quality;
+					client.getSoundManager().reload();
+				});
+				context.waitTicks(100);
+				check(Terraphonic.engine().reverbBuses() == quality.buses, quality + " gives " + Terraphonic.engine().reverbBuses() + " buses");
+				check(playing() > 0, "the soundscape restarts after the device was reopened with " + quality);
+			}
+			Terraphonic.LOGGER.info("[stage] settings: all checks passed");
+		}
+	}
+
+	private static void write(Path file, String text) {
+		try {
+			Files.writeString(file, text);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** How many of the mod's own sounds the game is playing. */
+	private int playing() {
+		return context.computeOnClient(client -> Terraphonic.mixer().activeLoops() + Terraphonic.mixer().activeShots());
 	}
 
 	// ---- controlled measurements ------------------------------------------------------------

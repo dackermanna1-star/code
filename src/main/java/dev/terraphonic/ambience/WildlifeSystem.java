@@ -45,6 +45,10 @@ public final class WildlifeSystem implements SoundscapeSystem {
 	private final List<Caller> callers = new ArrayList<>();
 	private List<Species> species = List.of();
 	private long quietUntil;
+	/** False from arriving in a landscape until its usual number of animals has been found. */
+	private boolean settled;
+	private double lastX;
+	private double lastZ;
 
 	public WildlifeSystem(Mixer mixer) {
 		this.mixer = mixer;
@@ -69,6 +73,12 @@ public final class WildlifeSystem implements SoundscapeSystem {
 	@Override
 	public void tick(Surroundings world) {
 		boolean present = !world.submerged && world.habitat.hasWeather() && world.underground < 0.75f && world.config.wildlifeVolume > 0;
+		boolean travelled = Mth.square(world.ear.x - lastX) + Mth.square(world.ear.z - lastZ) > 40 * 40;
+		lastX = world.ear.x;
+		lastZ = world.ear.z;
+		if (!present || travelled) {
+			settled = false; // the animals were here before the listener was
+		}
 		if (!present) {
 			callers.clear();
 			chorus.commit(0);
@@ -133,6 +143,7 @@ public final class WildlifeSystem implements SoundscapeSystem {
 			return;
 		}
 		float total = 0;
+		float potential = 0;
 		float[] activity = new float[species.size()];
 		for (int i = 0; i < activity.length; i++) {
 			Species s = species.get(i);
@@ -140,11 +151,17 @@ public final class WildlifeSystem implements SoundscapeSystem {
 			for (Caller c : callers) {
 				already += c.species == s ? 1 : 0;
 			}
-			activity[i] = already >= s.limit() ? 0 : s.activity(world.habitat, world.hour, world.rain) / (1 + already);
+			float active = s.activity(world.habitat, world.hour, world.rain);
+			for (Habitat near : world.nearby) {
+				active = Math.max(active, 0.8f * s.activity(near, world.hour, world.rain)); // the edge of a wood has the wood's birds
+			}
+			activity[i] = already >= s.limit() ? 0 : active / (1 + already);
 			total += activity[i];
+			potential += active;
 		}
+		settled |= callers.size() >= Math.min(capacity, Math.round(potential * 1.7f));
 		// Expected arrivals: a busy dawn fills up within a minute, a quiet night barely stirs.
-		if (random.nextFloat() > total * 0.11f * world.config.soundDensity) {
+		if (random.nextFloat() > (settled ? total * 0.11f : 0.7f) * world.config.soundDensity) {
 			return;
 		}
 		float pick = random.nextFloat() * total;
@@ -232,13 +249,10 @@ public final class WildlifeSystem implements SoundscapeSystem {
 		float dawn = Surroundings.curve(world.hour, new float[] {4.6f, 0, 5.6f, 1, 7.5f, 0.75f, 11, 0.35f, 16, 0.3f, 18.3f, 0.6f, 19.6f, 0});
 		float calm = (1 - 0.8f * world.rain) * (1 - 0.5f * Mth.clamp(world.wind.mean() * 1.3f - 0.3f, 0, 1)) * (world.tick < quietUntil ? 0.1f : 1);
 		boolean jungle = world.habitat == Habitat.JUNGLE;
-		float rich = switch (world.habitat) {
-			case FOREST -> 1;
-			case RIVER, SWAMP -> 0.7f;
-			case TAIGA, PLAINS -> 0.55f;
-			case SAVANNA, MOUNTAIN -> 0.3f;
-			default -> 0;
-		};
+		float rich = richness(world.habitat);
+		for (Habitat near : world.nearby) {
+			rich = Math.max(rich, 0.85f * richness(near));
+		}
 		for (int i = 0; i < 3; i++) {
 			// Three fixed bearings that move with the listener: a horizon, not a place.
 			double angle = i * 2.094 + 0.7;
@@ -255,8 +269,19 @@ public final class WildlifeSystem implements SoundscapeSystem {
 		chorus.commit(world.config.environmentalDetail.loops >= 22 ? 3 : 2);
 	}
 
+	private static float richness(Habitat habitat) {
+		return switch (habitat) {
+			case FOREST -> 1;
+			case RIVER, SWAMP -> 0.7f;
+			case TAIGA, PLAINS -> 0.55f;
+			case SAVANNA, MOUNTAIN -> 0.3f;
+			default -> 0;
+		};
+	}
+
 	@Override
 	public void reset() {
+		settled = false;
 		callers.clear();
 		chorus.releaseAll();
 		quietUntil = 0;

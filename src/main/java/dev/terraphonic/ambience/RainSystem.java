@@ -42,7 +42,7 @@ public final class RainSystem implements SoundscapeSystem {
 	public void tick(Surroundings world) {
 		boolean falling = world.rain > 0.02f && !world.snowing;
 		float intensity = falling ? world.rain * (0.62f + 0.38f * world.thunder) : 0;
-		wash.set(intensity * world.outdoors * (0.45f + 0.5f * world.thunder) * (world.submerged ? 0.2f : 1), world.outdoorsBright, 0.97f + 0.05f * world.thunder);
+		wash.set(intensity * world.outdoors * (0.4f + 0.35f * world.thunder) * (world.submerged ? 0.2f : 1), world.outdoorsBright, 0.97f + 0.05f * world.thunder);
 		if (!falling) {
 			filled = 0;
 			voices.commit(0);

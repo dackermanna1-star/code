@@ -82,10 +82,10 @@ class AcousticsTest {
 		for (Material material : new Material[] {Material.STONE, Material.WOOD, Material.CLOTH}) {
 			for (int[] s : sizes) {
 				ListenerEnvironment e = probe(TestWorld.room(0, 0, 0, s[0] - 1, s[1] - 1, s[2] - 1, material), s[0] * 0.4, EYE, s[2] * 0.45);
-				double expected = Math.min(7.5, Math.max(0.1, eyring(s[0], s[1], s[2], material.absorptionLow)));
+				double expected = EnvironmentProbe.audible(eyring(s[0], s[1], s[2], material.absorptionLow));
 				assertEquals(1, e.enclosure(), 1e-6);
 				assertEquals(0, e.skyOpenness(), 1e-6);
-				assertEquals(expected, e.decay(), expected * 0.35, material + " " + s[0] + "x" + s[1] + "x" + s[2]);
+				assertEquals(expected, e.decay(), expected * 0.25, material + " " + s[0] + "x" + s[1] + "x" + s[2]);
 			}
 		}
 	}

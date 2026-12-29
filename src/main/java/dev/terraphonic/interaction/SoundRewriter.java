@@ -160,12 +160,12 @@ public final class SoundRewriter {
 		int stage = client.gameMode == null ? 0 : Math.max(0, client.gameMode.getDestroyStage());
 		if (right) {
 			// Cracks open up: each blow sounds a little duller than the last.
-			mixer.shot(surface.dig, SoundSource.BLOCKS, x, y, z, 0.85f * Mixer.spread(0.18f), pitch * (1.04f - 0.012f * stage) * Mixer.spread(0.06f), 0, Mixer.Priority.NORMAL);
+			mixer.shot(surface.dig, SoundSource.BLOCKS, x, y, z, 0.48f * Mixer.spread(0.18f), pitch * (1.04f - 0.012f * stage) * Mixer.spread(0.06f), 0, Mixer.Priority.NORMAL);
 		} else {
-			mixer.shot(surface.step, SoundSource.BLOCKS, x, y, z, 0.8f * Mixer.spread(0.18f), pitch * 0.8f * Mixer.spread(0.08f), 0, Mixer.Priority.NORMAL, "subtitles.block.generic.hit");
+			mixer.shot(surface.step, SoundSource.BLOCKS, x, y, z, 0.42f * Mixer.spread(0.18f), pitch * 0.8f * Mixer.spread(0.08f), 0, Mixer.Priority.NORMAL, "subtitles.block.generic.hit");
 		}
 		if (surface.debris != null && right && random.nextFloat() < 0.25f + 0.06f * stage) {
-			mixer.shot(surface.debris, SoundSource.BLOCKS, x, y - 0.6, z, 0.2f + 0.035f * stage + random.nextFloat() * 0.15f, 1.1f * Mixer.spread(0.12f), 3 + random.nextInt(4), Mixer.Priority.TEXTURE);
+			mixer.shot(surface.debris, SoundSource.BLOCKS, x, y - 0.6, z, 0.14f + 0.025f * stage + random.nextFloat() * 0.1f, 1.1f * Mixer.spread(0.12f), 3 + random.nextInt(4), Mixer.Priority.TEXTURE);
 		}
 		return true;
 	}
@@ -177,12 +177,12 @@ public final class SoundRewriter {
 		if (surface == null || surface.broken == null) {
 			return false;
 		}
-		float gain = surface == Surface.PLANT ? 0.55f : 1;
+		float gain = surface == Surface.PLANT ? 0.4f : 0.75f;
 		mixer.shot(surface.broken, SoundSource.BLOCKS, sound.getX(), sound.getY(), sound.getZ(), gain * Mixer.spread(0.12f), pitch * Mixer.spread(0.08f) * (surface == Surface.PLANT ? 1.15f : 1), 0, Mixer.Priority.NORMAL);
 		if (surface.debris != null) {
 			ThreadLocalRandom random = ThreadLocalRandom.current();
 			double floor = drop(level, pos);
-			mixer.shot(surface.debris, SoundSource.BLOCKS, sound.getX(), floor, sound.getZ(), 0.45f + random.nextFloat() * 0.25f, Mixer.spread(0.12f),
+			mixer.shot(surface.debris, SoundSource.BLOCKS, sound.getX(), floor, sound.getZ(), 0.3f + random.nextFloat() * 0.2f, Mixer.spread(0.12f),
 					3 + (int) Math.round(Math.sqrt(Math.max(0, sound.getY() - floor) / 4.9) * 20), Mixer.Priority.TEXTURE);
 		}
 		return true;
@@ -209,7 +209,7 @@ public final class SoundRewriter {
 		double x = sound.getX();
 		double y = sound.getY();
 		double z = sound.getZ();
-		mixer.shot(body, SoundSource.BLOCKS, x, y, z, 0.95f * Mixer.spread(0.12f), pitch * 0.86f * Mixer.spread(0.07f), 0, Mixer.Priority.NORMAL, PLACED);
+		mixer.shot(body, SoundSource.BLOCKS, x, y, z, 0.7f * Mixer.spread(0.12f), pitch * 0.86f * Mixer.spread(0.07f), 0, Mixer.Priority.NORMAL, PLACED);
 		if (surface == Surface.STONE) {
 			mixer.shot(DEBRIS_STONE, SoundSource.BLOCKS, x, y - 0.4, z, 0.22f, 1.2f * Mixer.spread(0.1f), 1, Mixer.Priority.TEXTURE); // grit under the new block
 		} else if (surface == Surface.WOOD) {
@@ -245,7 +245,7 @@ public final class SoundRewriter {
 		if (!ItemStack.isSameItem(held, lastHeld)) {
 			lastHeld = held.copy();
 			SoundFamily family = !held.isEmpty() && held.isDamageableItem() ? GEAR_LEATHER : GEAR_CLOTH; // a tool leaves its loop, anything else the bag
-			mixer.shot(family, SoundSource.PLAYERS, player.getX(), player.getY() + 1, player.getZ(), 0.4f, Mixer.spread(0.1f), 0, Mixer.Priority.TEXTURE);
+			mixer.shot(family, SoundSource.PLAYERS, player.getX(), player.getY() + 1, player.getZ(), 0.2f, Mixer.spread(0.1f), 0, Mixer.Priority.TEXTURE);
 		}
 	}
 

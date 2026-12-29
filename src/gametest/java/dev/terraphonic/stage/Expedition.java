@@ -29,6 +29,12 @@ final class Expedition {
 			scene("forest night", 17000, "clear", 200);
 			scene("forest rain", 6000, "rain", 240);
 			scene("forest storm", 6000, "thunder", 300);
+			build("fill ~-4 ~-1 ~-4 ~4 ~5 ~4 oak_planks hollow");
+			scene("storm in house", 6000, "thunder", 200);
+			build("fill ~ ~ ~4 ~ ~1 ~4 air");
+			scene("storm in house, door open", 6000, "thunder", 200);
+			build("fill ~-6 ~-3 ~-6 ~6 ~7 ~6 stone outline", "fill ~-5 ~-2 ~-5 ~5 ~6 ~5 stone outline", "fill ~-4 ~-1 ~-4 ~4 ~5 ~4 stone outline");
+			scene("storm in stone keep", 6000, "thunder", 200);
 		}
 		if (only.contains("plains") && surface("minecraft:plains")) {
 			scene("plains noon", 6000, "clear", 200);
@@ -50,6 +56,13 @@ final class Expedition {
 		}
 		if (only.contains("cave") && cave()) {
 			scene("cave", 6000, "clear", 400);
+		}
+	}
+
+	/** Commands relative to where the player stands. */
+	private void build(String... commands) {
+		for (String command : commands) {
+			server.runCommand("execute as @p at @s run " + command);
 		}
 	}
 

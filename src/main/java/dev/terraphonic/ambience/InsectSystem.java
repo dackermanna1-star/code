@@ -16,7 +16,7 @@ import static dev.terraphonic.sound.SoundFamily.*;
  * keep to their hours, chirp faster in the warmth and fall silent when something walks up to them.
  */
 public final class InsectSystem implements SoundscapeSystem {
-	private static final float[] CRICKETS = {0, 1, 3, 0.85f, 5.5f, 0.35f, 7, 0, 17, 0, 19, 0.5f, 20.5f, 1};
+	private static final float[] CRICKETS = {0, 1, 3, 0.85f, 4.8f, 0.45f, 6, 0.08f, 7, 0, 17, 0, 19, 0.5f, 20.5f, 1};
 	private static final float[] GRASSHOPPERS = {8, 0, 10, 0.7f, 13, 1, 16.5f, 0.8f, 18.5f, 0};
 	private static final float[] CICADAS = {8, 0, 11, 0.8f, 14, 1, 18, 0.8f, 19.8f, 0};
 	private static final float[] FROGS = {0, 1, 4.5f, 0.6f, 6.5f, 0.1f, 12, 0.02f, 17.5f, 0.15f, 20, 1};
@@ -73,7 +73,7 @@ public final class InsectSystem implements SoundscapeSystem {
 				double cy = y + WindSystem.centre(s, 8);
 				double cz = z + WindSystem.centre(s, 4);
 				voices.offer(key, INSECT_CRICKETS, cx, cy, cz, crickets * cover * 0.8f, tempo);
-				voices.offer(key, INSECT_GRASSHOPPERS, cx, cy, cz, hoppers * cover * 0.8f, tempo);
+				voices.offer(key, INSECT_GRASSHOPPERS, cx, cy, cz, hoppers * cover * 0.55f, tempo);
 				soloist(world, s, x, y, z, crickets, tempo);
 			}
 			int leaves = section.count(BlockTraits.FEATURE_BROADLEAF);

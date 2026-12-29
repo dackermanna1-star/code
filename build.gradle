@@ -25,6 +25,8 @@ dependencies {
 	// Optional: only adds a config button to the Mod Menu list. Never required at runtime.
 	modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
 	testImplementation platform('org.junit:junit-bom:5.13.4')
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -82,5 +84,15 @@ loom.runs.named('clientGameTest') {
 		if (project.hasProperty("stage.$key")) {
 			vmArg "-Dterraphonic.$key=${project.property("stage.$key")}"
 		}
+	}
+}
+
+// The remapped JAR in a production client, exactly as a launcher would start it: ./gradlew prodClient
+// Headless: -Pprod.headless=true. Straight into a world in run/prod/saves: -Pprod.world=NAME
+tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	runDir = file('run/prod')
+	useXVFB = project.hasProperty('prod.headless')
+	if (project.hasProperty('prod.world')) {
+		programArgs.addAll('--quickPlaySingleplayer', project.property('prod.world').toString())
 	}
 }

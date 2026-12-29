@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -20,6 +21,8 @@ public final class Surroundings {
 	public interface SectionVisitor {
 		void visit(SectionSnapshot section, int baseX, int baseY, int baseZ);
 	}
+
+	private static final int NEARBY = 28;
 
 	public final WindModel wind = new WindModel();
 	public TerraphonicConfig config;
@@ -33,6 +36,8 @@ public final class Surroundings {
 
 	/** Habitat of the land above, even while underground. */
 	public Habitat habitat = Habitat.PLAINS;
+	/** Habitats a short walk away in the four compass directions; within earshot of their animals. */
+	public final Habitat[] nearby = {Habitat.PLAINS, Habitat.PLAINS, Habitat.PLAINS, Habitat.PLAINS};
 	/** Habitat at the listener's own height; differs from {@link #habitat} in cave biomes. */
 	public Habitat localHabitat = Habitat.PLAINS;
 	public float temperature = 0.8f;
@@ -86,6 +91,10 @@ public final class Surroundings {
 				}
 			}
 			temperature = biome.getBaseTemperature();
+			for (int i = 0; i < nearby.length; i++) {
+				Habitat there = Habitat.of(level.getBiome(here.relative(Direction.from2DDataValue(i), NEARBY).atY(surface)));
+				nearby[i] = there.isUnderground() ? habitat : there;
+			}
 		}
 		long day = Math.floorMod(level.getDayTime(), 24000L);
 		hour = (day / 1000f + 6) % 24;

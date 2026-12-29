@@ -30,6 +30,7 @@ public final class Mixer {
 	private static final int MAX_STARTS_PER_TICK = 10;
 
 	private final List<Shot> shots = new ArrayList<>();
+	private final List<LoopVoice> loops = new ArrayList<>();
 	private Vec3 ear = Vec3.ZERO;
 	private int startedThisTick;
 	private long tick;
@@ -40,11 +41,13 @@ public final class Mixer {
 		if (++tick % 5 == 0) {
 			SoundManager manager = manager();
 			shots.removeIf(shot -> !manager.isActive(shot));
+			loops.removeIf(loop -> !manager.isActive(loop));
 		}
 	}
 
 	public void clear() {
 		shots.clear();
+		loops.clear();
 	}
 
 	public Vec3 ear() {
@@ -55,10 +58,16 @@ public final class Mixer {
 		return shots.size();
 	}
 
+	/** Continuous layers playing or fading out. */
+	public int activeLoops() {
+		return loops.size();
+	}
+
 	/** Starts a loop; the caller keeps the returned voice and steers it. */
 	public LoopVoice loop(SoundFamily family, double x, double y, double z) {
 		LoopVoice voice = family.bed ? new BedVoice(family) : new LoopVoice(family, x, y, z);
 		manager().play(voice);
+		loops.add(voice);
 		return voice;
 	}
 

@@ -38,7 +38,7 @@ final class Gear {
 		if (random.nextFloat() > 0.45f + 0.3f * effort) {
 			return;
 		}
-		float gain = (loudest == GEAR_CLOTH ? 0.45f : 0.35f + 0.13f * pieces) * Math.min(1.3f, effort);
+		float gain = (loudest == GEAR_CLOTH ? 0.16f : 0.14f + 0.05f * pieces) * Math.min(1.3f, effort);
 		mixer.shot(loudest, player.getSoundSource(), player.getX(), player.getY() + 1, player.getZ(), gain * Mixer.spread(0.25f), Mixer.spread(0.08f), 0, Mixer.Priority.TEXTURE);
 	}
 

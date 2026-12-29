@@ -10,3 +10,4 @@ bin/
 .DS_Store
 __pycache__/
 tools/audio/cache/
+logs/

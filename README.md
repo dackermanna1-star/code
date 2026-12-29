@@ -25,7 +25,7 @@ Settings open from Mod Menu, or from the *Open settings* key under Options > Con
 
 **Acoustics**
 - *Occlusion*: up to five rays per sound; each block on the way takes away low and high frequencies according to its
-  material and thickness. Leaves soften, planks muffle, three blocks of stone nearly silence.
+  material and thickness. Leaves soften, planks muffle, three blocks of stone leave a dull trace.
 - *Propagation*: a shortest-path field through open air finds how sound gets around corners. A source behind a wall is
   heard from the doorway it comes through, at the distance it really travelled.
 - *Reverb*: bounced rays measure the size, openness and materials of the space, and Eyring's formula turns that into a
@@ -89,14 +89,16 @@ You need JDK 21 or newer; Gradle is included.
 ./gradlew build
 ```
 
-The mod is written to `build/libs/terraphonic-1.0.0+1.21.11.jar`. `./gradlew runClient` starts a development client.
+The mod is written to `build/libs/terraphonic-1.0.0+1.21.11.jar`. `./gradlew runClient` starts a development client, `./gradlew prodClient`
+the finished JAR in a production client.
 
 ## Tests
 
 - `./gradlew test`: the acoustics engine against textbook values and brute force, without Minecraft.
 - `tools/stage/run.sh OUT_DIR acoustics,interaction,ambience`: starts the real client headless, builds rooms and visits
-  biomes, and records OpenAL's output to a WAV file; `python3 tools/stage/measure.py OUT_DIR --sheet` measures it. Needs
-  Linux with Xvfb and Mesa.
+  biomes, and records OpenAL's output to a WAV file; `python3 tools/stage/measure.py OUT_DIR --sheet` measures it. With
+  `VANILLA=true` it records plain Minecraft for comparison; the scene `settings` checks switching things while playing.
+  Needs Linux with Xvfb and Mesa.
 
 ## How the code is organised
 

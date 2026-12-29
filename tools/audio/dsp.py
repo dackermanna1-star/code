@@ -31,6 +31,9 @@ def load(name, start=0.0, dur=None, mono=True, channel=None):
 
     mono=True averages the channels; channel=0/1 picks one instead, which avoids comb filtering
     for spaced-pair recordings. Returns shape (n,) or (n, 2).
+
+    ffmpeg spreads a mono file over two channels at -3 dB each, so mono sources arrive 3 dB low.
+    The recipes were tuned with that and make up for it with MONO_TRIM; change both or neither.
     """
     path = name if os.path.isabs(name) else os.path.join(CACHE, name)
     if not os.path.isabs(name) and name not in _used:
