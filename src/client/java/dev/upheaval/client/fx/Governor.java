@@ -13,6 +13,8 @@ public final class Governor {
     private float quality = 1f;
     private float frameMs = 16f;
     private float physicsMs;
+    private float drawMs;
+    private float drawing;
     private long lastFrame;
 
     /** 0.25..1 */
@@ -28,7 +30,18 @@ public final class Governor {
         return this.physicsMs;
     }
 
+    /** CPU time per frame for building and submitting everything this mod draws. */
+    public float drawMs() {
+        return this.drawMs;
+    }
+
+    public void drew(long nanos) {
+        this.drawing += nanos / 1e6f;
+    }
+
     public void frame() {
+        this.drawMs += (this.drawing - this.drawMs) * 0.08f;
+        this.drawing = 0f;
         long now = System.nanoTime();
         float ms = (now - this.lastFrame) / 1e6f;
         this.lastFrame = now;

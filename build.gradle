@@ -47,11 +47,43 @@ loom.runs.configureEach {
 	}
 }
 
+// Runs the finished jar in an unmodified, obfuscated client, the way players will. Films the same scenes.
+def gametestJar = tasks.register('gametestJar', Jar) {
+	from sourceSets.gametest.output
+	// Server tests rely on an annotation of Fabric's that only works in a development environment.
+	exclude '**/DestructionTests*'
+	filesMatching('fabric.mod.json') {
+		filter { line -> line.contains('"fabric-gametest"') ? null : line }
+	}
+	archiveClassifier = 'gametest-dev'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+	dependsOn gametestJar
+	inputFile = gametestJar.flatMap { it.archiveFile }
+	classpath.from sourceSets.gametest.compileClasspath
+	archiveClassifier = 'gametest'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+tasks.register('runProductionClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	group = 'fabric'
+	mods.from remapJar, remapGametestJar
+	runDir = layout.buildDirectory.dir('run/productionClient')
+	useXVFB = false
+	jvmArgs.addAll '-Xmx2G', '-Dfabric.client.gametest'
+	if (project.hasProperty('scenes')) {
+		jvmArgs.add "-Dupheaval.scenes=${project.property('scenes')}"
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
 
 	// Optional integration: only needed to compile the config-button entrypoint.
 	modClientCompileOnly "maven.modrinth:modmenu:${project.modmenu_version}"

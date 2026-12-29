@@ -80,16 +80,20 @@ public final class UpheavalClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             Effects e = Simulation.get();
             if (e != null) {
+                long start = System.nanoTime();
                 Camera camera = context.gameRenderer().getMainCamera();
                 DEBRIS.render(camera, camera.getPartialTickTime(), e.fragments.pool, e.grains, e.chunks, e.governor.quality());
+                e.governor.drew(System.nanoTime() - start);
             }
         });
         WorldRenderEvents.END_MAIN.register(context -> {
             Effects e = Simulation.get();
             if (e != null) {
-                e.governor.frame();
+                long start = System.nanoTime();
                 Camera camera = context.gameRenderer().getMainCamera();
                 DUST.render(camera, camera.getPartialTickTime(), e.dust, e.fragments.pool, e.chunks, e.world, e.sun);
+                e.governor.drew(System.nanoTime() - start);
+                e.governor.frame();
             }
         });
 

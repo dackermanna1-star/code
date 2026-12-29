@@ -165,8 +165,8 @@ public final class Effects {
     }
 
     public String describe() {
-        return String.format(java.util.Locale.ROOT, "fragments %d/%d, grains %d/%d, dust %d/%d, chunks %d, voices %d, physics %.2f ms, frame %.1f ms, quality %.0f%%",
+        return String.format(java.util.Locale.ROOT, "fragments %d/%d, grains %d/%d, dust %d/%d, chunks %d, voices %d, physics %.2f ms/tick, drawing %.2f ms/frame, frame %.1f ms, quality %.0f%%",
             this.fragments.pool.count, this.fragments.pool.capacity, this.grains.count, this.grains.capacity, this.dust.count, this.dust.capacity,
-            this.chunks.all().size(), this.audio.activeVoices(), this.governor.physicsMs(), this.governor.frameMs(), this.governor.quality() * 100f);
+            this.chunks.all().size(), this.audio.activeVoices(), this.governor.physicsMs(), this.governor.drawMs(), this.governor.frameMs(), this.governor.quality() * 100f);
     }
 }

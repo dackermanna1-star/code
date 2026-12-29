@@ -4,6 +4,7 @@ import dev.upheaval.Upheaval;
 import dev.upheaval.client.Simulation;
 import dev.upheaval.client.config.SettingsScreen;
 import dev.upheaval.config.UpheavalConfig;
+import dev.upheaval.server.DestructionManager;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -25,7 +26,7 @@ public final class Scenes implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        List<String> chosen = List.of(System.getProperty("upheaval.scenes", "blast,house,cliff,cave,settings").split(","));
+        List<String> chosen = List.of(System.getProperty("upheaval.scenes", "blast,house,cliff,cave,storm,settings").split(","));
         // A software renderer is always below the target frame rate; without this every scene would show the lowest quality.
         UpheavalConfig.client().adaptiveQuality = false;
         context.runOnClient(mc -> {
@@ -52,6 +53,12 @@ public final class Scenes implements FabricClientGameTest {
             }
             if (chosen.contains("cave")) {
                 this.cave(context, game);
+            }
+            if (chosen.contains("storm")) {
+                this.storm(context, game);
+            }
+            if (chosen.contains("bench")) {
+                this.bench(context, game);
             }
         }
     }
@@ -170,6 +177,58 @@ public final class Scenes implements FabricClientGameTest {
         this.camera(context, game, x0, GROUND + 1.7, 6, 180, 2);
         game.getServer().runCommand("upheaval blast 4 " + x0 + " " + (GROUND + 1) + " -9");
         this.film(context, "cave", 2, 10, 30, 60, 120, 220);
+    }
+
+    /** The same kind of blast at night in the rain, next to a lamp post: light, weather and sand. */
+    private void storm(ClientGameTestContext context, TestSingleplayerContext game) {
+        int x0 = 520;
+        prepare(game, x0, 0);
+        game.getServer().runCommand("tp @a 520 " + (GROUND + 12) + " 30 180 10");
+        game.getServer().runCommand("time set 17500");
+        game.getServer().runCommand("weather rain");
+        settle(context);
+        game.getServer().runOnServer(server -> {
+            ServerLevel w = server.overworld();
+            for (BlockPos p : BlockPos.betweenClosed(x0 - 20, GROUND - 3, -20, x0 + 20, GROUND - 1, 20)) {
+                w.setBlock(p, (p.getX() < x0 ? Blocks.SAND : Blocks.GRAVEL).defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            for (int side = -1; side <= 1; side += 2) {
+                BlockPos post = new BlockPos(x0 + side * 7, GROUND, 2);
+                w.setBlock(post, Blocks.OAK_FENCE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                w.setBlock(post.above(), Blocks.OAK_FENCE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                w.setBlock(post.above(2), Blocks.GLOWSTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        });
+        this.camera(context, game, x0 + 2, GROUND + 3.2, 13, 172, 6);
+        // Rain fades in.
+        context.waitTicks(60);
+        game.getServer().runCommand("upheaval blast 4 " + x0 + " " + (GROUND + 0.5) + " 0");
+        this.film(context, "storm", 2, 6, 14, 30, 60, 120);
+        game.getServer().runCommand("weather clear");
+        game.getServer().runCommand("time set 2500");
+    }
+
+    /** Keeps every object budget full for a while. Meant for measuring, so it takes no pictures. */
+    private void bench(ClientGameTestContext context, TestSingleplayerContext game) {
+        int x0 = 420;
+        prepare(game, x0, 0);
+        game.getServer().runCommand("tp @a 420 " + (GROUND + 12) + " 30 180 10");
+        settle(context);
+        game.getServer().runOnServer(server -> {
+            for (BlockPos p : BlockPos.betweenClosed(x0 - 24, GROUND, -30, x0 + 24, GROUND + 14, -4)) {
+                Block b = p.getY() > GROUND + 11 ? Blocks.DIRT : p.getX() < x0 ? Blocks.STONE : p.getY() % 4 == 0 ? Blocks.OAK_PLANKS : Blocks.BRICKS;
+                server.overworld().setBlock(p, b.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        });
+        this.camera(context, game, x0, GROUND + 10, 22, 180, 10);
+        for (int round = 0; round < 24; round++) {
+            int x = x0 - 18 + round * 13 % 37;
+            game.getServer().runCommand("upheaval blast 5 " + x + " " + (GROUND + 4 + round % 3 * 3) + " " + (-5 - round / 6 * 3));
+            context.waitTicks(50);
+            String stats = context.computeOnClient(mc -> Simulation.get() == null ? "none" : Simulation.get().describe());
+            float server = game.getServer().computeOnServer(s -> DestructionManager.of(s.overworld()).status().lastTickMs());
+            Upheaval.LOGGER.info("[scene bench {}] {} server {} ms", round, stats, server);
+        }
     }
 
     private static void tree(ServerLevel w, int x, int z, int h) {
