@@ -5,6 +5,7 @@ import dev.upheaval.config.UpheavalConfig.WorldDamage;
 import dev.upheaval.core.FastRandom;
 import dev.upheaval.registry.RubbleBlock;
 import dev.upheaval.world.Materials;
+import java.util.function.LongConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -20,8 +21,11 @@ final class Depositor {
 
     private final ServerLevel level;
     private final FastRandom rng;
+    private final LongConsumer placed;
 
-    Depositor(ServerLevel level, FastRandom rng) {
+    /** @param placed told about every whole block put down, because it may lose its footing again */
+    Depositor(ServerLevel level, FastRandom rng, LongConsumer placed) {
+        this.placed = placed;
         this.level = level;
         this.rng = rng;
     }
@@ -39,6 +43,7 @@ final class Depositor {
         if (!this.level.isUnobstructed(state, pos, CollisionContext.empty())) {
             return false;
         }
+        this.placed.accept(pos.asLong());
         return this.level.setBlock(pos, state, Block.UPDATE_ALL);
     }
 

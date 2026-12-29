@@ -1,0 +1,215 @@
+package dev.upheaval.gametest;
+
+import dev.upheaval.Upheaval;
+import dev.upheaval.client.Simulation;
+import dev.upheaval.client.config.SettingsScreen;
+import dev.upheaval.config.UpheavalConfig;
+import java.util.List;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Plays out destruction in the real client and takes pictures of it. Doubles as a smoke test for all rendering code. */
+public final class Scenes implements FabricClientGameTest {
+    private static final int GROUND = -60;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        List<String> chosen = List.of(System.getProperty("upheaval.scenes", "blast,house,cliff,cave,settings").split(","));
+        // A software renderer is always below the target frame rate; without this every scene would show the lowest quality.
+        UpheavalConfig.client().adaptiveQuality = false;
+        context.runOnClient(mc -> {
+            mc.options.hideGui = true;
+            mc.options.fov().set(70);
+            // The blur behind menus is most of the frame time on a software renderer.
+            mc.options.menuBackgroundBlurriness().set(0);
+        });
+        if (chosen.contains("settings")) {
+            this.settings(context);
+        }
+        try (TestSingleplayerContext game = context.worldBuilder().create()) {
+            game.getServer().runCommand("gamerule minecraft:advance_time false");
+            game.getServer().runCommand("time set 2500");
+            game.getServer().runCommand("gamemode spectator @a");
+            if (chosen.contains("blast")) {
+                this.blast(context, game);
+            }
+            if (chosen.contains("house")) {
+                this.house(context, game);
+            }
+            if (chosen.contains("cliff")) {
+                this.cliff(context, game);
+            }
+            if (chosen.contains("cave")) {
+                this.cave(context, game);
+            }
+        }
+    }
+
+    private void settings(ClientGameTestContext context) {
+        context.setScreen(() -> new SettingsScreen(null));
+        context.waitTicks(5);
+        shot(context, "settings");
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+    }
+
+    /** A charge on open ground with grass, flowers and trees. */
+    private void blast(ClientGameTestContext context, TestSingleplayerContext game) {
+        game.getServer().runOnServer(server -> {
+            ServerLevel w = server.overworld();
+            for (BlockPos p : BlockPos.betweenClosed(-30, GROUND - 3, -30, 30, GROUND - 1, 30)) {
+                w.setBlock(p, (p.getY() == GROUND - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            for (BlockPos p : BlockPos.betweenClosed(-28, GROUND, -28, 28, GROUND, 28)) {
+                int h = Math.floorMod(p.getX() * 7919 + p.getZ() * 104729 ^ p.getX() * p.getZ() * 31, 10);
+                if (h < 5) {
+                    w.setBlock(p, (h == 0 ? Blocks.POPPY : Blocks.SHORT_GRASS).defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+            tree(w, 7, -5, 5);
+            tree(w, -8, -9, 6);
+            tree(w, 2, -13, 5);
+        });
+        this.camera(context, game, 9, GROUND + 3.2, 11, 141, 8);
+        game.getServer().runCommand("upheaval blast 4 0 " + (GROUND + 0.6) + " 0");
+        this.film(context, "blast", 1, 2, 4, 8, 14, 24, 40, 80, 160);
+    }
+
+    /** A small brick building with a timber roof loses two of its corners. */
+    private void house(ClientGameTestContext context, TestSingleplayerContext game) {
+        int x0 = 100;
+        game.getServer().runCommand("tp @a 100 " + (GROUND + 8) + " 20 180 20");
+        settle(context);
+        game.getServer().runOnServer(server -> {
+            ServerLevel w = server.overworld();
+            for (int x = -6; x <= 6; x++) {
+                for (int z = -5; z <= 5; z++) {
+                    boolean wall = Math.abs(x) == 6 || Math.abs(z) == 5;
+                    for (int y = 0; y < 11; y++) {
+                        BlockPos p = new BlockPos(x0 + x, GROUND + y, z);
+                        BlockState s = null;
+                        if (wall && y < 10) {
+                            boolean window = (y % 5 == 2 || y % 5 == 3) && Math.floorMod(x + z, 4) == 1 && !(Math.abs(x) == 6 && Math.abs(z) == 5);
+                            s = (window ? Blocks.GLASS : y < 5 ? Blocks.STONE_BRICKS : Blocks.BRICKS).defaultBlockState();
+                        } else if (y == 5) {
+                            s = Blocks.OAK_PLANKS.defaultBlockState();
+                        } else if (y == 10) {
+                            s = Blocks.SPRUCE_PLANKS.defaultBlockState();
+                        }
+                        if (s != null) {
+                            w.setBlock(p, s, Block.UPDATE_CLIENTS);
+                        }
+                    }
+                }
+            }
+        });
+        this.camera(context, game, x0 + 15, GROUND + 6, 15, 135, 6);
+        game.getServer().runCommand("upheaval blast 6 " + (x0 + 4) + " " + (GROUND + 1.5) + " 3");
+        context.waitTicks(4);
+        game.getServer().runCommand("upheaval blast 6 " + (x0 - 4) + " " + (GROUND + 1.5) + " 3");
+        this.film(context, "house", 2, 10, 20, 30, 45, 60, 90, 140, 240);
+    }
+
+    /** A rock face breaks loose and comes down a slope. */
+    private void cliff(ClientGameTestContext context, TestSingleplayerContext game) {
+        int x0 = 220;
+        game.getServer().runCommand("tp @a 220 " + (GROUND + 12) + " 30 180 10");
+        settle(context);
+        game.getServer().runOnServer(server -> {
+            ServerLevel w = server.overworld();
+            for (int x = -26; x <= 26; x++) {
+                for (int z = -26; z <= 16; z++) {
+                    double n = Math.sin(x * 0.31) * 1.3 + Math.sin(x * 0.11 + z * 0.23) * 1.7 + Math.sin(z * 0.41 + 2) * 0.8;
+                    double slope = Mth.clamp((2 - z) * 0.55, 0, 6);
+                    double face = z < -8 + n * 0.8 ? 17 + n : 0;
+                    int h = (int) Math.round(slope + face + n * 0.4);
+                    for (int y = 0; y < h; y++) {
+                        BlockState s = y == h - 1 && face > 0 ? Blocks.GRASS_BLOCK.defaultBlockState()
+                            : y >= h - 3 && face > 0 ? Blocks.DIRT.defaultBlockState()
+                            : (Math.floorMod(x * 31 + y * 17 + z * 7, 23) == 0 ? Blocks.ANDESITE : Blocks.STONE).defaultBlockState();
+                        w.setBlock(new BlockPos(x0 + x, GROUND + y, z), s, Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+        });
+        this.camera(context, game, x0 + 17, GROUND + 9, 17, 137, 3);
+        game.getServer().runCommand("upheaval collapse 5 " + x0 + " " + (GROUND + 17) + " -9");
+        this.film(context, "cliff", 8, 16, 26, 36, 50, 70, 100, 160, 260);
+    }
+
+    /** What it is like to stand next to a blast in a tunnel. */
+    private void cave(ClientGameTestContext context, TestSingleplayerContext game) {
+        int x0 = 320;
+        game.getServer().runCommand("tp @a 320 " + (GROUND + 2) + " 0 180 0");
+        settle(context);
+        game.getServer().runOnServer(server -> {
+            ServerLevel w = server.overworld();
+            for (BlockPos p : BlockPos.betweenClosed(x0 - 9, GROUND - 2, -28, x0 + 9, GROUND + 9, 10)) {
+                double d = Math.hypot(p.getX() - x0 + Math.sin(p.getZ() * 0.4) * 1.2, (p.getY() - GROUND - 1.5) * 1.2);
+                w.setBlock(p, (d < 4.2 && p.getY() >= GROUND ? Blocks.AIR : Blocks.STONE).defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            for (int z = -24; z <= 6; z += 6) {
+                w.setBlock(new BlockPos(x0 + 3, GROUND, z), Blocks.LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        });
+        this.camera(context, game, x0, GROUND + 1.7, 6, 180, 2);
+        game.getServer().runCommand("upheaval blast 4 " + x0 + " " + (GROUND + 1) + " -9");
+        this.film(context, "cave", 2, 10, 30, 60, 120, 220);
+    }
+
+    private static void tree(ServerLevel w, int x, int z, int h) {
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
+        for (BlockPos p : BlockPos.betweenClosed(x - 2, GROUND + h - 2, z - 2, x + 2, GROUND + h + 1, z + 2)) {
+            int dx = Math.abs(p.getX() - x);
+            int dz = Math.abs(p.getZ() - z);
+            if (dx + dz < (p.getY() >= GROUND + h ? 2 : 4)) {
+                w.setBlock(p, leaves, Block.UPDATE_CLIENTS);
+            }
+        }
+        for (int y = 0; y < h; y++) {
+            w.setBlock(new BlockPos(x, GROUND + y, z), Blocks.OAK_LOG.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private void camera(ClientGameTestContext context, TestSingleplayerContext game, double x, double eyeY, double z, float yaw, float pitch) {
+        game.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.1f %.1f", x, eyeY - 1.62, z, yaw, pitch));
+        settle(context);
+    }
+
+    /** Gives chunk meshes time to be rebuilt, without insisting on every last one. */
+    private static void settle(ClientGameTestContext context) {
+        context.waitTicks(30);
+        for (int i = 0; i < 10; i++) {
+            context.waitTicks(4);
+            if ( context.computeOnClient(mc -> mc.levelRenderer.hasRenderedAllSections())) {
+                return;
+            }
+        }
+    }
+
+    private void film(ClientGameTestContext context, String name, int... at) {
+        int tick = 0;
+        for (int t : at) {
+            context.waitTicks(t - tick);
+            tick = t;
+            shot(context, String.format(Locale.ROOT, "%s_%03d", name, t));
+            String stats = context.computeOnClient(mc -> Simulation.get() == null ? "none" : Simulation.get().describe());
+            Upheaval.LOGGER.info("[scene {} t={}] {}", name, t, stats);
+        }
+    }
+
+    private static void shot(ClientGameTestContext context, String name) {
+        context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix());
+    }
+}

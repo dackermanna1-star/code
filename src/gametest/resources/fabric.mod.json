@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "upheaval-test",
+  "version": "1.0.0",
+  "name": "Upheaval Tests",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["dev.upheaval.gametest.DestructionTests"],
+    "fabric-client-gametest": ["dev.upheaval.gametest.Scenes"]
+  },
+  "depends": {
+    "upheaval": "*"
+  }
+}

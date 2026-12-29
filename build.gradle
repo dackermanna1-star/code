@@ -31,6 +31,22 @@ loom {
 	}
 }
 
+// Adds src/gametest with the runGameTest and runClientGameTest tasks. None of it ends up in the mod jar.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'upheaval-test'
+		eula = true
+	}
+}
+
+// Pick client scenes with -Pscenes=blast,house; all of them run by default.
+loom.runs.configureEach {
+	if (project.hasProperty('scenes')) {
+		property 'upheaval.scenes', project.property('scenes').toString()
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()

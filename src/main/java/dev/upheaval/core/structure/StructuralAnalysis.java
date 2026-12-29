@@ -32,11 +32,12 @@ public final class StructuralAnalysis {
     private static final byte GONE = 2;
 
     /**
-     * @param influence radius in which the event has cracked natural ground
+     * @param influence radius in which natural ground has to prove that it is still attached to the rest of the world
+     * @param cracked how much strength is left at the centre of that radius, 0..1; damage fades out towards its edge
      * @param strength multiplier on all material strengths
      * @param maxNodes exploration limit; whatever lies beyond it is assumed to be supported
      */
-    public record Params(double x, double y, double z, float influence, float strength, int maxNodes, long seed, boolean loads) {
+    public record Params(double x, double y, double z, float influence, float cracked, float strength, int maxNodes, long seed, boolean loads) {
     }
 
     /** @param stress how far past its limit the block was; at least 1 */
@@ -213,7 +214,7 @@ public final class StructuralAnalysis {
         float strength = this.params.strength * (0.7f + 0.6f * FastRandom.hash(x, y, z, this.params.seed));
         float d = this.distance(x, y, z);
         if (d < this.params.influence) {
-            strength *= 0.45f + 0.55f * d / this.params.influence;
+            strength *= this.params.cracked + (1f - this.params.cracked) * d / this.params.influence;
         }
         // Something heavy cannot lean on something flimsy.
         float imbalance = Math.max(b.density / a.density - 1f, 0f);

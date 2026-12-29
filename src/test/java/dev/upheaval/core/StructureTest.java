@@ -20,7 +20,7 @@ class StructureTest {
             w.dig(r[0], r[1], r[2]);
         }
         int[] c = removed.get(0);
-        StructuralAnalysis a = new StructuralAnalysis(w, new Params(c[0] + .5, c[1] + .5, c[2] + .5, influence, 1f, maxNodes, 42L, true), removed);
+        StructuralAnalysis a = new StructuralAnalysis(w, new Params(c[0] + .5, c[1] + .5, c[2] + .5, influence, .45f, 1f, maxNodes, 42L, true), removed);
         while (!a.advance(50)) {
             // Exercise the incremental path.
         }
@@ -139,7 +139,7 @@ class StructureTest {
         box(w, -20, 1, -20, 20, 3, 20, Matter.WOOD);
         List<int[]> r = List.of(new int[] {0, 0, 0});
         w.dig(0, 0, 0);
-        StructuralAnalysis a = new StructuralAnalysis(w, new Params(.5, .5, .5, 2f, 1f, 500, 1L, false), r);
+        StructuralAnalysis a = new StructuralAnalysis(w, new Params(.5, .5, .5, 2f, .45f, 1f, 500, 1L, false), r);
         assertTrue(a.advance(Integer.MAX_VALUE));
         assertTrue(a.truncated());
         assertTrue(a.size() < 1500, "exploration is bounded");
@@ -167,7 +167,7 @@ class StructureTest {
             }
         };
         near.dig(0, 0, 0);
-        StructuralAnalysis a = new StructuralAnalysis(far, new Params(shift, 0, -shift, 2f, 1f, 6000, 7L, true), List.of(new int[] {shift, 0, -shift}));
+        StructuralAnalysis a = new StructuralAnalysis(far, new Params(shift, 0, -shift, 2f, .45f, 1f, 6000, 7L, true), List.of(new int[] {shift, 0, -shift}));
         a.advance(Integer.MAX_VALUE);
         List<Failure> f = a.solve();
         assertEquals(9, f.size());

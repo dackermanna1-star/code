@@ -13,6 +13,7 @@ import dev.upheaval.net.UpheavalNetworking;
 import dev.upheaval.world.BlockMaterial;
 import dev.upheaval.world.LevelVoxelField;
 import dev.upheaval.world.Materials;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -48,7 +49,13 @@ public final class DestructionManager {
     private static final int MAX_QUEUED_ANALYSES = 24;
     private static final int MAX_GENERATIONS = 3;
 
-    private record Analysis(StructuralAnalysis work, Vec3 centre, int generation, boolean treesOnly, @Nullable Vec3 pushedFrom, long due) {
+    /** How badly rock right next to a blast is weakened. */
+    private static final float CRACKED = 0.45f;
+    private static final int MAX_CHECKS = 8;
+
+    /** @param only if set, just these positions may fall */
+    private record Analysis(StructuralAnalysis work, Vec3 centre, float influence, int generation, boolean treesOnly, @Nullable Vec3 pushedFrom, long due,
+                            @Nullable LongOpenHashSet only) {
     }
 
     /** A chunk waiting for its moment to let go. */
@@ -61,10 +68,12 @@ public final class DestructionManager {
         final int generation;
         final List<int[]> removed = new ArrayList<>();
         final @Nullable Vec3 pushedFrom;
+        final float influence;
         int pending;
 
-        Collapse(Vec3 centre, int generation, @Nullable Vec3 pushedFrom) {
+        Collapse(Vec3 centre, float influence, int generation, @Nullable Vec3 pushedFrom) {
             this.centre = centre;
+            this.influence = influence;
             this.generation = generation;
             this.pushedFrom = pushedFrom;
         }
@@ -86,6 +95,12 @@ public final class DestructionManager {
     private long lastTickNanos;
     /** Block changes still allowed this tick. */
     private int changesLeft;
+    /** Positions emptied and positions filled since support was last verified. */
+    private final LongOpenHashSet loosened = new LongOpenHashSet();
+    private final LongOpenHashSet placed = new LongOpenHashSet();
+    private int checksLeft;
+    /** Blocks the current event may still bring down. */
+    private int collapseBudget;
 
     private DestructionManager(ServerLevel level) {
         this.level = level;
@@ -93,7 +108,7 @@ public final class DestructionManager {
         this.field = new LevelVoxelField(level);
         this.view = new LevelStructureView(level, this.field);
         this.bodies = new HeavyBodies(level, this, this.rng);
-        this.depositor = new Depositor(level, this.rng);
+        this.depositor = new Depositor(level, this.rng, this.placed::add);
     }
 
     public static void registerEvents() {
@@ -213,9 +228,10 @@ public final class DestructionManager {
             return;
         }
         this.damageRim(ctx.positions, c, power * cfg.intensity);
+        this.beginEvent();
         if (cfg.structuralCollapse) {
             float influence = cfg.terrainCollapse ? Math.min(power * 1.35f * (float) Math.sqrt(cfg.intensity), 28f) : 0f;
-            this.analyse(ctx.positions, c, influence, 0, false, c, 3);
+            this.analyse(ctx.positions, c, influence, CRACKED, 0, false, c, 3);
         }
     }
 
@@ -274,14 +290,15 @@ public final class DestructionManager {
         if (trees && !Materials.isTreeLog(state)) {
             return;
         }
-        this.analyse(List.of(pos), Vec3.atCenterOf(pos), 0f, 0, trees, player, 1);
+        this.beginEvent();
+        this.analyse(List.of(pos), Vec3.atCenterOf(pos), 0f, 1f, 0, trees, player, 1);
     }
 
     /** Re-checks the surroundings of a single lost block. */
     void disturb(BlockPos pos, float influence, int generation) {
         UpheavalConfig.World cfg = UpheavalConfig.world();
         if (cfg.structuralCollapse && generation < MAX_GENERATIONS && this.analyses.size() < MAX_QUEUED_ANALYSES / 2) {
-            this.analyse(List.of(pos), Vec3.atCenterOf(pos), cfg.terrainCollapse ? influence : 0f, generation, false, null, 2);
+            this.analyse(List.of(pos), Vec3.atCenterOf(pos), cfg.terrainCollapse ? influence : 0f, CRACKED, generation, false, null, 2);
         }
     }
 
@@ -301,14 +318,20 @@ public final class DestructionManager {
             }
         }
         if (!failures.isEmpty()) {
-            this.begin(failures, new Collapse(Vec3.atCenterOf(centre), 0, null));
+            this.beginEvent();
+            this.begin(failures, new Collapse(Vec3.atCenterOf(centre), UpheavalConfig.world().terrainCollapse ? radius * 1.8f + 2f : 0f, 0, null));
         }
         return failures.size();
     }
 
+    private void beginEvent() {
+        this.checksLeft = MAX_CHECKS;
+        this.collapseBudget = Math.max(this.collapseBudget, UpheavalConfig.world().maxCollapseBlocks);
+    }
+
     // --- analysis --------------------------------------------------------------------------------------------------------
 
-    private void analyse(List<BlockPos> removed, Vec3 c, float influence, int generation, boolean treesOnly, @Nullable Vec3 pushedFrom, int delay) {
+    private void analyse(List<BlockPos> removed, Vec3 c, float influence, float cracked, int generation, boolean treesOnly, @Nullable Vec3 pushedFrom, int delay) {
         if (this.analyses.size() >= MAX_QUEUED_ANALYSES) {
             return;
         }
@@ -316,14 +339,53 @@ public final class DestructionManager {
         for (BlockPos p : removed) {
             seeds.add(new int[] {p.getX(), p.getY(), p.getZ()});
         }
-        this.enqueue(seeds, c, influence, generation, treesOnly, pushedFrom, delay);
+        this.enqueue(seeds, c, influence, cracked, generation, treesOnly, !treesOnly, pushedFrom, delay, null);
     }
 
-    private void enqueue(List<int[]> seeds, Vec3 c, float influence, int generation, boolean treesOnly, @Nullable Vec3 pushedFrom, int delay) {
+    private void enqueue(List<int[]> seeds, Vec3 c, float influence, float cracked, int generation, boolean treesOnly, boolean loads, @Nullable Vec3 pushedFrom,
+                         int delay, @Nullable LongOpenHashSet only) {
         UpheavalConfig.World cfg = UpheavalConfig.world();
-        var params = new StructuralAnalysis.Params(c.x, c.y, c.z, influence, cfg.structuralStrength, cfg.maxAnalysisBlocks, this.rng.nextLong(), !treesOnly);
+        var params = new StructuralAnalysis.Params(c.x, c.y, c.z, influence, cracked, cfg.structuralStrength, cfg.maxAnalysisBlocks, this.rng.nextLong(), loads);
         this.field.tick();
-        this.analyses.add(new Analysis(new StructuralAnalysis(this.view, params, seeds), c, generation, treesOnly, pushedFrom, this.now + delay));
+        this.analyses.add(new Analysis(new StructuralAnalysis(this.view, params, seeds), c, influence, generation, treesOnly, pushedFrom, this.now + delay, only));
+    }
+
+    /**
+     * Once everything has come to rest, looks at all the places that changed one last time. Pieces can settle on
+     * something that itself falls a moment later, and nothing else would notice that they are left hanging.
+     */
+    private void verifySupport() {
+        if (this.loosened.isEmpty() && this.placed.isEmpty() || !this.analyses.isEmpty() || !this.releases.isEmpty() || this.bodies.count() > 0) {
+            return;
+        }
+        UpheavalConfig.World cfg = UpheavalConfig.world();
+        if (this.checksLeft-- > 0 && cfg.structuralCollapse && cfg.worldDamage != WorldDamage.VISUAL_ONLY) {
+            List<int[]> seeds = new ArrayList<>();
+            double x = 0;
+            double y = 0;
+            double z = 0;
+            for (LongOpenHashSet set : List.of(this.loosened, this.placed)) {
+                for (long p : set) {
+                    // Exploration starts from neighbours, so naming the cell above includes the cell itself.
+                    seeds.add(new int[] {BlockPos.getX(p), BlockPos.getY(p), BlockPos.getZ(p)});
+                    seeds.add(new int[] {BlockPos.getX(p), BlockPos.getY(p) + 1, BlockPos.getZ(p)});
+                    x += BlockPos.getX(p) + 0.5;
+                    y += BlockPos.getY(p) + 0.5;
+                    z += BlockPos.getZ(p) + 0.5;
+                }
+            }
+            int n = seeds.size() / 2;
+            Vec3 c = new Vec3(x / n, y / n, z / n);
+            float reach = 0f;
+            for (long p : this.loosened) {
+                reach = Math.max(reach, (float) c.distanceTo(Vec3.atCenterOf(BlockPos.of(p))) + 2f);
+            }
+            // Where nothing was torn loose, only what we put down ourselves may move.
+            LongOpenHashSet only = this.loosened.isEmpty() ? new LongOpenHashSet(this.placed) : null;
+            this.enqueue(seeds, c, cfg.terrainCollapse ? Math.min(reach, 28f) : 0f, 1f, 1, false, false, null, 2, only);
+        }
+        this.loosened.clear();
+        this.placed.clear();
     }
 
     private void runAnalyses() {
@@ -347,6 +409,9 @@ public final class DestructionManager {
 
     private void conclude(Analysis a) {
         List<Failure> failures = a.work.solve();
+        if (a.only != null) {
+            failures.removeIf(f -> !a.only.contains(BlockPos.asLong(f.x(), f.y(), f.z())));
+        }
         if (failures.isEmpty()) {
             return;
         }
@@ -358,12 +423,16 @@ public final class DestructionManager {
         if (a.treesOnly) {
             return;
         }
-        int limit = UpheavalConfig.world().maxCollapseBlocks;
+        int limit = this.collapseBudget;
+        if (limit <= 0) {
+            return;
+        }
         if (failures.size() > limit) {
             failures.sort(Comparator.comparingDouble(f -> a.centre.distanceToSqr(f.x() + 0.5, f.y() + 0.5, f.z() + 0.5)));
             failures = new ArrayList<>(failures.subList(0, limit));
         }
-        this.begin(failures, new Collapse(a.centre, a.generation, a.pushedFrom));
+        this.collapseBudget -= failures.size();
+        this.begin(failures, new Collapse(a.centre, a.influence, a.generation, a.pushedFrom));
     }
 
     /** Returns the failures if they are one natural tree (logs with living leaves and little else), otherwise null. */
@@ -406,7 +475,7 @@ public final class DestructionManager {
                 }
             }
         }
-        Collapse owner = new Collapse(a.centre, MAX_GENERATIONS, a.pushedFrom);
+        Collapse owner = new Collapse(a.centre, 0f, MAX_GENERATIONS, a.pushedFrom);
         owner.pending = 1;
         this.announce(DestructionPayload.Kind.STRESS, a.centre.x, a.centre.y, a.centre.z, 1f, positions.subList(0, 1), states.subList(0, 1));
         this.releases.add(new Release(this.now + 6, positions, states, owner, true));
@@ -451,8 +520,9 @@ public final class DestructionManager {
             Release r = this.releases.poll();
             this.release(r, crumbled, crumbledStates);
             if (--r.owner.pending == 0 && r.owner.generation < MAX_GENERATIONS && !r.owner.removed.isEmpty()) {
-                // Whatever this collapse was holding up is next.
-                this.enqueue(r.owner.removed, r.owner.centre, 0f, r.owner.generation + 1, false, r.owner.pushedFrom, 4);
+                // Whatever this collapse was holding up is next. Rock around it is not weakened any further, or a cliff would
+                // unravel step by step until nothing was left of it.
+                this.enqueue(r.owner.removed, r.owner.centre, r.owner.influence, 1f, r.owner.generation + 1, false, true, r.owner.pushedFrom, 4, null);
             }
         }
         if (!crumbled.isEmpty()) {
@@ -487,6 +557,9 @@ public final class DestructionManager {
         for (BlockPos p : positions) {
             this.clear(p);
             r.owner.removed.add(new int[] {p.getX(), p.getY(), p.getZ()});
+            if (!r.tree) {
+                this.loosened.add(p.asLong());
+            }
         }
         this.changesLeft -= positions.size();
 
@@ -574,6 +647,7 @@ public final class DestructionManager {
         this.runAnalyses();
         this.runReleases();
         this.bodies.tick();
+        this.verifySupport();
         this.lastTickNanos = System.nanoTime() - start;
     }
 
@@ -591,6 +665,8 @@ public final class DestructionManager {
         this.edits.clear();
         this.analyses.clear();
         this.releases.clear();
+        this.loosened.clear();
+        this.placed.clear();
         this.bodies.discard();
     }
 

@@ -52,6 +52,19 @@ public final class LevelVoxelField implements VoxelField {
         this.stamps[slot(key(x, y, z))] = -LIFETIME;
     }
 
+    /**
+     * Treats a block as gone for the next few ticks. The announcement of an explosion reaches the client just before the
+     * block changes do, and debris must not collide with the blocks it came from in between.
+     */
+    public void expectEmpty(int x, int y, int z) {
+        long k = key(x, y, z);
+        int s = slot(k);
+        this.keys[s] = k;
+        this.stamps[s] = this.now;
+        this.codes[s] = EMPTY;
+        this.shapes[s] = null;
+    }
+
     @Override
     public int cell(int x, int y, int z) {
         long k = key(x, y, z);

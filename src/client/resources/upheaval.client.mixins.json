@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.upheaval.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ChannelAccessor",
+    "ClientLevelMixin",
+    "ClientPacketListenerMixin",
+    "FogRendererMixin",
+    "GameRendererMixin",
+    "SoundEngineAccessor",
+    "SoundManagerAccessor",
+    "SpriteContentsAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
