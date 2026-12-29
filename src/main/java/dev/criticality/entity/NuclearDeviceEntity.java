@@ -124,10 +124,16 @@ public final class NuclearDeviceEntity extends Entity implements TraceableEntity
 	}
 
 	private void detonate(ServerLevel level) {
+		DetonationManager manager = DetonationManager.of(level);
+		if (manager.isBusy()) {
+			// Wait for a free slot rather than vanish without effect.
+			entityData.set(FUSE, 20);
+			return;
+		}
 		discard();
 		ResourceKey<DetonationProfile> profile = settings.profile();
 		Vec3 at = position().add(0.0, getBbHeight() * 0.5, 0.0);
-		DetonationManager.of(level).detonate(level, profile, at, settings.scale(), getOwner());
+		manager.detonate(level, profile, at, settings.scale(), getOwner());
 	}
 
 	@Override

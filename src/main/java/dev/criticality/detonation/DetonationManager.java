@@ -60,6 +60,11 @@ public final class DetonationManager extends SavedData {
 		return List.copyOf(active);
 	}
 
+	/** Clouds that are merely drifting away do not count against the limit, only ones that still change the world. */
+	public boolean isBusy() {
+		return active.stream().filter(Detonation::isWorking).count() >= GameplayConfig.get().maxConcurrentDetonations;
+	}
+
 	/**
 	 * Sets off a device.
 	 *
@@ -71,8 +76,7 @@ public final class DetonationManager extends SavedData {
 			Criticality.LOGGER.warn("Unknown device profile {}", key.identifier());
 			return null;
 		}
-		// Clouds that are merely drifting away do not count against the limit, only ones that still change the world.
-		if (active.stream().filter(Detonation::isWorking).count() >= GameplayConfig.get().maxConcurrentDetonations) {
+		if (isBusy()) {
 			Criticality.LOGGER.info("Ignored detonation of {}: limit of concurrent detonations reached", key.identifier());
 			return null;
 		}

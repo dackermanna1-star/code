@@ -64,9 +64,9 @@ public final class Detonation {
 		return finished;
 	}
 
-	/** True while blocks are still being changed. */
+	/** True while blocks are still being changed, or are about to be. */
 	public boolean isWorking() {
-		return job != null && !job.isDone();
+		return !finished && (profile == null || job != null && !job.isDone());
 	}
 
 	/** Share of the affected chunks that has been handled, for {@code /criticality status}. */
@@ -88,7 +88,7 @@ public final class Detonation {
 		}
 		float previous = front;
 		front = shock.radius(age);
-		if (previous == 0.0F) {
+		if (previous == 0.0F && front > 0.0F) {
 			applyFlash(level);
 		}
 		float reach = size.blastRadius() * 2.0F;

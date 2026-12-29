@@ -5,6 +5,7 @@
 	"name": "Criticality Tests",
 	"environment": "*",
 	"entrypoints": {
+		"fabric-gametest": ["dev.criticality.test.ServerTests"],
 		"fabric-client-gametest": ["dev.criticality.test.Studio"]
 	},
 	"depends": {
