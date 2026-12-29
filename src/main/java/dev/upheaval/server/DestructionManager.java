@@ -10,14 +10,17 @@ import dev.upheaval.core.structure.StructuralAnalysis;
 import dev.upheaval.core.structure.StructuralAnalysis.Failure;
 import dev.upheaval.net.DestructionPayload;
 import dev.upheaval.net.UpheavalNetworking;
+import dev.upheaval.registry.RubbleBlock;
 import dev.upheaval.world.BlockMaterial;
 import dev.upheaval.world.LevelVoxelField;
 import dev.upheaval.world.Materials;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -32,6 +35,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ServerExplosion;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -52,14 +56,50 @@ public final class DestructionManager {
     /** How badly rock right next to a blast is weakened. */
     private static final float CRACKED = 0.45f;
     private static final int MAX_CHECKS = 8;
+    /** How often a release may be put off for lack of a free chunk; about ten seconds in total. */
+    private static final int MAX_WAITS = 25;
 
-    /** @param only if set, just these positions may fall */
-    private record Analysis(StructuralAnalysis work, Vec3 centre, float influence, int generation, boolean treesOnly, @Nullable Vec3 pushedFrom, long due,
-                            @Nullable LongOpenHashSet only) {
+    /** Areas are columns of this many blocks (as a shift) in which support is verified together. */
+    private static final int AREA = 5;
+    private static final int QUIET_TICKS = 12;
+    private static final int PATIENCE = 240;
+
+    /** One cause, such as an explosion, and everything that follows from it. Events never compete for each other's budget. */
+    private static final class Event {
+        /** Blocks it may still bring down. */
+        int budget = UpheavalConfig.world().maxCollapseBlocks;
+        int checksLeft = MAX_CHECKS;
+        /** Analyses and releases still to come. */
+        int pending;
+    }
+
+    /** What changed in one part of the world since its support was last verified. */
+    private static final class Area {
+        final LongOpenHashSet loosened = new LongOpenHashSet();
+        final LongOpenHashSet placed = new LongOpenHashSet();
+        Event event;
+        final long since;
+        long touched;
+
+        Area(Event event, long now) {
+            this.event = event;
+            this.since = now;
+        }
+    }
+
+    /**
+     * @param own blocks this mod put down; they may always fall again
+     * @param ownOnly whether nothing but those may fall
+     */
+    private record Analysis(StructuralAnalysis work, Event event, Vec3 centre, float influence, int generation, boolean treesOnly, @Nullable Vec3 pushedFrom, long due,
+                            LongOpenHashSet own, boolean ownOnly) {
+        boolean isOwn(Failure f) {
+            return this.own.contains(BlockPos.asLong(f.x(), f.y(), f.z()));
+        }
     }
 
     /** A chunk waiting for its moment to let go. */
-    private record Release(long due, List<BlockPos> positions, List<BlockState> states, Collapse owner, boolean tree) {
+    private record Release(long due, List<BlockPos> positions, List<BlockState> states, Collapse owner, boolean tree, int waited) {
     }
 
     /** One collapse sequence; remembers what it removed so that the leftovers can be re-examined afterwards. */
@@ -69,14 +109,20 @@ public final class DestructionManager {
         final List<int[]> removed = new ArrayList<>();
         final @Nullable Vec3 pushedFrom;
         final float influence;
+        final Event event;
         int pending;
 
-        Collapse(Vec3 centre, float influence, int generation, @Nullable Vec3 pushedFrom) {
+        Collapse(Event event, Vec3 centre, float influence, int generation, @Nullable Vec3 pushedFrom) {
+            this.event = event;
             this.centre = centre;
             this.influence = influence;
             this.generation = generation;
             this.pushedFrom = pushedFrom;
         }
+    }
+
+    /** Small debris on its way back to the ground. Clients see it fly; the server only cares about where it ends up. */
+    private record Fallout(long due, BlockPos pos, RubbleBlock.Kind kind) {
     }
 
     private record Edit(long due, BlockPos pos, BlockState expected, BlockState replacement) {
@@ -90,17 +136,13 @@ public final class DestructionManager {
     private final Depositor depositor;
     private final ArrayDeque<Analysis> analyses = new ArrayDeque<>();
     private final PriorityQueue<Release> releases = new PriorityQueue<>(Comparator.comparingLong(Release::due));
+    private final PriorityQueue<Fallout> fallout = new PriorityQueue<>(Comparator.comparingLong(Fallout::due));
     private final PriorityQueue<Edit> edits = new PriorityQueue<>(Comparator.comparingLong(Edit::due));
     private long now;
     private long lastTickNanos;
     /** Block changes still allowed this tick. */
     private int changesLeft;
-    /** Positions emptied and positions filled since support was last verified. */
-    private final LongOpenHashSet loosened = new LongOpenHashSet();
-    private final LongOpenHashSet placed = new LongOpenHashSet();
-    private int checksLeft;
-    /** Blocks the current event may still bring down. */
-    private int collapseBudget;
+    private final Long2ObjectOpenHashMap<Area> areas = new Long2ObjectOpenHashMap<>();
 
     private DestructionManager(ServerLevel level) {
         this.level = level;
@@ -108,7 +150,7 @@ public final class DestructionManager {
         this.field = new LevelVoxelField(level);
         this.view = new LevelStructureView(level, this.field);
         this.bodies = new HeavyBodies(level, this, this.rng);
-        this.depositor = new Depositor(level, this.rng, this.placed::add);
+        this.depositor = new Depositor(level, this.rng, p -> this.area(BlockPos.getX(p), BlockPos.getZ(p), null).placed.add(p));
     }
 
     public static void registerEvents() {
@@ -228,10 +270,26 @@ public final class DestructionManager {
             return;
         }
         this.damageRim(ctx.positions, c, power * cfg.intensity);
-        this.beginEvent();
+        this.scatter(ctx, c, power, cfg.intensity);
         if (cfg.structuralCollapse) {
             float influence = cfg.terrainCollapse ? Math.min(power * 1.35f * (float) Math.sqrt(cfg.intensity), 28f) : 0f;
-            this.analyse(ctx.positions, c, influence, CRACKED, 0, false, c, 3);
+            this.analyse(new Event(), ctx.positions, c, influence, CRACKED, 0, false, c, 3);
+        }
+    }
+
+    /** Every crater ends up with some of its former contents strewn around it, most of it close to the rim. */
+    private void scatter(BlastContext ctx, Vec3 c, float power, float intensity) {
+        int n = Math.min(this.rng.round(ctx.positions.size() * 0.07f * intensity), 80);
+        for (int i = 0; i < n; i++) {
+            RubbleBlock.Kind kind = Materials.rubbleKind(ctx.states.get(this.rng.nextInt(ctx.states.size())));
+            if (kind == null) {
+                continue;
+            }
+            float u = this.rng.next();
+            float far = power * (0.95f + 1.5f * u * u);
+            double a = this.rng.next() * Math.PI * 2;
+            BlockPos at = BlockPos.containing(c.x + Math.cos(a) * far, c.y + 1, c.z + Math.sin(a) * far);
+            this.fallout.add(new Fallout(this.now + 16 + (long) (far * 2.2f) + this.rng.nextInt(14), at, kind));
         }
     }
 
@@ -290,15 +348,14 @@ public final class DestructionManager {
         if (trees && !Materials.isTreeLog(state)) {
             return;
         }
-        this.beginEvent();
-        this.analyse(List.of(pos), Vec3.atCenterOf(pos), 0f, 1f, 0, trees, player, 1);
+        this.analyse(new Event(), List.of(pos), Vec3.atCenterOf(pos), 0f, 1f, 0, trees, player, 1);
     }
 
     /** Re-checks the surroundings of a single lost block. */
     void disturb(BlockPos pos, float influence, int generation) {
         UpheavalConfig.World cfg = UpheavalConfig.world();
         if (cfg.structuralCollapse && generation < MAX_GENERATIONS && this.analyses.size() < MAX_QUEUED_ANALYSES / 2) {
-            this.analyse(List.of(pos), Vec3.atCenterOf(pos), cfg.terrainCollapse ? influence : 0f, CRACKED, generation, false, null, 2);
+            this.analyse(this.area(pos.getX(), pos.getZ(), null).event, List.of(pos), Vec3.atCenterOf(pos), cfg.terrainCollapse ? influence : 0f, CRACKED, generation, false, null, 2);
         }
     }
 
@@ -318,20 +375,26 @@ public final class DestructionManager {
             }
         }
         if (!failures.isEmpty()) {
-            this.beginEvent();
-            this.begin(failures, new Collapse(Vec3.atCenterOf(centre), UpheavalConfig.world().terrainCollapse ? radius * 1.8f + 2f : 0f, 0, null));
+            this.begin(failures, new Collapse(new Event(), Vec3.atCenterOf(centre), UpheavalConfig.world().terrainCollapse ? radius * 1.8f + 2f : 0f, 0, null));
         }
         return failures.size();
     }
 
-    private void beginEvent() {
-        this.checksLeft = MAX_CHECKS;
-        this.collapseBudget = Math.max(this.collapseBudget, UpheavalConfig.world().maxCollapseBlocks);
+    /** The area around a position, remembered as part of an event if one is given. */
+    private Area area(int x, int z, @Nullable Event event) {
+        long key = ChunkPos.asLong(x >> AREA, z >> AREA);
+        Area a = this.areas.get(key);
+        if (a == null) {
+            a = new Area(event == null ? new Event() : event, this.now);
+            this.areas.put(key, a);
+        } else if (event != null) {
+            a.event = event;
+        }
+        a.touched = this.now;
+        return a;
     }
 
-    // --- analysis --------------------------------------------------------------------------------------------------------
-
-    private void analyse(List<BlockPos> removed, Vec3 c, float influence, float cracked, int generation, boolean treesOnly, @Nullable Vec3 pushedFrom, int delay) {
+    private void analyse(Event event, List<BlockPos> removed, Vec3 c, float influence, float cracked, int generation, boolean treesOnly, @Nullable Vec3 pushedFrom, int delay) {
         if (this.analyses.size() >= MAX_QUEUED_ANALYSES) {
             return;
         }
@@ -339,53 +402,77 @@ public final class DestructionManager {
         for (BlockPos p : removed) {
             seeds.add(new int[] {p.getX(), p.getY(), p.getZ()});
         }
-        this.enqueue(seeds, c, influence, cracked, generation, treesOnly, !treesOnly, pushedFrom, delay, null);
+        this.enqueue(event, seeds, c, influence, cracked, generation, treesOnly, !treesOnly, pushedFrom, delay, new LongOpenHashSet(), false);
     }
 
-    private void enqueue(List<int[]> seeds, Vec3 c, float influence, float cracked, int generation, boolean treesOnly, boolean loads, @Nullable Vec3 pushedFrom,
-                         int delay, @Nullable LongOpenHashSet only) {
+    private void enqueue(Event event, List<int[]> seeds, Vec3 c, float influence, float cracked, int generation, boolean treesOnly, boolean loads, @Nullable Vec3 pushedFrom,
+                         int delay, LongOpenHashSet own, boolean ownOnly) {
         UpheavalConfig.World cfg = UpheavalConfig.world();
-        var params = new StructuralAnalysis.Params(c.x, c.y, c.z, influence, cracked, cfg.structuralStrength, cfg.maxAnalysisBlocks, this.rng.nextLong(), loads);
+        // Whatever lies beyond the limit counts as supported, which must never happen to the blocks in question themselves.
+        int limit = Math.max(cfg.maxAnalysisBlocks, seeds.size() * 3 + 1000);
+        var params = new StructuralAnalysis.Params(c.x, c.y, c.z, influence, cracked, cfg.structuralStrength, limit, this.rng.nextLong(), loads);
         this.field.tick();
-        this.analyses.add(new Analysis(new StructuralAnalysis(this.view, params, seeds), c, influence, generation, treesOnly, pushedFrom, this.now + delay, only));
+        this.analyses.add(new Analysis(new StructuralAnalysis(this.view, params, seeds), event, c, influence, generation, treesOnly, pushedFrom, this.now + delay,
+            own, ownOnly));
+        event.pending++;
     }
 
     /**
-     * Once everything has come to rest, looks at all the places that changed one last time. Pieces can settle on
-     * something that itself falls a moment later, and nothing else would notice that they are left hanging.
+     * Once an area has come to rest, looks one last time at all the places that changed. Pieces can settle on something
+     * that itself disappears a moment later, and nothing else would notice that they are left hanging.
      */
     private void verifySupport() {
-        if (this.loosened.isEmpty() && this.placed.isEmpty() || !this.analyses.isEmpty() || !this.releases.isEmpty() || this.bodies.count() > 0) {
+        if (this.areas.isEmpty() || this.now % 4 != 0) {
             return;
         }
         UpheavalConfig.World cfg = UpheavalConfig.world();
-        if (this.checksLeft-- > 0 && cfg.structuralCollapse && cfg.worldDamage != WorldDamage.VISUAL_ONLY) {
-            List<int[]> seeds = new ArrayList<>();
-            double x = 0;
-            double y = 0;
-            double z = 0;
-            for (LongOpenHashSet set : List.of(this.loosened, this.placed)) {
-                for (long p : set) {
-                    // Exploration starts from neighbours, so naming the cell above includes the cell itself.
-                    seeds.add(new int[] {BlockPos.getX(p), BlockPos.getY(p), BlockPos.getZ(p)});
-                    seeds.add(new int[] {BlockPos.getX(p), BlockPos.getY(p) + 1, BlockPos.getZ(p)});
-                    x += BlockPos.getX(p) + 0.5;
-                    y += BlockPos.getY(p) + 0.5;
-                    z += BlockPos.getZ(p) + 0.5;
-                }
+        var it = this.areas.long2ObjectEntrySet().iterator();
+        List<Area> ready = new ArrayList<>();
+        while (it.hasNext()) {
+            var entry = it.next();
+            Area a = entry.getValue();
+            int x0 = ChunkPos.getX(entry.getLongKey()) << AREA;
+            int z0 = ChunkPos.getZ(entry.getLongKey()) << AREA;
+            // Where something is always going on, waiting for silence could take forever.
+            boolean quiet = this.now - a.touched >= QUIET_TICKS && a.event.pending == 0 && !this.bodies.anyWithin(x0 - 8, z0 - 8, x0 + (1 << AREA) + 8, z0 + (1 << AREA) + 8);
+            if (quiet || this.now - a.since > PATIENCE) {
+                it.remove();
+                ready.add(a);
             }
-            int n = seeds.size() / 2;
-            Vec3 c = new Vec3(x / n, y / n, z / n);
-            float reach = 0f;
-            for (long p : this.loosened) {
-                reach = Math.max(reach, (float) c.distanceTo(Vec3.atCenterOf(BlockPos.of(p))) + 2f);
-            }
-            // Where nothing was torn loose, only what we put down ourselves may move.
-            LongOpenHashSet only = this.loosened.isEmpty() ? new LongOpenHashSet(this.placed) : null;
-            this.enqueue(seeds, c, cfg.terrainCollapse ? Math.min(reach, 28f) : 0f, 1f, 1, false, false, null, 2, only);
         }
-        this.loosened.clear();
-        this.placed.clear();
+        if (!cfg.structuralCollapse || cfg.worldDamage == WorldDamage.VISUAL_ONLY) {
+            return;
+        }
+        for (Area a : ready) {
+            if ((!a.loosened.isEmpty() || !a.placed.isEmpty()) && a.event.checksLeft-- > 0) {
+                this.verify(a, cfg);
+            }
+        }
+    }
+
+    private void verify(Area a, UpheavalConfig.World cfg) {
+        List<int[]> seeds = new ArrayList<>();
+        double x = 0;
+        double y = 0;
+        double z = 0;
+        for (LongOpenHashSet set : List.of(a.placed, a.loosened)) {
+            for (long p : set) {
+                // Exploration starts from neighbours, so naming the cell above includes the cell itself.
+                seeds.add(new int[] {BlockPos.getX(p), BlockPos.getY(p) + 1, BlockPos.getZ(p)});
+                seeds.add(new int[] {BlockPos.getX(p), BlockPos.getY(p), BlockPos.getZ(p)});
+                x += BlockPos.getX(p) + 0.5;
+                y += BlockPos.getY(p) + 0.5;
+                z += BlockPos.getZ(p) + 0.5;
+            }
+        }
+        int n = seeds.size() / 2;
+        Vec3 c = new Vec3(x / n, y / n, z / n);
+        float reach = 0f;
+        for (long p : a.loosened) {
+            reach = Math.max(reach, (float) c.distanceTo(Vec3.atCenterOf(BlockPos.of(p))) + 2f);
+        }
+        // Where nothing was torn loose, only what we put down ourselves may move.
+        this.enqueue(a.event, seeds, c, cfg.terrainCollapse ? Math.min(reach, 28f) : 0f, 1f, 1, false, false, null, 2, a.placed, a.loosened.isEmpty());
     }
 
     private void runAnalyses() {
@@ -408,9 +495,10 @@ public final class DestructionManager {
     }
 
     private void conclude(Analysis a) {
+        a.event.pending--;
         List<Failure> failures = a.work.solve();
-        if (a.only != null) {
-            failures.removeIf(f -> !a.only.contains(BlockPos.asLong(f.x(), f.y(), f.z())));
+        if (a.ownOnly) {
+            failures.removeIf(f -> !a.isOwn(f));
         }
         if (failures.isEmpty()) {
             return;
@@ -423,16 +511,18 @@ public final class DestructionManager {
         if (a.treesOnly) {
             return;
         }
-        int limit = this.collapseBudget;
-        if (limit <= 0) {
-            return;
+        List<Failure> others = new ArrayList<>(failures);
+        others.removeIf(a::isOwn);
+        if (others.size() > a.event.budget) {
+            // Over budget: whatever is farthest from the cause stays up.
+            others.sort(Comparator.comparingDouble(f -> a.centre.distanceToSqr(f.x() + 0.5, f.y() + 0.5, f.z() + 0.5)));
+            failures.removeAll(new HashSet<>(others.subList(Math.max(a.event.budget, 0), others.size())));
+            if (failures.isEmpty()) {
+                return;
+            }
         }
-        if (failures.size() > limit) {
-            failures.sort(Comparator.comparingDouble(f -> a.centre.distanceToSqr(f.x() + 0.5, f.y() + 0.5, f.z() + 0.5)));
-            failures = new ArrayList<>(failures.subList(0, limit));
-        }
-        this.collapseBudget -= failures.size();
-        this.begin(failures, new Collapse(a.centre, a.influence, a.generation, a.pushedFrom));
+        a.event.budget -= Math.min(others.size(), a.event.budget);
+        this.begin(failures, new Collapse(a.event, a.centre, a.influence, a.generation, a.pushedFrom));
     }
 
     /** Returns the failures if they are one natural tree (logs with living leaves and little else), otherwise null. */
@@ -475,10 +565,11 @@ public final class DestructionManager {
                 }
             }
         }
-        Collapse owner = new Collapse(a.centre, 0f, MAX_GENERATIONS, a.pushedFrom);
+        Collapse owner = new Collapse(a.event, a.centre, 0f, MAX_GENERATIONS, a.pushedFrom);
         owner.pending = 1;
         this.announce(DestructionPayload.Kind.STRESS, a.centre.x, a.centre.y, a.centre.z, 1f, positions.subList(0, 1), states.subList(0, 1));
-        this.releases.add(new Release(this.now + 6, positions, states, owner, true));
+        this.releases.add(new Release(this.now + 6, positions, states, owner, true, 0));
+        owner.event.pending++;
     }
 
     // --- collapse --------------------------------------------------------------------------------------------------------
@@ -504,8 +595,9 @@ public final class DestructionManager {
             BlockPos first = positions.getFirst();
             float d = (float) Math.sqrt(first.distToCenterSqr(owner.centre));
             float delay = 4f + 5f * spread + d * 0.9f + (chunk.lowest() - base) * 0.7f + this.rng.next() * 7f * spread;
-            this.releases.add(new Release(this.now + (long) delay, positions, states, owner, false));
+            this.releases.add(new Release(this.now + (long) delay, positions, states, owner, false, 0));
             owner.pending++;
+            owner.event.pending++;
             warned.add(first);
             warnedStates.add(states.getFirst());
         }
@@ -518,11 +610,20 @@ public final class DestructionManager {
         List<BlockState> crumbledStates = new ArrayList<>();
         while (!this.releases.isEmpty() && this.releases.peek().due <= this.now && this.changesLeft > 0) {
             Release r = this.releases.poll();
+            // Collapses leave some room so that a new explosion elsewhere still has something to throw.
+            int reserve = UpheavalConfig.world().maxHeavyBodies / 6;
+            if (reserve > 0 && this.bodies.free() <= reserve && r.waited < MAX_WAITS) {
+                // A collapse that takes longer looks better than one that turns to dust.
+                this.releases.add(new Release(this.now + 5 + this.rng.nextInt(6), r.positions, r.states, r.owner, r.tree, r.waited + 1));
+                continue;
+            }
             this.release(r, crumbled, crumbledStates);
+            r.owner.event.pending--;
             if (--r.owner.pending == 0 && r.owner.generation < MAX_GENERATIONS && !r.owner.removed.isEmpty()) {
                 // Whatever this collapse was holding up is next. Rock around it is not weakened any further, or a cliff would
                 // unravel step by step until nothing was left of it.
-                this.enqueue(r.owner.removed, r.owner.centre, r.owner.influence, 1f, r.owner.generation + 1, false, true, r.owner.pushedFrom, 4, null);
+                this.enqueue(r.owner.event, r.owner.removed, r.owner.centre, r.owner.influence, 1f, r.owner.generation + 1, false, true, r.owner.pushedFrom, 4,
+                    new LongOpenHashSet(), false);
             }
         }
         if (!crumbled.isEmpty()) {
@@ -558,7 +659,7 @@ public final class DestructionManager {
             this.clear(p);
             r.owner.removed.add(new int[] {p.getX(), p.getY(), p.getZ()});
             if (!r.tree) {
-                this.loosened.add(p.asLong());
+                this.area(p.getX(), p.getZ(), r.owner.event).loosened.add(p.asLong());
             }
         }
         this.changesLeft -= positions.size();
@@ -622,6 +723,12 @@ public final class DestructionManager {
     }
 
     private void runEdits() {
+        while (!this.fallout.isEmpty() && this.fallout.peek().due <= this.now) {
+            Fallout f = this.fallout.poll();
+            if (this.level.isLoaded(f.pos)) {
+                this.depositor.rubble(f.pos, f.kind, 1);
+            }
+        }
         while (!this.edits.isEmpty() && this.edits.peek().due <= this.now && this.changesLeft > 0) {
             Edit e = this.edits.poll();
             BlockState s = this.level.isLoaded(e.pos) ? this.level.getBlockState(e.pos) : null;
@@ -656,6 +763,7 @@ public final class DestructionManager {
         this.changesLeft = Integer.MAX_VALUE;
         this.now = Long.MAX_VALUE / 2;
         this.edits.clear();
+        this.fallout.clear();
         this.analyses.clear();
         this.releases.clear();
         this.bodies.flush();
@@ -663,10 +771,10 @@ public final class DestructionManager {
 
     public void clearPending() {
         this.edits.clear();
+        this.fallout.clear();
         this.analyses.clear();
         this.releases.clear();
-        this.loosened.clear();
-        this.placed.clear();
+        this.areas.clear();
         this.bodies.discard();
     }
 

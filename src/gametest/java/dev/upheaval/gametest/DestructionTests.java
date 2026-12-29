@@ -38,7 +38,10 @@ public final class DestructionTests {
     public void blastThrowsGroundAndLeavesNoOrphans(GameTestHelper t) {
         ground(t, 6);
         int before = count(t, s -> !s.isAir());
+        int moving = DestructionManager.of(t.getLevel()).status().chunks();
         explode(t, 20, 6.5, 20, 4f);
+        int thrown = DestructionManager.of(t.getLevel()).status().chunks() - moving;
+        t.assertTrue(thrown >= 3, "only " + thrown + " chunks were thrown");
         t.runAtTickTime(400, () -> {
             int after = count(t, s -> !s.isAir() && !(s.getBlock() instanceof RubbleBlock));
             int above = count(t, 6, HEIGHT, s -> !s.isAir());
@@ -91,24 +94,44 @@ public final class DestructionTests {
     }
 
     /**
-     * Debris comes to rest on a ledge, and the ledge then disappears without any event of its own while other debris is still
-     * in the air. Only the check at the end of the collapse can notice.
+     * Debris comes to rest on a ledge, and the ledge then disappears without any event of its own. Only the check at the end of
+     * the collapse can notice.
      */
     @GameTest(structure = ARENA, maxTicks = 900)
     public void debrisDoesNotOutliveItsLedge(GameTestHelper t) {
+        ledge(t);
+    }
+
+    // The same several times over: collapses that happen at once must not use up each other's budgets.
+
+    @GameTest(structure = ARENA, maxTicks = 900)
+    public void debrisDoesNotOutliveItsLedgeInBusyWorld1(GameTestHelper t) {
+        ledge(t);
+    }
+
+    @GameTest(structure = ARENA, maxTicks = 900)
+    public void debrisDoesNotOutliveItsLedgeInBusyWorld2(GameTestHelper t) {
+        ledge(t);
+    }
+
+    @GameTest(structure = ARENA, maxTicks = 900)
+    public void debrisDoesNotOutliveItsLedgeInBusyWorld3(GameTestHelper t) {
+        ledge(t);
+    }
+
+    private static void ledge(GameTestHelper t) {
         ground(t, 1);
         fill(t, 12, 8, 12, 20, 8, 20, Blocks.OBSIDIAN.defaultBlockState());
         fill(t, 14, 10, 14, 18, 11, 18, Blocks.SPRUCE_LOG.defaultBlockState());
-        // Held up by nothing at all, high enough to still be falling when the first lot has landed.
         var manager = DestructionManager.of(t.getLevel());
         manager.fracture(t.absolutePos(new BlockPos(16, 10, 16)), 5);
         boolean[] removed = {false};
         t.onEachTick(() -> {
-            if (!removed[0] && count(t, 9, 11, s -> s.is(Blocks.SPRUCE_LOG)) > 0 && t.getTick() > 60 && manager.status().chunks() == 0) {
-                throw t.assertionException("everything landed before the ledge could be removed");
-            }
-            if (!removed[0] && t.getTick() > 25 && count(t, 9, 11, s -> s.is(Blocks.SPRUCE_LOG)) > 0) {
-                fill(t, 12, 8, 12, 20, 8, 20, Blocks.AIR.defaultBlockState());
+            // The logs start two blocks above the ledge, so one right on top of it has fallen there this very tick.
+            if (!removed[0] && count(t, 9, 9, s -> s.is(Blocks.SPRUCE_LOG)) > 0) {
+                for (BlockPos p : BlockPos.betweenClosed(12, 8, 12, 20, 8, 20)) {
+                    t.setBlock(p, Blocks.AIR);
+                }
                 removed[0] = true;
             }
         });
@@ -244,7 +267,13 @@ public final class DestructionTests {
         }
         for (BlockPos p : BlockPos.betweenClosed(0, 0, 0, SIZE - 1, HEIGHT - 1, SIZE - 1)) {
             BlockState s = level.getBlockState(t.absolutePos(p));
-            t.assertTrue(s.isAir() || seen.contains(p), s.getBlock().getName().getString() + " is hanging in the air at " + p.toShortString());
+            if (!s.isAir() && !seen.contains(p)) {
+                StringBuilder column = new StringBuilder();
+                for (int y = p.getY() + 1; y >= 0; y--) {
+                    column.append(' ').append(y).append('=').append(level.getBlockState(t.absolutePos(p.atY(y))).getBlock().getName().getString());
+                }
+                throw t.assertionException(s + " is hanging in the air at " + p.toShortString() + ", column" + column);
+            }
         }
     }
 

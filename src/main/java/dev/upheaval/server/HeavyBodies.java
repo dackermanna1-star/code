@@ -123,6 +123,16 @@ final class HeavyBodies {
         return this.pool.count;
     }
 
+    /** Whether anything is moving in a column of the world. */
+    boolean anyWithin(int x0, int z0, int x1, int z1) {
+        for (int i = 0; i < this.pool.count; i++) {
+            if (this.pool.x[i] >= x0 && this.pool.x[i] < x1 && this.pool.z[i] >= z0 && this.pool.z[i] < z1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     int free() {
         return Math.max(UpheavalConfig.world().maxHeavyBodies - this.pool.count, 0);
     }
@@ -495,7 +505,7 @@ final class HeavyBodies {
     /** One block's worth of material that did not survive: rubble, or its items if it was worth something. */
     void crumble(BlockPos at, BlockState state) {
         Matter m = Materials.of(state).matter();
-        if (m == Matter.METAL) {
+        if (m == Matter.METAL || Materials.isTreeLog(state)) {
             Block.dropResources(state, this.level, at);
             return;
         }
