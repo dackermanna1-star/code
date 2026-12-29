@@ -1,0 +1,12 @@
+world flat
+option distance 4
+config adaptiveQuality false
+cmd time set midnight
+cmd item replace entity @p weapon.mainhand with umbralight:flashlight
+wait 60
+print before
+key toggle
+wait 20
+print after
+assert lit
+assert active
