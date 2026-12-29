@@ -21,6 +21,9 @@ public final class Networking {
 	}
 
 	private static void configure(ConfigureDevicePayload payload, ServerPlayer player) {
+		if (player.isSpectator()) {
+			return;
+		}
 		ServerLevel level = player.level();
 		// Distance first: it also keeps clients from making the server load arbitrary chunks.
 		if (!player.isWithinBlockInteractionRange(payload.pos(), 3.0) || !(level.getBlockEntity(payload.pos()) instanceof NuclearDeviceBlockEntity device)) {

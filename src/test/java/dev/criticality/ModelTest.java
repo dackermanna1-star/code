@@ -32,8 +32,9 @@ import org.junit.jupiter.api.Test;
 
 /** Pure logic: shock front, cloud model, profiles, configuration and resource completeness. */
 class ModelTest {
-	private static final Path MAIN = Path.of("src/main/resources");
-	private static final Path CLIENT = Path.of("src/client/resources/assets/criticality");
+	private static final Path ROOT = Path.of(System.getProperty("criticality.root", "."));
+	private static final Path MAIN = ROOT.resolve("src/main/resources");
+	private static final Path CLIENT = ROOT.resolve("src/client/resources/assets/criticality");
 	private static final Map<String, DetonationProfile> PROFILES = new TreeMap<>();
 
 	@BeforeAll
@@ -206,7 +207,7 @@ class ModelTest {
 	void resourcesAreComplete() throws IOException {
 		JsonObject lang = JsonParser.parseString(Files.readString(CLIENT.resolve("lang/en_us.json"))).getAsJsonObject();
 		Pattern key = Pattern.compile("\"((?:message|tooltip|commands|itemGroup|screen|options|key)\\.criticality\\.[a-z_.]*[a-z_])\"");
-		try (Stream<Path> files = Stream.concat(Files.walk(Path.of("src/main/java")), Files.walk(Path.of("src/client/java")))) {
+		try (Stream<Path> files = Stream.concat(Files.walk(ROOT.resolve("src/main/java")), Files.walk(ROOT.resolve("src/client/java")))) {
 			for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
 				Matcher m = key.matcher(Files.readString(file));
 				while (m.find()) {

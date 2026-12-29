@@ -83,7 +83,11 @@ public final class Studio implements FabricClientGameTest {
 			}
 			case "wait" -> context.waitTicks(Integer.parseInt(a[1]));
 			case "chunks" -> world.getClientWorld().waitForChunksRender(true);
-			case "view" -> context.runOnClient(mc -> mc.options.renderDistance().set(Integer.parseInt(a[1])));
+			case "view" -> context.runOnClient(mc -> {
+				mc.options.renderDistance().set(Integer.parseInt(a[1]));
+				// The server only sends as many chunks as the client has asked for.
+				mc.options.broadcastOptions();
+			});
 			case "cmd" -> world.getServer().runCommand(String.join(" ", a).substring(4));
 			case "gui" -> context.runOnClient(mc -> mc.options.hideGui = a[1].equals("off"));
 			case "size" -> context.runOnClient(mc -> mc.getWindow().setWindowed(Integer.parseInt(a[1]), Integer.parseInt(a[2])));
@@ -114,9 +118,26 @@ public final class Studio implements FabricClientGameTest {
 			case "scroll" -> context.runOnClient(mc -> mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0.0, -Double.parseDouble(a[1])));
 			case "camera" -> context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.valueOf(a[1])));
 			case "fps" -> {
-				long start = System.nanoTime();
-				context.waitTicks(20);
-				Criticality.LOGGER.info("Studio: 20 ticks in {} ms, load level {}", (System.nanoTime() - start) / 1_000_000L, CriticalityClient.renderer().adaptive().cost());
+				// Mean frame time over 24 ticks. The first ones still belong to the previous setting.
+				context.waitTicks(4);
+				double total = 0.0;
+				for (int i = 0; i < 24; i++) {
+					context.waitTick();
+					total += context.computeOnClient(mc -> mc.getFrameTimeNs() / 1.0e6);
+				}
+				Criticality.LOGGER.info("Studio: {} frame time {} ms, load level {}", a.length > 1 ? a[1] : "", Math.round(total / 24.0 * 10.0) / 10.0, CriticalityClient.renderer().adaptive().cost());
+			}
+			case "loop" -> {
+				// Creates and drops detonations of every size, to look for objects that stay behind.
+				String[] devices = {"davy_crockett", "little_boy", "fat_man", "castle_bravo", "tsar_bomba"};
+				for (int i = 0; i < Integer.parseInt(a[1]); i++) {
+					String device = devices[i % devices.length];
+					String age = String.valueOf(i % 7 * 3);
+					context.runOnClient(mc -> stage(mc, new String[]{"det", device, age, "-1", "1", "300"}));
+					context.waitTicks(3);
+					context.runOnClient(mc -> CriticalityClient.detonations().clear());
+					context.waitTick();
+				}
 			}
 			default -> Criticality.LOGGER.warn("Studio: unknown command {}", a[0]);
 		}

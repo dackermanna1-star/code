@@ -14,9 +14,9 @@ package dev.criticality.client.config;
  */
 public record QualityPreset(float resolution, int maxPixels, int steps, int lightTaps, int detail, int shadowTaps, float particles, int fires) {
 	public enum Level {
-		LOW(new QualityPreset(0.22F, 110_000, 36, 1, 1, 0, 0.35F, 16)),
-		MEDIUM(new QualityPreset(0.32F, 230_000, 48, 2, 2, 5, 0.7F, 32)),
-		HIGH(new QualityPreset(0.42F, 480_000, 64, 3, 2, 10, 1.0F, 48)),
+		LOW(new QualityPreset(0.22F, 110_000, 36, 2, 1, 0, 0.35F, 16)),
+		MEDIUM(new QualityPreset(0.32F, 230_000, 48, 3, 2, 5, 0.7F, 32)),
+		HIGH(new QualityPreset(0.42F, 480_000, 64, 4, 2, 10, 1.0F, 48)),
 		CINEMATIC(new QualityPreset(0.55F, 1_200_000, 96, 5, 2, 18, 1.6F, 64));
 
 		public final QualityPreset preset;

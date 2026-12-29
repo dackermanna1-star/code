@@ -21,6 +21,10 @@ repositories {
 			includeGroup 'com.terraformersmc'
 		}
 	}
+	exclusiveContent {
+		forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+		filter { includeGroup 'maven.modrinth' }
+	}
 }
 
 loom {
@@ -50,6 +54,11 @@ dependencies {
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
+	// Compatibility check: `./gradlew runClientGameTest -Pcompat=sodium` or `-Pcompat=sodium,iris`.
+	if (project.hasProperty('compat')) {
+		project.property('compat').split(',').each { modLocalRuntime "maven.modrinth:${it}:${project.property(it + '_version')}" }
+	}
+
 	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
@@ -68,6 +77,12 @@ sourceSets {
 
 test {
 	useJUnitPlatform()
+	// The loader creates its folders in the working directory.
+	def directory = layout.buildDirectory.dir('run/unitTest').get().asFile
+	doFirst { directory.mkdirs() }
+	workingDir = directory
+	systemProperty 'criticality.root', projectDir.absolutePath
+	inputs.dir 'src'
 }
 
 // Fabric only resets the directory of the client tests. Without this, server tests start in the craters of the last run.
