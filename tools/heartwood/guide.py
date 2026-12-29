@@ -12,11 +12,11 @@ import numpy as np
 from PIL import Image
 from core import *
 
-_zip = None
+_zip = {}
 def _z():
-    global _zip
-    if _zip is None: _zip = zipfile.ZipFile(os.environ['MC_JAR'])
-    return _zip
+    pid = os.getpid()                 # one handle per worker: forked processes must not share a file offset
+    if pid not in _zip: _zip[pid] = zipfile.ZipFile(os.environ['MC_JAR'])
+    return _zip[pid]
 def vanilla(name):
     return np.asarray(Image.open(io.BytesIO(_z().read(f'assets/minecraft/textures/{name}.png'))).convert('RGBA'), float)
 @lru_cache(None)

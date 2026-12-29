@@ -15,7 +15,7 @@ def caustic(t, key='wat', fx=3):
     a = 2 * np.pi * t; pts = poisson(13, key); g = rng(key); ph = g.uniform(0, 6.28, (13, 2)); p = (pts + .045 * np.stack([np.cos(a + ph[:, 0]), np.sin(a + ph[:, 1])], 1)) % 1
     V = Vor(p, warp=(loopf(2, 2, key + 'x', t) * .035, loopf(2, 2, key + 'y', t) * .035)); return 1 - smooth(V.edge, 0, .10), V
 def water_px(t):
-    c, V = caustic(t); n = loopf(2, 3, 'wsw', t); v = .30 + .16 * n + .30 * c; ix = clean(q(np.clip(down(v), 0, .999), 6), 1); im = paint(WAT, np.clip(ix, 0, 5)); im[..., 3] = 168 + 8 * np.clip(ix, 0, 5); return im
+    c, V = caustic(t); n = loopf(2, 3, 'wsw', t); v = .34 + .16 * n + .20 * c; ix = clean(q(np.clip(down(v), 0, .999), 6), 1); im = paint(mix(WAT, WAT[3], .3), np.clip(ix, 0, 5)); im[..., 3] = 168 + 8 * np.clip(ix, 0, 5); return im
 @tex('block/water_still')
 def water_still(): return Anim([water_px(i / 32) for i in range(32)], frametime=2)
 @tex('block/water_flow')

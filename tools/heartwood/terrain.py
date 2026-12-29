@@ -235,9 +235,10 @@ def turf(key, rmp, n=190, ln=(3.0, 5.6), w=(1.3, 2.0), dirs=None, base=(1, 2), c
     r = s.render(.4)
     return over(paint(rmp, under + base[0]), r)
 
+LAWN = mix(GRASS, GRASS[3], .42)          # tops carpet whole hillsides, so they get a quieter ramp than the side fringe
 @lru_cache(None)
 def grass_top(v=0):
-    return turf(('gt', v), GRASS)
+    return turf(('gt', v), LAWN)
 for i, n in enumerate(['grass_block_top', 'grass_block_top_1', 'grass_block_top_2', 'grass_block_top_3']):
     put('block/' + n, lambda i=i: grass_top(i))
 
@@ -400,14 +401,16 @@ def sand_ix(v=0):
     x, y = grid()
     wv = fbm(2, 2, 2, ('sand', v)) * .16
     r = np.sin((y * 3 + x + wv * 3.2) * 2 * np.pi)
-    f = .26 * r + .8 * level(fbm(3, 4, 3, ('sand2', v))) + .22 * fbm(14, 14, 1, ('sand3', v))
+    f = .10 * r + .8 * level(fbm(5, 6, 3, ('sand2', v))) + .30 * fbm(14, 14, 1, ('sand3', v))      # ripples stay faint: strong ones line up into a grid across a dune
     ix = 1 + clean(qw(down(f), (9, 26, 36, 22, 7)), 2)
     ix = speck(ix, ('sg', v), 7, 2, (1, 2), 6); return speck(ix, ('sd', v), 7, -2, (1, 2), 6)
-put('block/sand', lambda: paint(SAND, sand_ix()))
-put('block/sand_1', lambda: paint(SAND, sand_ix(1)))
-put('block/sand_2', lambda: paint(SAND, sand_ix(2)))
-put('block/red_sand', lambda: paint(RSAND, sand_ix()))
-put('block/red_sand_1', lambda: paint(RSAND, sand_ix(1)))
+DUNE, RDUNE = mix(SAND, SAND[3], .35), mix(RSAND, RSAND[3], .35)
+put('block/sand', lambda: paint(DUNE, sand_ix()))
+put('block/sand_1', lambda: paint(DUNE, sand_ix(1)))
+put('block/sand_2', lambda: paint(DUNE, sand_ix(2)))
+put('block/red_sand', lambda: paint(RDUNE, sand_ix()))
+put('block/red_sand_1', lambda: paint(RDUNE, sand_ix(1)))
+put('block/red_sand_2', lambda: paint(RDUNE, sand_ix(2)))
 
 GR = [ramp('#4a4450', '#625b66', '#79727a', '#918a8d', '#aaa39f', '#c4bdb3'),
       ramp('#4a4450', '#6c5d5c', '#87766f', '#a18f84', '#b8a798', '#d0c1ae'),
@@ -442,7 +445,7 @@ def suspicious(base, key, stage, rmp):
     return over(im, s.render())
 SUS_S, SUS_G = ramp('#8a6a45', '#b08d5f', '#d5b886', '#f0dcae'), ramp('#4b4048', '#7d6a66', '#ab9587', '#d6c3a8')
 for i in range(4):
-    put(f'block/suspicious_sand_{i}', lambda i=i: suspicious(paint(SAND, sand_ix()), 'ss', i, SUS_S))
+    put(f'block/suspicious_sand_{i}', lambda i=i: suspicious(paint(DUNE, sand_ix()), 'ss', i, SUS_S))
     put(f'block/suspicious_gravel_{i}', lambda i=i: suspicious(gravel(), 'sg', i, SUS_G))
 
 # ---- sandstone ---------------------------------------------------------------

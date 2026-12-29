@@ -19,7 +19,7 @@ def vanilla_meta(jar):
 
 # Natural and masonry blocks get several hand-tuned siblings, chosen per position by the vanilla variant system.
 CUBES = dict(stone=[('stone', 5), ('stone_1', 4), ('stone_2', 4), ('stone_3', 3)], dirt=[('dirt', 4), ('dirt_1', 3), ('dirt_2', 3)],
-             sand=[('sand', 1), ('sand_1', 1), ('sand_2', 1)], red_sand=[('red_sand', 1), ('red_sand_1', 1)], gravel=[('gravel', 1), ('gravel_1', 1)],
+             sand=[('sand', 1), ('sand_1', 1), ('sand_2', 1)], red_sand=[('red_sand', 1), ('red_sand_1', 1), ('red_sand_2', 1)], gravel=[('gravel', 1), ('gravel_1', 1)],
              cobblestone=[('cobblestone', 3), ('cobblestone_1', 2), ('cobblestone_2', 2)], mossy_cobblestone=[('mossy_cobblestone', 1), ('mossy_cobblestone_1', 1)],
              stone_bricks=[('stone_bricks', 3), ('stone_bricks_1', 2), ('stone_bricks_2', 2)], mossy_stone_bricks=[('mossy_stone_bricks', 1), ('mossy_stone_bricks_1', 1)],
              netherrack=[('netherrack', 1), ('netherrack_1', 1), ('netherrack_2', 1)], end_stone=[('end_stone', 1), ('end_stone_1', 1)])

@@ -1,5 +1,6 @@
 """Build the Heartwood resource pack.  python3 build.py [--jar client.jar] [--only glob] [--out dir]"""
 import argparse, fnmatch, importlib, json, os, shutil, sys, zipfile
+for v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ.setdefault(v, '1')     # workers already use every core
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
@@ -24,7 +25,8 @@ def bleed(a, dark=1.):
 
 def save(path, img, meta=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    a = bleed(core.u8(img), .55 if 'leaves' in path else 1.)
+    a = core.u8(img)
+    if '/textures/entity/' not in path: a = bleed(a, .55 if 'leaves' in path else 1.)      # entity glow layers blend additively: leave empty texels black
     im = Image.fromarray(a, 'RGBA')
     if (a[..., 3] == 255).all(): im = im.convert('RGB')
     im.save(path, optimize=True)
@@ -50,6 +52,6 @@ if __name__ == '__main__':
     names = [n for n in reg.REG if not a.only or fnmatch.fnmatch(n, a.only)]
     vm = structure.vanilla_meta(a.jar)
     with ProcessPoolExecutor(4) as ex:
-        done = list(ex.map(job, [(n, a.out, vm.get(n)) for n in names], chunksize=8))
+        done = list(ex.map(job, [(n, a.out, vm.get(n) or vm.get(n.rstrip('0123456789').rstrip('_') if n[-1].isdigit() else n)) for n in names], chunksize=8))
     structure.write(a.out, a.jar)
     print(len(done), 'textures')
