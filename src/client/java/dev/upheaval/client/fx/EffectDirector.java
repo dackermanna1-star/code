@@ -35,6 +35,9 @@ public final class EffectDirector implements FragmentSystem.Listener, ChunkViews
     /** Dust puffs that impacts and trails may still add this tick. */
     private int smallPuffs;
 
+    /** Recent impact energy, decaying within a couple of seconds. */
+    private float commotion;
+
     private record Blast(double x, double y, double z, int tick) {
     }
 
@@ -201,7 +204,8 @@ public final class EffectDirector implements FragmentSystem.Listener, ChunkViews
                     this.emit.grain(look, tint, x, y, z, dx * inv * v * 1.25f, dy * inv * v * 1.15f, dz * inv * v * 1.25f, lit);
                     continue;
                 }
-                float size = this.emit.fragmentSize(0.06f, 0.26f + 0.05f * Math.min(power, 6f) / 4f);
+                // Soil holds together in clods, so blasts in the ground throw more large pieces than the power law gives.
+                float size = look.matter.isEarth() && r.chance(0.3f) ? r.range(0.13f, 0.30f) : this.emit.fragmentSize(0.06f, 0.26f + 0.05f * Math.min(power, 6f) / 4f);
                 v *= 1.1f - 0.9f * size;
                 int f = this.emit.fragment(look, tint, x, y, z, size, dx * inv * v, dy * inv * v, dz * inv * v, lit);
                 if (f >= 0 && size > 0.10f && look.matter.dust > 0.1f && r.chance(0.55f)) {
@@ -211,8 +215,10 @@ public final class EffectDirector implements FragmentSystem.Listener, ChunkViews
         }
         if (samples > 0) {
             this.plume(p, power, quality, light);
+            this.jets(p, power, quality, light, launch, rayAngle, rayLift);
         }
         if (!submerged) {
+            this.confined(p, power, quality, light);
             this.surge(cx, cy, cz, power, quality, light);
         }
         this.ruffle(cx, cy, cz, power * 2.4f, 5f + power, near * quality);
@@ -274,6 +280,84 @@ public final class EffectDirector implements FragmentSystem.Listener, ChunkViews
             float size = r.range(0.45f, 0.95f) * (0.75f + 0.25f * scale);
             this.emit.dust(look, this.emit.tint(look, x, y, z), x, y, z, dx / d * out + (float) Math.cos(lean) * rise, up, dz / d * out + (float) Math.sin(lean) * rise,
                 size, size * r.range(1.6f, 3.6f), r.range(0.45f, 0.9f), r.range(4.5f, 13f) * (0.8f + 0.2f * scale), light);
+        }
+    }
+
+    /** Streaks of pulverised ground along the rays of ejecta. They shoot out, hang for a moment and rain down again. */
+    private void jets(DestructionPayload p, float power, float quality, int light, float launch, float[] angle, float[] lift) {
+        FastRandom r = this.rng;
+        float solid = Math.min(p.total() / (14f * power / 4f + 4f), 1f);
+        int perJet = r.round(11f * solid * UpheavalConfig.client().dustDensity * (0.4f + 0.6f * quality));
+        for (int k = 0; k < angle.length; k += 1 + r.nextInt(2)) {
+            int i = r.nextInt(p.positions().length);
+            BlockLook look = BlockLook.of(p.states()[i]);
+            if (!r.chance(0.1f + look.matter.dust)) {
+                continue;
+            }
+            int tint = this.emit.tint(look, p.x(), p.y(), p.z());
+            float inv = 1f / (float) Math.sqrt(1f + lift[k] * lift[k]);
+            float dx = (float) Math.cos(angle[k]) * inv;
+            float dy = lift[k] * inv;
+            float dz = (float) Math.sin(angle[k]) * inv;
+            float reach = launch * r.range(0.9f, 1.5f);
+            float free = this.emit.clearance(p.x(), p.y() + 0.6, p.z(), dx, dy, dz, power);
+            for (int j = 0; j < perJet; j++) {
+                // The tip of a jet is thin and fast, its foot broad and slow.
+                float t = (j + r.next()) / perJet;
+                float size = (0.60f - 0.34f * t) * (0.75f + 0.25f * power / 4f);
+                double at = Math.min(0.3 + t * power * 0.55, free);
+                float v = reach * (0.35f + 0.55f * t);
+                int d = this.emit.dust(look, tint, p.x() + dx * at, p.y() + 0.3 + dy * at, p.z() + dz * at, dx * v + r.gauss() * 0.4f, dy * v + r.gauss() * 0.4f,
+                    dz * v + r.gauss() * 0.4f, size, size * r.range(1.3f, 2.2f), r.range(0.6f, 0.95f) * (1f - 0.35f * t), r.range(2.2f, 3.8f) * (1f - 0.55f * t), light);
+                if (d >= 0) {
+                    this.emit.dust.weight[d] = r.range(1.2f, 2.8f);
+                }
+            }
+        }
+    }
+
+    /** Where walls hold the blast in, the dust has nowhere to go but along the passage. */
+    private void confined(DestructionPayload p, float power, float quality, int light) {
+        FastRandom r = this.rng;
+        final int rays = 26;
+        float far = 4f + power * 4f;
+        float[] dir = new float[rays * 3];
+        float[] free = new float[rays];
+        float wall = power * 1.6f + 1.5f;
+        int held = 0;
+        double y = p.y() + 0.4;
+        for (int k = 0; k < rays; k++) {
+            float up = 0.95f - 1.15f * (k + 0.5f) / rays;
+            float flat = (float) Math.sqrt(1f - up * up);
+            dir[k * 3] = (float) Math.cos(k * 2.39996f) * flat;
+            dir[k * 3 + 1] = up;
+            dir[k * 3 + 2] = (float) Math.sin(k * 2.39996f) * flat;
+            free[k] = this.emit.clearance(p.x(), y, p.z(), dir[k * 3], up, dir[k * 3 + 2], far);
+            held += free[k] < wall ? 1 : 0;
+        }
+        float pressure = (held / (float) rays - 0.45f) / 0.4f;
+        if (pressure <= 0f || p.positions().length == 0) {
+            return;
+        }
+        int puffs = r.round((22f + 9f * power) * Math.min(pressure, 1f) * UpheavalConfig.client().dustDensity * (0.4f + 0.6f * quality));
+        for (int n = 0; n < puffs; n++) {
+            // Of a few random directions the one with the most room wins.
+            int k = r.nextInt(rays);
+            for (int again = 0; again < 3; again++) {
+                int other = r.nextInt(rays);
+                k = free[other] > free[k] ? other : k;
+            }
+            BlockLook look = BlockLook.of(p.states()[r.nextInt(p.states().length)]);
+            if (!r.chance(0.25f + look.matter.dust)) {
+                continue;
+            }
+            float at = free[k] * r.range(0.1f, 0.85f);
+            float v = r.range(5f, 13f) * (0.6f + 0.1f * power);
+            double x = p.x() + dir[k * 3] * at;
+            double z = p.z() + dir[k * 3 + 2] * at;
+            float size = r.range(0.6f, 1.1f);
+            this.emit.dust(look, this.emit.tint(look, x, y, z), x, y + dir[k * 3 + 1] * at, z, dir[k * 3] * v, dir[k * 3 + 1] * v * 0.5f, dir[k * 3 + 2] * v, size,
+                size * r.range(1.2f, 2.2f), r.range(0.4f, 0.75f), r.range(7f, 17f), this.emit.light(x, y, z));
         }
     }
 
@@ -516,7 +600,10 @@ public final class EffectDirector implements FragmentSystem.Listener, ChunkViews
         BlockLook ground = this.emit.lookAt(gx, gy, gz);
         int light = this.emit.light(x, y + 0.3, z);
         float radius = Math.min(v.mesh.radius, 2.5f);
-        int puffs = Math.min(r.round((1f + energy * 4f) * UpheavalConfig.client().dustDensity * (0.4f + 0.6f * quality)), 26);
+        // Many heavy blows in a short time raise one large cloud rather than hundreds of small ones.
+        this.commotion += energy;
+        float swell = 1f + 0.95f * this.commotion / (this.commotion + 70f);
+        int puffs = Math.min(r.round((1f + energy * 4f) / swell * UpheavalConfig.client().dustDensity * (0.4f + 0.6f * quality)), 26);
         float phase = r.next() * TAU;
         for (int k = 0; k < puffs; k++) {
             BlockLook look = ground != null && r.chance(0.5f) ? ground : v.look;
@@ -525,9 +612,9 @@ public final class EffectDirector implements FragmentSystem.Listener, ChunkViews
             }
             float a = phase + (k + r.next()) / puffs * TAU;
             float out = r.range(0.8f, 1.8f) * Math.min(1.2f + speed * 0.32f, 6f);
-            float size = r.range(0.25f, 0.5f) * (0.8f + Math.min(energy * 0.25f, 0.9f));
+            float size = r.range(0.25f, 0.5f) * (0.8f + Math.min(energy * 0.25f, 0.9f)) * swell;
             this.emit.dust(look, this.emit.tint(look, x, y, z), x + Math.cos(a) * radius * 0.5, y + 0.15, z + Math.sin(a) * radius * 0.5, (float) Math.cos(a) * out,
-                r.range(0.2f, 1.3f) + energy * 0.12f, (float) Math.sin(a) * out, size, size * r.range(1.6f, 3.2f), r.range(0.3f, 0.65f), r.range(2.5f, 7f), light);
+                r.range(0.2f, 1.3f) + energy * 0.12f, (float) Math.sin(a) * out, size, size * r.range(1.6f, 3.2f), r.range(0.3f, 0.65f), r.range(2.5f, 7f) * swell, light);
         }
         float near = this.reach(x, y, z);
         int chips = Math.min(r.round(energy * 6f * UpheavalConfig.client().debrisDensity * quality * near), 30);
@@ -547,6 +634,7 @@ public final class EffectDirector implements FragmentSystem.Listener, ChunkViews
 
     /** Per-tick effects of a moving chunk: dust streaming off it, debris shoved aside, rolling and sliding noise. */
     void chunkMotion(ChunkViews views) {
+        this.commotion *= 0.965f;
         FastRandom r = this.rng;
         for (ChunkViews.View v : views.all()) {
             float speed = v.velocity.length();

@@ -66,6 +66,7 @@ public final class Scenes implements FabricClientGameTest {
 
     /** A charge on open ground with grass, flowers and trees. */
     private void blast(ClientGameTestContext context, TestSingleplayerContext game) {
+        prepare(game, 0, 0);
         game.getServer().runOnServer(server -> {
             ServerLevel w = server.overworld();
             for (BlockPos p : BlockPos.betweenClosed(-30, GROUND - 3, -30, 30, GROUND - 1, 30)) {
@@ -89,6 +90,7 @@ public final class Scenes implements FabricClientGameTest {
     /** A small brick building with a timber roof loses two of its corners. */
     private void house(ClientGameTestContext context, TestSingleplayerContext game) {
         int x0 = 100;
+        prepare(game, x0, 0);
         game.getServer().runCommand("tp @a 100 " + (GROUND + 8) + " 20 180 20");
         settle(context);
         game.getServer().runOnServer(server -> {
@@ -124,6 +126,7 @@ public final class Scenes implements FabricClientGameTest {
     /** A rock face breaks loose and comes down a slope. */
     private void cliff(ClientGameTestContext context, TestSingleplayerContext game) {
         int x0 = 220;
+        prepare(game, x0, 0);
         game.getServer().runCommand("tp @a 220 " + (GROUND + 12) + " 30 180 10");
         settle(context);
         game.getServer().runOnServer(server -> {
@@ -151,6 +154,7 @@ public final class Scenes implements FabricClientGameTest {
     /** What it is like to stand next to a blast in a tunnel. */
     private void cave(ClientGameTestContext context, TestSingleplayerContext game) {
         int x0 = 320;
+        prepare(game, x0, 0);
         game.getServer().runCommand("tp @a 320 " + (GROUND + 2) + " 0 180 0");
         settle(context);
         game.getServer().runOnServer(server -> {
@@ -187,15 +191,39 @@ public final class Scenes implements FabricClientGameTest {
         settle(context);
     }
 
-    /** Gives chunk meshes time to be rebuilt, without insisting on every last one. */
+    /**
+     * Generates the surroundings of a scene up front. The test framework keeps client and server in lockstep, which leaves
+     * the server hardly any time to do it in the background.
+     */
+    private static void prepare(TestSingleplayerContext game, int x, int z) {
+        game.getServer().runOnServer(server -> {
+            for (int cx = -7; cx <= 7; cx++) {
+                for (int cz = -7; cz <= 7; cz++) {
+                    server.overworld().getChunk((x >> 4) + cx, (z >> 4) + cz);
+                }
+            }
+        });
+    }
+
+    /** Waits until the surroundings have arrived and their meshes are built, or it is clear that they will not be. */
     private static void settle(ClientGameTestContext context) {
-        context.waitTicks(30);
-        for (int i = 0; i < 10; i++) {
+        int missing = 0;
+        for (int i = 0; i < 25; i++) {
             context.waitTicks(4);
-            if ( context.computeOnClient(mc -> mc.levelRenderer.hasRenderedAllSections())) {
+            missing = context.computeOnClient(mc -> {
+                int n = mc.levelRenderer.hasRenderedAllSections() ? 0 : 1;
+                for (int cx = -4; cx <= 4; cx++) {
+                    for (int cz = -4; cz <= 4; cz++) {
+                        n += mc.level.hasChunk(mc.player.chunkPosition().x + cx, mc.player.chunkPosition().z + cz) ? 0 : 1;
+                    }
+                }
+                return n;
+            });
+            if (missing == 0 && i > 4) {
                 return;
             }
         }
+        Upheaval.LOGGER.warn("[scene] filming although {} chunks are missing", missing);
     }
 
     private void film(ClientGameTestContext context, String name, int... at) {

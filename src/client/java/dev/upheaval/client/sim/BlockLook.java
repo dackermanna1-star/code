@@ -87,6 +87,12 @@ public final class BlockLook {
             g *= (tint >> 8 & 255) / 255f;
             b *= (tint & 255) / 255f;
         }
+        if (this.tinted || this.matter.isVegetation()) {
+            // Green matter does not turn into green dust. What rises from it is mostly the soil it grew in.
+            r = r * 0.2f + 0.42f;
+            g = g * 0.2f + 0.30f;
+            b = b * 0.2f + 0.21f;
+        }
         float grey = r * 0.3f + g * 0.59f + b * 0.11f;
         float fade = this.matter.isEarth() ? 0.14f : 0.34f;
         float lift = this.matter.isEarth() ? 0.10f : 0.17f;

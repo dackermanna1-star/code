@@ -16,7 +16,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
-from scipy.signal import butter, lfilter, sosfilt
+from scipy.signal import butter, lfilter, sosfilt, sosfiltfilt
 
 SR = 44100
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'src/main/resources')
@@ -89,8 +89,28 @@ def soft_clip(x, drive=1.0):
     return np.tanh(x * drive) / np.tanh(drive)
 
 
-def finish(x, peak=0.89, fade=0.03):
+def small_speakers(x):
+    """
+    Laptop speakers reproduce next to nothing below 100 Hz. Overtones of the deep part make its weight audible there, since
+    the ear fills in the missing fundamental, and headphones still get most of the original.
+    """
+    # Zero-phase, so that taking the deep part away again really removes it.
+    deep = sosfiltfilt(butter(3, 95 / (SR / 2), output='sos'), x)
+    total = np.std(x)
+    share = np.var(deep) / (total ** 2 + 1e-12)
+    keep = 0.42
+    if share <= keep:
+        return x
+    u = deep / (np.std(deep) + 1e-9)
+    shaped = band(np.tanh(u * 1.6) + 0.35 * np.tanh(u * 0.8) ** 2, 105, 900)
+    shaped /= np.std(shaped) + 1e-9
+    return x - deep * (1 - np.sqrt(keep / share)) + shaped * total * np.sqrt(share - keep)
+
+
+def finish(x, peak=0.89, fade=0.03, translate=True):
     x = high(x, 22, 1)
+    if translate:
+        x = small_speakers(x)
     n = min(int(fade * SR), len(x) // 3)
     x[-n:] *= np.linspace(1, 0, n) ** 1.5
     return x / (np.max(np.abs(x)) + 1e-9) * peak
@@ -128,7 +148,7 @@ def stone_hit(r, size):
         t = np.arange(n) / SR
         thump = np.sin(2 * np.pi * (thump_f * t + 22 * 0.02 * (1 - np.exp(-t / 0.02)))) * decay(n, 0.05 + 0.13 * size)
         crush = band(noise(r, sec), 130, 1500) * decay(n, 0.03 + 0.07 * size)
-        out = out * 0.65 + thump * 2.4 * size + crush * 0.75
+        out = out * 0.8 + thump * 1.75 * size + crush * 1.35
         for _ in range(int(4 + 12 * size)):
             add(out, stone_hit(r, r.uniform(0, 0.22)), abs(r.normal(0.05, 0.09)) * (0.5 + size), r.uniform(0.05, 0.22))
     return out
@@ -337,8 +357,8 @@ def collapse(r):
     n = int(sec * SR)
     t = np.linspace(0, 1, n)
     env = np.minimum(t / 0.06, 1) * (1 - t) ** 1.3
-    out = rumble(r, sec, 24, 85, 5)[:n] * env * 1.0
-    out += rumble(r, sec, 80, 420, 9)[:n] * env * 0.40
+    out = rumble(r, sec, 26, 90, 5)[:n] * env * 0.8
+    out += rumble(r, sec, 80, 480, 9)[:n] * env * 0.55
     front = lambda u: 0.05 + sec * 0.7 * u ** 1.5
     out += scatter(r, sec, big_stones(), 26, front, 0.35, 0.95) * 0.9
     out += scatter(r, sec, stones(), 190, front, 0.08, 0.6) * 0.55
@@ -480,7 +500,7 @@ def render(job):
     event, v = job
     variants, _, make = SOUNDS[event]
     path = event.replace('.', '/') + str(v + 1)
-    pcm = finish(np.asarray(make(rng_for(f'{event}/{v}')), dtype=float))
+    pcm = finish(np.asarray(make(rng_for(f'{event}/{v}')), dtype=float), translate=event != 'explosion.sub')
     file = os.path.join(ROOT, 'sounds', path + '.ogg')
     os.makedirs(os.path.dirname(file), exist_ok=True)
     data = (np.clip(pcm, -1, 1) * 32767).astype('<i2').tobytes()

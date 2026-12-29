@@ -40,6 +40,16 @@ final class Emitter {
         return Math.min(min * (float) Math.pow(u, -0.62), max);
     }
 
+    /** How far one can go from a point in a direction (unit length) before running into something solid. */
+    float clearance(double x, double y, double z, float dx, float dy, float dz, float max) {
+        for (float t = 0.5f; t < max; t += 0.5f) {
+            if (this.world.cell((int) Math.floor(x + dx * t), (int) Math.floor(y + dy * t), (int) Math.floor(z + dz * t)) == VoxelField.SOLID) {
+                return t - 0.5f;
+            }
+        }
+        return max;
+    }
+
     ShapeFamily family(Matter m) {
         return this.rng.chance(0.74f) ? m.primary : m.secondary;
     }

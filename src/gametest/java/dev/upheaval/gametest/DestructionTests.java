@@ -90,6 +90,36 @@ public final class DestructionTests {
         });
     }
 
+    /**
+     * Debris comes to rest on a ledge, and the ledge then disappears without any event of its own while other debris is still
+     * in the air. Only the check at the end of the collapse can notice.
+     */
+    @GameTest(structure = ARENA, maxTicks = 900)
+    public void debrisDoesNotOutliveItsLedge(GameTestHelper t) {
+        ground(t, 1);
+        fill(t, 12, 8, 12, 20, 8, 20, Blocks.OBSIDIAN.defaultBlockState());
+        fill(t, 14, 10, 14, 18, 11, 18, Blocks.SPRUCE_LOG.defaultBlockState());
+        // Held up by nothing at all, high enough to still be falling when the first lot has landed.
+        var manager = DestructionManager.of(t.getLevel());
+        manager.fracture(t.absolutePos(new BlockPos(16, 10, 16)), 5);
+        boolean[] removed = {false};
+        t.onEachTick(() -> {
+            if (!removed[0] && count(t, 9, 11, s -> s.is(Blocks.SPRUCE_LOG)) > 0 && t.getTick() > 60 && manager.status().chunks() == 0) {
+                throw t.assertionException("everything landed before the ledge could be removed");
+            }
+            if (!removed[0] && t.getTick() > 25 && count(t, 9, 11, s -> s.is(Blocks.SPRUCE_LOG)) > 0) {
+                fill(t, 12, 8, 12, 20, 8, 20, Blocks.AIR.defaultBlockState());
+                removed[0] = true;
+            }
+        });
+        t.runAtTickTime(850, () -> {
+            t.assertTrue(removed[0], "nothing ever landed on the ledge");
+            assertNothingHangs(t);
+            t.assertTrue(count(t, 1, 6, s -> s.is(Blocks.SPRUCE_LOG)) > 0, "the logs vanished instead of falling");
+            t.succeed();
+        });
+    }
+
     @GameTest(structure = ARENA, maxTicks = 1200)
     public void brokenCliffLeavesNothingHanging(GameTestHelper t) {
         ground(t, 2);

@@ -54,9 +54,12 @@ void main() {
     // Wrapped diffuse, plus light leaking through thin edges when the sun is behind the cloud.
     float diffuse = 0.80 + 0.34 * lit + 0.16 * max(-lightDir.z, 0.0) * (1.0 - tex.a);
     // Embers show through the cracks of cooling smoke.
-    float ember = clamp(heat * (0.55 + 0.9 * tex.b), 0.0, 1.2);
+    // The outside goes dark first, so the cooler a puff is, the more its glow retreats into the dense folds.
+    float cooled = 1.0 - smoothstep(0.35, 0.85, heat);
+    float core = mix(1.0, smoothstep(0.30, 0.85, tex.b), cooled);
+    float ember = clamp(heat * (0.55 + 0.9 * tex.b) * mix(1.0, core, 0.6), 0.0, 1.2);
     vec3 color = dustColor.rgb * ambient * diffuse;
-    color = mix(color, glow(ember), clamp(heat * 1.6, 0.0, 1.0));
+    color = mix(color, glow(ember), clamp(heat * 1.9, 0.0, 1.0) * core);
 
     fragColor = apply_fog(vec4(color, alpha), sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor) * ColorModulator;
 }
