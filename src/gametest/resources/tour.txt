@@ -1,0 +1,15 @@
+world flat
+hud off
+option distance 6
+config adaptiveQuality false
+# sealed stone room, floor at -60
+cmd fill -8 -61 -8 8 -53 8 stone_bricks
+cmd fill -5 -60 -5 5 -56 5 air
+cmd fill 2 -60 -2 2 -57 -2 oak_log
+cmd setblock 0 -60 0 torch
+tp 4 -60 4 135 10
+cmd time set midnight
+settle
+print room
+shot room_torch
+bench 20

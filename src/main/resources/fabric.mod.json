@@ -1,0 +1,48 @@
+{
+	"schemaVersion": 1,
+	"id": "umbralight",
+	"version": "${version}",
+	"name": "Umbralight",
+	"description": "Realistic light: truly dark nights, voxel-traced torch, lava, sun and moon light, light from held items, and a rechargeable flashlight.",
+	"authors": [
+		"Umbralight contributors"
+	],
+	"license": "MIT",
+	"icon": "assets/umbralight/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.umbralight.Umbralight"
+		],
+		"client": [
+			"dev.umbralight.client.UmbralightClient"
+		],
+		"modmenu": [
+			"dev.umbralight.client.compat.ModMenuHook"
+		]
+	},
+	"mixins": [
+		{
+			"config": "umbralight.client.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "umbralight.sodium.mixins.json",
+			"environment": "client"
+		}
+	],
+	"accessWidener": "umbralight.accesswidener",
+	"depends": {
+		"fabricloader": ">=0.19.2",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": ">=0.141.0"
+	},
+	"suggests": {
+		"modmenu": "*",
+		"sodium": "*"
+	},
+	"breaks": {
+		"lambdynlights": "*"
+	}
+}

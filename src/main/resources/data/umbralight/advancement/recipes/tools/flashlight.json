@@ -1,0 +1,43 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"has_the_recipe": {
+			"conditions": {
+				"recipe": "umbralight:flashlight"
+			},
+			"trigger": "minecraft:recipe_unlocked"
+		},
+		"has_redstone_torch": {
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:redstone_torch"
+					}
+				]
+			},
+			"trigger": "minecraft:inventory_changed"
+		},
+		"has_battery": {
+			"conditions": {
+				"items": [
+					{
+						"items": "umbralight:battery"
+					}
+				]
+			},
+			"trigger": "minecraft:inventory_changed"
+		}
+	},
+	"requirements": [
+		[
+			"has_the_recipe",
+			"has_redstone_torch",
+			"has_battery"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"umbralight:flashlight"
+		]
+	}
+}

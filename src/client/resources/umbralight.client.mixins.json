@@ -1,0 +1,21 @@
+{
+	"required": true,
+	"package": "dev.umbralight.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"ClientLevelAccessor",
+		"FogRendererMixin",
+		"GameRendererMixin",
+		"GlDeviceMixin",
+		"GlProgramMixin",
+		"HumanoidModelMixin",
+		"ItemInHandLayerMixin",
+		"ItemInHandRendererMixin",
+		"LevelChunkMixin",
+		"LevelRendererMixin",
+		"SkyRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

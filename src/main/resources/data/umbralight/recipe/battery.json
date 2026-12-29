@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		" N ",
+		"CRC",
+		"CRC"
+	],
+	"key": {
+		"N": "minecraft:iron_nugget",
+		"C": "minecraft:copper_ingot",
+		"R": "minecraft:redstone"
+	},
+	"result": {
+		"id": "umbralight:battery"
+	}
+}
