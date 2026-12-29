@@ -1,0 +1,139 @@
+{
+  "blast.tactical": {
+    "sounds": [
+      "criticality:blast/tactical1",
+      "criticality:blast/tactical2"
+    ],
+    "subtitle": "subtitles.criticality.blast"
+  },
+  "blast.near": {
+    "sounds": [
+      "criticality:blast/near1",
+      "criticality:blast/near2"
+    ],
+    "subtitle": "subtitles.criticality.blast"
+  },
+  "blast.mid": {
+    "sounds": [
+      "criticality:blast/mid1",
+      "criticality:blast/mid2"
+    ],
+    "subtitle": "subtitles.criticality.blast"
+  },
+  "blast.far": {
+    "sounds": [
+      "criticality:blast/far1",
+      "criticality:blast/far2"
+    ],
+    "subtitle": "subtitles.criticality.distant_blast"
+  },
+  "blast.megaton": {
+    "sounds": [
+      "criticality:blast/megaton1",
+      "criticality:blast/megaton2"
+    ],
+    "subtitle": "subtitles.criticality.blast"
+  },
+  "blast.sub": {
+    "sounds": [
+      "criticality:blast/sub"
+    ]
+  },
+  "blast.rumble": {
+    "sounds": [
+      "criticality:blast/rumble1",
+      "criticality:blast/rumble2"
+    ],
+    "subtitle": "subtitles.criticality.rumble"
+  },
+  "blast.echo": {
+    "sounds": [
+      "criticality:blast/echo1",
+      "criticality:blast/echo2",
+      "criticality:blast/echo3"
+    ]
+  },
+  "blast.flash": {
+    "sounds": [
+      "criticality:blast/flash"
+    ]
+  },
+  "shock.arrival": {
+    "sounds": [
+      "criticality:shock/arrival1",
+      "criticality:shock/arrival2",
+      "criticality:shock/arrival3"
+    ],
+    "subtitle": "subtitles.criticality.shock"
+  },
+  "shock.wind": {
+    "sounds": [
+      "criticality:shock/wind1",
+      "criticality:shock/wind2"
+    ],
+    "subtitle": "subtitles.criticality.blast_wind"
+  },
+  "shock.suction": {
+    "sounds": [
+      "criticality:shock/suction"
+    ]
+  },
+  "shock.ground": {
+    "sounds": [
+      "criticality:shock/ground1",
+      "criticality:shock/ground2"
+    ],
+    "subtitle": "subtitles.criticality.ground_wave"
+  },
+  "aftermath.debris": {
+    "sounds": [
+      "criticality:aftermath/debris1",
+      "criticality:aftermath/debris2",
+      "criticality:aftermath/debris3",
+      "criticality:aftermath/debris4"
+    ],
+    "subtitle": "subtitles.criticality.debris"
+  },
+  "aftermath.fire": {
+    "sounds": [
+      "criticality:aftermath/fire1",
+      "criticality:aftermath/fire2"
+    ],
+    "subtitle": "subtitles.criticality.fires"
+  },
+  "aftermath.wind": {
+    "sounds": [
+      "criticality:aftermath/wind1",
+      "criticality:aftermath/wind2"
+    ]
+  },
+  "aftermath.tinnitus": {
+    "sounds": [
+      "criticality:aftermath/tinnitus"
+    ]
+  },
+  "device.arm": {
+    "sounds": [
+      "criticality:device/arm"
+    ],
+    "subtitle": "subtitles.criticality.device_arm"
+  },
+  "device.beep": {
+    "sounds": [
+      "criticality:device/beep"
+    ],
+    "subtitle": "subtitles.criticality.device_beep"
+  },
+  "device.fall": {
+    "sounds": [
+      "criticality:device/fall"
+    ],
+    "subtitle": "subtitles.criticality.device_fall"
+  },
+  "device.detonator": {
+    "sounds": [
+      "criticality:device/detonator"
+    ],
+    "subtitle": "subtitles.criticality.detonator"
+  }
+}

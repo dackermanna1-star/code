@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/snow_height12",
+  "textures": {
+    "particle": "criticality:block/ash",
+    "texture": "criticality:block/ash"
+  }
+}

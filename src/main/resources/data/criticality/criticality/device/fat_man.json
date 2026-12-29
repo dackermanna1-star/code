@@ -1,0 +1,10 @@
+{
+	"name": {"translate": "device.criticality.fat_man"},
+	"description": {"translate": "device.criticality.fat_man.description"},
+	"yield_kt": 21.0,
+	"dimensions": {"cloud_height": 262.0, "cap_radius": 112.0},
+	"cloud": {"ring_ratio": 0.66, "flattening": 0.66, "dome_rise": 0.9, "billow": 0.42, "billow_scale": 1.15, "stem_ratio": 0.21, "stem_density": 1.15, "skirt": 1.2, "condensation": 0.5, "pileus": 0.35, "roll": 1.25, "smoke": "#837a72", "dust": "#7a6048"},
+	"fire": {"temperature": 5.8, "cooling": 1.15, "tint": "#fff2e6", "flash": 1.1, "pulse_dip": 0.8},
+	"blast": {"destruction": 1.15, "crater": 0.8, "fires": 0.6},
+	"sound": {"scale": "kiloton", "pitch": 0.94, "rumble": 1.1, "echoes": 3}
+}

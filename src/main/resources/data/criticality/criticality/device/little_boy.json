@@ -1,0 +1,9 @@
+{
+	"name": {"translate": "device.criticality.little_boy"},
+	"description": {"translate": "device.criticality.little_boy.description"},
+	"yield_kt": 15.0,
+	"cloud": {"ring_ratio": 0.6, "flattening": 0.86, "dome_rise": 1.0, "billow": 0.36, "billow_scale": 0.95, "stem_ratio": 0.16, "stem_density": 0.85, "skirt": 0.8, "condensation": 0.25, "roll": 1.0, "smoke": "#9c958d", "dust": "#8a7a64"},
+	"fire": {"temperature": 5.2, "cooling": 0.9, "flash": 1.0, "pulse_dip": 0.75},
+	"blast": {"destruction": 1.0, "crater": 0.6, "fires": 0.7},
+	"sound": {"scale": "kiloton", "pitch": 1.04, "rumble": 0.9, "echoes": 2}
+}

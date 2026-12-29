@@ -1,0 +1,9 @@
+{
+	"name": {"translate": "device.criticality.tsar_bomba"},
+	"description": {"translate": "device.criticality.tsar_bomba.description"},
+	"yield_kt": 50000.0,
+	"cloud": {"ring_ratio": 0.7, "flattening": 0.5, "dome_rise": 1.0, "billow": 0.33, "billow_scale": 0.8, "stem_ratio": 0.13, "stem_density": 1.0, "skirt": 1.0, "condensation": 1.0, "pileus": 1.0, "rings": 1.0, "roll": 0.9, "smoke": "#b9b2aa", "dust": "#94897b"},
+	"fire": {"temperature": 7.0, "cooling": 1.25, "tint": "#fff6f0", "flash": 1.6, "pulse_dip": 0.6},
+	"blast": {"destruction": 1.0, "crater": 0.7, "fires": 0.8, "shake": 1.6, "distortion": 1.5},
+	"sound": {"scale": "megaton", "pitch": 0.86, "rumble": 1.6, "echoes": 5, "aftermath": 1.3}
+}

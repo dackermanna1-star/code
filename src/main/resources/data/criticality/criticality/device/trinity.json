@@ -1,0 +1,10 @@
+{
+	"name": {"translate": "device.criticality.trinity"},
+	"description": {"translate": "device.criticality.trinity.description"},
+	"yield_kt": 24.8,
+	"dimensions": {"burst_height": 6.0, "crater_radius": 24.0},
+	"cloud": {"ring_ratio": 0.54, "flattening": 0.95, "dome_rise": 1.1, "billow": 0.4, "billow_scale": 0.9, "stem_ratio": 0.24, "stem_density": 1.3, "skirt": 1.6, "condensation": 0.15, "roll": 1.1, "smoke": "#8d7b6b", "dust": "#a98a66"},
+	"fire": {"temperature": 5.6, "cooling": 1.2, "tint": "#ffe9e2", "flash": 1.05, "pulse_dip": 0.8},
+	"blast": {"destruction": 1.0, "crater": 1.2, "fires": 0.4},
+	"sound": {"scale": "kiloton", "pitch": 1.0, "rumble": 1.0, "echoes": 3}
+}

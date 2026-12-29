@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "criticality:block/trinitite"
+      },
+      {
+        "model": "criticality:block/trinitite",
+        "y": 90
+      },
+      {
+        "model": "criticality:block/trinitite",
+        "y": 180
+      },
+      {
+        "model": "criticality:block/trinitite",
+        "y": 270
+      }
+    ]
+  }
+}

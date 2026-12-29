@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "criticality:block/smoldering_rubble"
+      },
+      {
+        "model": "criticality:block/smoldering_rubble",
+        "y": 90
+      },
+      {
+        "model": "criticality:block/smoldering_rubble",
+        "y": 180
+      },
+      {
+        "model": "criticality:block/smoldering_rubble",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "criticality",
+	"version": "${version}",
+	"name": "Criticality",
+	"description": "Cinematic nuclear detonations: raymarched mushroom clouds, shock fronts, layered distance-aware sound and controlled terrain destruction.",
+	"license": "MIT",
+	"environment": "*",
+	"icon": "assets/criticality/icon.png",
+	"entrypoints": {
+		"main": ["dev.criticality.Criticality"],
+		"client": ["dev.criticality.client.CriticalityClient"],
+		"modmenu": ["dev.criticality.client.gui.ModMenuIntegration"]
+	},
+	"mixins": [
+		{"config": "criticality.client.mixins.json", "environment": "client"}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.2",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": ">=0.141.0"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

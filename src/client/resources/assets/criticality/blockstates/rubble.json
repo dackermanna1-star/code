@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "criticality:block/rubble"
+      },
+      {
+        "model": "criticality:block/rubble",
+        "y": 90
+      },
+      {
+        "model": "criticality:block/rubble",
+        "y": 180
+      },
+      {
+        "model": "criticality:block/rubble",
+        "y": 270
+      }
+    ]
+  }
+}

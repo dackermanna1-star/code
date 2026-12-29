@@ -1,0 +1,6 @@
+{
+  "message_id": "criticality.flash",
+  "scaling": "never",
+  "exhaustion": 0.1,
+  "effects": "burning"
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "criticality:block/scorched_stone"
+      },
+      {
+        "model": "criticality:block/scorched_stone",
+        "y": 90
+      },
+      {
+        "model": "criticality:block/scorched_stone",
+        "y": 180
+      },
+      {
+        "model": "criticality:block/scorched_stone",
+        "y": 270
+      }
+    ]
+  }
+}
