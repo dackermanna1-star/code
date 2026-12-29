@@ -100,6 +100,7 @@ Editing `preset` in the JSON file has no effect by itself. Presets are applied b
 | `structuralStrength` | 1 | Higher values make everything sturdier |
 | `miningCollapse` | `TREES` | `NONE`, `TREES`, or `ALL` to let any mined block bring things down |
 | `maxCollapseBlocks` | 1500 | Most blocks one event can bring down |
+| `maxHeavyBodies` | 96 | Most chunks moving at once. Larger collapses wait for free ones and simply take longer |
 | `blockRetention` | 0.55 | Share of fallen blocks that stay whole |
 | `keepContainersInPlace` | off | When off, containers that lose support break and drop their contents |
 | `protectSpawnRadius` | 0 | Blocks around spawn that are never touched |
@@ -166,7 +167,8 @@ Measured with every fragment slot in use at the Balanced preset, on one core of 
 | --- | --- |
 | Debris physics, client | 0.4–1.4 ms per tick, 20 times a second |
 | Preparing debris and dust for drawing | about 1 ms per frame |
-| Whole server while a building collapses, no players online | 0.9 ms per tick on average, 4.2 ms at the 99th percentile |
+| Whole server, two large blasts bringing down a 21×21×17 building, no players online | 2.2 ms per tick on average, 15 ms at the 99th percentile |
+| The same as the very first collapse after starting the server | 5 ms on average, single ticks of 70–140 ms while Java warms up |
 | Share of memory allocations caused by the mod | 1.5 % |
 
 Automated checks cover the physics core, collapse behaviour, protection and containers. The finished jar was run in an unmodified
