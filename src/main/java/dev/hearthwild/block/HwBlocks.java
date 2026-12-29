@@ -62,6 +62,7 @@ public final class HwBlocks {
 	static final SoundType METAL = SoundType.COPPER_BULB;
 	public static final Map<String, CatalogEntry> ENTRIES = new LinkedHashMap<>();
 	private static final Map<String, Block> BY_ID = new LinkedHashMap<>();
+	private static final Map<Block, CatalogEntry> BY_BLOCK = new java.util.IdentityHashMap<>();
 	private static final Map<String, BlockState> STATES = new ConcurrentHashMap<>();
 	public static BlockEntityType<StorageBlockEntity> STORAGE;
 	public static TreeGrower treeGrower = (tree, level, pos, random) -> { };
@@ -75,6 +76,7 @@ public final class HwBlocks {
 			Block b = create(e);
 			ENTRIES.put(e.id, e);
 			BY_ID.put(e.id, b);
+			BY_BLOCK.put(b, e);
 			if (b instanceof StorageBlock) {
 				storage.add(b);
 			}
@@ -99,6 +101,22 @@ public final class HwBlocks {
 	}
 
 	// ------------------------------------------------------------------ lookup
+
+	/** Catalogue id of one of the mod's own blocks, or null. */
+	public static String idOf(Block b) {
+		CatalogEntry e = BY_BLOCK.get(b);
+		return e == null ? null : e.id;
+	}
+
+	/** Catalogue kind of one of the mod's own blocks, or an empty string. */
+	public static String kindOf(Block b) {
+		CatalogEntry e = BY_BLOCK.get(b);
+		return e == null ? "" : e.kind;
+	}
+
+	public static boolean has(String id) {
+		return BY_ID.containsKey(id);
+	}
 
 	public static Block get(String id) {
 		Block b = BY_ID.get(id);
@@ -151,6 +169,7 @@ public final class HwBlocks {
 			case "cube", "soil" -> Block::new;
 			case "path", "plain" -> q -> new ShapedBlock(shape, q);
 			case "facing_cube", "prop", "ceiling", "frond" -> q -> new PropBlock(shape, q);
+			case "chimney" -> q -> new ChimneyBlock(shape, q);
 			case "ghost" -> q -> new PropBlock(shape, q.noCollision());
 			case "pillar" -> RotatedPillarBlock::new;
 			case "post" -> q -> new AxisBlock(e.radius, q);

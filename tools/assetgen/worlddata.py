@@ -96,6 +96,11 @@ def main():
         dump(f'{DATA}/worldgen/configured_feature/{f}.json', {'type': f'{MOD}:{f}', 'config': {}})
         dump(f'{DATA}/worldgen/placed_feature/{f}.json', {'feature': f'{MOD}:{f}', 'placement': []})
     dump(f'{DATA}/worldgen/structure_set/strongholds.json', {'placement': {'type': 'minecraft:random_spread', 'spacing': 96, 'separation': 52, 'salt': 71993321}, 'structures': [{'structure': 'minecraft:stronghold', 'weight': 1}]})
+    kinds = 'village farmstead abandoned_factory abandoned_hospital research_laboratory underground_bunker office_tower shopping_center apartment_block abandoned_school military_base'.split()
+    for k in kinds:
+        dump(f'{DATA}/worldgen/structure/{k}.json', {'type': f'{MOD}:site', 'biomes': '#minecraft:is_overworld', 'step': 'surface_structures', 'spawn_overrides': {}, 'kind': k})
+    dump(f'{DATA}/worldgen/structure_set/sites.json', {'placement': {'type': f'{MOD}:sites'}, 'structures': [{'structure': f'{MOD}:{k}', 'weight': 1} for k in kinds]})
+    dump(f'{MC}/tags/worldgen/structure/village.json', {'values': [f'{MOD}:village']})
     n = json.load(open(f'{VANILLA_JAR}/data/minecraft/worldgen/world_preset/normal.json'))
     n['dimensions']['minecraft:overworld']['generator'] = {'type': f'{MOD}:landscape', 'biome_source': {'type': f'{MOD}:regions'}}
     dump(f'{DATA}/worldgen/world_preset/hearthwild.json', n)

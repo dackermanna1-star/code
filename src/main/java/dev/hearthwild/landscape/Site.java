@@ -6,7 +6,7 @@ import java.util.List;
 public final class Site {
 	/** A village street: a gently meandering centre line along one axis. */
 	public record Lane(boolean alongX, int from, int to, double centre, double sway, double phase, double half) {
-		double at(double along) {
+		public double at(double along) {
 			return this.centre + this.sway * Math.sin(along * 0.052 + this.phase) + this.sway * 0.35 * Math.sin(along * 0.13 + this.phase * 2.1);
 		}
 

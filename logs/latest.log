@@ -1,0 +1,11 @@
+[04:57:13] [Test worker/INFO]: [STDOUT]: BARE executive 3/33  library 1/45  lobby 1/63  meeting 2/129  office 2/414  store 4/697  
+[04:57:13] [Test worker/INFO]: [STDOUT]: DRAW ms {APARTMENTS=114, BUNKER=39, FACTORY=69, FARMSTEAD=19, HOSPITAL=545, LABORATORY=97, MALL=68, MILITARY_BASE=113, OFFICE_TOWER=542, SCHOOL=301} village lot 41
+[04:57:14] [Test worker/INFO]: [STDOUT]: ROOMS 8033, unreachable 26
+APARTMENTS 5: [bedroom@y30#44, bedroom@y15#44, flat@y35#48, bedroom@y35#48, living@y35#48]
+FACTORY 1: [office@y7#10]
+LABORATORY 1: [lab@y-15#22]
+MALL 3: [store@y6#40, store@y6#41, store@y6#41]
+MILITARY_BASE 4: [dormitory@y5#55, armoury@y5#57, toilets@y5#57, server@y10#58]
+OFFICE_TOWER 11: [store@y70#31, library@y75#31, meeting@y75#31, office@y70#33, lobby@y80#33, executive@y80#33, office@y85#35, meeting@y90#35, store@y90#35, executive@y85#36, executive@y85#36]
+HOUSE 1: [wing@y0#63]
+

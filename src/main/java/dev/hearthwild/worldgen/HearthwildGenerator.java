@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.hearthwild.landscape.Column;
 import dev.hearthwild.landscape.Landscape;
 import dev.hearthwild.landscape.Settings;
+import dev.hearthwild.worldgen.build.SiteStructure;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -97,6 +98,7 @@ public final class HearthwildGenerator extends ChunkGenerator {
 		World w = world;
 		if (w == null || w.land.seed != seed) {
 			Landscape land = new Landscape(seed, settings);
+			SiteStructure.activate(land);
 			world = new World(land, new Terrain(land), new SurfacePainter(land));
 			if (biomeSource instanceof RegionBiomeSource source) {
 				source.bind(land);

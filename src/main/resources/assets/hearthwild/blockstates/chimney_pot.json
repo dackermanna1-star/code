@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/chimney_pot"},"facing=east":{"model":"hearthwild:block/chimney_pot","y":90},"facing=south":{"model":"hearthwild:block/chimney_pot","y":180},"facing=west":{"model":"hearthwild:block/chimney_pot","y":270}}}

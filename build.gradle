@@ -44,6 +44,20 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+}
+
+test {
+	useJUnitPlatform()
+	maxHeapSize = '3G'
+	systemProperty 'sketch', findProperty('sketch') ?: ''
+	// Test classes are independent; run them side by side.
+	maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
+	testLogging {
+		events 'failed'
+		exceptionFormat = 'full'
+		showStandardStreams = true
+	}
 }
 
 processResources {
