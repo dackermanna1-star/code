@@ -89,11 +89,13 @@ void main() {
             float cosAngle = dot(from, axis) / d;
             if (cosAngle > cosOuter && d < reach) {
                 float edge = sqrt((1.0 - cosAngle) / (1.0 - cosOuter));
-                float beam = umbra_beam_profile(edge, umbra_SpotColor[i].w, umbra_SpotInfo[i].y * 0.6);
+                // Squared, so that the haze has no visible outline and only the core of the beam shows.
+                float beam = umbra_beam_profile(edge, umbra_SpotColor[i].w * 0.35, 0.0);
+                beam *= beam * smoothstep(0.4, 3.0, d);
                 float window = 1.0 - d / reach;
-                // Henyey-Greenstein phase, mildly forward scattering, as for fine dust.
+                // Henyey-Greenstein phase, mildly forward scattering, as for fine dust (g = 0.3).
                 float mu = dot(from / d, -dir);
-                float phase = 0.0628 / pow(1.2025 - 0.9 * mu, 1.5);
+                float phase = 0.05 / pow(1.09 - 0.6 * mu, 1.5);
                 float visible = 1.0;
                 if (umbra_SpotInfo[i].z > 1.5 && umbra_VolWrap.w == 1 && s % 2 == 0) {
                     visible = umbra_march(p + umbra_VolOffset.xyz, -from / d, d - 0.3) >= 0.0 ? 0.0 : 1.0;
@@ -106,9 +108,8 @@ void main() {
     }
 
     total *= BeamParams.x * umbra_BaseAmbient.w * (1.0 - umbra_Tone.w);
-    vec3 shown = pow(1.0 - exp(-total), vec3(1.0 / 2.2));
-    // Fade the toe of the curve so that vanishing haze does not turn into a visible grey veil.
-    shown *= smoothstep(0.0, 0.02, max(total.r, max(total.g, total.b)));
+    // Added to an image that is already display-referred. Without a gamma curve the beam fades out without an outline.
+    vec3 shown = 0.5 * (1.0 - exp(-total * 0.8));
     shown += (jitter - 0.5) * umbra_Tone.y * step(0.0005, max(total.r, max(total.g, total.b)));
     fragColor = vec4(max(shown, vec3(0.0)), 1.0);
 }

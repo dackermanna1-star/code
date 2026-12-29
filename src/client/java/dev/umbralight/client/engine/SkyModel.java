@@ -84,14 +84,14 @@ public final class SkyModel {
 		if (elevation > -0.03F) {
 			// Path length through the atmosphere removes blue first, which gives low sun its warm colour.
 			float airMass = 1.0F / (Math.max(elevation, 0.0F) + 0.07F);
-			float strength = 2.7F * smoothstep(-0.015F, 0.16F, elevation) * (1.0F - overcast);
+			float strength = 3.3F * smoothstep(-0.015F, 0.16F, elevation) * (1.0F - overcast);
 			this.keyDirection.set(this.sun);
 			this.keyColor.set(
 				(float) Math.exp(-0.022F * airMass), (float) Math.exp(-0.068F * airMass), (float) Math.exp(-0.150F * airMass)
 			).mul(strength);
 		} else {
 			celestialDirection(now.moonAngle(), config.sunPathTilt, this.keyDirection);
-			float strength = 0.0062F * moonBrightness * smoothstep(0.03F, 0.22F, this.keyDirection.y) * (1.0F - overcast) * config.moonlight;
+			float strength = 0.0095F * moonBrightness * smoothstep(0.03F, 0.22F, this.keyDirection.y) * (1.0F - overcast) * config.moonlight;
 			this.keyColor.set(0.66F, 0.80F, 1.0F).mul(strength);
 		}
 
@@ -101,7 +101,7 @@ public final class SkyModel {
 			Mth.lerp(dusk, 0.40F, 0.44F), Mth.lerp(dusk, 0.49F, 0.40F), Mth.lerp(dusk, 0.63F, 0.52F)
 		).mul(0.92F * dayEnergy * (1.0F - 0.30F * rain) * (1.0F - 0.45F * now.thunder()));
 		float stars = 0.00055F * (1.0F - 0.75F * rain);
-		float moonGlow = 0.0011F * moonBrightness * (1.0F - 0.70F * rain);
+		float moonGlow = 0.0016F * moonBrightness * (1.0F - 0.70F * rain);
 		float nightEnergy = (stars + moonGlow) * night * config.moonlight;
 		this.skyAmbient.add(0.55F * nightEnergy, 0.72F * nightEnergy, 1.0F * nightEnergy);
 
@@ -135,7 +135,7 @@ public final class SkyModel {
 		float scene = luminance(this.baseAmbient) + openness * luminance(this.skyAmbient)
 			+ smoothstep(0.85F, 1.0F, skyLevel) * luminance(this.keyColor) * 0.6F
 			+ (float) Math.pow(now.blockLevel(), 4.0) * 0.9F + artificialLight + this.nightVision * 0.4F;
-		this.waterLight = Mth.clamp((float) Math.pow(scene * 1.6F, 1.0 / 2.2), 0.02F, 1.0F);
+		this.waterLight = Mth.clamp((float) Math.pow(scene, 1.0 / 2.2), 0.02F, 1.0F);
 
 		float brightness = Mth.lerp(now.brightness(), 0.80F, 1.20F);
 		float target = 1.0F;

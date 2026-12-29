@@ -9,13 +9,16 @@ vec3 umbra_level_block_light(float level) {
 
 // How much of the sky dome a position with the given sky light level can see.
 float umbra_sky_openness(float level) {
-    return level * level * level * (0.35 + 0.65 * level);
+    return level * level * (0.2 + 0.8 * level);
 }
 
 // Linear irradiance -> multiplier for display-referred texture colours.
 vec3 umbra_expose(vec3 light) {
-    vec3 x = max(light, vec3(0.0)) * umbra_BaseAmbient.w;
-    vec3 mapped = 1.0 - exp(-x * 1.15);
+    vec3 x = max(light, vec3(0.0)) * umbra_BaseAmbient.w * 1.15;
+    // Compressing each channel alone turns bright orange light yellow. Compress the brightness and keep most of the hue.
+    float peak = max(x.r, max(x.g, x.b)) + 1.0e-6;
+    vec3 hue = x * ((1.0 - exp(-peak)) / peak);
+    vec3 mapped = mix(1.0 - exp(-x), hue, 0.8);
     return pow(mapped, vec3(1.0 / 2.2)) * 1.03;
 }
 

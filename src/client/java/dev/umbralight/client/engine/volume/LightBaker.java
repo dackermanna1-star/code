@@ -47,6 +47,8 @@ final class LightBaker implements AutoCloseable {
 	private static final int REGION = 48;
 	private static final int HALF_REGION = 24;
 	private static final int BOUNCE_ITERATIONS = 12;
+	/** Normalises the coarse solve: a cell collects light from up to four faces per side and passes it on twelve times. */
+	private static final float BOUNCE_GAIN = 0.13F;
 	/** Direct light below this is invisible and not traced. */
 	private static final float CUTOFF = 0.0006F;
 	private static final int DISTANCE_LIMIT = 8;
@@ -642,26 +644,44 @@ final class LightBaker implements AutoCloseable {
 				// The surface normal points from the solid neighbour back into this voxel.
 				float facing = -(directions[at * 3] * FACES[face] + directions[at * 3 + 1] * FACES[face + 1] + directions[at * 3 + 2] * FACES[face + 2]) / luminance;
 				facing = 0.12F + Math.max(facing, 0.0F);
-				int color = this.colorAt(nx, ny, nz);
+				int color = this.colorAt(nx, ny, nz) * 3;
 				int cell = ((x >> 1) + 8 * ((y >> 1) + 8 * (z >> 1))) * 4;
-				bounce[cell] += red * facing * ARGB.red(color) / 255.0F;
-				bounce[cell + 1] += green * facing * ARGB.green(color) / 255.0F;
-				bounce[cell + 2] += blue * facing * ARGB.blue(color) / 255.0F;
-				bounce[cell + 3] += light[at * 4 + 3] * facing * ARGB.green(color) / 255.0F;
+				bounce[cell] += red * facing * ALBEDO[color];
+				bounce[cell + 1] += green * facing * ALBEDO[color + 1];
+				bounce[cell + 2] += blue * facing * ALBEDO[color + 2];
+				bounce[cell + 3] += light[at * 4 + 3] * facing * ALBEDO[color + 1];
 				any = true;
 			}
 		}
 		return any ? bounce : null;
 	}
 
-	/** Map colour of a neighbouring block, softened towards grey because textures are less saturated than map colours. */
+	/** Linear reflectance per map colour, moved towards grey because textures are less saturated than map colours. */
+	private static final float[] ALBEDO = new float[64 * 3];
+
+	static {
+		for (int id = 0; id < 64; id++) {
+			int color = MapColor.byId(id).col;
+			if (color == 0) {
+				color = 0x707070;
+			}
+			float red = ARGB.red(color) / 255.0F;
+			float green = ARGB.green(color) / 255.0F;
+			float blue = ARGB.blue(color) / 255.0F;
+			float grey = luminance(red, green, blue);
+			ALBEDO[id * 3] = (float) Math.pow((red + grey) * 0.5F, 2.2);
+			ALBEDO[id * 3 + 1] = (float) Math.pow((green + grey) * 0.5F, 2.2);
+			ALBEDO[id * 3 + 2] = (float) Math.pow((blue + grey) * 0.5F, 2.2);
+		}
+	}
+
+	/** Map colour id of a neighbouring block. */
 	private int colorAt(int x, int y, int z) {
 		SectionLight slot = this.near[(x + 16 >> 4) + 3 * (y + 16 >> 4) + 9 * (z + 16 >> 4)];
 		if (slot == null || slot.voxels.colors == null) {
-			return 0xFF707070;
+			return 0;
 		}
-		int color = MapColor.byId(slot.voxels.colors[SectionVoxels.index(x & 15, y & 15, z & 15)] & 63).col;
-		return ARGB.srgbLerp(0.35F, 0xFF000000 | color, 0xFF808080);
+		return slot.voxels.colors[SectionVoxels.index(x & 15, y & 15, z & 15)] & 63;
 	}
 
 	/** Spreads reflected light through open cells. Returns false if there is none in the neighbourhood. */
@@ -813,7 +833,7 @@ final class LightBaker implements AutoCloseable {
 			out[2] += this.cells[cell * 4 + 2] * weight;
 			out[3] += this.cells[cell * 4 + 3] * weight;
 		}
-		float scale = total > 0.0F ? 0.16F / total : 0.0F;
+		float scale = total > 0.0F ? BOUNCE_GAIN / total : 0.0F;
 		out[0] *= scale;
 		out[1] *= scale;
 		out[2] *= scale;

@@ -139,7 +139,7 @@ vec4 umbra_shade(vec4 color, float terrain) {
         float edge = sqrt((1.0 - cosAngle) / (1.0 - cosOuter));
         float beam = umbra_beam_profile(edge, umbra_SpotColor[i].w, umbra_SpotInfo[i].y);
         float window = 1.0 - (d2 * d2) / (range * range * range * range);
-        vec3 add = umbra_SpotColor[i].rgb * (facing * direct * beam * window * window / (d2 + 6.0));
+        vec3 add = umbra_SpotColor[i].rgb * (facing * direct * beam * window * window / (d2 + 14.0));
         if (umbra_SpotInfo[i].z > 0.5 && umbra_VolWrap.w == 1 && max(add.r, max(add.g, add.b)) > 0.0015) {
             if (umbra_march(v + n * 0.02, l, d - 0.3) >= 0.0) continue;
         }

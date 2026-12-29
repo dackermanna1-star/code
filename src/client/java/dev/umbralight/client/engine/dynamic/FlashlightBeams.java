@@ -34,8 +34,10 @@ public final class FlashlightBeams {
 	/** Half of the cone angle. The bright centre is much narrower. */
 	private static final float COS_OUTER = Mth.cos(33.0F * Mth.DEG_TO_RAD);
 	private static final float TIGHTNESS = 15.0F;
-	private static final float SPILL = 0.035F;
-	private static final float POWER = 46.0F;
+	private static final float SPILL = 0.03F;
+	/** Softens the inverse-square law up close, where the eye would adapt faster than any screen can show. Also in the shader. */
+	private static final float NEAR = 14.0F;
+	private static final float POWER = 64.0F;
 	/** Warm-white LED. */
 	private static final float RED = 1.0F;
 	private static final float GREEN = 0.925F;
@@ -44,6 +46,7 @@ public final class FlashlightBeams {
 	private static final float CONVERGENCE = 13.0F;
 	private static final float BOUNCE = 0.022F;
 	private static final float BOUNCE_RANGE = 11.0F;
+	private static final float HAND_GLOW = 0.0022F;
 
 	private static final class Beam {
 		@Nullable LivingEntity holder;
@@ -56,6 +59,8 @@ public final class FlashlightBeams {
 		float range;
 		final Vector3f direction = new Vector3f();
 		boolean aimed;
+		/** How far the beam gets, smoothed. */
+		float distance = 16.0F;
 		Vec3 bounceAt = Vec3.ZERO;
 		final Vector3f bounceColor = new Vector3f();
 	}
@@ -194,15 +199,23 @@ public final class FlashlightBeams {
 			);
 			this.reflect(uniforms, firstPoint, beam, level, from, eye, range, frameSeconds, maxBounces);
 			beam.aimed = true;
+			if (firstPerson && this.bounceCount < MAX_BOUNCES) {
+				// Stray light around the lens, so that the hand holding the lamp stays visible.
+				Vec3 glow = from.subtract(eye).scale(0.55).add(look.scale(0.12)).add(0.0, 0.10, 0.0);
+				uniforms.point(
+					firstPoint + this.bounceCount++, (float) glow.x, (float) glow.y, (float) glow.z, 1.7F,
+					this.color.x * HAND_GLOW, this.color.y * HAND_GLOW, this.color.z * HAND_GLOW, false
+				);
+			}
 			if (firstPerson) {
-				this.cameraLight += 0.05F * beam.power;
+				this.cameraLight += 0.10F * beam.power * POWER / (beam.distance * beam.distance + NEAR);
 			}
 		}
 	}
 
 	/** Adds a point light where the beam hits something. */
 	private void reflect(FrameUniforms uniforms, int firstPoint, Beam beam, ClientLevel level, Vec3 from, Vec3 eye, float range, float frameSeconds, int maxBounces) {
-		if (this.bounceCount >= Math.min(maxBounces, MAX_BOUNCES) || beam.holder == null) {
+		if (beam.holder == null) {
 			return;
 		}
 		Vec3 to = from.add(beam.direction.x * range * 0.7, beam.direction.y * range * 0.7, beam.direction.z * range * 0.7);
@@ -217,8 +230,8 @@ public final class FlashlightBeams {
 			float lift = Mth.clamp(distance * 0.16F, 0.25F, 1.1F);
 			at = hit.getLocation().add(face.getStepX() * lift, face.getStepY() * lift, face.getStepZ() * lift);
 			BlockState state = level.getBlockState(hit.getBlockPos());
-			int surface = ARGB.srgbLerp(0.4F, 0xFF000000 | state.getMapColor(level, hit.getBlockPos()).col, 0xFF808080);
-			float strength = BOUNCE * distance * distance / (distance * distance + 6.0F);
+			int surface = ARGB.srgbLerp(0.6F, 0xFF000000 | state.getMapColor(level, hit.getBlockPos()).col, 0xFF808080);
+			float strength = BOUNCE * distance * distance / (distance * distance + NEAR);
 			float falloff = 1.0F - distance / range;
 			strength *= falloff * falloff;
 			this.target.set(
@@ -234,7 +247,8 @@ public final class FlashlightBeams {
 			beam.bounceAt = at;
 			beam.bounceColor.set(this.target);
 		}
-		if (beam.bounceColor.x < 0.002F) {
+		beam.distance += ((float) at.distanceTo(from) - beam.distance) * approach(frameSeconds, 0.12F);
+		if (beam.bounceColor.x < 0.002F || this.bounceCount >= Math.min(maxBounces, MAX_BOUNCES)) {
 			return;
 		}
 		uniforms.point(

@@ -110,8 +110,8 @@ float umbra_march(vec3 origin, vec3 dir, float maxDist) {
 // "edge" is 0 on the axis and 1 at the outer angle.
 float umbra_beam_profile(float edge, float tightness, float spill) {
     float hotspot = exp(-edge * edge * tightness);
-    float corona = exp(-edge * edge * tightness * 0.16) * 0.22;
+    float corona = exp(-edge * edge * tightness * 0.22) * 0.20;
     float ring = 1.0 + 0.05 * cos(edge * 19.0) * (1.0 - edge);
-    float rim = 1.0 - smoothstep(0.86, 1.0, edge);
+    float rim = 1.0 - smoothstep(0.50, 1.0, edge);
     return (hotspot + (corona + spill) * ring) * rim;
 }
