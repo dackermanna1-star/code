@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "dev.umbralight.client.mixin.stratus",
+	"plugin": "dev.umbralight.client.compat.OptionalMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"EnvironmentUniformsMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

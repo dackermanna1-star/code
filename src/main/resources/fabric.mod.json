@@ -29,6 +29,14 @@
 		{
 			"config": "umbralight.sodium.mixins.json",
 			"environment": "client"
+		},
+		{
+			"config": "umbralight.stratus.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "umbralight.wherespaceexists.mixins.json",
+			"environment": "client"
 		}
 	],
 	"accessWidener": "umbralight.accesswidener",

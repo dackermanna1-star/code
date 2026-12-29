@@ -64,6 +64,49 @@ class ShaderPatcherTest {
 		assertEquals(1, count(fragment, "ChunkVisibility);"));
 	}
 
+	/** The lines of Stratus 1.0.0's terrain shader that the patcher looks at. */
+	@Test
+	void lightsBelowTheWeatherEffectsOfStratus() {
+		String vertex = this.patcher.patchVanilla("core/terrain", Stage.VERTEX, """
+			#version 330
+			in ivec2 UV2;
+			void main() {
+			    ivec2 light = UV2 & 0xFF;
+			    vec3 pos = Position + (ChunkPosition - CameraBlockPos) + CameraOffset;
+			    pos += st_wind_offset(StratusNoise, pos);
+			    gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+			    vertexColor = Color * minecraft_sample_lightmap(Sampler2, light);
+			}
+			""");
+		assertNotNull(vertex);
+		assertTrue(vertex.contains("umbra_take_light(minecraft_sample_lightmap(Sampler2, light), light)"), "UV2 holds more than light");
+		assertTrue(vertex.contains("umbra_RelPos = pos;"));
+
+		String fragment = this.patcher.patchVanilla("core/terrain", Stage.FRAGMENT, """
+			#version 330
+			in vec4 vertexColor;
+			out vec4 fragColor;
+			vec3 st_shade_surface(vec3 color, vec3 albedo) {
+			    float light = st_luma(vertexColor.rgb);
+			    return color + light;
+			}
+			void main() {
+			    vec4 color = texel * vertexColor;
+			    color.rgb = st_shade_surface(color.rgb, texel.rgb * stTint);
+			    color = mix(FogColor * vec4(1, 1, 1, color.a), color, ChunkVisibility);
+			    fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogColor);
+			}
+			""");
+		assertNotNull(fragment);
+		int lit = fragment.indexOf("vec4 color = umbra_shade(texel * vertexColor, 1.0);");
+		assertTrue(lit > 0);
+		assertTrue(lit < fragment.indexOf("umbra_litVertexColor = vec4(vertexColor.rgb"));
+		assertTrue(fragment.indexOf("umbra_litVertexColor = vec4(vertexColor.rgb") < fragment.indexOf("color.rgb = st_shade_surface("));
+		assertTrue(fragment.contains("float light = st_luma(umbra_litVertexColor.rgb);"));
+		assertFalse(fragment.contains("umbra_shade(color, 1.0)"), "lit twice");
+		assertEquals(1, count(fragment, "fragColor = apply_fog(umbra_color,"));
+	}
+
 	@Test
 	void replacesTheLightMap() throws IOException {
 		String fragment = this.patcher.patchVanilla("core/lightmap", Stage.FRAGMENT, vanilla("core/lightmap.fsh"));

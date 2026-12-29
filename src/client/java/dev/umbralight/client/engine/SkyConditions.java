@@ -13,6 +13,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.MoonPhase;
 import net.minecraft.world.level.dimension.DimensionType;
 
+import dev.umbralight.client.compat.StratusCompat;
 import dev.umbralight.client.mixin.ClientLevelAccessor;
 
 /**
@@ -52,12 +53,12 @@ record SkyConditions(Sky sky, float sunAngle, float moonAngle, float moonBrightn
 			attributes.getValue(EnvironmentAttributes.SUN_ANGLE, partialTick),
 			attributes.getValue(EnvironmentAttributes.MOON_ANGLE, partialTick),
 			DimensionType.MOON_BRIGHTNESS_PER_PHASE[phase.index()],
-			level.getRainLevel(partialTick), level.getThunderLevel(partialTick),
+			StratusCompat.rain(level, partialTick), StratusCompat.thunder(level, partialTick),
 			attributes.getValue(EnvironmentAttributes.SKY_LIGHT_COLOR, partialTick),
 			attributes.getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, partialTick),
 			dimension.ambientLight(),
 			attributes.getValue(EnvironmentAttributes.FOG_COLOR, partialTick),
-			flashing ? Math.min(1.0F, flash * 0.5F) : 0.0F,
+			Math.max(flashing ? Math.min(1.0F, flash * 0.5F) : 0.0F, StratusCompat.skyFlash(level)),
 			nightVision(player, partialTick),
 			darkness(player, partialTick, minecraft.options.darknessEffectScale().get().floatValue()),
 			brightness(level, LightLayer.SKY, camera, player),

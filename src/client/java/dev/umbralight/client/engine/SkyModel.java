@@ -24,6 +24,8 @@ public final class SkyModel {
 	public float darkness;
 	/** Multiplier for vanilla's fog and cloud colours. 1 by day. */
 	public float atmosphere = 1.0F;
+	/** Multiplier for vanilla-lit land beyond the loaded chunks. */
+	public float distantLight = 1.0F;
 	/** Fraction of the haze colour that remains where the sky is not visible. */
 	public float darkHaze;
 	/** Multiplier for the fog colour while the camera is under water. */
@@ -46,6 +48,7 @@ public final class SkyModel {
 		this.keyColor.zero();
 		this.skyAmbient.zero();
 		this.atmosphere = 1.0F;
+		this.distantLight = 1.0F;
 		switch (now.sky()) {
 			case CELESTIAL -> {
 				this.updateCelestial(now, config);
@@ -112,6 +115,8 @@ public final class SkyModel {
 
 		float nightAtmosphere = (0.30F + 0.45F * moonBrightness) * Math.min(config.moonlight, 1.6F);
 		this.atmosphere = Mth.lerp(day, nightAtmosphere, 1.0F);
+		this.distantLight = Mth.lerp(day, Math.min(nightAtmosphere, 1.0F) * (0.70F - 0.45F * rain), 1.0F);
+		this.distantLight = Math.min(1.0F, this.distantLight + now.flash() + now.nightVision());
 	}
 
 	private void updateBaseAmbient(SkyConditions now, UmbraConfig config) {

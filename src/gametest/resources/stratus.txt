@@ -1,0 +1,67 @@
+# Umbralight together with the weather mod Stratus. Run with:
+# UMBRALIGHT_TOUR=src/gametest/resources/stratus.txt ./gradlew runReleaseClientTest -PextraMods=<folder with the Stratus JAR>
+world flat
+option distance 6
+config adaptiveQuality false
+hud off
+cmd fill -12 -61 -4 12 -61 20 stone
+cmd fill -12 -61 -4 12 -61 4 grass_block
+cmd fill -8 -60 12 -2 -56 18 oak_planks hollow
+cmd fill -6 -60 12 -4 -58 12 air
+cmd fill 4 -60 12 5 -57 13 oak_log
+cmd fill 2 -57 10 7 -55 15 oak_leaves[persistent=true]
+tp 0.5 -60 0.5 0 18
+
+cmd time set noon
+client stratus preview clear
+settle
+assert active
+shot stratus_day_clear
+expect 60 220
+client stratus preview after_rain
+wait 20
+shot stratus_day_wet
+expect 40 220
+
+cmd time set midnight
+client stratus preview clear
+settle
+shot stratus_night_clear
+expect 0 14
+cmd setblock 1 -60 8 torch
+client stratus preview after_rain
+settle
+shot stratus_night_torch
+expect 1 60
+cmd setblock 1 -60 8 air
+cmd item replace entity @p weapon.mainhand with umbralight:flashlight
+wait 10
+key toggle
+assert lit
+client stratus preview storm
+settle
+shot stratus_storm_flashlight
+expect 2 90
+client stratus preview fog
+wait 20
+shot stratus_fog_flashlight
+expect 2 120
+key toggle
+assert unlit
+
+# Lightning lights the ground, snow stays dark at night
+client stratus preview storm
+wait 20
+cmd summon lightning_bolt 12 -60 30
+wait 2
+shot stratus_lightning
+cmd fillbiome -16 -64 -16 31 -51 31 snowy_plains
+client stratus preview rain
+wait 200
+shot stratus_snow_night
+expect 0 14
+cmd time set noon
+settle
+shot stratus_snow_day
+expect 60 240
+assert active

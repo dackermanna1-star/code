@@ -1,7 +1,7 @@
 {
 	"required": false,
 	"package": "dev.umbralight.client.mixin.sodium",
-	"plugin": "dev.umbralight.client.compat.SodiumMixinPlugin",
+	"plugin": "dev.umbralight.client.compat.OptionalMixinPlugin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"GlProgramMixin",

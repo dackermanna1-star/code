@@ -11,10 +11,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import dev.umbralight.Umbralight;
 import dev.umbralight.client.compat.IrisCompat;
+import dev.umbralight.client.compat.StratusCompat;
 import dev.umbralight.client.config.Quality;
 import dev.umbralight.client.config.UmbraConfig;
 import dev.umbralight.client.engine.dynamic.DynamicLights;
@@ -105,6 +107,16 @@ public final class LightingEngine {
 	/** Multiplier for vanilla's sky-driven colours such as fog and clouds. */
 	public float atmosphere() {
 		return this.active ? this.sky.atmosphere : 1.0F;
+	}
+
+	/** Direction towards the sun or moon that lights the world, or null while the engine is off or has none. */
+	public @Nullable Vector3f keyDirection() {
+		return this.active && this.sky.keyDirection.lengthSquared() > 0.5F ? this.sky.keyDirection : null;
+	}
+
+	/** Multiplier for land that another mod draws with vanilla's light, beyond the area this engine lights. */
+	public float distantLight() {
+		return this.active ? this.sky.distantLight : 1.0F;
 	}
 
 	public float waterLight() {
@@ -242,7 +254,7 @@ public final class LightingEngine {
 		float second = this.noise(41.0F) * config.flicker;
 		this.dynamicLights.write(uniforms, camera, partialTick, frameSeconds, first, config.blockLight);
 		int points = this.dynamicLights.count();
-		float haze = 1.0F + 0.9F * level.getRainLevel(partialTick);
+		float haze = 1.0F + 0.9F * StratusCompat.rain(level, partialTick);
 		int bounces = Math.max(1, quality.flashlightBounces - this.adaptive.reduction());
 		this.flashlights.write(
 			uniforms, points, level, camera, partialTick, frameSeconds, this.seconds, bounces, true, this.adaptive.beamShadows(quality), haze

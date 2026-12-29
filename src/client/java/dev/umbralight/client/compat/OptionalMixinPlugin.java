@@ -8,11 +8,12 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-/** Applies the Sodium hooks only if Sodium is installed. */
-public final class SodiumMixinPlugin implements IMixinConfigPlugin {
+/** Applies hooks into another mod only if that mod is installed. The last part of the mixin's package is the mod id. */
+public final class OptionalMixinPlugin implements IMixinConfigPlugin {
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-		return FabricLoader.getInstance().isModLoaded("sodium");
+		String[] path = mixinClassName.split("\\.");
+		return FabricLoader.getInstance().isModLoaded(path[path.length - 2]);
 	}
 
 	@Override

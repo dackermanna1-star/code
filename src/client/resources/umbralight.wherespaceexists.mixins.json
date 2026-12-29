@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "dev.umbralight.client.mixin.wherespaceexists",
+	"plugin": "dev.umbralight.client.compat.OptionalMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"PlanetRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

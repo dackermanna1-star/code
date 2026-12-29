@@ -91,6 +91,11 @@ public final class TourTest implements FabricClientGameTest {
 			case "world" -> this.createWorld(context, words);
 			// Any server command, run at the player
 			case "cmd" -> this.world.getServer().runCommand("execute as @p at @s run " + arguments);
+			// A command of a client-side mod
+			case "client" -> {
+				context.runOnClient(minecraft -> minecraft.player.connection.sendCommand(arguments));
+				context.waitTicks(3);
+			}
 			case "tp" -> {
 				this.world.getServer().runCommand("tp @p " + arguments);
 				context.waitTicks(3);

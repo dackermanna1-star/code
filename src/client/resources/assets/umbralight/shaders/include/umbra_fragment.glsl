@@ -35,6 +35,9 @@ float umbra_sky_shadow(vec3 rel, vec3 n, float skyLevel) {
     return mix(open, lit * 0.25 * smoothstep(0.02, 0.25, skyLevel), inside);
 }
 
+// What umbra_shade multiplied the colour with. Shaders of other mods can use it for things they add afterwards.
+vec3 umbra_LightFactor = vec3(1.0);
+
 // "albedo" is the textured surface colour before lighting. "terrain" is 1 for chunk geometry, 0 for everything else.
 vec4 umbra_shade(vec4 color, float terrain) {
     if (umbra_Mode.x == 0 || umbra_Light.x < -0.5) return color;
@@ -149,7 +152,8 @@ vec4 umbra_shade(vec4 color, float terrain) {
     }
 
     light = umbra_apply_effects(light);
-    vec3 lit = umbra_scotopic(color.rgb, light) * umbra_expose(light);
+    umbra_LightFactor = umbra_expose(light);
+    vec3 lit = umbra_scotopic(color.rgb, light) * umbra_LightFactor;
     // Right next to lava or in the middle of a beam, surfaces look overexposed.
     vec3 local = (light - skyLight) * umbra_BaseAmbient.w;
     lit *= 1.0 + 0.55 * (1.0 - exp(-0.45 * max(max(local.r, max(local.g, local.b)) - 0.8, 0.0)));

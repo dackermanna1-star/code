@@ -119,7 +119,11 @@ tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
 // Runs the scripted tour with the finished JAR in a normal game installation.
 tasks.register('runReleaseClientTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	mods.from tasks.remapGametestJar
+	// More mods to test together with: -PextraMods=/folder/with/jars
+	if (project.hasProperty('extraMods')) {
+		mods.from fileTree(project.property('extraMods')) { include '*.jar' }
+	}
 	jvmArgs.add '-Dfabric.client.gametest'
 	jvmArgs.add '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
-	runDir = layout.buildDirectory.dir('run/release')
+	runDir = layout.buildDirectory.dir("run/${project.findProperty('runName') ?: 'release'}")
 }

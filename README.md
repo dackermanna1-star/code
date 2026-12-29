@@ -13,7 +13,7 @@ integrated graphics such as the Apple M1, without a shader pack.
 ## Install
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) 0.19.2 or newer for Minecraft 1.21.11.
-2. Put `umbralight-1.0.0+mc1.21.11.jar` and [Fabric API](https://modrinth.com/mod/fabric-api) (0.141.7+1.21.11) in your `mods` folder.
+2. Put `umbralight-1.0.1+mc1.21.11.jar` and [Fabric API](https://modrinth.com/mod/fabric-api) (0.141.7+1.21.11) in your `mods` folder.
 3. Recommended: [Sodium](https://modrinth.com/mod/sodium) 0.8.15 for speed. [Mod Menu](https://modrinth.com/mod/modmenu) adds a settings button.
 
 Java 21 is required; the Minecraft launcher ships it.
@@ -123,8 +123,11 @@ So Umbralight adds its own light data and evaluates it in the game's existing sh
 | An Iris shader pack is active | The engine turns itself off. Flashlights then give no light |
 | A place is outside of the traced area | Vanilla's light level with Umbralight's curve and colours |
 
-In the first three cases, a message in the chat says why the lighting is off. One mod known to cause the first case is
-Stratus 1.0.0, which brings its own terrain shader.
+In the first three cases, a message in the chat says why the lighting is off.
+
+The weather mod Stratus 1.0.0 brings its own terrain shader too, but Umbralight knows it: wet ground, puddles, snow and
+lightning are drawn on top of Umbralight's light, and the sun fades together with Stratus's clouds. The distant land of
+Where Space Exists 0.1.0 gets as dark at night as the land around you.
 
 ## Approximations
 
@@ -166,14 +169,14 @@ Needs a JDK 21. Gradle downloads everything else.
 ./gradlew build
 ```
 
-The mod is `build/libs/umbralight-1.0.0+mc1.21.11.jar`.
+The mod is `build/libs/umbralight-1.0.1+mc1.21.11.jar`.
 
 | Command | What it does |
 |---|---|
 | `./gradlew runClient` | Starts the game with the mod |
 | `./gradlew test` | Tests the light baker and the shader patcher |
 | `./gradlew runClientGameTest` | Plays [`tour.txt`](src/gametest/resources/tour.txt) in the real game, checks results, takes screenshots |
-| `./gradlew runReleaseClientTest` | The same with the finished JAR. Add `-Psodium` or `-Piris` to include those mods |
+| `./gradlew runReleaseClientTest` | The same with the finished JAR. Add `-Psodium` or `-Piris` to include those mods, or `-PextraMods=<folder>` for any others |
 
 | Dependency | Version | |
 |---|---|---|
