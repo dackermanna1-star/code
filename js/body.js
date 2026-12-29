@@ -69,6 +69,7 @@ export class Body {
   fingers() {   // each knuckle curls about the axis that carries the finger towards the palm
     this.curls = []; for (const s of ['Left', 'Right']) { const f = this.GP[s + 'HandMiddle1'].clone().sub(this.GP[s + 'Hand']).normalize(), side = this.GP[s + 'HandIndex1'].clone().sub(this.GP[s + 'HandPinky1']).normalize(), n = V().crossVectors(f, side).multiplyScalar(s === 'Left' ? 1 : -1).normalize(); this[s + 'Hand'] = { f, side: V().crossVectors(n, f).multiplyScalar(s === 'Left' ? 1 : -1).normalize(), n }; const S = this[s + 'Hand']; if (S.side.dot(side) < 0) S.side.negate();
       for (const fn of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) for (let k = 1; k < 4; k++) { const nm = `${s}Hand${fn}${k}`, b = this.B[nm]; if (!b) continue; const d = fn === 'Thumb' ? S.side.clone().addScaledVector(f, .7).normalize() : f, ax = fn === 'Thumb' ? V().crossVectors(d, V().copy(f).addScaledVector(n, .8)).normalize() : V().crossVectors(d, n).normalize(); this.curls.push({ b, s, fn, k, ax, A: this.GR[b.parent.name].clone().invert(), G: this.GR[nm], a: 0 }); } }
+    for (const c of this.curls) if (c.k === 1) { const H = this[c.s + 'Hand'], d = this.GP[`${c.s}Hand${c.fn}3`].clone().sub(this.GP[`${c.s}Hand${c.fn}1`]), a = Math.atan2(d.dot(H.side), d.dot(H.f)); c.sp = (c.fn === 'Thumb' ? -Math.max(0, a - .36) : -a * .62) * (c.s === 'Left' ? 1 : -1); }
   }
   measureStride() { const c = this.walk.set[0], L = c.len, q = new Float32Array(NB * 4), r = new Float32Array(3); let last, sum = 0, n = 0; for (let f = 0; f < L; f++) { this.m.frame(c, c.from + f, q, r); this.pose_(q, r); this.root.position.set(0, 0, 0); this.root.quaternion.identity(); this.root.updateMatrixWorld(true); const a = this.B.LeftFoot.getWorldPosition(V()), b = this.B.RightFoot.getWorldPosition(V()); if (last) { const st = a.y < b.y ? a.z - last[0].z : b.z - last[1].z; sum -= st; n++; } last = [a, b]; } return Math.max(.5, sum / n * this.m.fps); }
   pose_(q, r) { for (let i = 0; i < NB; i++) { const L = this.list[i], o = i * 4; tq.set(q[o], q[o + 1], q[o + 2], q[o + 3]); L.b.quaternion.copy(L.A).multiply(tq).multiply(L.G); } this.B.Hips.position.set(r[0] * this.leg, r[1] * this.leg + this.ankle, r[2] * this.leg); }
@@ -96,7 +97,7 @@ export class Body {
     this.walkW = damp(this.walkW, clamp(this.speed / .45), 7, dt); if (this.walkW > .01) { this.walk.rate = clamp(this.speed / this.stride, .45, 1.5); this.walk.update(dt); blend(this.q, this.walk.q, ease(this.walkW), null); for (let k = 0; k < 3; k++) this.r[k] = mix(this.r[k], this.walk.r[k], ease(this.walkW)); }
     const s = ease(this.sit); if (s > 0) { this.sitc.rate = .8; this.sitc.update(dt); blend(this.q, this.sitc.q, s, TORSO); }
     this.actW = damp(this.actW, this.actTo, this.actTo > this.actW ? 3.6 : 2.2, dt); if (this.actW > .01 && this.act.update(dt)) blend(this.q, this.act.q, this.actW * (s > .5 ? .8 : .92), UPPER);
-    this.pose_(this.q, this.r); this.place(dt, s); this.trunk(dt, s); this.root.updateMatrixWorld(true); this.legs(dt, s); this.reach(dt); this.gaze(dt); this.hands(dt); this.express(dt);
+    this.pose_(this.q, this.r); this.place(dt, s); this.trunk(dt, s); this.root.updateMatrixWorld(true); this.legs(dt, s); this.hang(s); this.reach(dt); this.gaze(dt); this.hands(dt); this.express(dt);
   }
   travel(dt) {
     let want = 0, near = true; if (this.path?.length && this.sit < .02) {
@@ -115,7 +116,7 @@ export class Body {
     // a seated mocap hip is upright; standing leans come from the hips
     if (s > 0) { const H = this.B.Hips; ts.setFromAxisAngle(X, -.16 * s * (this.seat?.recline ?? 1)); H.quaternion.premultiply(ts); }
     add('Spine', p.slump * .10 + p.lean * .13 + this.dip * .45, 0, p.tilt * .04); add('Spine1', p.slump * .13 + p.lean * .08 + this.dip * .25 - br * .010 * amp - this.jolt * .05); add('Spine2', p.slump * .12 - p.tense * .03 - br * .017 * amp, 0, 0); add('Neck', p.slump * .10 - this.dip * .3 + br * .012 * amp); add('Head', p.slump * .08 - this.dip * .25 - p.lean * .06, 0, p.tilt * .13);
-    const sh = p.tense * .10 + this.shrug * .30 + br * .014 * amp - p.slump * .03 + this.jolt * .12; add('LeftShoulder', 0, 0, sh); add('RightShoulder', 0, 0, -sh); this.shrug = damp(this.shrug, 0, 3.2, dt);
+    const sh = -.085 + p.tense * .10 + this.shrug * .30 + br * .014 * amp - p.slump * .03 + this.jolt * .12; add('LeftShoulder', 0, 0, sh); add('RightShoulder', 0, 0, -sh); this.shrug = damp(this.shrug, 0, 3.2, dt);
   }
   // two-bone reach; keeps the current twist
   ik(a, b, c, target, pole, w) {
@@ -136,6 +137,14 @@ export class Body {
       const pole = fwd.clone().addScaledVector(left, side * (s > .3 ? (this.p.name === 'lauren' ? -.02 : .16) : .08)); if (s > .3) pole.y = .9; this.ik(this.B[f.s + 'UpLeg'], this.B[f.s + 'Leg'], foot, f.pos, pole, pinW); this.worldQ(foot, foot.getWorldQuaternion(Q()).slerp(f.q, pinW));
     }
     this.planted = true; if (moving) { const l = this.B.LeftFoot.getWorldPosition(v1).y - this.B.RightFoot.getWorldPosition(v2).y; if (Math.sign(l) !== this._ls && Math.abs(l) > .02) { this._ls = Math.sign(l); this.onStep?.(clamp(this.speed)); } }
+  }
+  /** Mocap actors hold their arms off their sides: bring idle hands in beside the thigh, elbows just clear of the ribs. */
+  hang(s) {
+    const cq = this.B.Spine1.getWorldQuaternion(Q()).multiply(tr.copy(this.GR.Spine1).invert()), L = V(1, 0, 0).applyQuaternion(cq), F = V(0, 0, 1).applyQuaternion(cq), U = V(0, 1, 0).applyQuaternion(cq), O = this.B.Spine1.getWorldPosition(V()), her = this.p.name === 'lauren', room = her ? .206 : .232, by = her ? .075 : .055; for (const [n, sd] of [['Left', 1], ['Right', -1]]) {
+      const w0 = 1 - clamp(this.arms[n].w), idle = w0 * (1 - this.actW) * (1 - s); if (w0 < .01) continue; const arm = this.B[n + 'Arm'], fore = this.B[n + 'ForeArm'], hand = this.B[n + 'Hand'], turn = (b, a) => { tq.setFromAxisAngle(F, -sd * a); this.worldQ(b, tq.multiply(b.getWorldQuaternion(tr))); };
+      const S = arm.getWorldPosition(v2), up = fore.getWorldPosition(v3).sub(S), len = up.length(), uo = Math.atan2(up.dot(L) * sd, Math.max(.02, -up.dot(U))), low = ease(clamp((-up.dot(U) / len - .45) / .4)), clear = Math.asin(clamp((room - V().copy(S).sub(O).dot(L) * sd) / len, -.2, .6)); if (low < .01) continue; const a = (uo - clear) * (uo < clear ? w0 : idle); if (Math.abs(a) > .002) turn(arm, a * low);
+      const E = fore.getWorldPosition(v2), k = hand.getWorldPosition(v1).sub(E), ho = hand.getWorldPosition(v3).sub(arm.getWorldPosition(v4)).dot(L) * sd, r = k.length(); if (k.y < 0) turn(fore, clamp((ho - by) / r, -.12, .40) * low * idle);
+    }
   }
   /** Named arm poses, in body space: x left, y up from the chest, z forward. */
   static POSES = {
@@ -176,7 +185,7 @@ export class Body {
   }
   hands(dt) {
     for (const s of ['Left', 'Right']) { const hold = this.held[s]; this.grip[s] = damp(this.grip[s], hold ? 1 : this.fist && s === this.fistSide ? .95 : 0, 6, dt); }
-    for (const c of this.curls) { const g = this.grip[c.s], hold = this.held[c.s], base = c.fn === 'Thumb' ? .12 : ({ Index: .16, Middle: .22, Ring: .27, Pinky: .30 })[c.fn] * (c.k === 1 ? .8 : 1.15), tight = hold ? (c.fn === 'Thumb' ? .30 : c.k === 1 ? .62 : .72) : (c.fn === 'Thumb' ? .5 : 1.25), a = mix(base + Math.sin(this.time * .7 + c.k + c.fn.length) * .03 + this.post.tense * .10, tight, g); tq.setFromAxisAngle(c.ax, a); c.b.quaternion.copy(c.A).multiply(tq).multiply(c.G); }
+    for (const c of this.curls) { const g = this.grip[c.s], hold = this.held[c.s], base = c.fn === 'Thumb' ? .20 : ({ Index: .30, Middle: .36, Ring: .42, Pinky: .46 })[c.fn] * (c.k === 1 ? .85 : 1.12), tight = hold ? (c.fn === 'Thumb' ? .30 : c.k === 1 ? .62 : .72) : (c.fn === 'Thumb' ? .5 : 1.25), a = mix(base + Math.sin(this.time * .7 + c.k + c.fn.length) * .03 + this.post.tense * .10, tight, g); tq.setFromAxisAngle(c.ax, a); if (c.sp) tq.premultiply(tr.setFromAxisAngle(this[c.s + 'Hand'].n, c.sp * (hold ? .5 : 1))); c.b.quaternion.copy(c.A).multiply(tq).multiply(c.G); }
     this.root.updateMatrixWorld(true); for (const s of ['Left', 'Right']) { const h = this.held[s]; if (!h) continue; h.lift = damp(h.lift, h.liftTo || 0, 3.4, dt); this.palm(s, h.obj.position); const sd = s === 'Left' ? 1 : -1; tq.setFromAxisAngle(UP, this.yaw); h.obj.quaternion.copy(tq).multiply(tr.setFromEuler(te.set(-ease(h.lift) * .62, 0, sd * .06))); h.obj.position.addScaledVector(UP, -.045); }
   }
   hold(side, obj) { this.held[side] = { obj, lift: 0, liftTo: 0 }; } drop(side) { const h = this.held[side]; delete this.held[side]; return h?.obj; }
@@ -187,6 +196,8 @@ export class Body {
     // speech
     const T0 = {}; const sp = this.speech; if (sp) { sp.t += dt; const u = sp.t / sp.dur; if (u > 1.02) this.speech = null; else { for (const o of sp.track) { if (o.t1 < u - .03) continue; if (o.t0 > u + .03) break; const m = (o.t0 + o.t1) / 2, h = Math.max((o.t1 - o.t0) * .85, .018), k = clamp(1 - Math.abs(u - m) / h); if (k > 0) T0[o.v] = Math.max(T0[o.v] || 0, o.w * Math.min(1, k * 1.5)); } } }
     const loud = this.loud ?? 1; for (const v of VISEMES) { this.vis[v] = damp(this.vis[v] || 0, (T0[v] || 0) * loud, 20, dt); out['viseme_' + v] = this.vis[v] * .62; } const jaw = (this.vis.aa || 0) * .11 + (this.vis.O || 0) * .05 + (this.vis.E || 0) * .04; out.jawOpen = clamp((N.jawOpen || 0) + jaw);
+    // shirts and sleeves sit differently on a hanging arm than on a raised one
+    { const S = this.B.Spine2, iq = S.getWorldQuaternion(tq).multiply(tr.copy(this.GR.Spine2).invert()).invert(); for (const [n, sd] of [['Left', 1], ['Right', -1]]) { const d = this.B[n + 'ForeArm'].getWorldPosition(v1).sub(this.B[n + 'Arm'].getWorldPosition(v2)).applyQuaternion(iq).normalize(), r = this.armRest ||= Math.atan2(this.GP.LeftForeArm.x - this.GP.LeftArm.x, this.GP.LeftArm.y - this.GP.LeftForeArm.y); out['arm' + n] = clamp((r - Math.atan2(d.x * sd, Math.max(.001, -d.y))) / .70, 0, 1.1) * ease(clamp((-d.y - .1) / .6)); } }
     for (const m of this.morphs) { const d = m.morphTargetDictionary, w = m.morphTargetInfluences; for (const k in d) w[d[k]] = out[k] || 0; }
   }
 }

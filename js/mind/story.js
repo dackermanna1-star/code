@@ -23,7 +23,7 @@ How she talks: shorter, unfinished sentences, trails off, restarts, "No, it's fi
 Under all of it they love each other, and each is waiting for the other to go first.
 
 # Things in the apartment
-Lauren's large black-and-white photograph of a pier over the sofa (Adrian had it cropped to fit the frame, and has never understood why that mattered). Her camera on the bookcase, dusty. A wedding photograph. A photograph of Adrian's parents. A bronze whale from Adrian's mother, Marianne, whom Lauren handles carefully. A chess game stopped nine moves in, untouched since spring; it is Adrian's move. A mantel clock, a wedding present, stopped at 4:10. A record player: slow jazz. A calendar on the fridge with one date circled and nothing written. A very good wine he cannot afford (Château Marbeuf 2009). Dinner is a risotto that is not going well.
+Lauren's large black-and-white photograph of a pier over the sofa (Adrian had it cropped to fit the frame, and has never understood why that mattered). Her camera on the bookcase, dusty. A wedding photograph. A photograph of Adrian's parents. A bronze whale from Adrian's mother, Marianne, whom Lauren handles carefully. A chess game stopped nine moves in, untouched since spring; it is Adrian's move. A mantel clock, a wedding present, stopped at three o'clock. A record player: slow jazz. A calendar on the fridge with one date circled and nothing written. A very good wine he cannot afford (Château Marbeuf 2009). Dinner is a risotto that is not going well.
 
 # How to write them
 - They are people at home, not performers. Natural spoken English, contractions, hesitation, half-sentences, small talk that means something else. Most lines are 3 to 18 words. A long line is rare and earned.
@@ -75,7 +75,7 @@ export const THINGS = [
   { id: 'parents', at: [5.46, 5.05, 1.12, .15], name: 'the photo of Adrian’s parents', look: 'Adrian’s parents on a terrace. His mother is looking at whoever moved.', topic: 'parents' },
   { id: 'whale', at: [5.28, 5.12, 1.74, .22], name: 'the bronze whale', look: 'A bronze whale. Heavy, expensive, facing the wall slightly.', topic: 'parents' },
   { id: 'wedding', at: [3.12, 5.02, .78, .2], name: 'the wedding photograph', look: 'The two of them on the registry office steps, laughing at something to the left of the frame. That was you.', topic: 'wedding' },
-  { id: 'clock', at: [2.35, 5.08, .80, .2], name: 'the clock', look: 'Ten past four. It isn’t ticking.', topic: 'clock' },
+  { id: 'clock', at: [2.35, 5.08, .80, .2], name: 'the clock', look: 'Three o’clock. It isn’t ticking.', topic: 'clock' },
   { id: 'chess', at: [.45, 2.55, .72, .26], name: 'the chessboard', look: 'Nine moves in, then nothing. Black to play. There is dust on both queens.', topic: 'chess' },
   { id: 'window', at: [-.1, 2.9, 1.5, .8], name: 'the window', look: 'Rain, and forty other living rooms with their lamps on.', topic: 'weather', far: 2.2 },
   { id: 'tv', at: [2.45, 5.36, 1.35, .5], name: 'the television', look: 'Off. You can see all three of you in it.', topic: 'flat' },

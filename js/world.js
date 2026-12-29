@@ -22,6 +22,7 @@ async function panorama(url, done) {
 const LUMA = 'vec3(.3,.59,.11)';
 /** Static surfaces take their diffuse light only from the bake plus the live key lights. */
 function patchStatic(m, kind, scale) {
+  const floor = /clock/.test(m.name) ? '.55, .46, .38' : '0.';      // dials were baked behind glass
   m.onBeforeCompile = s => {
     s.uniforms.bakeScale = { value: scale };
     if (kind === 'V') {
@@ -30,14 +31,14 @@ function patchStatic(m, kind, scale) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float bakeScale; ${kind === 'V' ? 'varying vec3 vIrr;' : ''} vec3 bakedE;`)
       .replace('#include <lights_fragment_maps>', `
         #if defined( RE_IndirectDiffuse )
-          ${kind === 'V' ? 'bakedE = vIrr * bakeScale;' : kind === 'N' ? 'bakedE = vec3(.35);' : 'vec3 lt = texture2D( lightMap, vLightMapUv ).rgb; bakedE = lt * lt * bakeScale;'}
+          ${kind === 'V' ? `bakedE = max( vIrr * bakeScale, vec3( ${floor} ) );` : kind === 'P' ? 'bakedE = vec3(.95, .80, .66);' : kind === 'N' ? 'bakedE = vec3(.35);' : 'vec3 lt = texture2D( lightMap, vLightMapUv ).rgb; bakedE = lt * lt * bakeScale;'}
           irradiance += bakedE;
         #endif
         #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
           radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * clamp( sqrt( dot( bakedE, ${LUMA} ) ) * 1.5 + .08, 0., 1.3 );
         #endif`);
   };
-  m.customProgramCacheKey = () => 'static' + kind; return m;
+  m.customProgramCacheKey = () => 'static' + kind + floor; return m;
 }
 
 export class World {
@@ -48,17 +49,21 @@ export class World {
     const wait = [...['living', 'kitchen', 'hall'].map(async n => { this.pano[n] = await panorama(`${A}apt/env_${n}.webp`, tick); this.env[n] = pm.fromEquirectangular(this.pano[n]).texture; })];
     const lm = {}; for (const g of 'AB') { lm[g] = texture(`${A}apt/lm_${g}.webp`, { repeat: false, aniso: 4 }, tick); lm[g].channel = 1; wait.push(lm[g].ready); }
     const cache = {}, tex = (f, o) => { const k = f + (o.srgb ? 's' : ''); if (!cache[k]) { cache[k] = texture(A + (f.startsWith('tex') ? 'apt/' : '') + f, o, tick); wait.push(cache[k].ready); } return cache[k]; };
-    const PIC = { PRINT_BIG: 'img/print_big.webp', PRINT_A: 'img/print_a.webp', PRINT_B: 'img/print_b.webp' }, mats = {};
+    const PIC = { PRINT_BIG: 'img/print_big.webp', PRINT_A: 'img/print_a.webp', PRINT_B: 'img/print_b.webp' }, KEEP = { standing_picture_frame_01_artwork: ['img/wedding.webp', .165, .835], standing_picture_frame_02_artwork: ['img/parents.webp', .143, .861], hanging_picture_frame_01_artwork: ['img/bridge.webp', .165, .835] }, mats = {};
     const material = (i, g, zone) => {
       const envName = zone === 'kitchen' ? 'kitchen' : zone === 'hall' || zone === 'landing' || zone === 'frontdoor' || zone === 'suitcase' ? 'hall' : zone === 'letter' ? 'kitchen' : 'living', k = i + g + envName; if (mats[k]) return mats[k];
-      const d = J.materials[i], m = new T.MeshStandardMaterial({ name: d.name, color: new T.Color().setRGB(...d.color), roughness: d.rough, metalness: d.metal });
+      const d = J.materials[i], keep = KEEP[d.name]; if (keep) {   // the couple's own framed photographs replace the stock artwork
+        const t = tex(keep[0], { srgb: true, repeat: false }); t.repeat.set(1 / (keep[2] - keep[1]), 1); t.offset.set(-keep[1] / (keep[2] - keep[1]), 0); { const pm_ = Object.assign(new T.MeshStandardMaterial({ name: d.name, map: t, roughness: .42, metalness: 0 }), { userData: { env: envName } }); return mats[k] = patchStatic(pm_, 'P', 1); }   // baked behind their glass, so they carry no light of their own
+      }
+      const m = new T.MeshStandardMaterial({ name: d.name, color: new T.Color().setRGB(...d.color), roughness: d.rough, metalness: d.metal });
       if (d.map) m.map = tex(d.map, { srgb: true }); if (d.picture) { m.map = tex(PIC[d.picture] || PIC.PRINT_A, { srgb: true, repeat: false }); m.color.set(0xffffff); }
       if (d.nor) { m.normalMap = tex(d.nor, {}); m.normalScale.setScalar(d.ns ?? 1); } if (d.rm) { m.roughnessMap = tex(d.rm, {}); if (d.metal) m.metalnessMap = m.roughnessMap; }
       if (d.cut) { m.alphaTest = .45; m.side = T.DoubleSide; } if (d.alpha) { m.transparent = true; m.opacity = d.alpha; } if (d.emit) { m.emissive.setRGB(...d.emit); m.emissiveIntensity = .55; m.color.setScalar(.1); }
       if (/curtain|linen|throw|coat/.test(d.name)) m.side = T.DoubleSide; if (d.name === 'mirror' || /ornate_mirror/.test(d.name)) m.envMapIntensity = 1.6;
-      if (g === 'A' || g === 'B') m.lightMap = lm[g]; m.envMap = null; m.userData.env = envName; mats[k] = patchStatic(m, g, J.scale[g] ?? 1); return m;
+      if (g === 'A' || g === 'B') m.lightMap = lm[g]; m.envMap = null; m.userData.env = envName; mats[k] = patchStatic(m, /mirror/.test(d.name) ? 'N' : g, J.scale[g] ?? 1); return m;   // metal bakes no diffuse light, so a mirror cannot be dimmed by it
     };
     for (const d of J.meshes) {
+      if (/(picture_frame|clock).*_glass$/.test(J.materials[d.m].name)) continue;
       const b = new T.BufferGeometry(), n = d.n; b.setAttribute('position', new T.BufferAttribute(new Float32Array(bin, d.p, n * 3), 3)); b.setAttribute('normal', new T.BufferAttribute(new Int8Array(bin, d.nr, n * 4), 4, true)); b.setAttribute('uv', new T.BufferAttribute(new Float32Array(bin, d.uv, n * 2), 2));
       if (d.g === 'A' || d.g === 'B') b.setAttribute('uv1', new T.BufferAttribute(new Uint16Array(bin, d.l, n * 2), 2, true)); if (d.g === 'V') b.setAttribute('irr', new T.BufferAttribute(new Uint8Array(bin, d.l, n * 4), 4, true));
       b.setIndex(new T.BufferAttribute(d.i32 ? new Uint32Array(bin, d.ix, d.i) : new Uint16Array(bin, d.ix, d.i), 1)); const mm = J.materials[d.m], me = new T.Mesh(b, material(d.m, d.g, d.zone)); me.name = `${d.zone}:${mm.name}`; me.receiveShadow = d.g !== 'N'; me.castShadow = d.g !== 'N' && !mm.emit && !/plant|leaves|pebble|lemon|lime|chess|straw|dirt|ceil|paint|green|trim|floor|rug/.test(mm.name);

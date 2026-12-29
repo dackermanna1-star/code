@@ -99,7 +99,7 @@ L cold >A: To know if you were all right. I said, why wouldn't he be?
 ! set job_scent=1
 
 == clock_beat | 1-2 | | !clock | 3
-A dry >P: Don't trust the clock. It's been ten past four since we moved in.
+A dry >P: Don't trust the clock. It's been three o'clock since we moved in.
 L dry >P: It was a wedding present. It stopped, and we both keep saying we'll take it somewhere.
 A amused >P: It's right twice a day, which is better than me. #sip
 ! set clock=1
@@ -512,7 +512,7 @@ L amused >P: By which he means he did a lot of standing back.
 
 == r_clock | 1-5 | topic:clock | | 2
 L soft >P: It stopped the week we moved in. I thought, that's lucky. That's a good time to stop.
-A dry >P: Ten past four. Nothing has ever happened at ten past four.
+A dry >P: Three o'clock. Nothing good has ever happened at three o'clock.
 
 == r_sleep | 1-5 | topic:sleep | | 2
 A dry >P: I'm sleeping beautifully.

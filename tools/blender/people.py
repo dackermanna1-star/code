@@ -8,13 +8,13 @@ PEOPLE = {
            'l-cheek-inner-decr':0.25,'r-cheek-inner-decr':0.2,'l-eye-height2-decr':0.15,'r-eye-height2-decr':0.15,
            'mouth-scale-horiz-incr':0.12,'mouth-upperlip-height-decr':0.1,'l-eye-bag-incr':0.15,'r-eye-bag-incr':0.2},
   skin='middleage_caucasian_male', eyes='brown', brows='eyebrow008', lashes='eyelashes01',
-  hair='short02', clothes=['elvs_male_shirt_untucked_bd1','toigo_wool_pants','mindfront_shoes_oxford_male'], keys=['top','bottom','shoes']),
+  hair='short02', clothes=['male_casualsuit01','mindfront_shoes_oxford_male'], keys=['top','shoes'], make=[]),
  'lauren': dict(
   macro=dict(gender=0.0, age=0.52, muscle=0.47, weight=0.44, proportions=0.80, height=0.52, cupsize=0.42, firmness=0.6,
              race=dict(asian=0.16, caucasian=0.68, african=0.16)),
-  targets={'head-oval':0.5,'chin-width-decr':0.15,'chin-prominent-incr':0.12,'nose-scale-vert-decr':0.1,'nose-point-width-decr':0.2,
-           'nose-hump-incr':0.12,'l-cheek-bones-incr':0.45,'r-cheek-bones-incr':0.45,'mouth-upperlip-volume-incr':0.25,'mouth-lowerlip-volume-incr':0.3,
+  targets={'head-oval':0.55,'chin-width-decr':0.42,'head-scale-horiz-decr':0.30,'head-fat-decr':0.22,'chin-triangle':0.18,'neck-scale-horiz-decr':0.2,'chin-prominent-incr':0.12,'nose-scale-vert-decr':0.1,'nose-point-width-decr':0.2,
+           'nose-hump-incr':0.12,'l-cheek-bones-incr':0.35,'r-cheek-bones-incr':0.35,'mouth-upperlip-volume-incr':0.08,'mouth-lowerlip-volume-incr':0.15,
            'l-eye-scale-incr':0.15,'r-eye-scale-incr':0.15,'l-eye-corner2-up':0.2,'r-eye-corner2-up':0.2},
   skin='onlytheghosts_young_eurasian_female', eyes='green', brows='eyebrow010', lashes='eyelashes04',
-  hair='toigo_curled_under_bob', clothes=['mindfront_f_dress_02','toigo_female_suit','grinsegold_female_pirate_boots'], keys=['top','jacket','shoes']),
+  hair='toigo_curled_under_bob', clothes=['mindfront_f_dress_02'], keys=['top'], make=['jacket','boots']),
 }
