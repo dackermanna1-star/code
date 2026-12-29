@@ -118,10 +118,13 @@ So Umbralight adds its own light data and evaluates it in the game's existing sh
 
 | Case | Result |
 |---|---|
-| A shader does not look as expected or fails to compile | That shader keeps vanilla lighting |
-| The engine throws an error | Vanilla lighting, one message in the log |
+| A world shader is changed by another mod or a resource pack, or the driver rejects it | Vanilla lighting |
+| The engine throws an error | Vanilla lighting |
 | An Iris shader pack is active | The engine turns itself off. Flashlights then give no light |
 | A place is outside of the traced area | Vanilla's light level with Umbralight's curve and colours |
+
+In the first three cases, a message in the chat says why the lighting is off. One mod known to cause the first case is
+Stratus 1.0.0, which brings its own terrain shader.
 
 ## Approximations
 

@@ -12,6 +12,8 @@
 	"message.umbralight.mode": "Brightness: %s",
 	"message.umbralight.lighting_on": "Umbralight lighting on",
 	"message.umbralight.lighting_off": "Umbralight lighting off",
+	"message.umbralight.problem": "Umbralight's lighting is off because of a problem: %s",
+	"message.umbralight.shader_pack": "Umbralight's lighting is off because an Iris shader pack is active. Turn the shader pack off to use it.",
 	"key.category.umbralight.main": "Umbralight",
 	"key.umbralight.toggle_flashlight": "Switch Flashlight On/Off",
 	"key.umbralight.flashlight_mode": "Change Flashlight Brightness",

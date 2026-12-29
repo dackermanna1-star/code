@@ -5,6 +5,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,7 +49,8 @@ public final class LightingEngine {
 	private @Nullable LevelSections sections;
 	private @Nullable Quality builtQuality;
 	private boolean active;
-	private boolean broken;
+	private @Nullable String broken;
+	private @Nullable String announced;
 	/** Smoothed processor time that preparing a frame takes, for the debug screen. */
 	private float prepareMillis;
 	private long lastFrame;
@@ -76,7 +78,28 @@ public final class LightingEngine {
 	}
 
 	public boolean hasFailed() {
-		return this.broken || ShaderHooks.hasFailed();
+		return this.broken != null || ShaderHooks.hasFailed();
+	}
+
+	/** Why the player sees vanilla lighting although the engine is switched on, or null if there is no such problem. */
+	public @Nullable Component problem() {
+		if (this.broken != null) {
+			return Component.translatable("message.umbralight.problem", this.broken);
+		}
+		if (ShaderHooks.failure() != null) {
+			return Component.translatable("message.umbralight.problem", ShaderHooks.failure());
+		}
+		return IrisCompat.isShaderPackActive() ? Component.translatable("message.umbralight.shader_pack") : null;
+	}
+
+	/** Tells the player once per problem, because vanilla lighting alone does not explain itself. */
+	private void announceProblem(Minecraft minecraft) {
+		Component problem = UmbraConfig.get().enabled ? this.problem() : null;
+		String text = problem == null ? null : problem.getString();
+		if (text != null && !text.equals(this.announced)) {
+			minecraft.gui.getChat().addMessage(problem.copy().withColor(0xFFB060));
+		}
+		this.announced = text;
 	}
 
 	/** Multiplier for vanilla's sky-driven colours such as fog and clouds. */
@@ -106,7 +129,7 @@ public final class LightingEngine {
 
 	/** Tries again after an error, for example when resources were reloaded. */
 	public void recover() {
-		this.broken = false;
+		this.broken = null;
 		this.rebuild();
 	}
 
@@ -124,6 +147,9 @@ public final class LightingEngine {
 
 	/** Decides which entities give off light. */
 	public void tick(Minecraft minecraft) {
+		if (minecraft.level != null && minecraft.player != null) {
+			this.announceProblem(minecraft);
+		}
 		if (!this.active || minecraft.level == null || minecraft.isPaused()) {
 			return;
 		}
@@ -157,7 +183,7 @@ public final class LightingEngine {
 			this.prepareMillis += ((System.nanoTime() - start) * 1.0E-6F - this.prepareMillis) * 0.05F;
 			this.active = true;
 		} catch (RuntimeException e) {
-			this.broken = true;
+			this.broken = e.toString();
 			Umbralight.LOGGER.error("The lighting engine stopped because of an error; vanilla lighting is used instead", e);
 			this.deactivate();
 		}

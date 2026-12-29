@@ -14,7 +14,8 @@ import dev.umbralight.Umbralight;
 /** Connects {@link ShaderPatcher} to the vanilla and Sodium shader loaders and remembers whether patching works. */
 public final class ShaderHooks {
 	private static @Nullable ShaderPatcher patcher;
-	private static boolean failed;
+	private static @Nullable String failure;
+	private static String driverMessage = "";
 	private static boolean sodiumPatched;
 
 	private ShaderHooks() {
@@ -48,7 +49,7 @@ public final class ShaderHooks {
 
 	/** Returns patched source for a core shader, or null if it should be compiled as it is. */
 	public static @Nullable String patchCore(Identifier id, ShaderType type, @Nullable String source) {
-		if (failed || source == null || !isTarget(id)) {
+		if (failure != null || source == null || !isTarget(id)) {
 			return null;
 		}
 		ShaderPatcher.Stage stage = type == ShaderType.VERTEX ? ShaderPatcher.Stage.VERTEX : ShaderPatcher.Stage.FRAGMENT;
@@ -61,7 +62,7 @@ public final class ShaderHooks {
 	}
 
 	public static String patchSodium(Identifier id, String source) {
-		if (failed || !id.getNamespace().equals("sodium") || !id.getPath().startsWith("blocks/block_layer_opaque")) {
+		if (failure != null || !id.getNamespace().equals("sodium") || !id.getPath().startsWith("blocks/block_layer_opaque")) {
 			return source;
 		}
 		ShaderPatcher.Stage stage = id.getPath().endsWith(".vsh") ? ShaderPatcher.Stage.VERTEX : ShaderPatcher.Stage.FRAGMENT;
@@ -75,19 +76,34 @@ public final class ShaderHooks {
 	}
 
 	public static void reportFailure(String reason) {
-		if (!failed) {
-			failed = true;
+		if (failure == null) {
+			failure = reason;
 			Umbralight.LOGGER.error("Realistic lighting is off and vanilla lighting is used instead: {}", reason);
 		}
 	}
 
 	/** Called before shaders are reloaded, for example after the user removes an incompatible resource pack. */
 	public static void reset() {
-		failed = false;
+		failure = null;
 	}
 
 	public static boolean hasFailed() {
-		return failed;
+		return failure != null;
+	}
+
+	/** Why patching failed, for the player, or null if it did not. */
+	public static @Nullable String failure() {
+		return failure;
+	}
+
+	/** Remembers what the driver said about the last shader it rejected. */
+	public static void driverMessage(@Nullable String message) {
+		driverMessage = message == null ? "" : message.strip().lines().findFirst().orElse("");
+	}
+
+	/** Like {@link #reportFailure}, with the driver's own words. */
+	public static void reportDriverFailure(String reason) {
+		reportFailure(driverMessage.isEmpty() ? reason : reason + ": " + driverMessage);
 	}
 
 	public static boolean isSodiumPatched() {

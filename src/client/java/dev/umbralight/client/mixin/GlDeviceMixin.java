@@ -2,6 +2,7 @@ package dev.umbralight.client.mixin;
 
 import java.util.Map;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.opengl.GlDevice;
@@ -35,7 +36,7 @@ abstract class GlDeviceMixin {
 				if (module != GlShaderModule.INVALID_SHADER) {
 					return module;
 				}
-				ShaderHooks.reportFailure("the graphics driver could not compile " + key);
+				ShaderHooks.reportDriverFailure("the graphics driver could not compile " + key.id() + " (" + key.type().getName() + ")");
 			}
 		}
 		return original.call(key, source);
@@ -45,12 +46,18 @@ abstract class GlDeviceMixin {
 	private GlProgram umbralight$linkPatched(RenderPipeline pipeline, ShaderSource source, Operation<GlProgram> original) {
 		GlProgram program = original.call(pipeline, source);
 		if (program == GlProgram.INVALID_PROGRAM && ShaderHooks.isTarget(pipeline.getVertexShader()) && ShaderHooks.isTarget(pipeline.getFragmentShader())) {
-			ShaderHooks.reportFailure("the graphics driver could not link " + pipeline.getLocation());
+			ShaderHooks.reportDriverFailure("the graphics driver could not link " + pipeline.getLocation());
 			// Modules stay referenced by programs that use them; only forget them so that this pipeline gets the originals.
 			this.shaderCache.keySet().removeIf(key -> key.id().equals(pipeline.getVertexShader()) || key.id().equals(pipeline.getFragmentShader()));
 			program = original.call(pipeline, source);
 		}
 		return program;
+	}
+
+	@ModifyExpressionValue(method = "compileShader", at = @At(value = "INVOKE", target = "Lorg/apache/commons/lang3/StringUtils;trim(Ljava/lang/String;)Ljava/lang/String;"))
+	private String umbralight$rememberMessage(String message) {
+		ShaderHooks.driverMessage(message);
+		return message;
 	}
 
 	@Inject(method = "clearPipelineCache", at = @At("HEAD"))
