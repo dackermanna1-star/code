@@ -64,7 +64,7 @@ $('#replay').onclick = $('#again').onclick = () => location.reload();
 $('#copy').onclick = async () => { const s = `Sign-Off: ${$('#end h2').textContent}\n\n` + director.state.log.map(l => `${clockText(l.clock)}${l.air ? ' (on air)' : ''}  ${(l.who === 'you' ? director.state.playerName || 'You' : NAMES[l.who]).toUpperCase()}: ${l.action ? `[${TOUCHED[l.action]}]` : l.text + (l.cut ? ' --' : '')}`).join('\n'); try { await navigator.clipboard.writeText(s); $('#copy').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('#log')); $('#copy').textContent = 'Selected. Copy it now'; } };
 
 // ---- speaking ----
-const words = $('#words'); let typeT;
+const words = $('#words'); let typeT; if (innerWidth < 600) words.placeholder = 'Say anything';
 words.oninput = () => { if (!director) return; const on = !!words.value.trim(); director.setTyping(on); stage.typing = on; audio.sfx('type', [stage.player.pos.x, 1.2, stage.player.pos.z]); clearTimeout(typeT); typeT = setTimeout(() => { stage.typing = false; director?.setTyping(false); }, 4500); };
 $('#say').onsubmit = e => {
   e.preventDefault(); const t = words.value.trim(); if (!t || !running || paused) return; words.value = ''; stage.typing = false; clearTimeout(typeT); director.facing = stage.facing(); audio.sfx('send', [stage.player.pos.x, 1.2, stage.player.pos.z]);

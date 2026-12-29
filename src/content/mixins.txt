@@ -237,37 +237,37 @@ D(quiet): No. It felt nice, though.
 # ---------------------------------------------------------------- reactions
 
 @r_greet
-D(warm): Hello, hello. Come in, mind the cables. || Hello again. You've already done that one.
+D(warm): Hello, hello. Come in, mind the cables. || Hello yourself.
 @r_howru
 N(bright): Marvellous, thank you. || I'm quite well, thank you. Everybody keeps asking.
 [ten>50] D(dry): You can tell by the vein.
 @r_thanks
 N(warm): Not at all. || Oh, hush.
 @r_sorry
-D(soft): You're all right. || It's fine. Honestly.
+D(soft): You're all right. || It's fine. Honestly. || You've nothing to be sorry for. Well. One thing. It's fine. || It's a night for it. || Get in the queue. I'm first.
 [ten>55] N(quiet): At least somebody's said it tonight.
 @r_praise_nell
 * N face touched
-N(warm): Well. I shall pretend to be above that. || You've got worse at lying, but thank you.
+N(warm): Well. I shall pretend to be above that. || You've got worse at lying, but thank you. || I'd like that in writing. On second thoughts, no more writing. || You can stop there. No, one more, and then stop. || I had my hair done for the radio. Somebody had to notice.
 [bd<0] D(dry): Nothing for the engineer, then.
 * bond nell 1
 @r_praise_dez
 * D face bright
-D(warm): Oh. Ha. Say that into the microphone, will you? || Cheers. I'll live on that until about Thursday.
+D(warm): Oh. Ha. Say that into the microphone, will you? || Cheers. I'll live on that until about Thursday. || Me? I'm just stood near the equipment. || Can I get that on a mug? || You've not seen the wiring yet.
 [bn<0] N(dry): He'll be unbearable now.
 * bond dez 1
 @r_praise_both
-D(warm): Steady on. We're not used to it. || You're going to make her blush, and it takes ages to go down.
+D(warm): Steady on. We're not used to it. || You're going to make her blush, and it takes ages to go down. || That's the best review we've had since the fire.
 * bond both 1
 @r_insult_nell
 * N face hurt
-N(cold): I've had worse from better, and I've read it out on air. || How nice. Would you like to say it again, with your hat off?
+N(cold): I've had worse from better, and I've read it out on air. || How nice. Would you like to say it again, with your hat off? || You came up four flights of stairs to say that.
 * bond nell -1
 * tension 6
 [ten>45] D(tense): Careful.
 @r_insult_dez
 * D face hurt
-D(hurt): Yep. Good one. Straight in. || You should write that down. She'll read it out.
+D(hurt): Yep. Good one. Straight in. || You should write that down. She'll read it out. || I've said worse to the mirror.
 * bond dez -1
 * tension 6
 [bn>1] N(cold): That's my job, thank you.
@@ -278,19 +278,19 @@ D(dry): Well, that's all of us, then. || That's us told.
 * bond both -1
 @r_comfort_nell
 * N face touched
-N(soft): You needn't. But thank you. || That's kind. I'm not sure where to put it.
+N(soft): You needn't. But thank you. || That's kind. I'm not sure where to put it. || Now you've done it. I was managing perfectly well. || Say that to me again in the morning, would you? When I can use it. || People write that to me. Nobody ever stands there and says it. || Come here a moment. No, don't. I'll cry on the desk.
 * bond nell 1
 * tension -4
 @r_comfort_dez
 * D face touched
-D(soft): Yeah. Thanks. I mean it. || All right. Don't, you'll set me off.
+D(soft): Yeah. Thanks. I mean it. || All right. Don't, you'll set me off. || You were always good at that. || I'm all right. I'm not, but it's nice to be asked. || That's the nicest thing anybody's said up here since the kettle broke. || Give over. No, actually, don't give over.
 * bond dez 1
 * tension -4
 @r_comfort_both
 * N look D
 * D look N
 * wait 0.4
-N(quiet): When did you get so gentle? || They always did that. They'd put a cup of tea down and just not say anything.
+N(quiet): When did you get so gentle? || They always did that. They'd put a cup of tea down and just not say anything. || We could have done with you at Christmas.
 * bond both 1
 * tension -5
 @r_flirt_nell
@@ -305,7 +305,7 @@ D(nervous): Okay! Wow. I've got a... there's a cable I should look at. || That's
 D(laugh): Which one of us was that for?
 N(dry): I think it was for the heater.
 @r_miss
-N(soft): We missed you, too. I never said. I'd have had to put it in a letter. || It's not been the same glass without you.
+N(soft): We missed you, too. I never said. I'd have had to put it in a letter. || It's not been the same glass without you. || I kept your stool. Nobody's allowed to raise it. || For the first year I still left you a gap to laugh in.
 * bond both 1
 * tension -2
 @r_side_nell
@@ -322,7 +322,7 @@ N(cold): How lovely for you to have a friend.
 * N look D
 * D look N
 * wait 0.5
-D(quiet): They've got a point. || We don't usually have a referee.
+D(quiet): They've got a point. || We don't usually have a referee. || You try telling her that. || Nine years away, and straight in with the hard one. || We do talk. We do it to other people.
 [ten>40] N(quiet): It's how we talk. It's only that nobody's usually listening.
 * tension -7
 * insight dez 1
@@ -421,11 +421,11 @@ D(warm): Sit, sit. Mind the spring. || Sit anywhere that isn't moving.
 @r_refuse
 N(dry): As you like. || You're entitled. We'll just wonder.
 @r_yes
-D(warm): Yeah. || Right? || See, that's what I think.
+D(warm): Yeah. || Right? || See, that's what I think. || There you go.
 @r_no
-N(dry): No? || Noted.
+N(dry): No? || Noted. || I see. || Well, that's clear enough.
 @r_unsure
-N(dry): That's the spirit. || You'd have made a good weatherman.
+N(dry): That's the spirit. || You'd have made a good weatherman. || No. Nor do I.
 @r_repeat
 D(dry): You said that. I mean, I agree, but you said it. || That's twice. Third time, she writes it down.
 @r_nonsense
@@ -501,7 +501,7 @@ N(tense): I do wish somebody would say something.
 * wait 1.5
 
 @heckle_nell
-^N(dry): I was in the middle of a sentence. || Do let me land this one.
+^N(dry): I was in the middle of a sentence. || Do let me land this one. || Hold that thought. I've nearly finished mine.
 @heckle_dez
 ^D(dry): Hang on, let me finish, I never get to finish. || Yeah, one second.
 @resume_nell

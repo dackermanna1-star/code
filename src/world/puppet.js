@@ -167,12 +167,14 @@ function cap(g, s, color, reach) {
 const rndPow = () => R(0, 1) ** .85;
 function curlsAndBeard(g, s) {
   const list = [], cols = ['#2a1d17', '#33241b', '#211611', '#3d2b20'];
-  for (let i = 0; i < 260; i++) {
-    const th = R(-Math.PI, Math.PI), front = Math.cos(th), max = front > .55 ? .82 : front > 0 ? 1.30 - front * .3 : 1.95, ph = Math.acos(1 - R(0, 1) * (1 - Math.cos(max)));
+  // Laid on in a sunflower spiral, so there are no bald patches, then nudged so it is not neat.
+  for (let i = 0, N = 420; i < N; i++) {
+    const th = Math.atan2(Math.sin(i * 2.39996), Math.cos(i * 2.39996)) + R(-.09, .09), front = Math.cos(th), max = front > .55 ? .82 : front > 0 ? 1.30 - front * .3 : 1.95, ph = Math.acos(1 - (i + .5) / N * (1 - Math.cos(1.95))) + R(-.05, .05);
+    if (ph > max) continue;
     const { p } = onHead(th, ph, s, R(.006, .026)); const r = R(.012, .020);
     list.push({ p, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(R(0, 6), R(0, 6), R(0, 6))), s: V(r, r, r), c: cols[Math.floor(R(0, 4))] });
   }
-  g.add(pieces(new THREE.TorusGeometry(.72, .42, 8, 14), clay('#ffffff', { roughness: .85 }), list)); cap(g, s, '#241812', f => (f > .55 ? .74 : f > 0 ? 1.20 - f * .3 : 1.85));
+  g.add(pieces(new THREE.TorusGeometry(.72, .42, 8, 14), clay('#ffffff', { roughness: .85 }), list)); cap(g, s, '#241812', f => (f > .55 ? .74 : f > 0 ? 1.20 - f * .3 : 1.92));
   const b = [];
   for (let i = 0; i < 360; i++) {
     const th = R(-1.62, 1.62), y = R(-1.0, -.10), side = Math.abs(th) / 1.62;

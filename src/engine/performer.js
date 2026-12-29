@@ -29,7 +29,7 @@ export class Performer {
       const c = this.current, frac = (this.t - c.start) / c.dur;
       this.stage.cut(c.who); this.#endLog(true);
       const cue = c.frame.cues[c.index];
-      if (frac < 0.6 && !c.frame.gist && cue.fallback === null) { c.frame.i = c.index; if (frac > 0.25) c.frame.resume = c.who; }
+      if (frac < 0.6 && !c.frame.gist && cue.fallback === null && !c.again) { c.frame.i = c.index; c.frame.redo = c.index; if (frac > 0.25) c.frame.resume = c.who; }
       this.current = null;
     }
     const f = this.top; if (f) f.readyAt = this.t;
@@ -123,7 +123,7 @@ export class Performer {
     const dur = this.stage.say(cue.who, text, cue.mood, clip);
     const entry = { t: st.t, clock: st.clock, who: cue.who, text, air: st.onAir, whisper: cue.mood === 'whisper' };
     st.log.push(entry);
-    this.current = { who: cue.who, start: this.t, dur, end: this.t + dur, frame: f, index: f.i, entry };
+    this.current = { who: cue.who, start: this.t, dur, end: this.t + dur, frame: f, index: f.i, entry, again: f.redo === f.i }; // a line gets one second chance
     f.readyAt = this.t + dur + 0.28 + Math.min(0.35, (100 - st.tension) / 300);
     this.hooks.line?.(entry, cue);
   }

@@ -95,7 +95,8 @@ export class Director {
     if (f?.gist && this.#answerish(r)) { this.buffered = r; if (upcoming) return r; this.perf.skipRest(); return r; }
     if (solid) { if (!this.act) s.flags.add('spokeearly'); this.stage.ack?.(r); this.#quietEffects(r); return r; }
     const re = this.react(r);
-    if (re && re.strong) { this.#lay(re); return r; }
+    // A line already cut off once gets to finish. They heard you; they nod, and carry on.
+    if (re && re.strong && (re.jump || !this.perf.current?.again)) { this.#lay(re); return r; }
     this.stage.ack?.(r); this.#quietEffects(r);
     const talking = this.perf.current?.who;
     if (++this.murmurs % 5 === 0 && this.act === 1 && this.heckles < 3 && !this.perf.top?.gist && this.perf.has(`heckle_${talking}`)) { this.heckles++; this.perf.interrupt(`heckle_${talking}`); }
@@ -138,7 +139,7 @@ export class Director {
     if (re.jump) return this.jump(re.jump);
     if (!re.id) return;
     // However fast somebody types, the scene has to be able to move.
-    this.lays = this.lays.filter(t => t > this.state.t - 20); if (this.lays.length >= 7) return; this.lays.push(this.state.t);
+    this.lays = this.lays.filter(t => t > this.state.t - 20); if (this.lays.length >= 7) return; this.lays.push(this.state.t); (this.uses[re.id] ||= []).push(this.state.t);
     this.perf.interrupt(re.id, { delay: 0.25 });
   }
 
@@ -177,7 +178,7 @@ export class Director {
   // Reaction anywhere, any time. Later rules only speak if earlier ones pass.
   react(r) {
     const s = this.state, P = id => this.perf.playable(id), T = s.tension;
-    const out = (id, strong = true, extra = {}) => (P(id) ? { id, strong, ...extra } : null);
+    const out = (id, strong = true, extra = {}) => (P(id) ? { id, strong: strong && !this.#tired(id), ...extra } : null);
     const late = this.act >= 3, top = r.acts[0], alone = s.absent.size > 0;
     if (r.repeat >= 1 && r.tokens.length > 1 && !late && (s.depth.repeat || 0) < 2 && P('r_repeat')) { s.depth.repeat = (s.depth.repeat || 0) + 1; return { id: 'r_repeat', strong: true }; }
     const rev = r.acts.find(a => a.act === 'reveal');
@@ -227,6 +228,13 @@ export class Director {
     const d = r.question ? ['deflect_q', 'deflect_q2'] : T > 55 ? ['deflect_tense', 'deflect_n'] : ['deflect', 'deflect_n'];
     const ok = d.filter(P); return ok.length ? { id: ok[Math.floor(this.rng() * ok.length)], strong: false } : null;
   }
+  // Kindness lands, but the tenth kindness in five minutes gets a nod. Insults always land.
+  #tired(id) {
+    if (!/^r_(comfort|praise|miss|sorry|mediate|flirt|play|sit|drink|air)/.test(id) || id === 'r_mediate_late') return false;
+    const line = this.perf.blocks[id].find(c => c.type === 'line'), used = (this.uses[id] || []).filter(t => t > this.state.t - 240);
+    return used.length >= Math.min(3, line.alts.length) || (used.length > 0 && this.state.t - used.at(-1) < 25);
+  }
+  uses = {};
   topic(t) {
     const s = this.state;
     if (t === 'letters' && s.know.letters >= 3) return { id: this.perf.playable('topic_letters_3') && !s.depth.letters3 ? ((s.depth.letters3 = 1), 'topic_letters_3') : 'r_letters_out', strong: true };

@@ -13,7 +13,7 @@ button{cursor:pointer;border:0;min-height:44px}
 
 /* title */
 #title{position:fixed;inset:0;display:grid;align-content:end;padding:clamp(20px,5vh,56px) max(5vw,20px);background:linear-gradient(to top,rgba(11,28,30,.96) 0%,rgba(11,28,30,.80) 34%,rgba(11,28,30,0) 72%);overflow:auto}
-#title h1{font:400 clamp(56px,12vw,132px)/.86 "Bowlby One",Impact,sans-serif;margin:0 0 14px;color:var(--wool);letter-spacing:-.01em}
+#title h1{font:400 clamp(56px,12vw,132px)/.86 "Bowlby One",Impact,sans-serif;margin:0 0 26px;color:var(--wool);letter-spacing:-.01em}
 #title p{max-width:54ch;margin:0 0 18px;text-wrap:pretty}
 form.go{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 form.go label{display:grid;gap:4px;font-size:15px}
@@ -36,7 +36,7 @@ form.go input{height:52px;width:min(270px,70vw);padding:0 14px;border:0;backgrou
 #say input::placeholder{color:#a9c4c1;text-transform:none;letter-spacing:0;font-weight:400;text-shadow:none}
 #say input:focus-visible{outline:2px solid rgba(230,171,60,.55);outline-offset:1px}
 #say button{height:52px;padding:0 18px;background:var(--teal);border-radius:4px;font-weight:700}
-#said{position:fixed;left:50%;bottom:86px;transform:translate(-50%,0);background:#0c3134;color:#fff;font-weight:700;letter-spacing:.055em;text-transform:uppercase;padding:5px 14px 6px;border-radius:3px;max-width:min(680px,calc(100% - 40px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #7fa5a5;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.35);opacity:0;pointer-events:none}
+#said{position:fixed;left:50%;bottom:86px;transform:translate(-50%,0);background:#0c3134;color:#fff;font-weight:700;letter-spacing:.055em;text-transform:uppercase;padding:5px 14px 6px;border-radius:3px;width:max-content;max-width:min(680px,calc(100% - 40px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #7fa5a5;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.35);opacity:0;pointer-events:none}
 #said.up{animation:up 3.2s ease-out forwards}
 @keyframes up{0%{opacity:0;transform:translate(-50%,14px) rotate(-.6deg)}8%{opacity:1;transform:translate(-50%,0) rotate(-.6deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px) rotate(-.6deg)}}
 .onair #say input{box-shadow:inset 0 0 0 3px var(--air),inset 0 2px 0 rgba(255,255,255,.12)}.onair #said{background:#7c1c0e}
