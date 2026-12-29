@@ -41,6 +41,11 @@ test('saying yes to one question does not use up yes for the next', () => {
   for (let i = 0; i < 3; i++) { until(d, () => d.cmd?.type === 'ask' && !d.perf.busy); d.hear('yes'); }
   assert.deepEqual(got, ['yes', 'yes', 'yes']);
 });
+test('advice to say goodbye is not the player leaving', () => {
+  for (const t of ['say goodbye together', 'you should say goodbye to them', 'tell them goodnight']) { const d = new Director({ blocks, nlu: getNLU(), stage: quiet() }); until(d, () => d.act === 1); d.hear(t); assert.ok(!d.state.flags.has('warned'), t); }
+  const d = new Director({ blocks, nlu: getNLU(), stage: quiet() }); until(d, () => d.act === 1); d.hear('goodbye, i have to go'); assert.ok(d.state.flags.has('warned'));
+  const e = new Director({ blocks, nlu: getNLU(), stage: quiet() }); until(e, () => e.act === 1); e.jump(e.lastAsk()); until(e, () => e.cmd?.type === 'ask' && !e.perf.busy); e.hear('goodbye everyone'); assert.ok(!e.state.flags.has('warned'));
+});
 test('the red light is off once the row starts', () => {
   assert.deepEqual(runs.filter(r => r.stuck.length).map(r => `${r.kind}:${r.seed} ${r.stuck}`), []);
 });

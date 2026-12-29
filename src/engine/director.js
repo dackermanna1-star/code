@@ -124,8 +124,10 @@ export class Director {
     else if (has('insult')) s.strikes += r.acts[0].act === 'insult' ? 1.1 : 0.5;
     else s.strikes = Math.max(0, s.strikes - (has('sorry') ? 1.5 : 0.25));
     if (s.strikes >= 4.2 && s.absent.size === 0 && !s.onAir && this.act < 4) this.finish('thrownout', s.bond.nell < s.bond.dez ? 'end_out_nell' : 'end_out_dez');
-    else if (has('bye') && has('bye').conf > 0.8 && this.act < 4) this.tryLeave();
+    else if (has('bye') && has('bye').conf > 0.8 && this.act < 4 && !this.#sayingItForThem(r)) this.tryLeave();
   }
+  // "Say goodbye to them" is advice about the show, not somebody putting a coat on.
+  #sayingItForThem(r) { return this.cmd?.on?.end || /\b(say|tell|wish|bid|let)\b.*\b(goodbye|bye|good night|goodnight|farewell)\b/.test(r.norm); }
   tryLeave() {
     const s = this.state;
     if (this.ended || this.leaving) return;
