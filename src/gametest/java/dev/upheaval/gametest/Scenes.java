@@ -11,6 +11,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -37,6 +41,10 @@ public final class Scenes implements FabricClientGameTest {
         });
         if (chosen.contains("settings")) {
             this.settings(context);
+        }
+        if (chosen.contains("remote")) {
+            this.remote(context);
+            return;
         }
         try (TestSingleplayerContext game = context.worldBuilder().create()) {
             game.getServer().runCommand("gamerule minecraft:advance_time false");
@@ -69,6 +77,26 @@ public final class Scenes implements FabricClientGameTest {
         shot(context, "settings");
         context.setScreen(() -> null);
         context.waitTicks(2);
+    }
+
+    /**
+     * Joins a server that is already running, for example one without this mod, and watches what happens there.
+     * Needs {@code -Dupheaval.server=host:port -Dfabric.client.gametest.disableNetworkSynchronizer=true}.
+     */
+    private void remote(ClientGameTestContext context) {
+        String address = System.getProperty("upheaval.server", "localhost:25565");
+        context.runOnClient(mc -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
+            new ServerData("test", address, ServerData.Type.OTHER), false, null));
+        for (int i = 0; i < 60; i++) {
+            context.waitTicks(20);
+            String stats = context.computeOnClient(mc -> mc.level == null || Simulation.get() == null ? "not connected, screen " + mc.screen : Simulation.get().describe());
+            Upheaval.LOGGER.info("[scene remote {}] {}", i, stats);
+            if (stats.startsWith("fragments")) {
+                shot(context, String.format(Locale.ROOT, "remote_%02d", i));
+            }
+        }
+        context.runOnClient(mc -> mc.disconnectWithSavingScreen());
+        context.waitTicks(20);
     }
 
     /** A charge on open ground with grass, flowers and trees. */
