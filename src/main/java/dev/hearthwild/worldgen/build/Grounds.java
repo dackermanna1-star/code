@@ -147,6 +147,7 @@ final class Grounds {
 	void wild(double density) {
 		String[] h = herbs();
 		long seed = rng.next();
+		density *= region.isFrozen() ? 0.45 : 1;
 		String soil = region.isArid() ? null : "grass_block*4|mossy_ground|coarse_dirt";
 		for (int x = 0; x < d.w; x++) {
 			for (int z = 0; z < d.d; z++) {

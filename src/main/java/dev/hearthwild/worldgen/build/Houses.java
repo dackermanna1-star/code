@@ -284,7 +284,7 @@ final class Houses {
 			if (two && alongX && large && rng.chance(0.6)) {
 				// Dormers lighting the attic.
 				for (int x = x0 + 3; x <= x1 - 3; x += 5) {
-					roof.gable(x - 1, uz0 + 1, x + 1, uz0 + 4, wallTop + 2, false, 1, 1, gable);
+					roof.dormer(x - 1, uz0 + 1, x + 1, uz0 + 4, wallTop + 2, wallTop + 2, gable);
 				}
 			}
 			roof.build(wallTop + 1);

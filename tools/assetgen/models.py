@@ -106,10 +106,10 @@ class Model:
         origin, x, y, z = rot
         return {'origin': [num(v) for v in origin], 'x': num(x), 'y': num(y), 'z': num(z)}
 
-    def plane(self, x0, y0, x1, y1, tex, z=8, rot=None, tint=None, uv=(0, 0, 16, 16), light=0, shade=False):
-        """A double-sided vertical card."""
+    def plane(self, x0, y0, x1, y1, tex, z=8, rot=None, tint=None, uv=(0, 0, 16, 16), light=0, shade=False, front='s'):
+        """A double-sided vertical card. Seen from the front side the texture reads the right way round."""
         k = '#' + self.key(tex)
-        a, b, c, d = uv
+        a, b, c, d = uv if front == 's' else (uv[2], uv[1], uv[0], uv[3])
         f = {'north': {'texture': k, 'uv': [c, b, a, d]}, 'south': {'texture': k, 'uv': [a, b, c, d]}}
         for q in f.values():
             if tint is not None:

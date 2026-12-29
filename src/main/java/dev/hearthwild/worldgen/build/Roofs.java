@@ -10,8 +10,8 @@ import net.minecraft.core.Direction;
  * which gives correct valleys for wings and dormers.
  */
 final class Roofs {
-	/** Outer extents including eaves. {@code y} is the level of the lowest course. */
-	private record Gable(int x0, int z0, int x1, int z1, int y, boolean alongX, int verge, String wall, boolean hip) {
+	/** Outer extents including eaves. {@code y} is the level of the lowest course, {@code sill} that of the end walls. */
+	private record Gable(int x0, int z0, int x1, int z1, int y, boolean alongX, int verge, String wall, boolean hip, int sill, int eaves) {
 		boolean covers(int x, int z) {
 			return x >= x0 && x <= x1 && z >= z0 && z <= z1;
 		}
@@ -20,6 +20,12 @@ final class Roofs {
 			int a = alongX ? Math.min(z - z0, z1 - z) : Math.min(x - x0, x1 - x);
 			int b = alongX ? Math.min(x - x0, x1 - x) : Math.min(z - z0, z1 - z);
 			return hip ? Math.min(a, b) : a;
+		}
+
+		/** Outside the walls, where the roof only overhangs. */
+		boolean overhang(int x, int z) {
+			int ex = alongX ? verge : eaves, ez = alongX ? eaves : verge;
+			return x < x0 + ex || x > x1 - ex || z < z0 + ez || z > z1 - ez;
 		}
 	}
 
@@ -40,13 +46,19 @@ final class Roofs {
 	 */
 	Roofs gable(int x0, int z0, int x1, int z1, int top, boolean alongX, int eaves, int verge, String wall) {
 		int ex = alongX ? verge : eaves, ez = alongX ? eaves : verge;
-		gables.add(new Gable(x0 - ex, z0 - ez, x1 + ex, z1 + ez, top + 1 - eaves, alongX, verge, wall, false));
+		gables.add(new Gable(x0 - ex, z0 - ez, x1 + ex, z1 + ez, top + 1 - eaves, alongX, verge, wall, false, top + 2 - eaves, eaves));
+		return this;
+	}
+
+	/** A small gable standing on the slope of a larger one, its front wall starting at {@code sill}. */
+	Roofs dormer(int x0, int z0, int x1, int z1, int top, int sill, String wall) {
+		gables.add(new Gable(x0 - 1, z0 - 1, x1 + 1, z1 + 1, top, false, 1, wall, false, sill, 1));
 		return this;
 	}
 
 	Roofs hip(int x0, int z0, int x1, int z1, int top, int eaves) {
 		boolean alongX = x1 - x0 >= z1 - z0;
-		gables.add(new Gable(x0 - eaves, z0 - eaves, x1 + eaves, z1 + eaves, top + 1 - eaves, alongX, eaves, null, true));
+		gables.add(new Gable(x0 - eaves, z0 - eaves, x1 + eaves, z1 + eaves, top + 1 - eaves, alongX, eaves, null, true, top, eaves));
 		return this;
 	}
 
@@ -99,7 +111,25 @@ final class Roofs {
 				}
 				gableWall(best, x, z, h);
 				surface(best, x, h, z);
+				if (best.overhang(x, z)) {
+					under(best, x, z, h);
+				}
 			}
+		}
+	}
+
+	/** Eaves and verges of one gable shade the slope of another; that slope still has to be closed. */
+	private void under(Gable upper, int x, int z, int h) {
+		Gable next = null;
+		int y = -999;
+		for (Gable g : gables) {
+			if (g != upper && g.covers(x, z) && g.y + g.rise(x, z) > y) {
+				next = g;
+				y = g.y + g.rise(x, z);
+			}
+		}
+		if (next != null && y < h) {
+			surface(next, x, y, z);
 		}
 	}
 
@@ -114,7 +144,7 @@ final class Roofs {
 		boolean end = g.alongX ? x == g.x0 + g.verge || x == g.x1 - g.verge : z == g.z0 + g.verge || z == g.z1 - g.verge;
 		if (end) {
 			Mat m = Draft.mat(g.wall);
-			for (int y = g.y + 1; y < h; y++) {
+			for (int y = g.sill; y < h; y++) {
 				if (d.open(x, y, z)) {
 					d.set(x, y, z, m);
 				}

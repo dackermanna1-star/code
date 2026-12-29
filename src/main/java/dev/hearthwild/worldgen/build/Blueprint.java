@@ -50,6 +50,11 @@ public final class Blueprint {
 	final List<Footing> footings = new ArrayList<>();
 	final List<Room> rooms = new ArrayList<>();
 
+	/** Furnished rooms, for tests and tools. */
+	public List<Room> rooms() {
+		return List.copyOf(rooms);
+	}
+
 	public Blueprint(int x0, int y0, int z0, int x1, int y1, int z1) {
 		this.x0 = x0;
 		this.y0 = y0;

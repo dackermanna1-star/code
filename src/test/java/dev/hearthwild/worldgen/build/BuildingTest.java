@@ -119,6 +119,31 @@ class BuildingTest {
 		assertTrue(lost <= rooms * 0.01, "unreachable rooms: " + lost + " of " + rooms + "\n" + report);
 	}
 
+	/** The large ruins each tell a story; it must not be lost because something else stood in its place. */
+	@Test
+	void notesAreLeftBehind() {
+		Map<SiteKind, Integer> silent = new java.util.EnumMap<>(SiteKind.class);
+		for (Result r : campuses) {
+			SiteKind k = r.brief.kind();
+			if (k == SiteKind.FARMSTEAD || k == SiteKind.APARTMENTS) {
+				continue;
+			}
+			boolean found = false;
+			for (int x = 0; x < r.plan.w && !found; x++) {
+				for (int z = 0; z < r.plan.d && !found; z++) {
+					for (int y = 0; y < r.plan.h && !found; y++) {
+						var s = r.plan.get(r.plan.x0 + x, r.plan.y0 + y, r.plan.z0 + z);
+						found = s != null && s.is(net.minecraft.world.level.block.Blocks.LECTERN);
+					}
+				}
+			}
+			if (!found) {
+				silent.merge(k, 1, Integer::sum);
+			}
+		}
+		assertEquals(Map.of(), silent);
+	}
+
 	@Test
 	void roomsAreFurnished() {
 		Map<String, int[]> bare = new TreeMap<>();

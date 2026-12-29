@@ -7,6 +7,7 @@ import dev.hearthwild.landscape.Region;
 import dev.hearthwild.landscape.Site;
 import dev.hearthwild.landscape.SiteKind;
 import dev.hearthwild.worldgen.HearthwildGenerator;
+import dev.hearthwild.worldgen.build.PlotPiece;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,7 +29,8 @@ import net.minecraft.world.Difficulty;
  * <pre>name | place | eye height above ground | yaw | pitch | command; command | ticks to wait</pre>
  * where place is {@code x z}, {@code region:broadwood}, {@code site:village}, or {@code landmark:arch}, optionally
  * followed by {@code +dx,dz}. {@code front:hospital+0,-60} instead counts from the middle of a site as seen from its
- * front, with the yaw measured from looking straight at it.
+ * front, with the yaw measured from looking straight at it. {@code room:hospital:ward:1} is the second ward of a hospital, seen
+ * from a corner; use an eye height of 0.
  */
 public final class Photographer implements FabricClientGameTest {
 	@Override
@@ -92,16 +94,25 @@ public final class Photographer implements FabricClientGameTest {
 		}
 	}
 
-	/** Waits until no more chunks arrive and every visible section is meshed. */
+	/** Waits until the chunks around the camera have arrived and every visible section is meshed. */
 	private static void settle(ClientGameTestContext ctx) {
 		int last = -1;
 		int quiet = 0;
-		int view = ctx.computeOnClient(mc -> mc.options.renderDistance().get());
-		int enough = (int) ((2 * view + 1) * (2 * view + 1) * 0.55);
-		for (int i = 0; i < 1500 && quiet < 25; i++) {
+		for (int i = 0; i < 1500 && quiet < 15; i++) {
 			ctx.waitTick();
-			int now = ctx.computeOnClient(mc -> mc.levelRenderer.hasRenderedAllSections() ? mc.level.getChunkSource().getLoadedChunksCount() : -1);
-			quiet = now >= enough && now == last ? quiet + 1 : 0;
+			int now = ctx.computeOnClient(mc -> {
+				int r = Math.max(2, (int) (mc.options.renderDistance().get() * 0.7));
+				net.minecraft.world.level.ChunkPos at = mc.player.chunkPosition();
+				for (int x = -r; x <= r; x++) {
+					for (int z = -r; z <= r; z++) {
+						if (!mc.level.getChunkSource().hasChunk(at.x + x, at.z + z)) {
+							return -1;
+						}
+					}
+				}
+				return mc.levelRenderer.hasRenderedAllSections() ? mc.level.getChunkSource().getLoadedChunksCount() : -1;
+			});
+			quiet = now >= 0 && now == last ? quiet + 1 : 0;
 			last = now;
 		}
 	}
@@ -134,6 +145,10 @@ public final class Photographer implements FabricClientGameTest {
 			}
 			int c = s.facing == 0 ? 1 : s.facing == 2 ? -1 : 0, k = s.facing == 1 ? 1 : s.facing == 3 ? -1 : 0;
 			return new double[] {s.x + c * dx - k * dz, s.y, s.z + k * dx + c * dz, s.facing * 90};
+		}
+		if (place.startsWith("room:")) {
+			String[] f = place.split(":");
+			return room(land, SiteKind.valueOf(f[1].toUpperCase(Locale.ROOT)), f[2], f.length > 3 ? Integer.parseInt(f[3]) : 0);
 		}
 		if (place.startsWith("region:")) {
 			p = region(land, place.substring(7));
@@ -170,6 +185,30 @@ public final class Photographer implements FabricClientGameTest {
 		Column c = new Column();
 		land.column(p[0], p[1], c);
 		return new double[] {p[0], c.submerged() ? c.water : c.ground, p[1], 0};
+	}
+
+	/** The free cell nearest to a corner of a room, facing its far corner. */
+	private static double[] room(Landscape land, SiteKind kind, String use, int skip) {
+		Site site = find(land, kind);
+		for (var plot : site.plots()) {
+			var plan = PlotPiece.draw(new PlotPiece.Brief(site.kind, plot, site.region, site.geology));
+			for (var r : plan.rooms()) {
+				if (!r.use.equals(use) || skip-- > 0) {
+					continue;
+				}
+				for (int k = 0; k < r.w() + r.l(); k++) {
+					for (int i = Math.max(0, k - r.l() + 1); i <= Math.min(k, r.w() - 1); i++) {
+						int x = r.x0 + i, z = r.z0 + k - i;
+						int a = r.d.wx(x, z), b = r.d.wy(r.y), c = r.d.wz(x, z);
+						if (plan.isAir(a, b, c) && plan.isAir(a, b + 1, c)) {
+							double tx = r.d.wx(r.x1, r.z1) - a, tz = r.d.wz(r.x1, r.z1) - c;
+							return new double[] {a + 0.5, b, c + 0.5, Math.toDegrees(Math.atan2(-tx, tz))};
+						}
+					}
+				}
+			}
+		}
+		return null;
 	}
 
 	/** Nearest place whose surroundings all belong to the region. */

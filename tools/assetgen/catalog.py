@@ -315,7 +315,7 @@ def wall_decal(id, textures, tab='materials', mat='paper', depth=15.8, glow=0, t
     refs = []
     for i, t in enumerate(textures):
         m = Model(t, ao=False)
-        m.plane(0, 0, 16, 16, t, z=depth, light=glow, tint=0 if tint else None)
+        m.plane(0, 0, 16, 16, t, z=depth, light=glow, tint=0 if tint else None, front='n')
         refs.append(model(id if i == 0 else f'{id}_v{i}', m))
     facing_state(id, refs if len(refs) > 1 else refs[0])
     flat_item(id, textures[0])

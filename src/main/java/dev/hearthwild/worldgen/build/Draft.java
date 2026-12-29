@@ -416,11 +416,22 @@ public final class Draft {
 		});
 	}
 
-	/** An open book on a lectern. */
+	/** An open book on a lectern, at the given place or the nearest free one within a few steps. */
 	public boolean journal(int x, int y, int z, Direction facing, Journal book) {
-		if (!free(x, y, z)) {
-			return false;
+		for (int r = 0; r <= 4; r++) {
+			for (int dx = -r; dx <= r; dx++) {
+				for (int dz = -r; dz <= r; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) == r && free(x + dx, y, z + dz) && solid(x + dx, y - 1, z + dz) && (r == 0 || room(x + dx, y, z + dz) == room(x, y, z))) {
+						lectern(x + dx, y, z + dz, facing, book);
+						return true;
+					}
+				}
+			}
 		}
+		return false;
+	}
+
+	private void lectern(int x, int y, int z, Direction facing, Journal book) {
 		set(x, y, z, face("lectern", facing).setValue(BlockStateProperties.HAS_BOOK, true));
 		fit(x, y, z, be -> {
 			if (be instanceof LecternBlockEntity lectern) {
@@ -430,7 +441,6 @@ public final class Draft {
 				lectern.setBook(stack);
 			}
 		});
-		return true;
 	}
 
 	public void resident(int x, int y, int z, String type, boolean settled) {
