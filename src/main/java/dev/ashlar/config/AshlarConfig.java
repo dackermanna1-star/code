@@ -52,7 +52,7 @@ public final class AshlarConfig {
 	public static final ColorOption CUSTOM_ACCENT = new ColorOption("custom_accent", 0x8FBF5A);
 	public static final RangeOption SURFACE_OPACITY = RangeOption.percent("surface_opacity", 92, 40, 100, 1);
 	public static final ChoiceOption<Corners> CORNERS = new ChoiceOption<>("corners", Corners.NOTCHED);
-	public static final ChoiceOption<Typeface> TYPEFACE = new ChoiceOption<>("typeface", Typeface.MODERN);
+	public static final ChoiceOption<Typeface> TYPEFACE = new ChoiceOption<>("typeface", Typeface.BLOCK);
 
 	// Which parts of the game are restyled
 	public static final ToggleOption STYLE_WIDGETS = new ToggleOption("style_widgets", true);

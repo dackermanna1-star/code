@@ -13,8 +13,8 @@ import net.minecraft.network.chat.Style;
  * Chooses the interface typeface, and confines it to the interface.
  *
  * <p>Glyph textures are sampled without filtering, so a TrueType font is only sharp when its
- * oversampling equals the GUI scale. The resource pack therefore holds one font per scale and this
- * class picks the match.
+ * oversampling equals the GUI scale. The resource pack therefore holds one font per typeface, role
+ * and scale, and this class picks the match. See {@code tools/build_fonts.py}.
  *
  * <p>While a {@linkplain #push() scope} is open, text that asks for the default font gets the
  * interface font instead. Signs, books, chat and text with an explicit font are never touched,
@@ -33,12 +33,17 @@ public final class UiFont {
 		/** Stands for this role in a text style; resolved to the right size when glyphs are looked up. */
 		private final FontDescription marker = new FontDescription.Resource(Ashlar.id(this.name().toLowerCase(Locale.ROOT)));
 		private final Style style = Style.EMPTY.withFont(this.marker);
-		private final FontDescription[] scales = new FontDescription[MAX_SCALE + 1];
+		private final FontDescription[] block = this.scales("block");
+		private final FontDescription[] smooth = this.scales("smooth");
 
-		Role() {
+		private FontDescription[] scales(String typeface) {
+			FontDescription[] scales = new FontDescription[MAX_SCALE + 1];
+
 			for (int scale = 1; scale <= MAX_SCALE; scale++) {
-				this.scales[scale] = new FontDescription.Resource(Ashlar.id(this.name().toLowerCase(Locale.ROOT) + "_" + scale));
+				scales[scale] = new FontDescription.Resource(Ashlar.id(typeface + "/" + this.name().toLowerCase(Locale.ROOT) + "_" + scale));
 			}
+
+			return scales;
 		}
 	}
 
@@ -74,8 +79,8 @@ public final class UiFont {
 		elementScale = scale;
 	}
 
-	public static boolean isModern() {
-		return AshlarConfig.TYPEFACE.is(Typeface.MODERN) && !Minecraft.getInstance().options.forceUnicodeFont().get();
+	private static boolean replacesGameFont() {
+		return !AshlarConfig.TYPEFACE.is(Typeface.MINECRAFT) && !Minecraft.getInstance().options.forceUnicodeFont().get();
 	}
 
 	/**
@@ -86,12 +91,12 @@ public final class UiFont {
 	 */
 	public static FontDescription redirect(FontDescription requested) {
 		if (requested == FontDescription.DEFAULT) {
-			return depth > 0 && Minecraft.getInstance().isSameThread() && isModern() ? sized(Role.BODY) : requested;
+			return depth > 0 && Minecraft.getInstance().isSameThread() && replacesGameFont() ? sized(Role.BODY) : requested;
 		}
 
 		for (Role role : ROLES) {
 			if (requested == role.marker) {
-				return isModern() ? sized(role) : FontDescription.DEFAULT;
+				return replacesGameFont() ? sized(role) : FontDescription.DEFAULT;
 			}
 		}
 
@@ -99,7 +104,8 @@ public final class UiFont {
 	}
 
 	private static FontDescription sized(Role role) {
-		return role.scales[bestScale(Minecraft.getInstance().getWindow().getGuiScale() * elementScale)];
+		FontDescription[] scales = AshlarConfig.TYPEFACE.is(Typeface.SMOOTH) ? role.smooth : role.block;
+		return scales[bestScale(Minecraft.getInstance().getWindow().getGuiScale() * elementScale)];
 	}
 
 	/** A text style for the given role. It stays valid when the GUI scale or typeface changes. */

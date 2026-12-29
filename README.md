@@ -31,8 +31,8 @@ enchantment and dims everything else. Tooltips show durability and food values.
 other screens share the same buttons, switches, sliders, lists, tabs and text fields, and so do
 screens of other mods wherever they use the game's own widgets.
 
-**Yours to change.** Five themes, nine accents plus a custom colour, opacity, corner style, two
-typefaces, compact or expanded HUD. Every HUD part can be moved, resized and hidden by dragging it.
+**Yours to change.** Five themes, nine accents plus a custom colour, opacity, corner style, three
+typefaces (pixel blocks, smooth outlines or the game's own), compact or expanded HUD. Every HUD part can be moved, resized and hidden by dragging it.
 Each area can be switched back to the original look on its own.
 
 **Accessible.** High contrast, reduced motion, numbers on bars, text shadows. Whatever theme and
@@ -45,7 +45,7 @@ screen, and bars that are not full are never dimmed.
 2. Put these two files into the `mods` folder of your game directory
    (macOS: `~/Library/Application Support/minecraft/mods`):
    - [Fabric API](https://modrinth.com/mod/fabric-api) 0.141.0 or newer for 1.21.11
-   - `ashlar-1.0.0+1.21.11.jar`
+   - `ashlar-1.1.0+1.21.11.jar`
 3. Optional: [Mod Menu](https://modrinth.com/mod/modmenu) adds a settings button to its list.
 
 Ashlar only runs on the client. Servers do not need it and cannot tell that it is there.
@@ -77,7 +77,7 @@ You need a JDK 21. The Gradle wrapper downloads everything else.
 ./gradlew build
 ```
 
-The mod is `build/libs/ashlar-1.0.0+1.21.11.jar`. Other useful tasks:
+The mod is `build/libs/ashlar-1.1.0+1.21.11.jar`. Other useful tasks:
 
 | Task | Purpose |
 |---|---|
@@ -122,7 +122,9 @@ custom menus keep working. Packs you install yourself still change items, blocks
 but the interface keeps Ashlar's look; switch the area off under *Appearance* to see the pack's version
 instead. Chat, signs, books, boss bars and scoreboards always use the game's font.
 
-**Icons and fonts** are generated from `tools/icons.txt` and the Rubik originals in `tools/fonts`:
+**Icons and fonts** are generated from `tools/icons.txt` and the originals in `tools/fonts`. The
+default typeface is a pixel font with cuts for several heights; for every GUI scale the build picks the
+one whose pixels cover whole screen pixels, so text is always sharp:
 
 ```bash
 python3 tools/build_icons.py
@@ -134,5 +136,6 @@ python3 tools/build_fonts.py
 
 ## Licence
 
-Code and icons: [MIT](LICENSE). The bundled typeface is [Rubik](https://github.com/googlefonts/rubik),
-under the SIL Open Font License. Ashlar is not affiliated with Mojang or Microsoft.
+Code and icons: [MIT](LICENSE). The bundled typefaces are
+[Jersey](https://github.com/scfried/soft-type-jersey) and [Rubik](https://github.com/googlefonts/rubik),
+both under the SIL Open Font License. Ashlar is not affiliated with Mojang or Microsoft.

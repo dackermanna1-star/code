@@ -53,6 +53,14 @@ class AshlarConfigTest {
 		assertEquals(saved, AshlarConfig.write());
 	}
 
+	/** Version 1.0.0 saved its only interface typeface as "modern", whether or not it was chosen. */
+	@Test
+	void theFormerDefaultTypefaceBecomesTheNewOne() {
+		AshlarConfig.read(JsonParser.parseString("{\"appearance\": {\"typeface\": \"modern\", \"corners\": \"square\"}}").getAsJsonObject());
+		assertTrue(AshlarConfig.TYPEFACE.isDefault());
+		assertEquals(Corners.SQUARE, AshlarConfig.CORNERS.get());
+	}
+
 	@Test
 	void wrongValuesAreIgnoredOneByOne() {
 		AshlarConfig.read(JsonParser.parseString("""

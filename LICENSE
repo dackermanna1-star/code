@@ -22,6 +22,11 @@ SOFTWARE.
 
 --------------------------------------------------------------------------------
 
-The bundled font files (assets/ashlar/font/rubik_*.ttf) are subsets of Rubik,
-Copyright 2015 The Rubik Project Authors, licensed under the SIL Open Font
-License 1.1. Its text is in assets/ashlar/font/rubik_ofl.txt.
+The bundled font files are subsets of these typefaces, both licensed under the
+SIL Open Font License 1.1:
+
+assets/ashlar/font/block/jersey_*.ttf: Jersey, Copyright 2023 The Soft Type
+Project Authors. License text: assets/ashlar/font/block/jersey_ofl.txt.
+
+assets/ashlar/font/smooth/rubik_*.ttf: Rubik, Copyright 2015 The Rubik Project
+Authors. License text: assets/ashlar/font/smooth/rubik_ofl.txt.

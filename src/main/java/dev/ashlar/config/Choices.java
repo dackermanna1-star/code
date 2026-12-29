@@ -7,7 +7,11 @@ public final class Choices {
 
 	/** Which typeface menus and the HUD use. Signs, books and chat always keep the game's own font. */
 	public enum Typeface {
-		MODERN,
+		/** Letters built from pixels, drawn to match the headings of the game itself. */
+		BLOCK,
+		/** Letters with smooth outlines. */
+		SMOOTH,
+		/** The game's own font. */
 		MINECRAFT
 	}
 

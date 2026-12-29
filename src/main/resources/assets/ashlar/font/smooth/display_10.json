@@ -1,0 +1,27 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 3.54,
+        "\u00a0": 3.54,
+        "\u202f": 2.655,
+        "\u2009": 2.655
+      }
+    },
+    {
+      "type": "ttf",
+      "file": "ashlar:smooth/rubik_semibold.ttf",
+      "size": 16.0,
+      "oversample": 10.0,
+      "shift": [
+        0.0,
+        4.0
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

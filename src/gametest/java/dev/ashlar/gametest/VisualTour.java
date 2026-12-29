@@ -321,6 +321,10 @@ public final class VisualTour implements FabricClientGameTest {
 		this.context.setScreen(() -> new SettingsScreen(null));
 		this.stage.picture("look_classic");
 		this.stage.closeScreen();
+		this.context.runOnClient(client -> AshlarConfig.TYPEFACE.set(Choices.Typeface.SMOOTH));
+		this.context.setScreen(() -> new SettingsScreen(null));
+		this.stage.picture("look_smooth");
+		this.stage.closeScreen();
 		this.context.runOnClient(client -> {
 			AshlarConfig.CORNERS.reset();
 			AshlarConfig.TYPEFACE.reset();

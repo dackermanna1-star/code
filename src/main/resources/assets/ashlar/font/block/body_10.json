@@ -1,0 +1,27 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 3.0,
+        "\u00a0": 3.0,
+        "\u202f": 2.2,
+        "\u2009": 2.2
+      }
+    },
+    {
+      "type": "ttf",
+      "file": "ashlar:block/jersey_25.ttf",
+      "size": 12.3,
+      "oversample": 10.0,
+      "shift": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}
