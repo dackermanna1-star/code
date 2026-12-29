@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "upheaval",
+  "version": "${version}",
+  "name": "Upheaval",
+  "description": "Physical destruction for Minecraft: rigid-body debris, structural collapse, rockslides, volumetric dust and material-accurate audio.",
+  "authors": ["dackermanna1-star"],
+  "license": "MIT",
+  "icon": "assets/upheaval/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.upheaval.Upheaval"],
+    "client": ["dev.upheaval.client.UpheavalClient"],
+    "modmenu": ["dev.upheaval.client.config.ModMenuIntegration"]
+  },
+  "mixins": [
+    "upheaval.mixins.json",
+    {
+      "config": "upheaval.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "~${minecraft}",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

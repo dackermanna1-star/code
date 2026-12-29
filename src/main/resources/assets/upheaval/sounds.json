@@ -1,0 +1,859 @@
+{
+  "impact.stone.small": {
+    "subtitle": "subtitles.upheaval.impact.stone",
+    "sounds": [
+      {
+        "name": "upheaval:impact/stone/small1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/stone/small2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/stone/small3",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/stone/small4",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/stone/small5",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/stone/small6",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/stone/small7",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/stone/small8",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "impact.stone.medium": {
+    "subtitle": "subtitles.upheaval.impact.stone",
+    "sounds": [
+      {
+        "name": "upheaval:impact/stone/medium1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/stone/medium2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/stone/medium3",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/stone/medium4",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/stone/medium5",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/stone/medium6",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/stone/medium7",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "impact.stone.large": {
+    "subtitle": "subtitles.upheaval.impact.stone",
+    "sounds": [
+      {
+        "name": "upheaval:impact/stone/large1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "upheaval:impact/stone/large2",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "upheaval:impact/stone/large3",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "upheaval:impact/stone/large4",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "upheaval:impact/stone/large5",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "upheaval:impact/stone/large6",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "impact.gravel.small": {
+    "subtitle": "subtitles.upheaval.impact.gravel",
+    "sounds": [
+      {
+        "name": "upheaval:impact/gravel/small1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/gravel/small2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/gravel/small3",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/gravel/small4",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/gravel/small5",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "impact.gravel.large": {
+    "subtitle": "subtitles.upheaval.impact.gravel",
+    "sounds": [
+      {
+        "name": "upheaval:impact/gravel/large1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:impact/gravel/large2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:impact/gravel/large3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:impact/gravel/large4",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "impact.dirt.small": {
+    "subtitle": "subtitles.upheaval.impact.dirt",
+    "sounds": [
+      {
+        "name": "upheaval:impact/dirt/small1",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "upheaval:impact/dirt/small2",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "upheaval:impact/dirt/small3",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "upheaval:impact/dirt/small4",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "upheaval:impact/dirt/small5",
+        "attenuation_distance": 18
+      },
+      {
+        "name": "upheaval:impact/dirt/small6",
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "impact.dirt.large": {
+    "subtitle": "subtitles.upheaval.impact.dirt",
+    "sounds": [
+      {
+        "name": "upheaval:impact/dirt/large1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:impact/dirt/large2",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:impact/dirt/large3",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:impact/dirt/large4",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:impact/dirt/large5",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "impact.sand.small": {
+    "subtitle": "subtitles.upheaval.impact.sand",
+    "sounds": [
+      {
+        "name": "upheaval:impact/sand/small1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "upheaval:impact/sand/small2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "upheaval:impact/sand/small3",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "upheaval:impact/sand/small4",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "impact.sand.large": {
+    "subtitle": "subtitles.upheaval.impact.sand",
+    "sounds": [
+      {
+        "name": "upheaval:impact/sand/large1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:impact/sand/large2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:impact/sand/large3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "impact.wood.small": {
+    "subtitle": "subtitles.upheaval.impact.wood",
+    "sounds": [
+      {
+        "name": "upheaval:impact/wood/small1",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "upheaval:impact/wood/small2",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "upheaval:impact/wood/small3",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "upheaval:impact/wood/small4",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "upheaval:impact/wood/small5",
+        "attenuation_distance": 22
+      },
+      {
+        "name": "upheaval:impact/wood/small6",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "impact.wood.medium": {
+    "subtitle": "subtitles.upheaval.impact.wood",
+    "sounds": [
+      {
+        "name": "upheaval:impact/wood/medium1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/wood/medium2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/wood/medium3",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/wood/medium4",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "upheaval:impact/wood/medium5",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "impact.wood.large": {
+    "subtitle": "subtitles.upheaval.impact.wood",
+    "sounds": [
+      {
+        "name": "upheaval:impact/wood/large1",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "upheaval:impact/wood/large2",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "upheaval:impact/wood/large3",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "upheaval:impact/wood/large4",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "upheaval:impact/wood/large5",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "impact.metal.small": {
+    "subtitle": "subtitles.upheaval.impact.metal",
+    "sounds": [
+      {
+        "name": "upheaval:impact/metal/small1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "upheaval:impact/metal/small2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "upheaval:impact/metal/small3",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "upheaval:impact/metal/small4",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "upheaval:impact/metal/small5",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "impact.metal.large": {
+    "subtitle": "subtitles.upheaval.impact.metal",
+    "sounds": [
+      {
+        "name": "upheaval:impact/metal/large1",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "upheaval:impact/metal/large2",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "upheaval:impact/metal/large3",
+        "attenuation_distance": 80
+      },
+      {
+        "name": "upheaval:impact/metal/large4",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "impact.glass.small": {
+    "subtitle": "subtitles.upheaval.impact.glass",
+    "sounds": [
+      {
+        "name": "upheaval:impact/glass/small1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/glass/small2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/glass/small3",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/glass/small4",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/glass/small5",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "upheaval:impact/glass/small6",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "impact.glass.large": {
+    "subtitle": "subtitles.upheaval.impact.glass",
+    "sounds": [
+      {
+        "name": "upheaval:impact/glass/large1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:impact/glass/large2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:impact/glass/large3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:impact/glass/large4",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "impact.foliage.small": {
+    "subtitle": "subtitles.upheaval.impact.foliage",
+    "sounds": [
+      {
+        "name": "upheaval:impact/foliage/small1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "upheaval:impact/foliage/small2",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "upheaval:impact/foliage/small3",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "upheaval:impact/foliage/small4",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "impact.foliage.large": {
+    "subtitle": "subtitles.upheaval.impact.foliage",
+    "sounds": [
+      {
+        "name": "upheaval:impact/foliage/large1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:impact/foliage/large2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:impact/foliage/large3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:impact/foliage/large4",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "crack.stone": {
+    "subtitle": "subtitles.upheaval.crack.stone",
+    "sounds": [
+      {
+        "name": "upheaval:crack/stone1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:crack/stone2",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:crack/stone3",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:crack/stone4",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:crack/stone5",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:crack/stone6",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "crack.wood": {
+    "subtitle": "subtitles.upheaval.crack.wood",
+    "sounds": [
+      {
+        "name": "upheaval:crack/wood1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:crack/wood2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:crack/wood3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:crack/wood4",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:crack/wood5",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:crack/wood6",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "stress.stone": {
+    "subtitle": "subtitles.upheaval.stress.stone",
+    "sounds": [
+      {
+        "name": "upheaval:stress/stone1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:stress/stone2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:stress/stone3",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:stress/stone4",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "stress.wood": {
+    "subtitle": "subtitles.upheaval.stress.wood",
+    "sounds": [
+      {
+        "name": "upheaval:stress/wood1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:stress/wood2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:stress/wood3",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:stress/wood4",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:stress/wood5",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "stress.metal": {
+    "subtitle": "subtitles.upheaval.stress.metal",
+    "sounds": [
+      {
+        "name": "upheaval:stress/metal1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:stress/metal2",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:stress/metal3",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:stress/metal4",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "debris.roll": {
+    "subtitle": "subtitles.upheaval.debris.roll",
+    "sounds": [
+      {
+        "name": "upheaval:debris/roll1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:debris/roll2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:debris/roll3",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:debris/roll4",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:debris/roll5",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "upheaval:debris/roll6",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "debris.slide": {
+    "subtitle": "subtitles.upheaval.debris.slide",
+    "sounds": [
+      {
+        "name": "upheaval:debris/slide1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "upheaval:debris/slide2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "upheaval:debris/slide3",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "upheaval:debris/slide4",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "debris.rain.stone": {
+    "subtitle": "subtitles.upheaval.debris.rain",
+    "sounds": [
+      {
+        "name": "upheaval:debris/rain/stone1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:debris/rain/stone2",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "upheaval:debris/rain/stone3",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "debris.rain.dirt": {
+    "subtitle": "subtitles.upheaval.debris.rain",
+    "sounds": [
+      {
+        "name": "upheaval:debris/rain/dirt1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:debris/rain/dirt2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:debris/rain/dirt3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "debris.rain.wood": {
+    "subtitle": "subtitles.upheaval.debris.rain",
+    "sounds": [
+      {
+        "name": "upheaval:debris/rain/wood1",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "upheaval:debris/rain/wood2",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "upheaval:debris/rain/wood3",
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "debris.settle.stone": {
+    "subtitle": "subtitles.upheaval.debris.settle",
+    "sounds": [
+      {
+        "name": "upheaval:debris/settle/stone1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "upheaval:debris/settle/stone2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "upheaval:debris/settle/stone3",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "upheaval:debris/settle/stone4",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "debris.settle.dirt": {
+    "subtitle": "subtitles.upheaval.debris.settle",
+    "sounds": [
+      {
+        "name": "upheaval:debris/settle/dirt1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "upheaval:debris/settle/dirt2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "upheaval:debris/settle/dirt3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "debris.settle.wood": {
+    "subtitle": "subtitles.upheaval.debris.settle",
+    "sounds": [
+      {
+        "name": "upheaval:debris/settle/wood1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "upheaval:debris/settle/wood2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "upheaval:debris/settle/wood3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "collapse": {
+    "subtitle": "subtitles.upheaval.collapse",
+    "sounds": [
+      {
+        "name": "upheaval:collapse1",
+        "attenuation_distance": 128
+      },
+      {
+        "name": "upheaval:collapse2",
+        "attenuation_distance": 128
+      },
+      {
+        "name": "upheaval:collapse3",
+        "attenuation_distance": 128
+      },
+      {
+        "name": "upheaval:collapse4",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "explosion.near": {
+    "subtitle": "subtitles.upheaval.explosion",
+    "sounds": [
+      {
+        "name": "upheaval:explosion/near1",
+        "attenuation_distance": 112
+      },
+      {
+        "name": "upheaval:explosion/near2",
+        "attenuation_distance": 112
+      },
+      {
+        "name": "upheaval:explosion/near3",
+        "attenuation_distance": 112
+      },
+      {
+        "name": "upheaval:explosion/near4",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "explosion.far": {
+    "subtitle": "subtitles.upheaval.explosion",
+    "sounds": [
+      {
+        "name": "upheaval:explosion/far1",
+        "attenuation_distance": 320
+      },
+      {
+        "name": "upheaval:explosion/far2",
+        "attenuation_distance": 320
+      },
+      {
+        "name": "upheaval:explosion/far3",
+        "attenuation_distance": 320
+      },
+      {
+        "name": "upheaval:explosion/far4",
+        "attenuation_distance": 320
+      }
+    ]
+  },
+  "explosion.sub": {
+    "subtitle": "subtitles.upheaval.explosion",
+    "sounds": [
+      {
+        "name": "upheaval:explosion/sub1",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "upheaval:explosion/sub2",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "upheaval:explosion/sub3",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "dust.wash": {
+    "subtitle": "subtitles.upheaval.dust.wash",
+    "sounds": [
+      {
+        "name": "upheaval:dust/wash1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:dust/wash2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:dust/wash3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:dust/wash4",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "water.splash": {
+    "subtitle": "subtitles.upheaval.water.splash",
+    "sounds": [
+      {
+        "name": "upheaval:water/splash1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:water/splash2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:water/splash3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "upheaval:water/splash4",
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}

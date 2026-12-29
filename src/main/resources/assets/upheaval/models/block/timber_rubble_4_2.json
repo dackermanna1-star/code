@@ -1,0 +1,6 @@
+{
+  "parent": "upheaval:block/rubble/heap_4_2",
+  "textures": {
+    "rubble": "upheaval:block/timber_rubble"
+  }
+}

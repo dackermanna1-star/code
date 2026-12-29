@@ -1,0 +1,9 @@
+{
+  "death.attack.upheaval.crushed": "%1$s was crushed by falling debris",
+  "death.attack.upheaval.crushed.player": "%1$s was crushed by falling debris whilst fighting %2$s",
+  "commands.upheaval.blast": "Detonated a blast of power %s",
+  "commands.upheaval.collapse": "Fractured %s blocks",
+  "commands.upheaval.clear": "Cleared all pending destruction",
+  "commands.upheaval.reload": "Reloaded config/upheaval.json",
+  "commands.upheaval.status": "Chunks: %s, analyses: %s, pending releases: %s, pending edits: %s, last tick: %s ms"
+}
