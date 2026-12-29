@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/gravestone"},"facing=east":{"model":"hearthwild:block/gravestone","y":90},"facing=south":{"model":"hearthwild:block/gravestone","y":180},"facing=west":{"model":"hearthwild:block/gravestone","y":270}}}

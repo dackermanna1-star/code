@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/shelf_fungus"},"facing=east":{"model":"hearthwild:block/shelf_fungus","y":90},"facing=south":{"model":"hearthwild:block/shelf_fungus","y":180},"facing=west":{"model":"hearthwild:block/shelf_fungus","y":270}}}

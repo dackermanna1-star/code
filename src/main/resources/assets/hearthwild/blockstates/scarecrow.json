@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/scarecrow"},"facing=east":{"model":"hearthwild:block/scarecrow","y":90},"facing=south":{"model":"hearthwild:block/scarecrow","y":180},"facing=west":{"model":"hearthwild:block/scarecrow","y":270}}}

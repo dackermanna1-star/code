@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/jersey_barrier"},"facing=east":{"model":"hearthwild:block/jersey_barrier","y":90},"facing=south":{"model":"hearthwild:block/jersey_barrier","y":180},"facing=west":{"model":"hearthwild:block/jersey_barrier","y":270}}}

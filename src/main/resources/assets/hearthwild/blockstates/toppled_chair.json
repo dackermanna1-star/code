@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/toppled_chair"},"facing=east":{"model":"hearthwild:block/toppled_chair","y":90},"facing=south":{"model":"hearthwild:block/toppled_chair","y":180},"facing=west":{"model":"hearthwild:block/toppled_chair","y":270}}}

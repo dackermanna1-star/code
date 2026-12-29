@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/small_crate"},"facing=east":{"model":"hearthwild:block/small_crate","y":90},"facing=south":{"model":"hearthwild:block/small_crate","y":180},"facing=west":{"model":"hearthwild:block/small_crate","y":270}}}

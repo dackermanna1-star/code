@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/exhaust_fan"},"facing=east":{"model":"hearthwild:block/exhaust_fan","y":90},"facing=south":{"model":"hearthwild:block/exhaust_fan","y":180},"facing=west":{"model":"hearthwild:block/exhaust_fan","y":270}}}

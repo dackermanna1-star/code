@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/saguaro_arm"},"facing=east":{"model":"hearthwild:block/saguaro_arm","y":90},"facing=south":{"model":"hearthwild:block/saguaro_arm","y":180},"facing=west":{"model":"hearthwild:block/saguaro_arm","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/botanical_plate"},"facing=east":{"model":"hearthwild:block/botanical_plate","y":90},"facing=south":{"model":"hearthwild:block/botanical_plate","y":180},"facing=west":{"model":"hearthwild:block/botanical_plate","y":270}}}

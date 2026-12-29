@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/beehive_skep"},"facing=east":{"model":"hearthwild:block/beehive_skep","y":90},"facing=south":{"model":"hearthwild:block/beehive_skep","y":180},"facing=west":{"model":"hearthwild:block/beehive_skep","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/globe"},"facing=east":{"model":"hearthwild:block/globe","y":90},"facing=south":{"model":"hearthwild:block/globe","y":180},"facing=west":{"model":"hearthwild:block/globe","y":270}}}

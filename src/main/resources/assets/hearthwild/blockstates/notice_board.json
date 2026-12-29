@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/notice_board"},"facing=east":{"model":"hearthwild:block/notice_board","y":90},"facing=south":{"model":"hearthwild:block/notice_board","y":180},"facing=west":{"model":"hearthwild:block/notice_board","y":270}}}

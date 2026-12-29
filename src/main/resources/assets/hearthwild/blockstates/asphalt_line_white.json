@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/asphalt_line_white"},"facing=east":{"model":"hearthwild:block/asphalt_line_white","y":90},"facing=south":{"model":"hearthwild:block/asphalt_line_white","y":180},"facing=west":{"model":"hearthwild:block/asphalt_line_white","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/cash_register"},"facing=east":{"model":"hearthwild:block/cash_register","y":90},"facing=south":{"model":"hearthwild:block/cash_register","y":180},"facing=west":{"model":"hearthwild:block/cash_register","y":270}}}

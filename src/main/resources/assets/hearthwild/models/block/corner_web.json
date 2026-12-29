@@ -1,0 +1,1 @@
+{"textures":{"t0":"hearthwild:block/cobweb_corner","particle":"hearthwild:block/cobweb_corner"},"elements":[{"from":[0,0,8],"to":[16,16,8],"faces":{"north":{"texture":"#t0","uv":[16,0,0,16]},"south":{"texture":"#t0","uv":[0,0,16,16]}},"shade":false,"rotation":{"origin":[8,8,8],"x":0,"y":45,"z":0}}],"ambientocclusion":false,"parent":"minecraft:block/block"}

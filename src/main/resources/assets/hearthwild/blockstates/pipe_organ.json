@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/pipe_organ"},"facing=east":{"model":"hearthwild:block/pipe_organ","y":90},"facing=south":{"model":"hearthwild:block/pipe_organ","y":180},"facing=west":{"model":"hearthwild:block/pipe_organ","y":270}}}

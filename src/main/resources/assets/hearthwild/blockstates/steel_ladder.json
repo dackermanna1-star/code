@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/steel_ladder"},"facing=east":{"model":"hearthwild:block/steel_ladder","y":90},"facing=south":{"model":"hearthwild:block/steel_ladder","y":180},"facing=west":{"model":"hearthwild:block/steel_ladder","y":270}}}

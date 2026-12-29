@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/warning_wall_sign"},"facing=east":{"model":"hearthwild:block/warning_wall_sign","y":90},"facing=south":{"model":"hearthwild:block/warning_wall_sign","y":180},"facing=west":{"model":"hearthwild:block/warning_wall_sign","y":270}}}

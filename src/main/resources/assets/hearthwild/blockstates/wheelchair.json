@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/wheelchair"},"facing=east":{"model":"hearthwild:block/wheelchair","y":90},"facing=south":{"model":"hearthwild:block/wheelchair","y":180},"facing=west":{"model":"hearthwild:block/wheelchair","y":270}}}

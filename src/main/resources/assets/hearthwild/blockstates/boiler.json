@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/boiler"},"facing=east":{"model":"hearthwild:block/boiler","y":90},"facing=south":{"model":"hearthwild:block/boiler","y":180},"facing=west":{"model":"hearthwild:block/boiler","y":270}}}

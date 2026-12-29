@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/shopping_trolley"},"facing=east":{"model":"hearthwild:block/shopping_trolley","y":90},"facing=south":{"model":"hearthwild:block/shopping_trolley","y":180},"facing=west":{"model":"hearthwild:block/shopping_trolley","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/birdbath"},"facing=east":{"model":"hearthwild:block/birdbath","y":90},"facing=south":{"model":"hearthwild:block/birdbath","y":180},"facing=west":{"model":"hearthwild:block/birdbath","y":270}}}

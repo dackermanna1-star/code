@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/road_arrow"},"facing=east":{"model":"hearthwild:block/road_arrow","y":90},"facing=south":{"model":"hearthwild:block/road_arrow","y":180},"facing=west":{"model":"hearthwild:block/road_arrow","y":270}}}

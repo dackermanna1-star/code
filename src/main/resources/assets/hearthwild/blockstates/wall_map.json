@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/wall_map"},"facing=east":{"model":"hearthwild:block/wall_map","y":90},"facing=south":{"model":"hearthwild:block/wall_map","y":180},"facing=west":{"model":"hearthwild:block/wall_map","y":270}}}

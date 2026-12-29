@@ -1,0 +1,1 @@
+{"variants":{"tip=true":[{"model":"hearthwild:block/wisteria_tip"},{"model":"hearthwild:block/wisteria_tip","y":90}],"tip=false":[{"model":"hearthwild:block/wisteria_mid"},{"model":"hearthwild:block/wisteria_mid","y":90}]}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/lab_bench"},"facing=east":{"model":"hearthwild:block/lab_bench","y":90},"facing=south":{"model":"hearthwild:block/lab_bench","y":180},"facing=west":{"model":"hearthwild:block/lab_bench","y":270}}}

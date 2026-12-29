@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/landscape_painting"},"facing=east":{"model":"hearthwild:block/landscape_painting","y":90},"facing=south":{"model":"hearthwild:block/landscape_painting","y":180},"facing=west":{"model":"hearthwild:block/landscape_painting","y":270}}}

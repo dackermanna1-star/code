@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"hearthwild:cattail","conditions":[{"condition":"minecraft:block_state_property","block":"hearthwild:cattail","properties":{"half":"lower"}}]}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

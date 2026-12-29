@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/fallen_drum"},"facing=east":{"model":"hearthwild:block/fallen_drum","y":90},"facing=south":{"model":"hearthwild:block/fallen_drum","y":180},"facing=west":{"model":"hearthwild:block/fallen_drum","y":270}}}

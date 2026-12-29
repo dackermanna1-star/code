@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/locker"},"facing=east":{"model":"hearthwild:block/locker","y":90},"facing=south":{"model":"hearthwild:block/locker","y":180},"facing=west":{"model":"hearthwild:block/locker","y":270}}}

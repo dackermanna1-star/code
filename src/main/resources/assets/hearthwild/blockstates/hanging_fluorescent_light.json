@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/hanging_fluorescent_light"},"facing=east":{"model":"hearthwild:block/hanging_fluorescent_light","y":90},"facing=south":{"model":"hearthwild:block/hanging_fluorescent_light","y":180},"facing=west":{"model":"hearthwild:block/hanging_fluorescent_light","y":270}}}

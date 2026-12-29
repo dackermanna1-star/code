@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/graffiti"},"facing=east":{"model":"hearthwild:block/graffiti","y":90},"facing=south":{"model":"hearthwild:block/graffiti","y":180},"facing=west":{"model":"hearthwild:block/graffiti","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/school_desk"},"facing=east":{"model":"hearthwild:block/school_desk","y":90},"facing=south":{"model":"hearthwild:block/school_desk","y":180},"facing=west":{"model":"hearthwild:block/school_desk","y":270}}}

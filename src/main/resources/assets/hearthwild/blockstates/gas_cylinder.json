@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/gas_cylinder"},"facing=east":{"model":"hearthwild:block/gas_cylinder","y":90},"facing=south":{"model":"hearthwild:block/gas_cylinder","y":180},"facing=west":{"model":"hearthwild:block/gas_cylinder","y":270}}}

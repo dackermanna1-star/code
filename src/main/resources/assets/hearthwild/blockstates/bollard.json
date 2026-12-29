@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/bollard"},"facing=east":{"model":"hearthwild:block/bollard","y":90},"facing=south":{"model":"hearthwild:block/bollard","y":180},"facing=west":{"model":"hearthwild:block/bollard","y":270}}}

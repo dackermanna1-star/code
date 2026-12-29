@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/street_lamp_base"},"facing=east":{"model":"hearthwild:block/street_lamp_base","y":90},"facing=south":{"model":"hearthwild:block/street_lamp_base","y":180},"facing=west":{"model":"hearthwild:block/street_lamp_base","y":270}}}

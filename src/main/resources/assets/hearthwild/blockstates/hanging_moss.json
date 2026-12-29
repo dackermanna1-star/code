@@ -1,0 +1,1 @@
+{"variants":{"tip=true":[{"model":"hearthwild:block/hanging_moss_tip"},{"model":"hearthwild:block/hanging_moss_tip","y":90}],"tip=false":[{"model":"hearthwild:block/hanging_moss_mid"},{"model":"hearthwild:block/hanging_moss_mid","y":90}]}}

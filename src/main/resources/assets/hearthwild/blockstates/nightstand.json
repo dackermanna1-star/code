@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/nightstand"},"facing=east":{"model":"hearthwild:block/nightstand","y":90},"facing=south":{"model":"hearthwild:block/nightstand","y":180},"facing=west":{"model":"hearthwild:block/nightstand","y":270}}}

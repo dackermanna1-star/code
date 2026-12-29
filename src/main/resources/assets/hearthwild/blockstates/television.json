@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/television"},"facing=east":{"model":"hearthwild:block/television","y":90},"facing=south":{"model":"hearthwild:block/television","y":180},"facing=west":{"model":"hearthwild:block/television","y":270}}}

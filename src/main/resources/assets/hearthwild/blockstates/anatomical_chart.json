@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/anatomical_chart"},"facing=east":{"model":"hearthwild:block/anatomical_chart","y":90},"facing=south":{"model":"hearthwild:block/anatomical_chart","y":180},"facing=west":{"model":"hearthwild:block/anatomical_chart","y":270}}}

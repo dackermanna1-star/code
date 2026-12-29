@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/school_chair"},"facing=east":{"model":"hearthwild:block/school_chair","y":90},"facing=south":{"model":"hearthwild:block/school_chair","y":180},"facing=west":{"model":"hearthwild:block/school_chair","y":270}}}

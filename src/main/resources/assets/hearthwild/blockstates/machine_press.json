@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/machine_press"},"facing=east":{"model":"hearthwild:block/machine_press","y":90},"facing=south":{"model":"hearthwild:block/machine_press","y":180},"facing=west":{"model":"hearthwild:block/machine_press","y":270}}}

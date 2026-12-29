@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/planter"},"facing=east":{"model":"hearthwild:block/planter","y":90},"facing=south":{"model":"hearthwild:block/planter","y":180},"facing=west":{"model":"hearthwild:block/planter","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/garbage_bags"},"facing=east":{"model":"hearthwild:block/garbage_bags","y":90},"facing=south":{"model":"hearthwild:block/garbage_bags","y":180},"facing=west":{"model":"hearthwild:block/garbage_bags","y":270}}}

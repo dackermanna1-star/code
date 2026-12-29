@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/shop_shelf"},"facing=east":{"model":"hearthwild:block/shop_shelf","y":90},"facing=south":{"model":"hearthwild:block/shop_shelf","y":180},"facing=west":{"model":"hearthwild:block/shop_shelf","y":270}}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"hearthwild:alpine_gentian"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

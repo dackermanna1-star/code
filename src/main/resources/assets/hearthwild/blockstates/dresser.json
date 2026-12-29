@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/dresser"},"facing=east":{"model":"hearthwild:block/dresser","y":90},"facing=south":{"model":"hearthwild:block/dresser","y":180},"facing=west":{"model":"hearthwild:block/dresser","y":270}}}

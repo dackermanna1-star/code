@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/traffic_cone"},"facing=east":{"model":"hearthwild:block/traffic_cone","y":90},"facing=south":{"model":"hearthwild:block/traffic_cone","y":180},"facing=west":{"model":"hearthwild:block/traffic_cone","y":270}}}

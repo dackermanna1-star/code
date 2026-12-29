@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/medical_trolley"},"facing=east":{"model":"hearthwild:block/medical_trolley","y":90},"facing=south":{"model":"hearthwild:block/medical_trolley","y":180},"facing=west":{"model":"hearthwild:block/medical_trolley","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/phone_booth_top"},"facing=east":{"model":"hearthwild:block/phone_booth_top","y":90},"facing=south":{"model":"hearthwild:block/phone_booth_top","y":180},"facing=west":{"model":"hearthwild:block/phone_booth_top","y":270}}}

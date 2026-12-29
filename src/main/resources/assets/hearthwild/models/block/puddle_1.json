@@ -1,0 +1,1 @@
+{"textures":{"t0":"hearthwild:block/puddle_full","particle":"hearthwild:block/puddle_full"},"elements":[{"from":[0,0.18,0],"to":[16,0.18,16],"faces":{"up":{"texture":"#t0","uv":[0,0,16,16]}},"shade":false}],"ambientocclusion":false,"parent":"minecraft:block/block"}

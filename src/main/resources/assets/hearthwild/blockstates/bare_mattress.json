@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/bare_mattress"},"facing=east":{"model":"hearthwild:block/bare_mattress","y":90},"facing=south":{"model":"hearthwild:block/bare_mattress","y":180},"facing=west":{"model":"hearthwild:block/bare_mattress","y":270}}}

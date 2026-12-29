@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/ceiling_vent"},"facing=east":{"model":"hearthwild:block/ceiling_vent","y":90},"facing=south":{"model":"hearthwild:block/ceiling_vent","y":180},"facing=west":{"model":"hearthwild:block/ceiling_vent","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/towel_rail"},"facing=east":{"model":"hearthwild:block/towel_rail","y":90},"facing=south":{"model":"hearthwild:block/towel_rail","y":180},"facing=west":{"model":"hearthwild:block/towel_rail","y":270}}}

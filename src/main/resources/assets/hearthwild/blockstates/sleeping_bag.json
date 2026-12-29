@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/sleeping_bag"},"facing=east":{"model":"hearthwild:block/sleeping_bag","y":90},"facing=south":{"model":"hearthwild:block/sleeping_bag","y":180},"facing=west":{"model":"hearthwild:block/sleeping_bag","y":270}}}

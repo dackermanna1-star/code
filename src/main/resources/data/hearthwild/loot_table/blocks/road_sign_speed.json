@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"hearthwild:road_sign_speed"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

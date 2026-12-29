@@ -1,0 +1,1 @@
+{"textures":{"t0":"hearthwild:block/steel_worn","t1":"hearthwild:block/chain_link","particle":"hearthwild:block/steel_worn"},"elements":[{"from":[0,0,8],"to":[8,16,8],"faces":{"north":{"texture":"#t1","uv":[8,0,0,16]},"south":{"texture":"#t1","uv":[0,0,8,16]}},"shade":false,"rotation":{"origin":[8,8,8],"x":0,"y":-90,"z":0}}],"parent":"minecraft:block/block"}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/danger_poster"},"facing=east":{"model":"hearthwild:block/danger_poster","y":90},"facing=south":{"model":"hearthwild:block/danger_poster","y":180},"facing=west":{"model":"hearthwild:block/danger_poster","y":270}}}

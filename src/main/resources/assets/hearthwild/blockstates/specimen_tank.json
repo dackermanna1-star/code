@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/specimen_tank"},"facing=east":{"model":"hearthwild:block/specimen_tank","y":90},"facing=south":{"model":"hearthwild:block/specimen_tank","y":180},"facing=west":{"model":"hearthwild:block/specimen_tank","y":270}}}

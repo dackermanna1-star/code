@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/piano"},"facing=east":{"model":"hearthwild:block/piano","y":90},"facing=south":{"model":"hearthwild:block/piano","y":180},"facing=west":{"model":"hearthwild:block/piano","y":270}}}

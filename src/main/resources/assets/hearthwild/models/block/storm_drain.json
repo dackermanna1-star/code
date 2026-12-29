@@ -1,0 +1,1 @@
+{"textures":{"t0":"hearthwild:block/storm_drain","particle":"hearthwild:block/storm_drain"},"elements":[{"from":[0,0.4,0],"to":[16,0.4,16],"faces":{"up":{"texture":"#t0","uv":[0,0,16,16]}},"shade":false}],"parent":"minecraft:block/block"}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/camp_tent"},"facing=east":{"model":"hearthwild:block/camp_tent","y":90},"facing=south":{"model":"hearthwild:block/camp_tent","y":180},"facing=west":{"model":"hearthwild:block/camp_tent","y":270}}}

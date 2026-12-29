@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/fume_hood"},"facing=east":{"model":"hearthwild:block/fume_hood","y":90},"facing=south":{"model":"hearthwild:block/fume_hood","y":180},"facing=west":{"model":"hearthwild:block/fume_hood","y":270}}}

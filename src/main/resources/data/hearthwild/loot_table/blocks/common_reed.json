@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"hearthwild:common_reed","conditions":[{"condition":"minecraft:block_state_property","block":"hearthwild:common_reed","properties":{"half":"lower"}}]}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

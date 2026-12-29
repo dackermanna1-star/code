@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/ransacked_bookcase"},"facing=east":{"model":"hearthwild:block/ransacked_bookcase","y":90},"facing=south":{"model":"hearthwild:block/ransacked_bookcase","y":180},"facing=west":{"model":"hearthwild:block/ransacked_bookcase","y":270}}}

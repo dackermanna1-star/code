@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/hazard_stripe"},"facing=east":{"model":"hearthwild:block/hazard_stripe","y":90},"facing=south":{"model":"hearthwild:block/hazard_stripe","y":180},"facing=west":{"model":"hearthwild:block/hazard_stripe","y":270}}}

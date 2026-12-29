@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/bathtub_foot"},"facing=east":{"model":"hearthwild:block/bathtub_foot","y":90},"facing=south":{"model":"hearthwild:block/bathtub_foot","y":180},"facing=west":{"model":"hearthwild:block/bathtub_foot","y":270}}}

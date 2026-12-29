@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/hazard_drum"},"facing=east":{"model":"hearthwild:block/hazard_drum","y":90},"facing=south":{"model":"hearthwild:block/hazard_drum","y":180},"facing=west":{"model":"hearthwild:block/hazard_drum","y":270}}}

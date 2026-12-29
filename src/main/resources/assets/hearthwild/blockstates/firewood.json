@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/firewood"},"facing=east":{"model":"hearthwild:block/firewood","y":90},"facing=south":{"model":"hearthwild:block/firewood","y":180},"facing=west":{"model":"hearthwild:block/firewood","y":270}}}

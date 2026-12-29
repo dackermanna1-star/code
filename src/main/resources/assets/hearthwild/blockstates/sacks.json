@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/sacks"},"facing=east":{"model":"hearthwild:block/sacks","y":90},"facing=south":{"model":"hearthwild:block/sacks","y":180},"facing=west":{"model":"hearthwild:block/sacks","y":270}}}

@@ -1,0 +1,1 @@
+{"textures":{"t0":"hearthwild:block/scattered_papers","particle":"hearthwild:block/scattered_papers"},"elements":[{"from":[0,0.3,0],"to":[16,0.3,16],"faces":{"up":{"texture":"#t0","uv":[0,0,16,16]}},"shade":false}],"ambientocclusion":false,"parent":"minecraft:block/block"}

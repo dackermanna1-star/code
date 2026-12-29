@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/quilted_bed_foot"},"facing=east":{"model":"hearthwild:block/quilted_bed_foot","y":90},"facing=south":{"model":"hearthwild:block/quilted_bed_foot","y":180},"facing=west":{"model":"hearthwild:block/quilted_bed_foot","y":270}}}

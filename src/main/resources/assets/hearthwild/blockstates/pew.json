@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/pew"},"facing=east":{"model":"hearthwild:block/pew","y":90},"facing=south":{"model":"hearthwild:block/pew","y":180},"facing=west":{"model":"hearthwild:block/pew","y":270}}}

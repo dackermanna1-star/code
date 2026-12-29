@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/milestone"},"facing=east":{"model":"hearthwild:block/milestone","y":90},"facing=south":{"model":"hearthwild:block/milestone","y":180},"facing=west":{"model":"hearthwild:block/milestone","y":270}}}

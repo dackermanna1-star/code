@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"hearthwild:mossy_terracotta_roof_slope"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

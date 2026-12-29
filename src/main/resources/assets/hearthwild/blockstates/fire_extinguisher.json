@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/fire_extinguisher"},"facing=east":{"model":"hearthwild:block/fire_extinguisher","y":90},"facing=south":{"model":"hearthwild:block/fire_extinguisher","y":180},"facing=west":{"model":"hearthwild:block/fire_extinguisher","y":270}}}

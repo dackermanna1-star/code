@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/electrical_panel"},"facing=east":{"model":"hearthwild:block/electrical_panel","y":90},"facing=south":{"model":"hearthwild:block/electrical_panel","y":180},"facing=west":{"model":"hearthwild:block/electrical_panel","y":270}}}

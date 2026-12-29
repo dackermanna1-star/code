@@ -1,0 +1,1 @@
+{"variants":{"tip=true":[{"model":"hearthwild:block/lianas_tip"},{"model":"hearthwild:block/lianas_tip","y":90}],"tip=false":[{"model":"hearthwild:block/lianas_mid"},{"model":"hearthwild:block/lianas_mid","y":90}]}}

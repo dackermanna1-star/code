@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/stacked_boxes"},"facing=east":{"model":"hearthwild:block/stacked_boxes","y":90},"facing=south":{"model":"hearthwild:block/stacked_boxes","y":180},"facing=west":{"model":"hearthwild:block/stacked_boxes","y":270}}}

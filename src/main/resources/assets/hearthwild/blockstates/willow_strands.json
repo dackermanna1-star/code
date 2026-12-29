@@ -1,0 +1,1 @@
+{"variants":{"tip=true":[{"model":"hearthwild:block/willow_strands_tip"},{"model":"hearthwild:block/willow_strands_tip","y":90}],"tip=false":[{"model":"hearthwild:block/willow_strands_mid"},{"model":"hearthwild:block/willow_strands_mid","y":90}]}}

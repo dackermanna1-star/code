@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/iv_stand"},"facing=east":{"model":"hearthwild:block/iv_stand","y":90},"facing=south":{"model":"hearthwild:block/iv_stand","y":180},"facing=west":{"model":"hearthwild:block/iv_stand","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/handcart"},"facing=east":{"model":"hearthwild:block/handcart","y":90},"facing=south":{"model":"hearthwild:block/handcart","y":180},"facing=west":{"model":"hearthwild:block/handcart","y":270}}}

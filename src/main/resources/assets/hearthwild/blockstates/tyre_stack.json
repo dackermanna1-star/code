@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/tyre_stack"},"facing=east":{"model":"hearthwild:block/tyre_stack","y":90},"facing=south":{"model":"hearthwild:block/tyre_stack","y":180},"facing=west":{"model":"hearthwild:block/tyre_stack","y":270}}}

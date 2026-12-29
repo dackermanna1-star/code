@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"hearthwild:block/dead_potted_plant"},"facing=east":{"model":"hearthwild:block/dead_potted_plant","y":90},"facing=south":{"model":"hearthwild:block/dead_potted_plant","y":180},"facing=west":{"model":"hearthwild:block/dead_potted_plant","y":270}}}
