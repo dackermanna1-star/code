@@ -6,7 +6,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-client-gametest": ["dev.stratus.test.StratusClientTest", "dev.stratus.test.StratusSystemsTest"],
-		"fabric-gametest": ["dev.stratus.test.StratusServerTest"]
+		"server": ["dev.stratus.test.StratusServerTest"]
 	},
 	"depends": {
 		"stratus": "*"

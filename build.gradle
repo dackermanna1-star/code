@@ -77,6 +77,16 @@ dependencies {
 	}
 }
 
+// Minecraft servers only start once somebody accepted the EULA. That is a decision of whoever runs the tests.
+def eulaAccepted = project.hasProperty('stratus.acceptEula')
+def acceptEula = { File directory ->
+	if (!eulaAccepted) {
+		throw new GradleException('This starts a Minecraft server. If you accept the EULA (https://aka.ms/MinecraftEULA), add -Pstratus.acceptEula')
+	}
+	directory.mkdirs()
+	new File(directory, 'eula.txt').text = 'eula=true\n'
+}
+
 // Runs the finished JAR in an unmodified game with the exact loader version, as a launcher would.
 // Usage: ./gradlew testReleaseJar [-Pstratus.scenes=stage_street] [-Pstratus.sodium]
 def gametestJar = tasks.register('gametestJar', Jar) {
@@ -99,6 +109,11 @@ tasks.register('testReleaseJar', net.fabricmc.loom.task.prod.ClientProductionRun
 	mods.from configurations.productionRuntimeMods, remapGametestJar
 	runDir = layout.buildDirectory.dir('run/releaseJar')
 	jvmArgs.add '-Dfabric.client.gametest'
+	if (project.findProperty('stratus.scenes')?.contains('systems_server')) {
+		doFirst {
+			acceptEula(runDir.get().asFile)
+		}
+	}
 	jvmArgs.add '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
 	['stratus.scenes', 'stratus.distance'].each { name ->
 		if (project.hasProperty(name)) {
@@ -113,16 +128,18 @@ tasks.register('testReleaseJarServer', net.fabricmc.loom.task.prod.ServerProduct
 	mods.from configurations.productionRuntimeMods, remapGametestJar
 	installerVersion = project.fabric_installer_version
 	runDir = layout.buildDirectory.dir('run/releaseJarServer')
-	jvmArgs.add '-Dfabric-api.gametest'
-	def accepted = project.hasProperty('stratus.acceptEula')
-	def eula = layout.buildDirectory.file('run/releaseJarServer/eula.txt')
+	def report = layout.buildDirectory.file('run/releaseJarServer/test-report.txt')
+	programArgs.add 'nogui'
+	jvmArgs.add report.map { "-Dstratus.serverReport=${it.asFile.absolutePath}".toString() }
 	doFirst {
-		// Without this the server quits before the first test and the task would look successful.
-		if (!accepted) {
-			throw new GradleException('A server only runs once you accept the Minecraft EULA (https://aka.ms/MinecraftEULA). If you do, add -Pstratus.acceptEula')
+		acceptEula(runDir.get().asFile)
+		report.get().asFile.delete()
+	}
+	doLast {
+		// A server that quits early also exits normally.
+		if (!report.get().asFile.exists()) {
+			throw new GradleException('The server stopped before its checks were done')
 		}
-		eula.get().asFile.parentFile.mkdirs()
-		eula.get().asFile.text = 'eula=true\n'
 	}
 }
 

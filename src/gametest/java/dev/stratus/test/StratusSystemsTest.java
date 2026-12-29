@@ -9,6 +9,8 @@ import dev.stratus.client.sim.Signal;
 import dev.stratus.client.sim.WeatherPreview;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.world.level.Level;
@@ -19,6 +21,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 
 /** Checks behaviour instead of looks: weather changes, plant motion, other dimensions, switches, commands and reloads. */
@@ -44,6 +47,10 @@ public final class StratusSystemsTest implements FabricClientGameTest {
 			StratusConfig.get().localizedWeather = false;
 			StratusConfig.get().transitionSeconds = TRANSITION_SECONDS;
 		});
+
+		// Needs an accepted EULA, so it has to be asked for.
+		if (filter.contains("systems_server")) this.server(context);
+		if (filter.equals(List.of("systems_server"))) return;
 
 		try (TestSingleplayerContext game = context.worldBuilder().create()) {
 			game.getServer().runOnServer(server -> Stage.build(server.overworld()));
@@ -119,6 +126,34 @@ public final class StratusSystemsTest implements FabricClientGameTest {
 
 		check(last.get(Signal.PRECIPITATION) < 0.05F, "The rain should have stopped: " + last);
 		check(last.get(Signal.WETNESS) > 0.2F, "Surfaces should still be wet right after the rain: " + last);
+	}
+
+	/** Joins a dedicated server and checks that its forecast makes clouds build up before the rain begins. */
+	private void server(ClientGameTestContext context) {
+		Properties properties = new Properties();
+		properties.setProperty("level-type", "minecraft:flat");
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer(properties)) {
+			// Test worlds start with a frozen weather cycle. Rain that never comes must not bring clouds.
+			server.runOnServer(s -> s.overworld().setWeatherParameters(0, 600, false, false));
+			try (TestServerConnection connection = server.connect()) {
+				preview(context, WeatherPreview.AUTO);
+				connection.getClientWorld().waitForChunksDownload(1200);
+				context.waitTicks(100);
+				float frozen = build(context);
+				server.runCommand("gamerule advance_weather true");
+				context.waitTicks(200);
+				float approaching = build(context);
+				boolean raining = context.computeOnClient(client -> client.level.isRaining());
+				Stratus.LOGGER.info("On a dedicated server: cloud build-up {} with a frozen cycle, {} with rain ahead, raining: {}", frozen, approaching, raining);
+				check(frozen < 0.01F, "Clouds build up although the weather cycle is frozen");
+				check(!raining, "The rain came too early for this check");
+				check(approaching > 0.1F, "The forecast of the server had no effect");
+			}
+		}
+	}
+
+	private static float build(ClientGameTestContext context) {
+		return context.computeOnClient(client -> StratusClient.get().simulator().current().get(Signal.BUILD));
 	}
 
 	private static void checkSmooth(Map<Signal, Float> last, Map<Signal, Float> now) {

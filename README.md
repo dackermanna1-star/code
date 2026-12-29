@@ -138,8 +138,19 @@ Tests start the real client, walk through weather scenes and save screenshots un
 ```
 
 `testReleaseJar` runs the finished JAR in an unmodified game. `-Pstratus.scenes` picks scenes by name (`village`, `forest`,
-`snow`, `desert`, `cave`, `stage`, `systems`), `-Pstratus.sodium` adds Sodium. `testReleaseJarServer` loads the JAR on a
-dedicated server and needs `-Pstratus.acceptEula`, because Minecraft servers require you to accept the Minecraft EULA.
+`snow`, `desert`, `cave`, `stage`, `systems`), `-Pstratus.sodium` adds Sodium.
+
+Two checks need a dedicated server: the first runs the JAR on one, the second also joins it with a real client and checks
+the forecast. They only start with `-Pstratus.acceptEula`, by which you accept the
+[Minecraft EULA](https://aka.ms/MinecraftEULA).
+
+```bash
+./gradlew testReleaseJarServer -Pstratus.acceptEula
+```
+
+```bash
+./gradlew testReleaseJar -Pstratus.scenes=systems_server -Pstratus.acceptEula
+```
 
 ## Source layout
 
