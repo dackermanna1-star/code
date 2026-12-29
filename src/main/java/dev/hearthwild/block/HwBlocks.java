@@ -15,6 +15,8 @@ import net.fabricmc.fabric.api.registry.StrippableBlockRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -36,6 +38,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TintedParticleLeavesBlock;
+import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.WallBlock;
@@ -187,7 +190,9 @@ public final class HwBlocks {
 			case "trapdoor" -> q -> new TrapDoorBlock(wood ? BlockSetType.OAK : BlockSetType.COPPER, q);
 			case "glass" -> TransparentBlock::new;
 			case "pane" -> IronBarsBlock::new;
-			case "leaves" -> q -> new TintedParticleLeavesBlock(0.012F, q);
+			// Leaves with a colour of their own shed that colour; the others take the foliage colour of the biome.
+			case "leaves" -> q -> e.tint != null ? new TintedParticleLeavesBlock(0.012F, q)
+					: new UntintedParticleLeavesBlock(0.012F, ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, 0xFF000000 | e.rgb), q);
 			case "branch" -> q -> new ConnectedBlock(e.radius, true, q);
 			case "pipe" -> q -> new ConnectedBlock(e.radius, false, q);
 			case "roof" -> RoofBlock::new;

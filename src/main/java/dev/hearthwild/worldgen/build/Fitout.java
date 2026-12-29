@@ -282,12 +282,16 @@ final class Fitout {
 			}
 			case "library" -> {
 				r.floor("carpet_burgundy");
-				for (int x = r.x0 + 1; x <= r.x1; x += 3) {
+				// Double rows, back to back, with an aisle on either side.
+				for (int x = r.x0 + 1; x < r.x1; x += 4) {
 					for (int z = r.z0 + 1; z < r.z1; z++) {
-						if (d.free(x, y, z)) {
-							d.set(x, y, z, rng.chance(0.4) ? "ransacked_bookcase" : "bookcase", Draft.E);
-							if (rng.chance(0.75)) {
-								d.set(x, y + 1, z, rng.chance(0.4) ? "ransacked_bookcase" : "bookcase", Draft.E);
+						for (int side = 0; side < 2; side++) {
+							Direction f = side == 0 ? Draft.W : Draft.E;
+							if (d.free(x + side, y, z)) {
+								d.set(x + side, y, z, rng.chance(0.4) ? "ransacked_bookcase" : "bookcase", f);
+								if (rng.chance(0.8)) {
+									d.set(x + side, y + 1, z, rng.chance(0.4) ? "ransacked_bookcase" : "bookcase", f);
+								}
 							}
 						}
 					}

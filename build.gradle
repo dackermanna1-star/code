@@ -28,7 +28,7 @@ fabricApi {
 	configureTests {
 		createSourceSet = true
 		modId = 'hearthwild-gametest'
-		enableGameTests = false
+		enableGameTests = true
 		enableClientGameTests = true
 		eula = false
 	}
@@ -39,12 +39,45 @@ loom.runs.named('clientGameTest') {
 	programArgs '--width', '320', '--height', '180'
 }
 
+configurations {
+	prodMods
+}
+
 dependencies {
+	prodMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+}
+
+// The in-game tests, remapped like a released mod.
+def gametestJar = tasks.register('gametestJar', Jar) {
+	from sourceSets.gametest.output
+	// Fabric's server test annotation cannot be read outside the development environment.
+	filesMatching('fabric.mod.json') {
+		filter { it.contains('"fabric-gametest"') ? null : it }
+	}
+	archiveClassifier = 'gametest-dev'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = gametestJar.flatMap { it.archiveFile }
+	classpath.from sourceSets.gametest.compileClasspath
+	addNestedDependencies = false
+	archiveClassifier = 'gametest'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+// Runs the finished JAR in an ordinary Fabric client, outside the development environment.
+tasks.register('releaseClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from remapGametestJar, configurations.prodMods
+	runDir = layout.buildDirectory.dir('run/release')
+	useXVFB = System.getenv('DISPLAY') == null && System.getProperty('os.name').contains('Linux')
+	jvmArgs.addAll '-Xmx3G', '-Dfabric.client.gametest', '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+	programArgs.addAll '--width', '320', '--height', '180'
 }
 
 test {

@@ -55,7 +55,8 @@ public final class Photographer implements FabricClientGameTest {
 			ui.setGameMode(net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode.CREATIVE);
 			ui.setDifficulty(Difficulty.PEACEFUL);
 			ui.setAllowCommands(true);
-			var preset = ui.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(ResourceKey.create(Registries.WORLD_PRESET, Hearthwild.id("hearthwild")));
+			String type = System.getenv().getOrDefault("HW_PRESET", "hearthwild:hearthwild");
+			var preset = ui.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(ResourceKey.create(Registries.WORLD_PRESET, net.minecraft.resources.Identifier.parse(type)));
 			ui.setWorldType(new net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.WorldTypeEntry(preset));
 		}).create()) {
 			for (String c : List.of("gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false", "gamemode spectator @a", "time set 3500", "weather clear")) {
@@ -75,21 +76,37 @@ public final class Photographer implements FabricClientGameTest {
 					continue;
 				}
 				yaw += at[3];
-				if (f.length > 5) {
-					for (String c : f[5].split(";")) {
-						world.getServer().runCommand(c.trim());
-					}
+				int wait = f.length > 6 ? Integer.parseInt(f[6].trim()) : 0;
+				if (wait == 0) {
+					commands(world, f);
 				}
 				long t0 = System.nanoTime();
-				int wait = f.length > 6 ? Integer.parseInt(f[6].trim()) : 0;
 				world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.1f %s", at[0], at[1] + up, at[2], yaw, f[4].trim()));
 				settle(ctx);
-				ctx.waitTicks(wait);
+				if (wait > 0) {
+					// Changes that need time, such as rain, start once the place is there.
+					commands(world, f);
+					ctx.waitTicks(wait);
+				}
 				ctx.runOnClient(mc -> mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FAST));
 				ctx.waitTick();
 				ctx.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withSize(width, width * 9 / 16).withDestinationDir(out));
 				Hearthwild.LOG.info(String.format(Locale.ROOT, "PHOTO %s at %.0f %.0f %.0f took %.1fs", name, at[0], at[1] + up, at[2], (System.nanoTime() - t0) / 1e9));
 				ctx.runOnClient(mc -> mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF));
+				if (System.getenv("HW_FRAMES") != null) {
+					ctx.waitTicks(5);
+					long t1 = System.nanoTime();
+					ctx.waitTicks(20);
+					Hearthwild.LOG.info(String.format(Locale.ROOT, "PHOTO frame %s %.0f ms", name, (System.nanoTime() - t1) / 2e7));
+				}
+			}
+		}
+	}
+
+	private static void commands(TestSingleplayerContext world, String[] f) {
+		if (f.length > 5) {
+			for (String c : f[5].split(";")) {
+				world.getServer().runCommand(c.trim());
 			}
 		}
 	}
@@ -127,7 +144,12 @@ public final class Photographer implements FabricClientGameTest {
 	}
 
 	private static double[] locate(MinecraftServer server, String place) {
-		Landscape land = ((HearthwildGenerator) server.overworld().getChunkSource().getGenerator()).landscape();
+		if (!(server.overworld().getChunkSource().getGenerator() instanceof HearthwildGenerator own)) {
+			String[] d = place.split("\\s+");
+			int x = Integer.parseInt(d[0]), z = Integer.parseInt(d[1]);
+			return new double[] {x, server.overworld().getChunk(x >> 4, z >> 4).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15), z, 0};
+		}
+		Landscape land = own.landscape();
 		double dx = 0, dz = 0;
 		int plus = place.indexOf('+');
 		if (plus > 0) {

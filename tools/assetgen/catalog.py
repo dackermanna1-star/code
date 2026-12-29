@@ -357,7 +357,7 @@ def roof(id, tex, sheath, mat='ceramic', tab='materials'):
         b.box(0, i * 4, i * 4 + 4, 16, i * 4 + 4, 16, sheath, skip='u')
     r = Model(tex)
     r.box(0, -2.4, -1.2, 16, 0.6, L / 2 + 0.6, {'u': tex, 'd': sheath, 'n': tex, 'e': sheath, 'w': sheath}, rot=R)
-    r.box(0, -2.4, -L / 2 - 0.6, 16, 0.6, 1.2, {'u': tex, 'd': sheath, 's': tex, 'e': sheath, 'w': sheath}, rot=((8, 0, 16), 45, 0, 0))
+    r.box(0, -2.4, 15.4 - L / 2, 16, 0.6, 17.2, {'u': tex, 'd': sheath, 's': tex, 'e': sheath, 'w': sheath}, rot=((8, 0, 16), 45, 0, 0))
     r.box(0, 7.6, 6.4, 16, 9.4, 9.6, tex)
     a = model(f'{id}_slope', m)
     c = model(f'{id}_gable', b)

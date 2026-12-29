@@ -1,6 +1,6 @@
 # Hearthwild
 
-A world-generation and environment overhaul for **Minecraft 1.21.11** on **Fabric**. It adds its own terrain, 29 regions with their own
+A world-generation and environment overhaul for **Minecraft 1.21.11** on **Fabric**. It adds its own terrain, 24 land regions with their own
 vegetation, 776 blocks with drawn materials and custom models, villages, and ten kinds of large, fully furnished places to explore.
 
 It keeps Minecraft's scale, blocks and rules. Everything is made of blocks you can break, collect and build with.
@@ -114,6 +114,8 @@ Other tasks:
 | `./gradlew runClient` | Start the game with the mod |
 | `./gradlew test` | Landscape and building tests (no game window) |
 | `./gradlew test --tests '*SketchTest' -Psketch=13@0:5` | Print the floor plans of one building |
+| `./gradlew runGameTest` | Checks on a dedicated server: every block state, loot, puddles, world data |
+| `./gradlew releaseClient` | Run the finished JAR in an ordinary Fabric client, outside the development environment, with the same photo test |
 | `./gradlew runClientGameTest` | Create a world in the real client and photograph it; see `Photographer` for the shot list |
 
 ### Assets
@@ -143,7 +145,7 @@ src/main/java/dev/hearthwild/
 src/client/java/    Wind, wetness, ambience and render layers.
 tools/assetgen/     Everything drawn or synthesised.
 src/test/           Determinism, seams, water, reachability and furnishing of rooms.
-src/gametest/       Photographer and generation benchmark in the real client.
+src/gametest/       Photographer and generation benchmark in the real client, checks on a dedicated server.
 ```
 
 A site is chosen by `Sites`, levelled into the terrain by `Landscape`, and registered as a normal Minecraft structure so that `/locate` works. Its blueprint is drawn once in memory and then

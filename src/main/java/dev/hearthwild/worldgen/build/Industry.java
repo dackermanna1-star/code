@@ -473,7 +473,7 @@ final class Industry {
 	}
 
 	static void container(Draft d, int x, int z, Rng rng) {
-		String c = rng.pick("red_terracotta", "blue_terracotta", "green_terracotta", "orange_terracotta", "rusted_corrugated_iron", "painted_corrugated_iron");
+		String c = rng.pick("red_terracotta", "cyan_terracotta", "green_terracotta", "orange_terracotta", "rusted_corrugated_iron", "painted_corrugated_iron");
 		if (!d.open(x, 0, z) || !d.open(x + 2, 0, z + 7)) {
 			return;
 		}
@@ -490,6 +490,10 @@ final class Industry {
 
 	/** An articulated lorry left where it stood. */
 	static void truck(Draft d, int x, int z, Direction f) {
+		truck(d, x, z, f, d.rng.pick("green_terracotta", "cyan_terracotta", "red_terracotta"));
+	}
+
+	private static void truck(Draft d, int x, int z, Direction f, String paint) {
 		Draft t = d.sub(f == Draft.E || f == Draft.W ? x - 7 : x - 1, 0, f == Draft.E || f == Draft.W ? z - 1 : z - 7, 3, 14, switch (f) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; });
 		if (!t.open(0, 1, 0) || !t.open(2, 1, 13)) {
 			return;
@@ -499,10 +503,10 @@ final class Industry {
 			t.set(2, 0, wz, "tyre_stack");
 			t.set(1, 0, wz, "steel_plate_small");
 		}
-		t.fill(0, 1, 0, 2, 1, 3, "blue_terracotta");
-		t.fill(0, 2, 1, 2, 2, 3, "blue_terracotta");
+		t.fill(0, 1, 0, 2, 1, 3, paint);
+		t.fill(0, 2, 1, 2, 2, 3, paint);
 		t.fill(0, 2, 1, 2, 2, 1, "industrial_window_pane");
-		t.fill(0, 3, 1, 2, 3, 3, "blue_terracotta");
+		t.fill(0, 3, 1, 2, 3, 3, paint);
 		t.set(1, 2, 2, "armchair", Draft.N);
 		t.set(0, 1, 0, "steel_plate_small");
 		t.set(2, 1, 0, "steel_plate_small");
@@ -564,8 +568,8 @@ final class Industry {
 		g.pave(66, 44, d.w - 9, 51, Grounds.ASPHALT);
 		g.pave(8, 78, 66, 82, Grounds.ASPHALT);
 		g.pave(8, 45, 58, 49, "gravel_path*3|trodden_path*2|mud_cracked");
-		truck(d, 36, 17, Draft.W);
-		truck(d, 100, 47, Draft.E);
+		truck(d, 36, 17, Draft.W, "green_terracotta");
+		truck(d, 100, 47, Draft.E, "green_terracotta");
 		// Parade-ground flagpole and assault course.
 		d.fill(66, 0, 17, 66, 12, 17, "steel_post");
 		d.set(67, 12, 17, "gray_wool");
