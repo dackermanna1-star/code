@@ -1,0 +1,2410 @@
+{
+	"wind.leaves_soft": {
+		"sounds": [
+			{
+				"name": "terraphonic:wind/leaves_soft_1",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "terraphonic:wind/leaves_soft_2",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "terraphonic:wind/leaves_soft_3",
+				"attenuation_distance": 28
+			}
+		]
+	},
+	"wind.leaves_strong": {
+		"sounds": [
+			{
+				"name": "terraphonic:wind/leaves_strong_1",
+				"attenuation_distance": 36
+			},
+			{
+				"name": "terraphonic:wind/leaves_strong_2",
+				"attenuation_distance": 36
+			}
+		]
+	},
+	"wind.conifer": {
+		"sounds": [
+			{
+				"name": "terraphonic:wind/conifer_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:wind/conifer_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"wind.grass": {
+		"sounds": [
+			{
+				"name": "terraphonic:wind/grass_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:wind/grass_2",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"wind.open": {
+		"sounds": [
+			{
+				"name": "terraphonic:wind/open_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:wind/open_2",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"wind.storm": {
+		"sounds": [
+			{
+				"name": "terraphonic:wind/storm_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:wind/storm_2",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"wind.howl": {
+		"sounds": [
+			{
+				"name": "terraphonic:wind/howl_1",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:wind/howl_2",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:wind/howl_3",
+				"attenuation_distance": 30
+			}
+		]
+	},
+	"wind.blizzard": {
+		"sounds": [
+			{
+				"name": "terraphonic:wind/blizzard_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:wind/blizzard_2",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"wind.desert": {
+		"sounds": [
+			{
+				"name": "terraphonic:wind/desert_1",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"rain.leaves": {
+		"sounds": [
+			{
+				"name": "terraphonic:rain/leaves_1",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:rain/leaves_2",
+				"attenuation_distance": 22
+			}
+		]
+	},
+	"rain.soil": {
+		"sounds": [
+			{
+				"name": "terraphonic:rain/soil_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:rain/soil_2",
+				"attenuation_distance": 18
+			}
+		]
+	},
+	"rain.stone": {
+		"sounds": [
+			{
+				"name": "terraphonic:rain/stone_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:rain/stone_2",
+				"attenuation_distance": 20
+			}
+		]
+	},
+	"rain.wood": {
+		"sounds": [
+			{
+				"name": "terraphonic:rain/wood_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:rain/wood_2",
+				"attenuation_distance": 20
+			}
+		]
+	},
+	"rain.metal": {
+		"sounds": [
+			{
+				"name": "terraphonic:rain/metal_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:rain/metal_2",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"rain.glass": {
+		"sounds": [
+			{
+				"name": "terraphonic:rain/glass_1",
+				"attenuation_distance": 18
+			}
+		]
+	},
+	"rain.water": {
+		"sounds": [
+			{
+				"name": "terraphonic:rain/water_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:rain/water_2",
+				"attenuation_distance": 20
+			}
+		]
+	},
+	"rain.wash": {
+		"sounds": [
+			{
+				"name": "terraphonic:rain/wash_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:rain/wash_2",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"water.trickle": {
+		"sounds": [
+			{
+				"name": "terraphonic:water/trickle_1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "terraphonic:water/trickle_2",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"water.stream": {
+		"sounds": [
+			{
+				"name": "terraphonic:water/stream_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:water/stream_2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:water/stream_3",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"water.river": {
+		"sounds": [
+			{
+				"name": "terraphonic:water/river_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:water/river_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"water.waterfall": {
+		"sounds": [
+			{
+				"name": "terraphonic:water/waterfall_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:water/waterfall_2",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"water.lake": {
+		"sounds": [
+			{
+				"name": "terraphonic:water/lake_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:water/lake_2",
+				"attenuation_distance": 18
+			}
+		]
+	},
+	"water.ocean": {
+		"sounds": [
+			{
+				"name": "terraphonic:water/ocean_1",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:water/ocean_2",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:water/ocean_3",
+				"attenuation_distance": 56
+			}
+		]
+	},
+	"fire.torch": {
+		"sounds": [
+			{
+				"name": "terraphonic:fire/torch_1",
+				"attenuation_distance": 7
+			},
+			{
+				"name": "terraphonic:fire/torch_2",
+				"attenuation_distance": 7
+			}
+		]
+	},
+	"fire.campfire": {
+		"sounds": [
+			{
+				"name": "terraphonic:fire/campfire_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:fire/campfire_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:fire/campfire_3",
+				"attenuation_distance": 18
+			}
+		]
+	},
+	"fire.large": {
+		"sounds": [
+			{
+				"name": "terraphonic:fire/large_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:fire/large_2",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"fire.furnace": {
+		"sounds": [
+			{
+				"name": "terraphonic:fire/furnace_1",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"lava.rumble": {
+		"sounds": [
+			{
+				"name": "terraphonic:lava/rumble_1",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:lava/rumble_2",
+				"attenuation_distance": 26
+			}
+		]
+	},
+	"lava.bubble": {
+		"sounds": [
+			{
+				"name": "terraphonic:lava/bubble_1",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:lava/bubble_2",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:lava/bubble_3",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:lava/bubble_4",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:lava/bubble_5",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:lava/bubble_6",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:lava/bubble_7",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:lava/bubble_8",
+				"attenuation_distance": 22
+			}
+		]
+	},
+	"insect.crickets": {
+		"sounds": [
+			{
+				"name": "terraphonic:insect/crickets_1",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:insect/crickets_2",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:insect/crickets_3",
+				"attenuation_distance": 26
+			}
+		]
+	},
+	"insect.cricket_solo": {
+		"sounds": [
+			{
+				"name": "terraphonic:insect/cricket_solo_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:insect/cricket_solo_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:insect/cricket_solo_3",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:insect/cricket_solo_4",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"insect.cicadas": {
+		"sounds": [
+			{
+				"name": "terraphonic:insect/cicadas_1",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:insect/cicadas_2",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:insect/cicadas_3",
+				"attenuation_distance": 30
+			}
+		]
+	},
+	"insect.grasshoppers": {
+		"sounds": [
+			{
+				"name": "terraphonic:insect/grasshoppers_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:insect/grasshoppers_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:insect/grasshoppers_3",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"insect.flies": {
+		"sounds": [
+			{
+				"name": "terraphonic:insect/flies_1",
+				"attenuation_distance": 8
+			}
+		]
+	},
+	"frog.chorus": {
+		"sounds": [
+			{
+				"name": "terraphonic:frog/chorus_1",
+				"attenuation_distance": 36
+			},
+			{
+				"name": "terraphonic:frog/chorus_2",
+				"attenuation_distance": 36
+			},
+			{
+				"name": "terraphonic:frog/chorus_3",
+				"attenuation_distance": 36
+			}
+		]
+	},
+	"frog.single": {
+		"sounds": [
+			{
+				"name": "terraphonic:frog/single_1",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:frog/single_2",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:frog/single_3",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:frog/single_4",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:frog/single_5",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:frog/single_6",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:frog/single_7",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:frog/single_8",
+				"attenuation_distance": 26
+			}
+		]
+	},
+	"bird.distant": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/distant_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/distant_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/distant_3",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"bird.jungle_bed": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/jungle_bed_1",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/jungle_bed_2",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/jungle_bed_3",
+				"attenuation_distance": 44
+			}
+		]
+	},
+	"bird.jungle_night": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/jungle_night_1",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/jungle_night_2",
+				"attenuation_distance": 44
+			}
+		]
+	},
+	"bird.songbird_a": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/songbird_a_1",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_a_2",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_a_3",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_a_4",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_a_5",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_a_6",
+				"attenuation_distance": 44
+			}
+		]
+	},
+	"bird.songbird_b": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/songbird_b_1",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_b_2",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_b_3",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_b_4",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_b_5",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_b_6",
+				"attenuation_distance": 44
+			}
+		]
+	},
+	"bird.songbird_c": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/songbird_c_1",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_c_2",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_c_3",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_c_4",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_c_5",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/songbird_c_6",
+				"attenuation_distance": 44
+			}
+		]
+	},
+	"bird.nightingale": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/nightingale_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/nightingale_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/nightingale_3",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/nightingale_4",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/nightingale_5",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"bird.meadow": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/meadow_1",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/meadow_2",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/meadow_3",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/meadow_4",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/meadow_5",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/meadow_6",
+				"attenuation_distance": 44
+			}
+		]
+	},
+	"bird.marsh": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/marsh_1",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/marsh_2",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/marsh_3",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/marsh_4",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/marsh_5",
+				"attenuation_distance": 44
+			},
+			{
+				"name": "terraphonic:bird/marsh_6",
+				"attenuation_distance": 44
+			}
+		]
+	},
+	"bird.mountain": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/mountain_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/mountain_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/mountain_3",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/mountain_4",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:bird/mountain_5",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"bird.woodpecker": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/woodpecker_1",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/woodpecker_2",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/woodpecker_3",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/woodpecker_4",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/woodpecker_5",
+				"attenuation_distance": 52
+			}
+		]
+	},
+	"bird.cuckoo": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/cuckoo_1",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "terraphonic:bird/cuckoo_2",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "terraphonic:bird/cuckoo_3",
+				"attenuation_distance": 60
+			}
+		]
+	},
+	"bird.corvid": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/corvid_1",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:bird/corvid_2",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:bird/corvid_3",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:bird/corvid_4",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:bird/corvid_5",
+				"attenuation_distance": 56
+			}
+		]
+	},
+	"bird.gull": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/gull_1",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:bird/gull_2",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:bird/gull_3",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:bird/gull_4",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:bird/gull_5",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:bird/gull_6",
+				"attenuation_distance": 56
+			}
+		]
+	},
+	"bird.raptor": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/raptor_1",
+				"attenuation_distance": 72
+			},
+			{
+				"name": "terraphonic:bird/raptor_2",
+				"attenuation_distance": 72
+			},
+			{
+				"name": "terraphonic:bird/raptor_3",
+				"attenuation_distance": 72
+			},
+			{
+				"name": "terraphonic:bird/raptor_4",
+				"attenuation_distance": 72
+			}
+		]
+	},
+	"bird.waterfowl": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/waterfowl_1",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/waterfowl_2",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/waterfowl_3",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/waterfowl_4",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/waterfowl_5",
+				"attenuation_distance": 52
+			}
+		]
+	},
+	"bird.loon": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/loon_1",
+				"attenuation_distance": 72
+			},
+			{
+				"name": "terraphonic:bird/loon_2",
+				"attenuation_distance": 72
+			},
+			{
+				"name": "terraphonic:bird/loon_3",
+				"attenuation_distance": 72
+			}
+		]
+	},
+	"bird.jungle": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/jungle_1",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/jungle_2",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/jungle_3",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/jungle_4",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/jungle_5",
+				"attenuation_distance": 52
+			},
+			{
+				"name": "terraphonic:bird/jungle_6",
+				"attenuation_distance": 52
+			}
+		]
+	},
+	"bird.owl": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/owl_1",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "terraphonic:bird/owl_2",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "terraphonic:bird/owl_3",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "terraphonic:bird/owl_4",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "terraphonic:bird/owl_5",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "terraphonic:bird/owl_6",
+				"attenuation_distance": 60
+			}
+		]
+	},
+	"bird.wings": {
+		"sounds": [
+			{
+				"name": "terraphonic:bird/wings_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:bird/wings_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:bird/wings_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:bird/wings_4",
+				"attenuation_distance": 18
+			}
+		]
+	},
+	"mammal.wolf_far": {
+		"sounds": [
+			{
+				"name": "terraphonic:mammal/wolf_far_1",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "terraphonic:mammal/wolf_far_2",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "terraphonic:mammal/wolf_far_3",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "terraphonic:mammal/wolf_far_4",
+				"attenuation_distance": 96
+			}
+		]
+	},
+	"mammal.coyote": {
+		"sounds": [
+			{
+				"name": "terraphonic:mammal/coyote_1",
+				"attenuation_distance": 80
+			},
+			{
+				"name": "terraphonic:mammal/coyote_2",
+				"attenuation_distance": 80
+			},
+			{
+				"name": "terraphonic:mammal/coyote_3",
+				"attenuation_distance": 80
+			}
+		]
+	},
+	"mammal.elk": {
+		"sounds": [
+			{
+				"name": "terraphonic:mammal/elk_1",
+				"attenuation_distance": 80
+			},
+			{
+				"name": "terraphonic:mammal/elk_2",
+				"attenuation_distance": 80
+			},
+			{
+				"name": "terraphonic:mammal/elk_3",
+				"attenuation_distance": 80
+			}
+		]
+	},
+	"mammal.fox": {
+		"sounds": [
+			{
+				"name": "terraphonic:mammal/fox_1",
+				"attenuation_distance": 56
+			},
+			{
+				"name": "terraphonic:mammal/fox_2",
+				"attenuation_distance": 56
+			}
+		]
+	},
+	"mammal.squirrel": {
+		"sounds": [
+			{
+				"name": "terraphonic:mammal/squirrel_1",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:mammal/squirrel_2",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:mammal/squirrel_3",
+				"attenuation_distance": 30
+			}
+		]
+	},
+	"thunder.near": {
+		"sounds": [
+			{
+				"name": "terraphonic:thunder/near_1",
+				"attenuation_distance": 160
+			},
+			{
+				"name": "terraphonic:thunder/near_2",
+				"attenuation_distance": 160
+			},
+			{
+				"name": "terraphonic:thunder/near_3",
+				"attenuation_distance": 160
+			}
+		],
+		"subtitle": "subtitles.entity.lightning_bolt.thunder"
+	},
+	"thunder.mid": {
+		"sounds": [
+			{
+				"name": "terraphonic:thunder/mid_1",
+				"attenuation_distance": 240
+			},
+			{
+				"name": "terraphonic:thunder/mid_2",
+				"attenuation_distance": 240
+			},
+			{
+				"name": "terraphonic:thunder/mid_3",
+				"attenuation_distance": 240
+			},
+			{
+				"name": "terraphonic:thunder/mid_4",
+				"attenuation_distance": 240
+			}
+		],
+		"subtitle": "subtitles.entity.lightning_bolt.thunder"
+	},
+	"thunder.far": {
+		"sounds": [
+			{
+				"name": "terraphonic:thunder/far_1",
+				"attenuation_distance": 400
+			},
+			{
+				"name": "terraphonic:thunder/far_2",
+				"attenuation_distance": 400
+			},
+			{
+				"name": "terraphonic:thunder/far_3",
+				"attenuation_distance": 400
+			},
+			{
+				"name": "terraphonic:thunder/far_4",
+				"attenuation_distance": 400
+			},
+			{
+				"name": "terraphonic:thunder/far_5",
+				"attenuation_distance": 400
+			}
+		],
+		"subtitle": "subtitles.entity.lightning_bolt.thunder"
+	},
+	"drip.cave": {
+		"sounds": [
+			{
+				"name": "terraphonic:drip/cave_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:drip/cave_2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:drip/cave_3",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:drip/cave_4",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:drip/cave_5",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:drip/cave_6",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:drip/cave_7",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:drip/cave_8",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:drip/cave_9",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:drip/cave_10",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"drip.stone": {
+		"sounds": [
+			{
+				"name": "terraphonic:drip/stone_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:drip/stone_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:drip/stone_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:drip/stone_4",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:drip/stone_5",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:drip/stone_6",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:drip/stone_7",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:drip/stone_8",
+				"attenuation_distance": 18
+			}
+		]
+	},
+	"drip.leaf": {
+		"sounds": [
+			{
+				"name": "terraphonic:drip/leaf_1",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:drip/leaf_2",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:drip/leaf_3",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:drip/leaf_4",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:drip/leaf_5",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:drip/leaf_6",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:drip/leaf_7",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:drip/leaf_8",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"cave.drone": {
+		"sounds": [
+			{
+				"name": "terraphonic:cave/drone_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:cave/drone_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:cave/drone_3",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"cave.draft": {
+		"sounds": [
+			{
+				"name": "terraphonic:cave/draft_1",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:cave/draft_2",
+				"attenuation_distance": 26
+			}
+		]
+	},
+	"cave.pebbles": {
+		"sounds": [
+			{
+				"name": "terraphonic:cave/pebbles_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:cave/pebbles_2",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:cave/pebbles_3",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:cave/pebbles_4",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:cave/pebbles_5",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:cave/pebbles_6",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:cave/pebbles_7",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:cave/pebbles_8",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"cave.rockshift": {
+		"sounds": [
+			{
+				"name": "terraphonic:cave/rockshift_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:cave/rockshift_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:cave/rockshift_3",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:cave/rockshift_4",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "terraphonic:cave/rockshift_5",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"cave.rumble": {
+		"sounds": [
+			{
+				"name": "terraphonic:cave/rumble_1",
+				"attenuation_distance": 80
+			},
+			{
+				"name": "terraphonic:cave/rumble_2",
+				"attenuation_distance": 80
+			},
+			{
+				"name": "terraphonic:cave/rumble_3",
+				"attenuation_distance": 80
+			},
+			{
+				"name": "terraphonic:cave/rumble_4",
+				"attenuation_distance": 80
+			}
+		]
+	},
+	"cave.moan": {
+		"sounds": [
+			{
+				"name": "terraphonic:cave/moan_1",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "terraphonic:cave/moan_2",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "terraphonic:cave/moan_3",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "terraphonic:cave/moan_4",
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"structure.wood_creak": {
+		"sounds": [
+			{
+				"name": "terraphonic:structure/wood_creak_1",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:structure/wood_creak_2",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:structure/wood_creak_3",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:structure/wood_creak_4",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:structure/wood_creak_5",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:structure/wood_creak_6",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:structure/wood_creak_7",
+				"attenuation_distance": 22
+			},
+			{
+				"name": "terraphonic:structure/wood_creak_8",
+				"attenuation_distance": 22
+			}
+		]
+	},
+	"structure.metal": {
+		"sounds": [
+			{
+				"name": "terraphonic:structure/metal_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:structure/metal_2",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:structure/metal_3",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:structure/metal_4",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "terraphonic:structure/metal_5",
+				"attenuation_distance": 32
+			}
+		]
+	},
+	"structure.chain": {
+		"sounds": [
+			{
+				"name": "terraphonic:structure/chain_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:structure/chain_2",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:structure/chain_3",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:structure/chain_4",
+				"attenuation_distance": 20
+			}
+		]
+	},
+	"step.grass": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/grass_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_3",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_4",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_5",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_6",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_7",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_8",
+				"attenuation_distance": 16
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.grass_wet": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/grass_wet_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_wet_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_wet_3",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_wet_4",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_wet_5",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_wet_6",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_wet_7",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/grass_wet_8",
+				"attenuation_distance": 16
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.dirt": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/dirt_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/dirt_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/dirt_3",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/dirt_4",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/dirt_5",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/dirt_6",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/dirt_7",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/dirt_8",
+				"attenuation_distance": 16
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.mud": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/mud_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/mud_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/mud_3",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/mud_4",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/mud_5",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/mud_6",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/mud_7",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/mud_8",
+				"attenuation_distance": 16
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.gravel": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/gravel_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/gravel_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/gravel_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/gravel_4",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/gravel_5",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/gravel_6",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/gravel_7",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/gravel_8",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.sand": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/sand_1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "terraphonic:step/sand_2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "terraphonic:step/sand_3",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "terraphonic:step/sand_4",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "terraphonic:step/sand_5",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "terraphonic:step/sand_6",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "terraphonic:step/sand_7",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "terraphonic:step/sand_8",
+				"attenuation_distance": 14
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.snow": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/snow_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/snow_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/snow_3",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/snow_4",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/snow_5",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/snow_6",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/snow_7",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:step/snow_8",
+				"attenuation_distance": 16
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.leaves": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/leaves_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/leaves_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/leaves_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/leaves_4",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/leaves_5",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/leaves_6",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/leaves_7",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/leaves_8",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.stone": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/stone_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/stone_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/stone_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/stone_4",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/stone_5",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/stone_6",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/stone_7",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/stone_8",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.wood": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/wood_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/wood_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/wood_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/wood_4",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/wood_5",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/wood_6",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/wood_7",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/wood_8",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.metal": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/metal_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:step/metal_2",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:step/metal_3",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:step/metal_4",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:step/metal_5",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:step/metal_6",
+				"attenuation_distance": 20
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.water": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/water_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/water_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/water_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/water_4",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/water_5",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/water_6",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/water_7",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:step/water_8",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.block.generic.footsteps"
+	},
+	"step.twig": {
+		"sounds": [
+			{
+				"name": "terraphonic:step/twig_1",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:step/twig_2",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:step/twig_3",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:step/twig_4",
+				"attenuation_distance": 20
+			},
+			{
+				"name": "terraphonic:step/twig_5",
+				"attenuation_distance": 20
+			}
+		]
+	},
+	"dig.stone": {
+		"sounds": [
+			{
+				"name": "terraphonic:dig/stone_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:dig/stone_2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:dig/stone_3",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:dig/stone_4",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:dig/stone_5",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:dig/stone_6",
+				"attenuation_distance": 24
+			}
+		],
+		"subtitle": "subtitles.block.generic.hit"
+	},
+	"dig.wood": {
+		"sounds": [
+			{
+				"name": "terraphonic:dig/wood_1",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:dig/wood_2",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:dig/wood_3",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:dig/wood_4",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:dig/wood_5",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:dig/wood_6",
+				"attenuation_distance": 26
+			}
+		],
+		"subtitle": "subtitles.block.generic.hit"
+	},
+	"dig.soil": {
+		"sounds": [
+			{
+				"name": "terraphonic:dig/soil_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:dig/soil_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:dig/soil_3",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:dig/soil_4",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:dig/soil_5",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:dig/soil_6",
+				"attenuation_distance": 16
+			}
+		],
+		"subtitle": "subtitles.block.generic.hit"
+	},
+	"break.stone": {
+		"sounds": [
+			{
+				"name": "terraphonic:break/stone_1",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "terraphonic:break/stone_2",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "terraphonic:break/stone_3",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "terraphonic:break/stone_4",
+				"attenuation_distance": 28
+			},
+			{
+				"name": "terraphonic:break/stone_5",
+				"attenuation_distance": 28
+			}
+		],
+		"subtitle": "subtitles.block.generic.break"
+	},
+	"break.wood": {
+		"sounds": [
+			{
+				"name": "terraphonic:break/wood_1",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:break/wood_2",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:break/wood_3",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:break/wood_4",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "terraphonic:break/wood_5",
+				"attenuation_distance": 30
+			}
+		],
+		"subtitle": "subtitles.block.generic.break"
+	},
+	"break.soil": {
+		"sounds": [
+			{
+				"name": "terraphonic:break/soil_1",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:break/soil_2",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:break/soil_3",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:break/soil_4",
+				"attenuation_distance": 18
+			},
+			{
+				"name": "terraphonic:break/soil_5",
+				"attenuation_distance": 18
+			}
+		],
+		"subtitle": "subtitles.block.generic.break"
+	},
+	"break.leaves": {
+		"sounds": [
+			{
+				"name": "terraphonic:break/leaves_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:break/leaves_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:break/leaves_3",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:break/leaves_4",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:break/leaves_5",
+				"attenuation_distance": 16
+			}
+		],
+		"subtitle": "subtitles.block.generic.break"
+	},
+	"debris.stone": {
+		"sounds": [
+			{
+				"name": "terraphonic:debris/stone_1",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:debris/stone_2",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:debris/stone_3",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:debris/stone_4",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:debris/stone_5",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:debris/stone_6",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:debris/stone_7",
+				"attenuation_distance": 26
+			},
+			{
+				"name": "terraphonic:debris/stone_8",
+				"attenuation_distance": 26
+			}
+		]
+	},
+	"debris.dirt": {
+		"sounds": [
+			{
+				"name": "terraphonic:debris/dirt_1",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:debris/dirt_2",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:debris/dirt_3",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:debris/dirt_4",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:debris/dirt_5",
+				"attenuation_distance": 16
+			},
+			{
+				"name": "terraphonic:debris/dirt_6",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"debris.wood": {
+		"sounds": [
+			{
+				"name": "terraphonic:debris/wood_1",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:debris/wood_2",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:debris/wood_3",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:debris/wood_4",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:debris/wood_5",
+				"attenuation_distance": 24
+			},
+			{
+				"name": "terraphonic:debris/wood_6",
+				"attenuation_distance": 24
+			}
+		]
+	},
+	"collapse.stone": {
+		"sounds": [
+			{
+				"name": "terraphonic:collapse/stone_1",
+				"attenuation_distance": 72
+			},
+			{
+				"name": "terraphonic:collapse/stone_2",
+				"attenuation_distance": 72
+			},
+			{
+				"name": "terraphonic:collapse/stone_3",
+				"attenuation_distance": 72
+			},
+			{
+				"name": "terraphonic:collapse/stone_4",
+				"attenuation_distance": 72
+			}
+		]
+	},
+	"collapse.wood": {
+		"sounds": [
+			{
+				"name": "terraphonic:collapse/wood_1",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "terraphonic:collapse/wood_2",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "terraphonic:collapse/wood_3",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "terraphonic:collapse/wood_4",
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"collapse.rumble": {
+		"sounds": [
+			{
+				"name": "terraphonic:collapse/rumble_1",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "terraphonic:collapse/rumble_2",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "terraphonic:collapse/rumble_3",
+				"attenuation_distance": 96
+			}
+		]
+	},
+	"explosion.near": {
+		"sounds": [
+			{
+				"name": "terraphonic:explosion/near_1",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "terraphonic:explosion/near_2",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "terraphonic:explosion/near_3",
+				"attenuation_distance": 96
+			},
+			{
+				"name": "terraphonic:explosion/near_4",
+				"attenuation_distance": 96
+			}
+		],
+		"subtitle": "subtitles.entity.generic.explode"
+	},
+	"explosion.far": {
+		"sounds": [
+			{
+				"name": "terraphonic:explosion/far_1",
+				"attenuation_distance": 240
+			},
+			{
+				"name": "terraphonic:explosion/far_2",
+				"attenuation_distance": 240
+			},
+			{
+				"name": "terraphonic:explosion/far_3",
+				"attenuation_distance": 240
+			},
+			{
+				"name": "terraphonic:explosion/far_4",
+				"attenuation_distance": 240
+			}
+		],
+		"subtitle": "subtitles.entity.generic.explode"
+	},
+	"gear.cloth": {
+		"sounds": [
+			{
+				"name": "terraphonic:gear/cloth_1",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "terraphonic:gear/cloth_2",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "terraphonic:gear/cloth_3",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "terraphonic:gear/cloth_4",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "terraphonic:gear/cloth_5",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "terraphonic:gear/cloth_6",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "terraphonic:gear/cloth_7",
+				"attenuation_distance": 8
+			},
+			{
+				"name": "terraphonic:gear/cloth_8",
+				"attenuation_distance": 8
+			}
+		]
+	},
+	"gear.leather": {
+		"sounds": [
+			{
+				"name": "terraphonic:gear/leather_1",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "terraphonic:gear/leather_2",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "terraphonic:gear/leather_3",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "terraphonic:gear/leather_4",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "terraphonic:gear/leather_5",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "terraphonic:gear/leather_6",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "terraphonic:gear/leather_7",
+				"attenuation_distance": 10
+			},
+			{
+				"name": "terraphonic:gear/leather_8",
+				"attenuation_distance": 10
+			}
+		]
+	},
+	"gear.metal": {
+		"sounds": [
+			{
+				"name": "terraphonic:gear/metal_1",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/metal_2",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/metal_3",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/metal_4",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/metal_5",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/metal_6",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/metal_7",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/metal_8",
+				"attenuation_distance": 12
+			}
+		]
+	},
+	"gear.chain": {
+		"sounds": [
+			{
+				"name": "terraphonic:gear/chain_1",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/chain_2",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/chain_3",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/chain_4",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/chain_5",
+				"attenuation_distance": 12
+			},
+			{
+				"name": "terraphonic:gear/chain_6",
+				"attenuation_distance": 12
+			}
+		]
+	}
+}

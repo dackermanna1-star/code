@@ -1,0 +1,12 @@
+.gradle/
+build/
+out/
+run/
+bin/
+.idea/
+.vscode/
+*.iml
+*.class
+.DS_Store
+__pycache__/
+tools/audio/cache/

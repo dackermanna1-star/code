@@ -1,0 +1,615 @@
+{
+ "bird/corvid_1": [
+  "nps/RavenBlackSandBasin.mp3"
+ ],
+ "bird/corvid_2": [
+  "nps/RavenBlackSandBasin.mp3"
+ ],
+ "bird/corvid_3": [
+  "nps/YELLBBMA20160625094526SM3.mp3"
+ ],
+ "bird/corvid_4": [
+  "ia/apo_64966_75047.mp3"
+ ],
+ "bird/corvid_5": [
+  "ia/apo_64966_75047.mp3"
+ ],
+ "bird/cuckoo_1": [
+  "ia/apo_29055_33450.mp3"
+ ],
+ "bird/cuckoo_2": [
+  "ia/apo_29055_33450.mp3"
+ ],
+ "bird/cuckoo_3": [
+  "ia/apo_13560_15816.mp3"
+ ],
+ "bird/distant_1": [
+  "nps/YELLDawnChorus.mp3"
+ ],
+ "bird/distant_2": [
+  "ia/apo_49866_56872.mp3",
+  "ia/apo_29055_33450.mp3"
+ ],
+ "bird/distant_3": [
+  "ia/apo_41991_47865.mp3",
+  "ia/apo_27852_32098.mp3"
+ ],
+ "bird/gull_1": [
+  "ia/apo_53971_61695.mp3"
+ ],
+ "bird/gull_2": [
+  "ia/apo_53971_61695.mp3"
+ ],
+ "bird/gull_3": [
+  "ia/apo_53971_61695.mp3"
+ ],
+ "bird/gull_4": [
+  "ia/apo_53971_61695.mp3"
+ ],
+ "bird/gull_5": [
+  "ia/red_Animals_Birds__R01-71-Close_up_Seagull.flac"
+ ],
+ "bird/gull_6": [
+  "ia/red_Animals_Birds__R01-71-Close_up_Seagull.flac"
+ ],
+ "bird/jungle_1": [
+  "ia/apo_38530_44041.mp3"
+ ],
+ "bird/jungle_2": [
+  "ia/apo_38530_44041.mp3"
+ ],
+ "bird/jungle_3": [
+  "ia/apo_38549_44060.mp3"
+ ],
+ "bird/jungle_4": [
+  "ia/apo_38549_44060.mp3"
+ ],
+ "bird/jungle_5": [
+  "ia/apo_53938_61659.mp3"
+ ],
+ "bird/jungle_6": [
+  "ia/apo_53938_61659.mp3"
+ ],
+ "bird/jungle_bed_1": [
+  "ia/sse_AMBIENCE__AMBTrop_Jungle_background_1_CS_USC.flac"
+ ],
+ "bird/jungle_bed_2": [
+  "ia/apo_40905_46690.mp3"
+ ],
+ "bird/jungle_bed_3": [
+  "ia/apo_53938_61659.mp3"
+ ],
+ "bird/jungle_night_1": [
+  "ia/apo_31997_36745.mp3",
+  "ia/apo_41798_47667.mp3"
+ ],
+ "bird/jungle_night_2": [
+  "ia/sse_AMBIENCE__AMBTrop_Night_time_jungle_background_CS_USC.flac"
+ ],
+ "bird/loon_1": [
+  "nps/YELLCOLO20160913T18ms.mp3"
+ ],
+ "bird/loon_2": [
+  "nps/YELLCOLO20160913T18ms.mp3"
+ ],
+ "bird/loon_3": [
+  "nps/YELLCOLO20160913T18ms.mp3"
+ ],
+ "bird/marsh_1": [
+  "nps/YELLredwingedblackbird20150427.mp3"
+ ],
+ "bird/marsh_2": [
+  "nps/YELLredwingedblackbird20150427.mp3"
+ ],
+ "bird/marsh_3": [
+  "nps/YELLSORAVIRAWISN20150617T42.mp3"
+ ],
+ "bird/marsh_4": [
+  "nps/Snipe.mp3"
+ ],
+ "bird/marsh_5": [
+  "nps/Snipe.mp3"
+ ],
+ "bird/marsh_6": [
+  "nps/030404GeyserHillAnemoneKilldeerChorus02M10013.mp3"
+ ],
+ "bird/meadow_1": [
+  "nps/YELLWEME20150425ms.mp3"
+ ],
+ "bird/meadow_2": [
+  "nps/YELLWEME20150425ms.mp3"
+ ],
+ "bird/meadow_3": [
+  "ia/red_Animals_Birds__R30-40-Western_Meadow_Lark_Calls.flac"
+ ],
+ "bird/meadow_4": [
+  "ia/red_Animals_Birds__R30-40-Western_Meadow_Lark_Calls.flac"
+ ],
+ "bird/meadow_5": [
+  "nps/YELLSavannahSparrow20150617T22.mp3"
+ ],
+ "bird/meadow_6": [
+  "nps/YELLSavannahSparrow20150617T22.mp3"
+ ],
+ "bird/mountain_1": [
+  "ia/red_Animals_Birds__R30-39-Canyon_Wren_Sings.flac"
+ ],
+ "bird/mountain_2": [
+  "ia/red_Animals_Birds__R30-39-Canyon_Wren_Sings.flac"
+ ],
+ "bird/mountain_3": [
+  "nps/YELLTSOL20160506SM3.mp3"
+ ],
+ "bird/mountain_4": [
+  "nps/YELLTSOL20160506SM3.mp3"
+ ],
+ "bird/mountain_5": [
+  "nps/DipperandGeeseFireholeRiver.mp3"
+ ],
+ "bird/nightingale_1": [
+  "ia/apo_13424_15672.mp3"
+ ],
+ "bird/nightingale_2": [
+  "ia/apo_13424_15672.mp3"
+ ],
+ "bird/nightingale_3": [
+  "ia/apo_13424_15672.mp3"
+ ],
+ "bird/nightingale_4": [
+  "ia/apo_13424_15672.mp3"
+ ],
+ "bird/nightingale_5": [
+  "ia/apo_13424_15672.mp3"
+ ],
+ "bird/owl_1": [
+  "ia/apo_43984_50047.mp3"
+ ],
+ "bird/owl_2": [
+  "ia/apo_43984_50047.mp3"
+ ],
+ "bird/owl_3": [
+  "ia/apo_43984_50047.mp3"
+ ],
+ "bird/owl_4": [
+  "ia/apo_55185_63075.mp3"
+ ],
+ "bird/owl_5": [
+  "ia/apo_55185_63075.mp3"
+ ],
+ "bird/owl_6": [
+  "ia/apo_55185_63075.mp3"
+ ],
+ "bird/raptor_1": [
+  "ia/red_Animals_Birds__R30-34-Red_Tailed_Hawk.flac"
+ ],
+ "bird/raptor_2": [
+  "ia/red_Animals_Birds__R30-34-Red_Tailed_Hawk.flac"
+ ],
+ "bird/raptor_3": [
+  "ia/apo_53105_60685.mp3"
+ ],
+ "bird/raptor_4": [
+  "nps/YELLBAEA20160912T07ms.mp3"
+ ],
+ "bird/songbird_a_1": [
+  "nps/YELLAMRO20160506SM3.mp3"
+ ],
+ "bird/songbird_a_2": [
+  "nps/YELLAMRO20160506SM3.mp3"
+ ],
+ "bird/songbird_a_3": [
+  "nps/YELLAMRO20160506SM3.mp3"
+ ],
+ "bird/songbird_a_4": [
+  "nps/YELLAMRO20160506SM3.mp3"
+ ],
+ "bird/songbird_a_5": [
+  "nps/YELLAMRO20160506SM3.mp3"
+ ],
+ "bird/songbird_a_6": [
+  "nps/YELLAMRO20160506SM3.mp3"
+ ],
+ "bird/songbird_b_1": [
+  "ia/apo_49866_56872.mp3"
+ ],
+ "bird/songbird_b_2": [
+  "ia/apo_49866_56872.mp3"
+ ],
+ "bird/songbird_b_3": [
+  "ia/apo_49866_56872.mp3"
+ ],
+ "bird/songbird_b_4": [
+  "ia/apo_49866_56872.mp3"
+ ],
+ "bird/songbird_b_5": [
+  "ia/apo_49866_56872.mp3"
+ ],
+ "bird/songbird_b_6": [
+  "ia/apo_49866_56872.mp3"
+ ],
+ "bird/songbird_c_1": [
+  "nps/YELLWarblingVireoMammoth20150614T29ms.mp3"
+ ],
+ "bird/songbird_c_2": [
+  "nps/YELLWarblingVireoMammoth20150614T29ms.mp3"
+ ],
+ "bird/songbird_c_3": [
+  "nps/YELLWarblingVireoMammoth20150614T29ms.mp3"
+ ],
+ "bird/songbird_c_4": [
+  "nps/YELLCOYE20160712T08.mp3"
+ ],
+ "bird/songbird_c_5": [
+  "nps/YELLCOYE20160712T08.mp3"
+ ],
+ "bird/songbird_c_6": [
+  "nps/YELLCOYE20160712T08.mp3"
+ ],
+ "bird/waterfowl_1": [
+  "nps/YELLFLBCSACR20075171.mp3"
+ ],
+ "bird/waterfowl_2": [
+  "nps/YELLFLBCSACR20075171.mp3"
+ ],
+ "bird/waterfowl_3": [
+  "nps/YELLCAGE20160914T04ms.mp3"
+ ],
+ "bird/waterfowl_4": [
+  "nps/YELLAMCO20160914T10ms.mp3"
+ ],
+ "bird/waterfowl_5": [
+  "ia/red_Animals_Birds__R30-32-Ducks_Quack_on_Pond.flac"
+ ],
+ "bird/wings_1": [
+  "ia/red_Animals_Birds__R21-40b-Bird_Wings_Flapping.flac"
+ ],
+ "bird/wings_2": [
+  "ia/red_Animals_Birds__R21-40b-Bird_Wings_Flapping.flac"
+ ],
+ "bird/wings_3": [
+  "ia/red_Animals_Birds__R21-40b-Bird_Wings_Flapping.flac"
+ ],
+ "bird/wings_4": [
+  "ia/red_Animals_Birds__R21-40b-Bird_Wings_Flapping.flac"
+ ],
+ "bird/woodpecker_1": [
+  "ia/apo_35074_40313.mp3"
+ ],
+ "bird/woodpecker_2": [
+  "ia/apo_35074_40313.mp3"
+ ],
+ "bird/woodpecker_3": [
+  "ia/apo_35074_40313.mp3"
+ ],
+ "bird/woodpecker_4": [
+  "ia/apo_27852_32098.mp3"
+ ],
+ "bird/woodpecker_5": [
+  "ia/apo_27852_32098.mp3"
+ ],
+ "fire/campfire_1": [
+  "ia/apo_27776_32009.mp3"
+ ],
+ "fire/campfire_2": [
+  "ia/red_Fire__R09-66-Close_Up_Burning_Fire.flac"
+ ],
+ "fire/campfire_3": [
+  "ia/red_Fire__R27-25-Large_Fire_Burning.flac",
+  "ia/apo_40321_46050.mp3"
+ ],
+ "fire/furnace_1": [
+  "ia/red_Fire__R09-60-Furnace_Flame.flac",
+  "ia/red_Fire__R09-67-Small_Crackling_Fire.flac"
+ ],
+ "fire/large_1": [
+  "ia/red_Fire__R30-09-Fires_Burns_Wood_and_Metal_Crackling.flac"
+ ],
+ "fire/large_2": [
+  "ia/sse_FIRE__FIREBurn_Fire_burning_in_cornfield_CS_USC.flac",
+  "nps/YELLMapleFire20160814T08ms.mp3"
+ ],
+ "fire/torch_1": [
+  "ia/sse_FIRE__FIREBurn_Fire_burning_with_rumble_without_crackle_CS_USC.flac",
+  "nps/YELLPealeCabinWoodstove20160914T15ms.mp3"
+ ],
+ "fire/torch_2": [
+  "ia/red_Fire__R09-60-Furnace_Flame.flac",
+  "ia/apo_27776_32009.mp3"
+ ],
+ "frog/chorus_1": [
+  "nps/ChorusFrogs.mp3"
+ ],
+ "frog/chorus_2": [
+  "ia/apo_41798_47667.mp3"
+ ],
+ "frog/chorus_3": [
+  "nps/YELLSpadefootToads20150520T14ms.mp3"
+ ],
+ "frog/single_1": [
+  "ia/red_Animals_Misc__R28-18-Single_Frog_Chirps.flac"
+ ],
+ "frog/single_2": [
+  "ia/red_Animals_Misc__R28-20-Two_Frogs_Chirping.flac"
+ ],
+ "frog/single_3": [
+  "ia/apo_17778_20664.mp3"
+ ],
+ "frog/single_4": [
+  "ia/red_Animals_Misc__R01-47-Frog_Ribbets.flac"
+ ],
+ "frog/single_5": [
+  "ia/red_Animals_Misc__R01-44-Frogs_Croaking.flac"
+ ],
+ "frog/single_6": [
+  "ia/apo_45613_51796.mp3"
+ ],
+ "frog/single_7": [
+  "ia/apo_45613_51796.mp3"
+ ],
+ "frog/single_8": [
+  "ia/apo_45613_51796.mp3"
+ ],
+ "insect/cicadas_1": [
+  "ia/apo_24389_28311.mp3"
+ ],
+ "insect/cicadas_2": [
+  "ia/apo_27700_31932.mp3"
+ ],
+ "insect/cicadas_3": [
+  "ia/apo_32946_37850.mp3"
+ ],
+ "insect/cricket_solo_1": [
+  "ia/red_Animals_Misc__R28-17-High_Chirping_Crickets.flac"
+ ],
+ "insect/cricket_solo_2": [
+  "ia/apo_70552_82256.mp3"
+ ],
+ "insect/cricket_solo_3": [
+  "ia/red_Animals_Misc__R01-49-Crisp_Crickets.flac"
+ ],
+ "insect/cricket_solo_4": [
+  "ia/red_Animals_Misc__R24-14-Cricket_Chirps_Outside.flac"
+ ],
+ "insect/crickets_1": [
+  "ia/red_Animals_Misc__R01-42-Night_Time_Crickets.flac"
+ ],
+ "insect/crickets_2": [
+  "ia/apo_45358_51509.mp3"
+ ],
+ "insect/crickets_3": [
+  "ia/red_Animals_Misc__R01-45-Far_Away_Crickets.flac"
+ ],
+ "insect/flies_1": [
+  "ia/red_Animals_Misc__R27-36-Crickets_and_Flies.flac"
+ ],
+ "insect/grasshoppers_1": [
+  "ia/apo_39784_45462.mp3"
+ ],
+ "insect/grasshoppers_2": [
+  "ia/apo_51833_59199.mp3"
+ ],
+ "insect/grasshoppers_3": [
+  "ia/apo_54482_62314.mp3"
+ ],
+ "lava/bubble_1": [
+  "nps/FountainPaintPot.mp3"
+ ],
+ "lava/bubble_2": [
+  "nps/FountainPaintPot.mp3"
+ ],
+ "lava/bubble_3": [
+  "nps/FountainPaintPot.mp3"
+ ],
+ "lava/bubble_4": [
+  "nps/FountainPaintPot.mp3"
+ ],
+ "lava/bubble_5": [
+  "nps/YELLArtistPaintPots141124.mp3"
+ ],
+ "lava/bubble_6": [
+  "nps/YELLArtistPaintPots141124.mp3"
+ ],
+ "lava/bubble_7": [
+  "nps/YELLBlackSandPool20150323T11ms01.mp3"
+ ],
+ "lava/bubble_8": [
+  "nps/YELLBlackSandPool20150323T11ms01.mp3"
+ ],
+ "lava/rumble_1": [
+  "nps/DragonsMouth.mp3"
+ ],
+ "lava/rumble_2": [
+  "nps/YELLBerylSpring20150315T45ms013.mp3"
+ ],
+ "mammal/coyote_1": [
+  "nps/YELLCoyotes150315.mp3"
+ ],
+ "mammal/coyote_2": [
+  "nps/YELLCoyotes150315.mp3"
+ ],
+ "mammal/coyote_3": [
+  "nps/Coyotes.mp3"
+ ],
+ "mammal/elk_1": [
+  "nps/ElkBugle1.mp3"
+ ],
+ "mammal/elk_2": [
+  "nps/ElkBugle2.mp3"
+ ],
+ "mammal/elk_3": [
+  "nps/YELLElkChorus150922T04ms01.mp3"
+ ],
+ "mammal/fox_1": [
+  "nps/YELLMJ23200837redfox.mp3"
+ ],
+ "mammal/fox_2": [
+  "nps/YELLMJ23200837redfox.mp3"
+ ],
+ "mammal/squirrel_1": [
+  "nps/YELLSGYredsquirrel2004320.mp3"
+ ],
+ "mammal/squirrel_2": [
+  "nps/YELLSGYredsquirrel2004320.mp3"
+ ],
+ "mammal/squirrel_3": [
+  "nps/YELLUintagroundsquirrel20160601T01.mp3"
+ ],
+ "mammal/wolf_far_1": [
+  "nps/YELLWolves20160111T20ms2.mp3"
+ ],
+ "mammal/wolf_far_2": [
+  "nps/YELLWolves20160111T20ms2.mp3"
+ ],
+ "mammal/wolf_far_3": [
+  "nps/YELLWolvesDec252013.mp3"
+ ],
+ "mammal/wolf_far_4": [
+  "nps/YELLWolves20160111T20ms2.mp3"
+ ],
+ "rain/glass_1": [
+  "ia/apo_51783_60423.mp3"
+ ],
+ "rain/leaves_1": [
+  "ia/apo_58350_66941.mp3"
+ ],
+ "rain/leaves_2": [
+  "ia/apo_66409_76780.mp3"
+ ],
+ "rain/metal_1": [
+  "ia/apo_66172_76498.mp3"
+ ],
+ "rain/metal_2": [
+  "ia/apo_32732_37616.MP3"
+ ],
+ "rain/soil_1": [
+  "ia/apo_46405_52712.mp3"
+ ],
+ "rain/soil_2": [
+  "ia/apo_41185_46999.mp3"
+ ],
+ "rain/stone_1": [
+  "ia/apo_20306_23624.mp3"
+ ],
+ "rain/stone_2": [
+  "ia/red_Nature_Rain__R22-16-Rain_on_Hard_Surface.flac"
+ ],
+ "rain/wash_1": [
+  "ia/apo_58354_66946.mp3"
+ ],
+ "rain/wash_2": [
+  "ia/apo_20306_23624.mp3"
+ ],
+ "rain/water_1": [
+  "ia/red_Nature_Rain__R30-25-Strange_Rain_into_Water.flac"
+ ],
+ "rain/water_2": [
+  "ia/red_Nature_Rain__R23-31-Heavy_Rain_or_Water_Running.flac"
+ ],
+ "rain/wood_1": [
+  "ia/red_Nature_Rain__R30-24-Rain_on_Roof_and_Concrete.flac"
+ ],
+ "rain/wood_2": [
+  "ia/apo_14289_16634.mp3"
+ ],
+ "water/lake_1": [
+  "ia/apo_57020_65220.mp3"
+ ],
+ "water/lake_2": [
+  "ia/apo_49130_55984.mp3"
+ ],
+ "water/ocean_1": [
+  "ia/apo_37577_43022.mp3"
+ ],
+ "water/ocean_2": [
+  "ia/apo_21454_24936.mp3"
+ ],
+ "water/ocean_3": [
+  "ia/apo_25203_29233.mp3"
+ ],
+ "water/river_1": [
+  "ia/sse_WATER__WATRFlow_River_rapids_CS_USC.flac"
+ ],
+ "water/river_2": [
+  "ia/apo_25770_29834.mp3"
+ ],
+ "water/stream_1": [
+  "ia/apo_55335_63233.mp3"
+ ],
+ "water/stream_2": [
+  "ia/sse_WATER__WATRFlow_Mountain_stream_gurgling_and_splashing_CS_USC.flac"
+ ],
+ "water/stream_3": [
+  "ia/red_Water_2__R23-28-Fast_Brook.flac"
+ ],
+ "water/trickle_1": [
+  "ia/apo_65119_75213.mp3"
+ ],
+ "water/trickle_2": [
+  "ia/apo_27271_31422.mp3"
+ ],
+ "water/waterfall_1": [
+  "ia/apo_26384_30474.mp3"
+ ],
+ "water/waterfall_2": [
+  "ia/apo_24643_28585.mp3"
+ ],
+ "wind/blizzard_1": [
+  "ia/sse_WIND__WINDDsgn_Blizzard_wind_cold_canvas_wind_machine_CS_USC.flac"
+ ],
+ "wind/blizzard_2": [
+  "ia/red_Nature_Wind__R27-28-Big_Cold_Winter_Wind.flac",
+  "ia/sse_WIND__WIND_Cold_Arctic_wind_CS_USC.flac"
+ ],
+ "wind/conifer_1": [
+  "nps/040201LowerGeyserBasinWindInTreesBinaural01011.mp3"
+ ],
+ "wind/conifer_2": [
+  "ia/apo_14433_16800.mp3"
+ ],
+ "wind/desert_1": [
+  "ia/sse_WIND__WIND_Gusty_desert_wind_CS_USC.flac",
+  "ia/apo_13595_15862.mp3"
+ ],
+ "wind/grass_1": [
+  "ia/apo_14890_17361.mp3"
+ ],
+ "wind/grass_2": [
+  "ia/apo_14377_16731.mp3"
+ ],
+ "wind/howl_1": [
+  "ia/sse_WIND__WINDTonl_Eerie_wind_strong_whistling_very_tonal_CS_USC.flac"
+ ],
+ "wind/howl_2": [
+  "ia/red_Nature_Wind__R22-12-Eerie_Whistling_Wind.flac"
+ ],
+ "wind/howl_3": [
+  "ia/red_Nature_Wind__R22-14-Classic_Whistling_Wind.flac"
+ ],
+ "wind/leaves_soft_1": [
+  "ia/apo_18579_21581.mp3"
+ ],
+ "wind/leaves_soft_2": [
+  "ia/apo_58287_66859.mp3"
+ ],
+ "wind/leaves_soft_3": [
+  "ia/apo_46337_52637.mp3"
+ ],
+ "wind/leaves_strong_1": [
+  "ia/apo_21474_24981.mp3"
+ ],
+ "wind/leaves_strong_2": [
+  "ia/apo_58287_66859.mp3"
+ ],
+ "wind/open_1": [
+  "ia/sse_WIND__WIND_Jim_Cook_s_wind_bluster_prairie_wind_CS_USC.flac"
+ ],
+ "wind/open_2": [
+  "ia/apo_44293_50371.mp3"
+ ],
+ "wind/storm_1": [
+  "ia/apo_52815_60335.mp3"
+ ],
+ "wind/storm_2": [
+  "ia/apo_21474_24981.mp3"
+ ]
+}

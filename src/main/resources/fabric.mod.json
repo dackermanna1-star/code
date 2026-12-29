@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "terraphonic",
+	"version": "${version}",
+	"name": "Terraphonic",
+	"description": "Lifelike environmental audio: sound that bends around corners, echoes in real caves and tells you where you are with your eyes closed. Real field recordings, per-material weather and footsteps, individually simulated wildlife, and a ray-traced acoustics engine.",
+	"authors": ["Terraphonic contributors"],
+	"license": "MIT",
+	"icon": "assets/terraphonic/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.terraphonic.Terraphonic"],
+		"modmenu": ["dev.terraphonic.compat.ModMenuEntry"]
+	},
+	"mixins": [{"config": "terraphonic.mixins.json", "environment": "client"}],
+	"depends": {
+		"fabricloader": ">=0.19.2",
+		"minecraft": "1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

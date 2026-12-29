@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "dev.terraphonic.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AbstractSoundInstanceAccessor",
+		"ChannelMixin",
+		"LevelChunkMixin",
+		"LibraryMixin",
+		"SoundEngineMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"mixinextras": {
+		"minVersion": "0.5.0"
+	}
+}
