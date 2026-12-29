@@ -31,7 +31,9 @@ for key, kind, folder, name in [('eyes','Eyes','eyes','high-poly'), ('brows','Ey
                                 ('teeth','Teeth','teeth','teeth_base'), ('tongue','Tongue','tongue','tongue01'), ('hair','Hair','hair',P['hair'])]:
     parts[key] = HumanService.add_mhclo_asset(asset(folder, name), b, kind, 0)
 for i, c in enumerate(P['clothes']):
-    parts[['top', 'bottom', 'shoes'][i] if len(P['clothes']) == 3 else ['top', 'shoes'][i]] = HumanService.add_mhclo_asset(asset('clothes', c), b, 'Clothes', 0)
+    before = set(b.modifiers.keys()); parts[P['keys'][i]] = HumanService.add_mhclo_asset(asset('clothes', c), b, 'Clothes', 0)
+    if 'jacket' in P['keys'] and P['keys'][i] != 'top':   # worn open, and trimmed: their own hiding masks would remove what now shows
+        for m in set(b.modifiers.keys()) - before: print('UNMASK', m); b.modifiers.remove(b.modifiers[m])
 FaceService.load_targets(b, False, True, True)
 FaceService.interpolate_targets(b)
 bpy.context.view_layer.update()
@@ -128,6 +130,9 @@ if who == 'adrian':   # everything the shirt, trousers and shoes hide would only
     fore = wsum(['mixamorig:LeftForeArm', 'mixamorig:RightForeArm']); nz = mix[wn > 0.5][:, 2].min()
     wrist = np.abs(mix[hands > 0.5][:, 0]).min()
     bv &= (hands > 0.02) | ((fore > 0.5) & (np.abs(mix[:, 0]) > wrist - 0.06)) | ((mix[:, 2] > nz - 0.075) & (np.abs(mix[:, 0]) < 0.105))
+if who == 'lauren':   # jacket sleeves and shoulders, and the dress below its neckline
+    hands = wsum(['mixamorig:%sHand%s' % (a, f) for a in ('Left', 'Right') for f in [''] + [g + str(i) for g in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky') for i in (1, 2, 3)]]); fore = wsum(['mixamorig:LeftForeArm', 'mixamorig:RightForeArm']); wrist = np.abs(mix[hands > 0.5][:, 0]).min()
+    bv &= (hands > 0.02) | ((fore > 0.5) & (np.abs(mix[:, 0]) > wrist - 0.055)) | ((mix[:, 2] < .80) & (mix[:, 2] > .345)) | ((mix[:, 2] > 1.12) & (np.abs(mix[:, 0]) < 0.115))
 head = rebuild(b, hv, deltas, nrm, 'head'); body = rebuild(b, bv, {}, nrm, 'body')
 # remove body polys that are fully head polys
 def drop(o, kept, want_head):
@@ -139,10 +144,14 @@ def drop(o, kept, want_head):
     bmesh.ops.delete(bm, geom=dead, context='FACES_ONLY'); bm.to_mesh(o.data); bm.free()
 drop(head, hv, True); drop(body, bv, False)
 
-final = {'head': head, 'body': body}
+final = {'head': head, 'body': body}; zipd = None
+if 'jacket' in parts:
+    import outfit
+    for k in ('top', 'jacket', 'shoes'): bake(parts[k])
+    zipd = outfit.jacket(parts['jacket'], parts['top'], .895); outfit.boots(parts['shoes'], rig, .418)
 for k, ob in parts.items():
     m, d, kp, n = bake(ob)
-    if k in ('hair', 'top', 'bottom', 'shoes', 'eyes'): d = {}
+    if k in ('hair', 'top', 'bottom', 'shoes', 'eyes', 'jacket'): d = {}
     final[k] = rebuild(ob, kp, d, n, k)
 for o in [b] + list(parts.values()): bpy.data.objects.remove(o, do_unlink=True)
 
@@ -198,7 +207,8 @@ for k, kind, nm in (('brows','eyebrows',P['brows']), ('lashes','eyelashes',P['la
     nn = tex_of(kind, nm, 'normalmapTexture')
     set_mat(final[k], k, im.resize((s, s), Image.LANCZOS), True, Image.open(nn).resize((1024, 1024), Image.LANCZOS) if nn and k == 'hair' else None)
 set_mat(final['teeth'], 'teeth', Image.open(tex_of('teeth', 'teeth_base', 'diffuseTexture')).convert('RGB').resize((512, 512))); set_mat(final['tongue'], 'tongue', Image.open(tex_of('tongue', 'tongue01', 'diffuseTexture')).convert('RGB').resize((256, 256)))
-for k, c in zip(['top', 'bottom', 'shoes'] if len(P['clothes']) == 3 else ['top', 'shoes'], P['clothes']):
+for k, c in zip(P['keys'], P['clothes']):
+    if k == 'jacket' or (k == 'shoes' and who == 'lauren'): set_mat(final[k], k); continue
     im = Image.open(tex_of('clothes', c, 'diffuseTexture')).convert('RGB'); s = min(1024 if k != 'top' else 2048, max(im.size)); nn = tex_of('clothes', c, 'normalmapTexture')
     print('CLOTH', c, im.size, nn and Image.open(nn).size)
     set_mat(final[k], k, im.resize((s, s), Image.LANCZOS), False, Image.open(nn).resize((s, s), Image.LANCZOS) if nn else None)
@@ -212,7 +222,7 @@ for k, o in final.items():
 _t = BVHTree.FromPolygons(_v, _f); _r = np.random.default_rng(3); _d = _r.normal(size=(72, 3)); _d /= np.linalg.norm(_d, axis=1, keepdims=True)
 for k, o in final.items():
     if k in ('brows', 'lashes', 'eyes'): continue
-    m3 = o.matrix_world.to_3x3(); ao = np.ones(len(o.data.vertices), np.float32); reach = .5 if k in ('top', 'bottom', 'body', 'shoes') else .35
+    m3 = o.matrix_world.to_3x3(); ao = np.ones(len(o.data.vertices), np.float32); reach = .5 if k in ('top', 'bottom', 'body', 'shoes', 'jacket') else .35
     for v in o.data.vertices:
         c = o.matrix_world @ v.co; n = (m3 @ v.normal).normalized(); N = np.array(n); w = _d @ N; q = c + n * .0012; hit = tot = 0.
         for d, x in zip(_d, w):
@@ -220,7 +230,7 @@ for k, o in final.items():
             tot += x; h = _t.ray_cast(q, d, reach)
             if h[0] is not None: hit += x * (1 - (h[3] / reach) ** 1.5 * .8)
         ao[v.index] = 1 - hit / max(tot, 1e-6)
-    ca = o.data.color_attributes.new('COLOR_0', 'BYTE_COLOR', 'POINT') if 'COLOR_0' not in o.data.color_attributes else o.data.color_attributes['COLOR_0']; ca.data.foreach_set('color', np.stack([ao, ao, ao, np.ones_like(ao)], 1).ravel()); o.data.color_attributes.active_color = ca; o.data.color_attributes.render_color_index = 0; print('AO', k, ao.min().round(2), ao.mean().round(2))
+    ca = o.data.color_attributes.new('COLOR_0', 'BYTE_COLOR', 'POINT') if 'COLOR_0' not in o.data.color_attributes else o.data.color_attributes['COLOR_0']; ca.data.foreach_set('color', np.stack([ao, np.clip(zipd / .1, 0, 1).astype(np.float32) if k == 'jacket' else ao, ao, np.ones_like(ao)], 1).ravel()); o.data.color_attributes.active_color = ca; o.data.color_attributes.render_color_index = 0; print('AO', k, ao.min().round(2), ao.mean().round(2))
 
 for bn in rig.data.bones: bn.name = bn.name.replace('mixamorig:', '')
 rig.name = who

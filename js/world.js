@@ -34,7 +34,7 @@ function patchStatic(m, kind, scale) {
           irradiance += bakedE;
         #endif
         #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-          radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * clamp( dot( bakedE, ${LUMA} ) * 1.35 + .06, 0., 1.25 );
+          radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness ) * clamp( sqrt( dot( bakedE, ${LUMA} ) ) * 1.5 + .08, 0., 1.3 );
         #endif`);
   };
   m.customProgramCacheKey = () => 'static' + kind; return m;
@@ -87,7 +87,7 @@ export class World {
           // still beads, plus runs that crawl down and leave a trail
           vec3 beads(vec2 u, float s, float k){ vec2 g = u*s, id = floor(g), f = fract(g)-.5; vec2 r = h2(id+k); f -= (r-.5)*.55; float life = fract(r.x*7. + t*.02*(.3+r.y)); float rad = mix(.05,.24,r.y*r.y)*smoothstep(0.,.2,life)*smoothstep(1.,.7,life); float d = length(f*vec2(1.,.86)); float m = smoothstep(rad, rad*.6, d); return vec3(f/max(rad,.01)*m, m); }
           vec3 runs(vec2 u, float k){ vec2 g = u*vec2(9.,1.1); float c = floor(g.x), r = h1(vec2(c,k)); g.y += t*(.05+.11*r) + r*9.; g.y += .12*sin(t*(.6+r)+r*30.); vec2 id = vec2(c, floor(g.y)), f = vec2(fract(g.x)-.5, fract(g.y)); float q = h1(id+k); f.x -= (q-.5)*.5 + .05*sin(u.y*24.+q*9.); vec2 e = vec2(f.x*1., (f.y-.16)*4.4); float d = length(e/vec2(9./9.,1.)); float on = step(.52,q); float m = smoothstep(.12,.06,d)*on; float tr = smoothstep(.055,.02,abs(f.x))*smoothstep(.16,.3,f.y)*smoothstep(1.,.35,f.y)*on*.55; return vec3(e/.12*m, max(m, tr)); }
-          vec3 sky(vec3 d, vec2 off, float lod){ float az = atan(d.x, -d.z) + yaw, el = asin(clamp(d.y,-1.,1.)); vec2 u = vec2(az/2.1, .44 + el/1.25) + off; vec3 c = texture2D(city, vec2(u.x, clamp(u.y,.004,.996)), lod).rgb; return c*c*.0 + c*.9; }
+          vec3 sky(vec3 d, vec2 off, float lod){ float az = atan(d.x, -d.z) + yaw, el = asin(clamp(d.y,-1.,1.)); vec2 u = vec2(az/2.1, .44 + el/1.25) + off; vec3 c = texture2D(city, vec2(u.x, clamp(u.y,.004,.996)), lod).rgb; return c*c*2.6 + c*.16; }
           void main(){ vec3 v = normalize(vP - cameraPosition); vec3 a = beads(vU,34.,1.) , b = beads(vU+3.1,17.,5.), c = runs(vU,2.); vec3 dr = a.z > b.z ? a : b; if (c.z > dr.z) dr = c; float m = dr.z;
             vec3 bg = sky(v, vec2(0.), 1.6)*.55 + sky(v, vec2(.004,0.), 3.2)*.45; vec3 lens = sky(v, -dr.xy*vec2(.10,.16), 0.)*1.35; vec3 col = mix(bg*.92, lens, m) + flash*vec3(.5,.55,.7);
             vec3 r = reflect(v, normalize(vN + vec3(0., dr.y, dr.x)*.12*m)); vec2 ru = vec2(atan(r.z, r.x)*.1591549 + .5, asin(clamp(r.y,-1.,1.))*.3183099 + .5); float fr = .045 + .6*pow(1.-abs(dot(v,vN)),4.); col += texture2D(room, ru, 1.).rgb * fr * .75;

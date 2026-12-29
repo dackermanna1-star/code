@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Long Evening</title>
+<meta name="claude:search" content="A first-person interactive drama. You are an old friend invited to Adrian and Lauren's apartment for the evening. Walk around, look at things, and say anything you like by typing or speaking; the couple listen, remember, interrupt, argue and confide in real time, and the evening ends differently depending on what you do.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="The view through your own eyes" tabindex="-1"></canvas>
+
+<main id="title">
+  <div class="card">
+    <h1>The Long Evening</h1>
+    <p class="lead">Adrian and Lauren have asked you over. It has been fourteen months. Say anything you like, to either of them, and they will answer.</p>
+    <form id="start">
+      <label for="name">Your name</label>
+      <input id="name" name="name" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="What they call you">
+      <button id="begin" type="submit" disabled>Go up to 4B</button>
+    </form>
+    <label class="opt" id="usemindrow" hidden><input type="checkbox" id="usemind" checked> <span id="mindnote"></span></label>
+    <div class="load"><div class="track"><div id="bar"></div></div><p id="loadtext">Opening the building door</p></div>
+    <dl class="keys">
+      <div><dt>Mouse</dt><dd>look</dd></div><div><dt>W A S D</dt><dd>walk</dd></div><div><dt>Enter</dt><dd>say something</dd></div><div><dt>Hold V</dt><dd>speak aloud</dd></div><div><dt>E</dt><dd>use, look closely, sit</dd></div><div><dt>Q</dt><dd>drink</dd></div><div><dt>Esc</dt><dd>pause</dd></div>
+    </dl>
+    <p class="fine">For adults. A couple argues about loss, work and separation; pregnancy loss is mentioned. Best with sound.</p>
+  </div>
+</main>
+
+<div id="hud" hidden>
+  <div id="dot"></div>
+  <div id="hint" role="status"></div>
+  <div id="thought" aria-live="polite"></div>
+  <div id="subs" aria-live="polite"></div>
+  <form id="say" autocomplete="off">
+    <input id="line" maxlength="400" enterkeyhint="send" aria-label="Say something" placeholder="Say something, or *do something*">
+    <button type="button" id="mic" aria-label="Speak instead of typing" hidden>Speak</button>
+    <button type="submit" id="send">Say it</button>
+  </form>
+  <div id="touch"><div id="stick"><div id="knob"></div></div><div class="tb"><button type="button" id="tuse" disabled>Use</button><button type="button" id="tsay">Say something</button></div></div>
+  <button type="button" id="menub" aria-label="Pause">Pause</button>
+</div>
+<div id="toast" role="status"></div>
+<div id="black"></div>
+<section id="end" hidden aria-label="The next day"></section>
+
+<dialog id="sheet">
+  <h2>Paused</h2>
+  <div class="set"><label for="s-voice">Voices</label><select id="s-voice"></select></div>
+  <div class="set cast"><label for="s-a">Adrian sounds like</label><select id="s-a"></select><button type="button" id="t-a">Hear</button></div>
+  <div class="set cast"><label for="s-l">Lauren sounds like</label><select id="s-l"></select><button type="button" id="t-l">Hear</button></div>
+  <div class="set"><label for="s-vol">Room sound</label><input type="range" id="s-vol" min="0" max="1" step=".05" value="1"></div>
+  <div class="set"><label for="s-sens">Look speed</label><input type="range" id="s-sens" min=".3" max="2.2" step=".05" value="1"></div>
+  <div class="set"><label for="s-text">Subtitle size</label><input type="range" id="s-text" min=".85" max="1.6" step=".05" value="1"></div>
+  <div class="set"><label for="s-q">Picture</label><select id="s-q"><option value="auto">Automatic</option><option value="high">Sharper</option><option value="low">Faster</option></select></div>
+  <p id="status"></p>
+  <div class="row"><button type="button" class="primary" id="resume">Back to the room</button><button type="button" id="readback">Read back</button><button type="button" id="restart">Start again</button></div>
+</dialog>
+<dialog id="log"><h2>The evening so far</h2><div id="logbody"></div><form method="dialog" class="row"><button class="primary">Close</button></form></dialog>
+<noscript><p style="padding:2rem;color:#e9dfcd">This game needs JavaScript and WebGL 2.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

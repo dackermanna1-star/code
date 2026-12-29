@@ -57,7 +57,7 @@ export class Body {
     this.p = person; this.m = mocap; this.root = person.root; this.B = {}; this.root.updateMatrixWorld(true); this.root.traverse(o => { if (o.isBone) this.B[o.name] = o; });
     this.GR = {}; this.GP = {}; for (const [n, b] of Object.entries(this.B)) { this.GR[n] = b.getWorldQuaternion(Q()); this.GP[n] = b.getWorldPosition(V()); }
     this.list = mocap.bones.map(n => { const b = this.B[n], par = b.parent.isBone ? this.GR[b.parent.name].clone().invert() : Q(); return { b, A: par, G: this.GR[n] }; });
-    this.leg = this.B.LeftLeg.position.length() + this.B.LeftFoot.position.length(); this.hipRest = this.B.Hips.position.clone(); this.ankle = this.GP.LeftFoot.y; this.eyeH = this.GP.LeftEye.y;
+    this.leg = this.B.LeftLeg.position.length() + this.B.LeftFoot.position.length(); this.hipRest = this.B.Hips.position.clone(); this.ankle = this.GP.LeftFoot.y + (person.heel || 0); this.hipRest.y += person.heel || 0; this.eyeH = this.GP.LeftEye.y + (person.heel || 0);
     this.pos = V(); this.yaw = 0; this.speed = 0; this.q = new Float32Array(NB * 4); this.r = new Float32Array(3);
     this.idle = new Channel(mocap); this.idle.use(mocap.tagged('idle').filter(c => !c.tags.includes('tense'))); this.walk = new Channel(mocap); this.walk.use([mocap.clips[person.name === 'lauren' ? 'walk_c' : 'walk_a']]); this.sitc = new Channel(mocap); this.sitc.use(mocap.tagged('sit').filter(c => !c.tags.includes('low'))); this.act = new Channel(mocap); this.actW = 0; this.actTo = 0;
     this.walkW = 0; this.sit = 0; this.sitTo = 0; this.seat = null; this.feet = ['Left', 'Right'].map(s => ({ s, pos: V(), q: Q(), t: 1, from: V(), fq: Q(), to: V(), tq: Q() })); this.planted = false;
