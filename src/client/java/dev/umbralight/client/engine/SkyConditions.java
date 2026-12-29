@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.effect.MobEffects;
@@ -59,10 +60,17 @@ record SkyConditions(Sky sky, float sunAngle, float moonAngle, float moonBrightn
 			flashing ? Math.min(1.0F, flash * 0.5F) : 0.0F,
 			nightVision(player, partialTick),
 			darkness(player, partialTick, minecraft.options.darknessEffectScale().get().floatValue()),
-			level.getBrightness(LightLayer.SKY, camera.blockPosition()) / 15.0F,
-			level.getBrightness(LightLayer.BLOCK, camera.blockPosition()) / 15.0F,
+			brightness(level, LightLayer.SKY, camera, player),
+			brightness(level, LightLayer.BLOCK, camera, player),
 			minecraft.options.gamma().get().floatValue()
 		);
+	}
+
+	/** The brighter of camera and player, because a third-person camera can touch a wall, where the level is zero. */
+	private static float brightness(ClientLevel level, LightLayer layer, Camera camera, LocalPlayer player) {
+		int atCamera = level.getBrightness(layer, camera.blockPosition());
+		int atPlayer = level.getBrightness(layer, BlockPos.containing(player.getEyePosition()));
+		return Math.max(atCamera, atPlayer) / 15.0F;
 	}
 
 	private static float nightVision(LocalPlayer player, float partialTick) {

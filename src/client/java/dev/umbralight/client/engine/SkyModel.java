@@ -28,6 +28,8 @@ public final class SkyModel {
 	public float darkHaze;
 	/** Multiplier for the fog colour while the camera is under water. */
 	public float waterLight = 1.0F;
+	/** Sun, moon and sky light around the camera. */
+	public float daylight;
 
 	private final Vector3f sun = new Vector3f();
 	private boolean adapted;
@@ -84,7 +86,7 @@ public final class SkyModel {
 		if (elevation > -0.03F) {
 			// Path length through the atmosphere removes blue first, which gives low sun its warm colour.
 			float airMass = 1.0F / (Math.max(elevation, 0.0F) + 0.07F);
-			float strength = 3.3F * smoothstep(-0.015F, 0.16F, elevation) * (1.0F - overcast);
+			float strength = 2.8F * smoothstep(-0.015F, 0.16F, elevation) * (1.0F - overcast);
 			this.keyDirection.set(this.sun);
 			this.keyColor.set(
 				(float) Math.exp(-0.022F * airMass), (float) Math.exp(-0.068F * airMass), (float) Math.exp(-0.150F * airMass)
@@ -132,8 +134,8 @@ public final class SkyModel {
 	private void updateExposure(SkyConditions now, float frameSeconds, float artificialLight, UmbraConfig config) {
 		float skyLevel = now.skyLevel();
 		float openness = skyLevel * skyLevel * skyLevel;
-		float scene = luminance(this.baseAmbient) + openness * luminance(this.skyAmbient)
-			+ smoothstep(0.85F, 1.0F, skyLevel) * luminance(this.keyColor) * 0.6F
+		this.daylight = openness * luminance(this.skyAmbient) + smoothstep(0.85F, 1.0F, skyLevel) * luminance(this.keyColor) * 0.6F;
+		float scene = luminance(this.baseAmbient) + this.daylight
 			+ (float) Math.pow(now.blockLevel(), 4.0) * 0.9F + artificialLight + this.nightVision * 0.4F;
 		this.waterLight = Mth.clamp((float) Math.pow(scene, 1.0 / 2.2), 0.02F, 1.0F);
 

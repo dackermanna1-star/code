@@ -68,6 +68,9 @@ final class LightBaker implements AutoCloseable {
 	private final Thread thread;
 	private volatile boolean closed;
 	private volatile boolean idle = true;
+	/** Written by the baker thread only. */
+	private volatile long workNanos;
+	private volatile int sectionsReceived;
 
 	private int focusX;
 	private int focusY;
@@ -152,6 +155,11 @@ final class LightBaker implements AutoCloseable {
 		return this.idle && this.inbox.isEmpty();
 	}
 
+	/** Sections read so far and the time spent on them, for the debug screen. */
+	String statistics() {
+		return this.sectionsReceived + " sections in " + this.workNanos / 1_000_000L + " ms";
+	}
+
 	VoxelMaterials.ShapeTable shapes() {
 		return this.materials.shapes();
 	}
@@ -170,7 +178,10 @@ final class LightBaker implements AutoCloseable {
 					this.accept(message);
 					message = this.inbox.poll();
 				}
-				if (!this.work()) {
+				long start = System.nanoTime();
+				boolean worked = this.work();
+				this.workNanos += System.nanoTime() - start;
+				if (!worked) {
 					this.idle = true;
 					this.accept(this.inbox.take());
 				}
@@ -191,17 +202,82 @@ final class LightBaker implements AutoCloseable {
 			}
 			case Message.Section section -> {
 				this.idle = false;
+				this.sectionsReceived++;
 				SectionLight slot = this.slotOf(SectionPos.x(section.key), SectionPos.y(section.key), SectionPos.z(section.key));
-				slot.replace(SectionVoxels.decode(section.key, section.states, this.materials), this.materials.opacityTable());
-				this.gather(section.key);
-				for (SectionLight neighbor : this.near) {
-					if (neighbor != null) {
-						neighbor.voxelsDirty = true;
-						neighbor.directDirty = true;
+				SectionVoxels before = slot.voxels != null && slot.voxels.key == section.key ? slot.voxels : null;
+				SectionVoxels after = SectionVoxels.decode(section.key, section.states, this.materials);
+				if (before != null && after.looksLike(before)) {
+					slot.voxels = after;
+					return;
+				}
+				slot.replace(after, this.materials.opacityTable());
+				this.markDirty(section.key, before, after);
+			}
+		}
+	}
+
+	/** Schedules only the work that the difference between two versions of a section can influence. */
+	private void markDirty(long key, @Nullable SectionVoxels before, SectionVoxels after) {
+		int[] min = {0, 0, 0};
+		int[] max = {15, 15, 15};
+		if (before != null) {
+			Arrays.fill(min, 16);
+			Arrays.fill(max, -1);
+			for (int at = 0; at < SectionVoxels.VOLUME; at++) {
+				if ((before.codes == null ? 0 : before.codes[at]) != (after.codes == null ? 0 : after.codes[at])
+						|| (before.glow == null ? 0 : before.glow[at]) != (after.glow == null ? 0 : after.glow[at])) {
+					for (int axis = 0; axis < 3; axis++) {
+						int coordinate = at >> axis * 4 & 15;
+						min[axis] = Math.min(min[axis], coordinate);
+						max[axis] = Math.max(max[axis], coordinate);
 					}
 				}
 			}
 		}
+		boolean lampsChanged = before == null || !Arrays.equals(before.emitters, after.emitters);
+		this.gather(key);
+		for (int i = 0; i < 27; i++) {
+			SectionLight neighbor = this.near[i];
+			if (neighbor == null) {
+				continue;
+			}
+			int[] offset = {i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1};
+			for (int axis = 0; axis < 3; axis++) {
+				neighbor.changedMin[axis] = Math.min(neighbor.changedMin[axis], min[axis] - offset[axis] * 16);
+				neighbor.changedMax[axis] = Math.max(neighbor.changedMax[axis], max[axis] - offset[axis] * 16);
+			}
+			neighbor.lampsChanged |= lampsChanged;
+			neighbor.directDirty = true;
+			neighbor.voxelsDirty |= reaches(min, max, i, DISTANCE_LIMIT);
+			neighbor.finalDirty |= reaches(min, max, i, 4);
+		}
+	}
+
+	/** Whether a box in the middle section, grown by a margin, touches one of the 27 sections around it. */
+	private static boolean reaches(int[] min, int[] max, int neighbor, int margin) {
+		int[] offset = {neighbor % 3 - 1, neighbor / 3 % 3 - 1, neighbor / 9 - 1};
+		for (int axis = 0; axis < 3; axis++) {
+			if (max[axis] < min[axis] || max[axis] + margin < offset[axis] * 16 || min[axis] - margin > offset[axis] * 16 + 15) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Whether two versions of baked light differ enough to be seen. */
+	private static boolean differs(float @Nullable [] before, float @Nullable [] after) {
+		if (before == null && after == null) {
+			return false;
+		}
+		int length = before != null ? before.length : after.length;
+		for (int i = 0; i < length; i++) {
+			float a = before == null ? 0.0F : before[i];
+			float b = after == null ? 0.0F : after[i];
+			if (Math.abs(a - b) > 0.001F + 0.025F * Math.max(a, b)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private SectionLight slotOf(int x, int y, int z) {
@@ -255,10 +331,15 @@ final class LightBaker implements AutoCloseable {
 			}
 			case 1 -> {
 				best.directDirty = false;
-				boolean wasLit = best.bounce != null;
-				this.bakeDirect(best);
-				best.finalDirty = true;
-				if (wasLit || best.bounce != null) {
+				float[] directBefore = best.direct;
+				float[] bounceBefore = best.bounce;
+				this.collectEmitters();
+				if (best.lampsChanged || this.isAnyPathChanged(best)) {
+					this.bakeDirect(best);
+				}
+				best.clearChanges();
+				best.finalDirty |= differs(directBefore, best.direct);
+				if (differs(bounceBefore, best.bounce)) {
 					for (SectionLight neighbor : this.near) {
 						if (neighbor != null) {
 							neighbor.finalDirty = true;
@@ -359,11 +440,26 @@ final class LightBaker implements AutoCloseable {
 	// ---------------------------------------------------------------------------------------------------------------
 	// Direct light
 
+	/** Whether changed blocks lie between any light source and the section. */
+	private boolean isAnyPathChanged(SectionLight slot) {
+		for (Emitter emitter : this.emitters) {
+			float margin = emitter.radius + 1.0F;
+			if (isBetween(emitter.x, margin, slot, 0) && isBetween(emitter.y, margin, slot, 1) && isBetween(emitter.z, margin, slot, 2)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean isBetween(float lamp, float margin, SectionLight slot, int axis) {
+		// One voxel around the section counts too, because surfaces there reflect light into it.
+		return slot.changedMax[axis] >= Math.min(lamp - margin, -1.0F) && slot.changedMin[axis] <= Math.max(lamp + margin, 16.0F);
+	}
+
 	private void bakeDirect(SectionLight slot) {
 		slot.direct = null;
 		slot.directions = null;
 		slot.bounce = null;
-		this.collectEmitters();
 		if (this.emitters.isEmpty()) {
 			return;
 		}
@@ -714,37 +810,40 @@ final class LightBaker implements AutoCloseable {
 				}
 			}
 		}
+		// Cells outside of the solved box keep their sources in both buffers.
 		System.arraycopy(this.sources, 0, this.cells, 0, this.cells.length);
+		System.arraycopy(this.sources, 0, this.nextCells, 0, this.nextCells.length);
 		int n = HALF_REGION;
-		int[] steps = {1, -1, n, -n, n * n, -n * n};
+		int row = n;
+		int layer = n * n;
 		for (int iteration = 0; iteration < BOUNCE_ITERATIONS; iteration++) {
 			float[] in = this.cells;
 			float[] out = this.nextCells;
-			System.arraycopy(this.sources, 0, out, 0, out.length);
-			for (int z = 1; z < n - 1; z++) {
-				for (int y = 1; y < n - 1; y++) {
-					for (int x = 1; x < n - 1; x++) {
-						int at = x + n * (y + n * z);
+			// Only the middle section and a margin of one cell are read in the end, so the solved box can shrink every step.
+			int reach = BOUNCE_ITERATIONS - 1 - iteration;
+			int low = Math.max(1, half - 1 - reach);
+			int high = Math.min(n - 2, half * 2 + reach);
+			for (int z = low; z <= high; z++) {
+				for (int y = low; y <= high; y++) {
+					int at = low + n * (y + n * z);
+					for (int x = low; x <= high; x++, at++) {
+						int to = at * 4;
 						float share = this.open[at] * 0.158F; // just under 1/6: some light is absorbed at every step
 						if (share == 0.0F) {
+							System.arraycopy(this.sources, to, out, to, 4);
 							continue;
 						}
-						float red = 0.0F;
-						float green = 0.0F;
-						float blue = 0.0F;
-						float flicker = 0.0F;
-						for (int step : steps) {
-							int from = at + step;
-							float weight = this.open[from];
-							red += in[from * 4] * weight;
-							green += in[from * 4 + 1] * weight;
-							blue += in[from * 4 + 2] * weight;
-							flicker += in[from * 4 + 3] * weight;
+						float west = this.open[at - 1] * share;
+						float east = this.open[at + 1] * share;
+						float down = this.open[at - row] * share;
+						float up = this.open[at + row] * share;
+						float north = this.open[at - layer] * share;
+						float south = this.open[at + layer] * share;
+						for (int channel = 0; channel < 4; channel++) {
+							int i = to + channel;
+							out[i] = this.sources[i] + in[i - 4] * west + in[i + 4] * east + in[i - row * 4] * down + in[i + row * 4] * up
+								+ in[i - layer * 4] * north + in[i + layer * 4] * south;
 						}
-						out[at * 4] += red * share;
-						out[at * 4 + 1] += green * share;
-						out[at * 4 + 2] += blue * share;
-						out[at * 4 + 3] += flicker * share;
 					}
 				}
 			}

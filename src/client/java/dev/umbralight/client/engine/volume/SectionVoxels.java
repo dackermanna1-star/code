@@ -31,6 +31,11 @@ final class SectionVoxels {
 		this.emitters = emitters;
 	}
 
+	/** Whether light behaves the same in both, which is true for most block changes: growing crops, spreading grass and so on. */
+	boolean looksLike(SectionVoxels other) {
+		return Arrays.equals(this.codes, other.codes) && Arrays.equals(this.glow, other.glow) && Arrays.equals(this.emitters, other.emitters);
+	}
+
 	static int index(int x, int y, int z) {
 		return x | y << 4 | z << 8;
 	}

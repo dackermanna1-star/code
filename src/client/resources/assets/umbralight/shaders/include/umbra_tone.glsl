@@ -3,7 +3,7 @@
 // Block light estimated from the 0..15 light level alone. Used outside the voxel volume and when it is disabled.
 vec3 umbra_level_block_light(float level) {
     float energy = pow(level, 4.6) * 1.35;
-    vec3 tint = mix(vec3(1.0, 0.40, 0.13), vec3(1.0, 0.68, 0.38), level * level);
+    vec3 tint = mix(vec3(1.0, 0.32, 0.09), vec3(1.0, 0.46, 0.15), level * level);
     return tint * energy;
 }
 
@@ -19,7 +19,7 @@ vec3 umbra_expose(vec3 light) {
     float peak = max(x.r, max(x.g, x.b)) + 1.0e-6;
     vec3 hue = x * ((1.0 - exp(-peak)) / peak);
     vec3 mapped = mix(1.0 - exp(-x), hue, 0.8);
-    return pow(mapped, vec3(1.0 / 2.2)) * 1.03;
+    return pow(mapped, vec3(1.0 / 2.2));
 }
 
 vec3 umbra_apply_effects(vec3 light) {

@@ -122,13 +122,36 @@ public final class TourTest implements FabricClientGameTest {
 				case "inventory" -> new InventoryScreen(Minecraft.getInstance().player);
 				default -> null;
 			});
+			// item <text>: checks that the held item's data contains the text
+			case "item" -> {
+				String data = this.world.getServer().computeOnServer(server -> {
+					ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+					return player.getMainHandItem() + " " + player.getMainHandItem().getComponentsPatch();
+				});
+				System.out.println("TOUR held item: " + data);
+				if (!data.contains(arguments)) {
+					throw new AssertionError("Held item is " + data);
+				}
+			}
 			case "assert" -> this.check(arguments);
-			// bench <frames>: logs the mean frame time
+			// bench <seconds> <name>: logs the mean frame time
 			case "bench" -> {
-				int frames = Integer.parseInt(arguments);
-				long start = System.nanoTime();
-				context.waitTicks(frames);
-				System.out.printf(Locale.ROOT, "TOUR bench %s: %.2f ms per frame%n", LightingEngine.get().describe(), (System.nanoTime() - start) / 1.0E6 / frames);
+				context.runOnClient(minecraft -> {
+					minecraft.options.framerateLimit().set(260);
+					minecraft.options.enableVsync().set(false);
+				});
+				context.waitTicks(30);
+				int seconds = Integer.parseInt(words[0]);
+				double frames = 0.0;
+				for (int i = 0; i < seconds; i++) {
+					// The counter covers the last full second.
+					long start = System.nanoTime();
+					while (System.nanoTime() - start < 1_000_000_000L) {
+						context.waitTick();
+					}
+					frames += context.computeOnClient(Minecraft::getFps);
+				}
+				System.out.printf(Locale.ROOT, "TOUR bench %s: %.1f ms per frame, %s%n", words[1], 1000.0 * seconds / frames, LightingEngine.get().describe());
 			}
 			case "print" -> {
 				Vec3 at = this.world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().position());
@@ -163,14 +186,21 @@ public final class TourTest implements FabricClientGameTest {
 
 	/** Waits until every visible section is built and all light is traced, for ten frames in a row. */
 	private void settle(ClientGameTestContext context) {
+		// Longer server ticks leave time for generating chunks.
+		this.world.getServer().runCommand("tick rate 8");
 		int quiet = 0;
-		for (int i = 0; i < 600 && quiet < 10; i++) {
+		long start = System.nanoTime();
+		for (int i = 0; quiet < 10 && System.nanoTime() - start < 60_000_000_000L; i++) {
 			context.waitTick();
 			boolean done = context.computeOnClient(minecraft -> minecraft.levelRenderer.hasRenderedAllSections()
 				&& (LightingEngine.get().isSettled() || !LightingEngine.get().isActive()));
 			quiet = done && i > 20 ? quiet + 1 : 0;
+			if (done && System.nanoTime() - start > 20_000_000_000L) {
+				break; // Flowing lava keeps changing the Nether, so it is never quiet for long.
+			}
 		}
-		if (quiet < 10) {
+		this.world.getServer().runCommand("tick rate 20");
+		if (quiet == 0) {
 			boolean sections = context.computeOnClient(minecraft -> minecraft.levelRenderer.hasRenderedAllSections());
 			throw new AssertionError("Not settled. Sections built: " + sections + ", engine: " + LightingEngine.get().describe());
 		}

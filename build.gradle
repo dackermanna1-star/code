@@ -53,6 +53,16 @@ dependencies {
 	// Only for the settings button in Mod Menu; not needed at run time.
 	modClientCompileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
 
+	// Mods for "runReleaseClientTest". Add -Psodium or -Piris (which needs Sodium) to test together with them.
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
+	if (project.hasProperty('sodium') || project.hasProperty('iris')) {
+		productionRuntimeMods "maven.modrinth:sodium:${project.sodium_version}"
+	}
+	if (project.hasProperty('iris')) {
+		productionRuntimeMods "maven.modrinth:iris:${project.iris_version}"
+	}
+
 	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 }
 
@@ -90,4 +100,27 @@ tasks.withType(JavaCompile).configureEach {
 java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.register('gametestJar', Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = 'gametest-dev'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = tasks.gametestJar.archiveFile
+	dependsOn tasks.gametestJar
+	classpath.from sourceSets.gametest.compileClasspath
+	addNestedDependencies = false
+	archiveClassifier = 'gametest'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+// Runs the scripted tour with the finished JAR in a normal game installation.
+tasks.register('runReleaseClientTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from tasks.remapGametestJar
+	jvmArgs.add '-Dfabric.client.gametest'
+	jvmArgs.add '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+	runDir = layout.buildDirectory.dir('run/release')
 }

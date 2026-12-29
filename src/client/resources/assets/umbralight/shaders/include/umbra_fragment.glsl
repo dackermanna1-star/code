@@ -68,6 +68,8 @@ vec4 umbra_shade(vec4 color, float terrain) {
         }
     }
 
+    vec3 skyLight = light;
+
     // --- Baked block light ---
     vec3 fallback = umbra_level_block_light(umbra_Light.x);
     vec3 v = rel + umbra_VolOffset.xyz;
@@ -148,6 +150,9 @@ vec4 umbra_shade(vec4 color, float terrain) {
 
     light = umbra_apply_effects(light);
     vec3 lit = umbra_scotopic(color.rgb, light) * umbra_expose(light);
+    // Right next to lava or in the middle of a beam, surfaces look overexposed.
+    vec3 local = (light - skyLight) * umbra_BaseAmbient.w;
+    lit *= 1.0 + 0.55 * (1.0 - exp(-0.45 * max(max(local.r, max(local.g, local.b)) - 0.8, 0.0)));
     lit = max(lit, color.rgb * glow * 1.08);
     // Nights are only a few 8-bit steps bright, so gradients need dithering to stay smooth.
     lit += (umbra_dither(gl_FragCoord.xy + 17.0) - 0.5) * umbra_Tone.y;

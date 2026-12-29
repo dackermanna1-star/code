@@ -269,6 +269,11 @@ public final class VoxelVolume implements AutoCloseable {
 		return !this.changed.isEmpty() || !this.entering.isEmpty() || !this.baker.isIdle();
 	}
 
+	/** Work done by the background thread so far, for the debug screen. */
+	public String statistics() {
+		return this.baker.statistics();
+	}
+
 	/** Changes whenever block shapes on the GPU change. */
 	public int revision() {
 		return this.revision;

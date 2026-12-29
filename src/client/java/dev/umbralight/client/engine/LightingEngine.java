@@ -49,6 +49,8 @@ public final class LightingEngine {
 	private @Nullable Quality builtQuality;
 	private boolean active;
 	private boolean broken;
+	/** Smoothed processor time that preparing a frame takes, for the debug screen. */
+	private float prepareMillis;
 	private long lastFrame;
 	private float seconds;
 
@@ -150,7 +152,9 @@ public final class LightingEngine {
 			return;
 		}
 		try {
+			long start = System.nanoTime();
 			this.drawWorldWith(minecraft, minecraft.level, camera, deltaTracker, config);
+			this.prepareMillis += ((System.nanoTime() - start) * 1.0E-6F - this.prepareMillis) * 0.05F;
 			this.active = true;
 		} catch (RuntimeException e) {
 			this.broken = true;
@@ -201,7 +205,7 @@ public final class LightingEngine {
 
 		float artificialLight = this.dynamicLights.cameraLight() + this.flashlights.cameraLight();
 		this.sky.update(SkyConditions.read(level, camera, minecraft.player, partialTick), frameSeconds, artificialLight, config);
-		boolean shadows = config.skyShadows && level.dimensionType().hasSkyLight() && volume.isReady();
+		boolean shadows = config.skyShadows && volume.isReady() && this.sky.keyColor.lengthSquared() > 0.0F;
 		if (shadows && this.shadowMap == null) {
 			this.shadowMap = new SkyShadowMap(quality.shadowResolution, volume);
 		}
@@ -231,9 +235,7 @@ public final class LightingEngine {
 		if (shadows) {
 			this.shadowMap.bind();
 			// May finish a new map. It is bound together with its matching transform in the next frame.
-			if (this.sky.keyColor.lengthSquared() > 0.0F) {
-				this.shadowMap.advance(this.sky.keyDirection, eye, volume);
-			}
+			this.shadowMap.advance(this.sky.keyDirection, eye, volume);
 		} else {
 			this.blanks.bindShadow();
 		}
@@ -257,7 +259,9 @@ public final class LightingEngine {
 		if (this.beamPass == null) {
 			this.beamPass = new BeamPass();
 		}
-		this.beamPass.draw(minecraft.getMainRenderTarget(), view, projection, config.beamHaze, this.seconds, this.adaptive.beamSteps(config.quality));
+		// Daylight drowns out the little light that dust scatters.
+		float density = config.beamHaze / (1.0F + 30.0F * this.sky.daylight);
+		this.beamPass.draw(minecraft.getMainRenderTarget(), view, projection, density, this.seconds, this.adaptive.beamSteps(config.quality));
 	}
 
 	/** Runs after the first-person hand. The user interface must look like vanilla. */
@@ -272,13 +276,14 @@ public final class LightingEngine {
 		if (!this.active) {
 			return this.hasFailed() ? "off (error, see log)" : IrisCompat.isShaderPackActive() ? "off (Iris shader pack active)" : "off";
 		}
-		String volumeState = this.volume == null ? "none" : this.volume.isBusy() ? "updating" : "idle";
+		String volumeState = this.volume == null ? "none" : (this.volume.isBusy() ? "updating" : "idle") + " (" + this.volume.statistics() + ")";
 		return UmbraConfig.get().quality.name().toLowerCase(java.util.Locale.ROOT) + (this.adaptive.reduction() > 0 ? " -" + this.adaptive.reduction() : "")
-			+ ", volume " + volumeState + ", lights " + this.dynamicLights.count() + ", beams " + this.flashlights.count();
+			+ ", volume " + volumeState + ", lights " + this.dynamicLights.count() + ", beams " + this.flashlights.count()
+			+ String.format(java.util.Locale.ROOT, ", exposure %.2f, daylight %.3f, setup %.2f ms", this.sky.exposure, this.sky.daylight, this.prepareMillis);
 	}
 
 	/** True once the area around the camera is fully lit. Used by automated tests. */
 	public boolean isSettled() {
-		return this.active && this.volume != null && this.volume.isReady() && !this.volume.isBusy() && (this.shadowMap == null || this.shadowMap.isUsable());
+		return this.active && this.volume != null && this.volume.isReady() && !this.volume.isBusy() && (this.shadowMap == null || this.shadowMap.isUsable() || this.sky.keyColor.lengthSquared() == 0.0F);
 	}
 }

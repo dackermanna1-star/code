@@ -1,5 +1,7 @@
 package dev.umbralight.client.engine.volume;
 
+import java.util.Arrays;
+
 import org.jspecify.annotations.Nullable;
 
 /** Working state of one volume slot. Only touched by the baker thread. */
@@ -21,6 +23,17 @@ final class SectionLight {
 	boolean voxelsDirty;
 	boolean directDirty;
 	boolean finalDirty;
+	/** Set if lamps were added or removed nearby, so that direct light has to be traced again in any case. */
+	boolean lampsChanged;
+	/** Bounds of block changes since direct light was last traced, relative to this section. Empty if min is above max. */
+	final int[] changedMin = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE};
+	final int[] changedMax = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+
+	void clearChanges() {
+		this.lampsChanged = false;
+		Arrays.fill(this.changedMin, Integer.MAX_VALUE);
+		Arrays.fill(this.changedMax, Integer.MIN_VALUE);
+	}
 
 	void replace(SectionVoxels voxels, float[] opacity) {
 		if (this.voxels == null || this.voxels.key != voxels.key) {

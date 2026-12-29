@@ -109,7 +109,7 @@ void main() {
 
     total *= BeamParams.x * umbra_BaseAmbient.w * (1.0 - umbra_Tone.w);
     // Added to an image that is already display-referred. Without a gamma curve the beam fades out without an outline.
-    vec3 shown = 0.5 * (1.0 - exp(-total * 0.8));
+    vec3 shown = 0.3 * (1.0 - exp(-total * 1.33));
     shown += (jitter - 0.5) * umbra_Tone.y * step(0.0005, max(total.r, max(total.g, total.b)));
     fragColor = vec4(max(shown, vec3(0.0)), 1.0);
 }

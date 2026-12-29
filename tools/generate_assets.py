@@ -204,8 +204,9 @@ def elements(lit):
 
 
 DISPLAY = {
-    "thirdperson_righthand": {"rotation": [80, 180, 0], "translation": [0, 1.0, 0.5], "scale": [0.62, 0.62, 0.62]},
-    "thirdperson_lefthand": {"rotation": [80, 180, 0], "translation": [0, 1.0, 0.5], "scale": [0.62, 0.62, 0.62]},
+    # Along the arm: hangs down at the side, points ahead when the arm is raised.
+    "thirdperson_righthand": {"rotation": [6, 0, 0], "translation": [0, -1.0, -1.5], "scale": [0.62, 0.62, 0.62]},
+    "thirdperson_lefthand": {"rotation": [6, 0, 0], "translation": [0, -1.0, -1.5], "scale": [0.62, 0.62, 0.62]},
     "firstperson_righthand": {"rotation": [4, 3, 0], "translation": [0.6, 2.6, -1.2], "scale": [0.78, 0.78, 0.78]},
     "firstperson_lefthand": {"rotation": [4, 3, 0], "translation": [0.6, 2.6, -1.2], "scale": [0.78, 0.78, 0.78]},
     "gui": {"rotation": [28, 128, 0], "translation": [0, 0, 0], "scale": [1.12, 1.12, 1.12]},
