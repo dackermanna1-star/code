@@ -5,7 +5,14 @@ vegetation, 776 blocks with drawn materials and custom models, villages, and ten
 
 It keeps Minecraft's scale, blocks and rules. Everything is made of blocks you can break, collect and build with.
 
-![Icon](src/main/resources/assets/hearthwild/icon.png)
+| | |
+| --- | --- |
+| ![Village square in autumn](docs/images/village.jpg) | ![Farmstead with a windmill](docs/images/farm.jpg) |
+| ![Cypress swamp](docs/images/swamp.jpg) | ![Blossom vale](docs/images/blossom.jpg) |
+| ![Painted canyon](docs/images/canyon.jpg) | ![Glacial peaks](docs/images/alps.jpg) |
+| ![Office tower](docs/images/tower.jpg) | ![Operating theatre of the abandoned hospital](docs/images/surgery.jpg) |
+
+Pictures were taken in the game without shaders.
 
 ## Install
 
