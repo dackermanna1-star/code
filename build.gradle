@@ -77,7 +77,6 @@ sourceSets {
 test {
 	useJUnitPlatform()
 	systemProperty 'fabric.side', 'client'
-	systemProperty 'umbralight.renders', layout.buildDirectory.dir('renders').get().asFile.path
 	testLogging {
 		events 'passed', 'skipped', 'failed'
 		exceptionFormat = 'full'
