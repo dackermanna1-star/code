@@ -1,5 +1,7 @@
 package dev.terraphonic.acoustics;
 
+import java.util.Arrays;
+
 /**
  * Estimates the reverberant character of a space by bouncing rays off its walls and feeding the
  * statistics into Eyring's formula: RT60 = 0.161 V / (-S ln(1 - a)), with 4V/S equal to the mean
@@ -21,19 +23,12 @@ public final class EnvironmentProbe {
 		int escaped = 0;
 		int upward = 0;
 		int upwardOpen = 0;
-		double cubeSum = 0;
 		double nearSum = 0;
 		int nearCount = 0;
 		double hardSum = 0;
 		double echoSum = 0;
 		double echoDistance = 0;
-		// Direction tensor weighted by distance cubed: one long axis is a tunnel, two a low hall, three a room.
-		double txx = 0;
-		double tyy = 0;
-		double tzz = 0;
-		double txy = 0;
-		double txz = 0;
-		double tyz = 0;
+		double[] first = new double[rays];
 		double longest = 0;
 		double bestX = 1;
 		double bestY = 0;
@@ -55,14 +50,7 @@ public final class EnvironmentProbe {
 				view.cast(px, py, pz, dx, dy, dz, MAX, hit);
 				if (b == 0) {
 					double d = hit.hit ? hit.distance : MAX;
-					cubeSum += d * d * d;
-					double w = d * d * d;
-					txx += w * dx * dx;
-					tyy += w * dy * dy;
-					tzz += w * dz * dz;
-					txy += w * dx * dy;
-					txz += w * dx * dz;
-					tyz += w * dy * dz;
+					first[i] = d;
 					if (d > longest) {
 						longest = d;
 						bestX = dx;
@@ -117,6 +105,35 @@ public final class EnvironmentProbe {
 				dy *= n;
 				dz *= n;
 			}
+		}
+
+		// One ray slipping out through an open door must not turn a bedroom into a canyon: distances count
+		// up to twice what nine rays in ten stay within. The long axis of a real tunnel survives that.
+		double[] sorted = first.clone();
+		Arrays.sort(sorted);
+		double reach = 2 * sorted[rays * 9 / 10];
+		// Direction tensor weighted by distance cubed: one long axis is a tunnel, two a low hall, three a room.
+		double cubeSum = 0;
+		double txx = 0;
+		double tyy = 0;
+		double tzz = 0;
+		double txy = 0;
+		double txz = 0;
+		double tyz = 0;
+		for (int i = 0; i < rays; i++) {
+			double dy = 1 - 2 * (i + 0.5) / rays;
+			double r = Math.sqrt(1 - dy * dy);
+			double dx = Math.cos(GOLDEN * i) * r;
+			double dz = Math.sin(GOLDEN * i) * r;
+			double d = Math.min(first[i], reach);
+			double w = d * d * d;
+			cubeSum += w;
+			txx += w * dx * dx;
+			tyy += w * dy * dy;
+			tzz += w * dz * dz;
+			txy += w * dx * dy;
+			txz += w * dx * dz;
+			tyz += w * dy * dz;
 		}
 
 		double freePath = pathSum / Math.max(1, segments);

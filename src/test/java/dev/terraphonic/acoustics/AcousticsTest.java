@@ -235,6 +235,23 @@ class AcousticsTest {
 	}
 
 	@Test
+	void anOpenDoorDoesNotChangeTheRoom() {
+		TestWorld.Blocks house = TestWorld.room(-3, 0, -3, 3, 4, 3, Material.WOOD);
+		ListenerEnvironment closed = probe(house, 0.5, EYE, 0.5);
+		for (int side = 0; side < 4; side++) {
+			int s = side;
+			ListenerEnvironment open = probe((x, y, z) -> {
+				boolean door = y >= 0 && y < 2 && (s < 2 ? x == 0 && z == (s == 0 ? 4 : -4) : z == 0 && x == (s == 2 ? 4 : -4));
+				boolean outside = x < -4 || x > 4 || z < -4 || z > 4 || y > 5;
+				return door || outside && y >= 0 ? null : outside ? Material.SOIL : house.at(x, y, z);
+			}, 0.5, EYE, 0.5);
+			assertEquals(1, open.volume() / closed.volume(), 0.4, "volume " + closed.volume() + " became " + open.volume());
+			assertTrue(open.tunnel() < 0.1, "tunnel " + open.tunnel());
+			assertEquals(1, open.decay() / closed.decay(), 0.3);
+		}
+	}
+
+	@Test
 	void everythingStaysInRangeWhateverTheWorld() {
 		Random random = new Random(11);
 		for (int world = 0; world < 6; world++) {

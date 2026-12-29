@@ -28,16 +28,16 @@ public final class CaveSystem implements SoundscapeSystem {
 	public void tick(Surroundings world) {
 		boolean nether = world.habitat == Habitat.NETHER;
 		float inside = nether ? 0 : world.underground * (world.submerged ? 0.4f : 1);
-		// Big chambers hum lower and louder than crawlways.
+		// Big chambers hum lower and louder than crawlways, but the silence between the drips matters more.
 		float size = Mth.clamp((float) Math.cbrt(world.room.volume()) / 26, 0, 1);
 		float breath = 0.85f + 0.25f * WindModel.noise(world.tick / 260.0, 21);
-		drone.set(inside * (0.35f + 0.6f * size) * breath, 1, 1.08f - 0.2f * size + (world.localHabitat == Habitat.DEEP_DARK ? -0.06f : 0));
+		drone.set(inside * (0.14f + 0.24f * size) * breath, 1, 1.08f - 0.2f * size + (world.localHabitat == Habitat.DEEP_DARK ? -0.06f : 0));
 
 		if (world.tick % 10 == 7) {
 			float reach = world.room.longest();
 			if (inside > 0.2f && reach > 9) {
 				double d = Math.min(18, reach * 0.8);
-				float draft = inside * Mth.clamp(0.25f + world.room.tunnel() * 0.8f, 0, 0.9f) * breath;
+				float draft = inside * Mth.clamp(0.14f + world.room.tunnel() * 0.5f, 0, 0.6f) * breath;
 				drafts.offer(0, CAVE_DRAFT, world.ear.x + world.room.longestX() * d, world.ear.y + world.room.longestY() * d, world.ear.z + world.room.longestZ() * d, draft, 1.05f - 0.15f * size);
 			}
 			drafts.commit(1);

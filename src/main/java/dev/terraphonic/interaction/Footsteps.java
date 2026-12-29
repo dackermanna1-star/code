@@ -21,7 +21,7 @@ import static dev.terraphonic.sound.SoundFamily.*;
 /** Builds each footfall from the ground, its wetness, whatever grows on it and what the walker wears. */
 final class Footsteps {
 	/** Steps repeat all day long: they sit a few decibels above Minecraft's own and well below everything else. */
-	private static final float LEVEL = 0.34f;
+	private static final float LEVEL = 0.25f;
 
 	private final Mixer mixer;
 	private final Surroundings world;
