@@ -16,6 +16,11 @@ if __name__=='__main__':
     if 'shelf' in A:
         im=cv2.imread(X+'shelf.png'); v=lambda Q:[(x*2,y*2+437) for x,y in Q]
         label(im,v([(64,59),(221,56),(223,99),(65,103)]),'KOWALSKI'); label(im,v([(626,54),(768,50),(769,92),(629,96)]),'HENDERSON'); label(im,v([(876,50),(1021,46),(1019,89),(876,92)]),'HORSE'); cv2.imwrite(X+'shelf.png',im)
+    if 'gap' in A:                                                       # dust everywhere except where a dish used to stand
+        im=cv2.imread(X+'gap.png').astype(np.float32); H,W=im.shape[:2]; v=lambda Q:np.float32([(x/.6,y/.6) for x,y in Q]); rng=np.random.RandomState(3)
+        sh=np.zeros((H,W),np.float32); cv2.fillPoly(sh,[np.int32(v([(0,408),(640,382),(735,440),(830,470),(620,505),(440,580),(0,672)]))],1); sh=cv2.GaussianBlur(sh,(0,0),9); cl=np.zeros((H,W),np.float32); cv2.fillPoly(cl,[np.int32(v([(262,425),(545,412),(600,478),(222,512)]))],1); cl=cv2.GaussianBlur(cl,(0,0),2.2)
+        n=sum(cv2.resize(rng.rand(H//q+2,W//q+2).astype(np.float32),(W,H),interpolation=cv2.INTER_CUBIC)*a for q,a in ((90,.5),(22,.3),(5,.35))); d=sh*(1-cl)*np.clip(n,.35,1.1)*.62; im=im*(1-d[...,None])+np.float32((112,128,138))*d[...,None]; im=im.clip(0,255).astype(np.uint8)
+        label(im,v([(1060,322),(1230,320),(1228,371),(1060,371)]),'HENDERSON'); label(im,v([(318,592),(512,535),(516,584),(322,643)]),'PINKUS'); cv2.imwrite(X+'gap.png',im)
     if 'dish' in A:                                                      # the glass picked up its magenta backdrop
         P=f'{R}/art/props/dish.png'; a=cv2.imread(P,-1).astype(np.float32); g=a[...,1]; L=a[...,:3].max(2); ink=np.clip((150-L)/90,0,1)[...,None]; t=.55*g+.45*L; m=np.dstack([t*1.0,t*.985,t*.80]); a[...,:3]=m*(1-ink)+np.float32((22,20,18))*ink; a[...,3]*=np.clip(.62+ink[...,0]*.5,0,1); cv2.imwrite(P,a.clip(0,255).astype(np.uint8))
     if 'view' in A:

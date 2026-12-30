@@ -133,7 +133,7 @@ s=cu('cl27','kitchen','wendell','1',view=(420,520,1.6),push=1.15); s.say('w39','
 s=cu('cl28','kitchen','denise','sad',view=(700,480,1.6),push=1.1); s.say('n55',gap=.3); s.end()
 s=cu('cl29','kitchen','wendell','eat',view=(420,520,1.6),push=1.); s.say('w40','eat',gap=0).stop(-.5,.1); s.sfx('chew1',.6,cut=1.3).wait(.9).end()
 s=W_('cl30','kitchen',cam=(760,560,1.2)); De=put(s,'denise','pinch',960,1010); We=put(s,'wendell','eat',420,1010); s.wait(.8).pose('denise','dish').sfx('glassding1',.35).wait(.35).say('n56','dish',gap=.35); s.end()
-s=full('cl31','gap',room='kitchen',z0=1.1,z1=1.5,dur=2.6); p=s.prop('dish',960,-300,330,z=5,anchor=(.5,.9)); p.y.to(.4,690,.45,'bounce'); s.sfx('glassding2',.6,dt=.6).sfx('service-bell-01',.45,dt=1.05); s.wait(2.4).end()
+s=full('cl31','gap',room='kitchen',z0=1.1,z1=1.5,dur=2.6,c0=(860,560),c1=(690,640)); p=s.prop('dish',640,-300,235,z=5,anchor=(.5,.9)); p.y.to(.4,775,.45,'bounce'); s.sfx('glassding2',.6,dt=.6).sfx('service-bell-01',.45,dt=1.05); s.wait(2.4).end()
 # =========================================================== FUNERAL
 s=W_('fu01','chapel',cam=(960,560,1.0)); s.music('funeral_1',.5); s.cam(z=1.06,dur=7,e='lin'); s.prop('closed',880,840,260,z=1,anchor=(.5,.9)); C=put(s,'coffin','1',330,1000); K=put(s,'karen','1',1240,1010,z=3); T=put(s,'timmy','1',1450,1020,z=3); De=put(s,'denise','1',1640,1040,1.05,z=4); s.wait(1.).say('c10','wide',gap=.35); s.end()
 s=W_('fu02','chapel',cam=(1150,600,1.5)); C=put(s,'coffin','folder',960,1010); K=put(s,'karen','confused',1360,1010); s.say('c11','folder',gap=.5).sfx('kaching1',.35,dt=-.45).say('k06','plead',gap=.2); s.end()

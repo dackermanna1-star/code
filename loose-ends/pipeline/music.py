@@ -53,7 +53,7 @@ C={ # name:(prompt,lyrics,dur,bpm,key,seeds)
 'funeral':("Slow funeral church organ, solemn, somber, small chapel, slightly out of tune, instrumental",IN,40,56,"C minor",(1,)),
 }
 pipe=AceStepPipeline.from_pretrained(f'{R}/models/ace',torch_dtype=torch.bfloat16); pipe.set_progress_bar_config(disable=True)
-pipe.vae.to(torch.float32)
+pipe.vae.to(torch.float32); _d=pipe.vae.decode; pipe.vae.decode=lambda z,*a,**k:_d(z.float(),*a,**k)
 for n in (sys.argv[1:] or list(C)):
     p,l,d,b,k,ss=C[n]
     for s in ss:
