@@ -764,6 +764,51 @@ L tired >P .9: Because it isn't a show. I know it looks like one.
 ! feel A anger+.1 L anger+.1
 ! guest A-.08 L-.08
 
+== ok_L | 0-2 | topic:ok to:L | | 2
+L bright >P: Me? Yes! God, yes. I'm just tired. It's a good tired.
+A amused >P: She's been a good tired since about March.
+L flat >A: Has it been since March.
+! feel L anxiety+.05
+
+== ok_A | 0-2 | topic:ok to:A | | 2
+A bright >P: Never better. Ask anyone. Don't ask Lauren.
+L dry >P: Ask Lauren.
+! feel A anxiety+.05
+
+== ok_both | 0-3 | topic:ok | | 1
+A bright >P: Us? We're marvellous. We're in the brochure.
+L dry >P: He wrote the brochure.
+
+== ok_L_mid | 3-4 | topic:ok to:L | | 2
+L soft >P: No. Not very. Thanks for asking it like that, though.
+A nervous >L: Since when?
+L flat >A 1: Have a guess.
+! feel L vulnerability+.1 A anxiety+.1
+! guest L+.06
+
+== ok_A_mid | 3-4 | topic:ok to:A | | 2
+A dry >P: I'm fine. I'm told I say that a lot.
+L soft >A: You do say it a lot.
+A soft >P 1: Then I'd better stop saying it.
+! feel A vulnerability+.1
+! guest A+.06
+
+== ok_late | 5-6 | topic:ok | | 2
+L soft >P: Not yet. Not tonight. But I think I'm less not all right than I was at seven o'clock.
+A soft >P: That's a very good sentence. I'd like to borrow it.
+! feel L comfort+.08 A comfort+.05
+
+== r_window | 3-5 | topic:room topic:weather | room=1 | 4
+A flat >P: It sticks. That window.
+L flat >A: It doesn't stick. Nobody's tried it.
+! feel L vulnerability+.1 A anxiety+.1
+
+== r_window_late | 5-6 | topic:room topic:weather | room=2 | 4
+L soft >P: It's painted shut.
+A soft >L .8: It isn't. I did the window last. I ran out of yellow before I got to the window.
+L tender >A 1.4: You never said.
+! feel L vulnerability+.08 affection+.08 A vulnerability+.08 affection+.06
+
 == i_press | 0-2 | act:press | | 2
 L bright >P: Nothing! Nothing's going on. Why?
 A bright >P: It's the rain. Everyone looks guilty in the rain.
@@ -1037,7 +1082,7 @@ L soft >A 1: I did, yeah.
 A bright >P: That's the spirit. Help yourself. #nod
 L dry >P: Look at the label. Then look at him.
 
-== u_little_room | 0-3 | use:little_room | | 9
+== u_little_room | 0-3 | use:little_room | room<2 | 9
 L sharp >P: Not that one!
 A sharp >P: That's storage.
 L nervous >P 1: Sorry. I didn't mean to shout. It's just that one we don't
@@ -1045,11 +1090,17 @@ A flat >P ^: It sticks. The door sticks. #go:hall
 ! set room=1
 ! feel L sadness+.25 anxiety+.15 A anxiety+.2 sadness+.12
 
-== u_little_room2 | 1-6 | use:little_room | room>0 | 8
+== u_little_room2 | 1-6 | use:little_room | room>0,room<2 | 8
 A cold >P: Please don't do that.
 L hurt >A 1: Why not? Why shouldn't somebody?
 A hurt >L: Because I can't be cheerful in front of it, Lauren.
 ! feel L sadness+.15 vulnerability+.12 A sadness+.2 vulnerability+.2
+
+== u_little_room3 | 4-6 | use:little_room | room=2 | 8
+L soft >P: Go on. It's only a room.
+A soft >L 1.2: I'd forgotten how yellow it was.
+L tender >A .8: It's very yellow.
+! feel L vulnerability+.06 affection+.06 A vulnerability+.06 affection+.06
 
 == u_record | 0-6 | use:record | | 3
 A warm >P: Good choice. It's the only one there is, really.
@@ -1627,6 +1678,32 @@ L tired >P: If you see him on the stairs, tell him it's cold. Tell him I said it
 
 == bye_alone_A | 0-6 | goodbye | gone=lauren | 12
 A tired >P: Thanks for coming. That's a ridiculous thing to say. Thanks for coming. #show_out
+
+== close_hollow | 6 | closing | job<2,lisbon<2 | 3
+A bright >P: Well. Look at the time. I won't have it said we kept you up.
+L flat >P: He's doing the thing with his hands. That means it's late. #go:hall
+A amused >L .4: What thing with my hands? #show_out
+! set can_go=1
+
+== close_half | 6 | closing | | 1
+A tired >P: I think we've had the best of tonight. Such as it was.
+L tired >P: I'll walk you to the door. I'd like to do one normal thing. #show_out
+! set can_go=1
+
+== close_both | 6 | closing | job=2,lisbon=2 | 5
+L tender >P: You look done in. Go home. We'll still be like this tomorrow.
+A soft >P .8: She means that kindly. So do I. I'll get the door. #show_out
+! set can_go=1
+
+== close_L | 5-6 | closing | gone=adrian | 9
+L tired >P: You don't have to sit up with me. Really. I'm going to stay here until I'm bored of it.
+L soft >P 1.2: Go on. I'll get the door. #show_out
+! set can_go=1
+
+== close_A | 5-6 | closing | gone=lauren | 9
+A tired >P: You're very kind to stay. I think I'd like to be bad company on my own for a while.
+A soft >P 1.2: I'll see you out. That much I can do. #show_out
+! set can_go=1
 
 == out_wait | 0-6 | lingering | thrown | 9
 A cold >P: The door's open.

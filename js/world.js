@@ -42,7 +42,7 @@ function patchStatic(m, kind, scale) {
 }
 
 export class World {
-  constructor(renderer) { this.renderer = renderer; this.scene = new T.Scene(); this.scene.background = new T.Color(.004, .006, .012); this.parts = {}; this.groups = {}; }
+  constructor(renderer) { this.renderer = renderer; this.scene = new T.Scene(); this.scene.background = new T.Color(.0032, .0028, .0024); this.parts = {}; this.groups = {}; }
   async load(tick = () => {}) {
     const [J, bin] = await Promise.all([fetch(A + 'apt/apartment.json').then(r => r.json()), fetch(A + 'apt/apartment.bin').then(r => r.arrayBuffer())]); tick(3);
     const pm = new T.PMREMGenerator(this.renderer); this.env = {}; this.pano = {};
@@ -71,7 +71,7 @@ export class World {
     }
     this.materials = Object.values(mats); this.city = texture(A + 'img/city.webp', { srgb: true }, tick); wait.push(this.city.ready); await Promise.all(wait); pm.dispose();
     for (const m of this.materials) m.envMap = this.env[m.userData.env];
-    this.windows(); this.lights(); this.hands(); this.probes = J.probes; this.makeProbes();
+    this.windows(); this.lights(); this.hands(); this.innerDoors(); this.yellowRoom(); this.probes = J.probes; this.makeProbes();
   }
   lights() {
     // Same numbers as the KEY lamps in tools/blender/apartment.py: watts / 4 pi = candela.
@@ -80,6 +80,28 @@ export class World {
   }
   hands() {   // the wall clock runs on the evening's own time
     const g = new T.Group(); g.position.copy(at(7.0, .034, 1.75)); const h = (l, w) => { const m = new T.Mesh(new T.BoxGeometry(w, l, .002).translate(0, l / 2 - .012, 0), new T.MeshBasicMaterial({ color: 0x050505 })); g.add(m); return m; }; this.hour = h(.075, .008); this.minute = h(.115, .005); g.rotation.y = Math.PI; this.scene.add(g);
+  }
+  /** The three hall doors are baked in one piece with the hall: cut them out so that each can swing on its own hinge. */
+  innerDoors() {
+    this.leaves = {}; const at_ = { little: [4.55, 1.816, 1, x => x < 4.75, .80, 2.02], bath: [6.25, 1.696, -1, x => x > 6.05, .70, 1.90], bed: [6.25, 3.246, -1, x => x > 6.05, 2.30, 3.40] }; for (const [n, [x, z, dir]] of Object.entries(at_)) { const g = new T.Group(); g.position.set(x, 0, z); this.scene.add(g); const sill = new T.Mesh(new T.PlaneGeometry(.17, .84).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(.055, .034, .021) })); sill.position.set(x + dir * -.01, .001, z - .406); this.scene.add(sill); this.leaves[n] = { g, dir, a: 0, to: 0 }; }
+    for (const me of [...this.parts.hall.children]) {
+      if (!/:(door|brass)$/.test(me.name)) continue; const P = me.geometry.attributes.position, ix = me.geometry.index.array, rest = [], own = { little: [], bath: [], bed: [] }; for (let i = 0; i < ix.length; i += 3) { let x = 0, z = 0; for (let k = 0; k < 3; k++) { x += P.getX(ix[i + k]) / 3; z += P.getZ(ix[i + k]) / 3; } const n = Object.keys(at_).find(n => at_[n][3](x) && z > at_[n][4] && z < at_[n][5]); (n ? own[n] : rest).push(ix[i], ix[i + 1], ix[i + 2]); }
+      for (const n of Object.keys(own)) { if (!own[n].length) continue; const b = new T.BufferGeometry(); for (const [k, a] of Object.entries(me.geometry.attributes)) b.setAttribute(k, a); b.setIndex(own[n]); const m = new T.Mesh(b, me.material); m.name = `leaf:${n}`; m.position.set(-at_[n][0], 0, -at_[n][1]); m.frustumCulled = false; m.receiveShadow = me.receiveShadow; m.castShadow = me.castShadow; this.leaves[n].g.add(m); } me.geometry.setIndex(rest);
+    }
+  }
+  swing(n, open) { this.leaves[n].to = open ? 1 : 0; }
+  /** The little room. One weekend's painting: yellow to the edges and a little past them, and bare plaster round the window. */
+  yellowRoom() {
+    const G = this.yellow = new T.Group(), X0 = 2.35, X1 = 4.49, Z0 = .40, Z1 = 2.42, H = 2.5, L = new T.Vector3(3.5, 2.12, 1.41), rnd = (a => () => (a = a * 16807 % 2147483647) / 2147483647)(77), c = document.createElement('canvas'); c.width = c.height = 512; const q = c.getContext('2d'); q.fillStyle = '#e9e9e9'; q.fillRect(0, 0, 512, 512); for (let i = 0; i < 260; i++) { q.fillStyle = `rgba(${rnd() < .5 ? '255,255,255' : '205,205,205'},.10)`; const w = 34 + rnd() * 20; q.fillRect(rnd() * 512 - 20, rnd() * 512 - 80, w, 120 + rnd() * 220); } const roll = new T.CanvasTexture(c); roll.colorSpace = T.SRGBColorSpace; roll.wrapS = roll.wrapT = T.RepeatWrapping;
+    const lit = (g, col, own) => { const P = g.attributes.position, N = g.attributes.normal, C = new Float32Array(P.count * 3), p = new T.Vector3(), n = new T.Vector3(), l = new T.Vector3(); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); l.copy(L).sub(p); const d2 = l.lengthSq(), k = Math.max(0, l.normalize().dot(n)) / Math.max(.12, d2); let ao = 1; for (const [d, m] of [[p.x - X0, n.x], [X1 - p.x, n.x], [p.z - Z0, n.z], [Z1 - p.z, n.z], [p.y, n.y], [H - p.y, n.y]]) if (Math.abs(m) < .5) ao *= .55 + .45 * Math.min(1, Math.max(0, d) / .45); const e = (k * .50 + .15) * ao, a = own ? own(p) : col; C.set([a[0] * e, a[1] * e * .86, a[2] * e * .66], i * 3); } g.setAttribute('color', new T.BufferAttribute(C, 3)); return g; };
+    const mesh = (g, col, map, own) => { const m = new T.Mesh(lit(g, col, own), new T.MeshBasicMaterial({ vertexColors: true, map: map || null })); G.add(m); return m; }, plane = (w, h, x, y, z, rx, ry, col, map, own, s = 26) => { const g = new T.PlaneGeometry(w, h, s, s); if (map) g.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? h : w) / 1.4; }); g.rotateX(rx).rotateY(ry).translate(x, y, z); return mesh(g, col, map, own); }, box = (w, h, d, x, y, z, ry, col) => mesh(new T.BoxGeometry(w, h, d, 4, 4, 4).rotateY(ry).translate(x, y + h / 2, z), col);
+    const Y = [.90, .58, .10], B = [.80, .76, .68], cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, W = X1 - X0, D = Z1 - Z0, bare = p => { const dz = Math.abs(p.z - 1.41) - .50, dy = Math.max(1.0 - p.y, p.y - 2.05), d = Math.max(dz, dy) + .035 * Math.sin(p.y * 21 + p.z * 9) + .02 * Math.sin(p.z * 37); return d < .13 ? B : Y; };
+    plane(D, H, X0, H / 2, cz, 0, Math.PI / 2, Y, roll, bare, 90); plane(W, H, cx, H / 2, Z0, 0, 0, Y, roll); plane(W, H, cx, H / 2, Z1, 0, Math.PI, Y, roll); plane(D, H, X1, H / 2, cz, 0, -Math.PI / 2, Y, roll, p => Math.abs(p.z - 1.41) < .46 && p.y < 2.1 ? [.02, .02, .02] : Y); G.children.at(-1).visible = false; plane(W, D, cx, 0, cz, -Math.PI / 2, 0, [.30, .17, .09]); plane(W, D, cx, H, cz, Math.PI / 2, 0, B);
+    for (const [w, d, x, z] of [[.016, D, X0 + .008, cz], [W, .016, cx, Z0 + .008], [W, .016, cx, Z1 - .008]]) box(w, .10, d, x, 0, z, 0, [.82, .78, .70]); for (let i = 0; i < 9; i++) box(.004, .012 + rnd() * .02, .02 + rnd() * .05, X0 + .017, .055 + rnd() * .03, .6 + rnd() * 1.6, 0, Y);
+    for (const [w, h, y, z] of [[.05, 1.13, .96, .94], [.05, 1.13, .96, 1.88], [.05, .06, .94, 1.41], [.05, .06, 2.03, 1.41], [.04, .035, 1.50, 1.41]]) box(w, h, h > .5 ? .06 : 1.0, X0 + .03, y, z, 0, [.84, .82, .76]);
+    box(.46, .34, .38, 2.72, 0, .74, .12, [.44, .27, .14]); box(.40, .28, .34, 2.74, .34, .73, -.16, [.47, .30, .16]); box(.07, .003, .39, 2.72, .341, .74, .12, [.70, .60, .44]); const tin = mesh(new T.CylinderGeometry(.085, .085, .19, 28).translate(2.66, .095, 2.05), [.55, .55, .55]); tin.name = 'tin'; mesh(new T.CylinderGeometry(.078, .078, .004, 28).translate(2.66, .192, 2.05), Y); box(.03, .012, .22, 2.68, .196, 2.03, .5, [.42, .26, .14]); box(.52, .06, .36, 3.05, 0, 2.18, .06, [.80, .78, .72]);
+    const bulb = new T.Mesh(new T.SphereGeometry(.035, 20, 14), new T.MeshBasicMaterial({ color: new T.Color(6, 4.2, 2.2) })); bulb.position.copy(L); const flex = new T.Mesh(new T.CylinderGeometry(.004, .004, H - L.y, 6), new T.MeshBasicMaterial({ color: 0x15120e })); flex.position.set(L.x, (H + L.y) / 2 + .03, L.z); G.add(bulb, flex);
+    const g2 = new T.PlaneGeometry(1.5, 1.5), spill = new T.Mesh(g2, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: 'varying vec2 u; uniform float k; void main(){ float w = .27 + .22*u.x, e = smoothstep(w, w - .10, abs(u.y - .5)); gl_FragColor = vec4(vec3(.30,.19,.05) * e * pow(1. - u.x, 1.3) * k, 1.); }' })); spill.rotation.x = -Math.PI / 2; spill.position.set(4.60 + .75, .018, 1.41); this.spill = spill; G.add(spill); G.visible = false; this.scene.add(G);
   }
   setTime(h) { this.minute.rotation.z = -(h % 1) * 2 * Math.PI; this.hour.rotation.z = -(h % 12) / 12 * 2 * Math.PI; }
   windows() {
@@ -99,7 +121,7 @@ export class World {
             gl_FragColor = vec4(col, 1.); }`,
       }); const q = new T.Mesh(new T.PlaneGeometry(w, h), m); q.position.copy(pos); q.rotation.y = ry; this.scene.add(q); return q;
     };
-    this.panes = [mk('living', 3.8, 2.0, at(-.17, 2.8, 1.42), Math.PI / 2, 0), mk('kitchen', 1.9, 1.45, at(10.75, 1.4, 1.575), -Math.PI / 2, 2.2)];
+    const little = mk('hall', .92, 1.05, at(2.365, -1.41, 1.52), Math.PI / 2, 1.1); this.scene.remove(little); queueMicrotask(() => this.yellow?.add(little)); this.panes = [mk('living', 3.8, 2.0, at(-.17, 2.8, 1.42), Math.PI / 2, 0), mk('kitchen', 1.9, 1.45, at(10.75, 1.4, 1.575), -Math.PI / 2, 2.2)];
   }
   // ---- light on moving things: spherical harmonics from the baked probe grid
   makeProbes() { const { grids, sh } = this.probes; let o = 0; this.grid = grids.map(([x0, x1, y0, y1, nx, ny, zone]) => { const g = { x0, x1, y0, y1, nx, ny, zone, o }; o += nx * ny * 2; return g; }); this.sh = new Float32Array(sh); }
@@ -114,7 +136,7 @@ export class World {
     if (total) for (const v of out) v.multiplyScalar(1 / total);
   }
   update(dt, movers) {
-    clock.value += dt; if (this.recordSpin) this.parts.record.rotation.y -= dt * 3.49;
+    clock.value += dt; if (this.recordSpin) this.parts.record.rotation.y -= dt * 3.49; for (const [n, d] of Object.entries(this.leaves)) { d.a += (d.to - d.a) * (1 - Math.exp(-dt * (d.to ? 3 : 6))); if (d.a < .002 && !d.to) d.a = 0; d.g.rotation.y = d.dir * d.a * 1.42; if (n === 'little') { this.yellow.visible = d.a > .01; this.spill.material.uniforms.k.value = Math.min(1, d.a * 1.2); } }
     // a room's shadows are only redrawn while somebody moves in it
     for (const [n, l] of Object.entries(this.key)) l.shadow.needsUpdate = this.first !== false || movers.some(p => n === 'living' ? p.x < 7 : p.x > 5.4); this.first = false;
   }

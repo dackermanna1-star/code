@@ -4,16 +4,44 @@ apartment.bin   positions f32, normals i8, uv f32, lightmap uv u16 or irradiance
 tex/*.webp      surfaces; lm_A/lm_B.webp lightmaps; env_*.webp reflections; img/* pictures"""
 import sys, os, json, math
 import bpy, numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 import pyoidn
+from scipy import ndimage
 WD, BD, OUT = [os.path.abspath(a) for a in sys.argv[1:4]]; os.makedirs(OUT + '/tex', exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=BD + '/apt.blend'); sc = bpy.context.scene
 # irradiance is stored as sqrt(E/scale) in 8 bits; a little noise hides the steps
 rng = np.random.default_rng(1); SC = {}
+def pyoidn_(a): return pyoidn.denoise(np.ascontiguousarray(a.astype(np.float32)), hdr=True, filter_type='RTLightmap')
 def enc(a, scale): return np.sqrt(np.clip(a / scale, 0, 1))
+def inside(g, n, k=4):
+    """Texels that lie wholly on a surface. The ones on a chart's edge sample behind the wall and come out ragged, so they are refilled from these."""
+    im = Image.new('L', (n * k, n * k)); dr = ImageDraw.Draw(im)
+    for o in sc.objects:
+        if o.type != 'MESH' or o['bake'] != g: continue
+        me = o.data; me.calc_loop_triangles(); t = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', t); u = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['LM'].data.foreach_get('uv', u); u = u.reshape(-1, 2)[t].reshape(-1, 6) * n * k - .5
+        for q in u: dr.polygon([(q[0], q[1]), (q[2], q[3]), (q[4], q[5])], fill=255)
+    return (np.asarray(im).reshape(n, k, n, k).mean((1, 3)) / 255)
+def grow(a, ok, steps):
+    a = np.where(ok[..., None], a, 0).astype(np.float32); ok = ok.astype(np.float32)
+    for _ in range(steps):
+        s = np.zeros_like(a); w = np.zeros_like(ok); P = np.pad(a, ((1, 1), (1, 1), (0, 0))); W = np.pad(ok, 1)
+        for dy in (0, 1, 2):
+            for dx in (0, 1, 2): s += P[dy:dy + a.shape[0], dx:dx + a.shape[1]]; w += W[dy:dy + a.shape[0], dx:dx + a.shape[1]]
+        new = (ok == 0) & (w > 0); a[new] = s[new] / w[new][:, None]; ok[new] = 1
+    return a, ok > 0
 for g in 'AB':
-    a = np.load(f'{BD}/{g}_all.npy') + np.load(f'{BD}/{g}_key.npy'); a = np.nan_to_num(a, posinf=0); d = pyoidn.denoise(np.ascontiguousarray(a.astype(np.float32)), hdr=True, filter_type='RTLightmap'); s = SC[g] = float(np.percentile(d, 99.9))
-    e = enc(d, s) * 255 + rng.uniform(-.5, .5, d.shape); Image.fromarray(np.clip(e + .5, 0, 255).astype(np.uint8)).save(f'{OUT}/lm_{g}.webp', quality=93, method=6)
+    a = np.load(f'{BD}/{g}_all.npy') + np.load(f'{BD}/{g}_key.npy'); a = np.nan_to_num(a, posinf=0); n = a.shape[0]; cov = inside(g, n); lum = a.sum(2) > 0
+    if (cov[::-1] > .9)[lum].mean() > (cov > .9)[lum].mean(): cov = cov[::-1]
+    core = cov > .97; near = grow(np.zeros((n, n, 1)), core, 2)[1]; core |= (cov > .4) & ~near; lab, m = ndimage.label(core); keep = np.zeros_like(core); thin = []
+    for k, (sy, sx) in enumerate(ndimage.find_objects(lab), 1):
+        c = lab[sy, sx] == k; fill = c.mean(); short = c.sum() / max(c.shape)      # mean width of the chart in texels
+        if short < 22: thin.append((k, sy, sx)); e = ndimage.binary_erosion(np.pad(c, 1), iterations=1)[1:-1, 1:-1]; keep[sy, sx] |= e if e.sum() > .3 * c.sum() else c
+        else: keep[sy, sx] |= ndimage.binary_erosion(np.pad(c, 1), iterations=4)[1:-1, 1:-1]
+    raw = grow(a, core, 8)[0]; own = pyoidn_(raw); a, _ = grow(own, keep, 14)              # denoise first: growing single noisy texels would only smear them
+    hid = core & ~keep & (a.sum(2) < .35 * own.sum(2)); hid = ndimage.binary_dilation(hid, iterations=2) & core & ~keep; a[hid] = own[hid]      # the middle lies under something: its rim knows better
+    for k, sy, sx in thin:                                                              # mouldings and skirting: only a few texels wide, so take the light along their length
+        c = lab[sy, sx] == k; t = a[sy, sx]; r = raw[sy, sx]; w = c.astype(np.float32); sg = (14, 3) if c.shape[0] > c.shape[1] else (3, 14); f = np.stack([ndimage.gaussian_filter(np.minimum(r[..., q], np.percentile(r[..., q][c], 92)) * w, sg) for q in range(3)], 2) / np.maximum(ndimage.gaussian_filter(w, sg), 1e-6)[..., None]; t[c] = f[c]
+    print('LM', g, 'covered', round(float((cov > .9).mean()), 3), 'kept', round(float(core.mean()), 3)); d = grow(a, core, 8)[0]; s = SC[g] = float(np.percentile(d, 99.9)); e = enc(d, s) * 255 + rng.uniform(-.5, .5, d.shape); Image.fromarray(np.clip(e + .5, 0, 255).astype(np.uint8)).save(f'{OUT}/lm_{g}.webp', quality=93, method=6)
 V = np.load(BD + '/V.npz'); PJ = json.load(open(BD + '/probes.json'))
 # ---- materials
 IM = {}
@@ -77,12 +105,11 @@ for o in sc.objects:
     for s in np.unique(mi):
         m = o.material_slots[s].material; f = mi == s; z = np.array(['kitchen'] * nt, object)
         if mv: zs = np.array([mv] * nt, object)
-        else: zs = np.where(cen[:, 1] < -3.67, 'landing', np.where(cen[:, 1] < 0, 'hall', np.where(cen[:, 0] > 6.2, 'kitchen', 'living')))
-        if o.name.startswith(('LETTER', 'SUITCASE')): zs[:] = 'letter' if o.name.startswith('LETTER') else 'suitcase'
+        else: zs = np.where(cen[:, 1] < -3.67, 'landing', np.where(cen[:, 1] < 0, 'hall', np.where(cen[:, 0] > 6.2, 'kitchen', 'living'))).astype(object)
+        if m.name in ('paper', 'env'): zs[:] = 'letter'      # the letter and suitcase move in the story, so they keep their own meshes
+        elif o.name.startswith('SUITCASE'): zs[:] = 'suitcase'
         for zz in np.unique(zs[f]):
             t = lp[f & (zs == zz)].ravel(); B.setdefault((zz, g, material(m)), []).append((co[vi[t]], nr[t], uv[t], l2[t]))
-if True:   # the letter and suitcase can be moved in the story, so they keep their own meshes
-    pass
 ORG = {'frontdoor': (4.954, -3.665, 0), 'record': (1.58, 5.10, .785), 'suitcase': (4.76, -.44, 0)}; vmax = SC['V'] = float(np.percentile(np.concatenate([p[3] for k, v in B.items() if k[1] == 'V' for p in v]), 99.8))
 buf = bytearray(); MS = []; tot = 0
 def put(a):
