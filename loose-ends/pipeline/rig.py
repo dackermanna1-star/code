@@ -46,18 +46,28 @@ def skin_of(im,al,hd,tgt=None):
     H=(q//10).astype(int); k=H[:,0]*900+H[:,1]*30+H[:,2]; u,i,n=np.unique(k,return_inverse=True,return_counts=True); order=np.argsort(-n)
     for j in order[:12]:
         c=np.median(q[i==j],0)
-        if tgt is None or np.abs(c-tgt).max()<125: return np.median(q[np.abs(q-c).max(1)<14],0)
+        if tgt is None or np.abs(c-tgt).max()<(125 if tgt[1]>tgt[0]>tgt[2] else 48): return np.median(q[np.abs(q-c).max(1)<14],0)
     return np.median(q[i==order[0]],0)
 def reskin(B,sk,tg):
     """move the skin tone (and its anti-aliased ink edges) from sk to tg, leaving other colours alone"""
     f=B.astype(np.float32); s=f.sum(-1,keepdims=True)+1; hue=np.abs(f/s-sk/sk.sum()).sum(-1,keepdims=True); t=s/sk.sum(); w=np.clip((.17-hue)/.09,0,1)*np.clip((1.22-t)/.1,0,1)*np.clip(t,0,1.05); return (f+w*(tg-sk)).clip(0,255)
 def build(c,p,A,stand,L):
     dw=A['1']['head'][2]-A['1']['head'][0]
-    f=src(c,p); im=cv2.imread(f); a=A[p]; s=key(im,nokey=c=='denise'); S=upscale(im,UP); al=cv2.resize(s[...,3],(S.shape[1],S.shape[0]),interpolation=cv2.INTER_CUBIC)
+    f=src(c,p); im=cv2.imread(f); a=A[p]; s=key(im,nokey=c!='karen' and (c,p)!=('craig','1')); S=upscale(im,UP); al=cv2.resize(s[...,3],(S.shape[1],S.shape[0]),interpolation=cv2.INTER_CUBIC)
     B,al=edgekey(im,s,S,al,62 if c=='denise' else 6)
     if c in SKIN:
         tg=np.float32(SKIN[c]); sk=skin_of(im,s[...,3],a['head'],tg)
-        if 6<np.abs(sk-tg).max()<125: B=reskin(B,sk,tg)
+        if 6<np.abs(sk-tg).max()<(125 if c=='denise' else 48) and not a.get('sick'): B=reskin(B,sk,tg)
+    for sx,sy,srx,sry in a.get('solid',[]):                                                       # key-coloured things that belong to the drawing (green faces, lenses)
+        m_=np.zeros(al.shape,np.uint8); cv2.ellipse(m_,(int(sx*UP),int(sy*UP)),(int(srx*UP),int(sry*UP)),0,0,360,255,-1); m_=m_>0; al=np.where(m_,255.,al); F=S.astype(np.float32)
+        if a.get('sick'): hsv=cv2.cvtColor(S,cv2.COLOR_BGR2HSV).astype(np.float32); g_=(hsv[...,0]>28)&(hsv[...,0]<80); hsv[...,0]=np.where(g_,44,hsv[...,0]); hsv[...,1]=np.where(g_,hsv[...,1]*.50,hsv[...,1]); hsv[...,2]=np.where(g_,hsv[...,2]*.86,hsv[...,2]); F=cv2.cvtColor(hsv.clip(0,255).astype(np.uint8),cv2.COLOR_HSV2BGR).astype(np.float32)
+        B=np.where(m_[...,None],F,B)
+    for w in a.get('wipe',[]): B,_=blank(B,w[0]*UP,w[1]*UP,w[2]*UP,w[3]*UP,w[4] if len(w)>4 else 0)      # drawing mistakes: extra mouths and so on
+    if a.get('bluedish'):
+        hsv=cv2.cvtColor(B.clip(0,255).astype(np.uint8),cv2.COLOR_BGR2HSV); g_=(hsv[...,0]>48)&(hsv[...,0]<92)&(hsv[...,1]<140)&(hsv[...,1]>25)&(np.arange(B.shape[0])[:,None]>290*UP); L_=hsv[...,2:3].astype(np.float32)/165; B=np.where(g_[...,None],(np.float32([238,214,158])*L_).clip(0,255),B)
+    for fr_,to_ in a.get('dye',[]): B=reskin(B,np.float32(fr_),np.float32(to_))
+    if 'graft' in a:                                                                              # borrow a detail (an eye) from another pose: [pose,sx,sy,r, dx,dy,r2]
+        gp,sx,sy,sr,dx,dy,r2=a['graft']; G=upscale(cv2.imread(src(c,gp)),UP).astype(np.float32); k=r2/sr; M=np.float32([[k,0,(dx-sx*k)*UP],[0,k,(dy-sy*k)*UP]]); g=cv2.warpAffine(G,M,(B.shape[1],B.shape[0]),flags=cv2.INTER_CUBIC); m_=np.zeros(B.shape[:2],np.uint8); cv2.circle(m_,(int(dx*UP),int(dy*UP)),int(r2*UP),255,-1,cv2.LINE_AA); m_=cv2.GaussianBlur(m_,(0,0),1.3)[...,None]/255.; B=(B*(1-m_)+g*m_).clip(0,255)
     for bx in a.get('cut',[]): x0,y0,x1,y1=[int(v*UP) for v in bx]; al[y0:y1,x0:x1]=0           # stray marks
     x0,y0,x1,y1=bbox(al,6); x1,y1=min(x1,S.shape[1]),min(y1,S.shape[0]); B=B[y0:y1,x0:x1].astype(np.float32); al=al[y0:y1,x0:x1]; o=np.array([x0,y0])
     P=lambda q:[float(q[0]*UP-o[0]),float(q[1]*UP-o[1])]
@@ -83,7 +93,7 @@ def build(c,p,A,stand,L):
         for e in a['eyes']:
             ex,ey=P(e[:2]); rx,ry=e[2]*UP,e[3]*UP; rot=e[4] if len(e)>4 else 0; t=max(4,rx*.16)
             E2,col=blank(E,ex,ey,rx*1.22,ry*1.22,rot)
-            if c=='denise': lm=np.zeros(E.shape[:2],np.uint8); cv2.ellipse(lm,(int(ex),int(ey)),(int(rx*1.12),int(ry*1.15)),rot,0,360,255,-1,cv2.LINE_AA); lm=cv2.GaussianBlur(lm,(0,0),1.2)[...,None]/255.; E2=E*(1-lm)+np.float32(SKIN[c])*.86*lm
+            if c in('denise','barb'): lm=np.zeros(E.shape[:2],np.uint8); cv2.ellipse(lm,(int(ex),int(ey)),(int(rx*1.12),int(ry*1.15)),rot,0,360,255,-1,cv2.LINE_AA); lm=cv2.GaussianBlur(lm,(0,0),1.2)[...,None]/255.; E2=E*(1-lm)+np.float32(SKIN[c])*(.86 if c=='denise' else .97)*lm
             yy,xx=np.mgrid[0:B.shape[0],0:B.shape[1]]; E=E2
             ov=np.zeros(B.shape[:2],np.uint8); pts=np.array([[ex+rx*u,ey+ry*(.12+.42*(1-u*u))+1.2*np.sin(u*5+ex)] for u in np.linspace(-1.02,1.02,24)])
             for i in range(len(pts)-1): cv2.line(ov,tuple(np.int32(pts[i]*8)),tuple(np.int32(pts[i+1]*8)),255,int(t*(.75+.4*np.sin(i*.35+1))),cv2.LINE_AA,3)

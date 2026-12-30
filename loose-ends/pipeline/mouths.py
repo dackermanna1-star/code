@@ -27,7 +27,7 @@ for c,(x0,y0,x1,y1) in CROP.items():
         fill=cv2.dilate(fill,np.ones((3,3),np.uint8))&(~isbg).astype(np.uint8); ys,xs=np.where(fill)
         if len(xs)<20: print('empty',c,v); continue
         big=upscale(im.astype(np.uint8),S); al=cv2.GaussianBlur(cv2.resize(fill*255,(384*S,384*S),interpolation=cv2.INTER_LINEAR),(0,0),1.3); p=6; X0,Y0,X1,Y1=max(0,xs.min()-p)*S,max(0,ys.min()-p)*S,(xs.max()+p)*S,(ys.max()+p)*S
-        cut=np.dstack([big,al])[Y0:Y1,X0:X1]; cv2.imwrite(f'{R}/art/mouth/{c}/{v}.png',cut); ov=OV.get(f'{c}_{v}'); L[v]=([float((X1-X0)/2),0.,1/(k*S)*ov[0]] if ov else [float(mx*S-X0),float(my*S-Y0),1/(k*S)])+[float(v2) for v2 in col]
+        cut=np.dstack([big,al])[Y0:Y1,X0:X1]; cv2.imwrite(f'{R}/art/mouth/{c}/{v}.png',cut); ov=OV.get(f'{c}_{v}'); L[v]=([float((X1-X0)/2),float((Y1-Y0)*.2),1/(k*S)*ov[0]] if ov else [float(mx*S-X0),float(my*S-Y0),1/(k*S)])+[float(v2) for v2 in col]
         q=bl.copy(); aa=al[::S,::S,None]/255.; q=q*(1-aa)+im*aa; prev.append(np.hstack([im,q]))
     json.dump(L,open(f'{R}/art/mouth/{c}/lib.json','w'))
     if prev:
