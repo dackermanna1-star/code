@@ -72,7 +72,7 @@ def through(s, d, x=960, y=500, rx=330, ry=440, z=1., bg='set_bedroom'):
     im = tex(f'{ART}/bg/{bg}.png')[0]
     def f(c, t):
         p = skia.Path(); p.addOval(skia.Rect.MakeLTRB(x - rx, y - ry, x + rx, y + ry)); c.save(); c.clipPath(p, skia.ClipOp.kIntersect, True); c.save(); c.translate(x, y); c.scale(-1.5, 1.5); q = skia.Paint(ColorFilter=skia.ColorFilters.Matrix(matrix((.5, .54, .66), .7)), ImageFilter=skia.ImageFilters.Blur(4, 4)); c.drawImage(im, -im.width() / 2 - 200, -im.height() / 2, SMP, q); c.restore(); m = c.getTotalMatrix(); lit(c, lambda o: d.paint(o, t), m, d.light, t); c.restore(); frame_oval(c, x, y, rx, ry)
-    return s.draw(z, f)
+    s.extra = getattr(s, 'extra', []) + [d]; return s.draw(z, f)
 def dbl(s, x, size='mcu', right=False, **k): a = put(s, 'bobbie', x, size, right=right, light=COLD, **k); s.items = [i for i in s.items if i[2] is not a]; a.name = 'double'; return a
 def mirror():
     sk = body('bobbie_34').d['skin']

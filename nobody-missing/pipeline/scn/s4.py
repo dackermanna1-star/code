@@ -31,14 +31,16 @@ def wheel():
     return ring
 BL = Light(tint=(.94, .95, 1.), sat=.9, dark=(1920, 0, 1000, 300, (10, 12, 30), .25))
 def seat3(s, gm='sleepy', bm='neutral', cm='think', L=None):
-    L = L or BL; g = put(s, 'gus', 1330, 'mws', mood=gm, z=2, dy=110, light=L, scale=.95); b = put(s, 'bobbie', 620, 'mws', right=True, mood=bm, z=2, dy=70, light=L, scale=.95); c_ = put(s, 'connie', 980, 'mws', mood=cm, z=1, dy=-60, light=L, scale=.84); b.st['bandaid'] = 'L'; g.arm('L', 0, (.1, .42, 1, 0), 0, 'fist'); g.arm('R', 0, (-.1, .4, 1, 0), 0, 'fist'); b.arm('L', 0, (.3, .6, 1, 0), 0, 'relax'); dash(s); return g, b, c_
-def dash(s, night=False):
+    L = L or BL; g = put(s, 'gus', 1330, 'mws', mood=gm, z=2, dy=110, light=L, scale=.95); b = put(s, 'bobbie', 620, 'mws', right=True, mood=bm, z=2, dy=70, light=L, scale=.95); c_ = put(s, 'connie', 980, 'mws', mood=cm, z=1, dy=-60, light=L, scale=.84); b.st['bandaid'] = 'L'; g.arm('L', 0, (.1, .42, 1, 0), 0, 'fist'); g.arm('R', 0, (-.1, .4, 1, 0), 0, 'fist'); b.arm('L', 0, (.3, .6, 1, 0), 0, 'relax'); dash(s, L); return g, b, c_
+def dash(s, L=None):
     im = tex(f'{ART}/bg/buick_in.png')[0]; k = max(W / im.width(), H / im.height())
     def d(c, t): p = skia.Path(); p.addPoly(pts(DASH), True); p = skia.Op(p, wheel(), skia.kUnion_PathOp); c.save(); c.translate(0, s.bump(t) * .5); c.clipPath(p, skia.ClipOp.kIntersect, True); c.translate(960, 540); c.scale(k, k); c.drawImage(im, -im.width() / 2, -im.height() / 2, SMP); c.restore()
     sk = body('gus_34').d['skin']
+    sk = (255, 238, 222)
     def grip(c, t):
         c.save(); c.translate(0, s.bump(t) * .5); c.clipRect(skia.Rect.MakeLTRB(0, 0, W, 874)); r = 1.2 * n1(t, 2, .5)
-        for x, y, a, sd in ((1160, 796, 200, -1), (1778, 788, 158, 1)): hand(c, (x + r, y + r), a, 'fist', sd, 1.75, sk, 5.5, sleeve='gus')
+        def two(o): [hand(o, (x + r, y + r), a, 'fist', sd, 1.75, sk, 5.5, sleeve='gus') for x, y, a, sd in ((1160, 796, 200, -1), (1778, 788, 158, 1))]
+        lit(c, two, c.getTotalMatrix(), L, t) if L else two(c)
         c.restore()
     s.draw(4, d); s.draw(4.2, grip); s.over(lambda c, t: glass(c, t))
 DASH = [(-50, 878), (1970, 874), (1970, 1130), (-50, 1130)]

@@ -2,11 +2,15 @@
 from kit import *
 import kit
 _b = None
+COVER = 's303 s313 s322 s326 s501 s505 s602 s607 s702 s703 s1201 s1204 s1308 s905'.split()
 def build():
     global _b
     if _b: return _b
     from scn import s0, s3, s4, s8, s12
-    kit.SHOTS.clear(); s0.build(); s3.build(); s4.build(); s8.build(); s12.build(); _b = list(kit.SHOTS); return _b
+    kit.SHOTS.clear(); s0.build(); s3.build(); s4.build(); s8.build(); s12.build(); _b = list(kit.SHOTS)
+    for s in _b:
+        if s.id in COVER: kit.cover(s)
+    return _b
 def beds(at, end):
     T = lambda i: at[i]; return [
     ('underwater', T('s006') - .5, T('s101') - .2, .5, .6, .3), ('mus_title', T('s101') - .4, T('s201') + .8, .9, .05, 1.6), ('hum', T('s302'), T('s501') - .1, .05, .5, .3), ('mus_school', T('s303'), T('s314') + .2, .32, .5, .6), ('drone_low', T('s316') + .6, T('s318'), .5, 1.2, .05), ('mus_curious', T('s322') + 1., T('s401'), .3, 1., .6), ('room', T('s501'), T('s601'), .2, .3, .3), ('mus_drive', T('s505'), T('s607') + 3., .3, 1.5, 2.),

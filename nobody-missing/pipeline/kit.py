@@ -31,3 +31,44 @@ def grade_day(c, t): wash(c, (236, 240, 246), 1.); vignette(c, .22)
 def grade_cold(c, t): wash(c, (206, 220, 238), 1.); vignette(c, .4)
 def grade_warm(c, t): wash(c, (255, 238, 214), 1.); vignette(c, .36)
 def grade_dark(c, t): vignette(c, .62)
+# ---- coverage: long conversations are cut like live action, wide first, then whoever is talking, then whoever has to listen to it
+CAR = ('s602', 's607', 's1201', 's1204')
+def heads(s): return [f for z, p, f, _ in s.items if isinstance(f, Actor) and f.view == '34' and not f.walks and f.char[:3] != 'stu'] + getattr(s, 'extra', [])
+class Cheat:
+    """position track plus per-angle offsets: actors slide out of each other's close-ups, the way they are 'cheated' on a real set"""
+    def __init__(s, base): s.base = base; s.off = []
+    def __call__(s, t): return s.base(t) + sum(d for a, b, d in s.off if a <= t < b)
+    def __getattr__(s, n): return getattr(s.__dict__['base'], n)
+def cover(s, k=1.72, first=1.7, react=True):
+    A = heads(s); V = [(st, i, a, LIP[i]['dur']) for a in A for st, i in a.says if i in LIP]; V.sort(key=lambda q: q[0]); r = random.Random(zlib.crc32(s.id.encode())); base = s.cam.v0; L = s.length()
+    if len(A) < 2 or not V: return
+    def single(a, t, kk): h = a.h(t); face = 1 if a.flip else -1; return (a.x(t) + face * 46, a.y(t) - h * .855 + 62 / kk, kk)
+    C = [(0., None)]                                                         # (time, actor or None for the wide)
+    def cut(t, a, gap=1.25):
+        if t - C[-1][0] < (first if len(C) == 1 else gap) or C[-1][1] is a or L - t < .7: return False
+        C.append((t, a)); return True
+    for j, (st, i, a, d) in enumerate(V):
+        uni = any(q is not a and abs(o - st) < .3 for o, _, q, _ in V)
+        if uni: cut(st - .1, None); continue
+        if d > 1.05 or (j and C[-1][1] is not None): cut(max(st - .1, 0), a) or (st - .1 < first and d > first + 1.6 and cut(first + r.random() * .3, a))
+        if react and d > 4.3:                                                # someone has to sit through it
+            B = [b for b in LIP[i]['beats'] if d * .42 < b < d * .72] or [d * .55]; o = [q for q in A if q is not a and 0 < q.x(st) < W]; bo = sorted(o, key=lambda q: (q.name != 'bobbie', q.name != 'gus'))
+            if bo:
+                tr = st + B[0] - .1; e = min(tr + 1.75, st + d - .5)
+                if cut(tr, bo[0] if r.random() < .75 else bo[-1]) and e - tr > 1.2: cut(e, a, 1.2) if d > 6.2 else cut(st + d + .05, None)
+    e = V[-1][0] + V[-1][3]; L - e > 1.1 and cut(e + .12, None)
+    if len(C) > 1:
+        s.cam.k = [q for q in s.cam.k if q[0] < C[1][0]]
+        for n, (t, a) in enumerate(C[1:], 1):
+            t1 = C[n + 1][0] if n + 1 < len(C) else L; kk = k * ((.9 if s.id in CAR else 1.12) if a is not None and a.name == 'connie' else 1.) * r.uniform(.96, 1.06) if a is not None else base[2]; p = single(a, t, kk) if a is not None else base
+            if a is not None and s.id in CAR: p = (p[0], min(p[1], 868 - 540 / kk), kk)
+            if a is not None and s.id not in CAR and s.id != 's703':
+                hw = 960 / kk; top, bot = p[1] - 540 / kk, p[1] + 540 / kk
+                for o in A:
+                    if o is a: continue
+                    h = o.h(t); y = o.y(t); hi, lo = y - h * 1.0, y - h * .74; dx = o.x(t) - p[0]
+                    if (lo > bot > hi or lo > top > hi - 6) and abs(dx) < hw + 150:
+                        if not isinstance(o.x, Cheat): o.x = Cheat(o.x)
+                        o.x.off.append((t, t1, (1 if dx > 0 else -1) * (hw + 205 - abs(dx))))
+            s.cam.to(t, p, 0); a is not None and s.cam.to(t + .02, (p[0], p[1] - 4, p[2] * 1.035), max(t1 - t, .5), 'lin')
+    s.cuts = C
