@@ -3,9 +3,9 @@ import sys; sys.path.insert(0,'/tmp/claude-0/s/580219458783/scratchpad/tools')
 from show import *
 from PIL import Image, ImageDraw, ImageFont
 RIG=json.load(open(f'{R}/art/rig.json')) if os.path.exists(f'{R}/art/rig.json') else {}
-HH=dict(wendell=640,denise=880,gary=730,barb=620,coffin=600,doctor=960,karen=640,timmy=440,harold=560,craig=250)          # standing heights in wides
-CUW=dict(wendell=560,denise=350,gary=450,barb=410,coffin=470,doctor=240,karen=420,timmy=360,harold=430,craig=900)       # head widths in close-ups
-CUY=dict(wendell=500,denise=400,gary=470,barb=520,coffin=470,doctor=430,karen=500,timmy=480,harold=480,craig=560)
+HH=dict(wendell=640,denise=880,gary=730,barb=620,coffin=600,doctor=960,karen=640,timmy=440,harold=755,craig=250)          # standing heights in wides
+CUW=dict(wendell=560,denise=480,gary=450,barb=410,coffin=470,doctor=300,karen=470,timmy=360,harold=430,craig=900)       # head widths in close-ups
+CUY=dict(wendell=500,denise=480,gary=470,barb=520,coffin=470,doctor=455,karen=510,timmy=480,harold=480,craig=560)
 ROOMS=dict(hospital='hospital',office='office',basement='basement',hearse='car',road='out',barbhouse='out',porch='out',kitchen='kitchen',chapel='chapel',morgue='morgue',graveyard='tv',exterior='out')
 AMB=dict(hospital=[('fridge1',.10)],office=[('buzz1',.05),('fridge2',.08)],basement=[('drip1',.14),('hollow-metallic-dark-horror-drone-01',.10)],hearse=[('engine2',.22)],road=[('engine2',.2)],barbhouse=[('birds1',.22)],porch=[('birds1',.2)],kitchen=[('clock1',.10),('fridge1',.10)],chapel=[('fridge2',.05)],morgue=[('fridge1',.22)],exterior=[('birds2',.08)])
 VIEWS=dict(hospital=(700,520,1.7),office=(1050,560,1.6),basement=(800,560,1.6),kitchen=(1000,520,1.6),barbhouse=(960,620,1.5),porch=(960,520,1.4),chapel=(960,520,1.6),morgue=(960,560,1.6),exterior=(960,600,1.4),graveyard=(960,600,1.4),hearse=(960,430,1.3))

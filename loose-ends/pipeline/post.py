@@ -3,8 +3,18 @@ import sys,os,glob,cv2,numpy as np; sys.path.insert(0,'/tmp/claude-0/s/580219458
 R='/tmp/claude-0/s/580219458783/scratchpad'
 def grain(im,a=5,seed=0):                                                                     # paper tooth so flats are never dead
     g=np.random.default_rng(seed).normal(0,1,im.shape[:2]).astype(np.float32); g=cv2.GaussianBlur(g,(0,0),1.1)*2.2; return (im.astype(np.float32)+g[...,None]*a).clip(0,255).astype(np.uint8)
+def deckle(im):
+    """paintings come with a ragged paper border: find it and crop inside it, keeping the aspect"""
+    h,w=im.shape[:2]; mn=im.min(2).astype(np.float32); pale=lambda a:(a>222).mean()
+    if max(pale(mn[:4]),pale(mn[-4:]),pale(mn[:,:4]),pale(mn[:,-4:]))<.5: return im
+    k=0
+    for q in np.arange(.01,.07,.004):
+        x,y=int(w*q),int(h*q); e=[mn[y:y+3,x:w-x],mn[h-y-3:h-y,x:w-x],mn[y:h-y,x:x+3],mn[y:h-y,w-x-3:w-x]]
+        if max(pale(a) for a in e)<.06: k=q+.006; break
+    else: k=.05
+    x,y=int(w*k),int(h*k); return im[y:h-y,x:w-x]
 def plate(src,dst,s=2,g=3.2):
-    im=cv2.imread(src); u=upscale(im,s); lz=cv2.resize(im,(u.shape[1],u.shape[0]),interpolation=cv2.INTER_LANCZOS4); u=cv2.addWeighted(u,.72,lz,.28,0); cv2.imwrite(dst,grain(u,g))
+    im=deckle(cv2.imread(src)); u=upscale(im,s); lz=cv2.resize(im,(u.shape[1],u.shape[0]),interpolation=cv2.INTER_LANCZOS4); u=cv2.addWeighted(u,.72,lz,.28,0); cv2.imwrite(dst,grain(u,g))
 def prop(src,dst):
     im=cv2.imread(src); s=key(im); S=upscale(im,3); al=cv2.resize(s[...,3],(S.shape[1],S.shape[0]),interpolation=cv2.INTER_CUBIC); B,al=edgekey(im,s,S,al)
     x0,y0,x1,y1=bbox(al,4); x1,y1=min(x1,S.shape[1]),min(y1,S.shape[0]); cv2.imwrite(dst,np.dstack([B,al])[y0:y1,x0:x1].clip(0,255).round().astype(np.uint8))

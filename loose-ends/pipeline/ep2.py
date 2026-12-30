@@ -8,15 +8,15 @@ def road(name,dur=None,swerve=None,speed=520,z=1.):
         bg=load_bg('road'); h,w=bg.shape[:2]; k=H/h*cam[2]; ww=w*k; off=(t*sp*cam[2])%(2*ww)
         for q in range(-1,4):
             x=q*ww-off; 
-            if x>W or x+ww<0: continue
-            im=bg if q%2==0 else bg[:,::-1]; M=np.float32([[k,0,x],[0,k,H/2-cam[1]*cam[2]]]); cv2.warpAffine(im,M,(W,H),dst=fr,flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_TRANSPARENT)
+            if x>1920 or x+ww<0: continue
+            im=bg if q%2==0 else bg[:,::-1]; M=np.float32([[k,0,x],[0,k,540-cam[1]*cam[2]]]); cv2.warpAffine(im,M,(1920,1080),dst=fr,flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_TRANSPARENT)
     s.bgfn=bgfn; return s
 def load_bg_lazy(n): return None
 s=road('he01'); h=s.prop('hearse',860,985,420,anchor=(.5,.93)); s.music('roadtrip_1',.5)
 for i in range(40): h.y.to(i*.17,985-(7 if i%2 else 0),.16,'io')
 h.rot.v0=-.6; s.sfx('old-car-horn-01',.25,dt=1.1); s.wait(2.4).end()
 def car(name,push=1.,cam=(960,540,1.),sway=1.,w='1',d='drive',c='1',g=None):
-    s=W_(name,'hearse',cam=cam); a=s.actor('wendell',w,560,CARY['wendell'],HH['wendell']*1.5,z=2); b=s.actor('denise',d,1340,CARY['denise'],HH['denise']*1.32,z=2); e=s.actor('craig',c,950,CARY['craig'],330,z=6)
+    s=W_(name,'hearse',cam=cam); a=s.actor('wendell',w,560,CARY['wendell'],HH['wendell']*1.5,z=2); b=s.actor('denise',d,1345,CARY['denise'],HH['denise']*1.5,z=2); e=s.actor('craig',c,950,CARY['craig'],330,z=6)
     if g: q=s.actor('gary',g,955,CARY['gary'],HH['gary']*1.1,z=1); still_eyes(q)
     for q in s.L:
         if isinstance(q,Actor):
@@ -24,7 +24,7 @@ def car(name,push=1.,cam=(960,540,1.),sway=1.,w='1',d='drive',c='1',g=None):
             for i in range(60): q.y.to(i*.21+.05*(q.z%3),y0-(5*sway if i%2 else 0),.2,'io')
     if push!=1: s.cam(z=push,dur=6,e='lin')
     s.fg(CARFG,z=5); return s
-CARY=dict(wendell=1290,denise=1500,craig=1000,gary=1120); CARFG=[(0,860),(1920,860),(1920,1080),(0,1080)]
+CARY=dict(wendell=1290,denise=1600,craig=1000,gary=1120); CARFG=[(0,860),(1920,860),(1920,1080),(0,1080)]
 CV=dict(wendell=(600,420,1.5),denise=(1330,420,1.5),craig=(950,560,1.6),gary=(960,380,1.7))
 s=car('he02',w='joy',push=1.08); s.say('w23','joy',gap=.25); s.end()
 s=cu('he03','hearse','craig','noble',view=CV['craig'],push=1.12); g=fx_grade(.8,1.02,1.12,(0,8,26)); s.effect(lambda fr,t,n:g(fr,t,n),0); s.say('r07',gap=.3); s.end()
@@ -69,15 +69,15 @@ s=cu('ki08','kitchen','barb','clasp',view=(1250,520,1.6),k=1.15,push=1.15); s.sa
 s=full('ki09','shelf',room='kitchen',z0=1.3,z1=1.3,dur=4,c0=(620,560),c1=(1300,560)); d=lip('w31')['dur']; s.say('w31',off=True,gap=.15); s.cx.k=[]; s.cx.to(d*.1,960,d*.25,'io'); s.cx.to(d*.45,1330,d*.2,'io'); s.stop(-.6,.5); s.end()
 s=cu('ki10','kitchen','denise','shock',view=(700,480,1.6),push=1.14); s.music('suspense_1',.45,fin=.5); s.say('n46',gap=.2); s.end()
 s=cu('ki11','kitchen','wendell','eat',view=(420,520,1.6),push=1.); s.sfx('chew3',.45,cut=1.).wait(.45).say('w32',gap=.5); s.end()
-s=W_('ki12','kitchen',cam=(1060,680,1.7)); C=s.actor('craig','1',1010,1010,250,z=3); De=put(s,'denise','shock',760,1010); B=put(s,'barb','1',1330,1010); s.say('r14',gap=.3); s.end()
+s=W_('ki12','kitchen',cam=(1060,570,1.18)); C=s.actor('craig','1',1010,1010,250,z=3); De=put(s,'denise','shock',700,1010); B=put(s,'barb','1',1330,1010); s.say('r14',gap=.3); s.end()
 s=cu('ki13','kitchen','craig','noble',view=(1000,640,1.7),push=1.16); s.say('r15',gap=.5); s.end()
 s=cu('ki14','kitchen','barb','glare',view=(1250,520,1.6),k=1.1,push=1.14); s.sfx('smash1',.6).say('b12','1',gap=.25); s.end()
-s=W_('ki15','kitchen',cam=(1100,620,1.45)); C=s.actor('craig','noble',1010,1010,250,z=3); De=put(s,'denise','shock',700,1010); B=put(s,'barb','glare',1340,1010); C.sy.to(.3,1.15,.2,'back'); C.sy.to(1.3,1.,.3); s.say('r16','noble',gap=.3); s.end()
+s=W_('ki15','kitchen',cam=(1060,570,1.22)); C=s.actor('craig','noble',1010,1010,250,z=3); De=put(s,'denise','shock',700,1010); B=put(s,'barb','glare',1340,1010); C.sy.to(.3,1.15,.2,'back'); C.sy.to(1.3,1.,.3); s.say('r16','noble',gap=.3); s.end()
 s=cu('ki16','kitchen','barb','glare',view=(1250,520,1.6),k=1.25,push=1.1); s.say('b13',fx='low',gap=.3); s.end()
 s=cu('ki17','kitchen','craig','1',view=(1000,640,1.7),push=1.); s.say('r17',gap=.3); s.end()
 s=cu('ki18','kitchen','barb','rage',view=(1250,520,1.6),push=1.12,k=.85); s.shake(10,1.); s.say('b14',gap=.2); s.end()
 s=cu('ki19','kitchen','denise','shock',view=(700,480,1.6),push=1.1); s.say('n47',gap=.15); s.end()
-s=W_('ki20','kitchen',cam=(1010,570,1.2)); We=put(s,'wendell','confused',480,1010); De=put(s,'denise','shock',800,1010); C=s.actor('craig','sad',1040,1010,240,z=3); B=put(s,'barb','clasp',1380,1010); s.say('b15',gap=.15).say('w33','joy',gap=.3).say('b16','1',gap=.4); s.end()
+s=W_('ki20','kitchen',cam=(960,560,1.12)); We=put(s,'wendell','confused',400,1010); De=put(s,'denise','shock',830,1010); C=s.actor('craig','sad',1040,1010,240,z=3); B=put(s,'barb','clasp',1380,1010); s.say('b15',gap=.15).say('w33','joy',gap=.3).say('b16','1',gap=.4); s.end()
 s=cu('ki21','kitchen','wendell','cry',view=(420,520,1.6),push=1.1); s.wait(.2).say('w34',gap=.35); s.end()
 s=cu('ki22','kitchen','barb','clasp',view=(1250,520,1.6),push=1.); s.wait(.35).say('b17',gap=.25); s.end()
 s=W_('ki23','kitchen',cam=(900,560,1.4)); De=put(s,'denise','cross',800,1010); G=put(s,'gary','stare',1900,1010); still_eyes(G); s.say('n48',gap=.2); G.x.to(s.t-.2,1120,.6,'io'); s.say('g14',gap=.3).say('n49','pinch',gap=.35); s.end()
@@ -112,7 +112,7 @@ s=W_('cl07','kitchen_hell',cam=(960,600,1.25)); s.room='kitchen'; B=put(s,'barb'
 s=cu('cl08','kitchen_hell','barb','rage',view=(1250,520,1.6),k=.9,push=1.05); s.room='kitchen'; s.shake(14,1.5); s.say('b20',gap=0); s.end()
 s=W_('cl09','kitchen_hell',cam=(860,620,1.45)); s.room='kitchen'; G=put(s,'gary','propose',760,1010,.8); L=s.prop('ladle',1200,420,420,rot=60,z=6,anchor=(.5,.8)); L.rot.to(.12,-70,.12,'in'); L.x.to(.05,900,.15,'in'); L.rot.to(.35,-40,.3); s.t=.22; s.sfx('pan1',.9).shake(30,.4).pose('gary','broken',tr='big').effect(fx_flash(.1),s.t); s.sfx('stylized-bone-crack-01',.7,dt=.12); G.rot.to(s.t,14,.1); G.rot.to(s.t+.1,-9,.16); G.rot.to(s.t+.3,0,.3); s.wait(.9).end()
 s=cu('cl10','kitchen_hell','gary','broken',view=(860,520,1.6),push=1.05); s.room='kitchen'; s.sfx('rat-squeak-01',.2).wait(.25).say('g17',gap=.45); s.end()
-s=W_('cl11','kitchen_hell',cam=(1060,560,1.25)); s.room='kitchen'; B=put(s,'barb','gloves',1120,1010,1.1); C=s.actor('craig','scream',1130,610,260,z=4); shiver(C,0,9,6); s.music('suspense_1',.5,start=30); s.sfx('steam2',.5).say('b21',gap=.05); s.end()
+s=W_('cl11','kitchen_hell',cam=(1090,560,1.3)); s.room='kitchen'; B=put(s,'barb','gloves',1120,1010,1.1); C=s.actor('craig','scream',1130,520,260,z=4); shiver(C,0,9,6); s.music('suspense_1',.5,start=30); s.sfx('steam2',.5).say('b21',gap=.05); s.end()
 s=cu('cl12','kitchen_hell','craig','scream',view=(1000,600,1.7),push=1.); s.room='kitchen'; s.shake(18,.4).say('r18',gap=.3); s.stop(-.35,.05); s.end()
 s=cu('cl13','kitchen_hell','craig','noble',view=(1000,600,1.7),push=1.18); s.room='kitchen'; s.music('todd_1',.4,fin=.8,start=3); s.say('r18b',gap=.3); s.end()
 s=cu('cl14','kitchen_hell','barb','clasp',view=(1250,520,1.6),push=1.08); s.room='kitchen'; s.say('b22',gap=.4); s.end()
@@ -124,25 +124,25 @@ s=cu('cl18','kitchen_hell','barb','full',view=(1250,520,1.6),push=1.); s.room='k
 s=W_('cl19','kitchen',cam=(960,560,1.15)); De=put(s,'denise','shock',560,1010); We=put(s,'wendell','confused',300,1010); B=put(s,'barb','1',1200,1010); G=put(s,'gary','broken',1660,1010); s.prop('dish',1010,1000,120,z=4,anchor=(.5,.95)); s.sfx('clock1',.3,cut=2.2).wait(1.9).end()
 s=cu('cl20','kitchen','barb','1',view=(1250,520,1.6),push=1.1); s.wait(.25).say('b23',gap=.55); s.sfx('boil1',.5,cut=1.6).pose('barb','sick').wait(.9).end()
 s=W_('cl21','kitchen',cam=(1100,600,1.25)); De=put(s,'denise','shock',560,1010); B=put(s,'barb','sick',1200,1010); B.rot.to(0,-9,.5); B.rot.to(.5,11,.5); B.rot.to(1.,-6,.3); B.rot.to(1.3,88,.35,'in'); B.x.to(1.3,1150,.3); B.y.to(1.3,985,.3); s.sfx('cartoon-slide-whistle-01',.3,dt=.2).sfx('bodyfall3',.9,dt=1.62).shake(18,.3,1.62); s.wait(2.3).end()
-s=W_('cl22','kitchen',cam=(1100,760,1.75)); B=put(s,'barb','dying',1120,1010,.8); De=put(s,'denise','1',620,1010); s.music('hospital_1',.42,fin=.6,start=8); s.wait(.5).say('b24',gap=.35); s.end()
+s=W_('cl22','kitchen',cam=(960,580,1.18)); B=put(s,'barb','dying',1220,1010,.95); De=put(s,'denise','1',600,1010); s.music('hospital_1',.42,fin=.6,start=8); s.wait(.5).say('b24',gap=.35); s.end()
 s=W_('cl23','kitchen',cam=(1120,820,2.3)); B=put(s,'barb','dying',1120,1010,.8); s.cam(1120,830,2.6,6,'lin'); s.say('b25',gap=.25); s.stop(0,.2); B.sy.to(s.t,.8,.12); s.sfx('exhale2',.4).wait(.75).sfx('fart2',.7); B.jx.to(s.t,4); B.jx.to(s.t+.7,0); s.wait(1.1).end()
-s=W_('cl24','kitchen',cam=(1100,560,1.15)); B=put(s,'barb','dying',1100,1015,.8,z=3); De=put(s,'denise','1',560,1010); We=put(s,'wendell','confused',290,1010); D=put(s,'doctor','watch',1120,2000,z=1); D.y.to(.15,1000,.3,'back'); s.sfx('cartoon-pop-01',.6,dt=.15).wait(.6).say('d07',gap=.12); s.pose('denise','shock',-1.6).say('n53','yell',gap=.15); s.end()
+s=W_('cl24','kitchen',cam=(930,560,1.08)); B=put(s,'barb','dying',1220,1015,.8,z=3); De=put(s,'denise','1',680,1010); We=put(s,'wendell','confused',340,1010); D=put(s,'doctor','watch',1260,2000,z=1); D.y.to(.15,1000,.3,'back'); s.sfx('cartoon-pop-01',.6,dt=.15).wait(.6).say('d07',gap=.12); s.pose('denise','shock',-1.6).say('n53','yell',gap=.15); s.end()
 s=cu('cl25','kitchen','doctor','1',view=(1100,480,1.6),push=1.); s.wait(.4).say('d08',gap=.5); s.end()
-s=W_('cl26','kitchen',cam=(700,600,1.45)); De=put(s,'denise','1',760,1010); We=put(s,'wendell','confused',450,1010); s.music('wholesome_1',.45,fin=1.); s.wait(.3).say('w38',gap=.3).say('n54','sad',gap=.4); s.end()
+s=W_('cl26','kitchen',cam=(700,560,1.2)); De=put(s,'denise','1',850,1010); We=put(s,'wendell','confused',450,1010); s.music('wholesome_1',.45,fin=1.); s.wait(.3).say('w38',gap=.3).say('n54','sad',gap=.4); s.end()
 s=cu('cl27','kitchen','wendell','1',view=(420,520,1.6),push=1.15); s.say('w39','whisper' and '1',gap=.35); s.end()
 s=cu('cl28','kitchen','denise','sad',view=(700,480,1.6),push=1.1); s.say('n55',gap=.3); s.end()
 s=cu('cl29','kitchen','wendell','eat',view=(420,520,1.6),push=1.); s.say('w40','eat',gap=0).stop(-.5,.1); s.sfx('chew1',.6,cut=1.3).wait(.9).end()
-s=W_('cl30','kitchen',cam=(800,560,1.35)); De=put(s,'denise','pinch',700,1010); We=put(s,'wendell','eat',400,1010); s.wait(.8).pose('denise','dish').sfx('glassding1',.35).wait(.35).say('n56','dish',gap=.35); s.end()
+s=W_('cl30','kitchen',cam=(760,560,1.2)); De=put(s,'denise','pinch',960,1010); We=put(s,'wendell','eat',420,1010); s.wait(.8).pose('denise','dish').sfx('glassding1',.35).wait(.35).say('n56','dish',gap=.35); s.end()
 s=full('cl31','gap',room='kitchen',z0=1.1,z1=1.5,dur=2.6); p=s.prop('dish',960,-300,330,z=5,anchor=(.5,.9)); p.y.to(.4,690,.45,'bounce'); s.sfx('glassding2',.6,dt=.6).sfx('service-bell-01',.45,dt=1.05); s.wait(2.4).end()
 # =========================================================== FUNERAL
 s=W_('fu01','chapel',cam=(960,560,1.0)); s.music('funeral_1',.5); s.cam(z=1.1,dur=7,e='lin'); s.prop('closed',960,840,260,z=1,anchor=(.5,.9)); C=put(s,'coffin','1',420,1000); K=put(s,'karen','1',1360,1010,z=3); T=put(s,'timmy','1',1590,1020,z=3); De=put(s,'denise','1',1760,1040,1.05,z=4); s.wait(1.).say('c10','wide',gap=.35); s.end()
 s=W_('fu02','chapel',cam=(1150,600,1.5)); C=put(s,'coffin','folder',960,1010); K=put(s,'karen','confused',1360,1010); s.say('c11','folder',gap=.5).sfx('kaching1',.35,dt=-.45).say('k06','plead',gap=.2); s.end()
 s=cu('fu03','chapel','karen','1',x=1080,push=1.); W2=add_cu(s,'wendell','whisper',430,k=.85,z=3); W2.x.v0=-500; W2.x.to(.1,430,.4,'io'); s.wait(.6).say('w41','whisper',gap=.45); s.pose('karen','confused').wait(.7).end()
-s=W_('fu04','chapel',cam=(960,600,1.3)); H=put(s,'harold','casket',960,930,1.15,z=2); H.poses[0]=(-1,'casket','cut'); H.sy.v0=.35; H.sy.to(.35,1,.25,'back'); s.stop(.3,.02); s.sfx('door-chest-open-01',.7,dt=.2).sfx('cartoon-boing-01',.4,dt=.35).shake(22,.4,.35); s.wait(.45).say('h12',gap=.12); s.end()
+s=W_('fu04','chapel',cam=(960,600,1.3)); Hd=put(s,'harold','casket',700,1098,1.1,z=2); Hd.poses[0]=(-1,'casket','cut'); Hd.sy.v0=.35; Hd.sy.to(.35,1,.25,'back'); s.stop(.3,.02); s.sfx('door-chest-open-01',.7,dt=.2).sfx('cartoon-boing-01',.4,dt=.35).shake(22,.4,.35); s.wait(.45).say('h12',gap=.12); s.end()
 s=cu('fu05','chapel','karen','scream',push=1.1); s.shake(20,1.); s.say('k07',gap=0); s.end(lip('k07')['dur']*.6)
 s=cu('fu06','chapel','coffin','scream',push=1.1,k=.8); s.shake(20,1.); s.say('c12',gap=.05); s.end()
 s=cu('fu07','chapel','timmy','1',push=1.); s.sfx('crowdscream1',.3,cut=1.5).wait(1.0).end()
-s=W_('fu08','chapel',cam=(960,560,1.15)); H=put(s,'harold','casket',960,930,1.15,z=2); We=put(s,'wendell','joy',1450,1010,z=3); De=put(s,'denise','pinch',1720,1030,z=3); hop(We,.1,90); hop(We,.6,90); s.sfx('tada-04',.35).say('w42','joy',gap=.25); s.end()
+s=W_('fu08','chapel',cam=(960,560,1.03)); Hd=put(s,'harold','casket',560,1098,1.02,z=2); We=put(s,'wendell','joy',1370,1010,z=3); De=put(s,'denise','pinch',1710,1030,z=3); hop(We,.1,90); hop(We,.6,90); s.sfx('tada-04',.35).say('w42','joy',gap=.25); s.end()
 s=W_('fu09','chapel',cam=(960,600,1.35)); p=s.prop('closed',960,900,300,z=2,anchor=(.5,.9)); D=s.actor('doctor','sit',960,820,700,z=3); s.sfx('doorslam3',.7)
 for i in range(14): p.rot.to(.35+i*.22,(2.2 if i%2 else -2.2),.1)
 s.sfx('thump1',.4,dt=.5).sfx('thump2',.4,dt=.95).sfx('thump1',.35,dt=1.6); D.y.to(.35,812,.1); s.wait(1.9).say('d09',gap=.25); s.end()

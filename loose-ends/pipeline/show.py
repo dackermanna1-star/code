@@ -93,9 +93,14 @@ class Shot:
         t = n / FPS; jx = jy = 0.
         for (a, d, amp) in s.shakes:
             if a <= t < a + d: q = 1 - (t - a) / d; jx += amp * q * math.sin(n * 2.9 + 1) * (1 if n % 2 else -1); jy += amp * q * math.cos(n * 4.1)
-        cam = (s.cx(t) + jx, s.cy(t) + jy, s.cz(t)); fr = np.empty((H, W, 3), np.uint8); fr[:] = s.color
+        cx, cy, cz = s.cx(t), s.cy(t), s.cz(t); view = s.view
+        if s.bg:                                                                                     # never look past the edge of the painting
+            lim = lambda v, a, b: min(max(v, a), b) if a <= b else (a + b) / 2
+            vx, vy, vz = view; vz = max(vz, 1.); view = (lim(vx, 960 / vz, 1920 - 960 / vz), lim(vy, 540 / vz, 1080 - 540 / vz), vz)
+            if s.bgpar == 1.: cz = max(cz, 1.); cx = lim(cx, 960 - view[0] * vz + 960 / cz, 960 + (1920 - view[0]) * vz - 960 / cz); cy = lim(cy, 540 - view[1] * vz + 540 / cz, 540 + (1080 - view[1]) * vz - 540 / cz)
+        cam = (cx + jx, cy + jy, cz); fr = np.empty((H, W, 3), np.uint8); fr[:] = s.color
         if s.bgfn: s.bgfn(fr, t, cam)
-        elif s.bg: draw_bg(fr, load_bg(s.bg), cam, s.bgpar, t, s.view)
+        elif s.bg: draw_bg(fr, load_bg(s.bg), cam, s.bgpar, t, view)
         for l in sorted(s.L, key=lambda q: q.z): l.draw(fr, t, cam, None)
         for (a, b, fn) in s.fx:
             if a <= t < b: r = fn(fr, t - a, n); fr = fr if r is None else r
