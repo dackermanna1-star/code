@@ -20,7 +20,7 @@ def spline(P,n=26):
     return np.vstack(o+[Q[-2:-1]])
 def resample(C,step=3.):
     d=np.r_[0,np.cumsum(np.hypot(*np.diff(C,axis=0).T))]; n=max(2,int(d[-1]/step)); u=np.linspace(0,d[-1],n); return np.stack([np.interp(u,d,C[:,0]),np.interp(u,d,C[:,1])],1),u
-def draw(fr,C,width=14.,upto=1.,frm=0.,gain=1.,shadow=.55,off=0.,blur=0.,sh=(6,10),alpha=1.):
+def draw(fr,C,width=14.,upto=1.,frm=0.,gain=1.,shadow=.55,off=0.,blur=0.,sh=(6,10),alpha=1.,join=0,crisp=0):
     """C: dense curve (px). width: thread thickness. upto/frm: portion of its length that exists"""
     T,_=tex(); H,W=fr.shape[:2]; C,u=resample(C); L=u[-1]; keep=(u<=L*upto)&(u>=L*frm); C=C[keep]; u=u[keep]
     if len(C)<3: return fr
@@ -33,6 +33,8 @@ def draw(fr,C,width=14.,upto=1.,frm=0.,gain=1.,shadow=.55,off=0.,blur=0.,sh=(6,1
     zone=D<r*1.25+2; ys,xs=np.where(zone); k=lut[lab[ys,xs]]; g=np.gradient(C,axis=0); g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-6
     dx=xs+x0-C[k,0]; dy=ys+y0-C[k,1]; sd=dx*-g[k,1]+dy*g[k,0]; al=dx*g[k,0]+dy*g[k,1]; s=u[k]+al; V,TW=T.shape[:2]; sc=V/(2*r)
     tx=((s*sc*.9+off)%(TW-1)).astype(np.float32); ty=((sd/r*.5+.5)*(V-1)).astype(np.float32); n=len(tx); cw=2048; pd=(-n)%cw; q=cv2.remap(T,np.pad(tx,(0,pd)).reshape(-1,cw),np.pad(ty,(0,pd)).reshape(-1,cw),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT).reshape(-1,4)[:n].copy(); end=np.where((np.abs(al)>2.5),0,1); q[:,3]*=end
+    if join: q[:,3]*=np.clip(s/join,0,1)
+    if crisp: q[:,3]*=np.clip((q[:,:3].max(1)-crisp)/50,0,1)
     lay=np.zeros(m.shape+(4,),np.float32); lay[ys,xs]=q; lay[...,:3]*=gain
     if blur: a=lay[...,3:]/255; lay[...,:3]*=a; lay=cv2.GaussianBlur(lay,(0,0),blur); pre=True
     else: lay[...,:3]*=lay[...,3:]/255

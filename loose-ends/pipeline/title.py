@@ -33,8 +33,16 @@ def shot_plate(fr,n,t,d,z0,z1,cx=.5,cy=.5,dx=0,dy=0,gain=1.):
     M=np.float32([[k,0,W/2-(w*cx)*k+dx*u+wx],[0,k,H/2-(h*cy)*k+dy*u+wy]]); cv2.warpAffine(im,M,(W,H),dst=fr,flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
     r=random.Random(int(t*24)//2+hash(n)%97); g=gain*(1-.05*r.random())
     if g!=1: cv2.convertScaleAbs(fr,fr,g,0)
+    return M,w,h
 def finish(fr,t,n):
     np.copyto(fr,fx_vig(.75)(fr,t,n)); np.copyto(fr,fx_grain(9)(fr,t,n))
+@functools.lru_cache(maxsize=4)
+def _tagtxt(s):
+    im=Image.new('L',(1000,560),0); d=ImageDraw.Draw(im); d.text((70,60),'NAME',font=font('special',60),fill=150); d.line((70,470,930,470),fill=110,width=5); F=font('permanent',330); d.text((500-F.getlength(s)/2,70),s,font=F,fill=235); return np.array(im)
+def tag_write(fr,Q,s,u):
+    """marker pen on the toe tag, in perspective"""
+    a=_tagtxt(s).copy(); u=min(1,max(0,u)); a[45:465,60+int(880*u):]=0 if u<1 else a[45:465,60+int(880*u):]
+    M=cv2.getPerspectiveTransform(np.float32([[0,0],[1000,0],[1000,560],[0,560]]),np.float32(Q)); m=cv2.warpPerspective(a,M,(1920,1080),flags=cv2.INTER_AREA)[...,None].astype(np.float32)/255; m=cv2.GaussianBlur(m,(0,0),.7)[...,None]; fr[:]=(fr*(1-m)+np.float32((38,26,24))*m).astype(np.uint8)
 def wob(P,t,a=5.,s=0.):
     return [(x+a*math.sin(t*1.3+i*1.7+s)*(.3 if i in(0,len(P)-1) else 1),y+a*math.cos(t*1.05+i*2.1+s)) for i,(x,y) in enumerate(P)]
 def thread(fr,P,t,upto=1.,frm=0.,w=13,off=0.,a=5.,**k): ribbon.draw(fr,ribbon.spline(wob(P,t,a)),w,upto,frm,off=off,**k)
@@ -47,11 +55,21 @@ def build():
         s=Shot(f'tt{q:02d}',None); s.room='void'; d=e['d']
         def bgfn(fr,t,cam,e=e,d=d):
             fr[:]=0
-            if e.get('plate'): shot_plate(fr,e['plate'],t,d,*e.get('z',(1.02,1.1)),*e.get('c',(.5,.5)),*e.get('drift',(0,0)),gain=e.get('gain',1.))
-            for p in e.get('th',[]):
+            mp=lambda P:P; zk=1.
+            if e.get('plate'):
+                M,pw,ph=shot_plate(fr,e['plate'],t,d,*e.get('z',(1.02,1.1)),*e.get('c',(.5,.5)),*e.get('drift',(0,0)),gain=e.get('gain',1.)); mp=lambda P:[(M[0,0]*u*pw+M[0,2],M[1,1]*v*ph+M[1,2]) for u,v in P]; zk=M[0,0]*pw/1920
+            if e.get('tag'): tag_write(fr,mp(e['tag']['q']),e['tag']['s'],(t-e['tag']['t0'])/e['tag']['dur'])
+            clean=fr.copy() if any('hide' in p for p in e.get('th',[])) else None
+            for p in e.get('th',[]):                                     # thread paths live in the photograph, so they move with it
                 u=min(1,max(0,(t-p.get('t0',0))/max(.01,p.get('draw',.01)))); u=u if p.get('lin') else ease('io',u); f=min(1,max(0,(t-p['pull'])/p.get('pd',.5)))**2 if 'pull' in p else 0
-                if u>0 and f<1: thread(fr,p['P'],t,u,f,p.get('w',13),off=-t*p.get('run',60),a=p.get('a',5.),shadow=p.get('sh',.5),blur=p.get('blur',0),gain=p.get('g',1.))
-            for c in e.get('txt',[]): type_on(fr,c['s'],c['x'],c['y'],c.get('sz',44),t,c.get('t0',.4),c.get('t1',d-.5),align=c.get('al','l'),track=c.get('tr',.32),seed=q)
+                if u<=0 or f>=1: continue
+                C=ribbon.spline(wob(mp(p['P']),t,p.get('a',3.))); w0=p.get('w',13)*zk; w1=p.get('w2',p.get('w',13))*zk; N=1 if w0==w1 else 7
+                for j in range(N):
+                    lo,hi=j/N,(j+1)/N; lo2,hi2=max(lo-.004,f),min(hi,u)
+                    if hi2>lo2: ribbon.draw(fr,C,w0+(w1-w0)*(lo+hi)/2,hi2,lo2,off=-t*p.get('run',50),shadow=p.get('sh',.55),blur=p.get('blur',0),gain=p.get('g',.92),sh=tuple(p.get('so',(5,8))),join=p.get('join',0),crisp=p.get('crisp',0))
+                for H_ in p.get('hide',[]):
+                    m=np.zeros((1080,1920),np.uint8); cv2.fillPoly(m,[np.int32(mp(H_))],255,cv2.LINE_AA); m=cv2.GaussianBlur(m,(0,0),1.2)[...,None].astype(np.float32)/255; fr[:]=(fr*(1-m)+clean*m).astype(np.uint8)
+            for c in e.get('txt',[]): type_on(fr,c['s'],c['x'],c['y'],c.get('sz',54),t,c.get('t0',.35),c.get('t1',d-.45),align=c.get('al','l'),track=c.get('tr',.42),seed=q,f=c.get('f','italiana'),op=c.get('op',.94))
             if e.get('fade'): k=1-min(1,t/e['fade']); fr[:]=cv2.convertScaleAbs(fr,alpha=1-k) if k>0 else fr
             finish(fr,t,int(t*24))
         s.bgfn=bgfn; s.dur=d
@@ -92,7 +110,7 @@ def logo(d=8.8,fall=6.35):
 @functools.lru_cache(maxsize=1)
 def _glow(): y,x=np.mgrid[0:H,0:W].astype(np.float32); g=np.exp(-(((x-960)/820)**2+((y-520)/420)**2)); return (g[...,None]*np.float32([15,13,20])).astype(np.uint8)
 # ------------------------------------------------------------------ end credits: the cast pegged out on the line
-CRED=[("LOOSE ENDS","episode one: Barb's Dish"),("WENDELL","as someone who has just found out"),("DENISE","under protest"),("GARY","unfortunately"),("CRAIG","served at room temperature"),("BARB","41 out, 40 back"),("HAROLD PINKUS","1934 - any minute now"),("LENNY COFFIN","it's pronounced co-FEEN"),("KAREN & TIMMY","thoughts and prayers"),("THE DOCTOR","out of network"),
+CRED=[("LOOSE ENDS","episode one: Barb's Dish"),("WENDELL","as someone who has just found out"),("DENISE","still under protest"),("GARY","still in the basement"),("CRAIG","served at room temperature"),("BARB","41 out, 40 back"),("HAROLD PINKUS","1934 - any minute now"),("LENNY COFFIN","it's pronounced co-FEEN"),("KAREN & TIMMY","thoughts and prayers"),("THE DOCTOR","out of network"),
 ("WRITTEN, ANIMATED & CUT BY","Claude, an AI, with nobody to stop it"),("DRAWINGS & PAINTINGS","FLUX.2 [klein]   Real-ESRGAN"),("VOICES","This audio was created with Boson AI's Higgs Audio\nhttps://www.boson.ai/higgs-audio\nvoice casting: Qwen3-TTS"),("SONGS & SCORE","ACE-Step 1.5"),("SOUND EFFECTS","FSD50K / Freesound CC0 contributors\nand SFXMint"),("NO HORSES WERE HARMED","one was disappointed")]
 LINE=[('wendell','wave'),('denise','cross'),('gary','stare'),('craig','smug'),('barb','clasp'),('harold','casket'),('coffin','wide'),('timmy','1'),('karen','plead'),('doctor','watch')]
 def credits(song='credits_1',per=2.75):

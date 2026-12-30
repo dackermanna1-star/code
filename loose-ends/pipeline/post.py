@@ -3,6 +3,8 @@ import sys,os,glob,cv2,numpy as np; sys.path.insert(0,'/tmp/claude-0/s/580219458
 R='/tmp/claude-0/s/580219458783/scratchpad'
 def grain(im,a=5,seed=0):                                                                     # paper tooth so flats are never dead
     g=np.random.default_rng(seed).normal(0,1,im.shape[:2]).astype(np.float32); g=cv2.GaussianBlur(g,(0,0),1.1)*2.2; return (im.astype(np.float32)+g[...,None]*a).clip(0,255).astype(np.uint8)
+def redden(d):
+    im=cv2.imread(d).astype(np.float32); r=im[...,2]; o=np.maximum(im[...,0],im[...,1]); k=np.clip((r-o-12)/40,0,1)[...,None]; t=np.dstack([o*.30,o*.26,r*.88]); cv2.imwrite(d,(im*(1-k)+t*k).clip(0,255).astype(np.uint8))
 def deckle(im):
     """paintings come with a ragged paper border: find it and crop inside it, keeping the aspect"""
     h,w=im.shape[:2]; mn=im.min(2).astype(np.float32); pale=lambda a:(a>222).mean()
@@ -28,4 +30,5 @@ if __name__=='__main__':
         n=os.path.basename(f)[:-4]; d=f'{R}/art/{D}/{n}.png'
         if n.endswith('.tmp') or (only and n not in only) or (not only and os.path.exists(d) and os.path.getmtime(d)>os.path.getmtime(f)): continue
         (prop if k=='props' else plate)(f,d); print(k,n,flush=True)
+        if k=='title' and n=='thread': redden(d)
         if k=='bg' and n=='kitchen': hell(d,f'{R}/art/bgx/kitchen_hell.png')
