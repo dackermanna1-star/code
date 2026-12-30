@@ -116,10 +116,11 @@ LINE=[('wendell','wave'),('denise','cross'),('gary','stare'),('craig','smug'),('
 def credits(song='credits_1',per=2.3):
     s=Shot('cr00',None); s.room='void'; d=per*len(CRED)+1.2; s.dur=d; v=250.
     sag=lambda x,t:235+38*math.sin((x+t*v)*math.pi/760)+5*math.sin(t*2+x*.004)
+    yy,xx=np.mgrid[0:H,0:W].astype(np.float32); glow=np.exp(-((yy-440)/250)**2-((xx-960)/900)**2)[...,None]*np.float32([50,42,44])+np.float32([13,11,14]); glow=glow.clip(0,255).astype(np.uint8)   # stage light, so black suits read
     A=[]
-    for q,(c,p) in enumerate(LINE): a=Actor(c,p,0,0,HH[c]*(.62 if c not in('craig','harold') else .72),seed='cr',z=0); A.append(a)
+    for q,(c,p) in enumerate(LINE): a=Actor(c,p,0,0,HH[c]*dict(craig=.72,harold=.46).get(c,.62),seed='cr',z=0); A.append(a)
     def bgfn(fr,t,cam):
-        fr[:]=(13,11,14); gap=560; tot=gap*len(A)
+        fr[:]=glow; gap=560; tot=gap*len(A)
         for q,a in enumerate(A):
             x=2100+q*gap-t*v; 
             while x<-500: x+=tot

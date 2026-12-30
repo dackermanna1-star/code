@@ -31,6 +31,7 @@ def voice(i, char, fx, room):
     if fx == 'tv': x = np.tanh(filt(filt(x, 'high', 260), 'low', 4600) * 2.2) * .62
     if fx == 'dist': x = filt(x, 'high', 400) * .5
     if fx == 'whispers': y = np.zeros((len(x) + SR // 2, 2), np.float32); rng = np.random.RandomState(4); [y.__setitem__(slice(o, o + len(x)), y[o:o + len(x)] + x * np.float32([p, 1 - p]) * .5) for o, p in zip(rng.randint(0, SR // 3, 9), rng.rand(9))]; x = y * 1.3
+    k = np.abs(x).max(1) > .02; r = np.sqrt((x[k] ** 2).mean()) if k.any() else .1; x = x * float(np.clip((.115 / r) ** .6, .6, 2.2)); pk = np.abs(x).max(); x = np.tanh(x * 1.15) / 1.15 if pk > .7 else x   # ride the fader: whispers up, screams down a little
     rt, w = ROOM.get(room, (.2, .04)); w = w * (1.6 if c.get('hall') else .5 if c.get('close') else 1)
     return verb(x, rt, w)
 def sfxfile(n):
@@ -82,8 +83,8 @@ def mix(shots, out, stems=False):
         add(M, x, at, vol)
     e = np.abs(V).max(1); h = 480; ee = e[:len(e) // h * h].reshape(-1, h).max(1); g = np.zeros_like(ee); v = 0.
     for q in range(len(ee)): tg = min(1, ee[q] / .12); v += (tg - v) * (.5 if tg > v else .035); g[q] = v
-    d = np.interp(np.arange(N), np.arange(len(g)) * h, 1 - .55 * g).astype(np.float32)[:, None]
-    X = V * 1.0 + S * .8 + M * d + A * (.6 + .4 * d); X = np.tanh(X * 1.05) / 1.05
+    d = np.interp(np.arange(N), np.arange(len(g)) * h, 1 - g).astype(np.float32)[:, None]
+    X = V * 1.22 + S * .74 * (.62 + .38 * d) + M * (.26 + .74 * d) + A * (.35 + .55 * d); X = np.tanh(X * 1.05) / 1.05
     sf.write(out, X[:int(t * SR)], SR)
     if stems: sf.write(out.replace('.wav', '_v.wav'), V, SR)
     return starts, t

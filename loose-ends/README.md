@@ -18,6 +18,8 @@ finish whatever the dead left unfinished. Today: give a lady back her casserole 
 
 * `loose_ends_pilot.mp4` — the episode
 * `loose_ends_pilot.srt` — subtitles
+* `music/` — the theme song and score cues
+* `voices/`, `art/` — the recorded lines, drawings and painted sets
 * `pipeline/` — everything used to make it: script (`lines.py`), storyboard/edit (`ep1.py`, `ep2.py`),
   title sequence (`title.py`), puppet engine (`engine.py`, `show.py`), sound mix (`mix.py`), and the
   prompts and settings for every drawing, voice and piece of music.
