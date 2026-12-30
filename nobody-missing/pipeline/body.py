@@ -51,7 +51,7 @@ class Body:
         """canvas in body space (texture px)"""
         if s.d.get('hipup'): h0 = st.get('hipo', (0, 0)); st = dict(st, hipo=(h0[0], h0[1] - s.d['hipup']))
         O = s.d.get('order') or (['legL', 'legR', 'shoeL', 'shoeR', 'neck', 'torso', 'head', 'armR', 'armL'] if s.view == '34' else ['armR', 'legR', 'shoeR', 'legL', 'shoeL', 'neck', 'torso', 'head', 'armL']); O = st.get('order', O); cut = st.get('crop')
-        if s.d.get('hips') and 'hips' not in O: O = ['hips'] + list(O)
+        if s.d.get('hips') and 'hips' not in O: O = (['armR', 'hips'] + [o for o in O if o != 'armR']) if s.view == 'side' and O[0] == 'armR' else ['hips'] + list(O)
         if s.d.get('ink'): O = [q for o in O for q in ((['ink' + k for k in 'LR' if (st.get('noarm') or '').find(k) < 0 and 'arm' + k in O] + [o]) if o == 'torso' else [o])]
         for o in O:
             far = s.view == 'side' and o in ('armR', 'legR', 'shoeR')
