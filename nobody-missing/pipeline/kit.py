@@ -60,14 +60,14 @@ def cover(s, k=1.72, first=1.7, react=True):
     if len(C) > 1:
         s.cam.k = [q for q in s.cam.k if q[0] < C[1][0]]
         for n, (t, a) in enumerate(C[1:], 1):
-            t1 = C[n + 1][0] if n + 1 < len(C) else L; kk = k * ((.9 if s.id in CAR else 1.12) if a is not None and a.name == 'connie' else 1.) * r.uniform(.96, 1.06) if a is not None else base[2]; p = single(a, t, kk) if a is not None else base
+            t1 = C[n + 1][0] if n + 1 < len(C) else L; kk = (1.27 if s.id == 's703' else k) * ((.9 if s.id in CAR else 1.12) if a is not None and a.name == 'connie' else 1.) * r.uniform(.96, 1.06) if a is not None else base[2]; p = single(a, t, kk) if a is not None else base
             if a is not None and s.id in CAR: p = (p[0], min(p[1], 868 - 540 / kk), kk)
             if a is not None and s.id not in CAR and s.id != 's703':
                 hw = 960 / kk; top, bot = p[1] - 540 / kk, p[1] + 540 / kk
                 for o in A:
                     if o is a: continue
                     h = o.h(t); y = o.y(t); hi, lo = y - h * 1.0, y - h * .74; dx = o.x(t) - p[0]
-                    if (lo > bot > hi or lo > top > hi - 6) and abs(dx) < hw + 150:
+                    if ((lo > bot > hi or lo > top > hi - 6) and abs(dx) < hw + 150) or (hw - 125 < abs(dx) < hw + 150 and o.name != 'double'):   # head cut by the frame
                         if not isinstance(o.x, Cheat): o.x = Cheat(o.x)
                         o.x.off.append((t, t1, (1 if dx > 0 else -1) * (hw + 205 - abs(dx))))
             s.cam.to(t, p, 0); a is not None and s.cam.to(t + .02, (p[0], p[1] - 4, p[2] * 1.035), max(t1 - t, .5), 'lin')

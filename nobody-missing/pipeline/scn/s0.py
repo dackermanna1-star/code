@@ -35,11 +35,11 @@ def build():
     hole = dict(x=HOLE[0], y=HOLE[1]); s = shot('s006', 'underice', None, room='under', cam=(HOLE[0], HOLE[1], 1.9), hand=1.8); s.move(0, (HOLE[0] + 960) / 2, (HOLE[1] + 540) / 2, 1.35, 6)
     KB = tex(f'{ART}/prop/p_kid_back.png')[0]
     def lift(c, t):                                                          # her own shape, going up without her
-        x, y = HOLE; u = smooth((t - .6) / 2.4); D = (20, 38, 48); a = 4 * math.sin(t * 2.2); k = 250 / KB.height() * (1 - .12 * u); dy = 60 - 210 * u; c.save(); c.saveLayer(None, skia.Paint(ImageFilter=skia.ImageFilters.Blur(2.2, 2.2)))
+        x, y = HOLE; u = smooth((t - .6) / 2.4); D = (20, 38, 48); a = 4 * math.sin(t * 2.2); k = 250 / KB.height() * (1 - .5 * u); dy = 48 - 40 * u; c.save(); c.saveLayer(None, skia.Paint(Alphaf=1 - smooth((t - 1.9) / 1.0), ImageFilter=skia.ImageFilters.Blur(2.2 + 7 * u, 2.2 + 7 * u)))
         ho = skia.Path(); ho.addPoly(pts([(x - 172, y - 42), (x - 60, y - 96), (x + 70, y - 100), (x + 176, y - 36), (x + 186, y + 40), (x + 60, y + 230), (x - 80, y + 230), (x - 182, y + 30)]), True); c.clipPath(ho, skia.ClipOp.kIntersect, True)
         for q in (-1, 1):                                                    # two pairs of sleeves from the bright side, hooked under her arms
             b = 4 * math.sin(t * 2.6 + q); gx, gy = x + q * 41, y + dy + 26; P = [(x + q * 122, y - 190), (x + q * 96, (y - 120 + gy) / 2 + b), (gx + q * 12, gy)]; c.drawPath(taper(P, 46, 1, .66), fill(D)); hand(c, (gx + q * 13, gy - 14), -q * 38, 'fist', q, .78, D, 1)
-        c.translate(x, y + dy); c.rotate(a); c.scale(k, k); c.drawImage(KB, -KB.width() / 2, -KB.height() * .3, SMP, skia.Paint(ColorFilter=skia.ColorFilters.Blend(col(D), skia.BlendMode.kSrcIn))); c.restore(); c.restore()
+        c.save(); c.translate(x, y + dy); c.rotate(a); c.scale(k, k); c.drawImage(KB, -KB.width() / 2, -KB.height() * .3, SMP, skia.Paint(ColorFilter=skia.ColorFilters.Blend(col(D), skia.BlendMode.kSrcIn))); c.restore(); c.drawPaint(skia.Paint(BlendMode=skia.BlendMode.kDstIn, Shader=skia.GradientShader.MakeLinear([skia.Point(x, y - 104), skia.Point(x, y - 12)], [col((0, 0, 0), 0), col((0, 0, 0), 255)]))); c.restore(); c.restore()
     s.draw(1, lift); s.over(lambda c, t: glow(c, 960, 500, 620, (196, 232, 236), .3)); s.over(bubbles); s.say(None, .7, 'b006|under'); s.sfx(0, 'underwater', .7); s.sfx(0, 'drone_low', .4); s.tail = .9
     s = shot('s007', 'underice', None, room='under', cam=(960, 520, 1.12), hand=1.4); s.move(0, 960, 540, 1.0, 7); T = LIP.get('b007', {}).get('dur', 4.); tt = .8 + T
     shut = lambda t: smooth((t - tt - .5) / 1.6)
