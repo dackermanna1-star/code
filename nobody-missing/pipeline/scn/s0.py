@@ -63,13 +63,13 @@ def title():
     s = T('s103', 'main_street', 3.3, (900, 540, 1.04), (1010, 540, 1.08), .7); s.over(lambda c, t: leaves(c, t, 9))
     s = T('s104', 'corkboard', 3.4, (960, 560, 1.0), (960, 480, 1.22), 0.); s.draw(1, lambda c, t: plaque(c))
     s = T('s105', 'mill', 3.2, (960, 520, 1.0), (960, 500, 1.08), .7)
-    s = T('s106', 'sign_close', 5.6, (960, 560, 1.0), (960, 560, 1.09), .6); s.draw(1, title_sign); s.over(lambda c, t: leaves(c, t, 6)); s.over(lambda c, t: wash(c, tuple(lerp(np.array((255., 255, 255)), np.array((90., 100, 120)), smooth((t - 3.6) / 1.4))), 1.)); s.fadeout = .7; s.sfx(.4, 'creak3', .22); s.sfx(2.9, 'creak3', .16)
-TS = dict(y=150, x=960, w=1060, h=250, L=250)
+    s = T('s106', 'sign_close', 5.6, (960, 500, 1.0), (960, 600, 1.1), .6); s.draw(.9, lambda c, t: [text(c, a, 960, y, f, z, (232, 226, 206), al, align=.5, track=k) for a, y, f, z, k, al in (('WELCOME TO', 142, 'signr', 58, 8, 225), ('DERRY', 330, 'sign', 212, 16, 235))]); s.draw(1, title_sign); s.over(lambda c, t: leaves(c, t, 6)); s.over(lambda c, t: wash(c, tuple(lerp(np.array((255., 255, 255)), np.array((90., 100, 120)), smooth((t - 3.6) / 1.4))), 1.)); s.fadeout = .7; s.sfx(.4, 'creak3', .22); s.sfx(2.9, 'creak3', .16)
+TS = dict(y=396, x=960, w=1000, h=250, L=165)
 def title_sign(c, t):
     """the little board under WELCOME TO DERRY, swinging on two chains; somebody repaints the year"""
     g = TS; w, h, L = g['w'], g['h'], g['L']; a = 2.1 * math.exp(-t * .16) * math.sin(t * 1.75 + .6); dx = L * math.sin(math.radians(a * 2.2)); c.save(); c.translate(g['x'], g['y'])
     for sd in (-1, 1):
-        x0 = sd * w * .37; x1 = x0 + dx; y1 = L + sd * w * .37 * math.sin(math.radians(a)); n = 9; ang = math.degrees(math.atan2(x1 - x0, y1))
+        x0 = sd * w * .37; x1 = x0 + dx; y1 = L + sd * w * .37 * math.sin(math.radians(a)); n = 7; ang = math.degrees(math.atan2(x1 - x0, y1))
         for i in range(n):
             u = (i + .5) / n; c.save(); c.translate(x0 + (x1 - x0) * u, y1 * u); c.rotate(-ang); r = skia.Rect.MakeLTRB(-11, -L / n * .68, 11, L / n * .68) if i % 2 else skia.Rect.MakeLTRB(-4.5, -L / n * .68, 4.5, L / n * .68); c.drawRoundRect(r, 10 if i % 2 else 4, 10 if i % 2 else 4, line(13)); c.drawRoundRect(r, 10 if i % 2 else 4, 10 if i % 2 else 4, line(6, (126, 128, 132))); c.restore()
     c.translate(dx, L); c.rotate(a); P = skia.Path(); r = np.random.RandomState(4); e = [(-w / 2 + w * i / 14, 2.4 * r.randn()) for i in range(15)]; f = [(w / 2 - w * i / 14, h + 2.4 * r.randn()) for i in range(15)]; P.addPoly(pts(e + f), True); Q = skia.Path(P); Q.offset(9, 11); c.drawPath(Q, fill((52, 44, 42))); c.drawPath(P, fill((226, 224, 212))); c.save(); c.clipPath(P); c.drawRect(skia.Rect.MakeLTRB(-w / 2, h - 34, w / 2, h), fill((150, 146, 140), 90))
@@ -80,7 +80,7 @@ def title_sign(c, t):
     c.restore()
 def credit(s, a, b, tx, x, y): pass
 def plaque(c): x, y = PLQ; r = skia.Rect.MakeLTRB(x - 270, y - 40, x + 270, y + 40); c.drawRoundRect(r, 8, 8, fill((226, 214, 178))); c.drawRoundRect(r, 8, 8, line(6)); text(c, 'MISSING PERSONS', x, y + 17, 'sign', 50, align=.5, track=1)
-PLQ = (960, 170)
+PLQ = (928, 112)
 def signtext(c, t, big):
     g = SIGN; c.save(); c.translate(g['x'], g['y']); c.rotate(g['rot']); text(c, 'WELCOME TO', 0, -g['h'] * .2, 'signr', g['h'] * .17, (236, 232, 214), align=.5, track=3); text(c, 'DERRY', 0, g['h'] * .2, 'sign', g['h'] * .42, (236, 232, 214), align=.5, track=6); text(c, 'MAINE', 0, g['h'] * .39, 'signr', g['h'] * .13, (236, 232, 214), align=.5, track=5); c.restore()
     c.save(); c.translate(g['px'], g['py']); c.rotate(3.2); text(c, 'NOBODY MISSING', 0, g['ph'] * .02, 'sign', g['ph'] * .52, (40, 34, 32), align=.5, track=1.5); text(c, 'SINCE 1911', 0, g['ph'] * .36, 'signr', g['ph'] * .26, (40, 34, 32), align=.5, track=2); c.restore()

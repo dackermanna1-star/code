@@ -1,0 +1,68 @@
+[
+ {
+  "id": "hall_side",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Straight-on flat view, camera facing the wall: one long horizontal row of dented teal green metal school lockers standing side by side from the left edge to the right edge of the picture, seen exactly from the front, a cream painted brick wall above them, a small steel drinking fountain at the far left, a strip of shiny checkered linoleum floor along the bottom. No perspective, no corridor, no ceiling. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 21,
+  "refsize": 320
+ },
+ {
+  "id": "locker",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Straight-on close view of a single open teal green metal school locker filling the picture: the narrow locker stands in the middle with its door swung open to the right, one shelf with messy school books at the top, a plaid scarf hanging on a hook at the left side, a small square mirror and three plain round stickers on the inside of the door, the lower middle of the locker empty and dark. Closed teal lockers at the left and right edges. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 21,
+  "refsize": 320
+ },
+ {
+  "id": "wh_door",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. Straight-on close view of one rusty grey metal door in the middle of an old wet dark red brick wall at night, lit from above by a single warm caged lamp over the door, a rain gutter pipe at the right, weeds, one small concrete step in front of the door, a shining puddle, a very neat polished brass doorknob. Only the wall and the door, no sky, no whole building. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 21,
+  "refsize": 320
+ },
+ {
+  "id": "wh_row",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. Eye-level view, standing on the concrete floor of a dark aisle inside a huge black warehouse at night. On the left and on the right stand tall full-size stage-set rooms like on a film set: raw plywood backs, wooden support beams, open fronts, warm yellow lamp light spilling out of the open rooms across the floor. Cables on the floor. The aisle disappears into complete blackness in the middle. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 21,
+  "refsize": 320
+ },
+ {
+  "id": "pond_hole",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. View straight down from above onto white snowy pond ice: one big jagged black hole broken through the ice in the middle of the picture, dark water inside with small floating pieces of ice, long thin cracks running outward from it in all directions, a line of small child boot prints in the snow leading to the hole from the bottom left. Only ice and snow, no sky, no trees, no houses. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 21,
+  "refsize": 320
+ },
+ {
+  "id": "mitten",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Close view of an old black wrought-iron fence in front of a foggy small-town front yard. One single small red knitted child's mitten is stuck over the pointed tip of one fence spike in the middle of the picture, as people do with a lost mitten. All the other spikes are bare. Wet fallen leaves, one bare tree, a pale clapboard house soft in the fog behind. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 21,
+  "refsize": 320
+ }
+]
