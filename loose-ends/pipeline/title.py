@@ -9,7 +9,7 @@ def word(txt,sz,track=.32,f='italiana',col=INKW):
     for c in txt:
         w=F.getlength(c)
         if c!=' ':
-            im=Image.new('L',(int(w)+sz,int(sz*3.0)),0); ImageDraw.Draw(im).text((sz//2,sz//2),c,font=F,fill=255); a=cv2.resize(np.array(im),None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA).astype(np.float32)/255
+            im=Image.new('L',(int(w)+sz,int(sz*3.0)),0); ImageDraw.Draw(im).text((sz//2,sz//2),c,font=F,fill=255,stroke_width=(1 if sz<=70 else 0)); a=cv2.resize(np.array(im),None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA).astype(np.float32)/255
             o.append((c,x/2-sz//4,a))
         x+=w+track*sz*2
     return o,(x-track*sz*2)/2
@@ -48,7 +48,7 @@ def wob(P,t,a=5.,s=0.):
 def thread(fr,P,t,upto=1.,frm=0.,w=13,off=0.,a=5.,**k): ribbon.draw(fr,ribbon.spline(wob(P,t,a)),w,upto,frm,off=off,**k)
 # plate, duration weight, zoom, thread path (enters left edge -> leaves right edge), credit
 SEQ=json.load(open(f'{R}/tools/title_seq.json')) if os.path.exists(f'{R}/tools/title_seq.json') else []
-SONG='title_1'
+SONG='title_2'
 def build():
     if not SEQ: return
     for q,e in enumerate(SEQ):
@@ -73,7 +73,7 @@ def build():
             if e.get('fade'): k=1-min(1,t/e['fade']); fr[:]=cv2.convertScaleAbs(fr,alpha=1-k) if k>0 else fr
             finish(fr,t,int(t*24))
         s.bgfn=bgfn; s.dur=d
-        if q==0: s.music(SONG,1.05,fin=.01)
+        if q==0: s.music(SONG,1.05,fin=.5,start=8.95)
         for (n,v,dt) in e.get('sfx',[]): s.sfx(n,v,dt=dt)
     logo()
 def logo(d=8.8,fall=6.35):

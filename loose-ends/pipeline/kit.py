@@ -35,6 +35,15 @@ def walk(a,t,x1,dur,step=.17,h=22,tilt=5):
 def zip_in(a,t,x0,x1,dur=.3): a.x.v0=x0; a.x.to(t,x1,dur,'back'); a.rot.to(t,(8 if x1<x0 else -8),.05); a.rot.to(t+dur*.7,0,.25,'back')
 def hop(a,t,h=60,dur=.3):
     y0=a.y(t); a.sy.to(t,.86,.06); a.sy.to(t+.06,1.08,.06); a.y.to(t+.06,y0-h,dur/2,'out'); a.y.to(t+.06+dur/2,y0,dur/2,'in'); a.sy.to(t+.06+dur,.85,.05); a.sy.to(t+.13+dur,1,.16,'back')
+def boing(a,t0,t1,h=70,per=.42):
+    """keep jumping: up fast, hang, slam, squash; every third jump is a bit bigger"""
+    y0=a.y(t0); t=t0; i=0
+    while t+per<t1+.05:
+        q=h*(1.35 if i%3==2 else 1.); a.sy.to(t,1.07,.05); a.y.to(t,y0-q,per*.42,'out'); a.y.to(t+per*.42,y0,per*.36,'in'); a.sy.to(t+per*.78,.87,.05); a.sy.to(t+per*.78+.05,1.,.05); t+=per; i+=1
+def punchin(s,*C):
+    """hard camera cuts inside a take: (time, zoom, cx, cy), each followed by a slow creep"""
+    for t,z,x,y in C:
+        s.cx.to(t,x); s.cy.to(t,y); s.cz.to(t,z); s.cz.to(t+.001,z*1.05,5,'lin')
 def shiver(a,t,d,amp=5): a.jx.to(t,amp); a.jx.to(t+d,0)
 def beeps(s,t0,t1,per=.95,vol=.16):
     q=s.t; t=t0
