@@ -65,3 +65,8 @@ def artprop(name, s=1., rot=0, dx=0, dy=0, flip=False):
     p = f'{ART}/prop/{name}.png'
     def d(c, st): im = tex(p)[0]; c.save(); c.rotate(rot); c.scale(-s if flip else s, s); c.drawImage(im, -im.width() / 2 + dx, -im.height() / 2 + dy, SMP); c.restore()
     return d
+
+def pencil(c, tip, ang, L, w=17):
+    """tip = writing point; ang = direction of the shaft away from the tip (0 = right, 90 = up)"""
+    c.save(); c.translate(*map(float, tip)); c.rotate(float(-ang + 90)); q = lambda y0, y1, cl: (c.drawRect(skia.Rect.MakeLTRB(-w / 2, -y1, w / 2, -y0), fill(cl)), c.drawRect(skia.Rect.MakeLTRB(-w / 2, -y1, w / 2, -y0), line(4)))
+    q(30, L - 34, (232, 172, 52)); q(L - 34, L - 20, (190, 190, 186)); q(L - 20, L, (222, 128, 122)); p = skia.Path(); p.addPoly(pts([(-w / 2, -30), (0, 0), (w / 2, -30)]), True); c.drawPath(p, fill((236, 206, 160))); c.drawPath(p, line(4)); p = skia.Path(); p.addPoly(pts([(-w / 6, -10), (0, 0), (w / 6, -10)]), True); c.drawPath(p, fill((40, 36, 40))); c.drawLine(w * .12, -32, w * .12, -L + 36, line(2, (180, 120, 30))); c.restore()

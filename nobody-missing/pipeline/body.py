@@ -59,7 +59,9 @@ class Body:
             if far: c.saveLayer(None, skia.Paint(ColorFilter=skia.ColorFilters.Matrix([.72, 0, 0, 0, 0, 0, .7, 0, 0, 0, 0, 0, .76, 0, 0, 0, 0, 0, 1, 0])))
             if o[:3] == 'leg': s.leg(c, st, o[3])
             elif o[:4] == 'shoe': s.shoe(c, st, o[4])
-            elif o[:3] == 'arm': (st.get('noarm') or '').find(o[3]) < 0 and s.arm(c, st, o[3])
+            elif o[:3] == 'arm':
+                if (st.get('noarm') or '').find(o[3]) < 0: s.arm(c, st, o[3])
+                elif s.view == '34': s.arm(c, dict(st, **{'arm' + o[3]: ARMS['down'], 'armabs' + o[3]: None}), o[3])   # close-ups: arm hangs out of frame, shoulder stays
             elif o[:3] == 'ink': sh, el, wr, _ = s.armpos(st, o[3]); J = s.J; s.view != 'back' and s.lift([J['sh' + o[3]], J['el' + o[3]]], [sh, el]) > .5 and ribbon(c, s.P(o), [J['sh' + o[3]], J['el' + o[3]], J['wr' + o[3]]], [sh, el, wr], s.d['hw']['arm'], s.d.get('armcap', 46) + 14, 0, 26, 62)
             elif o in ('torso', 'hips'): im = tex(s.P(o))[0]; x0, y0 = s.d.get('toff', (0, 0)); g, src = gridtex(0, 0, im.width(), im.height(), 12, 16); mesh(c, s.P(o), s.tmap(g + (x0, y0), st), src, 12, 16)
             elif o == 'neck': s.neck(c, st)

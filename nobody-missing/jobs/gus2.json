@@ -1,0 +1,24 @@
+[
+ {
+  "id": "gus_A_5",
+  "prompt": "Edit the reference image: make this same character a big, stocky, chubby seventeen year old boy: wide round shoulders, a broad thick barrel-shaped body as wide as a refrigerator, thick arms, thick wide legs in baggy jeans, a wide round chubby face with soft cheeks and a double chin. His loose grey hoodie hangs straight down over his wide body and covers his waist. Same orange cap, same shaggy dark hair, same thin moustache, same open brown canvas jacket but much wider, same green rubber boots. No earring. Keep exactly the same pose, face style, line thickness, colors and drawing style. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/gus_A_2.png"
+  ],
+  "w": 704,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 5
+ },
+ {
+  "id": "gus_A_6",
+  "prompt": "Edit the reference image: make this same character a big, stocky, chubby seventeen year old boy: wide round shoulders, a broad thick barrel-shaped body as wide as a refrigerator, thick arms, thick wide legs in baggy jeans, a wide round chubby face with soft cheeks and a double chin. His loose grey hoodie hangs straight down over his wide body and covers his waist. Same orange cap, same shaggy dark hair, same thin moustache, same open brown canvas jacket but much wider, same green rubber boots. No earring. Keep exactly the same pose, face style, line thickness, colors and drawing style. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/gus_A_2.png"
+  ],
+  "w": 704,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 6
+ }
+]

@@ -1,5 +1,5 @@
 """Joint maps for every cut-out body. usage: chars.py name[:drawing] ...   (coordinates in the x2 upscaled drawing)"""
-import sys,os; from cut import *
+import sys,os; from cut import *; from heads import H,bodycut
 C={'bobbie_34':dict(src='bobbie_bunc',logos=[[(474,1868),(500,1838),(598,1816),(604,1850),(500,1900),(478,1900)],[(806,1853),(832,1848),(834,1902),(818,1902)],[(848,1770),(890,1770),(890,1808),(848,1808)],[(478,1760),(510,1760),(510,1794),(478,1794)]],J=dict(shL=[434,738],elL=[318,810],wrL=[172,903],shR=[830,680],elR=[960,782],wrR=[1118,884],hpL=[515,1110],knL=[530,1490],anL=[537,1752],hpR=[712,1110],knR=[768,1490],anR=[846,1756],neck=[624,470],hip=[614,1085],ground=[614,1960]),
   pitL=(428,842),topL=(452,578),pitR=(816,752),topR=(830,560),neckcut=560,headpoly=[(0,0),(1280,0),(1280,410),(780,420),(730,456),(705,461),(698,452),(688,440),(650,476),(600,487),(575,486),(556,486),(520,476),(0,476)],crotch=(604,1165),head=dict(name='h_bobbie_34',scale=.435),topy=78,hw=dict(arm=120,leg=124),hand=1.5,skin=[250,222,190],lw=7,cuff=-1,rsh=dict(L=76,R=73),hem=[(0,0),(1280,0),(1280,1000),(840,1034),(660,1084),(646,1010),(640,972),(502,968),(492,1000),(480,1076),(395,1058),(0,1000)],extra=dict(hlw=5.2,armcap=84,neckv=dict(w=112,h=130)))}
 C['bobbie_side']=dict(src='bobbie_side_1',side=1,J=dict(sh=[543,672],el=[522,872],wr=[532,1092],hp=[640,1130],kn=[762,1450],an=[803,1752],neck=[640,478],hip=[622,1085],ground=[700,1938]),
@@ -28,7 +28,9 @@ Z('kyle',src='kyle_A_2',J=dict(shL=[446,775],elL=[340,868],wrL=[198,958],shR=[81
   pitL=(476,852),topL=(486,616),pitR=(826,850),topR=(842,606),headpoly=[(0,0),(1280,0),(1280,520),(830,530),(800,550),(740,540),(700,520),(690,500),(620,520),(600,540),(560,560),(520,550),(0,550)],crotch=(622,1210),rsh=dict(L=72,R=74),skin=[252,238,219],
   hem=[(0,0),(1280,0),(1280,1040),(832,1090),(700,1104),(560,1108),(458,1082),(0,1040)])
 def build(n,src=None):
-    c=dict(C[n]); c.setdefault('neckcut',560); s=src or c['src']; f=f'{R}/out/k_{s}.png'
+    c=dict(C[n]); c.setdefault('neckcut',560); q=n.split('_')[0]
+    if n.endswith('_34') and q in H: c['headpoly']=bodycut(q)
+    s=src or c['src']; f=f'{R}/out/k_{s}.png'
     if not os.path.exists(f): cv2.imwrite(f,art2(f'{R}/art/design/{s}.png'))
     if c.get('bh'): backhead(c['head']['name'],cv2.imread(f,-1),skin=c['skin'],**c['bh'])
     o=(cutside if c.get('side') else cut)(n,cv2.imread(f,-1),c); print(n,s,{k:v.shape[:2] for k,v in o.items()})

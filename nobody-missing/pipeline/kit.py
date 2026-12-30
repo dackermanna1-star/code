@@ -8,7 +8,7 @@ def shot(id, bg=None, dur=None, **k):
     room = k.pop('room', 'room'); s = Shot(id, bg, dur, **k); s.room = room; SHOTS.append(s); return s
 def put(s, char, x, size='med', view='34', right=False, dy=0, scale=1., **k):
     """right=True: the character faces screen right (34 art faces left, side art faces right)"""
-    y, h = SZ[size]; f = right if view in ('34', 'back') else not right; a = s.actor(char, x=x, y=y + dy, h=h * CH[char] * scale, view=view, flip=f, **k); a.name = char; return a
+    y, h = SZ[size]; y -= .84 * h * (1 - CH[char] * scale) if size in ('mcu', 'cu', 'ecu') else 0; f = right if view in ('34', 'back') else not right; a = s.actor(char, x=x, y=y + dy, h=h * CH[char] * scale, view=view, flip=f, **k); a.name = char; return a
 def toward(a, b, amt=.55):
     d = 1 if b.x(0) > a.x(0) else -1; return d * amt * (-1 if a.flip else 1)
 def conv(s, t, seq, cast=None, gap=.22):

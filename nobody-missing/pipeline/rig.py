@@ -71,9 +71,9 @@ class Head:
         s.c = np.array(d['c'], float); s.r = np.array(d['r'], float); s.my = d['mouth']['c'][1] if d.get('mouth') else s.c[1] + s.r[1] * .5; s.chin = d.get('chin', s.c[1] + s.r[1]); s.hy = d.get('hair_y', s.c[1]); s.lw = d.get('lw', 10.)
     def map(s, P, st):
         """2.5D turn, jaw drop, hair follow-through: texture space -> head space"""
-        P = np.asarray(P, float).reshape(-1, 2); n = (P - s.c) / s.r; r2 = (n ** 2).sum(1); r = np.sqrt(r2); z = np.where(r < 1, np.sqrt(np.clip(1 - r2, 0, 1)), -np.clip(r - 1, 0, .8) * .55)
+        P = np.asarray(P, float).reshape(-1, 2); n = (P - s.c) / s.r; r2 = (n ** 2).sum(1); r = np.sqrt(r2); z = .5 + .5 * np.cos(math.pi * np.minimum(r / 1.15, 1)) - .34 * smooth((r - 1.0) / .95)   # no steep edge, so the drawn face outline keeps its thickness
         yaw, pit = st.get('yaw', 0.), st.get('pitch', 0.); o = P.copy()
-        o[:, 0] += yaw * s.r[0] * .34 * z - abs(yaw) * n[:, 0] * s.r[0] * .03; o[:, 1] += pit * s.r[1] * .26 * z - abs(pit) * n[:, 1] * s.r[1] * .02
+        o[:, 0] += yaw * s.r[0] * .43 * z - abs(yaw) * n[:, 0] * s.r[0] * .03; o[:, 1] += pit * s.r[1] * .33 * z - abs(pit) * n[:, 1] * s.r[1] * .02
         jaw = st.get('jaw', 0.) * s.r[1] * .13; u = smooth((P[:, 1] - s.my) / max(s.chin - s.my, 1)); o[:, 1] += jaw * u * np.clip(1.15 - (np.abs(n[:, 0]) / .95) ** 4, 0, 1) * np.clip(1 - (P[:, 1] - s.chin) / (s.r[1] * .5), 0, 1)
         q = np.clip((P[:, 1] - s.hy) / (s.h - s.hy), 0, 1) ** 1.4 * np.clip((np.abs(n[:, 0]) - .55) / .4, 0, 1); q2 = np.clip((s.c[1] - s.r[1] * .75 - P[:, 1]) / (s.r[1] * .6), 0, 1)
         sw = st.get('sway', 0.); lift = st.get('lift', 0.); t = st.get('wt', 0.)
@@ -169,7 +169,26 @@ def handpath(key, side, back):
     for i, (sp, cu, m) in enumerate(F):
         b = np.array(base[i], float); a1 = math.radians(sp); d1 = np.array([math.sin(a1), math.cos(a1)]); short = 1 - .62 * cu if i else 1 - .25 * cu; k1 = b + d1 * ln[i][0] * m * short; a2 = a1 + (math.radians(38) * cu * 1.6 if i == 0 else math.radians(9 * cu)); d2 = np.array([math.sin(a2), math.cos(a2)]); k2 = k1 + d2 * ln[i][1] * m * (1 - 1.05 * cu if i else 1 - .3 * cu); f = skia.Op(cap(b, k1, wd[i], wd[i] * .97), cap(k1, k2, wd[i] * .97, wd[i] * .86), skia.kUnion_PathOp); body = skia.Op(body, f, skia.kUnion_PathOp); L.append((b, k1, k2, a1, wd[i], cu))
     return body, L
-def hand(c, at, ang, pose='relax', side=1, scale=1., skin=(245, 208, 180), lw=4., bandaid=False, nails=False):
+SLEEVE = dict(denim=((82, 128, 182), (196, 196, 170)), navy=((62, 88, 134), None), rain=((240, 214, 52), None), gus=((150, 98, 58), None), mom=((238, 226, 204), None))
+def forearm(c, at, ang, scale, kind, lw=6., L=330, k=1.):
+    """sleeve for insert shots: from the wrist back out of frame"""
+    cl, st = SLEEVE[kind]; cl = [v * k for v in cl]; dk = [v * .78 for v in cl]; c.save(); c.translate(float(at[0]), float(at[1])); c.rotate(float(-ang)); c.scale(scale, scale); lw = lw / scale
+    p = spline([(-30, -2), (-33, -40), (-39, -120), (-46, -L), (46, -L), (41, -120), (34, -40), (30, -2)], True, .5); c.drawPath(p, fill(cl)); c.save(); c.clipPath(p, skia.ClipOp.kIntersect, True); c.drawPath(taper([(26, 10), (24, -60), (30, -150), (34, -L)], 26, 1, 1), fill(dk, 150))
+    for y, x0, x1 in ((-74, -40, 4), (-104, -6, 36), (-140, -42, -4)): c.drawPath(taper([(x0, y), ((x0 + x1) / 2, y + 9), (x1, y + 4)], lw * .8, .2, .2, 12), fill(INKC))
+    c.drawPath(taper([(-36, -30), (0, -25), (36, -30)], lw * .8, .9, .9, 12), fill(INKC))
+    if st: [c.drawPath(taper([(-36, y), (0, y + 5), (36, y)], 1.1, .9, .9, 12), fill(st)) for y in (-8, -25.5)]
+    c.restore(); c.drawPath(p, line(lw)); c.restore()
+def thumb(c, at, ang, side, scale, skin, lw=5.5, a=None):
+    """the thumb alone, laid over whatever the hand is holding"""
+    c.save(); c.translate(float(at[0]), float(at[1])); c.rotate(float(-ang)); c.scale(scale * side, scale); lw = lw / scale; b, k1, k2 = np.array([-14., 30.]), np.array([-37., 47.]), np.array([-58., 56.]); f = skia.Op(cap(b, k1, 11, 10), cap(k1, k2, 10, 8.6), skia.kUnion_PathOp); c.drawPath(f, fill(skin)); n = np.array([-.4, .92])
+    c.drawPath(taper([b + n * 11 + (4, 4), k1 + n * 10.2, k2 + n * 8.6, k2 + (-8.8, -3), k2 - n * 8.8, k1 - n * 10, b - n * 11], lw * 1.1, .6, .6, 30), fill(INKC)); q = spline([k2 + (2, -4.6), k2 + (-4.6, -3), k2 + (-5, 3), k2 + (1, 3.4)], True, .8); c.drawPath(q, fill([min(255, v * 1.05) for v in skin])); c.drawPath(q, line(lw * .5)); c.restore()
+def grips(c, paper, hands, skin, kind, lw=5.5, k=1.):
+    """hands = [(wrist, angle, side, scale)]: fingers go behind the paper, thumbs in front"""
+    for at, a, sd, sc in hands: hand(c, at, a, 'flat', sd, sc, skin, lw, sleeve=kind, sk=k)
+    paper()
+    for at, a, sd, sc in hands: thumb(c, at, a, sd, sc, skin, lw)
+def hand(c, at, ang, pose='relax', side=1, scale=1., skin=(245, 208, 180), lw=4., bandaid=False, nails=False, sleeve=None, sk=1.):
+    if sleeve: hand(c, at, ang, pose, side, scale, skin, lw, bandaid, nails); forearm(c, at, ang, scale, sleeve, lw, k=sk); return
     """at = wrist; ang = direction of the fingers in degrees (0 = down); side=1: thumb on the viewer's left"""
     F = tuple(tuple(round(v, 2) for v in f) for f in (HAND[pose] if isinstance(pose, str) else pose)); p, L = handpath(F, 1, False)
     c.save(); c.translate(float(at[0]), float(at[1])); c.rotate(float(-ang)); c.scale(scale * side, scale); lw = lw / scale; sh = [v * .87 for v in skin]
