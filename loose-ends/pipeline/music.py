@@ -40,7 +40,7 @@ C={ # name:(prompt,lyrics,dur,bpm,key,seeds)
 'jingle':("Cheesy 1980s local television commercial music, slap bass, synth brass stabs, gated drums, upbeat used car dealership advert, VHS, energetic, instrumental",IN,40,128,"F major",(1,2)),
 'slowdance':("1950s slow dance doo-wop prom ballad, saxophone, reverb guitar arpeggio, brushed drums, romantic, instrumental",IN,15,64,"C major",(1,)),
 'office':("Quirky deadpan indie comedy underscore, plucked pizzicato strings, bass clarinet, lazy shaker, small muted trumpet, awkward, dry, minimal, instrumental",IN,75,92,"G major",(1,2)),
-'basement':("Creepy dark ambient horror drone, distant broken music box melody, low rumbling, dripping cave reverb, unsettling, slow, instrumental",IN,90,50,"C minor",(1,)),
+'basement':("Creepy dark ambient horror drone, distant broken music box melody, low rumbling, dripping cave reverb, unsettling, slow, instrumental",IN,60,50,"C minor",(1,)),
 'holy':("Glorious angelic choir swell with cathedral organ and shimmering strings, divine birth of a god, triumphant, wordless choir, instrumental",IN,20,70,"C major",(1,)),
 'fridge':("Lonely melancholic avant-garde art film score, solo cello and glass harmonica, bleak black and white European cinema, slow, instrumental",IN,25,55,"A minor",(1,)),
 'roadtrip':("Cheerful goofy ukulele and whistling road trip tune, hand claps, glockenspiel, sunny, silly, instrumental",IN,40,118,"G major",(1,)),

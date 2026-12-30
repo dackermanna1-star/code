@@ -38,7 +38,7 @@ Y=(255,228,40); RD=(215,25,35); WHT=(255,255,255); BLK=(10,10,14)
 s=Shot('ad00',None); s.room='tv'
 def _static(fr,t,n): r=np.random.RandomState(n); g=(r.rand(270,480)*190).astype(np.uint8); fr[:]=cv2.resize(g,(W,H),interpolation=cv2.INTER_NEAREST)[...,None]
 s.effect(_static); s.sfx('static',.35,cut=.4).wait(.36).end()
-s=tv(W_('ad01','graveyard',cam=(960,560,1.05),amb=False)); C=put(s,'coffin','wide',1050,1010,1.35); zip_in(C,.05,2500,1050,.35); s.music('jingle_1',.5); s.sfx('whoosh2',.5)
+s=tv(W_('ad01','graveyard',cam=(960,560,1.05),amb=False)); C=put(s,'coffin','wide',1050,1010,1.35); zip_in(C,.05,2500,1050,.35); s.music('jingle_2',.5); s.sfx('whoosh2',.5)
 p=s.prop('burst',400,330,430,z=3); p.sx.v0=p.sy.v0=0; p.sx.to(.5,1,.3,'back'); p.sy.to(.5,1,.3,'back'); p.rot.to(.5,-12,2.5,'lin'); s.wait(.3).say('a01','wide',gap=.1); s.cam(z=1.12,dur=3,dt=-3); s.end()
 s=tv(cu('ad02','graveyard','coffin','point',x=1200,k=.9,push=1.12,amb=False)); s.say('a02',gap=.05); addsup(s,'LENNY COFFIN',560,800,.5,sz=112,fill=WHT,stroke=RD); addsup(s,"it's pronounced \"co-FEEN\"",560,925,1.1,sz=52,f='special',fill=Y,stroke=BLK,sw=5); s.end()
 s=tv(W_('ad03','graveyard',cam=(960,560,1.05),amb=False)); C=put(s,'coffin','wide',1500,1010,1.25)
