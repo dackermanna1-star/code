@@ -20,12 +20,16 @@ C={
 'pa':("A pleasant, smooth, calm middle-aged American woman making a public announcement. Soft, reassuring, perfectly polite and slightly artificial, like an airport announcer or a hypnosis tape.",
  "Good afternoon. For your comfort, please remain where you are. Everything is going very well. Someone will be along shortly to help you with your things."),
 }
+# second round of auditions: the first mothers sounded like daughters
+C['mom']=("A mature forty-eight year old woman with a low, warm, velvety alto voice. Speaks softly and slowly, close to the microphone, soothing and motherly, unhurried, with a gentle smile and a light Maine accent. Deep for a woman. Calm in a way that is a little bit too calm.",C['mom'][1])
+C['coach']=("A big fifty-five year old man with a very deep, gravelly, chesty bass voice, a high school gym coach, hoarse from thirty years of yelling. Hearty, jolly, confident, grinning. Low pitched male voice.","Alright, that's what I like to see. Beautiful day to be alive, folks. Knees up, big smiles. I love this team, and I mean that from the bottom of my heart.")
+C['kyle']=("A seventeen year old boy whose voice has already broken. Low, flat, mumbling male monotone, stuffy blocked nose, very slow stoner drawl, bored and a little embarrassed. Low pitch, no energy.",C['kyle'][1])
+C['bobbie']=("A sixteen year old American girl with a low, husky, slightly raspy alto voice. Deadpan and dry, sarcastic, quiet, conversational, low energy, relaxed pace, like she is talking to one friend. Not cute, not bright, not cartoonish, very real.",C['bobbie'][1])
 if __name__=='__main__':
     import torch,soundfile as sf; from qwen_tts import Qwen3TTSModel; os.makedirs(O,exist_ok=True)
     m=Qwen3TTSModel.from_pretrained(f'{R}/models/qwentts',device_map='cpu',dtype=torch.bfloat16,attn_implementation='sdpa'); ids=sys.argv[1:] or list(C); sys.path.insert(0,f'{R}/tools'); import fastcpu as fc; fc.AMX or print('float32 cast',m.model.float() is None,flush=True)
-    for s in (1,2,3):
+    for s in map(int,os.environ.get('SEEDS','1,2').split(',')):
         for i in ids:
-            if s==3 and i not in('bobbie','connie','mom','gus'): continue
             f=f'{O}/{i}_{s}.wav'
             if os.path.exists(f): continue
             t=time.time(); torch.manual_seed(s*100+7); w,sr=m.generate_voice_design(text=C[i][1],language='English',instruct=C[i][0]); sf.write(f,w[0],sr); print(i,s,f'{len(w[0])/sr:.1f}s in {time.time()-t:.0f}s',flush=True)
