@@ -129,7 +129,7 @@ export class World {
   sample(x, y, layer, out) {
     for (const v of out) v.set(0, 0, 0); let total = 0;
     for (const g of this.grid) {   // rooms blend into each other across their doorways
-      const dx = Math.max(g.x0 - x, 0, x - g.x1), dy = Math.max(g.y0 - y, 0, y - g.y1), w = Math.max(0, 1 - Math.hypot(dx, dy) / .7) * (g.zone === 3 ? (y < -3.66 ? 1 : 0) : y < -3.66 ? 0 : 1); if (w <= 0) continue; total += w;
+      const dx = Math.max(g.x0 - x, 0, x - g.x1), dy = Math.max(g.y0 - y, 0, y - g.y1), w = Math.max(1e-4 / (.1 + dx * dx + dy * dy), 1 - Math.hypot(dx, dy) / .7) * (g.zone === 3 ? (y < -3.66 ? 1 : 0) : y < -3.66 ? 0 : 1); if (w <= 0) continue; total += w;
       const fx = Math.min(g.nx - 1, Math.max(0, (x - g.x0) / (g.x1 - g.x0) * g.nx - .5)), fy = Math.min(g.ny - 1, Math.max(0, (y - g.y0) / (g.y1 - g.y0) * g.ny - .5)), i = Math.min(g.nx - 2, fx | 0), j = Math.min(g.ny - 2, fy | 0), a = fx - i, b = fy - j;
       for (const [p, q, k] of [[i, j, (1 - a) * (1 - b)], [i + 1, j, a * (1 - b)], [i, j + 1, (1 - a) * b], [i + 1, j + 1, a * b]]) { const s = (g.o + layer * g.nx * g.ny + p * g.ny + q) * 27; for (let c = 0; c < 9; c++) { out[c].x += this.sh[s + c * 3] * k * w; out[c].y += this.sh[s + c * 3 + 1] * k * w; out[c].z += this.sh[s + c * 3 + 2] * k * w; } }
     }

@@ -163,6 +163,14 @@ bake(parts['top'])
 if 'jacket' in P['make']: parts['jacket'] = outfit.jacket(b, mix, parts['top'], rig, *SKIN[:2])
 if 'boots' in P['make']: parts['shoes'] = outfit.boots(b, mix, rig, SKIN[0])
 parts['trim'] = outfit.trinkets(who, b, mix, rig, *SKIN[:2])
+def tuck(o, covers, back):
+    """Skin behind the neck and on the shoulders that has cloth right over it, a finger's width in from the edge of the opening: it would only show through when the shoulders move."""
+    from mathutils.bvhtree import BVHTree
+    trees = [BVHTree.FromPolygons([c.matrix_world @ v.co for v in c.data.vertices], [list(p.vertices) for p in c.data.polygons]) for c in covers]
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); M = o.matrix_world; near = [v for v in bm.verts if abs((M @ v.co).x) < .25 and (M @ v.co).z > 1.0 and (M @ v.co).y > back]; inn = set(near)
+    hid = {v for v in near if any(t.ray_cast(M @ v.co - v.normal * .012, v.normal, .045)[0] is not None for t in trees)}
+    deep = {v for v in hid if all(w in hid or w not in inn for e in v.link_edges for w in e.verts)}; print('TUCK', o.name, len(near), len(hid), len(deep)); bmesh.ops.delete(bm, geom=list(deep), context='VERTS'); bm.to_mesh(o.data); bm.free()
+if who == 'adrian': tuck(final['body'], [parts['top']], float(mix[wn > .5][:, 1].mean()))
 if who == 'adrian':   # one library mesh holds shirt, trousers and shoes: keep the first two, apart
     whole = parts.pop('top'); me_ = whole.data; uv_ = me_.uv_layers.active.data
     def area(p): u = np.mean([uv_[i].uv[:] for i in p.loop_indices], 0); return 'bottom' if .355 < u[0] < .715 else ('shoes' if u[1] > (.70 if u[0] < .355 else .80) else 'top')

@@ -41,7 +41,11 @@ export class Actor {
   // ---- objects
   take(glass) { this.glass = glass; glass.visible = true; this.body.hold('Right', glass); } release() { const g = this.body.drop('Right'); this.glass = null; return g; }
   async putDown() { if (!this.glass) return; const p = this.plan, r = REST.filter(r => !this.S.rest[r]).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; if (!r) return; if (Math.hypot(r[0] - p.x, r[1] - p.y) > .85) return; const g = this.release(); this.S.rest[r] = g; g.position.copy(at(r[0], r[1], r[2] + .118)); g.quaternion.identity(); this.S.audio.sfx('set', { x: r[0], y: r[1], h: r[2] }); this.reachTo(at(r[0], r[1], r[2] + .12), .9); }
-  reachTo(p, secs = 1, side = 'Right') { const a = this.body.arms[side]; a.world = p.clone ? p.clone() : p; a.worldW = 1; clearTimeout(a.tm); a.tm = setTimeout(() => { a.world = null; }, secs * 1000); }
+  reachTo(p, secs = 1, side = 'Right') {
+    if (p.isVector3) {   // nobody reaches behind their back, or across it
+      const b = this.body, x = p.x - b.pos.x, z = p.z - b.pos.z, fwd = x * Math.sin(b.yaw) + z * Math.cos(b.yaw), left = x * Math.cos(b.yaw) - z * Math.sin(b.yaw); if (fwd < .08) return; if (!this.glass && !b.carried) side = left > .12 ? 'Left' : left < -.12 ? 'Right' : side;
+    }
+    const a = this.body.arms[side]; a.world = p.clone ? p.clone() : p; a.worldW = 1; clearTimeout(a.tm); a.tm = setTimeout(() => { a.world = null; }, secs * 1000); }
   sip() { const h = this.body.held.Right; if (!h) { this.gesture(this.emo.v.anxiety > .5 ? 'hug' : 'clasp', 4); return; } h.liftTo = 1; setTimeout(() => { if (this.body.held.Right === h) { h.liftTo = 0; this.glass?.setFill(this.glass.fill - .12); } }, rnd(1300, 1900)); }
   gesture(n, secs = 5) { this.body.posture(n === 'chest' ? 'chestHand' : n, secs); }
   async pour(whom) {
@@ -68,8 +72,8 @@ export class Actor {
     }
   }
   /** Through the bedroom door, which closes; and back out of it. */
-  async hide() { const S = this.S, d = { x: 6.2, y: -2.84 }; if (!await this.mark('bedroom_door')) return; const k = ++this.task; this.busy = true; S.world.swing('bed', 1); S.audio.sfx('latch', d); this.reachTo(at(6.2, -2.55, 1.0), .7, 'Right'); await wait(420); await this.body.go([{ x: 6.95, z: 2.86 }], 1); if (k !== this.task && !this.away) this.task = k; this.vanish(); this.busy = false; S.world.swing('bed', 0); S.audio.sfx('shut', d); this.backAt = performance.now() + 28000; }
-  async unhide() { if (!this.away || this.gone) return; const S = this.S, d = { x: 6.2, y: -2.84 }; this.backAt = 0; S.world.swing('bed', 1); S.audio.sfx('latch', d); this.appear({ x: 6.9, y: -2.86 }); const k = ++this.task; this.busy = true; await this.body.go([{ x: 5.75, z: 2.84 }], 1); S.world.swing('bed', 0); S.audio.sfx('shut', d); if (k === this.task) this.busy = false; }
+  async hide() { const S = this.S, d = { x: 6.2, y: -2.84 }; if (!await this.mark('bedroom_door')) return; const k = ++this.task; this.busy = true; S.world.swing('bed', 1); S.audio.sfx('latch', d); this.reachTo(at(6.2, -2.55, 1.0), .7); await wait(420); await this.body.go([{ x: 6.95, z: 2.86 }], 1); if (k !== this.task && !this.away) this.task = k; this.vanish(); this.busy = false; S.world.swing('bed', 0); S.audio.sfx('shut', d); this.backAt = performance.now() + 28000; }
+  async unhide() { if (!this.away || this.gone || this.coming) return; const S = this.S, d = { x: 6.2, y: -2.84 }; this.backAt = 0; this.coming = true; S.world.swing('bed', 1); S.audio.sfx('latch', d); await wait(650); this.coming = false; if (this.gone) return; this.appear({ x: 6.9, y: -2.86 }); const k = ++this.task; this.busy = true; await this.body.go([{ x: 5.75, z: 2.84 }], 1); S.world.swing('bed', 0); S.audio.sfx('shut', d); if (k === this.task) this.busy = false; }
   vanish() { this.away = true; this.body.root.visible = false; if (this.glass) this.glass.visible = false; } appear(p) { this.away = false; this.body.root.visible = true; if (this.glass) this.glass.visible = true; if (p) { this.body.pos.copy(at(p.x, p.y)); this.body.planted = false; } }
   async leave() {
     const S = this.S, case_ = this.name === 'lauren' && S.world.parts.suitcase; S.going = this.name; this.pushy = true;      // nobody blocks this door by standing in it: they come past you
