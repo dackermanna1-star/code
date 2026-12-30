@@ -1,0 +1,13 @@
+[
+ {
+  "id": "gus_side_1",
+  "prompt": "The same big stocky wide character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/gus_W.png"
+  ],
+  "w": 704,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 1
+ }
+]
