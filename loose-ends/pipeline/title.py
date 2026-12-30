@@ -1,0 +1,111 @@
+"""Main titles: one unbroken red thread through a dead man's house. Photographic stills, Italiana capitals, grain."""
+from kit import *
+import ribbon
+INKW=(226,232,236)                                                  # bone white (BGR)
+@functools.lru_cache(maxsize=80)
+def word(txt,sz,track=.32,f='italiana',col=INKW):
+    """letters as separate glyph images so they can arrive one by one"""
+    F=font(f,sz*2); o=[]; x=0
+    for c in txt:
+        w=F.getlength(c)
+        if c!=' ':
+            im=Image.new('L',(int(w)+sz,int(sz*3.0)),0); ImageDraw.Draw(im).text((sz//2,sz//2),c,font=F,fill=255); a=cv2.resize(np.array(im),None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA).astype(np.float32)/255
+            o.append((c,x/2-sz//4,a))
+        x+=w+track*sz*2
+    return o,(x-track*sz*2)/2
+def type_on(fr,txt,x,y,sz,t,t0,t1,track=.32,f='italiana',col=INKW,stag=.045,align='l',seed=1,glow=.35,op=.94):
+    if t<t0 or t>t1+.8: return
+    G,w=word(txt,sz,track,f); x0=x-(w if align=='r' else w/2 if align=='c' else 0); x0-= (t-t0)*1.6; rng=np.random.RandomState(seed); d=rng.rand(len(G))*stag*len(G)
+    for q,(c,gx,a) in enumerate(G):
+        u=min(1,max(0,(t-t0-d[q])/.7)); v=1-min(1,max(0,(t-t1-d[q]*.4)/.5)); k=u*u*(3-2*u)*v*op
+        if k<=.01: continue
+        g=a if u>=1 else cv2.GaussianBlur(a,(0,0),.1+5*(1-u)); px,py=x0+gx,y-sz*.25; ix,iy=int(px),int(py); M=np.float32([[1,0,px-ix],[0,1,py-iy]]); g=cv2.warpAffine(g,M,(a.shape[1]+1,a.shape[0]+1))
+        paste_ink(fr,g*k,ix,iy,col,glow)
+def paste_ink(fr,a,x,y,col,glow=0.):
+    h,w=a.shape; X0,Y0,X1,Y1=max(0,x),max(0,y),min(W,x+w),min(H,y+h)
+    if X1<=X0 or Y1<=Y0: return
+    a=a[Y0-y:Y1-y,X0-x:X1-x,None]; r=fr[Y0:Y1,X0:X1].astype(np.float32); fr[Y0:Y1,X0:X1]=(r*(1-a)+np.float32(col)*a).clip(0,255).astype(np.uint8)
+@functools.lru_cache(maxsize=14)
+def plate(n):
+    im=cv2.imread(f'{R}/art/titlex/{n}.png'); g=cv2.GaussianBlur(im,(0,0),18); im=cv2.addWeighted(im,1.,g,.12,0); return im
+def shot_plate(fr,n,t,d,z0,z1,cx=.5,cy=.5,dx=0,dy=0,gain=1.):
+    im=plate(n); h,w=im.shape[:2]; u=t/d; z=z0+(z1-z0)*u; k=max(W/w,H/h)*z; wx=math.sin(t*7.1)*.6+math.sin(t*13.7)*.35; wy=math.cos(t*6.3)*.6
+    M=np.float32([[k,0,W/2-(w*cx)*k+dx*u+wx],[0,k,H/2-(h*cy)*k+dy*u+wy]]); cv2.warpAffine(im,M,(W,H),dst=fr,flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+    r=random.Random(int(t*24)//2+hash(n)%97); g=gain*(1-.05*r.random())
+    if g!=1: cv2.convertScaleAbs(fr,fr,g,0)
+def finish(fr,t,n):
+    np.copyto(fr,fx_vig(.75)(fr,t,n)); np.copyto(fr,fx_grain(9)(fr,t,n))
+def wob(P,t,a=5.,s=0.):
+    return [(x+a*math.sin(t*1.3+i*1.7+s)*(.3 if i in(0,len(P)-1) else 1),y+a*math.cos(t*1.05+i*2.1+s)) for i,(x,y) in enumerate(P)]
+def thread(fr,P,t,upto=1.,frm=0.,w=13,off=0.,a=5.,**k): ribbon.draw(fr,ribbon.spline(wob(P,t,a)),w,upto,frm,off=off,**k)
+# plate, duration weight, zoom, thread path (enters left edge -> leaves right edge), credit
+SEQ=json.load(open(f'{R}/tools/title_seq.json')) if os.path.exists(f'{R}/tools/title_seq.json') else []
+SONG='title_1'
+def build():
+    if not SEQ: return
+    for q,e in enumerate(SEQ):
+        s=Shot(f'tt{q:02d}',None); s.room='void'; d=e['d']
+        def bgfn(fr,t,cam,e=e,d=d):
+            fr[:]=0
+            if e.get('plate'): shot_plate(fr,e['plate'],t,d,*e.get('z',(1.02,1.1)),*e.get('c',(.5,.5)),*e.get('drift',(0,0)),gain=e.get('gain',1.))
+            for p in e.get('th',[]):
+                u=min(1,max(0,(t-p.get('t0',0))/max(.01,p.get('draw',.01)))); u=u if p.get('lin') else ease('io',u); f=min(1,max(0,(t-p['pull'])/p.get('pd',.5)))**2 if 'pull' in p else 0
+                if u>0 and f<1: thread(fr,p['P'],t,u,f,p.get('w',13),off=-t*p.get('run',60),a=p.get('a',5.),shadow=p.get('sh',.5),blur=p.get('blur',0),gain=p.get('g',1.))
+            for c in e.get('txt',[]): type_on(fr,c['s'],c['x'],c['y'],c.get('sz',44),t,c.get('t0',.4),c.get('t1',d-.5),align=c.get('al','l'),track=c.get('tr',.32),seed=q)
+            if e.get('fade'): k=1-min(1,t/e['fade']); fr[:]=cv2.convertScaleAbs(fr,alpha=1-k) if k>0 else fr
+            finish(fr,t,int(t*24))
+        s.bgfn=bgfn; s.dur=d
+        if q==0: s.music(SONG,1.05,fin=.01)
+        for (n,v,dt) in e.get('sfx',[]): s.sfx(n,v,dt=dt)
+    logo()
+def logo(d=8.6,fall=6.35):
+    """LOOSE ENDS: hairline capitals sewn together by the thread; one tug and the last S lets go"""
+    s=Shot('tt99',None); s.room='void'; sz=236; G1,w1=word('LOOSE',sz,.26); G2,w2=word('ENDS',sz,.26); y1,y2=270,590; x1,x2=960-w1/2,960-w2/2
+    def at(line,i,u,v): G,x=(G1,x1) if line==0 else (G2,x2); c,gx,a=G[i]; return (x+gx+sz*.25+ (a.shape[1]-sz*.5)*u,(y1 if line==0 else y2)+sz*v)
+    P=[(-60,250),(180,330)]+[at(0,0,.2,.35),at(0,0,.55,.85),at(0,1,.1,.6),at(0,1,.6,.12),at(0,1,.95,.62),at(0,2,.25,.95),at(0,2,.85,.35),at(0,3,.3,.25),at(0,3,.75,.72),at(0,4,.2,.5),at(0,4,.9,.42)]+[(1620,470),(1560,560),(960,545),(420,560),(400,680)]+[at(1,0,.1,.3),at(1,0,.7,.52),at(1,1,.15,.75),at(1,1,.8,.3),at(1,2,.3,.2),at(1,2,.75,.7),at(1,3,.3,.25),at(1,3,.7,.72)]+[(1640,800),(1800,700),(1990,640)]
+    def bgfn(fr,t,cam):
+        fr[:]=(7,7,9); yy=_glow(); np.add(fr,yy,out=fr,casting='unsafe'); tug=max(0,t-fall+.25)
+        for L,(G,x,y) in enumerate(((G1,x1,y1),(G2,x2,y2))):
+            for i,(c,gx,a) in enumerate(G):
+                u=min(1,max(0,(t-.5-(i+L*5)*.16)/1.1)); k=u*u*(3-2*u); 
+                if k<=0: continue
+                px,py=x+gx,y; g=a if u>=1 else cv2.GaussianBlur(a,(0,0),.1+7*(1-u)); r=0.
+                j=(math.sin(t*60)*3*max(0,1-abs(tug-.12)/.12)) if tug>0 else 0; px+=j
+                if L==1 and i==3 and t>fall:
+                    q=t-fall; sw=min(q/.35,1); r=62*ease('back',sw)
+                    if q>.55: v=q-.55; py+=min(1400*v*v,520); r+=v*70
+                if r:
+                    h,w=g.shape; big=cv2.copyMakeBorder(g,h//2,h//2,w//2,w//2,cv2.BORDER_CONSTANT); M=cv2.getRotationMatrix2D((w//2+sz*.34,h//2+sz*.36),-r,1); g=cv2.warpAffine(big,M,(big.shape[1],big.shape[0])); px-=w//2; py-=h//2
+                paste_ink(fr,g*k*.96,int(px),int(py),INKW)
+        up=ease('io',(t-1.0)/3.6); f=max(0,(t-fall-.1)/.55)**2.2
+        if up>0 and f<1: thread(fr,P,t,up,min(f,1),11,off=-t*30-max(0,t-fall)*2200,a=2.5 if t<fall else 9,shadow=.8)
+        type_on(fr,"EPISODE ONE    BARB'S DISH",960,960,34,t,4.4,fall+.4,align='c',track=.5)
+        finish(fr,t,int(t*24))
+    s.bgfn=bgfn; s.sfx('ratchet1',.25,dt=fall-.2,cut=.3).sfx('whoosh2',.35,dt=fall+.05).sfx('pan2',.7,dt=fall+1.16).sfx('glassding1',.25,dt=fall+1.2); s.dur=d
+    s.t=d-.05; s.stop(fade=.05); return s
+@functools.lru_cache(maxsize=1)
+def _glow(): y,x=np.mgrid[0:H,0:W].astype(np.float32); g=np.exp(-(((x-960)/820)**2+((y-520)/420)**2)); return (g[...,None]*np.float32([15,13,20])).astype(np.uint8)
+# ------------------------------------------------------------------ end credits: the cast pegged out on the line
+CRED=[("LOOSE ENDS","episode one: Barb's Dish"),("WENDELL","as someone who has just found out"),("DENISE","under protest"),("GARY","unfortunately"),("CRAIG","served at room temperature"),("BARB","41 out, 40 back"),("HAROLD PINKUS","1934 - any minute now"),("LENNY COFFIN","it's pronounced co-FEEN"),("KAREN & TIMMY","thoughts and prayers"),("THE DOCTOR","out of network"),
+("WRITTEN, ANIMATED & CUT BY","Claude, an AI, with nobody to stop it"),("DRAWINGS & PAINTINGS","FLUX.2 [klein]   Real-ESRGAN"),("VOICES","This audio was created with Boson AI's Higgs Audio\nhttps://www.boson.ai/higgs-audio\nvoice casting: Qwen3-TTS"),("SONGS & SCORE","ACE-Step 1.5"),("SOUND EFFECTS","FSD50K / Freesound CC0 contributors\nand SFXMint"),("NO HORSES WERE HARMED","one was disappointed")]
+LINE=[('wendell','wave'),('denise','cross'),('gary','stare'),('craig','smug'),('barb','clasp'),('harold','casket'),('coffin','wide'),('timmy','1'),('karen','plead'),('doctor','watch')]
+def credits(song='credits_1',per=2.75):
+    s=Shot('cr00',None); s.room='void'; d=per*len(CRED)+1.2; s.dur=d; v=250.
+    sag=lambda x,t:235+38*math.sin((x+t*v)*math.pi/760)+5*math.sin(t*2+x*.004)
+    A=[]
+    for q,(c,p) in enumerate(LINE): a=Actor(c,p,0,0,HH[c]*(.62 if c not in('craig','harold') else .72),seed='cr',z=0); A.append(a)
+    def bgfn(fr,t,cam):
+        fr[:]=(13,11,14); gap=560; tot=gap*len(A)
+        for q,a in enumerate(A):
+            x=2100+q*gap-t*v; 
+            while x<-500: x+=tot
+            if x>2400: continue
+            m=meta(a.char,a.pose_at(0)[1]); hpx=a.h(t)*m['foot'][1]/m['h']; sw=7*math.sin(t*3.0+q*1.9); y=sag(x,t); rr=math.radians(sw)
+            a.x.v0=x-math.sin(rr)*hpx*.93; a.y.v0=y+math.cos(rr)*hpx*.93; a.rot.v0=sw; a.draw(fr,t,(960,540,1.),None)
+        C=np.float32([[x,sag(x,t)] for x in range(-60,2000,30)]); ribbon.draw(fr,C,12,off=t*v*1.0,shadow=.5)
+        i=int(t/per)
+        if i<len(CRED):
+            u=t-i*per; h,b=CRED[i]; type_on(fr,h,960,770,64,u,.05,per-.62,align='c',track=.3,stag=.02)
+            for k,l in enumerate(b.split('\n')): type_on(fr,l,960,875+k*52,34 if len(l)<48 else 30,u,.2,per-.62,align='c',track=.06,f='special',stag=.008,col=(178,186,196))
+        finish(fr,t,int(t*24))
+    s.bgfn=bgfn; s.music(song,.9,fin=.01); s.t=d-1.0; s.stop(fade=1.); return s
