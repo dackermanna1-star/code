@@ -13,6 +13,7 @@ for c,(x0,y0,x1,y1) in CROP.items():
         if not os.path.exists(f): continue
         im=cv2.imread(f).astype(np.float32); yy,xx=np.mgrid[0:384,0:384]; zone=((xx-cx)/ZX)**2+((yy-cy)/ZY)**2<1
         skin=np.median(im[(np.abs(im-col).max(2)<40)&zone],0) if ((np.abs(im-col).max(2)<40)&zone).sum()>50 else col
+        near=np.exp(-(np.abs(im-skin).max(2)/34.)**2)[...,None]; im=np.clip(im+(col-skin)*near,0,255).astype(np.float32); skin=col
         d=np.abs(cv2.GaussianBlur(im,(0,0),.8)-cv2.GaussianBlur(bl,(0,0),.8)).max(2); ds=np.abs(im-skin).max(2); m=((d>38)&(ds>30)&zone).astype(np.uint8)
         m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)); n,lb,st,ce=cv2.connectedComponentsWithStats(m); keep=np.zeros_like(m)
         for i in range(1,n):
@@ -21,7 +22,8 @@ for c,(x0,y0,x1,y1) in CROP.items():
         fill=cv2.dilate(fill,np.ones((3,3),np.uint8)); ys,xs=np.where(fill)
         if len(xs)<20: print('empty',c,v); continue
         big=upscale(im.astype(np.uint8),S); al=cv2.GaussianBlur(cv2.resize(fill*255,(384*S,384*S),interpolation=cv2.INTER_LINEAR),(0,0),1.3); p=6; X0,Y0,X1,Y1=max(0,xs.min()-p)*S,max(0,ys.min()-p)*S,(xs.max()+p)*S,(ys.max()+p)*S
-        cut=np.dstack([big,al])[Y0:Y1,X0:X1]; cv2.imwrite(f'{R}/art/mouth/{c}/{v}.png',cut); L[v]=[float(mx*S-X0),float(my*S-Y0),1/(k*S)]
+        cut=np.dstack([big,al])[Y0:Y1,X0:X1]; cv2.imwrite(f'{R}/art/mouth/{c}/{v}.png',cut); L[v]=[float(mx*S-X0),float(my*S-Y0),1/(k*S)]+[float(v2) for v2 in col]
         q=bl.copy(); aa=al[::S,::S,None]/255.; q=q*(1-aa)+im*aa; prev.append(np.hstack([im,q]))
     json.dump(L,open(f'{R}/art/mouth/{c}/lib.json','w'))
-    if prev: cv2.imwrite(f'{R}/probe/mo_{c}.png',np.vstack([np.hstack(prev[:3]),np.hstack((prev[3:]+[prev[0]*0]*3)[:3])]))
+    if prev:
+        z=np.zeros_like(prev[0]); prev=(prev+[z]*6)[:6]; cv2.imwrite(f'{R}/probe/mo_{c}.png',np.vstack([np.hstack(prev[:3]),np.hstack(prev[3:])]))

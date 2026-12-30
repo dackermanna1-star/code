@@ -41,8 +41,11 @@ def build(c,p,A,stand,L):
     if 'mouth' in a and L:
         cx,cy=a['mouth'][:2]; rot=a.get('mr',0); ms=a.get('ms',1.)*(hd[2]-hd[0])/dw; (cx,cy)=P([cx,cy]); rx,ry=[v*UP for v in a['er']]
         ec=P(a['ec']) if 'ec' in a else (cx,cy); bl,col=blank(B,ec[0],ec[1],rx,ry,rot)
+        for e2 in a.get('er2',[]): bl,_=blank(bl,*P(e2[:2]),e2[2]*UP,e2[3]*UP,0)
         for v,q in L.items():
-            g=cv2.imread(f'{R}/art/mouth/{c}/{v}.png',cv2.IMREAD_UNCHANGED); k=UP*ms*q[2]; out=over(bl,g,cx,cy,k,rot,q[0],q[1]); rr=max(rx,ry,max(g.shape[:2])*k*.8)*1.2; patch(v,out,(cx-rr,cy-rr,cx+rr,cy+rr))
+            g=cv2.imread(f'{R}/art/mouth/{c}/{v}.png',cv2.IMREAD_UNCHANGED); k=UP*ms*q[2]; sk=np.float32(q[3:6]) if len(q)>5 else None
+            if sk is not None: gg=g[...,:3].astype(np.float32); nr=np.exp(-(np.abs(gg-sk).max(2)/34.)**2)[...,None]; g=np.dstack([(gg+(col-sk)*nr).clip(0,255),g[...,3]]).astype(np.uint8)
+            out=over(bl,g,cx,cy,k,rot,q[0],q[1]); rr=max([rx,ry,max(g.shape[:2])*k*.8]+[abs(P(e2[:2])[0]-cx)+e2[2]*UP for e2 in a.get('er2',[])])*1.2; patch(v,out,(cx-rr,cy-rr,cx+rr,cy+rr))
     if a.get('eyes'):
         E=B.copy(); 
         for e in a['eyes']:

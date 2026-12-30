@@ -32,7 +32,7 @@ def draw(fr,C,width=14.,upto=1.,frm=0.,gain=1.,shadow=.55,off=0.,blur=0.,sh=(6,1
     D,lab=cv2.distanceTransformWithLabels(m,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); lut=np.zeros(lab.max()+1,np.int32); z=m==0; lut[lab[z]]=idx[z]
     zone=D<r*1.25+2; ys,xs=np.where(zone); k=lut[lab[ys,xs]]; g=np.gradient(C,axis=0); g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-6
     dx=xs+x0-C[k,0]; dy=ys+y0-C[k,1]; sd=dx*-g[k,1]+dy*g[k,0]; al=dx*g[k,0]+dy*g[k,1]; s=u[k]+al; V,TW=T.shape[:2]; sc=V/(2*r)
-    tx=((s*sc*.9+off)%(TW-1)).astype(np.float32); ty=((sd/r*.5+.5)*(V-1)).astype(np.float32); q=cv2.remap(T,tx[None],ty[None],cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)[0]; end=np.where((np.abs(al)>2.5),0,1); q[:,3]*=end
+    tx=((s*sc*.9+off)%(TW-1)).astype(np.float32); ty=((sd/r*.5+.5)*(V-1)).astype(np.float32); n=len(tx); cw=2048; pd=(-n)%cw; q=cv2.remap(T,np.pad(tx,(0,pd)).reshape(-1,cw),np.pad(ty,(0,pd)).reshape(-1,cw),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT).reshape(-1,4)[:n].copy(); end=np.where((np.abs(al)>2.5),0,1); q[:,3]*=end
     lay=np.zeros(m.shape+(4,),np.float32); lay[ys,xs]=q; lay[...,:3]*=gain
     if blur: a=lay[...,3:]/255; lay[...,:3]*=a; lay=cv2.GaussianBlur(lay,(0,0),blur); pre=True
     else: lay[...,:3]*=lay[...,3:]/255

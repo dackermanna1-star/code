@@ -58,30 +58,36 @@ def build():
         if q==0: s.music(SONG,1.05,fin=.01)
         for (n,v,dt) in e.get('sfx',[]): s.sfx(n,v,dt=dt)
     logo()
-def logo(d=8.6,fall=6.35):
+def logo(d=8.8,fall=6.35):
     """LOOSE ENDS: hairline capitals sewn together by the thread; one tug and the last S lets go"""
-    s=Shot('tt99',None); s.room='void'; sz=236; G1,w1=word('LOOSE',sz,.26); G2,w2=word('ENDS',sz,.26); y1,y2=270,590; x1,x2=960-w1/2,960-w2/2
-    def at(line,i,u,v): G,x=(G1,x1) if line==0 else (G2,x2); c,gx,a=G[i]; return (x+gx+sz*.25+ (a.shape[1]-sz*.5)*u,(y1 if line==0 else y2)+sz*v)
-    P=[(-60,250),(180,330)]+[at(0,0,.2,.35),at(0,0,.55,.85),at(0,1,.1,.6),at(0,1,.6,.12),at(0,1,.95,.62),at(0,2,.25,.95),at(0,2,.85,.35),at(0,3,.3,.25),at(0,3,.75,.72),at(0,4,.2,.5),at(0,4,.9,.42)]+[(1620,470),(1560,560),(960,545),(420,560),(400,680)]+[at(1,0,.1,.3),at(1,0,.7,.52),at(1,1,.15,.75),at(1,1,.8,.3),at(1,2,.3,.2),at(1,2,.75,.7),at(1,3,.3,.25),at(1,3,.7,.72)]+[(1640,800),(1800,700),(1990,640)]
+    s=Shot('tt99',None); s.room='void'; sz=272; G1,w1=word('LOOSE',sz,.30); G2,w2=word('ENDS',sz,.30); y1,y2=205,560; x1,x2=960-w1/2,960-w2/2
+    def at(line,i,u,v): G,x=(G1,x1) if line==0 else (G2,x2); c,gx,a=G[i]; return (x+gx+sz*.25+(a.shape[1]-sz*.5)*u,(y1 if line==0 else y2)+sz*(v*1.25+.13))
+    PA=[(-60,300),(170,410),at(0,0,.05,.55),at(0,0,.6,.78),at(0,1,.0,.45),at(0,1,.5,.33),at(0,1,1.,.66),at(0,2,.02,.62),at(0,2,.55,.40),at(0,2,1.,.52),at(0,3,.25,.72),at(0,3,.75,.48),at(0,4,.0,.62),at(0,4,.75,.50),(1700,330),(1990,410)]
+    PB=[(-60,840),(230,770),at(1,0,.02,.44),at(1,0,.7,.68),at(1,1,.02,.62),at(1,1,.5,.42),at(1,1,1.,.70),at(1,2,.0,.52),at(1,2,.55,.70),at(1,2,1.02,.48),at(1,3,.3,.40),at(1,3,.72,.66),(1560,790),(1990,700)]
+    def glyph(fr,L,i,t,band=None):
+        G,x,y=((G1,x1,y1),(G2,x2,y2))[L]; c,gx,a=G[i]; u=min(1,max(0,(t-.4-(i+L*5)*.15)/1.1)); k=u*u*(3-2*u)
+        if k<=0: return
+        px,py=x+gx,y; g=a if u>=1 else cv2.GaussianBlur(a,(0,0),.1+7*(1-u)); tug=t-fall+.25
+        if tug>0: px+=math.sin(t*60+i)*4*max(0,1-abs(tug-.12)/.14)
+        if L==1 and i==3 and t>fall:
+            q=t-fall; r=40*(1-math.exp(-3.0*q)*math.cos(q*10)); 
+            if q>.85: v=q-.85; py+=min(1700*v*v,226); r=40+min(v/.36,1)*42
+            h,w=g.shape; big=cv2.copyMakeBorder(g,h//2,h//2,w//2,w//2,cv2.BORDER_CONSTANT); M=cv2.getRotationMatrix2D((w//2+sz*.30,h//2+sz*.52),-r,1); g=cv2.warpAffine(big,M,(big.shape[1],big.shape[0])); px-=w//2; py-=h//2
+        if band is not None: g=g.copy(); hh,ww=g.shape; xx=np.arange(ww)[None]/ww; g*=np.clip((xx-band[0])*40,0,1)*np.clip((band[1]-xx)*40,0,1)
+        paste_ink(fr,g*k*.96,int(px),int(py),INKW)
     def bgfn(fr,t,cam):
-        fr[:]=(7,7,9); yy=_glow(); np.add(fr,yy,out=fr,casting='unsafe'); tug=max(0,t-fall+.25)
-        for L,(G,x,y) in enumerate(((G1,x1,y1),(G2,x2,y2))):
-            for i,(c,gx,a) in enumerate(G):
-                u=min(1,max(0,(t-.5-(i+L*5)*.16)/1.1)); k=u*u*(3-2*u); 
-                if k<=0: continue
-                px,py=x+gx,y; g=a if u>=1 else cv2.GaussianBlur(a,(0,0),.1+7*(1-u)); r=0.
-                j=(math.sin(t*60)*3*max(0,1-abs(tug-.12)/.12)) if tug>0 else 0; px+=j
-                if L==1 and i==3 and t>fall:
-                    q=t-fall; sw=min(q/.35,1); r=62*ease('back',sw)
-                    if q>.55: v=q-.55; py+=min(1400*v*v,520); r+=v*70
-                if r:
-                    h,w=g.shape; big=cv2.copyMakeBorder(g,h//2,h//2,w//2,w//2,cv2.BORDER_CONSTANT); M=cv2.getRotationMatrix2D((w//2+sz*.34,h//2+sz*.36),-r,1); g=cv2.warpAffine(big,M,(big.shape[1],big.shape[0])); px-=w//2; py-=h//2
-                paste_ink(fr,g*k*.96,int(px),int(py),INKW)
-        up=ease('io',(t-1.0)/3.6); f=max(0,(t-fall-.1)/.55)**2.2
-        if up>0 and f<1: thread(fr,P,t,up,min(f,1),11,off=-t*30-max(0,t-fall)*2200,a=2.5 if t<fall else 9,shadow=.8)
-        type_on(fr,"EPISODE ONE    BARB'S DISH",960,960,34,t,4.4,fall+.4,align='c',track=.5)
+        fr[:]=(7,7,9); np.add(fr,_glow(),out=fr,casting='unsafe'); N=[(0,i) for i in range(5)]+[(1,i) for i in range(4)]
+        for L,i in N: glyph(fr,L,i,t)
+        f=max(0,(t-fall-.08)/.5)**2.2
+        for P,a,b in ((PA,.9,2.9),(PB,2.7,4.7)):
+            up=ease('io',(t-a)/(b-a))
+            if up>0 and f<1: thread(fr,P,t,up,min(f,1),6.5,off=-t*30-max(0,t-fall)*2600,a=2.2 if t<fall else 8,shadow=.75,sh=(4,7))
+        if f<1:                                                            # over, under, over, under
+            for L,i in N:
+                if not(L==1 and i==3 and t>fall): glyph(fr,L,i,t,(0,.44) if (i+L)%2 else (.5,1))
+        type_on(fr,"EPISODE ONE",x1+6,968,30,t,4.3,fall+.9,align='l',track=.55); type_on(fr,"BARB'S DISH",x1+w1-6,968,30,t,4.6,fall+.9,align='r',track=.55)
         finish(fr,t,int(t*24))
-    s.bgfn=bgfn; s.sfx('ratchet1',.25,dt=fall-.2,cut=.3).sfx('whoosh2',.35,dt=fall+.05).sfx('pan2',.7,dt=fall+1.16).sfx('glassding1',.25,dt=fall+1.2); s.dur=d
+    s.bgfn=bgfn; s.sfx('ratchet1',.25,dt=fall-.2,cut=.3).sfx('whoosh2',.35,dt=fall+.05).sfx('creak2',.25,dt=fall+.2,cut=.6).sfx('pan2',.7,dt=fall+1.2).sfx('glassding1',.25,dt=fall+1.24); s.dur=d
     s.t=d-.05; s.stop(fade=.05); return s
 @functools.lru_cache(maxsize=1)
 def _glow(): y,x=np.mgrid[0:H,0:W].astype(np.float32); g=np.exp(-(((x-960)/820)**2+((y-520)/420)**2)); return (g[...,None]*np.float32([15,13,20])).astype(np.uint8)
