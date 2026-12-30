@@ -2,7 +2,7 @@
 from stage import *
 from props import *
 SZ = dict(wide=(960, 560), full=(1030, 850), mws=(1430, 1230), med=(2060, 1740), mcu=(2520, 2280), cu=(3300, 3180), ecu=(4600, 4600))
-CH = dict(bobbie=1., gus=1.09, connie=.86, mom=1.03, thib=1.08, coach=1.1, kyle=1.07)          # real height differences
+CH = dict(bobbie=1., gus=1.09, connie=.86, mom=1.03, thib=1.08, coach=1.1, kyle=1.07, ames=1.02)          # real height differences
 SHOTS = []
 def shot(id, bg=None, dur=None, **k):
     room = k.pop('room', 'room'); s = Shot(id, bg, dur, **k); s.room = room; SHOTS.append(s); return s

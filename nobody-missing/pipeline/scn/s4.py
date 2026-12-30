@@ -12,7 +12,7 @@ def build():
     s = shot('s505', 'newsroom', None, cam=(960, 550, 1.02), **NW); c_ = put(s, 'connie', 960, 'mws', mood='think', z=2.2, light=L); b = put(s, 'bobbie', 1420, 'mws', mood='hollow', z=2, light=L); g = put(s, 'gus', 440, 'mws', right=True, mood='tender', z=1.8, dy=-10, light=L); b.st['bandaid'] = 'L'; C = [c_, b, g]; b.look(0, .1, .5); g.look(0, toward(g, b), 0); t = conv(s, .5, [(g, 'g009', 'tender', b), (b, 'b027', 'warm', g, .5), (c_, 'c014', 'deadpan', b), (b, 'b028', 'skeptic', c_)], C); b.arm('L', t - 1.8, 'shrug', .25, 'open'); b.arm('L', t, 'pocket', .4); t = conv(s, t, [(g, 'g010', 'sleepy', b, .4), (b, 'b029', 'warm', g)], C); t = conv(s, t, [(g, 'g011', 'skeptic', b, .35), (b, 'b030', 'deadpan', g, .3)], C); s.tail = .45; s.grade = grade_warm
     buick(); outside()
 def teacher(s, x):
-    a = put(s, 'mom', x, 'mws', mood='deadpan', z=1, light=Light(tint=(.86, .84, .96), sat=.42)); a.act = .3; a.arm('L', 0, (.3, .4, 1, 0), 0, 'hold'); a.hold('L', lambda c, st: mininote(c, st), rot=180, s=1.5); return a
+    a = put(s, 'ames', x, 'mws', mood='deadpan', z=1); a.act = .3; a.arm('L', 0, (.3, .4, 1, 0), 0, 'hold'); a.hold('L', lambda c, st: mininote(c, st), rot=180, s=1.5); return a
 def desk(s, x, y, cl=(158, 118, 80)): s.draw(5, lambda c, t: (c.drawRect(skia.Rect.MakeLTRB(-100, y, 2020, 1300), fill(cl)), c.drawRect(skia.Rect.MakeLTRB(-100, y, 2020, y + 26), fill([v * 1.12 for v in cl])), c.drawLine(-100, y, 2020, y, line(7)), c.drawLine(-100, y + 26, 2020, y + 26, line(3.5))))
 CAR = dict(seat=560, dash=850)
 def carshot(id, dur=None, night=0., **k):

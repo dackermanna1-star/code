@@ -4,7 +4,7 @@ STU = ('stu1', 'stu2', 'stu3', 'stu4', 'stu5')
 def extras(s, n=5, y=1000, h=560, seed=1, z=.4, tints=((.8, .85, .95), (.95, .8, .78), (.82, .92, .8), (.9, .86, .7))):
     r = random.Random(seed)
     for i in range(n):
-        d = r.choice((-1, 1)); ch = STU[(i + seed) % len(STU)]; a = s.actor(ch, x=-300 if d > 0 else 2220, y=y + r.uniform(-14, 26), h=h * CH.get(ch, .97) * r.uniform(.96, 1.04), view='side', flip=d < 0, z=z + i * .01, seed=i + seed); t0 = -r.uniform(0, 9); a.walk(t0, t0 + 14, 2300 if d > 0 else -380, x0=-380 if d > 0 else 2300); a.light = Light(tint=r.choice(tints), sat=.55)
+        d = r.choice((-1, 1)); ch = STU[(i + seed) % len(STU)]; a = s.actor(ch, x=-300 if d > 0 else 2220, y=y + r.uniform(-14, 26), h=h * CH.get(ch, .97) * r.uniform(.96, 1.04), view='side', flip=d < 0, z=z + i * .01, seed=i + seed); t0 = -r.uniform(0, 9); a.walk(t0, t0 + 14, 2300 if d > 0 else -380, x0=-380 if d > 0 else 2300); a.light = Light(tint=tuple(.45 + .55 * v for v in r.choice(tints)) if False else (.86, .88, .92), sat=.74)
 def build():
     # ------------------------------------------------ outside, the voice of the building
     s = shot('s301', 'school', None, room='out', cam=(960, 560, 1.12), tail=0.); s.move(0, 960, 520, 1.0, 9, 'soft'); s.fadein = .35
