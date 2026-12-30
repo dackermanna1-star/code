@@ -43,7 +43,8 @@ def curves(x,sr,seq):
         for m,q in enumerate(k): u0=a0+(end-a0)*m/len(k); u1=a0+(end-a0)*(m+1)/len(k); X[max(0,int(u0*SR)):max(0,int(u1*SR))]=V[q]
         if st: B.append(round((a+min(b,a+.1))/2,3))
     q=np.clip((e-.035)/.07,0,1)[:,None]; sil=np.array(V['sil'],float); lip=X[:,6:7]; X=np.where(lip>.5,X,sil+(X-sil)*q); X[:,[0,7]]*=np.clip(.62+.5*e,.5,1.18)[:,None]
-    g=np.exp(-.5*(np.arange(-24,25)/(.026*SR))**2); g/=g.sum(); Y=np.stack([np.convolve(np.pad(X[:,i],24,'edge'),g,'valid') for i in range(8)],1)
+    g=np.exp(-.5*(np.arange(-24,25)/(.021*SR))**2); g/=g.sum(); Y=np.stack([np.convolve(np.pad(X[:,i],24,'edge'),g,'valid') for i in range(8)],1)
+    top=np.percentile(Y[:,0][q[:,0]>.5],92) if (q>.5).any() else 1; k=float(np.clip(.8/max(top,.05),1,1.75)); Y[:,0]=np.where(Y[:,0]*k>.85,.85+(Y[:,0]*k-.85)*.4,Y[:,0]*k); Y[:,7]=np.minimum(Y[:,7]*(1+(k-1)*.7),1.1)   # quiet lines still get a cartoon-sized mouth
     for j,(p,st,a,b,c) in enumerate(seq):                                    # lips must really meet on m, b, p
         if p in('m','b','p'): t=np.arange(n)/SR; w=np.exp(-.5*((t-(a+b)/2)/.028)**2); Y[:,0]*=1-w; Y[:,7]*=1-w*.8; Y[:,6]=np.maximum(Y[:,6],w)
     F=int(np.ceil(d*FPS)); I=np.clip(((np.arange(F)/FPS+.03)*SR).astype(int),0,n-1); env=np.array([e[min(int(i/FPS*SR),n-1)] for i in range(F)]); return Y[I],env,B

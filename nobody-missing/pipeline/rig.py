@@ -199,8 +199,8 @@ def hand(c, at, ang, pose='relax', side=1, scale=1., skin=(245, 208, 180), lw=4.
         if cu > .6: c.drawPath(taper([k1 + (-w * .8, 1), k1 + (0, w * .75), k1 + (w * .8, 1)], lw * .8, .3, .3, 10), fill(INKC))
     b, k1, k2, a, w, cu = L[0]
     if cu > .5: c.drawPath(cap(b, k1, w, w * .97), fill(skin)); f = skia.Op(cap(b, k1, w * .9, w * .97), cap(k1, k2, w * .97, w * .86), skia.kUnion_PathOp); c.drawPath(f, fill(skin)); c.drawPath(taper([b + (w, 0), k1 + (w * .8, -w * .6), k2 + (w * .8, 0), k2 + (0, w), k1 + (-w * .5, w)], lw, .2, .4, 16), fill(INKC))
-    if bandaid:
-        b, k1, k2, a, w, cu = L[1]; m = lerp(b, k1, .62) if cu > .5 else lerp(b, k2, .52); c.save(); c.translate(*m.tolist()); c.rotate(-math.degrees(a)); r = skia.Rect.MakeLTRB(-w - 2.2, -8.5, w + 2.2, 8.5); c.drawRoundRect(r, 3, 3, fill((224, 164, 116))); c.drawRect(skia.Rect.MakeLTRB(-w * .55, -8.5, w * .55, 8.5), fill((236, 190, 148))); c.drawRoundRect(r, 3, 3, line(lw * .8))
-        for u in (-3, 3): c.drawCircle(-w * .9, u, .9, fill((150, 96, 66))); c.drawCircle(w * .9, u, .9, fill((150, 96, 66)))
+    if bandaid:                                                              # the plaster sits in the same light as the skin
+        bk = min(1., max(skin) / 235); bf = lambda v: fill([q * bk for q in v]); b, k1, k2, a, w, cu = L[1]; m = lerp(b, k1, .62) if cu > .5 else lerp(b, k2, .52); c.save(); c.translate(*m.tolist()); c.rotate(-math.degrees(a)); r = skia.Rect.MakeLTRB(-w - 2.2, -8.5, w + 2.2, 8.5); c.drawRoundRect(r, 3, 3, bf((224, 164, 116))); c.drawRect(skia.Rect.MakeLTRB(-w * .55, -8.5, w * .55, 8.5), bf((236, 190, 148))); c.drawRoundRect(r, 3, 3, line(lw * .8))
+        for u in (-3, 3): c.drawCircle(-w * .9, u, .9, bf((150, 96, 66))); c.drawCircle(w * .9, u, .9, bf((150, 96, 66)))
         c.restore()
     c.restore()
