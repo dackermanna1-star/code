@@ -113,7 +113,7 @@ def _glow(): y,x=np.mgrid[0:H,0:W].astype(np.float32); g=np.exp(-(((x-960)/820)*
 CRED=[("LOOSE ENDS","episode one: Barb's Dish"),("WENDELL","as someone who has just found out"),("DENISE","still under protest"),("GARY","still in the basement"),("CRAIG","served at room temperature"),("BARB","41 out, 40 back"),("HAROLD PINKUS","1934 - any minute now"),("LENNY COFFIN","it's pronounced co-FEEN"),("KAREN & TIMMY","thoughts and prayers"),("THE DOCTOR","out of network"),
 ("WRITTEN, ANIMATED & CUT BY","Claude, an AI, with nobody to stop it"),("DRAWINGS & PAINTINGS","FLUX.2 [klein]   Real-ESRGAN"),("VOICES","This audio was created with Boson AI's Higgs Audio\nhttps://www.boson.ai/higgs-audio\nvoice casting: Qwen3-TTS"),("SONGS & SCORE","ACE-Step 1.5"),("SOUND EFFECTS","FSD50K / Freesound CC0 contributors\nand SFXMint"),("NO HORSES WERE HARMED","one was disappointed")]
 LINE=[('wendell','wave'),('denise','cross'),('gary','stare'),('craig','smug'),('barb','clasp'),('harold','casket'),('coffin','wide'),('timmy','1'),('karen','plead'),('doctor','watch')]
-def credits(song='credits_1',per=2.75):
+def credits(song='credits_1',per=2.3):
     s=Shot('cr00',None); s.room='void'; d=per*len(CRED)+1.2; s.dur=d; v=250.
     sag=lambda x,t:235+38*math.sin((x+t*v)*math.pi/760)+5*math.sin(t*2+x*.004)
     A=[]

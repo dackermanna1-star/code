@@ -73,7 +73,7 @@ def mix(shots, out, stems=False):
                 y = y[:L]; e = min(int(.04 * SR), L // 2); y[:e] *= np.linspace(0, 1, e)[:, None]; y[-e:] *= np.linspace(1, 0, e)[:, None]; add(A, y, st, vol)
     mus.sort(key=lambda q: q[1])
     for j, (k, at, n, vol, o) in enumerate(mus):
-        if k != 'm': continue
+        if k != 'm' or not os.path.exists(f'{R}/music/{n}.wav'): continue
         nx = next((q for q in mus[j + 1:] if q[1] > at + 1e-4 or q[0] == 'x'), None); x = load(f'{R}/music/{n}.wav')[int(o['start'] * SR):]; x = x / max(.02, np.sqrt((x ** 2).mean())) * .16
         end = (nx[1] + (nx[4].get('fade', .25) if nx[0] == 'x' else .25)) if nx else t; L = int((end - at) * SR)
         if L > len(x): r = int(np.ceil(L / len(x))); x = np.tile(x, (r, 1))

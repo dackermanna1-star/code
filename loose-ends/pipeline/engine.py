@@ -93,6 +93,26 @@ def blend(dst, src, x0, y0, alpha=1.):
     cv2.multiply(roi, ia, roi, scale=1 / 255.); cv2.add(roi, src[..., :3], roi)
 
 STANDS = {c: d['stand'] for c, d in json.load(open(f'{R}/art/rig.json')).items()} if os.path.exists(f'{R}/art/rig.json') else {}
+# how big each performer plays: (head tilt deg, nod, body lean deg, seconds a gesture is held)
+ACT = dict(wendell=(7.5, 1.1, 2.0, (.45, 1.0)), denise=(4.5, .7, .9, (.9, 1.9)), gary=(7.0, .5, 1.6, (1.0, 2.0)), craig=(4.0, .5, 1.6, (.7, 1.5)), barb=(6.5, 1.0, 1.8, (.5, 1.1)), coffin=(6.5, 1.2, 2.2, (.4, .9)), harold=(7.5, 1.1, 0., (.5, 1.1)), karen=(7.0, 1.0, 1.4, (.5, 1.1)), timmy=(2.5, .6, .3, (1., 2.)), doctor=(1.6, .35, 0., (1.5, 2.5)))
+INBED = {'harold'}                                       # drawn together with furniture: only the head may act
+@functools.lru_cache(maxsize=600)
+def gestures(char, st, dur):
+    """keyed head poses for one line: a new attitude every beat, never a sine wave"""
+    A = ACT.get(char, ACT['wendell']); r = random.Random(zlib.crc32(f'{char}{st:.2f}'.encode())); o = []; t = 0.; sg = r.choice((-1, 1))
+    while t < dur: o.append((t, sg * r.uniform(.35, 1.) * A[0], r.uniform(-.6, 1.) * A[1], sg * r.uniform(.3, 1.) * A[2])); sg = -sg if r.random() < .75 else sg; t += r.uniform(*A[3])
+    return o
+def gesture(char, says, t2):
+    a = b = c = 0.
+    for (st, info) in says:
+        q = t2 - st
+        if q < 0 or q > info['dur'] + .45: continue
+        p = (0., 0., 0.)
+        for (g, *v) in gestures(char, round(st, 2), info['dur']):
+            if q >= g: u = ease('back', (q - g) / .25); p = tuple(x + (y - x) * u for x, y in zip(p, v)) if q - g < .25 else tuple(v)
+        if q > info['dur']: u = 1 - ease('io', (q - info['dur']) / .45); p = tuple(x * u for x in p)
+        a, b, c = p
+    return a, b, c
 NODART = {'karen', 'timmy', 'doctor', 'denise', 'barb'}
 class Actor:
     def __init__(s, char, pose, x, y, h=800, flip=False, z=0, head=1., seed=None, talk=1., still=False, par=1., anchor='foot'):
@@ -137,11 +157,13 @@ class Actor:
         sx, sy = s.sx(t2), s.sy(t2); rot = s.rot(t2); hr = s.head(t2)
         ph = s.rng.__hash__() % 7 if False else (zlib.crc32(s.char.encode()) % 100) / 16.
         if not s.still:
-            br = math.sin(t2 * 2.1 + ph); sy *= 1 + .006 * br; sx *= 1 - .004 * br
+            br = math.sin(t2 * 2.1 + ph) * (.15 if s.char in INBED else 1); sy *= 1 + .006 * br; sx *= 1 - .004 * br
             hr += 1.1 * math.sin(t2 * .9 + ph * 2)
         if env > 0:
-            k = s.talk; sy *= 1 + .035 * k * (senv - .35); sx *= 1 - .022 * k * (senv - .35)
-            hr += k * (4.2 * math.sin(t2 * 6.1 + ph) * senv + 2.5 * (senv - .3))
+            k = s.talk
+            if s.char not in INBED: sy *= 1 + .035 * k * (senv - .35); sx *= 1 - .022 * k * (senv - .35)
+        ga, gb, gc = gesture(s.char, s.says, t2) if s.says else (0., 0., 0.); hr += ga * s.talk; rot += gc * s.talk
+        nod = (gb * .030 + (.045 * (senv - .35) * ACT.get(s.char, (0, 1))[1] if env > 0 else 0)) * m.get('headh', 400) * s.talk
         dt = t2 - t0
         if tr == 'pop' and t0 >= 0 and dt < .42:
             seq = [(1.12, .84), (.93, 1.09), (1.03, .97), (.99, 1.01), (1, 1)]
@@ -178,9 +200,11 @@ class Actor:
         if rot: c_, s_ = math.cos(math.radians(-rot)), math.sin(math.radians(-rot)); lx, ly = lx * c_ - ly * s_, lx * s_ + ly * c_
         lx = lx / (k * sx) * (-1 if fl else 1); ly = ly / (k * sy)
         ux, uy = fx + lx, fy + ly
-        if 'neck' in m and hr:
+        if 'neck' in m and (hr or nod):
             nx, ny = m['neck'][0] * lod, m['neck'][1] * lod; fall = m.get('neckfall', 90) * lod
             w = np.clip((ny + fall * .5 - uy) / fall, 0, 1); w = w * w * (3 - 2 * w)
+            if s.char in INBED: hh = m['headh'] * lod; q = np.sqrt(((ux - m['head'][0] * lod) / (hh * .80)) ** 2 + ((uy - m['head'][1] * lod) / (hh * .66)) ** 2); e = np.clip((1.42 - q) / .42, 0, 1); w = w * e * e * (3 - 2 * e)
+            uy = uy - w * nod * lod
             th = np.radians(-hr) * w * (-1 if fl else 1); c_, s_ = np.cos(th), np.sin(th)
             dx, dy = ux - nx, uy - ny; ux, uy = nx + dx * c_ - dy * s_, ny + dx * s_ + dy * c_
         for (name, fdx, fdy, rad) in s.pins:
