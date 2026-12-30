@@ -49,7 +49,7 @@ dialog { margin: auto; background: #14120e; color: var(--paper); border: 1px sol
 h2 { font: 400 1.9rem/1.1 var(--serif); letter-spacing: -.015em; margin-bottom: 1.1rem; } h3 { font: 600 .9rem/1.3 var(--sans); color: var(--dim); margin: 1.5rem 0 .5rem; }
 .set { display: grid; grid-template-columns: 9.5rem 1fr auto; gap: .6rem; align-items: center; margin-bottom: .65rem; font-size: .95rem; } .set select { background: #1e1b16; border: 1px solid var(--line); border-radius: 3px; padding: .45rem .5rem; min-width: 0; } .set input[type=range] { accent-color: var(--lauren); grid-column: 2/-1; min-width: 0; } .set select:last-child { grid-column: 2/-1; }
 #status { color: var(--dim); font-size: .88rem; margin: 1rem 0; } .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem; }
-#log { width: min(42rem, 94vw); } #logbody p { margin-bottom: .5rem; } #logbody .act { color: var(--dim); font: italic 1rem/1.4 var(--serif); }
+#credits p { margin-bottom: .7rem; line-height: 1.45; } #log { width: min(42rem, 94vw); } #logbody p { margin-bottom: .5rem; } #logbody .act { color: var(--dim); font: italic 1rem/1.4 var(--serif); }
 
 #end { position: fixed; inset: 0; overflow: auto; background: #0a0908; opacity: 0; transition: opacity 1.4s; display: grid; grid-template-columns: minmax(0, 23rem) minmax(0, 27rem); justify-content: center; align-content: center; gap: clamp(1.6rem, 5vw, 4.5rem); padding: 1.4rem; } #end.in { opacity: 1; }
 .phone { height: min(40rem, 86vh); background: #15130f; border: 1px solid #3a342a; border-radius: 34px; padding: 1.2rem .95rem; display: flex; flex-direction: column; box-shadow: 0 0 0 7px #060504, 0 30px 80px rgba(0,0,0,.7); }

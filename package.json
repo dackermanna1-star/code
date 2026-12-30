@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server/server.mjs",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.mjs"
   },
   "license": "MIT",
   "dependencies": {

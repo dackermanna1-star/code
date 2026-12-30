@@ -56,9 +56,15 @@
   <div class="set"><label for="s-text">Subtitle size</label><input type="range" id="s-text" min=".85" max="1.6" step=".05" value="1"></div>
   <div class="set"><label for="s-q">Picture</label><select id="s-q"><option value="auto">Automatic</option><option value="high">Sharper</option><option value="low">Faster</option></select></div>
   <p id="status"></p>
-  <div class="row"><button type="button" class="primary" id="resume">Back to the room</button><button type="button" id="readback">Read back</button><button type="button" id="restart">Start again</button></div>
+  <div class="row"><button type="button" class="primary" id="resume">Back to the room</button><button type="button" id="readback">Read back</button><button type="button" id="restart">Start again</button><button type="button" id="creditsb">Credits</button></div>
 </dialog>
 <dialog id="log"><h2>The evening so far</h2><div id="logbody"></div><form method="dialog" class="row"><button class="primary">Close</button></form></dialog>
+<dialog id="credits"><h2>Credits</h2>
+  <p>Lauren’s dress and Adrian’s shoes are adapted from models by <b>Mindfront</b>, shared at makehumancommunity.org under Creative Commons Attribution (CC BY).</p>
+  <p>Their bodies, faces and the rest of their clothes start from the MakeHuman and MPFB assets by Data Collection AB, Joel Palmius, Jonas Hauquier, MargaretToigo and OnlyTheGhosts (CC0). Furniture, objects and surfaces are from Poly Haven (CC0).</p>
+  <p>The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.</p>
+  <p>Drawn with three.js (MIT). Set in Newsreader and Instrument Sans (SIL Open Font License).</p>
+  <form method="dialog" class="row"><button class="primary">Close</button></form></dialog>
 <noscript><p style="padding:2rem;color:#e9dfcd">This game needs JavaScript and WebGL 2.</p></noscript>
 <script type="module" src="js/main.js"></script>
 </body>
