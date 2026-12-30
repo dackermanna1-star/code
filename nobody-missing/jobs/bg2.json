@@ -1,0 +1,112 @@
+[
+ {
+  "id": "kitchen_table",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Close view of a round kitchen table with a red checkered tablecloth at night, warm lamp light, two identical places set side by side: two plates, two forks, two glasses of milk, two chairs, the rest of the kitchen soft behind. It is the same place as in the reference image: same materials, same colors, same furniture, same drawing style, seen from a new camera position.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/kitchen.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ },
+ {
+  "id": "kitchen_phone",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Close view of a warm kitchen wall in the evening with a beige rotary-era wall telephone with a long curly cord hanging on patterned wallpaper, a blank calendar and a key hook next to it. It is the same place as in the reference image: same materials, same colors, same furniture, same drawing style, seen from a new camera position.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/kitchen.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ },
+ {
+  "id": "bedroom_floor",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Close-up looking down at a wooden bedroom floor next to an unmade bed: a cereal bowl tipped on its side with milk and corn cereal spilled across the floorboards, a crumpled pair of jeans beside it. It is the same place as in the reference image: same materials, same colors, same furniture, same drawing style, seen from a new camera position.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/bedroom.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ },
+ {
+  "id": "classwall",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. The front of an old high school classroom: a large green chalkboard with faint smears, a wooden teacher's desk, a flag, a wall speaker box above the board, cream walls. It is the same place as in the reference image: same materials, same colors, same furniture, same drawing style, seen from a new camera position.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/classroom.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ },
+ {
+  "id": "hall_side",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Straight-on flat view of a long row of dented teal metal school lockers against a cream painted brick wall, waist-high wooden trim, a drinking fountain on the left, linoleum floor along the bottom. It is the same place as in the reference image: same materials, same colors, same furniture, same drawing style, seen from a new camera position.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/hall.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ },
+ {
+  "id": "locker",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Close-up looking into one open metal school locker: a top shelf with messy books, a hook with a plaid scarf, stickers on the inside of the open door, a small mirror on the door, a crushed soda can, dark empty space in the middle. It is the same place as in the reference image: same materials, same colors, same furniture, same drawing style, seen from a new camera position.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/hall.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ },
+ {
+  "id": "wh_door",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. Close view of a rusty grey metal side door in an old wet brick wall at dusk, lit from above by a single warm caged lamp, rain gutter, weeds, a small concrete step, puddles, very neat brass doorknob polished from use. It is the same place as in the reference image: same materials, same colors, same furniture, same drawing style, seen from a new camera position.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/wh_ext.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ },
+ {
+  "id": "wh_row",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. Eye-level view down a dark concrete aisle inside a huge black warehouse between two rows of full-size stage-set rooms with bare plywood backs and wooden support beams, warm lamp light spilling out of the open rooms onto the floor, cables, blackness at the far end. It is the same place as in the reference image: same materials, same colors, same furniture, same drawing style, seen from a new camera position.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/wh_wide.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ },
+ {
+  "id": "pond_hole",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Looking down at a snowy sheet of frozen pond ice with a jagged black hole broken through it, dark water inside, long cracks running outward, small child boot prints in the snow leading to the hole. It is the same place as in the reference image: same materials, same colors, same furniture, same drawing style, seen from a new camera position.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/pond.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ },
+ {
+  "id": "set_bedroom",
+  "prompt": "The exact same bedroom as in the reference image, with the same bed, desk, vanity table with the oval mirror, window and posters in the same positions, but now it is a full-size open stage set with no front wall and no ceiling, standing alone inside a colossal pitch-black warehouse at night: the bedroom walls end in raw plywood edges and wooden support beams, a stage lamp on a stand outside the window, black darkness all around and above, concrete floor in front. Same drawing style: clean black ink outlines, flat muted colors, soft shading. No people, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/bedroom.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 512
+ }
+]

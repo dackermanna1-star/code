@@ -1,0 +1,156 @@
+[
+ {
+  "id": "x_stu1",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a tall Black teenage boy with short twists, varsity-style green and white jacket without letters, dark jeans, backpack, standing perfectly straight in exact side view, strict profile facing right, both legs straight and exactly together, near arm bent with the hand on the bag strap or in a pocket, looking ahead, bored morning face. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_stu2",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a teenage girl with long straight dark hair, oversized cream sweater, long plaid skirt, boots, hugging a binder to her chest, standing perfectly straight in exact side view, strict profile facing right, both legs straight and exactly together, near arm bent with the hand on the bag strap or in a pocket, looking ahead, bored morning face. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_stu3",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a short round teenage boy with curly red-brown hair, big glasses, brown corduroy jacket, carrying a tuba case, standing perfectly straight in exact side view, strict profile facing right, both legs straight and exactly together, near arm bent with the hand on the bag strap or in a pocket, looking ahead, bored morning face. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_stu4",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a goth teenage girl with black choppy hair, long black coat, heavy boots, headphones, standing perfectly straight in exact side view, strict profile facing right, both legs straight and exactly together, near arm bent with the hand on the bag strap or in a pocket, looking ahead, bored morning face. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_stu5",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a skinny teenage boy in a hockey team hoodie without letters, grey sweatpants, holding a carton of milk, standing perfectly straight in exact side view, strict profile facing right, both legs straight and exactly together, near arm bent with the hand on the bag strap or in a pocket, looking ahead, bored morning face. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_ames",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a severe thin fifty-five year old female teacher with short grey hair, reading glasses on a chain, brown cardigan, long grey skirt, sensible shoes, standing, facing the viewer in a slight three-quarter view, in an A-pose with both arms straight held diagonally away from the body with a clear gap, tired unimpressed neutral closed-mouth face. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 5,
+  "refsize": 352
+ },
+ {
+  "id": "x_tn1",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a stout old lobster fisherman with a white beard, yellow rubber overalls, knit cap, standing perfectly straight and still, facing the viewer, arms hanging at the sides, looking at the viewer with a small polite closed-mouth smile. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_tn2",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a plump middle-aged diner waitress with a beehive hairdo, pale pink uniform and white apron, standing perfectly straight and still, facing the viewer, arms hanging at the sides, looking at the viewer with a small polite closed-mouth smile. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_tn3",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a nine year old boy in striped pajamas with a neat side parting, standing perfectly straight and still, facing the viewer, arms hanging at the sides, looking at the viewer with a small polite closed-mouth smile. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_tn4",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: an elderly woman in a floral housecoat and slippers, white permed hair, standing perfectly straight and still, facing the viewer, arms hanging at the sides, looking at the viewer with a small polite closed-mouth smile. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_tn5",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a policeman in a dark blue uniform and hat, moustache, standing perfectly straight and still, facing the viewer, arms hanging at the sides, looking at the viewer with a small polite closed-mouth smile. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_tn6",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a middle-aged man in a brown suit and tie with thinning hair, a mayor, standing perfectly straight and still, facing the viewer, arms hanging at the sides, looking at the viewer with a small polite closed-mouth smile. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_tn7",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a young woman nurse in light blue scrubs and a cardigan, ponytail, standing perfectly straight and still, facing the viewer, arms hanging at the sides, looking at the viewer with a small polite closed-mouth smile. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ },
+ {
+  "id": "x_tn8",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a small six year old girl in a red winter coat with two black braids, standing perfectly straight and still, facing the viewer, arms hanging at the sides, looking at the viewer with a small polite closed-mouth smile. Full body from head to shoes. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 448,
+  "h": 768,
+  "seed": 5,
+  "refsize": 320
+ }
+]

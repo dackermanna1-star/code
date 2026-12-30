@@ -1,0 +1,266 @@
+[
+ {
+  "id": "pond",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Winter 1990s small town in Maine: a wide frozen pond covered in snow, bare black birch trees and pines around it, a few old clapboard houses with smoking chimneys and a church steeple far behind, heavy grey sky. Large empty flat ice in the foreground.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "underice",
+  "prompt": "Animated TV show background, clean ink outlines, painterly: underwater view from deep below a frozen pond looking straight up: the pale glowing underside of thick ice far above, with one jagged bright white hole of daylight in the middle, faint light rays coming down through dark green-black water, drifting bubbles and weeds, cold, silent, terrifying. No people, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "main_street",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Empty main street of a small old Maine mill town in autumn fog: brick storefronts, an old cinema marquee with blank panels, a barber shop, a parked old station wagon, wet road, orange leaves, telephone wires, everything slightly too neat and too quiet.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "town_road",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. A two-lane country road leading into town, pine trees in fog, wet asphalt, orange leaves, a large blank wooden town welcome sign with a small empty white plank hanging under it on two chains at the right side of the road.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "drain",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Close-up at ground level of a street curb and an iron storm drain grate, wet leaves, a puddle, and a single small red knitted child's mitten lying next to it.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "party",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. A 1970s basement rec room decorated for a small birthday party: wood-panel walls, orange paper streamers, a few balloons, a folding table with chips and a half-eaten sheet cake, a brown couch, string lights, low ceiling.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "corkboard",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. A police station hallway wall seen straight on: a big wooden framed cork notice board, completely empty except for one single red thumbtack in the middle, a wooden bench below, pale green wall, a wall lamp.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "mill",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. An enormous old red brick mill factory with a tall chimney and rows of dark windows beside a river, seen from far away in thick fog, bare trees, one single window glowing warm yellow.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "bedroom",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. A messy teenage girl's bedroom in the morning seen straight on like a stage set: unmade bed with plaid blanket on the left, a wooden desk with paper and pens, a wooden vanity table with a large oval mirror on the right, one window with grey light, clothes on the wooden floor, a skateboard, band posters without text, a string of small lights, slanted ceiling.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "school",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. An old three-storey brick high school on a foggy autumn morning, wide front steps, flagpole, a yellow school bus at the curb, big maple tree with orange leaves, wet lawn.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "hall",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. The inside of an old American high school corridor in one point perspective, rows of dented teal metal lockers on both sides, checkered linoleum floor, fluorescent ceiling lights, a trophy case, bulletin boards with blank papers, double doors with windows at the far end.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "classroom",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. An old high school classroom seen from the teacher's desk: rows of empty wooden desks facing the viewer, tall windows on the left with foggy trees outside, a radiator, cream walls, an analog clock, globe.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "newsroom",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. A tiny cramped school newspaper office inside a former janitor's closet: a cork wall covered with photos, blank newspaper clippings and red string, an old beige computer on a small desk, stacks of paper, a mop bucket, a bare hanging light bulb, a filing cabinet, warm light.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "buick_in",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. The inside of a big 1980s sedan seen from the hood looking in through the windshield, straight on and symmetrical: a wide burgundy velour front bench seat with two headrests, the rear bench seat behind it, the rear window at the back showing pale grey fog, a steering wheel at the lower right, a dashboard along the bottom, a small pine tree air freshener hanging in the middle.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "woods",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Side view of a long line of foggy autumn roadside woods: birch and pine trunks, orange leaves, a leaning guard rail, wet grass, pale grey sky, seen from a passing car, flat horizontal composition.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "wh_ext",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. Dusk in the rain: an enormous windowless old brick warehouse with a sawtooth roof at the end of a muddy lot, a large faded blank painted sign area across the bricks, loading docks, a chain-link fence, one small metal side door under a single lit lamp, puddles, dark pine woods behind, blue-grey light.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "wh_wide",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. The inside of a colossal pitch-black warehouse. Standing in the darkness on the concrete floor are dozens of separate full-size furnished rooms with no front wall and no ceiling, like life-size open dollhouses and theater sets, kitchens and bedrooms and living rooms, each lit from inside by its own warm lamp, stretching away in rows into the black distance. Eerie, huge, beautiful, seen from a high walkway.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "set_kitchen",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. A full-size 1970s family kitchen built as an open stage set with no front wall and no ceiling, standing alone in a pitch-black warehouse: the wallpapered walls end in raw plywood edges and wooden support beams, a formica table with one chair, an old reel-to-reel tape recorder and a microphone on the table, yellow fridge, hanging lamp lit, darkness all around.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "set_gus",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. A full-size teenage boy's bedroom built as an open stage set with no front wall and no ceiling, standing alone in a pitch-black warehouse: wood-panel walls ending in raw plywood edges and support beams, a narrow bed with a fishing-themed blanket, fishing rods, a mounted fish, a shelf of bobbers, a white chest freezer in the corner, a bedside lamp lit, darkness all around.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "set_hall",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. A tiny full-size front hallway of a family house built as an open stage set standing alone in a pitch-black warehouse: patterned wallpaper, raw plywood edges and support beams, a row of coat hooks with one single small bright yellow child's raincoat hanging, tiny red rain boots neatly below it, one lamp lit, darkness all around.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "papers",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. Close straight-on view of a bedroom wall completely covered from edge to edge with hundreds of overlapping pinned sheets of lined notebook paper, blank, lit by a flashlight circle in the dark, thumbtacks, unsettling obsessive order.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "kitchen",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. A cozy slightly shabby small-town family kitchen in the evening seen straight on: warm yellow lamp light, a gas stove with a big steaming pot on the left, wooden cabinets, a window above the sink with blue dusk outside, a round wooden table with a checkered cloth in the middle foreground with two chairs, a beige wall telephone with a long curly cord on the right wall, a calendar with blank pages, fridge with magnets.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "house",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. A small old two-storey clapboard house at dusk in light rain on a quiet Maine street, warm yellow kitchen window glowing, a porch, a wet driveway, bare maple tree, telephone wires, fog.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ },
+ {
+  "id": "road_dusk",
+  "prompt": "Background art for an adult animated TV show, same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading, but a dark night-time scene. No people, no text, no letters. A two-lane country road at blue dusk in the rain seen from behind a windshield height, pine woods on both sides, wet asphalt shining, fog, far tail lights.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 7,
+  "refsize": 320
+ }
+]

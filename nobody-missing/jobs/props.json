@@ -1,0 +1,200 @@
+[
+ {
+  "id": "p_buick",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: exact side view of a long brown 1984 Buick sedan facing left, a rust spot, chrome trim, dark windows.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 832,
+  "h": 464,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_oxygen",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a green medical oxygen tank with a brass valve and clear tubing, wearing a crocheted cozy.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_flashlight",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: an old silver metal flashlight, side view, pointing right.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_whoopie",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a chocolate whoopie pie with white cream filling, wrapped loosely in clear plastic wrap.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_chopsuey",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a white plate piled with elbow macaroni, tomato sauce and ground beef, seen from a low three-quarter angle, steam.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_tapedeck",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a vintage reel-to-reel tape recorder with two reels and a small microphone on a stand, front view.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_phone_h",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a beige old telephone handset receiver, side view, horizontal.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_cell",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a cracked smartphone with a dark screen in a scuffed green case, front view.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_clipboard",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a brown wooden clipboard with blank paper forms and a pencil on a string.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_dog",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a small sad scruffy terrier dog sitting and facing the viewer, with a single white sneaker balanced on its head.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_bus",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: exact side view of a yellow school bus driving left, dark windows.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 832,
+  "h": 464,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_sneaker",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a single white gym sneaker flying through the air, side view.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_ham",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a large glazed ham with a red ribbon bow on it.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "p_cap",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a green painted metal school locker door, front view, vents at the top, a small combination lock.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 288
+ },
+ {
+  "id": "c_kid_back",
+  "prompt": "The girl from the reference image as a small seven year old child: the same messy ginger hair and freckles, wearing a puffy dark green one-piece snowsuit, red knitted mittens and snow boots. Same drawing style: clean black ink outlines, flat muted colors. Full body, isolated on a plain solid flat bright magenta background, no shadow, no text. Seen from behind, walking away in a small step, arms slightly out for balance.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 352
+ },
+ {
+  "id": "c_kid_front",
+  "prompt": "The girl from the reference image as a small seven year old child: the same messy ginger hair and freckles, wearing a puffy dark green one-piece snowsuit, red knitted mittens and snow boots. Same drawing style: clean black ink outlines, flat muted colors. Full body, isolated on a plain solid flat bright magenta background, no shadow, no text. Facing the viewer, standing, arms at the sides, curious small smile.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 5,
+  "refsize": 352
+ },
+ {
+  "id": "c_news",
+  "prompt": "Black and white newspaper photograph drawn in the same ink style as the reference image, grayscale halftone: a small seven year old girl with messy hair and freckles wrapped in a wool blanket, holding an enormous ham in both arms and staring blankly at the camera, next to a proud smiling man in a suit, small town town hall behind.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 832,
+  "h": 624,
+  "seed": 5,
+  "refsize": 352
+ },
+ {
+  "id": "c_freezer",
+  "prompt": "Same drawing style as the reference image: view into an open white chest freezer full of bait bags, a chubby ten year old boy in a blaze orange hunting cap sits inside covered in frost and icicles, pale blue face, calm and content, looking up at the viewer. Cold light. No text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 832,
+  "h": 624,
+  "seed": 5,
+  "refsize": 352
+ }
+]

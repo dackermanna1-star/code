@@ -1,0 +1,24 @@
+[
+ {
+  "id": "plate_1",
+  "prompt": "The same empty small-town street from the reference image in the same drawing style, but without the girl, without any people or creatures, and without the round yellow sign. Empty sidewalk, brick wall, old storefront building, telephone pole with wires, pale grey sky.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 1,
+  "refsize": 448
+ },
+ {
+  "id": "plate_2",
+  "prompt": "The same empty small-town street from the reference image in the same drawing style, but without the girl, without any people or creatures, and without the round yellow sign. Empty sidewalk, brick wall, old storefront building, telephone pole with wires, pale grey sky.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 2,
+  "refsize": 448
+ }
+]

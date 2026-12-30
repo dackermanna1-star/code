@@ -1,0 +1,211 @@
+[
+ {
+  "id": "bobbie_A_1",
+  "prompt": "The same girl from the reference image: identical face, messy shoulder-length ginger hair with bangs, freckles, blue denim jacket, green faded t-shirt, black jeans with rolled cuffs, black and white high-top skate shoes, identical drawing style. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Calm neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 1,
+  "refsize": 384
+ },
+ {
+  "id": "bobbie_A_2",
+  "prompt": "The same girl from the reference image: identical face, messy shoulder-length ginger hair with bangs, freckles, blue denim jacket, green faded t-shirt, black jeans with rolled cuffs, black and white high-top skate shoes, identical drawing style. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Calm neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 2,
+  "refsize": 384
+ },
+ {
+  "id": "bobbie_A_3",
+  "prompt": "The same girl from the reference image: identical face, messy shoulder-length ginger hair with bangs, freckles, blue denim jacket, green faded t-shirt, black jeans with rolled cuffs, black and white high-top skate shoes, identical drawing style. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Calm neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 3,
+  "refsize": 384
+ },
+ {
+  "id": "bobbie_side_1",
+  "prompt": "The same girl from the reference image: identical face, messy shoulder-length ginger hair with bangs, freckles, blue denim jacket, green faded t-shirt, black jeans with rolled cuffs, black and white high-top skate shoes, identical drawing style. Full body exact side view, strict profile facing right, standing straight, looking right, near arm held straight a little forward away from the body, legs slightly apart in a small step. Calm neutral expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 1,
+  "refsize": 384
+ },
+ {
+  "id": "bobbie_side_2",
+  "prompt": "The same girl from the reference image: identical face, messy shoulder-length ginger hair with bangs, freckles, blue denim jacket, green faded t-shirt, black jeans with rolled cuffs, black and white high-top skate shoes, identical drawing style. Full body exact side view, strict profile facing right, standing straight, looking right, near arm held straight a little forward away from the body, legs slightly apart in a small step. Calm neutral expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 2,
+  "refsize": 384
+ },
+ {
+  "id": "bobbie_back_1",
+  "prompt": "The same girl from the reference image: identical face, messy shoulder-length ginger hair with bangs, freckles, blue denim jacket, green faded t-shirt, black jeans with rolled cuffs, black and white high-top skate shoes, identical drawing style. Seen from behind, full body back view, standing straight, arms held slightly away from the body, legs slightly apart, face not visible. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 1,
+  "refsize": 384
+ },
+ {
+  "id": "bobbie_back_2",
+  "prompt": "The same girl from the reference image: identical face, messy shoulder-length ginger hair with bangs, freckles, blue denim jacket, green faded t-shirt, black jeans with rolled cuffs, black and white high-top skate shoes, identical drawing style. Seen from behind, full body back view, standing straight, arms held slightly away from the body, legs slightly apart, face not visible. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 2,
+  "refsize": 384
+ },
+ {
+  "id": "gus_A_1",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a big tall heavy seventeen year old boy with a round soft face, sleepy kind eyes, thin patchy teenage moustache, shaggy dark brown hair sticking out under a blaze orange hunting cap with ear flaps, worn brown canvas work jacket over a grey hoodie, faded blue jeans, green rubber boots. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 11,
+  "refsize": 384
+ },
+ {
+  "id": "gus_A_2",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a big tall heavy seventeen year old boy with a round soft face, sleepy kind eyes, thin patchy teenage moustache, shaggy dark brown hair sticking out under a blaze orange hunting cap with ear flaps, worn brown canvas work jacket over a grey hoodie, faded blue jeans, green rubber boots. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 12,
+  "refsize": 384
+ },
+ {
+  "id": "connie_A_1",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a tiny short skinny fifteen year old Vietnamese-American girl with a sharp black bowl-cut bob, thick expressive black eyebrows, round thin glasses, oversized bright yellow raincoat, a homemade press badge on a lanyard around her neck, dark tights, red rubber boots. Intense determined face. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 11,
+  "refsize": 384
+ },
+ {
+  "id": "connie_A_2",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a tiny short skinny fifteen year old Vietnamese-American girl with a sharp black bowl-cut bob, thick expressive black eyebrows, round thin glasses, oversized bright yellow raincoat, a homemade press badge on a lanyard around her neck, dark tights, red rubber boots. Intense determined face. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 12,
+  "refsize": 384
+ },
+ {
+  "id": "mom_A_1",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a warm tired forty-five year old mother with faded ginger hair with grey streaks held up by a claw clip, soft round face, freckles, gentle smile, bags under her eyes, cream knitted cardigan over a flowered blouse, a mustard yellow kitchen apron, brown slacks, house slippers. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 11,
+  "refsize": 384
+ },
+ {
+  "id": "mom_A_2",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a warm tired forty-five year old mother with faded ginger hair with grey streaks held up by a claw clip, soft round face, freckles, gentle smile, bags under her eyes, cream knitted cardigan over a flowered blouse, a mustard yellow kitchen apron, brown slacks, house slippers. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 12,
+  "refsize": 384
+ },
+ {
+  "id": "thib_A_1",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a thin gentle sixty-five year old school custodian with a long lined face, grey moustache, heavy-lidded calm eyes, thinning grey hair combed over, navy blue work shirt with a white name patch, navy work trousers, a big ring of keys on his belt, black work shoes. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 11,
+  "refsize": 384
+ },
+ {
+  "id": "thib_A_2",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a thin gentle sixty-five year old school custodian with a long lined face, grey moustache, heavy-lidded calm eyes, thinning grey hair combed over, navy blue work shirt with a white name patch, navy work trousers, a big ring of keys on his belt, black work shoes. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 12,
+  "refsize": 384
+ },
+ {
+  "id": "coach_A_1",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a stocky barrel-chested fifty year old gym coach with a square red face, thick brown moustache, buzz cut, huge friendly smile, maroon tracksuit with white stripes, a silver whistle around his neck, white sneakers. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 11,
+  "refsize": 384
+ },
+ {
+  "id": "coach_A_2",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a stocky barrel-chested fifty year old gym coach with a square red face, thick brown moustache, buzz cut, huge friendly smile, maroon tracksuit with white stripes, a silver whistle around his neck, white sneakers. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 12,
+  "refsize": 384
+ },
+ {
+  "id": "kyle_A_1",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a lanky pale sixteen year old boy with greasy blond curtain hair, acne, slouching, worried face, oversized grey hoodie, baggy jeans, dirty sneakers. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 11,
+  "refsize": 384
+ },
+ {
+  "id": "kyle_A_2",
+  "prompt": "Same drawing style as the reference image: clean confident black ink outlines, big round white cartoon eyes with small black dot pupils, flat muted colors with soft subtle shading, slightly washed watercolor texture, adult animated TV show. A different character: a lanky pale sixteen year old boy with greasy blond curtain hair, acne, slouching, worried face, oversized grey hoodie, baggy jeans, dirty sneakers. Full body from head to shoes, standing straight, facing the viewer in a slight three-quarter view, in an A-pose: both arms straight and held out diagonally away from the body with a clear gap between arms and torso, hands open and relaxed, legs straight and slightly apart. Neutral closed-mouth expression. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/ref/ref1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "seed": 12,
+  "refsize": 384
+ }
+]

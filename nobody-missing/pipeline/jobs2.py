@@ -1,0 +1,7 @@
+"""second design pass, drawn from the chosen first-pass drawings so every angle is the same person. usage: jobs2.py gus=1 connie=2 ..."""
+import json,sys,os; R='/tmp/claude-0/s/580219458783/scratchpad/derry'; P=dict(a.split('=') for a in sys.argv[1:]); D=lambda c:f"{R}/art/design/{c}_A_{P.get(c,'1')}.png"
+BG=" Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors."
+SIDE="The same character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right."+BG
+J=[dict(id=f'{c}_side_{s}',prompt=SIDE,refs=[D(c)],w=640,h=1024,refsize=384,seed=s) for c in('gus','thib','kyle','connie','coach') for s in((1,2) if c in('gus','thib','kyle') else (1,))]
+J+=[dict(id=f'bobbie_bun_{s}',prompt="Edit the reference image: tie all of her hair up into a small tight bun on top of the head, so that the whole bare neck, the jacket collar and both shoulders are completely visible with no hair on them. Keep exactly the same pose, body, clothes, proportions, colors and position."+BG,refs=[D('bobbie')],w=640,h=1024,refsize=640,seed=s) for s in(1,2)]
+json.dump(J,open(f'{R}/jobs/design2.json','w'),indent=1); print(len(J),[j['id'] for j in J])
