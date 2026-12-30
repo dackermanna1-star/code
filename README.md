@@ -40,7 +40,7 @@ On a phone there is a thumb stick, and buttons to use things and to talk.
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ```
 
-What you say in the game, and the state of the evening, is sent to the Claude API and billed to your account, one request each time you say or do something that calls for an answer. If a reply fails or is slow to start, the script covers it. The default model needs 30-day data retention on your Anthropic organization; set `MODEL` to use another. When a safety check declines a line, the API retries it on another model by itself; `FALLBACK=off` turns that off.
+What you say in the game, and the state of the evening, is sent to the Claude API and billed to your account, one request each time you say or do something that calls for an answer. A slow reply is waited for, with three dots where the subtitle will be. If one fails, the script answers that once and a note says so. The default model needs 30-day data retention on your Anthropic organization; set `MODEL` to use another. When a safety check declines a line, the API retries it on another model by itself; `FALLBACK=off` turns that off.
 
 ### Voices
 
