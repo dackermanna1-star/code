@@ -64,5 +64,16 @@
   "h": 544,
   "seed": 21,
   "refsize": 320
+ },
+ {
+  "id": "kitchen_bare",
+  "prompt": "Background art for an adult animated TV show. Exactly the same kitchen as in the reference image: same camera angle, same wooden cabinets, same stove with the steaming pot, same window with blue evening light, same sink, same fridge with magnets, same calendar and wall phone, same warm lamp light, same clean black ink outlines and soft muted watercolor colors. The only change: the round table and all the chairs are gone. The middle of the room is empty, only the bare wooden plank floor and the lower kitchen cabinets with their doors are visible there. No people, no text, no letters. Full-bleed picture: the painted scene runs past all four edges, no paper border.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/kitchen.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 5,
+  "refsize": 512
  }
 ]
