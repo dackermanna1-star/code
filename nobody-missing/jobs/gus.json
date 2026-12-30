@@ -1,0 +1,24 @@
+[
+ {
+  "id": "gus_A_3",
+  "prompt": "Edit the reference image: make this character a very large, heavy, fat seventeen year old boy: a big wide round belly pushing the grey hoodie out under the open jacket, very broad body, thick wide arms, thick legs, round chubby baby cheeks and a double chin, and only a thin faint wispy teenage moustache. Same orange hunting cap with ear flaps hanging down, same shaggy dark hair, same brown canvas jacket, same blue jeans, same green rubber boots. No earring. Keep exactly the same pose, face style, line thickness, colors and drawing style. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/gus_A_2.png"
+  ],
+  "w": 704,
+  "h": 1024,
+  "refsize": 512,
+  "seed": 3
+ },
+ {
+  "id": "gus_A_4",
+  "prompt": "Edit the reference image: make this character a very large, heavy, fat seventeen year old boy: a big wide round belly pushing the grey hoodie out under the open jacket, very broad body, thick wide arms, thick legs, round chubby baby cheeks and a double chin, and only a thin faint wispy teenage moustache. Same orange hunting cap with ear flaps hanging down, same shaggy dark hair, same brown canvas jacket, same blue jeans, same green rubber boots. No earring. Keep exactly the same pose, face style, line thickness, colors and drawing style. Plain solid flat bright magenta background, no shadow on the ground, no text.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/gus_A_2.png"
+  ],
+  "w": 704,
+  "h": 1024,
+  "refsize": 512,
+  "seed": 4
+ }
+]

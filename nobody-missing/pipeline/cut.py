@@ -9,9 +9,13 @@ def key(im,z=1):
         if i not in edge and st[i,4]>150*z*z and np.median(d[l==i])<70: keep|=l==i
     a=np.where(cv2.dilate(keep.astype(np.uint8),np.ones((3,3)))>0,a,1.); fg=(a>=.5).astype(np.uint8); n,l,st,_=cv2.connectedComponentsWithStats(fg); a[l!=1+st[1:,4].argmax()]=0
     near=cv2.dilate((a<.5).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(4*z+5,)*2))>0; c=f.copy(); mag=near&(m>.02); lum=np.minimum(G,f.min(2)); c[mag]=(lum[mag]*.75)[:,None]+np.array([6,0,3]); return np.dstack([c.clip(0,255),a*255]).round().astype(np.uint8)
+def smooth(a,sg):
+    """iron pixel steps out of the silhouette but leave hair tips, notches and corners alone"""
+    A=a>127; b=cv2.GaussianBlur(A.astype(np.float32),(0,0),sg); S=b>.5; d=(A^S).astype(np.uint8); e=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)); big=cv2.dilate(cv2.morphologyEx(d,cv2.MORPH_OPEN,e),np.ones((13,13))); w=cv2.GaussianBlur(big.astype(np.float32),(0,0),3); w=np.clip(w*2,0,1); s=np.clip((b-.5)*sg*2.2+.5,0,1)*255
+    return (a*w+s*(1-w)).clip(0,255).astype(np.uint8)
 def art2(f,k=2):
     """upscale first, then cut out: outlines stay smooth"""
-    import sr; b=sr.up(cv2.imread(f) if isinstance(f,str) else f,k); r=key(b,k); a=cv2.GaussianBlur(r[...,3].astype(np.float32),(0,0),1.5); r[...,3]=np.clip((a-92)*2.6+128,0,255).astype(np.uint8); return r
+    import sr; b=sr.up(cv2.imread(f) if isinstance(f,str) else f,k); r=key(b,k); a=cv2.GaussianBlur(r[...,3].astype(np.float32),(0,0),1.5); r[...,3]=smooth(np.clip((a-92)*2.6+128,0,255),2.4*k); return r
 def up2(rgba,s=2):
     import sr; flat=np.where(rgba[...,3:]>127,rgba[...,:3],(24,20,26)).astype(np.uint8); k=(rgba[...,3]>127).astype(np.uint8)
     for _ in range(6): b=cv2.blur(flat.astype(np.float32)*k[...,None],(5,5)); w=cv2.blur(k.astype(np.float32),(5,5)); flat=np.where((k==0)[...,None]&(w[...,None]>0),b/np.maximum(w[...,None],1e-3),flat).astype(np.uint8); k=((k>0)|(w>0)).astype(np.uint8)
@@ -28,12 +32,18 @@ def spread(rgb,src,dst):
     for k in (15,41,101,241,501): b,q=cv2.blur(o,(k,k)),cv2.blur(w,(k,k)); t=(W<=0)&(q>.02); out[t]=(b/np.maximum(q,1e-4)[...,None])[t]; W[t]=1
     r=rgb.copy(); r[dst]=cv2.GaussianBlur(out,(0,0),5)[dst].clip(0,255).astype(np.uint8); return r
 def disc(sh,c,r): yy,xx=np.mgrid[:sh[0],:sh[1]]; return np.hypot(xx-c[0],yy-c[1])-r
+def nologo(im,ps,th=62):
+    im=im.copy(); S=im[...,:3]; z=np.zeros(im.shape[:2],bool)
+    for p in ps: z|=(poly(im.shape[:2],p)>0)&(S.min(2)>th)
+    z=cv2.dilate(z.astype(np.uint8),np.ones((9,9))); ys,xs=np.where(z); 
+    for p in ps: q=np.array(p); x0,y0=q.min(0)-24; x1,y1=q.max(0)+24; im[y0:y1,x0:x1,:3]=cv2.inpaint(im[y0:y1,x0:x1,:3].copy(),z[y0:y1,x0:x1],5,cv2.INPAINT_TELEA)
+    return im
 def cut(name,art,C):
-    im=art; sh=im.shape[:2]; A=im[...,3]>40; J=C['J']; hd=poly(sh,C['headpoly'])>0; out={}; used=np.zeros(sh,bool); P=lambda k:np.array(J[k],float)
+    im=nologo(art,C['logos']) if C.get('logos') else art; sh=im.shape[:2]; A=im[...,3]>40; J=C['J']; hd=poly(sh,C['headpoly'])>0; out={}; used=np.zeros(sh,bool); P=lambda k:np.array(J[k],float)
     def seg(m,seed): n,l=cv2.connectedComponents(m.astype(np.uint8)); y,x=map(int,seed[::-1]); r=l[max(0,y-8):y+9,max(0,x-8):x+9]; r=r[r>0]; return l==np.bincount(r).argmax()
     arc=[]
     for k in C.get('arms','LR'):                                              # round shoulder joint: the sleeve ends in a disc centred on the joint
-        a,b=np.array(C['pit'+k],float),np.array(C['top'+k],float); e=(b-a)/np.linalg.norm(b-a)*22; line=np.zeros(sh,np.uint8); cv2.line(line,tuple(map(int,a-e)),tuple(map(int,b+e)),1,3); m=(A&~hd&(poly(sh,C['armpoly'+k])>0)) if C.get('armpoly'+k) else grow(seg(A&~hd&(line==0),P('el'+k)),A,3)
+        a,b=np.array(C['pit'+k],float),np.array(C['top'+k],float); e=(b-a)/np.linalg.norm(b-a)*34; line=np.zeros(sh,np.uint8); cv2.line(line,tuple(map(int,a-e)),tuple(map(int,b+e)),1,3); m=(A&~hd&(poly(sh,C['armpoly'+k])>0)) if C.get('armpoly'+k) else grow(seg(A&~hd&(line==0),P('el'+k)),A,3); assert C.get('armpoly'+k) or m.sum()<.2*A.sum(),f'{name}: arm {k} leaks into the body'
         d=P('wr'+k)-P('el'+k); d/=np.linalg.norm(d); yy,xx=np.mgrid[:sh[0],:sh[1]]; past=((xx-J['wr'+k][0])*d[0]+(yy-J['wr'+k][1])*d[1])
         c0=P('sh'+k); r=C.get('rsh',72) if not isinstance(C.get('rsh'),dict) else C['rsh'][k]; d=P('el'+k)-c0; d/=np.linalg.norm(d); n=np.array([-d[1],d[0]]); n*=np.sign((a-c0)@n); S=(xx-c0[0])*d[0]+(yy-c0[1])*d[1]; Q=(xx-c0[0])*n[0]+(yy-c0[1])*n[1]; sp,qp=(a-c0)@d,(a-c0)@n; tn=max(0,(qp-r)/max(sp,30)); dd=np.hypot(xx-c0[0],yy-c0[1])
         full=A&~hd&(m|(dd<r)); kp=full&(((S>=0)&(Q<=r+np.maximum(S,0)*tn))|(dd<r)|((S>max(sp,0)+6)&m)); fw=(S>=0)&(Q<=r+np.maximum(S,0)*tn)|((S>max(sp,0)+6)&m); sf=np.where(fw,1.,np.clip((r-dd)/3+.5,0,1)); arm=np.where(kp&(past<C.get('cuff',6)),im[...,3]*sf,0)
@@ -46,9 +56,13 @@ def cut(name,art,C):
     for k in 'LR':
         yy,xx=np.mgrid[:sh[0],:sh[1]]; sx=C['crotch'][0]; sd=(xx<sx) if (k=='L')==(J['hpL'][0]<J['hpR'][0]) else (xx>=sx); 
         if C.get('legpoly'+k): sd=poly(sh,C['legpoly'+k])>0
-        m=A&sd&~used&(yy>C['crotch'][1]-C.get('legup',120)); an=P('an'+k); kn=P('kn'+k); d=an-kn; d/=np.linalg.norm(d); past=(xx-an[0])*d[0]+(yy-an[1])*d[1]; leg=m&(past<C.get('ank',14)); shoe=A&sd&(past>-C.get('shoeup',4)); out['leg'+k]=np.dstack([im[...,:3],(leg*im[...,3]).astype(np.uint8)]); legs|=A&sd&(yy>C['crotch'][1]+C.get('tdown',26)); ys,xs=np.where(shoe); y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; out['shoe'+k]=np.dstack([im[...,:3],(shoe*im[...,3]).astype(np.uint8)])[y0:y1,x0:x1]; C.setdefault('shoe',{})[k]=[int(x0),int(y0)]
+        m=A&sd&~used&(yy>C['crotch'][1]-C.get('legup',120)); an=P('an'+k); kn=P('kn'+k); d=an-kn; d/=np.linalg.norm(d); past=(xx-an[0])*d[0]+(yy-an[1])*d[1]; leg=m&(past<C.get('ank',14)); shoe=A&sd&(past>-C.get('shoeup',4)); lrgb=im[...,:3]
+        if C.get('hem'):                                                      # part of the leg hidden under coat or shirt: same cloth, no ink
+            cv_=grow(poly(sh,C['hem'])>0,np.ones(sh,bool),8)&(yy<an[1]-150); lrgb=spread(im[...,:3],leg&~cv_&(yy<C['crotch'][1]+260),cv_&leg)
+        out['leg'+k]=np.dstack([lrgb,(leg*im[...,3]).astype(np.uint8)]); legs|=A&sd&(yy>C['crotch'][1]+C.get('tdown',26)); ys,xs=np.where(shoe); y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; out['shoe'+k]=np.dstack([im[...,:3],(shoe*im[...,3]).astype(np.uint8)])[y0:y1,x0:x1]; C.setdefault('shoe',{})[k]=[int(x0),int(y0)]
     t=A&~used&~head&~legs; ta=(t*im[...,3]).astype(np.uint8); rgb=im[...,:3].copy(); out['torso']=np.dstack([rgb,ta]); T=out['torso'].copy()
     for a,b,c0,r in arc: cv2.line(T,tuple(map(int,a)),tuple(map(int,b)),(24,20,28,255),C.get('lw',7),cv2.LINE_AA)
+    T[...,3]=np.minimum(T[...,3],im[...,3])
     if C.get('hem'):
         up=poly(sh,C['hem'])>0; Q=T.copy(); Q[up,3]=0; ex=C.get('hipdown',10); yy=np.mgrid[:sh[0],:sh[1]][0]; Q[yy>C['crotch'][1]+ex,3]=0; T[~up,3]=0; out['hips']=Q
     out['torso']=T

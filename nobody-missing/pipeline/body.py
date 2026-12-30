@@ -17,7 +17,7 @@ class Body:
     def shoe(s, c, st, k):
         hp, kn, an, a = s.legs(st, k); q = s.d['shoe'][k]; im = tex(s.P('shoe' + k))[0]; c.save(); c.translate(*map(float, an)); c.rotate(float(a)); c.drawImage(im, float(q[0] - s.J['an' + k][0]), float(q[1] - s.J['an' + k][1]), SMP); c.restore()
     def armpos(s, st, k):
-        J = s.J; m = 1 if k == 'L' else -1; sh = s.tmap([J['sh' + k]], st)[0]; T = st.get('arm' + k, ARMS['rest']); L = sum(s.alen[k]); tgt = sh + np.array([T[0] * m, T[1]]) * L
+        J = s.J; m = 1 if k == 'L' else -1; sh = s.tmap([J['sh' + k]], st)[0]; T = st.get('arm' + k, ARMS['rest']); L = sum(s.alen[k]); up = 0 if s.view != '34' else min(1., max(0., .35 - T[1]) / .8) * min(1, abs(T[0]) * 2 + .3); sh = sh + np.array([m * .1 * L * up, -.075 * L * up]); tgt = sh + np.array([T[0] * m, T[1]]) * L
         if st.get('armabs' + k) is not None: tgt = np.asarray(st['armabs' + k], float)
         el, wr = ik(sh, tgt, *s.alen[k], bend=T[2] * m * (1 if s.view != 'side' else st.get('elb', -1) * m)); fa = math.degrees(math.atan2(wr[0] - el[0], wr[1] - el[1])); return sh, el, wr, fa + T[3] * m
     def lift(s, A0, A1):                                                         # how far the arm has swung away from the way it was drawn

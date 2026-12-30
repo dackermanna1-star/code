@@ -89,6 +89,11 @@ class Head:
         e = {**BASE, **st.get('e', {})}; skin = s.d['skin']; lid = s.d.get('lid', [v * .93 for v in skin]); lw = s.lw
         for k, E in enumerate(s.d['eyes']): s.eye(c, st, e, E, k, skin, lid, lw)
         for k, B in enumerate(s.d.get('brows', [])): s.brow(c, st, e, B, k)
+        G = s.d.get('glasses')
+        if G:
+            q = [s.local(p, st) for p in G['c']]
+            for (p, sx, sy, a), r in zip(q, G['r']): R_ = skia.Rect.MakeLTRB(p[0] - r * sx, p[1] - r * sy, p[0] + r * sx, p[1] + r * sy); c.drawArc(skia.Rect.MakeLTRB(p[0] - r * sx * .74, p[1] - r * sy * .74, p[0] + r * sx * .74, p[1] + r * sy * .74), 200, 48, False, line(G['lw'] * .5, (255, 255, 255), 150)); c.drawOval(R_, line(G['lw']))
+            for P_ in [G['bridge']] + G['arms']: c.drawPath(taper(np.array([s.local(p, st)[0] for p in P_]), G['lw'], 1., 1.), fill(INKC))
         if s.d.get('mouth'): s.mouth(c, st, e, s.d['mouth'], lw)
     def eye(s, c, st, e, E, k, skin, lid, lw):
         (x, y), sx, sy, a = s.local(E['c'], st); sc = e['eyes']; rx, ry = E['r'][0] * sc, E['r'][1] * sc; bl = st.get('blink', 0.); lt = lerp(e['lt'] + e['squint'] * .4, 1., bl); lb = lerp(e['lb'] + e['squint'] * .35, .12, bl)
