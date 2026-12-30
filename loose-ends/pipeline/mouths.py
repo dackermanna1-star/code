@@ -8,6 +8,7 @@ for c,(x0,y0,x1,y1) in CROP.items():
     a=A[c]['1']; k=384/(x1-x0); mx,my=(a['mouth'][0]-x0)*k,(a['mouth'][1]-y0)*k; ex,ey=[(a['ec'][i]-(x0,y0)[i])*k for i in (0,1)]; rx,ry=[v*k for v in a['er']]
     base=cv2.imread(f'{R}/art/face/{c}.png').astype(np.float32); bl,col=blank(base,ex,ey,rx,ry,0); L={}; os.makedirs(f'{R}/art/mouth/{c}',exist_ok=True); prev=[]
     for v in SH:
+        if (c,v) in {('denise','round'),('denise','teeth')}: continue
         f=f'{R}/art/mouthsrc/{c}_{v}.png'
         if not os.path.exists(f): continue
         z=Z.get(f'{c}_{v}',Z.get(c)); cx,cy,ZX,ZY=z if z else (mx,my+.35*ry,rx*2.0,max(ry*2.2,rx*.8))
@@ -18,8 +19,9 @@ for c,(x0,y0,x1,y1) in CROP.items():
         near=np.exp(-(np.abs(im-skin).max(2)/40.)**2)[...,None]; im=np.clip(im+(col-skin)*near,0,255).astype(np.float32); skin=col
         d=np.abs(cv2.GaussianBlur(im,(0,0),.8)-cv2.GaussianBlur(bl,(0,0),.8)).max(2); ds=np.abs(im-skin).max(2); m=((d>38)&(ds>30)&zone).astype(np.uint8)
         m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8)); n,lb,st,ce=cv2.connectedComponentsWithStats(m); keep=np.zeros_like(m)
+        rim=zone&~(cv2.erode(zone.astype(np.uint8),np.ones((5,5),np.uint8))>0); big_=max([st[i,4] for i in range(1,n)]+[1])
         for i in range(1,n):
-            if st[i,4]>40 : keep[lb==i]=1
+            if st[i,4]>40 and (st[i,4]>.35*big_ or not (rim&(lb==i)).any()): keep[lb==i]=1
         cn,_=cv2.findContours(keep,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); fill=np.zeros_like(m); cv2.drawContours(fill,cn,-1,1,-1)
         if c=='denise' and v!='closed' and cn: cv2.fillConvexPoly(fill,cv2.convexHull(np.vstack([q for q in cn])),1)
         fill=cv2.dilate(fill,np.ones((3,3),np.uint8))&(~isbg).astype(np.uint8); ys,xs=np.where(fill)

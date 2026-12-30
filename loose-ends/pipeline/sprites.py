@@ -4,7 +4,7 @@ R = '/tmp/claude-0/s/580219458783/scratchpad'
 def key_color(im):
     b = np.concatenate([im[:6].reshape(-1, 3), im[:, :6].reshape(-1, 3), im[:, -6:].reshape(-1, 3)]).astype(np.float32)
     return np.median(b, 0)
-def key(im, kc=None, lo=22, hi=48):
+def key(im, kc=None, lo=22, hi=48, nokey=False):
     """ink-aware chroma key: strict match to the key colour, plus darker drop-shadow tones that are connected to the backdrop"""
     f = im.astype(np.float32); kc = key_color(im) if kc is None else kc
     lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32); kl = cv2.cvtColor(np.uint8([[kc]]), cv2.COLOR_BGR2LAB)[0, 0].astype(np.float32)
@@ -26,6 +26,8 @@ def key(im, kc=None, lo=22, hi=48):
     inv = (a < .5).astype(np.uint8); n, lb, st, _ = cv2.connectedComponentsWithStats(inv, connectivity=4)
     for i in range(1, n):
         if st[i, 4] < 14: a[lb == i] = 1
+    if nokey:                                                                                        # character owns no key-coloured parts: clear even the tiniest gaps
+        g = np.clip((f[..., 1] - np.maximum(f[..., 0], f[..., 2]) - 85) / 40, 0, 1); a = np.minimum(a, 1 - g)
     out = f.copy(); e = (a < .999) | (cv2.dilate((a < .5).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
     aa = np.maximum(a, .12)[..., None]; un = (f - (1 - aa) * kc) / aa; out[e] = np.clip(un, 0, 255)[e]
     if kc[1] > kc[0] and kc[1] > kc[2]: lim = np.maximum(out[..., 0], out[..., 2]) + 4; out[..., 1] = np.where(e, np.minimum(out[..., 1], lim), out[..., 1])
@@ -35,11 +37,13 @@ _sr = None
 def upscale(im, s=2):
     """line-art friendly super-resolution (Real-ESRGAN anime), falls back to lanczos"""
     global _sr
+    import hashlib; ck=f'{R}/cache/sr/{hashlib.md5(im.tobytes()+str((im.shape,s)).encode()).hexdigest()}.png'
+    if os.path.exists(ck): return cv2.imread(ck)
     if _sr is None:
         try:
             import sr; _sr = sr.up
         except Exception as e: print('sr fallback', e); _sr = lambda x, s: cv2.resize(x, None, fx=s, fy=s, interpolation=cv2.INTER_LANCZOS4)
-    return _sr(im, s)
+    out=_sr(im, s); os.makedirs(f'{R}/cache/sr',exist_ok=True); cv2.imwrite(ck,out); return out
 def bbox(a, pad=4):
     ys, xs = np.where(a > 20); return max(0, xs.min() - pad), max(0, ys.min() - pad), xs.max() + pad, ys.max() + pad
 def patch_from(base, var, box, thr=9):
