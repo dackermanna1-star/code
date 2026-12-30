@@ -16,12 +16,13 @@ def over(dst,srcim,cx,cy,k,rot,ax,ay):
     """paste premultiplied-less BGRA srcim (anchor ax,ay) into BGR float dst"""
     M=cv2.getRotationMatrix2D((ax,ay),-rot,k); M[0,2]+=cx-ax; M[1,2]+=cy-ay; h,w=dst.shape[:2]
     s=srcim.astype(np.float32); a=s[...,3:]/255; s[...,:3]*=a; q=cv2.warpAffine(s,M,(w,h),flags=cv2.INTER_AREA if k<1 else cv2.INTER_CUBIC,borderValue=(0,0,0,0)); al=q[...,3:].clip(0,255)/255
-    return q[...,:3].clip(0,255)+dst*(1-al)
+    over.al=al[...,0]; return q[...,:3].clip(0,255)+dst*(1-al)
 def blank(im,cx,cy,rx,ry,rot,seed=0):
     """paint skin over an ellipse, sampling the flat colour around it"""
     h,w=im.shape[:2]; m=np.zeros((h,w),np.uint8); cv2.ellipse(m,(int(cx),int(cy)),(int(rx),int(ry)),rot,0,360,255,-1,cv2.LINE_AA)
     ring=cv2.dilate(m,np.ones((9,9),np.uint8))>0; ring&=m==0; px=im[ring]; l=px.astype(int).sum(1); px=px[l>np.percentile(l,35)]; col=np.median(px,0)
     a=cv2.GaussianBlur(m,(0,0),1.6)[...,None]/255.; return im*(1-a)+np.float32(col)*a,col
+EXT={'denise'}
 def build(c,p,A,stand,L):
     dw=A['1']['head'][2]-A['1']['head'][0]
     f=src(c,p); im=cv2.imread(f); a=A[p]; s=key(im); S=upscale(im,UP); al=cv2.resize(s[...,3],(S.shape[1],S.shape[0]),interpolation=cv2.INTER_CUBIC)
@@ -33,10 +34,11 @@ def build(c,p,A,stand,L):
     P=lambda q:[float(q[0]*UP-o[0]),float(q[1]*UP-o[1])]
     D=f'{R}/art/sprites/{c}'; os.makedirs(D,exist_ok=True); cv2.imwrite(f'{D}/{p}.png',np.dstack([B,al]).round().astype(np.uint8))
     hd=a['head']; hw=(hd[2]-hd[0])*UP; m=dict(h=float(hw*stand*a.get('sc',1.)),foot=P(a['foot']),head=P([(hd[0]+hd[2])/2,(hd[1]+hd[3])/2]),headh=float((hd[3]-hd[1])*UP),patches={},rest=a.get('rest','base'),pins={k:P(v) for k,v in a.get('pins',{}).items()})
-    n=a.get('neck',[(hd[0]+hd[2])/2,hd[3]]); m['neck']=P(n); m['neckfall']=float((n[2] if len(n)>2 else (hd[3]-hd[1])*.3)*UP); m['eyes']=[P(e[:2])+[e[2]*UP,e[3]*UP] for e in a.get('eyes',[])]
+    n=a.get('neck',[(hd[0]+hd[2])/2,hd[3]]); m['ext']=c in EXT; m['neck']=P(n); m['neckfall']=float((n[2] if len(n)>2 else (hd[3]-hd[1])*.3)*UP); m['eyes']=[P(e[:2])+[e[2]*UP,e[3]*UP] for e in a.get('eyes',[])]
     if 'jaw' in a: m['jaw']=P(a['jaw'][:2])+[a['jaw'][2]*UP]
-    def patch(name,img,box):
+    def patch(name,img,box,pa=None):
         X0,Y0,X1,Y1=[int(v) for v in box]; X0,Y0=max(0,X0),max(0,Y0); X1,Y1=min(B.shape[1],X1),min(B.shape[0],Y1); r=img[Y0:Y1,X0:X1]; d=np.abs(r-B[Y0:Y1,X0:X1]).max(2); k=cv2.GaussianBlur(cv2.dilate((d>5).astype(np.uint8)*255,np.ones((5,5),np.uint8)),(0,0),1.2)
+        if pa is not None: k=np.maximum(k*(al[Y0:Y1,X0:X1]/255.),pa[Y0:Y1,X0:X1]*255)
         cv2.imwrite(f'{D}/{p}.{name}.png',np.dstack([r,k]).clip(0,255).round().astype(np.uint8)); m['patches'][name]=[X0,Y0]
     if 'mouth' in a and L:
         cx,cy=a['mouth'][:2]; rot=a.get('mr',0); ms=a.get('ms',1.)*(hd[2]-hd[0])/dw; (cx,cy)=P([cx,cy]); rx,ry=[v*UP for v in a['er']]
@@ -45,7 +47,7 @@ def build(c,p,A,stand,L):
         for v,q in L.items():
             g=cv2.imread(f'{R}/art/mouth/{c}/{v}.png',cv2.IMREAD_UNCHANGED); k=UP*ms*q[2]; sk=np.float32(q[3:6]) if len(q)>5 else None
             if sk is not None: gg=g[...,:3].astype(np.float32); nr=np.exp(-(np.abs(gg-sk).max(2)/34.)**2)[...,None]; g=np.dstack([(gg+(col-sk)*nr).clip(0,255),g[...,3]]).astype(np.uint8)
-            out=over(bl,g,cx,cy,k,rot,q[0],q[1]); rr=max([rx,ry,max(g.shape[:2])*k*.8]+[abs(P(e2[:2])[0]-cx)+e2[2]*UP for e2 in a.get('er2',[])])*1.2; patch(v,out,(cx-rr,cy-rr,cx+rr,cy+rr))
+            out=over(bl,g,cx,cy,k,rot,q[0],q[1]); rr=max([rx,ry,max(g.shape[:2])*k*.8]+[abs(P(e2[:2])[0]-cx)+e2[2]*UP for e2 in a.get('er2',[])])*1.2; patch(v,out,(cx-rr,cy-rr,cx+rr,cy+rr),over.al if c in EXT else None)
     if a.get('eyes'):
         E=B.copy(); 
         for e in a['eyes']:

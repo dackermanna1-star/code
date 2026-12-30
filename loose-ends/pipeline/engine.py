@@ -65,6 +65,7 @@ def sprite(char, pose, vis, blink, lod):
         x, y = m['patches'][key]; p = load_rgba(f'{d}.{key}.png'); h, w = p.shape[:2]
         a = p[..., 3:].astype(np.float32) / 255
         roi = im[y:y + h, x:x + w].astype(np.float32); base_a = roi[..., 3:] / 255
+        if m.get('ext') and key != 'blink': base_a = np.maximum(base_a, a); im[y:y + h, x:x + w, 3] = (base_a[..., 0] * 255).round()      # jaw may leave the silhouette
         out = p[..., :3] * base_a + roi[..., :3] * (1 - a)       # keep silhouette
         im[y:y + h, x:x + w, :3] = out.clip(0, 255)
     if vis and vis != 'base': patch(vis if vis in m.get('patches', {}) else {'round': 'open', 'teeth': 'small', 'small': 'open', 'wide': 'open'}.get(vis, vis))
