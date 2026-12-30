@@ -23,7 +23,7 @@ if __name__ == '__main__':
     m = sys.argv[1]; S = shots(); D = {s.id: s for s in S}
     if m == 'plan': o, t = plan(S); print(len(o), 'shots', f'{int(t//60)}:{t%60:04.1f}'); g = {}; [g.__setitem__(x['id'][:2], g.get(x['id'][:2], 0) + x['n'] / FPS) for x in o]; print({k: round(v, 1) for k, v in g.items()})
     elif m == 'shot': [render(D[i]) for i in sys.argv[2:]]
-    elif m == 'still': a = sys.argv[2:]; sheet([(D[a[i]], float(a[i + 1])) for i in range(0, len(a), 2)], 't', cols=min(3, len(a) // 2), w=640 if len(a) > 4 else 960)
+    elif m == 'still': a = sys.argv[2:]; sheet([(D[a[i]], float(a[i + 1])) for i in range(0, len(a), 2)], os.environ.get('SHEET', 't'), cols=min(3, len(a) // 2), w=640 if len(a) > 4 else 960)
     elif m == 'sheet': L = [s for s in S if s.id.startswith(sys.argv[2])]; a, b = (list(map(int, sys.argv[4].split('/'))) if len(sys.argv) > 4 else (0, 1)); L = L[a::b] if b > 1 else L; fr = [float(q) for q in (sys.argv[3].split(',') if len(sys.argv) > 3 else ['.5'])]; sheet([(s, min(s.length() * f, s.length() - .05)) for s in L for f in fr], f't{a}', cols=3)
     elif m == 'all':
         k, n = map(int, sys.argv[2].split('/')); only = sys.argv[3:]; T = sorted([s for s in S if not only or any(s.id.startswith(o) for o in only)], key=lambda s: -s.length()); sel = [s for i, s in enumerate(T) if (i % (2 * n) in (k, 2 * n - 1 - k))]

@@ -2,7 +2,7 @@
 from rig import *
 rot = lambda v, a: (lambda c, s: np.stack([v[..., 0] * c - v[..., 1] * s, v[..., 0] * s + v[..., 1] * c], -1))(math.cos(a), math.sin(a))
 # arm targets in units of arm length from the shoulder, for the viewer's-left arm: x<0 is outward. (x, y, elbow side, hand angle rel. forearm)
-ARMS = dict(down=(-.17, .97, 1, 0), rest=(-.24, .93, 1, 0), hip=(-.02, .56, 1, 40), out=(-.8, .45, 1, 0), up=(-.55, -.72, 1, 0), chest=(.36, .3, 1, 10), hold=(.18, .42, 1, 0), chin=(.3, -.18, 1, 0), mouth=(.42, -.3, 1, 0), point=(-.86, -.05, 1, 0), wave=(-.5, -.45, 1, 0), pocket=(.02, .8, 1, 10), shrug=(-.55, .3, 1, -30), back=(.1, .8, 1, 0), reach=(-.9, .1, 1, 0), table=(-.05, .62, 1, -40), head=(.12, -.62, 1, 20), cross=(.62, .36, 1, 0), wheel=(-.3, .22, 1, 0), belly=(.4, .52, 1, 20))
+ARMS = dict(down=(-.17, .97, 1, 0), rest=(-.17, .95, 1, 14), hip=(-.02, .56, 1, 40), out=(-.8, .45, -1, 0), up=(-.55, -.72, -1, 0), chest=(.36, .3, 1, 10), hold=(.18, .42, 1, 0), chin=(.3, -.18, 1, 0), mouth=(.42, -.3, 1, 0), point=(-.86, -.05, -1, 0), wave=(-.5, -.45, -1, 0), pocket=(.02, .8, 1, 10), shrug=(-.46, .3, -1, -14), back=(.1, .8, 1, 0), reach=(-.9, .1, -1, 0), table=(-.05, .62, 1, -40), head=(.12, -.62, 1, 20), cross=(.62, .36, 1, 0), wheel=(-.3, .22, 1, 0), belly=(.4, .52, 1, 20))
 class Body:
     def __init__(s, name):
         d = s.d = json.load(open(f'{ART}/rig/{name}.json')); s.J = {k: np.array(v, float) for k, v in d['J'].items()}; s.P = lambda k: f'{ART}/rig/{name}_{k}.png'; s.view = d.get('view', '34'); s.headname = d['head']['name']

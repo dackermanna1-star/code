@@ -11,7 +11,7 @@ def beam(a, k='L', ang=180, L=1500, half=12, al=.4):
     def d(c, t):
         x, y, h, st = a.state(t); b = a.b; sh, el, wr, ha = b.armpos(st, k); s = h / b.H; q = (wr - b.ground) * s; px = x + (-q[0] if a.flip else q[0]); py = y + q[1]; an = ang(t) if callable(ang) else ang; cone(c, px, py + 10, an, L, half, a=al)
     return d
-def carry(a, k='L', arm=(-.55, .42, 1, 60)): a.arm(k, 0, arm, 0, 'fist'); a.hold(k, lambda c, st: flash(c, st), rot=0, dy=-30, under=True); return a
+def carry(a, k='L', arm=(-.55, .42, -1, 60)): a.arm(k, 0, arm, 0, 'fist'); a.hold(k, lambda c, st: flash(c, st), rot=0, dy=-30, under=True); return a
 def build():
     # ================================================ 8 ROOMS
     s = shot('s801', None, 3.6, room='big', hand=.4); s.draw(0, lambda c, t: c.drawPaint(fill((5, 6, 10)))); op = lambda t: smooth((t - .5) / 1.4)
@@ -34,11 +34,13 @@ def build():
     s.draw(1, crd); s.over(lambda c, t: darkness(c, [(960 + 14 * math.sin(t * 1.7), 520 + 10 * math.cos(t * 1.3), 760, 560, 0, .62)], .84)); s.sfx(.1, 'paper', .3); s.sfx(2.6, 'whistle_far', .42, .6); s.dur = 5.4; s.grade = grade_dark
     s = shot('s809', 'wh_row', 4.6, room='big', cam=(960, 540, 1.1), hand=.8); b = put(s, 'bobbie', 940, 'mcu', mood='scared', light=WARM); b.look(0, 0, .6); b.arm('L', 0, (.36, .3, 1, 10), 0, 'pinch'); b.look(1.1, .75, -.05, d=.08, head=.8); b.look(3.0, 0, .55); b.arm('L', 3.2, 'pocket', .5, 'fist'); b.mood(1.2, 'sad', .7); s.sfx(-2.6 + .6, 'whistle_far', .42, .6); s.move(0, 960, 525, 1.17, 4.6); s.grade = grade_dark
     # ---- her room
-    s = shot('s810', 'wh_row', None, room='big', cam=(960, 560, 1.0), hand=1.); s.move(0, 960, 520, 1.25, 5.5); b = put(s, 'bobbie', 900, 'mws', view='back', z=2, light=SIL); b.walk(0, 2.0, 930, rate=.9); carry(b, 'R', (-.5, .5, 1, 40)); s.draw(3, beam(b, 'R', -62, 1300, 13, .34)); s.sfx(0, 'steps_slow', .35); t = s.say(b, 2.3, 'b036'); s.tail = .3; s.over(lambda c, t: motes(c, t, 40, .35)); s.grade = grade_dark
+    s = shot('s810', 'wh_row', None, room='big', cam=(960, 560, 1.0), hand=1.); s.move(0, 960, 520, 1.25, 5.5); b = put(s, 'bobbie', 900, 'mws', view='back', z=2, light=SIL); b.walk(0, 2.0, 930, rate=.9); carry(b, 'R', (-.5, .5, -1, 40)); s.draw(3, beam(b, 'R', -62, 1300, 13, .34)); s.sfx(0, 'steps_slow', .35); t = s.say(b, 2.3, 'b036'); s.tail = .3; s.over(lambda c, t: motes(c, t, 40, .35)); s.grade = grade_dark
     s = shot('s811', 'set_bedroom', 5.4, room='big', cam=(960, 540, 1.25), hand=.5); s.move(.2, 960, 540, 1.0, 4.6, 'soft'); b = put(s, 'bobbie', 200, 'full', view='side', right=True, mood='scared', z=2, light=DIM, scale=.86); b.walk(1.0, 4.6, 760, x0=-160); s.sfx(1., 'steps_slow', .3); s.sfx(.3, 'boom', .45); s.over(lambda c, t: motes(c, t, 50, .3)); s.grade = grade_dark
-    s = shot('s812', 'bedroom_floor', None, room='big', cam=(960, 540, 1.0), hand=.7); s.move(0, 900, 600, 1.25, 6)
+    s = shot('s812', 'bedroom_floor', None, room='big', cam=(900, 850, 1.6), hand=.7); s.move(0, 890, 880, 1.8, 6)
     lift = lambda t: smooth((t - 1.0) / .8)
-    def shirt(c, t): u = lift(t); c.save(); c.translate(SHIRT[0] - 420 * u, SHIRT[1] - 620 * u); c.rotate(-24 * u); c.scale(1 - .25 * u, 1 + .2 * u); tee(c, u, t); c.restore(); hx, hy = SHIRT[0] - 420 * u - 150, SHIRT[1] - 620 * u - 150; hand(c, (hx - 170, hy - 200 + 130 * (1 - smooth(t / .8)) * -1), 40, 'pinch', 1, 3.2, body('bobbie_34').d['skin'], 6, bandaid=True, sleeve='denim')
+    def shirt(c, t):
+        u = lift(t); x, y = 870 - 210 * u, 905 - 420 * u; c.save(); c.translate(x, y); c.rotate(-16 * u); c.scale(.62, lerp(.27, .62, min(1, u * 2.2))); c.skew(-.35 * (1 - min(1, u * 2.2)), 0); tee(c, u, t); c.restore()
+        hx, hy = x - lerp(150, 172, u), y - lerp(44, 60, u); a = 1 - smooth(t / .7); hand(c, (hx - 70 - 160 * a, hy - 96 - 190 * a), 36, 'pinch', 1, 1.75, body('bobbie_34').d['skin'], 6, bandaid=True, sleeve='denim')
     s.draw(1, shirt); s.over(lambda c, t: darkness(c, [(960 + 20 * math.sin(t * 1.5), 600 + 10 * math.cos(t * 1.9), 780, 560, 0, .6)], .8)); s.sfx(1., 'cloth1', .5); s.sfx(2.6, 'crunch', .7); t = s.say(None, 3.2, 'b037'); s.tail = .4; s.grade = grade_dark
     s = shot('s813', 'papers', None, room='big', cam=(700, 540, 1.3), hand=.9); s.move(0, 1180, 560, 1.3, 7, 'lin')
     def wall(c, t):
@@ -49,7 +51,19 @@ def build():
     mirror(); count(); run()
 SHIRT = [900, 640]; REELS = [(660, 360, 120), (1060, 360, 120)]
 def tee(c, u, t):
-    P = [(-250, -190), (-90, -230), (0, -196), (90, -230), (250, -190), (330, -60), (236, -8), (206, -50), (214, 190), (0, 214), (-214, 190), (-206, -50), (-236, -8), (-330, -60)]; P = [(x + 14 * math.sin(t * 2 + i) * u + 10 * math.sin(i * 2.1), y + 16 * math.sin(i * 1.7) + 50 * u * max(0, y) / 200) for i, (x, y) in enumerate(P)]; p = spline(P, True, .7); c.drawPath(p, fill((98, 146, 92))); c.save(); c.clipPath(p, skia.ClipOp.kIntersect, True); [c.drawPath(taper([(x, -200), (x + 40, 0), (x + 10, 210)], 26, .1, .1), fill((78, 122, 76), 150)) for x in (-160, -20, 130)]; c.restore(); c.drawPath(p, line(8)); c.drawPath(taper([(-84, -226), (0, -166), (84, -226)], 7, .7, .7), fill(INKC))
+    """her green moose T-shirt: flat on the floor (u = 0) or hanging from one shoulder (u = 1)"""
+    w = lambda i, a=1.: a * (7 * math.sin(i * 2.7) + 12 * u * math.sin(t * 2.4 + i * 1.3)); G, D, HI = (84, 178, 76), (58, 136, 62), (122, 204, 104)
+    C = [(-96, -226), (-250, -176), (-352, -26), (-262, 34), (-206, -40), (-212, 214), (212, 218), (206, -40), (262, 34), (352, -26), (250, -176), (96, -226)]
+    C = [(x + w(i), y + w(i + 5) + u * .22 * max(0, y + 40)) for i, (x, y) in enumerate(C)]
+    def side(a, b, sag, n=5): return [(lerp(a[0], b[0], k / n) + sag[0] * math.sin(math.pi * k / n), lerp(a[1], b[1], k / n) + sag[1] * math.sin(math.pi * k / n)) for k in range(n)]
+    S = [(0, 0), (-8, 4), (0, 0), (4, 6), (12, 0), (0, 12), (-12, 0), (-4, 6), (0, 0), (8, 4), (0, 0), (0, 74)]; P = sum([side(C[i], C[(i + 1) % 12], S[i]) for i in range(12)], []); p = skia.Path(); p.addPoly(pts(P), True)
+    nb = skia.Path(); nb.addOval(skia.Rect.MakeLTRB(C[0][0] - 2, C[0][1] - 30, C[11][0] + 2, C[0][1] + 34)); c.drawPath(nb, fill(D)); c.drawPath(nb, line(8)); c.drawPath(p, fill(G)); c.save(); c.clipPath(p, skia.ClipOp.kIntersect, True)
+    for pp, k, cl in (([(-150, -150), (-120, 20), (-170, 240)], 46, D), ([(176, -120), (130, 60), (168, 250)], 54, D), ([(30, 60), (10, 140), (40, 250)], 30, D), ([(-60, -150), (-90, 10), (-70, 180)], 20, HI), ([(90, -140), (70, 30), (96, 160)], 16, HI)): c.drawPath(taper([(x + w(k), y) for x, y in pp], k, .15, .3), fill(cl, 190))
+    c.save(); c.translate(w(3, .5), -20 + 26 * u); c.scale(1.05, 1.05); M = fill((206, 226, 190), 235)                           # the washed-out moose
+    c.drawPath(spline([(-30, 26), (-34, -10), (-20, -34), (0, -40), (20, -34), (34, -10), (30, 26), (22, 74), (0, 88), (-22, 74)], True, .9), M)
+    for q in (-1, 1): c.drawPath(spline([(q * 22, -28), (q * 60, -34), (q * 78, -70), (q * 92, -48), (q * 112, -84), (q * 118, -44), (q * 140, -58), (q * 128, -14), (q * 84, -2), (q * 40, -14)], True, .7), M); c.drawPath(taper([(q * 32, -16), (q * 58, -10)], 14, .8, .4), M); c.drawCircle(q * 13, 2, 4.5, fill(G)); c.drawCircle(q * 9, 66, 4, fill(G))
+    c.restore(); c.restore(); c.drawPath(p, line(9)); L = lambda a, b, cx, cy: c.drawPath(taper([a, ((a[0] + b[0]) / 2 + cx, (a[1] + b[1]) / 2 + cy), b], 6, .6, .6), fill(INKC))
+    L(C[1], C[4], 14, 0); L(C[10], C[7], -14, 0); L(np.array(C[2]) + (18, -14), np.array(C[3]) + (8, -18), 0, 0); L(np.array(C[9]) + (-18, -14), np.array(C[8]) + (-8, -18), 0, 0); c.drawPath(taper([(C[0][0] - 12, C[0][1] - 6), (0, C[0][1] + 92), (C[11][0] + 12, C[0][1] - 6)], 6, .7, .7), fill(INKC)); L(np.array(C[5]) + (4, -20), np.array(C[6]) + (-4, -20), 0, 10)
 # ------------------------------------------------ the frame: two of her, one empty oval
 def frame_oval(c, x=960, y=500, rx=330, ry=440, a=1.):
     for w, cl in ((74, INKC), (60, (120, 78, 46)), (40, (148, 100, 60)), (8, (94, 58, 34))): c.drawOval(skia.Rect.MakeLTRB(x - rx, y - ry, x + rx, y + ry), line(w, cl, 255 * a))
@@ -63,7 +77,7 @@ def dbl(s, x, size='mcu', right=False, **k): a = put(s, 'bobbie', x, size, right
 def mirror():
     sk = body('bobbie_34').d['skin']
     s = shot('s901', 'set_bedroom', 5.6, room='big', cam=(1300, 480, 1.5), hand=.5); s.items.clear(); s.bg('set_bedroom', scale=2.5, x=700, y=520, blur=5, bright=(.8, .78, .8)); d = dbl(s, 960, 'mcu', right=False, mood='scared', dy=120); through(s, d); s.cam.v0 = (960, 540, 1.0); b = put(s, 'bobbie', 1560, 'mcu', view='back', z=3, light=SIL, dy=60); d.look(0, .5, .1); s.move(1.4, 940, 520, 1.1, 4.2)
-    b.set(.3, 1.0, x=1500); d.set(.3, 1.0, x=950); d.mood(1.6, 'hollow', .6); d.blink(2.0); d.set(2.6, .6, tilt=7); b.set(2.6, .6, tilt=7); d.set(3.6, .6, tilt=-2); b.set(3.6, .6, tilt=-2); d.arm('L', 4.3, (.2, -.1, 1, 10), .9, 'point'); b.arm('L', 4.3, (-.3, -.2, 1, 10), .9, 'point'); s.sfx(1.8, 'breath', .25); s.grade = grade_dark
+    b.set(.3, 1.0, x=1500); d.set(.3, 1.0, x=950); d.mood(1.6, 'hollow', .6); d.blink(2.0); d.set(2.6, .6, tilt=7); b.set(2.6, .6, tilt=7); d.set(3.6, .6, tilt=-2); b.set(3.6, .6, tilt=-2); d.arm('L', 4.3, (.2, -.1, 1, 10), .9, 'point'); b.arm('L', 4.3, (-.3, -.2, -1, 10), .9, 'point'); s.sfx(1.8, 'breath', .25); s.grade = grade_dark
     s = shot('s902', None, 4.6, room='big', hand=.4, cam=(960, 540, 1.0)); s.bg('set_bedroom', scale=3., x=700, y=400, blur=16, bright=(.55, .56, .66)); s.move(.3, 960, 540, 1.3, 4)
     def fingers(c, t): u = smooth((t - .3) / 2.4); g = lerp(250, 14, u); y = 540; hand(c, (960 - g - 300 * 1.0 - 90, y - 34), 90, 'point', -1, 5.0, sk, 7, bandaid=False, sleeve='denim'); hand(c, (960 + g + 300 + 90, y - 34), -90, 'point', 1, 5.0, sk, 7, bandaid=True, sleeve='denim')
     s.draw(1, fingers); s.over(lambda c, t: t > 2.65 and glow(c, 960, 560, 140 * math.exp(-(t - 2.65) * 2) + 30, (255, 240, 210), .25)); s.sfx(2.7, 'tick', .0); s.sfx(2.65, 'boom', .6); s.sfx(-.5, 'strings_hi', .22); s.grade = grade_dark
@@ -100,7 +114,7 @@ def people(c, t):                                                            # s
         if u <= 0 or not os.path.exists(p): continue
         im = tex(p)[0]; k = h / im.height(); c.save(); c.translate(x, y); c.scale(k * (-1 if i % 2 else 1), k * (.93 + .07 * u)); q = skia.Paint(ColorFilter=skia.ColorFilters.Matrix([.62, .1, 0, 0, 0, .06, .56, 0, 0, 0, .04, .1, .6, 0, 0, 0, 0, 0, u, 0])); c.drawImage(im, -im.width() / 2, -im.height(), SMP, q); c.restore()
 def run():
-    RL = Light(tint=(.5, .5, .64), sat=.65, rim=(-7, -4, (255, 206, 140), .75)); s = shot('s1101', None, None, room='big', hand=2.4); s.bg('set_bedroom', scale=2.0, x=900, y=520, blur=4, bright=(.3, .32, .46)); d = dbl(s, 440, 'mws', right=True, mood='shock'); through(s, d, 420, 500, 300, 420); b = put(s, 'bobbie', 1060, 'mws', mood='shock', light=RL, z=3); b.st['bandaid'] = 'L'; b.set(.15, .5, 'in', x=2500); b.set(.1, .3, lean=16); b.arm('L', .1, (-.4, .2, 1, 0), .2, 'fist'); d.look(.1, .6, 0); d.arm('L', .4, (.7, .0, 1, 0), .25, 'spread'); t = s.say(d, .55, 'd013'); s.sfx(.2, 'steps_run', .7); s.sfx(.1, 'pan1', .0); s.tail = .2; s.grade = grade_dark
+    RL = Light(tint=(.5, .5, .64), sat=.65, rim=(-7, -4, (255, 206, 140), .75)); s = shot('s1101', None, None, room='big', hand=2.4); s.bg('set_bedroom', scale=2.0, x=900, y=520, blur=4, bright=(.3, .32, .46)); d = dbl(s, 440, 'mws', right=True, mood='shock'); through(s, d, 420, 500, 300, 420); b = put(s, 'bobbie', 1060, 'mws', mood='shock', light=RL, z=3); b.st['bandaid'] = 'L'; b.set(.15, .5, 'in', x=2500); b.set(.1, .3, lean=16); b.arm('L', .1, (-.4, .2, -1, 0), .2, 'fist'); d.look(.1, .6, 0); d.arm('L', .4, (.7, .0, 1, 0), .25, 'spread'); t = s.say(d, .55, 'd013'); s.sfx(.2, 'steps_run', .7); s.sfx(.1, 'pan1', .0); s.tail = .2; s.grade = grade_dark
     s = shot('s1102', None, 5.0, room='big', hand=2.6, cam=(960, 540, 1.0)); W1 = [('set_kitchen', 0), ('set_gus', 2150), ('set_hall', 4300), ('set_kitchen', 6450)]
     def strip(c, t):
         o = 1330 * t
@@ -109,7 +123,7 @@ def run():
     s = shot('s1103', 'set_hall', 2.7, room='big', cam=(960, 540, 1.1), hand=.8); s.move(.3, 960, 560, 1.5, 2.2); b = put(s, 'bobbie', 1700, 'mws', view='back', z=3, light=SIL); b.set(0, .35, 'out', x=1480); b.set(2.1, .5, 'in', x=2500); s.sfx(.2, 'boom', .6); s.sfx(-.0, 'breath', .3); s.sfx(1.5, 'phone_drop', .8, .3); s.grade = grade_dark
     s = shot('s1104', None, 1.8, room='big', hand=.4); s.bg('wh_row', scale=2.6, x=960, y=200, blur=6); ph = tex(f'{ART}/prop/p_cell.png')[0]; s.draw(1, lambda c, t: (c.drawRect(skia.Rect.MakeLTRB(-50, 560, 2000, 1200), fill((64, 62, 70))), c.drawLine(-50, 560, 2000, 560, line(6)), shadow(c, 960, 850, 260, 46, .6), c.save(), c.translate(960, 800), c.scale(1, .42), c.rotate(62 + 200 * math.exp(-t * 4) * (1 if t < 3 else 0)), c.scale(.6, .6), c.drawImage(ph, -ph.width() / 2, -ph.height() / 2, SMP), c.restore())); s.over(lambda c, t: glow(c, 960, 800, 300, (150, 190, 255), .35 * (1 if int(t * 9) % 7 else .5))); s.sfx(.1, 'steps_run', .5, .7); s.sfx(1.1, 'doorslam1', .6, .8); s.grade = grade_dark
     s = shot('s1105', None, None, room='big', hand=.4); s.bg('set_bedroom', scale=2.8, x=900, y=420, blur=9, bright=(.36, .4, .56)); d = put(s, 'bobbie', 960, 'cu', right=True, mood='worried', light=COLD, noarm='LR', z=2); d.look(0, -.5, 0); d.look(.8, -.1, .75, head=.6); s.sfx(.9, 'paper', .5); d.mood(1.5, 'hollow', .8); d.mood(2.6, 'sad', .8); t = s.say(d, 2.4, 'd014'); s.move(0, 960, 500, 1.2, 6); s.tail = 1.1; s.grade = grade_dark
-def standing(c, t):
-    for i in range(9): x = 380 + i * 760 - 1330 * t + 200; -200 < x < 2100 and (c.save(), c.translate(x, 960), c.scale(5.6, 5.6), c.drawPath(_man(), fill((12, 10, 16), 235)), c.restore())
-@functools.lru_cache(maxsize=2)
-def _man(): p = skia.Path(); p.addOval(skia.Rect.MakeLTRB(-11, -100, 11, -74)); p.addRoundRect(skia.Rect.MakeLTRB(-19, -73, 19, -30), 12, 12); p.addRect(skia.Rect.MakeLTRB(-13, -40, 13, 0)); return p
+def standing(c, t):                                                          # the neighbours, between us and the rooms, too dark to read
+    for i in range(9):
+        x = 580 + i * 760 - 1330 * t
+        if -400 < x < 2300: im = tex(f'{ART}/prop/{TOWN[(i * 3) % len(TOWN)]}.png')[0]; k = 640 / im.height(); c.save(); c.translate(x, 985); c.scale(k * (-1 if i % 2 else 1), k); c.drawImage(im, -im.width() / 2, -im.height(), SMP, skia.Paint(ColorFilter=skia.ColorFilters.Matrix([.2, .02, 0, 0, 0, .02, .17, 0, 0, 0, .02, .03, .22, 0, 0, 0, 0, 0, 1, 0]), ImageFilter=skia.ImageFilters.Blur(5, 0))); c.restore()

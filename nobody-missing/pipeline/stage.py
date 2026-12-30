@@ -29,11 +29,16 @@ def n1(t, seed=0., f=1.):                                                   # sm
 LIP = json.load(open(f'{R}/voices/lip.json')) if os.path.exists(f'{R}/voices/lip.json') else {}
 MK = ('open', 'w', 'rnd', 'tu', 'tl', 'tg', 'press', 'jaw')
 
+IDLE = dict(jacket=((.05, .70, 1, 0), None), jeans=((-.03, .86, 1, 0), None), hip=((-.02, .56, 1, 40), 'fist'), lanyard=((.44, .40, 1, 10), 'fist'), strap=((.30, .22, 1, 0), 'fist'), clasp=((.40, .60, 1, 20), 'relax'), clasp2=((.36, .64, 1, 20), None), elbow=((.52, .52, 1, 0), 'relax'))
+HABIT = dict(bobbie=['*jacket', '*jacket', 'Rjeans', None], gus=['*jacket', '*jeans', 'Rjacket', None], connie=['Llanyard', 'Rlanyard', None], mom=['Lclasp', None], kyle=['*jacket', 'Lelbow'], thib=[None, '*jeans'], ames=[None], coach=['*hip'])
+TALKY = dict(bobbie=.7, gus=.3, connie=.95, mom=.6, kyle=.35, thib=.4, coach=.9, ames=.2)
+GEST = [((-.46, .33, -1, -14), 'open'), ((-.38, .24, -1, 6), 'shrug'), ((-.50, .40, -1, -6), 'flat'), ((-.30, .22, -1, 10), 'pinch'), ((-.42, .28, -1, -20), 'open')]
+
 class Actor:
     def __init__(s, char, x=960, y=1500, h=1300, view='34', flip=False, mood='neutral', z=1., act=1., seed=None, par=1., head=None, **st):
         s.char, s.view = char, view; s.b = body(f'{char}_{view}'); s.x, s.y, s.h, s.a = Tr(x), Tr(y), Tr(h), Tr(1.); s.flip = flip; s.flips = []; s.par = par; s.z = z; s.acting = act; s.bl = st.pop('blur', 0)
         s.rng = random.Random(zlib.crc32(f'{char}{seed}'.encode())); s.sd = s.rng.random() * 50; s.moods = Tr(expr(*mood) if isinstance(mood, (list, tuple)) and not isinstance(mood[0], str) else expr(mood)); s.T = {k: Tr(v) for k, v in dict(yaw=0., pitch=0., tilt=0., lean=0., bend=0., gx=0., gy=0., shrug=0., squash=0., hx=0., hy=0., blink=0., wind=0., hipx=0., hipy=0., sq=0.).items()}
-        s.arms = {k: Tr(ARMS['rest']) for k in 'LR'}; s.hands = {k: Tr(tuple(HAND['relax'])) for k in 'LR'}; s.feet = {k: Tr((0., 0., 0.)) for k in 'LR'}; s.props = {'L': [], 'R': []}; s.says = []; s.walks = []; s.tremble = []; s.st = st; s.blinks = None; s.noblink = False; s.nods = []; s.chews = []; s.order = None; s.light = None; s.bright = 1.; s.cont_say = []
+        s.arms = {k: Tr(ARMS['rest']) for k in 'LR'}; s.hands = {k: Tr(tuple(HAND['relax'])) for k in 'LR'}; s.feet = {k: Tr((0., 0., 0.)) for k in 'LR'}; s.props = {'L': [], 'R': []}; s.says = []; s.walks = []; s.tremble = []; s.st = st; s.blinks = None; s.noblink = False; s.nods = []; s.auto = True; s.pock = set(); s.chews = []; s.order = None; s.light = None; s.bright = 1.; s.cont_say = []
     # ---- direction
     def mood(s, t, m, d=.2, e='back'): s.moods.to(t, expr(*m) if isinstance(m, (list, tuple)) else expr(m), d, e); return s
     def set(s, t, d=.35, e='io', **k):
@@ -57,6 +62,27 @@ class Actor:
     def close(s, t, d=.2, v=1.): s.T['blink'].to(t, v, d); return s
     def walk(s, t0, t1, x1, rate=None, x0=None):
         s.walks.append((t0, t1, x0, x1, rate)); return s
+    def idle(s):
+        """Nobody stands with both arms hanging: a habit for whichever arm the scene left alone, and a hand that talks along with the line."""
+        if s.view != '34' or s.walks or s.st.get('noauto'): return
+        r = random.Random(zlib.crc32(f'{s.char}{getattr(getattr(s, "shot", None), "id", "")}idle'.encode())); free = [k for k in 'LR' if not s.arms[k].k and not s.props[k] and k not in str(s.st.get('noarm', ''))]
+        if not free: return
+        if len(free) == 2:
+            h = r.choice(HABIT.get(s.char, [None])); k = r.choice('LR') if h and h[0] == '*' else (h or 'L')[0]
+            if h:
+                n = h[1:]; s.arms[k].v0 = IDLE[n][0]; s.hands[k].v0 = tuple(HAND[IDLE[n][1]]) if IDLE[n][1] else s.hands[k].v0; free = [q for q in free if q != k]
+                if not IDLE[n][1]: s.pock.add(k)
+                if n == 'clasp': o = free[0]; s.arms[o].v0 = IDLE['clasp2'][0]; s.hands[o].v0 = tuple(HAND['relax']); free = []
+        big = getattr(s, 'talky', TALKY.get(s.char, .6))
+        for st, i in s.says:
+            L = LIP.get(i)
+            if not free or not L or L['dur'] < 1.1 or r.random() > big: continue
+            k = free[-1]; B = [b for b in L['beats'] if b < L['dur'] - .35] or [.15]; g, hd = r.choice(GEST); a = max(st + B[0] - .2, 0); m = .8 + .3 * r.random(); P = lambda dx, dy: (g[0] * m + dx, g[1] + dy, g[2], g[3]); home = (s.arms[k].v0, s.hands[k].v0); s.arms[k].to(a, P(0, 0), .3, 'back'); s.hands[k].to(a + .06, tuple(HAND[hd]), .2, 'io'); last = a + .3
+            for j, b in enumerate(B[1:]):
+                q = st + b - .1
+                if q < last + .16: continue
+                s.arms[k].to(q, P(.03 * (-1) ** j, .07 + .03 * r.random()), .12, 'io'); s.arms[k].to(q + .13, P(.05 * (-1) ** j, 0), .26, 'soft'); last = q + .4
+            e = st + L['dur'] - .05; s.arms[k].to(max(e, last), home[0], .5, 'soft'); s.hands[k].to(max(e, last), home[1], .35, 'io')
     # ---- evaluation
     def mouthat(s, t):
         o = None; env = 0.; acc = 0.; tl = 0.
@@ -81,6 +107,7 @@ class Actor:
         return max(v, s.T['blink'](t))
     def motion(s, t): return s.x(t), s.T['yaw'](t), s.T['tilt'](t) + s.T['lean'](t) * .6, s.y(t)
     def state(s, t):
+        if s.auto: s.auto = False; s.idle()
         T = {k: v(t) for k, v in s.T.items()}; m, env, acc, tl = s.mouthat(t); A = s.acting; e = dict(s.moods(t)); br = math.sin(t * 2 * math.pi / 3.6 + s.sd); head = {}
         live = .55 + .45 * min(1, env * 1.5); tilt = T['tilt'] + n1(t, s.sd, .45) * 1.3 * A + tl * .95 * A; yaw = T['yaw'] + n1(t, s.sd + 3, .38) * .07 * A + tl * .035 * A; pitch = T['pitch'] + n1(t, s.sd + 7, .33) * .06 * A + acc * .16 * A
         for a, am, d in s.nods:
@@ -96,7 +123,7 @@ class Actor:
         head.update(yaw=yaw, pitch=pitch, blink=s.blinkat(t), e=e, m=m or {}, jaw=(m or {}).get('jaw', 0.) + e['open'] * .5 * (1 - (m or {}).get('talk', 0)), gx=T['gx'] + n1(t, s.sd + 11, 1.3) * .02, gy=T['gy'], sway=sway, lift=lift, wind=T['wind'], wt=t)
         st = dict(s.st); st.update(head=head, tilt=tilt, lean=T['lean'] + n1(t, s.sd + 13, .21) * .5 * A, bend=T['bend'] + acc * .35 * A, breath=br * (1 + T['shrug']), shrug=T['shrug'], squash=T['squash'], hoff=(T['hx'] + sx, T['hy'] + sy), hipo=(T['hipx'] + sx * .4, T['hipy']))
         for k in 'LR':
-            q = s.arms[k](t); w = n1(t, s.sd + ord(k), .5) * .012 + env * acc * .012 * A; st['arm' + k] = (q[0] + w, q[1] - abs(w) * .8, q[2], q[3] + n1(t, s.sd + ord(k) + 2, .7) * 1.5); st['hand' + k] = s.hands[k](t); st['foot' + k] = s.feet[k](t)
+            q = s.arms[k](t); w = n1(t, s.sd + ord(k), .5) * .012 + env * acc * .012 * A; st['arm' + k] = (q[0] + w, q[1] - abs(w) * .8, q[2], q[3] + n1(t, s.sd + ord(k) + 2, .7) * 1.5); st['hand' + k] = None if k in s.pock else s.hands[k](t); st['foot' + k] = s.feet[k](t)
             for a, b, p in s.props[k]:
                 if a <= t < b: st['prop' + k] = {**p, 'st': dict(t=t)}
         x = s.x(t)

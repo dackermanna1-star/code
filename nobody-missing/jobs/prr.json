@@ -1,0 +1,36 @@
+[
+ {
+  "id": "c_news",
+  "prompt": "The little girl from image 1 and the man in the suit from image 2 posing together for a town newspaper, drawn in exactly the same simple cartoon style as the two reference images: clean black ink outlines, big round white eyes with small black dot pupils, flat shading. The whole picture is black and white, only greys, like an old newspaper photo. The little girl with messy hair and freckles stands in front wrapped in a thick wool blanket and hugs an enormous smoked ham with a bone sticking out and a ribbon bow, nearly as big as she is; she stares blankly at the viewer. The man stands behind her with one hand on her shoulder and a very wide proud smile. Behind them a small-town town hall with a flag. No text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/bg0/c_kid_front.png",
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/x_tn6.png"
+  ],
+  "w": 832,
+  "h": 624,
+  "seed": 3,
+  "refsize": 352
+ },
+ {
+  "id": "c_freezer",
+  "prompt": "The same character as in the reference image, but as a small chubby ten year old boy, in exactly the same simple cartoon style: clean black ink outlines, big round white eyes with small black dot pupils, flat muted colors. He already has the same thin dark moustache and wears the same orange cap and a small brown jacket. He sits calmly inside an open white chest freezer between plastic bags of ice and small frozen fish, seen from the front and slightly above, covered in white frost, little icicles hanging from his cap and his moustache, bluish pale face, sleepy half closed eyes, completely content. Cold blue light. No text, no letters.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/gus_A_5.png"
+  ],
+  "w": 832,
+  "h": 624,
+  "seed": 3,
+  "refsize": 352
+ },
+ {
+  "id": "p_whoopie",
+  "prompt": "Same drawing style as the reference image: clean black ink outlines, flat muted colors, soft shading. A single object, centered, isolated on a plain solid flat bright magenta background, no shadow, no text, no letters: a chocolate whoopie pie seen from the side: a round dark brown chocolate cake on top, a thick layer of white cream in the middle, a round dark brown chocolate cake at the bottom, one bite missing.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 576,
+  "h": 576,
+  "seed": 9,
+  "refsize": 288
+ }
+]
