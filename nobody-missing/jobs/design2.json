@@ -1,0 +1,112 @@
+[
+ {
+  "id": "gus_side_1",
+  "prompt": "The same character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/gus_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 1
+ },
+ {
+  "id": "gus_side_2",
+  "prompt": "The same character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/gus_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 2
+ },
+ {
+  "id": "thib_side_1",
+  "prompt": "The same character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/thib_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 1
+ },
+ {
+  "id": "thib_side_2",
+  "prompt": "The same character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/thib_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 2
+ },
+ {
+  "id": "kyle_side_1",
+  "prompt": "The same character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/kyle_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 1
+ },
+ {
+  "id": "kyle_side_2",
+  "prompt": "The same character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/kyle_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 2
+ },
+ {
+  "id": "connie_side_1",
+  "prompt": "The same character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/connie_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 1
+ },
+ {
+  "id": "coach_side_1",
+  "prompt": "The same character from the reference image, identical face, hair and clothes. Full body in exact side view, strict profile facing right, standing perfectly straight, both legs straight and exactly together, near arm held straight and slightly forward away from the body, calm neutral closed-mouth expression, looking right. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/coach_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 384,
+  "seed": 1
+ },
+ {
+  "id": "bobbie_bun_1",
+  "prompt": "Edit the reference image: tie all of her hair up into a small tight bun on top of the head, so that the whole bare neck, the jacket collar and both shoulders are completely visible with no hair on them. Keep exactly the same pose, body, clothes, proportions, colors and position. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/bobbie_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 640,
+  "seed": 1
+ },
+ {
+  "id": "bobbie_bun_2",
+  "prompt": "Edit the reference image: tie all of her hair up into a small tight bun on top of the head, so that the whole bare neck, the jacket collar and both shoulders are completely visible with no hair on them. Keep exactly the same pose, body, clothes, proportions, colors and position. Plain solid flat bright magenta background, no shadow on the ground, no text, no letters. Identical drawing style, identical line thickness, identical colors.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/design/bobbie_A_1.png"
+  ],
+  "w": 640,
+  "h": 1024,
+  "refsize": 640,
+  "seed": 2
+ }
+]

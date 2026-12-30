@@ -11,7 +11,7 @@ class Body:
         P = np.asarray(P, float).reshape(-1, 2); hip, nk = s.J['hip'], s.J['neck']; u = np.clip((hip[1] - P[:, 1]) / (hip[1] - nk[1]), -.2, 1.25); v = P - hip; br = st.get('breath', 0.); v = v.copy(); w = np.exp(-((u - .66) / .3) ** 2); v[:, 0] *= 1 + .013 * br * w; v[:, 1] -= br * 4.2 * np.clip(u, 0, 1) * s.d.get('br', 1); sq = st.get('squash', 0.); v[:, 1] *= 1 - sq; v[:, 0] *= 1 + sq * .5
         a = np.radians(st.get('lean', 0.) + st.get('bend', 0.) * np.clip(u, 0, 1.1)); c, q = np.cos(a), np.sin(a); shr = st.get('shrug', 0.) * -26 * np.exp(-((u - 1.) / .16) ** 2) * np.clip(np.abs(P[:, 0] - nk[0]) / 120, 0, 1)
         return hip + np.stack([v[:, 0] * c - v[:, 1] * q, v[:, 0] * q + v[:, 1] * c + shr], 1) + st.get('hipo', (0, 0))
-    def legs(s, st, k): J = s.J; hp = s.tmap([J['hp' + k]], dict(hipo=st.get('hipo', (0, 0)), lean=st.get('lean', 0) * .3))[0]; f = st.get('foot' + k, (0, 0, 0)); an = J['an' + k] + np.array(f[:2]); kn, an = ik(hp, an, *s.llen[k], bend=s.d.get('knee', {}).get(k, 1) * st.get('kneedir', 1)); return hp, kn, an, f[2]
+    def legs(s, st, k): J = s.J; hp = s.tmap([J['hp' + k]], dict(hipo=st.get('hipo', (0, 0)), lean=st.get('lean', 0) * .3))[0]; f = st.get('foot' + k, (0, 0, 0)); an = J['an' + k] + np.array(f[:2]) + s.d.get('foff', (0, 0)); kn, an = ik(hp, an, *s.llen[k], bend=s.d.get('knee', {}).get(k, 1) * st.get('kneedir', 1)); return hp, kn, an, f[2]
     def leg(s, c, st, k):
         J = s.J; hp, kn, an, a = s.legs(st, k); ribbon(c, s.P('leg' + k), [J['hp' + k], J['kn' + k], J['an' + k]], [hp, kn, an], s.d['hw']['leg'], s.d.get('legcap', 30), s.d.get('ankcap', 6), 26, 70)
     def shoe(s, c, st, k):
@@ -20,29 +20,39 @@ class Body:
         J = s.J; m = 1 if k == 'L' else -1; sh = s.tmap([J['sh' + k]], st)[0]; T = st.get('arm' + k, ARMS['rest']); L = sum(s.alen[k]); tgt = sh + np.array([T[0] * m, T[1]]) * L
         if st.get('armabs' + k) is not None: tgt = np.asarray(st['armabs' + k], float)
         el, wr = ik(sh, tgt, *s.alen[k], bend=T[2] * m * (1 if s.view != 'side' else st.get('elb', -1) * m)); fa = math.degrees(math.atan2(wr[0] - el[0], wr[1] - el[1])); return sh, el, wr, fa + T[3] * m
+    def lift(s, A0, A1):                                                         # how far the arm has swung away from the way it was drawn
+        d = abs((math.degrees(math.atan2(*(A1[1] - A1[0])) - math.atan2(*(A0[1] - A0[0]))) + 180) % 360 - 180); u = min(max((d - s.d.get('cap0', 48)) / 24, 0), 1); return u * u * (3 - 2 * u)
     def arm(s, c, st, k, dark=0.):
-        J = s.J; sh, el, wr, ha = s.armpos(st, k); hd = st.get('hand' + k, 'relax'); side = (1 if k == 'L' else -1) * st.get('hside' + k, 1); pr = st.get('prop' + k); hs = s.d['hand']; sk = s.d['skin']; lw = s.d.get('lw', 5.)
+        J = s.J; sh, el, wr, ha = s.armpos(st, k); hd = st.get('hand' + k, 'relax'); side = (1 if k == 'L' else -1) * st.get('hside' + k, 1); pr = st.get('prop' + k); hs = s.d['hand']; sk = s.d['skin']; lw = s.d.get('hlw', s.d.get('lw', 5.))
         if s.view == 'side': side = st.get('hside' + k, 1)
         dirv = np.array([math.sin(math.radians(ha)), math.cos(math.radians(ha))]); at = wr - dirv * 6 * hs
         if pr and pr.get('under'): s.prop(c, pr, wr, ha, hs)
         if hd is not None: hand(c, at, ha, hd, side, hs, sk, lw, bandaid=st.get('bandaid') == k)
         if pr and not pr.get('under'): s.prop(c, pr, wr, ha, hs)
-        ribbon(c, s.P('arm' + k), [J['sh' + k], J['el' + k], J['wr' + k]], [sh, el, wr], s.d['hw']['arm'], s.d.get('armcap', 46), s.d.get('cuff', 4), 26, 62)
+        A0 = [J['sh' + k], J['el' + k], J['wr' + k]]; A1 = [sh, el, wr]; rb = lambda q: ribbon(c, s.P(q + k), A0, A1, s.d['hw']['arm'], s.d.get('armcap', 46), s.d.get('cuff', 4), 26, 62)
+        u = s.lift(A0, A1) if s.d.get('ink') else 0
+        if u < .995: rb('arm')
+        if u > .005: (c.saveLayerAlpha(None, int(255 * u)) if u < .995 else c.save()); rb('hi'); c.restore()
         return wr, ha
     def prop(s, c, pr, wr, ha, hs):
         c.save(); c.translate(*map(float, wr)); c.rotate(float(-ha)); c.translate(0, 62 * hs); c.rotate(float(pr.get('rot', 0))); c.scale(float(hs * pr.get('s', 1)), float(hs * pr.get('s', 1))); c.translate(float(pr.get('dx', 0)), float(pr.get('dy', 0))); pr['draw'](c, pr.get('st', {})); c.restore()
     def neckpos(s, st): return s.tmap([s.J['neck']], st)[0]
     def drawhead(s, c, st):
         if not s.head: return
-        p = s.neckpos(st) + np.array(st.get('hoff', (0, 0))); h = s.head; q = st.get('head', {}); a = st.get('tilt', 0.) + (st.get('lean', 0) + st.get('bend', 0)) * .55
-        c.save(); c.translate(*map(float, p)); c.rotate(float(a)); c.scale(s.hs, s.hs); c.translate(-float(h.d['pivot'][0]), -float(h.d['pivot'][1])); h.draw(c, q); c.restore()
+        p = s.neckpos(st) + np.array(st.get('hoff', (0, 0))); h = s.head; q = st.get('head', {}); hf = s.d['head'].get('flip')
+        if hf: q = dict(q, yaw=-q.get('yaw', 0.) - s.d['head'].get('prof', .45), gx=-q.get('gx', 0.))
+        a = st.get('tilt', 0.) + (st.get('lean', 0) + st.get('bend', 0)) * .55
+        c.save(); c.translate(*map(float, p)); c.rotate(float(a)); c.scale(-s.hs if s.d['head'].get('flip') else s.hs, s.hs); c.translate(-float(h.d['pivot'][0]), -float(h.d['pivot'][1])); h.draw(c, q); c.restore()
     def neck(s, c, st):
         n = s.d.get('neckv');
         if not n: return
         b = s.neckpos(st); w = n['w'] * .5; h = n['h']; a = math.radians(st.get('tilt', 0) * .5 + st.get('lean', 0) + st.get('bend', 0)); u = np.array([math.sin(a), -math.cos(a)]); t = b + u * h * .5 + np.array(st.get('hoff', (0, 0))) * .6; bb = b - u * h * .75; r = np.array([1., 0]); sk = s.d['skin']; p = skia.Path(); p.addPoly(pts([bb - r * w * 1.12, t - r * w, t + r * w, bb + r * w * 1.12]), True); c.drawPath(p, fill([v * .9 for v in sk])); c.drawPath(taper([t - r * w, b - r * w * 1.0, bb - r * w * 1.12], s.d.get('lw', 5.), 1, 1), fill(INKC)); c.drawPath(taper([t + r * w, b + r * w * 1.0, bb + r * w * 1.12], s.d.get('lw', 5.), 1, 1), fill(INKC))
     def draw(s, c, st):
         """canvas in body space (texture px)"""
+        if s.d.get('hipup'): h0 = st.get('hipo', (0, 0)); st = dict(st, hipo=(h0[0], h0[1] - s.d['hipup']))
         O = s.d.get('order') or (['legL', 'legR', 'shoeL', 'shoeR', 'neck', 'torso', 'head', 'armR', 'armL'] if s.view == '34' else ['armR', 'legR', 'shoeR', 'legL', 'shoeL', 'neck', 'torso', 'head', 'armL']); O = st.get('order', O); cut = st.get('crop')
+        if s.d.get('hips') and 'hips' not in O: O = ['hips'] + list(O)
+        if s.d.get('ink'): O = [q for o in O for q in ((['ink' + k for k in 'LR' if (st.get('noarm') or '').find(k) < 0 and 'arm' + k in O] + [o]) if o == 'torso' else [o])]
         for o in O:
             far = s.view == 'side' and o in ('armR', 'legR', 'shoeR')
             if cut and o[:3] in ('leg', 'sho'): continue
@@ -50,7 +60,8 @@ class Body:
             if o[:3] == 'leg': s.leg(c, st, o[3])
             elif o[:4] == 'shoe': s.shoe(c, st, o[4])
             elif o[:3] == 'arm': (st.get('noarm') or '').find(o[3]) < 0 and s.arm(c, st, o[3])
-            elif o == 'torso': im = tex(s.P('torso'))[0]; x0, y0 = s.d.get('toff', (0, 0)); g, src = gridtex(0, 0, im.width(), im.height(), 12, 16); mesh(c, s.P('torso'), s.tmap(g + (x0, y0), st), src, 12, 16)
+            elif o[:3] == 'ink': sh, el, wr, _ = s.armpos(st, o[3]); J = s.J; s.view != 'back' and s.lift([J['sh' + o[3]], J['el' + o[3]]], [sh, el]) > .5 and ribbon(c, s.P(o), [J['sh' + o[3]], J['el' + o[3]], J['wr' + o[3]]], [sh, el, wr], s.d['hw']['arm'], s.d.get('armcap', 46) + 14, 0, 26, 62)
+            elif o in ('torso', 'hips'): im = tex(s.P(o))[0]; x0, y0 = s.d.get('toff', (0, 0)); g, src = gridtex(0, 0, im.width(), im.height(), 12, 16); mesh(c, s.P(o), s.tmap(g + (x0, y0), st), src, 12, 16)
             elif o == 'neck': s.neck(c, st)
             elif o == 'head': s.drawhead(c, st)
             if far: c.restore()

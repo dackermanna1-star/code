@@ -110,7 +110,7 @@ class Actor:
         k = s.h(t) / s.b.H; LL = sum(s.b.llen['L']); spd = abs(x1 - x0) / (b - a) / k; r = rate or max(.75, min(1.6, .55 + spd / LL * .42)); stride = spd / r * .58; q = t - a; ph = q * r; am = min(1, q / .25 + .35, (b - t) / .25 + .35)
         x = x0 + (x1 - x0) * (t - a) / (b - a)
         if s.view == 'side':
-            f = walkfeet(ph, stride, LL * .13); st['footL'] = f[0]; st['footR'] = f[1]; c = 2 * math.pi * ph; st['hipo'] = (0, LL * (.035 + .028 * math.cos(c * 2 + .5))); sw = math.cos(c) * .36 * am
+            f = walkfeet(ph, stride, LL * .13); st['footL'] = f[0]; st['footR'] = f[1]; c = 2 * math.pi * ph; hh = min(stride * .5, LL * .6); st['hipo'] = (0, LL * .008 + (LL - math.sqrt(LL * LL - hh * hh)) * (.55 + .45 * math.cos(c * 2 + .35))); sw = math.cos(c) * .36 * am
             if getattr(s, 'runner', False):                                  # run: airborne, high knees, bent pumping arms
                 o = []
                 for z in (ph % 1., (ph + .5) % 1.):
