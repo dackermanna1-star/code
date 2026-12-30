@@ -1,0 +1,46 @@
+[
+ {
+  "id": "mitten",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Close view of an old wrought-iron fence in front of a foggy small-town front yard: somebody has put a single small red knitted child's mitten on top of one of the iron fence spikes, as people do with lost mittens. Wet fallen leaves, one bare tree, a pale clapboard house soft in the fog behind. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 11,
+  "refsize": 320
+ },
+ {
+  "id": "party",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. A 1970s basement rec room decorated for a small birthday party: wood-panel walls, orange paper streamers, a folding table with chips and a half-eaten sheet cake, a brown couch, string lights, low ceiling. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 11,
+  "refsize": 320
+ },
+ {
+  "id": "corkboard",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. A police station hallway wall seen straight on: a big wooden framed cork notice board, completely empty except for one single red thumbtack in the middle, a wooden bench below, pale green wall, a wall lamp. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 11,
+  "refsize": 320
+ },
+ {
+  "id": "sign_close",
+  "prompt": "Background art for an adult animated TV show, in exactly the same drawing style as the reference image: clean confident black ink outlines, flat muted colors, soft subtle shading, slightly washed watercolor texture, overcast New England light. No people, no text, no letters. Close view from slightly below: the bottom edge of a big brown weathered wooden plank board runs across the very top of the picture, held up by two thick square wooden posts, one at the far left and one at the far right. The whole wide space between the posts is open and empty: behind it, soft in the fog, a wet country road, dark pines, wet grass with orange leaves and a pale grey sky. Full-bleed picture: the painted scene runs past all four edges, no paper border, no unpainted margins.",
+  "refs": [
+   "/tmp/claude-0/s/580219458783/scratchpad/derry/art/plate.png"
+  ],
+  "w": 960,
+  "h": 544,
+  "seed": 11,
+  "refsize": 320
+ }
+]

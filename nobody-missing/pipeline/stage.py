@@ -165,7 +165,7 @@ def fogtex(seed, cl, lo=.38):
     a = np.clip((noise(seed) - lo) / (1 - lo), 0, 1) ** 1.2; b = np.dstack([a * cl[2], a * cl[1], a * cl[0], a * 255]).clip(0, 255).astype(np.uint8).copy(); im = skia.Image.fromarray(b, colorType=skia.kBGRA_8888_ColorType); return im.withDefaultMipmaps()
 def fog(c, t, a=.4, cl=(214, 220, 222), seed=1, v=22, y0=0, y1=H, s=3.2, lo=.38):
     im = fogtex(seed, cl, lo)
-    for k, (sp, sc, al) in enumerate(((1., 1., 1.), (-.6, 1.6, .7))): m = skia.Matrix(); m.setScale(s * sc, s * sc * .6); m.postTranslate(t * v * sp + k * 500, k * 90 + math.sin(t * .2 + k) * 14); p = skia.Paint(Shader=im.makeShader(skia.TileMode.kRepeat, skia.TileMode.kRepeat, SMP, m), Alphaf=a * al); c.drawRect(skia.Rect.MakeLTRB(-400, y0, W + 400, y1), p)
+    for k, (sp, sc, al) in enumerate(((1., 1., 1.), (-.6, 1.6, .7))): m = skia.Matrix(); m.setScale(s * sc, s * sc * .6); m.postTranslate(t * v * sp + k * 500, k * 90 + math.sin(t * .2 + k) * 14); sh = im.makeShader(skia.TileMode.kRepeat, skia.TileMode.kRepeat, SMP, m); sh = skia.Shaders.Blend(skia.BlendMode.kDstIn, sh, skia.GradientShader.MakeLinear([skia.Point(0, y0), skia.Point(0, y0 + 320)], [0x00FFFFFF, 0xFFFFFFFF])) if y0 > 0 else sh; p = skia.Paint(Shader=sh, Alphaf=a * al); c.drawRect(skia.Rect.MakeLTRB(-400, y0, W + 400, y1), p)
 def rain(c, t, n=230, a=.3, ang=9, sp=2500, ln=70, seed=3, cl=(214, 226, 236), w=1.8):
     r = np.random.RandomState(seed); X = r.rand(n) * (W + 500) - 250; Y0 = r.rand(n); d = .55 + .9 * r.rand(n); tn = math.tan(math.radians(ang)); y = (Y0 * (H + 300) + t * sp * d) % (H + 300) - 200; x = X - (y - H / 2) * tn
     for g in range(3): p = skia.Path(); [(p.moveTo(float(x[i]), float(y[i])), p.lineTo(float(x[i] - ln * d[i] * tn), float(y[i] + ln * d[i]))) for i in range(g, n, 3)]; c.drawPath(p, line(w * (.7 + .4 * g), cl, 255 * a * (.6 + .25 * g)))
@@ -200,12 +200,13 @@ class Shot:
         if bg: s.bg(bg)
     def bg(s, name, z=0., par=1., x=960, y=540, scale=None, flip=False, alpha=1., t0=-9, t1=1e9, blur=0, dx=0., bright=None):
         p = name if name.startswith('/') else f'{ART}/bg/{name}.png'; im = tex(p)[0]; k = scale or max(W / im.width(), H / im.height()) * 1.0
+        if par == 1 and not dx and not hasattr(s, 'ext'): s.ext = (x - im.width() * k / 2, y - im.height() * k / 2, x + im.width() * k / 2, y + im.height() * k / 2)
         def d(c, t):
             if not t0 <= t < t1: return
             c.save(); c.translate(x + dx * t, y); c.scale(-k if flip else k, k); q = skia.Paint(AntiAlias=True, Alphaf=alpha)
             if blur: q.setImageFilter(skia.ImageFilters.Blur(blur / k, blur / k))
             if bright: q.setColorFilter(skia.ColorFilters.Matrix(matrix(bright)))
-            c.drawImage(im, -im.width() / 2, -im.height() / 2, SMP, q); c.restore()
+            w, h = im.width(), im.height(); m = skia.Matrix(); m.setTranslate(-w / 2, -h / 2); q.setShader(im.makeShader(skia.TileMode.kMirror, skia.TileMode.kMirror, SMP, m)); e = 80 / k; c.drawRect(skia.Rect.MakeLTRB(-w / 2 - e, -h / 2 - e, w / 2 + e, h / 2 + e), q); c.restore()   # mirrored edge so a camera shake never shows black
         s.items.append((z, par, d, None)); return s
     def move(s, t, x, y, k, d, e='soft'): s.cam.to(t, (x, y, k), d, e); return s
     def shake(s, t, amp=14, d=.4): s.shk.append((t, amp, d)); return s
@@ -222,6 +223,8 @@ class Shot:
     def length(s): return s.dur if s.dur else s.end + s.tail
     def frame(s, t, surf):
         c = surf.getCanvas(); c.restoreToCount(1); c.resetMatrix(); c.clear(0xFF000000); cx, cy, k = s.cam(t); hh = s.handheld; cx += n1(t, 1.3, .23) * 5 * hh; cy += n1(t, 4.1, .27) * 4 * hh; ro = n1(t, 8.8, .19) * .12 * hh
+        if hasattr(s, 'ext'):                                                 # keep the frame inside the painting
+            x0, y0, x1, y1 = s.ext; k = max(k, 1.012, W / (x1 - x0) * 1.012, H / (y1 - y0) * 1.012); hw, h2 = 960 / k + 3, 540 / k + 3; cx = min(max(cx, x0 + hw), x1 - hw) if x1 - x0 > 2 * hw else (x0 + x1) / 2; cy = min(max(cy, y0 + h2), y1 - h2) if y1 - y0 > 2 * h2 else (y0 + y1) / 2
         for a, am, d in s.shk:
             u = (t - a) / d
             if 0 <= u < 1: g = am * (1 - u) ** 2; cx += n1(t, 2, 19) * g; cy += n1(t, 5, 21) * g

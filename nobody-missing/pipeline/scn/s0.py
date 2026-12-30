@@ -48,28 +48,42 @@ def build():
         r = smooth((t - tt + 1.9) / 1.8); hx, hy = lerp(1560, 1400, r), lerp(1500, 700, r); P = [(hx + 330, hy + 640), (hx + 150, hy + 330), (hx, hy)]; c.drawPath(taper(P, 214, 1, .8), fill(INKC)); c.drawPath(taper(P, 194, 1, .8), fill((54, 84, 66))); c.save(); c.translate(hx, hy); c.rotate(-24 + 3 * math.sin(t * 1.4)); mit = spline([(-74, 40), (-84, -60), (-64, -160), (0, -196), (62, -160), (78, -70), (120, -120), (152, -92), (124, -10), (76, 44)], True, .9); c.drawPath(mit, fill((158, 48, 48))); c.drawPath(mit, line(9)); c.drawRoundRect(skia.Rect.MakeLTRB(-86, 26, 86, 78), 18, 18, fill((178, 62, 58))); c.drawRoundRect(skia.Rect.MakeLTRB(-86, 26, 86, 78), 18, 18, line(8)); c.restore(); c.drawPaint(skia.Paint(Color=col((10, 40, 50), 90)))
     s.over(me); s.over(lambda c, t: darkness(c, [(HOLE[0], HOLE[1], 900 * (1 - shut(t)) + 1, 800 * (1 - shut(t)) + 1, 0, .1)], .25 + .75 * shut(t))); s.say(None, .8, 'b007|under'); s.sfx(-3, 'underwater', .7); [s.sfx(tt + .5 + i * .42, 'sack-drop-01|under', .8) for i in range(4)]; s.sfx(tt + 2.2, 'boom', .9); s.dur = tt + 3.1
     title(); bedroom()
-HOLE = [960, 330]
+HOLE = [1000, 342]
 def partyhat(c, a, t, cl):
     x, y, h, st = a.state(t); b = a.b; k = h / b.H; p = b.neckpos(st) + np.array(st.get('hoff', (0, 0))); tl = math.radians(st['tilt'] + (st['lean'] + st['bend']) * .55); hd = b.head; o = (np.array(hd.map([(hd.c[0] + 30, hd.d.get('crown', hd.c[1] - hd.r[1] * 1.75))], st['head'])[0]) - hd.d['pivot']) * b.hs; q = p + np.array([o[0] * math.cos(tl) - o[1] * math.sin(tl), o[0] * math.sin(tl) + o[1] * math.cos(tl)]) - b.ground; q = q * k; c.save(); c.translate(float(x + (-q[0] if a.flip else q[0])), float(y + q[1])); c.rotate(float(math.degrees(-tl if a.flip else tl) + (10 if a.flip else -8))); z = h / 1230.; c.scale(z, z); P = skia.Path(); P.addPoly(pts([(-62, 22), (0, -128), (62, 22)]), True); c.drawPath(P, fill(cl)); c.save(); c.clipPath(P); [c.drawCircle(u, v, 11, fill((250, 236, 200))) for u, v in ((-24, 0), (18, -14), (-4, -48), (10, -86))]; c.restore(); c.drawPath(P, line(6)); c.drawCircle(0, -132, 15, fill((250, 236, 200))); c.drawCircle(0, -132, 15, line(5)); c.restore()
 def bubbles(c, t, n=26, seed=9):
     r = np.random.RandomState(seed)
     for i in range(n): z = 2 + 9 * r.rand() ** 2; x = r.rand() * W + 16 * math.sin(t * 1.4 + i); y = (r.rand() * (H + 200) - t * (60 + 9 * z)) % (H + 200) - 100; c.drawCircle(float(x), float(y), float(z), line(1.8, (206, 236, 240), 120))
 # ================================================ TITLE
-SIGN = dict(x=1260, y=430, w=560, h=250, rot=0, px=1260, py=640, pw=430, ph=80)
+SIGN = dict(x=1500, y=352, w=600, h=290, rot=-4, px=1506, py=812, pw=270, ph=56)
 def title():
     def T(id, bg, d, a, b, fogk=.5, **k): s = shot(id, bg, d, room='out', cam=a, hand=.3); s.move(0, *b, d + .3, 'lin'); s.over(lambda c, t: fog(c, t, fogk, seed=3, y0=200)); s.grade = lambda c, t: (wash(c, (222, 230, 234), 1.), vignette(c, .4)); return s
     s = T('s101', 'town_road', 3.3, (900, 560, 1.0), (980, 545, 1.06), .7); s.fadein = .8; s.over(lambda c, t: leaves(c, t, 7)); s.draw(1, lambda c, t: signtext(c, t, 0)); credit(s, .8, 3.0, 'A TOWN IN MAINE', 420, 300)
-    s = T('s102', 'drain', 3.1, (960, 560, 1.18), (960, 560, 1.06), .25); s.over(lambda c, t: rain(c, t, 60, .2))
+    s = T('s102', 'mitten', 3.1, (960, 560, 1.18), (960, 560, 1.06), .25); s.over(lambda c, t: rain(c, t, 60, .2))
     s = T('s103', 'main_street', 3.3, (900, 540, 1.04), (1010, 540, 1.08), .7); s.over(lambda c, t: leaves(c, t, 9))
     s = T('s104', 'corkboard', 3.4, (960, 560, 1.0), (960, 480, 1.22), 0.); s.draw(1, lambda c, t: plaque(c))
     s = T('s105', 'mill', 3.2, (960, 520, 1.0), (960, 500, 1.08), .7)
-    s = T('s106', 'town_road', 5.4, (SIGN['x'], SIGN['y'] + 60, 1.7), (SIGN['x'], SIGN['y'] + 110, 2.0), .55); s.draw(1, lambda c, t: signtext(c, t, 1)); s.over(lambda c, t: wash(c, tuple(lerp(np.array((255., 255, 255)), np.array((90., 100, 120)), smooth((t - 2.6) / 1.4))), 1.)); s.fadeout = .7; s.sfx(1.5, 'creak3', .22)
+    s = T('s106', 'sign_close', 5.6, (960, 560, 1.0), (960, 560, 1.09), .6); s.draw(1, title_sign); s.over(lambda c, t: leaves(c, t, 6)); s.over(lambda c, t: wash(c, tuple(lerp(np.array((255., 255, 255)), np.array((90., 100, 120)), smooth((t - 3.6) / 1.4))), 1.)); s.fadeout = .7; s.sfx(.4, 'creak3', .22); s.sfx(2.9, 'creak3', .16)
+TS = dict(y=150, x=960, w=1060, h=250, L=250)
+def title_sign(c, t):
+    """the little board under WELCOME TO DERRY, swinging on two chains; somebody repaints the year"""
+    g = TS; w, h, L = g['w'], g['h'], g['L']; a = 2.1 * math.exp(-t * .16) * math.sin(t * 1.75 + .6); dx = L * math.sin(math.radians(a * 2.2)); c.save(); c.translate(g['x'], g['y'])
+    for sd in (-1, 1):
+        x0 = sd * w * .37; x1 = x0 + dx; y1 = L + sd * w * .37 * math.sin(math.radians(a)); n = 9; ang = math.degrees(math.atan2(x1 - x0, y1))
+        for i in range(n):
+            u = (i + .5) / n; c.save(); c.translate(x0 + (x1 - x0) * u, y1 * u); c.rotate(-ang); r = skia.Rect.MakeLTRB(-11, -L / n * .68, 11, L / n * .68) if i % 2 else skia.Rect.MakeLTRB(-4.5, -L / n * .68, 4.5, L / n * .68); c.drawRoundRect(r, 10 if i % 2 else 4, 10 if i % 2 else 4, line(13)); c.drawRoundRect(r, 10 if i % 2 else 4, 10 if i % 2 else 4, line(6, (126, 128, 132))); c.restore()
+    c.translate(dx, L); c.rotate(a); P = skia.Path(); r = np.random.RandomState(4); e = [(-w / 2 + w * i / 14, 2.4 * r.randn()) for i in range(15)]; f = [(w / 2 - w * i / 14, h + 2.4 * r.randn()) for i in range(15)]; P.addPoly(pts(e + f), True); Q = skia.Path(P); Q.offset(9, 11); c.drawPath(Q, fill((52, 44, 42))); c.drawPath(P, fill((226, 224, 212))); c.save(); c.clipPath(P); c.drawRect(skia.Rect.MakeLTRB(-w / 2, h - 34, w / 2, h), fill((150, 146, 140), 90))
+    for i in range(34): x = (r.rand() - .5) * w; y = r.rand() * h; l = 40 + 190 * r.rand(); c.drawPath(taper([(x, y), (x + l * .5, y + 3 * r.randn()), (x + l, y + 3 * r.randn())], 2.6, .1, .1, 12), fill((120, 116, 110), 130))
+    for i in range(9): x = (r.rand() - .5) * w; c.drawPath(taper([(x, h), (x + 2, h - 20 - 50 * r.rand())], 9, 1, .1, 8), fill((132, 104, 78), 70))
+    text(c, 'NOBODY MISSING', 0, h * .55, 'sign', 104, (42, 38, 42), align=.5, track=4); text(c, 'SINCE', -88, h * .86, 'signr', 46, (42, 38, 42), align=.5, track=4); c.drawRect(skia.Rect.MakeLTRB(-10, h * .67, 162, h * .9), fill((236, 235, 226))); text(c, '1911', 76, h * .86, 'signr', 46, (120, 34, 30), align=.5, track=4); c.restore(); c.drawPath(P, line(8))
+    for sd in (-1, 1): c.drawCircle(sd * w * .37, 13, 9, fill((92, 94, 98))); c.drawCircle(sd * w * .37, 13, 9, line(5))
+    c.restore()
 def credit(s, a, b, tx, x, y): pass
 def plaque(c): x, y = PLQ; r = skia.Rect.MakeLTRB(x - 270, y - 40, x + 270, y + 40); c.drawRoundRect(r, 8, 8, fill((226, 214, 178))); c.drawRoundRect(r, 8, 8, line(6)); text(c, 'MISSING PERSONS', x, y + 17, 'sign', 50, align=.5, track=1)
 PLQ = (960, 170)
 def signtext(c, t, big):
     g = SIGN; c.save(); c.translate(g['x'], g['y']); c.rotate(g['rot']); text(c, 'WELCOME TO', 0, -g['h'] * .2, 'signr', g['h'] * .17, (236, 232, 214), align=.5, track=3); text(c, 'DERRY', 0, g['h'] * .2, 'sign', g['h'] * .42, (236, 232, 214), align=.5, track=6); text(c, 'MAINE', 0, g['h'] * .39, 'signr', g['h'] * .13, (236, 232, 214), align=.5, track=5); c.restore()
-    a = 1.6 * math.sin(t * 1.5); c.save(); c.translate(g['px'], g['py'] - g['ph']); c.rotate(a + g['rot']); c.translate(0, g['ph']); n = 1911; text(c, 'NOBODY MISSING', 0, g['ph'] * .02, 'sign', g['ph'] * .52, (40, 34, 32), align=.5, track=1.5); text(c, 'SINCE 1911', 0, g['ph'] * .36, 'signr', g['ph'] * .26, (40, 34, 32), align=.5, track=2); c.restore()
+    c.save(); c.translate(g['px'], g['py']); c.rotate(3.2); text(c, 'NOBODY MISSING', 0, g['ph'] * .02, 'sign', g['ph'] * .52, (40, 34, 32), align=.5, track=1.5); text(c, 'SINCE 1911', 0, g['ph'] * .36, 'signr', g['ph'] * .26, (40, 34, 32), align=.5, track=2); c.restore()
 # ================================================ BEDROOM
 def bedroom():
     from scn.s8 import tee
