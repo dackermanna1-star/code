@@ -1,6 +1,6 @@
 """Run big models quickly on a CPU without AMX: int8 (VNNI) linear layers for the heavy lifting, everything else in float32."""
 import torch, torch.nn as nn, torch.nn.functional as F
-torch.backends.quantized.engine='onednn'
+import os; torch.backends.quantized.engine=os.environ.get('QENG','onednn')
 AMX='amx_tile' in open('/proc/cpuinfo').read()
 class QLin(nn.Module):
     def __init__(s,l):
@@ -10,12 +10,13 @@ class FLin(nn.Module):
     """keeps bf16 weights in memory, computes in exact float32"""
     def __init__(s,l): super().__init__(); s.weight=l.weight; s.bias=l.bias; s.in_features,s.out_features=l.in_features,l.out_features
     def forward(s,x): return F.linear(x.float(),s.weight.float(),None if s.bias is None else s.bias.float())
+def trim(): import ctypes; ctypes.CDLL('libc.so.6').malloc_trim(0)
 def swap(m,cls,skip=()):
     n=0
     for name,c in list(m.named_modules()):
         for k,l in list(c.named_children()):
             full=f'{name}.{k}' if name else k
-            if type(l) is nn.Linear and not any(q in full for q in skip): setattr(c,k,cls(l)); l.weight=None if cls is QLin else l.weight; n+=1
+            if type(l) is nn.Linear and not any(q in full for q in skip): setattr(c,k,cls(l)); l.weight=None if cls is QLin else l.weight; n+=1; n%12 or trim()
     return n
 def floats(m,keep=(FLin,)):
     for c in m.modules():

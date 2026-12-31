@@ -221,6 +221,7 @@ def wash(c, cl, a, mode=skia.BlendMode.kMultiply): c.drawPaint(skia.Paint(Color=
 def vignette(c, a=.35): c.drawPaint(skia.Paint(Shader=skia.GradientShader.MakeRadial(skia.Point(W / 2, H / 2), 1180, [col((0, 0, 0), 0), col((6, 8, 16), 0), col((6, 8, 16), 255 * a)], [0, .55, 1])))
 
 # ------------------------------------------------------------------ shot
+_bgs = {}
 class Shot:
     def __init__(s, id, bg=None, dur=None, cam=(960, 540, 1.), tail=.35, grade=None, fade=None, hand=1.):
         s.id, s.dur, s.tail = id, dur, tail; s.cam = Tr(tuple(cam)); s.items = []; s.cues = []; s.end = 0.; s.fadein = s.fadeout = 0.; s.grade = grade; s.handheld = hand; s.shk = []; s.overs = []; s.music = []; s.sub = []
@@ -228,12 +229,18 @@ class Shot:
     def bg(s, name, z=0., par=1., x=960, y=540, scale=None, flip=False, alpha=1., t0=-9, t1=1e9, blur=0, dx=0., bright=None):
         p = name if name.startswith('/') else f'{ART}/bg/{name}.png'; im = tex(p)[0]; k = scale or max(W / im.width(), H / im.height()) * 1.0
         if par == 1 and not dx and not hasattr(s, 'ext'): s.ext = (x - im.width() * k / 2, y - im.height() * k / 2, x + im.width() * k / 2, y + im.height() * k / 2)
-        def d(c, t):
+        w, h = im.width(), im.height(); e = 80 / k; key = (p, round(k, 4), alpha, blur, bright); r = 1. if blur < 3 else .5 if blur < 9 else .25
+        def d(c, t):                                                         # painted, softened and tinted once; after that it is just a picture
             if not t0 <= t < t1: return
-            c.save(); c.translate(x + dx * t, y); c.scale(-k if flip else k, k); q = skia.Paint(AntiAlias=True, Alphaf=alpha)
-            if blur: q.setImageFilter(skia.ImageFilters.Blur(blur / k, blur / k))
-            if bright: q.setColorFilter(skia.ColorFilters.Matrix(matrix(bright)))
-            w, h = im.width(), im.height(); m = skia.Matrix(); m.setTranslate(-w / 2, -h / 2); q.setShader(im.makeShader(skia.TileMode.kMirror, skia.TileMode.kMirror, SMP, m)); e = 80 / k; c.drawRect(skia.Rect.MakeLTRB(-w / 2 - e, -h / 2 - e, w / 2 + e, h / 2 + e), q); c.restore()   # mirrored edge so a camera shake never shows black
+            if key not in _bgs:
+                q = skia.Paint(AntiAlias=True); m = skia.Matrix(); m.setTranslate(-w / 2, -h / 2)
+                if blur: q.setImageFilter(skia.ImageFilters.Blur(blur / k, blur / k))
+                if bright: q.setColorFilter(skia.ColorFilters.Matrix(matrix(bright)))
+                R = max(k, 1.) * r if blur else max(1., min(k, 1.35)); sw, sh = math.ceil((w + 2 * e) * R), math.ceil((h + 2 * e) * R); sf = skia.Surface(sw, sh); o = sf.getCanvas(); o.scale(R, R); o.translate(w / 2 + e, h / 2 + e)
+                q.setShader(level(p, 0)[0].makeShader(skia.TileMode.kMirror, skia.TileMode.kMirror, LIN, m)); o.drawRect(skia.Rect.MakeLTRB(-w / 2 - e, -h / 2 - e, w / 2 + e, h / 2 + e), q)   # mirrored edge so a camera shake never shows black
+                if len(_bgs) > 14: _bgs.pop(next(iter(_bgs)))
+                _bgs[key] = (sf.makeImageSnapshot(), R)
+            g, R = _bgs[key]; c.save(); c.translate(x + dx * t, y); c.scale((-k if flip else k) / R, k / R); c.drawImage(g, -(w / 2 + e) * R, -(h / 2 + e) * R, LIN, skia.Paint(Alphaf=alpha)); c.restore()
         s.items.append((z, par, d, None)); return s
     def move(s, t, x, y, k, d, e='soft'): s.cam.to(t, (x, y, k), d, e); return s
     def shake(s, t, amp=14, d=.4): s.shk.append((t, amp, d)); return s

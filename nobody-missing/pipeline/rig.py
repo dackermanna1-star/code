@@ -3,6 +3,19 @@ import skia, numpy as np, math, json, functools, os
 R = '/tmp/claude-0/s/580219458783/scratchpad/derry'; ART = os.environ.get('DERRY_ART', f'{R}/art')
 SMP = skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear)
 INKC = (30, 20, 20)
+_op = skia.Op
+def Op(a, b, op):
+    """skia's path union very rarely gives up on nearly touching curves: nudge by a few hundredths of a pixel and try again"""
+    for e in (0, .03, -.05, .11, -.17):
+        try:
+            q = b
+            if e: q = skia.Path(b); q.offset(e, -.7 * e)
+            return _op(a, q, op)
+        except RuntimeError: pass
+    if op == skia.kUnion_PathOp: q = skia.Path(a); q.addPath(b); return q
+    return a
+skia.Op = Op
+
 col = lambda c, a=255: skia.Color(int(c[0]), int(c[1]), int(c[2]), int(a))
 def fill(c, a=255, **k): return skia.Paint(Color=col(c, a), AntiAlias=True, **k)
 def line(w, c=INKC, a=255): return skia.Paint(Color=col(c, a), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=float(w), StrokeCap=skia.Paint.kRound_Cap, StrokeJoin=skia.Paint.kRound_Join)
@@ -13,7 +26,7 @@ lerp = lambda a, b, u: a + (b - a) * u
 def tex(path):
     im = skia.Image.open(path)
     if im is None: raise FileNotFoundError(path)
-    im = im.withDefaultMipmaps() if hasattr(im, 'withDefaultMipmaps') else im
+    _src[im.uniqueID()] = path
     return im, im.makeShader(skia.TileMode.kClamp, skia.TileMode.kClamp, SMP)
 @functools.lru_cache(maxsize=30)
 def gridindex(nx, ny):
@@ -25,9 +38,42 @@ def pts(a): return [skia.Point(x, y) for x, y in np.asarray(a, float).tolist()]
 @functools.lru_cache(maxsize=60)
 def gridtex(x0, y0, x1, y1, nx, ny):
     u, v = np.meshgrid(np.linspace(x0, x1, nx + 1), np.linspace(y0, y1, ny + 1)); g = np.stack([u.ravel(), v.ravel()], 1); return g, pts(g)
-def mesh(c, path, dst, src, nx, ny, paint=None):
-    p = paint or skia.Paint(AntiAlias=True); p.setShader(tex(path)[1])
-    c.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode, pts(dst), src, None, gridindex(nx, ny)), p, skia.BlendMode.kSrcOver)
+@functools.lru_cache(maxsize=200)
+def solid(path):                                                            # integral image of "is anything painted here", at 1/8 size
+    im = tex(path)[0]; a = im.toarray(colorType=skia.kRGBA_8888_ColorType)[..., 3] > 0; h, w = a.shape; b = np.zeros((-(-h // 8), -(-w // 8)), bool); a = np.pad(a, ((0, b.shape[0] * 8 - h), (0, b.shape[1] * 8 - w))); b = a.reshape(b.shape[0], 8, b.shape[1], 8).any((1, 3)); return np.pad(b.astype(np.int32), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+_keep = {}; _span = {}
+def painted(path, src, nx, ny):
+    """triangles whose cell holds any paint: skipping the empty ones is most of the drawing time"""
+    k = (path, nx, ny, len(src)) + tuple((round(q.x(), 1), round(q.y(), 1)) for q in (src[0], src[nx], src[len(src) // 2], src[-1]))
+    if k not in _keep:
+        I = solid(path); g = np.array([(q.x(), q.y()) for q in src]).reshape(ny + 1, nx + 1, 2); C = np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, :-1], g[1:, 1:]]); lo = np.floor((C.min(0) - 12) / 8).astype(int); hi = np.ceil((C.max(0) + 12) / 8).astype(int); H, Wd = I.shape[0] - 1, I.shape[1] - 1
+        x0, y0 = lo[..., 0].clip(0, Wd - 1), lo[..., 1].clip(0, H - 1); x1, y1 = hi[..., 0].clip(1, Wd), hi[..., 1].clip(1, H); on = (I[y1, x1] - I[y0, x1] - I[y1, x0] + I[y0, x0]) > 0; F = np.array(gridindex(nx, ny)).reshape(ny * nx, 6); _keep[k] = F[on.ravel()].ravel().tolist()
+    return _keep[k]
+# Skia's own mip chain is rebuilt on every draw here (its cache is tiny), so half-octave copies are made once and the nearest larger one is used.
+LIN = skia.SamplingOptions(skia.FilterMode.kLinear); _lv = {}; _src = {}
+def level(path, i):
+    k = (path, i)
+    if k not in _lv:
+        im = skia.Image.open(path); w, h = im.width(), im.height(); a = np.empty((h, w, 4), np.uint8); im.readPixels(skia.ImageInfo.Make(w, h, skia.kBGRA_8888_ColorType, skia.kPremul_AlphaType), a, w * 4, 0, 0)
+        if i: import cv2; a = cv2.resize(a, (max(1, round(w * 2 ** (-i / 2))), max(1, round(h * 2 ** (-i / 2)))), interpolation=cv2.INTER_AREA)
+        q = skia.Image.fromarray(np.ascontiguousarray(a), colorType=skia.kBGRA_8888_ColorType, alphaType=skia.kPremul_AlphaType, copy=True) if _FA else skia.Image.MakeRasterData(skia.ImageInfo.Make(a.shape[1], a.shape[0], skia.kBGRA_8888_ColorType, skia.kPremul_AlphaType), skia.Data.MakeWithCopy(a.tobytes()), a.shape[1] * 4)
+        if len(_lv) > 90: _lv.pop(next(iter(_lv)))
+        P = skia.Paint(); P.setShader(q.makeShader(skia.TileMode.kClamp, skia.TileMode.kClamp, LIN, skia.Matrix.Scale(w / a.shape[1], h / a.shape[0]))); _lv[k] = (q, P, w / a.shape[1], h / a.shape[0])   # setShader copies the whole picture, so it happens once
+    return _lv[k]
+_FA = True; _at = {}
+def pick(key, scale):
+    """level for a drawing scale; sticky, so a slow push-in never pops between two copies"""
+    i = _at.get(key)
+    if i is None or not .5 <= scale * 2 ** (i / 2) <= 1.3: i = _at[key] = int(np.clip(np.floor(-2 * np.log2(max(scale, 1e-3)) + 1e-6), 0, 9))
+    return i
+def mesh(c, path, dst, src, nx, ny):
+    ix = painted(path, src, nx, ny)
+    if not ix: return
+    d = np.asarray(dst, float); e = _span.get(id(src)) if len(src) > 200 else None
+    if e is None: g = np.array([(q.x(), q.y()) for q in src]); e = (float(np.abs(np.diff(g[:nx + 1], axis=0)).sum() + np.abs(np.diff(g[::nx + 1], axis=0)).sum())); len(src) > 200 and _span.__setitem__(id(src), e)
+    m = c.getTotalMatrix(); k = math.sqrt(abs(m.getScaleX() * m.getScaleY() - m.getSkewX() * m.getSkewY())); f = float(np.linalg.norm(np.diff(d[:nx + 1], axis=0), axis=1).sum() + np.linalg.norm(np.diff(d[::nx + 1], axis=0), axis=1).sum()) / max(e, 1e-6)
+    p = level(path, pick(path, k * f))[1]
+    ix and c.drawVertices(skia.Vertices(skia.Vertices.kTriangles_VertexMode, pts(dst), src, None, ix), p, skia.BlendMode.kSrcOver)
 
 # ------------------------------------------------------------------ smooth paths
 def spline(P, closed=False, k=.5):
@@ -204,3 +250,13 @@ def hand(c, at, ang, pose='relax', side=1, scale=1., skin=(245, 208, 180), lw=4.
         for u in (-3, 3): c.drawCircle(-w * .9, u, .9, bf((150, 96, 66))); c.drawCircle(w * .9, u, .9, bf((150, 96, 66)))
         c.restore()
     c.restore()
+
+# plain pictures drawn smaller than life go through the same prepared copies
+_draw = skia.Canvas.drawImage
+def drawImage(c, im, *a, **k):
+    if len(a) >= 3 and a[2] is SMP and im.uniqueID() in _src and (len(a) < 4 or a[3] is None or a[3].getImageFilter() is None):
+        m = c.getTotalMatrix(); z = math.sqrt(abs(m.getScaleX() * m.getScaleY() - m.getSkewX() * m.getSkewY())); q = pick(('i', im.uniqueID()), z)
+        g = level(_src[im.uniqueID()], q)
+        c.save(); c.translate(float(a[0]), float(a[1])); c.scale(g[2], g[3]); _draw(c, g[0], 0, 0, LIN, *a[3:]); c.restore(); return
+    return _draw(c, im, *a, **k)
+skia.Canvas.drawImage = drawImage

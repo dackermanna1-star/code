@@ -18,11 +18,15 @@ CAR = dict(seat=560, dash=850)
 def carshot(id, dur=None, night=0., **k):
     s = shot(id, None, dur, room='car', hand=.4, **k)
     s.items.append((.05, 1., roadback, None)); s.bg('buick_in', z=0); bump = lambda t: 2.2 * n1(t, 3, 5) + 1.4 * n1(t, 6, 11); s.bump = bump; s.sfx(0, 'car_in', .35); return s
+_wd = []
+def woods():
+    if not _wd: sf = skia.Surface(2800, 1700); o = sf.getCanvas(); o.translate(1400, 800); m = skia.Matrix(); m.setTranslate(-1273, -672); o.drawRect(skia.Rect.MakeLTRB(-1400, -800, 1400, 900), skia.Paint(ImageFilter=skia.ImageFilters.Blur(2.2, 2.2), Shader=level(f'{ART}/bg/woods.png', 0)[0].makeShader(skia.TileMode.kMirror, skia.TileMode.kClamp, LIN, m))); _wd.append(sf.makeImageSnapshot())
+    return _wd[0]
 def roadback(c, t):
     """the road running away behind them, seen through the glass: an endless zoom-out of the woods painting"""
-    wd = tex(f'{ART}/bg/woods.png')[0]; mk = tex(f'{ART}/bg/buick_mask.png')[0]; c.saveLayer(None, skia.Paint(BlendMode=skia.BlendMode.kMultiply)); P = 2.6
+    mk = tex(f'{ART}/bg/buick_mask.png')[0]; c.saveLayer(None, skia.Paint(BlendMode=skia.BlendMode.kMultiply)); P = 2.6
     for i in (0, 1):
-        u = (t / P + i * .5) % 1.; z = .8 * 1.75 ** (1 - u); w = 1. if i == 0 else 1 - abs(2 * u - 1); q = skia.Paint(Alphaf=w, ImageFilter=skia.ImageFilters.Blur(2.4 / z, 2.4 / z)); c.save(); c.translate(960, 452); c.scale(z, z); m = skia.Matrix(); m.setTranslate(-1273, -672); q.setShader(wd.makeShader(skia.TileMode.kMirror, skia.TileMode.kClamp, SMP, m)); c.drawRect(skia.Rect.MakeLTRB(-1400, -800, 1400, 900), q); c.restore()
+        u = (t / P + i * .5) % 1.; z = .8 * 1.75 ** (1 - u); w = 1. if i == 0 else 1 - abs(2 * u - 1); c.save(); c.translate(960, 452); c.scale(z, z); c.drawImage(woods(), -1400, -800, LIN, skia.Paint(Alphaf=w)); c.restore()
     k = max(W / mk.width(), H / mk.height()); c.save(); c.translate(960, 540); c.scale(k, k); c.drawImage(mk, -mk.width() / 2, -mk.height() / 2, SMP, skia.Paint(BlendMode=skia.BlendMode.kDstIn)); c.restore(); c.restore()
 def wheel():
     poly = lambda q: (lambda p: (p.addPoly(pts(q), True), p)[1])(skia.Path()); U = skia.kUnion_PathOp
