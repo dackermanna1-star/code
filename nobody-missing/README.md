@@ -4,7 +4,7 @@ Original adult animated horror-comedy pilot, 11:39, 1080p.
 
 Bobbie Tibbetts, 16, fell through the ice when she was seven and was pulled out. Nine years later a note in her locker says she wasn't the one they pulled out, and gives the address of a warehouse.
 
-- `nobody_missing_ep1.mp4` – the episode (added when the final encode is checked)
+- `nobody_missing_ep1.mp4` – the episode (1080p, subtitles built in)
 - `nobody_missing_ep1.srt` – subtitles
 - `STORY.md`, `SCRIPT.md` – story and shooting script
 - `pipeline/` – animation, lip-sync, sound, music and render code
