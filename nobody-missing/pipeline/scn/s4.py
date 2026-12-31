@@ -17,7 +17,7 @@ def desk(s, x, y, cl=(158, 118, 80)): s.draw(5, lambda c, t: (c.drawRect(skia.Re
 CAR = dict(seat=560, dash=850)
 def carshot(id, dur=None, night=0., **k):
     s = shot(id, None, dur, room='car', hand=.4, **k)
-    s.items.append((.05, 1., roadback, None)); s.bg('buick_in', z=0); bump = lambda t: 2.2 * n1(t, 3, 5) + 1.4 * n1(t, 6, 11); s.bump = bump; s.sfx(0, 'car_in', .35); return s
+    s.items.append((.05, 1., roadback, None)); s.bg('buick_in', z=0); bump = lambda t: 2.2 * n1(t, 3, 5) + 1.4 * n1(t, 6, 11); s.bump = bump; s.sfx(0, 'car_in', .27); return s
 _wd = []
 def woods():
     if not _wd: sf = skia.Surface(2800, 1700); o = sf.getCanvas(); o.translate(1400, 800); m = skia.Matrix(); m.setTranslate(-1273, -672); o.drawRect(skia.Rect.MakeLTRB(-1400, -800, 1400, 900), skia.Paint(ImageFilter=skia.ImageFilters.Blur(2.2, 2.2), Shader=level(f'{ART}/bg/woods.png', 0)[0].makeShader(skia.TileMode.kMirror, skia.TileMode.kClamp, LIN, m))); _wd.append(sf.makeImageSnapshot())
