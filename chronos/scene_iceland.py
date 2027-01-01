@@ -7,7 +7,7 @@ from lib import *
 SUN_AZ, SUN_EL = 60, 11; DN, ICE, HEAD, AT = eval(os.environ.get('SPOT', "('vestrahorn_c', 330., 300., (2650, -575))"))
 D = DEM(DN, head=HEAD, at=AT)
 # crevasses: x0, y0, angle, width, length, seed
-CRV = ((4.2, 9.6, -.30, 1.15, 40, 1), (8.0, 19, -.22, 2.3, 70, 2), (-17, 31, -.12, 2.8, 64, 3), (12, 40, -.2, 3.6, 100, 4), (-30, 56, -.1, 4.4, 130, 5), (22, 72, -.16, 5.5, 170, 6), (-20, 100, -.12, 6, 200, 7), (40, 128, -.2, 7, 240, 8))
+CRV = ((3.2, 5.35, -.24, 1.75, 44, 1), (8.0, 17, -.22, 2.5, 70, 2), (-17, 31, -.12, 2.8, 64, 3), (12, 40, -.2, 3.6, 100, 4), (-30, 56, -.1, 4.4, 130, 5), (22, 72, -.16, 5.5, 170, 6), (-20, 100, -.12, 6, 200, 7), (40, 128, -.2, 7, 240, 8))
 def crv_uv(x, y, c):
     x0, y0, a, w, L, sd = c; cs, sn = math.cos(a), math.sin(a); u = (x - x0) * cs + (y - y0) * sn; v = -(x - x0) * sn + (y - y0) * cs
     return u, v - crv_mid(u, sd), crv_w(u, w, L, sd)
@@ -29,7 +29,7 @@ def cut(x, y):
     for c in CRV: u, v, w = crv_uv(x, y, c); m |= (np.abs(v) < w + .1) & (w > .02)
     return m
 def shade(x, y, z, nz):
-    R = np.hypot(x, y); g = D(x, y) - ICE; n = fbm(x / 26, y / 26, 1, 7, .62, seed=31); rock = sst(-5, 20, g) * sst(.0, .15, .80 - nz + .20 * n + .12 * fbm(x / 220, y / 220, 1, 3, seed=33))
+    R = np.hypot(x, y); g = D(x, y) - ICE; n = fbm(x / 26, y / 26, 1, 7, .62, seed=31); rock = sst(-5, 20, g) * sst(.0, .15, .77 - nz + .30 * n + .12 * fbm(x / 220, y / 220, 1, 3, seed=33))
     a = .55; u, v = x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
     bare = .85 * sst(.20, .32, fbm(u / 7, v / 2.2, 1, 6, .6, seed=35)) * (1 - sst(80, 400, R)); br = sst(220, 420, R) * sst(.12, .5, 1 - nz) * (1 - sst(-10, 30, g))
     lay = .5 + .5 * fbm(x / 900, (z + 40 * fbm(x / 500, y / 500, 1, 3, seed=36)) / 16, 1, 4, .7, seed=37)
@@ -56,7 +56,7 @@ def crevasse(c, mat):
         n, k = U.shape; i = (np.arange(n - 1)[:, None] * k + np.arange(k - 1)[None]).ravel(); F = np.stack([i, i + k, i + k + 1, i + 1], 1); F = F if s > 0 else F[:, ::-1]
         link(mesh(f'crev{sd}{s}', np.stack([X, Y, Z], -1).reshape(-1, 3), F, mat))
 def build():
-    S = reset(64); m, g, b = new_mat('glacier'); P = g('ShaderNodeNewGeometry').outputs['Position']; at = lambda n: g('ShaderNodeAttribute', attribute_name=n).outputs['Fac']
+    S = reset(34); m, g, b = new_mat('glacier'); P = g('ShaderNodeNewGeometry').outputs['Position']; at = lambda n: g('ShaderNodeAttribute', attribute_name=n).outputs['Fac']
     sc, sr, sh = pbr(g, 'snow_02', 2.2, detile=False); snow = g.mix(.6, sc, (.90, .925, .955)); ice = g.ramp(sh, [(.3, (.42, .65, .76)), (.6, (.68, .84, .91))]); snow = g.mix(at('ice'), snow, ice)
     rc, rr, rh = pbr(g, 'rock_face_03', 95, box=True, detile=False, sat=.3, val=.42); rc = g.mix(1., rc, g.ramp(at('lay'), [(.35, (.5, .49, .5)), (.55, (1.15, 1.08, 1.02))]), 'MULTIPLY'); ro = at('rock'); c = g.mix(ro, snow, rc)
     g.set(b, 'Base Color', c); g.set(b, 'Roughness', g.m('SUBTRACT', .62, g.m('MULTIPLY', at('ice'), .35))); g.set(b, 'Normal', bump(g, g.mix(ro, g.m('MULTIPLY', sh, .03), g.m('MULTIPLY', rh, 5.)), .8, 1.))
@@ -79,6 +79,6 @@ def build():
             for mm in o.data.materials:
                 gg = N(mm.node_tree); bs = next(n for n in gg.n if n.type == 'BSDF_PRINCIPLED'); s = bs.inputs['Base Color'].links[0].from_socket; gg.set(bs, 'Base Color', gg('ShaderNodeHueSaturation', {'Saturation': .3, 'Value': .36, 'Color': s}).outputs[0]); snow_cap(mm, .52, .72, scale=2.2)
             rk.append(o)
-    for (x, y, s, k, rz) in ((-8.5, 15, .55, 0, .4), (-4.6, 10.6, 1.0, 2, 1.1), (-3.6, 11.4, .6, 2, 2.8), (-11, 19.5, .8, 1, 2.2), (-6.1, 12.3, 1.5, 2, 4.), (10, 47, 1.2, 1, .7)): inst(rk[k], (x, y, H(x, y) - .16 * s), rz, s)
-    sky('kloppenheim_06_puresky', 1.1, rot=180 + 40 - SUN_AZ + 90 + float(os.environ.get('ROT', 0)), sat=.75, horizon=((.78, .86, .97), .06, .6)); sun(SUN_AZ, SUN_EL, 3.4, (1, .84, .66), .6); return S
+    for (x, y, s, k, rz) in ((-8.5, 15, .55, 0, .4), (-4.9, 10.9, 1.0, 2, 1.1), (-3.7, 11.9, .6, 2, 2.8), (-11, 19.5, .8, 1, 2.2), (-6.1, 12.3, 1.5, 2, 4.), (10, 47, 1.2, 1, .7)): inst(rk[k], (x, y, H(x, y) - .16 * s), rz, s)
+    sky('kloppenheim_06_puresky', .8, rot=skyrot(220, SUN_AZ), sat=.75, horizon=((.78, .86, .97), .06, .6)); sun(SUN_AZ, SUN_EL, 8.5, (1, .83, .64), .6); return S
 if __name__ == '__main__': run('iceland', build)

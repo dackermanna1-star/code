@@ -9,7 +9,7 @@ rng = np.random.default_rng(7)
 # ---------------------------------------------------------------- scene
 def reset(samples=64, w=1920, h=1080, bounces=6):
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
-    S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .015
+    S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .02
     c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'FAST'
     c.max_bounces = bounces; c.diffuse_bounces = 3; c.glossy_bounces = 3; c.transmission_bounces = 4; c.transparent_max_bounces = 24; c.volume_bounces = 0
     c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 8; c.sample_clamp_direct = 0
@@ -144,7 +144,7 @@ def fbm(x, y, f=1., o=6, g=.5, l=2.03, seed=0, ridge=False):
         v = pn(x * f + i * 31.7, y * f - i * 17.3, seed + i); v = (1 - np.abs(v) * 2) if ridge else v; s = s + a * v; n += a; a *= g; f *= l
     return s / n
 def sst(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-PREV = 'preview' in sys.argv      # previews use a coarser terrain
+PREV = 'preview' in sys.argv or 'draft' in sys.argv      # previews use a coarser terrain
 from concurrent.futures import ThreadPoolExecutor
 def par(fn, *arr, n=4):           # numpy releases the GIL: evaluate height fields on all cores
     parts = list(zip(*[np.array_split(a, n * 3) for a in arr]))
@@ -185,11 +185,13 @@ def snow_cap(mat, zmin=.55, zmax=.8, color=(.86, .9, .95), amount=1., scale=3.):
     g.l.new(g('ShaderNodeMixShader', {0: f, 1: src, 2: b}).outputs[0], out.inputs['Surface'])
 
 # ---------------------------------------------------------------- light
-def sky(hdr, strength=1., rot=0., tint=None, sat=1., gamma=1., horizon=None):
+def skyrot(U, az): return 90 - U - az      # rotate a dome whose sun sits at image azimuth U (deg) so it lands at scene azimuth az
+def sky(hdr, strength=1., rot=0., tint=None, sat=1., gamma=1., horizon=None, clamp=None):
     """photographed sky dome. horizon=(color, height, amount) lays a haze band near the horizon."""
     w = bpy.data.worlds.new('sky'); bpy.context.scene.world = w; w.use_nodes = True; w.node_tree.nodes.clear(); g = N(w.node_tree)
     tc = g('ShaderNodeTexCoord').outputs['Generated']; mp = g('ShaderNodeMapping', {'Vector': tc, 'Rotation': (0, 0, math.radians(rot))}).outputs[0]
     e = g('ShaderNodeTexEnvironment', {'Vector': mp}); e.image = img(f'{AS}/hdri/{hdr}.hdr'); c = e.outputs[0]
+    if clamp: v = g('ShaderNodeVectorMath', {0: c, 1: (clamp,) * 3}, operation='MINIMUM'); c = v.outputs[0]      # photographed sun removed; a sun lamp takes over
     if gamma != 1: c = g('ShaderNodeGamma', {0: c, 1: gamma}).outputs[0]
     if sat != 1: c = g('ShaderNodeHueSaturation', {'Saturation': sat, 'Color': c}).outputs[0]
     if tint: c = g.mix(1., c, tint, 'MULTIPLY')
@@ -218,7 +220,7 @@ def clip_under(zw):
         if not out or not out.inputs['Surface'].links: continue
         src = out.inputs['Surface'].links[0].from_socket; v = g('ShaderNodeValue'); v.outputs[0].default_value = 0; sw.append(v.outputs[0])
         z = g('ShaderNodeSeparateXYZ', {0: g('ShaderNodeNewGeometry').outputs['Position']}).outputs[2]; cr = g('ShaderNodeLightPath').outputs['Is Camera Ray']
-        f = g.m('MULTIPLY', g.m('MULTIPLY', g.m('LESS_THAN', z, zw + .004), cr), v.outputs[0]); g.l.new(g('ShaderNodeMixShader', {0: f, 1: src, 2: g('ShaderNodeBsdfTransparent')}).outputs[0], out.inputs['Surface'])
+        f = g.m('MULTIPLY', g.m('MULTIPLY', g.m('LESS_THAN', z, zw + .035), cr), v.outputs[0]); g.l.new(g('ShaderNodeMixShader', {0: f, 1: src, 2: g('ShaderNodeBsdfTransparent')}).outputs[0], out.inputs['Surface'])
     return sw
 def setcam(co, pos, R, fov, mirror=None):
     from mathutils import Matrix
@@ -246,16 +248,20 @@ def run(scene, build, water=None):
         for u in a[1].split(','):
             mir = water if u.startswith('m') else None; u = float(u.strip('m')); [setattr(s, 'default_value', float(mir is not None)) for s in sw]
             setcam(co, *TL.cam(scene, u), mirror=mir); render_to(f'{SP}/tests/{scene}_{"m" if mir is not None else ""}{u:.1f}.exr')
+    elif a[0] == 'draft':                                                                       # draft i:j -> low-res plates for look-dev
+        T = TL.plate_times(scene); out += '_draft'; os.makedirs(out, exist_ok=True); json.dump(T, open(f'{out}/times.json', 'w')); i, j = map(int, a[1].split(':')); S.cycles.samples = 10; S.render.resolution_x, S.render.resolution_y = 800, 450
+        for k in range(i, min(j, len(T))):
+            for mir in ([None, water] if water is not None else [None]): [setattr(s, 'default_value', float(mir is not None)) for s in sw]; S.render.resolution_percentage = 60 if mir is not None else 100; setcam(co, *TL.plate_cam(scene, T[k]), mirror=mir); render_to(f'{out}/{"m" if mir is not None else "p"}{k:03d}.exr')
     elif a[0] == 'dome': dome(f'{out}/dome.exr', TL.cam(scene, TL.CAM[scene]['watch'][1])[0])
     else:
         T = TL.plate_times(scene); json.dump(T, open(f'{out}/times.json', 'w')); i, n = map(int, (a[1] if len(a) > 1 else '0/1').split('/'))
         if not os.path.exists(f'{out}/dome.exr'): dome(f'{out}/dome.exr', TL.cam(scene, TL.CAM[scene]['watch'][1])[0])
-        base = S.cycles.samples, S.render.resolution_x, S.render.resolution_y
+        base = S.cycles.samples, TL.PW, TL.PH
         for k, u in enumerate(T):
             if k % n != i: continue
             for mir in ([None, water] if water is not None else [None]):
                 p = f'{out}/{"m" if mir is not None else "p"}{k:03d}.exr'
                 if os.path.exists(p): continue
                 [setattr(s, 'default_value', float(mir is not None)) for s in sw]; q = .5 if mir is not None else 1
-                S.cycles.samples, S.render.resolution_x, S.render.resolution_y = int(base[0] * (.6 if mir is not None else 1)), int(base[1] * q), int(base[2] * q)
-                setcam(co, *TL.cam(scene, u), mirror=mir); render_to(p)
+                S.cycles.samples, S.render.resolution_x, S.render.resolution_y = max(8, int(base[0] * (.6 if mir is not None else 1) * (.4 if u > TL.CAM[scene]['watch'][0] + 1.8 and not (scene == 'iceland' and u < 29.5) else 1))), int(base[1] * q), int(base[2] * q)      # fewer samples once defocused behind the watch
+                setcam(co, *TL.plate_cam(scene, u), mirror=mir); render_to(p)

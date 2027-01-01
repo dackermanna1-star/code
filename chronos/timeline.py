@@ -32,7 +32,7 @@ CAM = {
                   pos=[(0, 0, 0), (2, 0, 0), (9, -.3, 1.2), (16, 0, 2.0)], eye=1.68, watch=(17.2, 22.2)),
  'brooklyn': dict(look=[(-3, 0, 3, 66), (2.5, 0, 4, 67), (7.5, 36, 3, 67), (10.5, 34, 10, 67), (16, -28, 2, 67), (20, -32, -3, 64), (21.2, -14, -2, 62), (22.7, -8, -5, 46), (27, -8, -5, 40)],
                   pos=[(0, 0, 0), (2, 0, 0), (8, -.2, 1.0), (16, .2, 1.8), (21, .2, 2.0)], eye=1.68, watch=(21.3, 26.2)),
- 'iceland':  dict(look=[(-3, 0, 1, 66), (2.5, 0, 2, 67), (8, 36, 0, 67), (11, 33, 7, 67), (17, -30, -4, 67), (21, -24, -17, 64), (25, 0, 3, 66), (28, 2, 2, 64), (30.5, 0, -5, 46), (34, 0, -6, 38), (40, 0, -6, 36)],
+ 'iceland':  dict(look=[(-3, 0, 1, 66), (2.5, 0, 2, 67), (8, 36, 0, 67), (11, 33, 7, 67), (16.5, -30, -4, 67), (19.5, -15, -33, 62), (21.5, -11, -35, 61), (25.5, 0, 3, 66), (28, 2, 2, 64), (30.5, 0, -5, 46), (34, 0, -6, 38), (40, 0, -6, 36)],
                   pos=[(0, 0, 0), (2, 0, 0), (9, -.2, 1.1), (18, .4, 2.3), (26, .4, 2.6)], eye=1.68, watch=(28.2, 99)),
 }
 def cam(scene, u):
@@ -53,6 +53,9 @@ def cam(scene, u):
     rt, up = rt * math.cos(r) + up * math.sin(r), up * math.cos(r) - rt * math.sin(r)
     return np.array([x, y, z]), np.stack([rt, up, -f], 1), math.radians(fov)
 
+OVER = 1.13; PW, PH = 2048, 1152     # plates carry 13% overscan so gaze drift never runs off the edge
+def plate_cam(scene, u):
+    p, R, f = cam(scene, u); return p, R, 2 * math.atan(math.tan(f / 2) * OVER)
 def plate_times(scene, max_rot=9.0, max_par=.28, max_dt=6.0):
     """adaptive plate placement: new plate after max_rot deg of gaze travel, max_par metres of travel or max_dt s"""
     a, b = SEGD[scene]; u, end = -PRE, b - a + (POST if scene != 'iceland' else 0); T = [u]
