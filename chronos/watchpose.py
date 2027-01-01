@@ -26,8 +26,8 @@ def swipes(scene):
     """(start, end, detents) of bezel strokes, scene-local"""
     a, p = TL.CAM[scene]['watch']
     if scene == 'intro': return [(5.3, 6.5, 7), (7.5, 8.7, 7), (9.6, 10.6, 6)]
-    if scene == 'iceland': return [(a + 3.0, a + 4.0, 7)]
-    return [(a + 1.75, a + 2.65, 6), (a + 3.05, a + 3.8, 5)] if p - a > 4.6 else [(a + 1.7, a + 2.6, 7)]
+    if scene == 'iceland': return [(a + 3.3, a + 4.3, 7)]
+    return [(a + 1.5, a + 2.25, 6), (a + 2.6, a + 3.25, 5)] if p - a > 4.6 else [(a + 1.7, a + 2.6, 7)]
 def bezel(scene, u): return -5. * sum(n * mj((u - a) / (b - a)) for a, b, n in swipes(scene))           # degrees
 def tip(scene, u):
     """right index fingertip in watch space (m) + how present the hand is (0 away .. 1 touching)"""
@@ -79,5 +79,5 @@ def plate(what, scene, k):
     if scene != 'intro': Q = Rz(math.radians(-90)) @ Q
     else: Q = Rz(math.radians(INTRO_ROT)) @ Q
     return C @ (-t), C, ov, Q
-INTRO_ROT = -42.
+INTRO_ROT = -66.
 def holo_in_hand(scene, k): t, R, _ = hand_live(scene, hk(scene)[k]); tw, Rw, _ = live(scene, hk(scene)[k]); return tuple(R.T @ (Rw @ np.array([0, .002, .020]) + tw - t))

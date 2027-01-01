@@ -11,12 +11,14 @@ NP_ = 16
 NOW = 2026
 PL = dict(now=(2026, 'NEW YORK', 40.71, -74.01, 'PRESENT DAY'), florida=(-3000, 'FLORIDA PENINSULA', 26.3, -80.9, 'MID-HOLOCENE'), devonian=(-4e8, 'SOUTH AFRICA', -33.5, 23.0, 'EARLY DEVONIAN'), future=(1e9, 'EARTH', 12., 20., 'SPECULATIVE MODEL'), brooklyn=(4250, 'BROOKLYN, NEW YORK', 40.703, -73.994, 'SPECULATIVE MODEL'), iceland=(-20000, 'ICELAND', 64.25, -14.97, 'LAST GLACIAL MAXIMUM'),
   rome=(-44, 'ROME', 41.9, 12.5, 'ROMAN REPUBLIC'), giza=(-2560, 'GIZA', 29.98, 31.13, 'OLD KINGDOM'), chix=(-66.04e6, 'CHICXULUB', 21.3, -89.5, 'END-CRETACEOUS'), kyoto=(1603, 'KYOTO', 35.01, 135.77, 'EDO PERIOD'), angkor=(1180, 'ANGKOR', 13.41, 103.87, 'KHMER EMPIRE'), doggr=(-8500, 'DOGGERLAND', 54.5, 2.5, 'MESOLITHIC'), nil=(None, 'ANYWHERE', 10., 30., 'SELECT DESTINATION'))
-ROUTE = dict(intro=['now', 'kyoto', 'giza', 'florida'], florida=['florida', 'chix', 'devonian'], devonian=['devonian', 'now', 'future'], future=['future', 'brooklyn'], brooklyn=['brooklyn', 'doggr', 'iceland'], iceland=['iceland', 'angkor'])
+ROUTE = dict(intro=['now', 'kyoto', 'giza', 'florida'], florida=['florida', 'chix', 'devonian'], devonian=['devonian', 'now', 'future'], future=['future', 'rome', 'brooklyn'], brooklyn=['brooklyn', 'doggr', 'iceland'], iceland=['iceland', 'angkor'])
+TOUR = ['angkor', 'giza', 'chix', 'doggr', 'kyoto', 'rome', 'nil']
 def vis(y): d = y - NOW; return math.copysign(math.log10(1 + abs(d)), d)
 def unvis(v): return NOW + math.copysign(10 ** abs(v) - 1, v)
 def fmt(y):
     """year + calendar, always written out in full"""
-    a = abs(y)
+    y = 0 if y is None else y; a = abs(y)
+    if y == 0: return '\u2014 \u2014 \u2014 \u2014', ''
     if a >= 1e5: s = float('%.4g' % a); return f'{int(s):,}', 'BC' if y < 0 else 'AD'
     return (f'{int(round(a)):,}' if a >= 1e4 else str(int(round(a)))), 'BC' if y < 0 else 'AD'
 def state(scene, u):
@@ -24,6 +26,8 @@ def state(scene, u):
     R = ROUTE[scene]; W_ = WP.swipes(scene); a, p = TL.CAM[scene]['watch']; i = 0; f = 0.
     for k, (s, e, n) in enumerate(W_):
         if u >= s: i = k; f = float(WP.mj((u - s) / (e - s)))
+    if scene == 'iceland' and u > 34.2:                                             # the journey is not over: the watch keeps offering other times and places
+        k = (u - 34.2) / .62; j = min(int(k), len(TOUR) - 2); f = float(WP.mj(min(1., (k - j) / .55))) if k < len(TOUR) - 1 else 1.; A_, B_ = PL[TOUR[j]], PL[TOUR[j + 1]]; end = B_[0] is None; yb = NOW if end else B_[0]; v = vis(A_[0]) + (vis(yb) - vis(A_[0])) * f; nm = A_ if f < .5 else B_; dl = (B_[3] - A_[3] + 180) % 360 - 180; return dict(year=(None if end and f > .6 else B_[0] if f > .985 else unvis(v)), v=v, place=nm[1], era=nm[4] if f > .985 or f < .01 or end and f > .6 else 'SCANNING', lat=A_[2] + (B_[2] - A_[2]) * f, lon=A_[3] + dl * f + (max(0, u - 38.2) * 26 if end else 0), clat=nm[2], clon=nm[3], roll=1 - abs(2 * f - 1) if 0 < f < 1 else 0., lock=0., press=0., jump=0., on=1., idx=0)
     extra = R[len(W_) + 1:] if len(R) > len(W_) + 1 else []
     A_, B_ = (PL[R[i]], PL[R[i + 1]]) if u >= W_[0][0] else (PL[R[0]], PL[R[0]]); va, vb = vis(A_[0]), vis(B_[0])
     if abs(vb - va) > 9 or va * vb < 0: pass
@@ -85,7 +89,7 @@ class Hands:
         return M
     def render(s, bg, u, t, gain=1., power=1., light=1.):
         """bg: HDR world frame (already defocused).  Returns composite HDR"""
-        if WP.spath(s.n, u) < .02: return bg
+        if WP.spath(s.n, u) < .02 or not s.kl: return bg
         tr, R, q = WP.live(s.n, u); S_ = state(s.n, u); fx = TL.W / 2 / math.tan(math.radians(WP.FOVREF) / 2); SL = np.array([WP.SL[k] for k in s.kl]); o = np.argsort(np.abs(SL - q))[:3]; d = np.abs(SL[o] - q); wt = np.maximum(1 - d / max(1e-3, d[1] + d[0] + 1e-6), .0) if len(o) > 1 else np.ones(1); use = [(s.kl[i], float(max(w, .01))) for i, w in zip(o, wt)]
         glow = power * S_['on'] * (.75 + .25 * math.sin(t * 2.1) * .2 + 1.6 * S_['roll'] + .8 * S_['lock'] + 3.5 * S_['press'] + 7 * S_['jump'] ** 2); gc = np.array([1., 1., 1.]) * (1 - S_['lock'] * .0); gcol = (gc * (1 - S_['lock']) + np.array([2.3, .95, .30]) * S_['lock']) * (1 - S_['jump']) + np.array([1.6, 1.3, 1.1]) * S_['jump']
         C1, z1, cam = s.layer('L', use, tr, R, s.parts(u), glow, gcol, light); a1 = C1[..., 3:]
@@ -106,10 +110,15 @@ class Hands:
         holo, dimm = s.hologram(S_, t, tr, R, fx); hk_ = S_['on'] * (1 - S_['jump']); out = out * (1 - dimm[..., None] * .62 * hk_) + holo * hk_ * gain
         if hz:
             kk = sorted(s.kr, key=lambda k: np.linalg.norm(WP.hand_live(s.n, WP.hk(s.n)[k])[0] - T2))[:2]; C2, z2, _ = s.layer('R', [(kk[0], 1.)] + [(k, .25) for k in kk[1:]], T2, R2, np.tile(np.eye(3, 4), (NP_, 1, 1)), glow * .8, gcol, light); a2 = C2[..., 3:]; out = out * (1 - a2) + C2[..., :3]
+        # shutter: the swing of the forearm
+        h_ = .25 / TL.FPS; c0, _ = proj_rig(np.zeros((1, 3)), *WP.live(s.n, u - h_)[:2], fx); c1, _ = proj_rig(np.zeros((1, 3)), *WP.live(s.n, u + h_)[:2], fx); v = c1[0] - c0[0]; ln = float(np.hypot(*v))
+        if ln > 1.5 and np.isfinite(ln):
+            n = int(min(ln, 90)) | 1; K = np.zeros((n, n), np.float32); d_ = v / ln * (n - 1) / 2; cv2.line(K, tuple(np.round((n // 2 - d_) * 16).astype(int).tolist()), tuple(np.round((n // 2 + d_) * 16).astype(int).tolist()), 1., 1, cv2.LINE_AA, 4); K = K / K.sum() if K.sum() > 0 else None
+            if K is not None: out = cv2.filter2D(out.astype(np.float32), -1, K, borderType=cv2.BORDER_REPLICATE)
         return out.astype(np.float32)
     def hologram(s, S_, t, tr, R, fx):
         """volumetric globe (coastlines reconstructed for the dialled age) and read-out, hanging over the dial"""
-        W, H = TL.W, TL.H; age = max(0., (NOW - S_['year']) / 1e6) if S_['year'] < 0 else 0.; fut = S_['year'] > 2e6; rg = .0105; gc = np.array([-.0005, .0030, .0230]); la, lo = math.radians(S_['lat']), math.radians(S_['lon']); 
+        W, H = TL.W, TL.H; Y_ = S_['year'] or NOW; age = max(0., (NOW - Y_) / 1e6) if Y_ < 0 else 0.; fut = Y_ > 2e6; rg = .0105; gc = np.array([-.0005, .0030, .0230]); la, lo = math.radians(S_['lat']), math.radians(S_['lon']); 
         if age > 30: k = np.clip(age / 400, 0, 1); la, lo = math.radians(S_['lat'] * (1 - k) + k * -62.3), math.radians(S_['lon'] * (1 - k) + k * 172.7)        # where the reconstruction puts South Africa at 400 Ma
         ax_ = lambda a: WP.Rx(a); spin = lo + .0 * t; G = WP.Rx(la * .75 - .12) @ np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0.]]) @ WP.Rz(-spin)                      # globe -> watch axes, pin facing the viewer
         Rt = R.T @ WP.Rx(math.radians(-6)); V = lambda P: (P @ G.T @ Rt.T) * rg + gc; view = R.T @ np.array([0, 0, 1.]); front = lambda P: (P @ G.T @ Rt.T) @ view
@@ -134,7 +143,7 @@ GEARS = [(3, 2.75, 24, 17.7, 126), (4, 1.95, 18, 18.0, 142.5), (5, 2.6, 24, 17.7
 _pano = {}
 def study(u, R, fov, pos=None):
     """present-day study (CC0 HDRI, Poly Haven), seen from the same eye"""
-    if 'p' not in _pano: _pano['p'] = cv2.imread(f'{SP}/assets/hdri/photo_studio_loft_hall.hdr', cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32).copy()
+    if 'p' not in _pano: _pano['p'] = cv2.imread(f'{SP}/dl/h8/study.hdr', cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32).copy()
     P = _pano['p']; h, w = P.shape[:2]; cam = mkcam((0, 0, 0), R, fov); d = dirs(cam); a = math.radians(WP.INTRO_ROT); x, y = d[..., 0] * math.cos(a) - d[..., 1] * math.sin(a), d[..., 0] * math.sin(a) + d[..., 1] * math.cos(a); uu = (.5 - np.arctan2(y, x) / (2 * np.pi)) * w - .5; vv = (.5 - np.arcsin(np.clip(d[..., 2], -1, 1)) / np.pi) * h - .5; return cv2.remap(P, uu.astype(np.float32) % w, vv.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP) * 1.1
 def defocus(x, R, seed=0):
     if R < .6: return x
