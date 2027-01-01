@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jericho, 8000 BC</title>
+<meta name="claude:search" content="First-person 3D walk through Neolithic Jericho around 8000 BC: round mudbrick houses, the stone tower and wall, the spring. Dynamic rain, day and night, moon, torch, flashlight, spatial sound. Built from archaeological evidence; no people or animals.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="View of Jericho"></canvas>
+<div id="veil"></div>
+<p id="hint" role="status"></p><pre id="stats" hidden></pre>
+<div id="stick" hidden><i></i></div>
+<main id="start">
+  <div class="title"><h1>Jericho</h1><p>A spring day, about 8000 BC</p></div>
+  <div class="enter">
+    <button id="go" disabled><span id="goText">Loading the town</span><i id="bar"></i></button>
+    <p id="note">Headphones recommended. Sound carries direction here.</p>
+    <dl id="keys"><div><dt>W A S D</dt><dd>walk</dd></div><div><dt>Shift</dt><dd>hurry</dd></div><div><dt>C</dt><dd>crouch</dd></div><div><dt>T</dt><dd>torch</dd></div><div><dt>F</dt><dd>flashlight</dd></div><div><dt>R</dt><dd>change weather</dd></div><div><dt>[ &nbsp;]</dt><dd>time back, forward</dd></div><div><dt>Esc</dt><dd>menu and notes</dd></div></dl>
+  </div>
+</main>
+<aside id="menu" hidden aria-label="Menu">
+  <header><h2>Jericho</h2><button id="resume">Keep walking</button></header>
+  <nav id="tabs" role="tablist"><button role="tab" data-t="world" aria-selected="true">Day and weather</button><button role="tab" data-t="places">Places</button><button role="tab" data-t="opts">Settings</button><button role="tab" data-t="notes">What is known</button></nav>
+  <section data-p="world">
+    <label>Time of day <output id="oTime"></output><input id="iTime" type="range" min="0" max="24" step="0.05"></label>
+    <fieldset><legend>Passing of time</legend><div class="seg" id="sFlow"><button data-v="0">Stopped</button><button data-v="1">Real time</button><button data-v="20">Slow</button><button data-v="60">Quick</button></div></fieldset>
+    <fieldset><legend>Weather</legend><div class="seg" id="sSky"><button data-v="auto">Let it change</button><button data-v="clear">Clear</button><button data-v="fair">Some cloud</button><button data-v="overcast">Overcast</button><button data-v="light">Light rain</button><button data-v="steady">Rain</button><button data-v="storm">Storm</button></div></fieldset>
+    <label>Moon <output id="oMoon"></output><input id="iMoon" type="range" min="0" max="359" step="1"></label>
+    <fieldset><legend>Light in hand</legend><div class="seg" id="sLamp"><button data-v="none">None</button><button data-v="torch">Torch</button><button data-v="flash">Flashlight</button></div></fieldset>
+  </section>
+  <section data-p="places" hidden><p>Everything can be reached on foot. These put you there at once.</p><div id="places"></div></section>
+  <section data-p="opts" hidden>
+    <fieldset><legend>Picture quality</legend><div class="seg" id="sQ"><button data-v="auto">Automatic</button><button data-v="battery">Battery</button><button data-v="balanced">Balanced</button><button data-v="high">High</button><button data-v="ultra">Ultra</button></div><p id="qNote"></p></fieldset>
+    <fieldset><legend>Frame rate</legend><div class="seg" id="sFps"><button data-v="30">30, cooler</button><button data-v="60">60</button><button data-v="0">No limit</button></div></fieldset>
+    <label>Volume <output id="oVol"></output><input id="iVol" type="range" min="0" max="1" step="0.01"></label>
+    <label>Look speed <output id="oSens"></output><input id="iSens" type="range" min="0.3" max="2.5" step="0.05"></label>
+    <label>Field of view <output id="oFov"></output><input id="iFov" type="range" min="50" max="90" step="1"></label>
+    <label>Screen brightness <output id="oBr"></output><input id="iBr" type="range" min="0.6" max="2.5" step="0.05"></label>
+    <label class="chk"><input id="iBob" type="checkbox"> Move the view with each step</label>
+  </section>
+  <section data-p="notes" hidden id="notes"></section>
+</aside>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

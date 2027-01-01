@@ -1,0 +1,6 @@
+// Test hooks, loaded only with ?dev: fixed-step frames and direct state, used by tools/shot.mjs and tools/playtest.mjs.
+import { HOUSES, toWorld } from './world/layout.js';
+export default G => { Object.assign(window, { G, R: G.R, S: G.S, H: HOUSES, toWorld }); G.R.syncMeter = true; const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  window.renderNow = () => G.R.render(G.S); window.step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) G.frame(dt); };
+  /** look from (x, height above ground, z); o: hours, sky, torch, flash, eye, fov ... */
+  window.shot = ({ at, eye, yaw, pitch = 0, hours, sky, torch, flash, n = 6, ...o }) => { Object.assign(G.S, o); if (hours !== undefined) G.S.hours = hours; if (sky) { G.We.set(sky); G.We.jump(); } G.torch = torch; G.flash = flash; if (at) { eye = [at[0], G.W.height(at[0], at[2 - 1]) + at[2], at[1]]; yaw = at[3]; pitch = at[4] || 0; } const P = G.P; document.querySelector('#go').disabled || G.mode?.(); P.x = eye[0]; P.z = eye[2]; P.y = eye[1] - 1.5; P.floor = G.W.floor(P.x, P.z, P.y); G.S.fov = o.fov || 68; G.freeze = { eye, yaw: yaw * Math.PI / 180, pitch }; G.R.snap = 4; G.R.cascM.forEach(c => c.ok = 0); window.step(3, .12); window.step(Math.max(1, n - 5)); G.R.snap = 1; window.step(2); return [Math.round(G.R.stats.tris / 1e3) + 'k', +G.R.exp.toPrecision(3), +G.R.La.toPrecision(3), P.floor.room]; }; };
