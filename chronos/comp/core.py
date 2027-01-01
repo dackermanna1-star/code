@@ -20,6 +20,23 @@ def exr(path):
     rgb = np.ascontiguousarray(np.stack([g('Combined.' + c) for c in 'RGB'], -1).astype(np.float32)); a = g('Combined.A'); z = next((ch[k].pixels for k in ch if 'Depth' in k), None); s = next((ch[k].pixels for k in ch if 'sway' in k), None)
     f = lambda x: None if x is None else np.ascontiguousarray(x.astype(np.float32)); return rgb, f(a), f(z), f(s)
 
+def wet_edges(c, dry, mask, so, W, H, specks=False):
+    """plates are rendered without water, so a half-covered edge pixel still holds dry lake bed: swap that share for the water seen right beside it"""
+    c, dry, m, so = c.reshape(H, W, 3), dry.reshape(H, W, 3), (mask.reshape(H, W) > .5).astype(np.float32), so.reshape(H, W); k, K = (7, 7), (61, 61); box = lambda a, q: cv2.boxFilter(a, -1, q, normalize=False)
+    if specks:                                                                     # pinholes in the planting on the quay: no open water anywhere near them
+        sea = box(cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)), (41, 41)); hole = (m > .5) & (sea < 20); c[hole] = dry[hole]; m[hole] = 0
+    mo = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); K = (161, 81); n, N = box(m, k), box(mo, K); veg = so > .004; sol = (cv2.erode(1 - m, np.ones((3, 3), np.uint8)) > .5).astype(np.float32); ns = box(sol, (5, 5)); near = n > .5; ys, xs = np.where((m < .5) & (near | (veg & (N > 100))))
+    if len(ys) < 50: return np.ascontiguousarray(c).reshape(-1)
+    at = lambda a: a[ys, xs]; few = at(n) < 8; use = (few & (at(N) > 100))[:, None]; nn, NN = np.maximum(at(n), 1e-3)[:, None], np.maximum(at(N), 1e-3)[:, None]; cm, dm, co_, do_ = c * m[..., None], dry * m[..., None], c * mo[..., None], dry * mo[..., None]
+    W_ = np.where(use, at(box(co_, K)) / NN, at(box(cm, k)) / nn); B_ = at(box(dm, k)) / nn; BB = np.where(at(N)[:, None] > 100, at(box(do_, K)) / NN, B_); B_ = np.where(use, BB, B_); S = at(dry); q = at(so); cov = np.where(q > .004, np.clip((q * 64 - np.floor(q * 64)) / .98, 0, 1), 1.)
+    # solid edges: where does this pixel lie between body colour and bed colour
+    F_ = at(box(dry * sol[..., None], (5, 5))) / np.maximum(at(ns), 1e-3)[:, None]; D = B_ - F_; share = np.clip(((S - F_) * D).sum(1) / ((D * D).sum(1) + 1e-5), 0, 1) * (at(ns) > .5) * (at(sol) < .5)
+    # blades and far lily pads without a solid core: matte them against the bed, but only where bed and foliage differ clearly in tone
+    v = (veg & (m < .5)).astype(np.float32); G = at(box(dry * v[..., None], K)) / np.maximum(at(box(v, K)), 1.)[:, None]; gate = np.clip((BB.sum(1) / (G.sum(1) + 1e-5) - 1.15) / .35, 0, 1); G = np.minimum(G, .35 * BB); a = np.clip(((S - G) / (BB - G + 1e-5)).min(1), 0, 1) * gate; g2 = np.minimum(G, .35 * B_); a2 = np.clip(((S - g2) / (B_ - g2 + 1e-5)).min(1), 0, 1) * gate * (at(n) >= 8); loc = a2 > a; a = np.maximum(a, a2); BB = np.where(loc[:, None], B_, BB)
+    w = np.where(q > .004, np.maximum((1 - cov) * at(near), a), np.where(at(ns) > .5, share, a))[:, None]; B_ = np.where((w[:, 0] == a)[:, None], BB, B_); out = S + w * (W_ - B_); c[ys, xs] = np.maximum(out, np.minimum(S, W_) * .25); return np.ascontiguousarray(c).reshape(-1)
+def edge_aa(x, z):
+    """depth edges are decided per pixel; give them back the half-covered pixels a lens and sensor would record"""
+    k = np.ones((3, 3), np.uint8); zz = np.minimum(z, 3e3).astype(np.float32); e = (cv2.dilate(zz, k) > cv2.erode(zz, k) * 1.10 + .03).astype(np.float32); e = cv2.GaussianBlur(e, (0, 0), .8)[..., None]; return x * (1 - .9 * e) + cv2.GaussianBlur(x, (0, 0), .75) * (.9 * e)
 class Env:
     """time-continuous view of one destination, rebuilt at 24 fps from sparse path-traced plates"""
     def __init__(s, name, P, d=None):
@@ -30,7 +47,7 @@ class Env:
             if len(s.cache) > 9: del s.cache[next(iter(s.cache))]
             rgb, a, z, sw = exr(f'{s.d}/{pre}{s.ix[k]:03d}.exr'); pos, R, fov = TL.plate_cam(s.n, s.T[k])
             if sw is not None and sw.max() > .004:                                                  # coverage-aware depth: averaged 'sway' tells how much of the pixel a thin blade really fills
-                k3 = np.ones((3, 3), np.uint8); mx = cv2.dilate(sw, k3); al = sw / np.maximum(mx, 1e-4); zn, zf = cv2.erode(z, k3), cv2.dilate(z, k3); thin = (mx > .004) & (zn < zf * .96); z2 = np.where(thin & (al > .42) & (z > zn * 1.03), zn, z); z2 = np.where(thin & (al < .20) & (z < zf * .97), zf, z2); z = np.ascontiguousarray(z2); sw = np.ascontiguousarray(np.where(thin & (al > .42), mx, np.where(thin & (al < .2), 0, sw)))
+                k3 = np.ones((3, 3), np.uint8); mx = cv2.dilate(sw, k3); al = sw / np.maximum(mx, 1e-4); zn, zf = cv2.erode(z, k3), cv2.dilate(z, k3); thin = (mx > .004) & (zn < zf * .96); z2 = np.where(thin & (al > .42) & (z > zn * 1.03), zn, z); z2 = np.where(thin & (al < .20) & (z < zf * .97), zf, z2); z = np.ascontiguousarray(z2); sw = np.ascontiguousarray(np.where(thin & (al > .42), mx, np.where(thin & (al < .2), 0, sw))); sq = np.floor(np.clip(sw, 0, 3.9) * 64) / 64; cov = np.where(thin, np.clip(al, 0, 1), 1.).astype(np.float32); sw = np.ascontiguousarray(np.where(sw > .004, np.maximum(sq, 1 / 64) + cov * .98 / 64, 0).astype(np.float32))          # low bits carry the coverage, high bits the sway
             if pre == 'm': zw = s.P['water']['zw']; M = np.diag([1, 1, -1.]); pos = np.array([pos[0], pos[1], 2 * zw - pos[2]]); R = np.stack([M @ R[:, 0], -(M @ R[:, 1]), M @ R[:, 2]], 1)
             s.cache[key] = (rgb, z, sw, mkcam(pos, R, fov, rgb.shape[1], rgb.shape[0]))
         else: s.cache[key] = s.cache.pop(key)
@@ -43,7 +60,7 @@ class Env:
             rgb, z, sw, pc = s.plate(k, pre); c, zo, wo, so = np.empty(N * 3, np.float32), np.empty(N, np.float32), np.empty(N, np.float32), np.empty(N, np.float32)
             L.reproj(A(rgb), A(z), A(sw) if sw is not None else None, C.byref(pc), C.byref(cam), F(t), F(s.P.get('wind', 0)), A(c), A(zo), A(wo), A(so)); B.append((c, zo, wo, so, w))
         arr = lambda q: (fp * len(B))(*[A(b[q]) for b in B]); c, z, so = np.empty(N * 3, np.float32), np.empty(N, np.float32), np.empty(N, np.float32); W_ = np.array([b[4] for b in B], np.float32)
-        L.blend(len(B), N, arr(0), arr(1), arr(2), arr(3), A(W_), A(c), A(z), A(so)); L.fill(A(c), A(z), cam.W, cam.H, 40); z[z < 0] = 1e9; return c, z
+        L.blend(len(B), N, arr(0), arr(1), arr(2), arr(3), A(W_), A(c), A(z), A(so)); L.fill(A(c), A(z), cam.W, cam.H, 40); z[z < 0] = 1e9; s.so = so; return c, z
     def frame(s, u, t=None, cam=None, dyn=None, fx=True):
         """linear HDR rgb (H,W,3), depth (H,W), camera, water mask"""
         t = u + 20 if t is None else t; P = s.P; pos, R, fov = TL.cam(s.n, u); cam = cam or mkcam(pos, R, fov); W, H = cam.W, cam.H; c, z = s._view(u, t, cam, 'p'); mask = np.zeros(W * H, np.float32); sd = sund(*P['sun'])
@@ -51,10 +68,10 @@ class Env:
         bedz = z
         if 'water' in P:
             w = P['water']; zw = w['zw']; M = np.diag([1, 1, -1.]); RR = np.array(cam.R[:]).reshape(3, 3); pm = np.array([cam.p[0], cam.p[1], 2 * zw - cam.p[2]]); Rm = np.stack([M @ RR[:, 0], -(M @ RR[:, 1]), M @ RR[:, 2]], 1); mc = st(Cam, p=list(map(float, pm)), R=[float(x) for x in Rm.ravel()], fx=cam.fx / 2, W=W // 2, H=H // 2)
-            rc, rz = s._view(u, t, mc, 'm')
+            so = s.so; rc, rz = s._view(u, t, mc, 'm')
             if dyn: dyn(s, rc, rz, mc, u, t, True)
             rc = np.ascontiguousarray(rc.reshape(H // 2, W // 2, 3)[::-1]); rz = np.ascontiguousarray(rz.reshape(H // 2, W // 2)[::-1]); ws = st(Water, sund=sd, **{k: v for k, v in w.items()}); z2 = np.empty_like(z)
-            L.water(A(c), A(z), C.byref(cam), A(rc), A(rz), W // 2, H // 2, C.byref(ws), F(t), A(z2), A(mask)); z = z2
+            dry = c.copy(); L.water(A(c), A(z), C.byref(cam), A(rc), A(rz), W // 2, H // 2, C.byref(ws), F(t), A(z2), A(mask)); z = z2; c = wet_edges(c, dry, mask, so, W, H, s.P.get('specks', False))
         if fx:
             for f in P.get('fog', []): fo = st(Fog, sund=sd, **f); L.fog(A(c), A(z), C.byref(cam), C.byref(fo), F(t), 4, int(u * 24) & 1023)
             if 'halo' in P: halo(c, z, cam, sd, P['halo'])

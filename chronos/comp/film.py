@@ -22,10 +22,12 @@ def world(n, u, t, blur=True):
     if n == 'intro':
         pos, R, fov = TL.cam('intro', max(0, u)); o.rgb = HD.study(u, R, fov) * gain(n); o.z = np.full((TL.H, TL.W), 4., np.float32); o.cam = mkcam(pos, R, fov); return o
     uc = min(u, TL.SEGD[n][1] - TL.SEGD[n][0] + TL.POST); c, z, cam, m = env(n).frame(uc, t=u + 20, dyn=CAST.get(n)); c = c.reshape(TL.H, TL.W, 3)
+    c = np.ascontiguousarray(edge_aa(c, z.reshape(TL.H, TL.W)), np.float32)
     if blur:
         h = .25 / TL.FPS; c0, c1 = mkcam(*TL.cam(n, uc - h)), mkcam(*TL.cam(n, uc + h)); x = np.empty_like(c); L.mblur(A(np.ascontiguousarray(c)), A(np.ascontiguousarray(z)), A(x), C.byref(mid(c0, cam)), C.byref(c1), 14); c = x
     if 'shimmer' in ENVS[n]:                                                                      # hot ground: refraction that grows with the length of the light path, strongest just above the surface
         zz = np.clip(z.reshape(TL.H, TL.W), 1, 4000); R = np.array(cam.R[:]).reshape(3, 3); hz = TL.H / 2 - cam.fx * math.tan(math.asin(float(np.clip(R[2, 2], -1, 1)))); near = np.exp(-np.abs(FX.yy - hz) / (TL.H * .075)); amp = near * np.clip((zz - 18) / 260, 0, 1) ** .6 * ENVS[n]['shimmer']; n1 = FX.noise(.016, .075, 0, t * 1.9, t * 1.3, 3) - .5; n2 = FX.noise(.03, .12, 5, t * 2.6, t * 1.7, 2) - .5; c = FX.warp(c, n1 * amp, (n2 + n1 * .5) * amp * 1.25)
+    k_ = ENVS[n].get('evk'); c = c * (2 ** float(np.interp(uc, *zip(*k_)))) if k_ else c                  # the eye adapts
     o.rgb = c * gain(n); o.z = z.reshape(TL.H, TL.W); o.cam = cam; return o
 def mid(c0, cam): return cam
 def dof(n, u):
@@ -56,8 +58,9 @@ def need(k):
 def ready(k):
     e, h = need(k); R = f'{SP}/renders'; P = lambda n: all(os.path.exists(f'{R}/{n}/{q}{i:03d}.exr') for i in range(len(TL.all_plates(n))) for q in ('pm' if 'water' in ENVS[n] else 'p')); return all(P(n) for n in e) and all(os.path.exists(f'{R}/hands/{n}/R{q}04.exr') for n in h for q in 'pg')
 def work(once=False):
-    os.makedirs(SEGDIR, exist_ok=True); K = math.ceil(TL.DUR * TL.FPS / CH)
+    import glob; here = os.path.dirname(os.path.abspath(__file__)); src = lambda: max(os.path.getmtime(f) for f in glob.glob(here + '/*.py') + glob.glob(here + '/../*.py') + glob.glob(here + '/../extra.json') + [f'{SP}/kern.so']); born = time.time(); os.makedirs(SEGDIR, exist_ok=True); K = math.ceil(TL.DUR * TL.FPS / CH)
     while True:
+        if src() > born: print('SEG code changed, reloading', flush=True); os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
         todo = [k for k in range(K) if not os.path.exists(f'{SEGDIR}/c{k:03d}.mp4')]; go = [k for k in todo if ready(k) and not os.path.exists(f'{SEGDIR}/c{k:03d}.lock')]
         if not todo: print('SEG all done', flush=True); return
         if not go:

@@ -55,7 +55,7 @@ def florida(env, c, z, cam, u, t, mirror):
     if FLK is None: FLK = bird(.95)
     LI = dict(dir=sund(*env.P['sun']), sun=(4.0, 3.5, 2.7), sky=(.95, 1.05, 1.2), gnd=(.35, .36, .33)); r = np.random.default_rng(5)
     for i in range(13):
-        side = 1 if i % 2 else -1; k = (i + 1) // 2; off = np.array([side * k * 1.15 + r.normal(0, .25), -k * 1.5 + r.normal(0, .3), r.normal(0, .35)]); f = r.uniform(2.9, 3.3); ph = r.uniform(0, 6.3); gl = ss(.35, .6, .5 + .5 * math.sin(t * .55 + i * .35)); hd = -1.15; R = np.array([[math.cos(hd), -math.sin(hd)], [math.sin(hd), math.cos(hd)]]); p = np.array([-36., 74.]) + R @ (off[:2] + [0, 9.5 * (u - 7.5)]); draw(c, z, cam, FLK, (p[0], p[1], 15.5 + off[2] + .5 * math.sin(t * .7 + i)), hd, 1., LI, V=flap(FLK, 2 * math.pi * f * t + ph, .15 + .5 * gl), trans=.45, spec=.01)
+        side = 1 if i % 2 else -1; k = (i + 1) // 2; off = np.array([side * k * 1.15 + r.normal(0, .25), -k * 1.5 + r.normal(0, .3), r.normal(0, .35)]); f = r.uniform(2.9, 3.3); ph = r.uniform(0, 6.3); gl = ss(.35, .6, .5 + .5 * math.sin(t * .55 + i * .35)); hd = -1.15; R = np.array([[math.cos(hd), -math.sin(hd)], [math.sin(hd), math.cos(hd)]]); p = np.array([5.6, 79.8]) + R @ (off[:2] + [0, 9.5 * (u - 2.5)]); draw(c, z, cam, FLK, (p[0], p[1], 15.5 + off[2] + .5 * math.sin(t * .7 + i)), hd, 1., LI, V=flap(FLK, 2 * math.pi * f * t + ph, .15 + .5 * gl), trans=.45, spec=.01)
 FER = None; GUL = None
 def boxm(c, d, col, tp=(1., 1.)):
     """box with optional taper of its top (x, y)"""
