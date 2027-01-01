@@ -66,6 +66,9 @@ def plate_times(scene, max_rot=9.0, max_par=.28, max_dt=6.0):
         if ang > max_rot * lim or np.linalg.norm(p - p0) > max_par * lim or u - T[-1] > max_dt: T.append(u); p0, R0 = p, R
     if end - T[-1] > .05: T.append(end)
     return [round(x * FPS) / FPS for x in T]
+def all_plates(scene):
+    """adaptive plates, then the extra ones cover.py found necessary at the turning points of the gaze (appended, so finished files keep their numbers)"""
+    import json, os; f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'extra.json'); return plate_times(scene) + (json.load(open(f)).get(scene, []) if os.path.exists(f) else [])
 if __name__ == '__main__':
     for s in ENV:
         T = plate_times(s); print(s, len(T), [round(x, 1) for x in T])

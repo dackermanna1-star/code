@@ -254,7 +254,7 @@ def run(scene, build, water=None):
             for mir in ([None, water] if water is not None else [None]): [setattr(s, 'default_value', float(mir is not None)) for s in sw]; S.render.resolution_percentage = 60 if mir is not None else 100; setcam(co, *TL.plate_cam(scene, T[k]), mirror=mir); render_to(f'{out}/{"m" if mir is not None else "p"}{k:03d}.exr')
     elif a[0] == 'dome': dome(f'{out}/dome.exr', TL.cam(scene, TL.CAM[scene]['watch'][1])[0])
     else:
-        T = TL.plate_times(scene); json.dump(T, open(f'{out}/times.json', 'w')); i, n = map(int, (a[1] if len(a) > 1 else '0/1').split('/'))
+        T = TL.all_plates(scene); json.dump(T, open(f'{out}/times.json', 'w')); i, n = map(int, (a[1] if len(a) > 1 else '0/1').split('/'))
         if not os.path.exists(f'{out}/dome.exr'): dome(f'{out}/dome.exr', TL.cam(scene, TL.CAM[scene]['watch'][1])[0])
         base = S.cycles.samples, TL.PW, TL.PH
         for k, u in enumerate(T):

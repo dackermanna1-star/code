@@ -23,7 +23,7 @@ def exr(path):
 class Env:
     """time-continuous view of one destination, rebuilt at 24 fps from sparse path-traced plates"""
     def __init__(s, name, P, d=None):
-        s.n, s.P, s.d = name, P, d or f'{SP}/renders/{name}'; s.T = json.load(open(f'{s.d}/times.json')); s.T = [t for i, t in enumerate(s.T) if os.path.exists(f'{s.d}/p{i:03d}.exr')]; s.ix = [i for i, t in enumerate(json.load(open(f'{s.d}/times.json'))) if os.path.exists(f'{s.d}/p{i:03d}.exr')]; s.cache = {}
+        s.n, s.P, s.d = name, P, d or f'{SP}/renders/{name}'; T0 = json.load(open(f'{s.d}/times.json')); ok = sorted((t, i) for i, t in enumerate(T0) if os.path.exists(f'{s.d}/p{i:03d}.exr') and ('water' not in P or os.path.exists(f'{s.d}/m{i:03d}.exr'))); s.T = [t for t, _ in ok]; s.ix = [i for _, i in ok]; s.cache = {}
     def plate(s, k, pre='p'):
         key = pre + str(k)
         if key not in s.cache:

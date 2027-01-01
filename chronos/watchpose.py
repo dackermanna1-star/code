@@ -13,7 +13,7 @@ def pose(scene, s):
     R = Rz(math.radians(9 + 38 * q)) @ Ry(math.radians(5 - 20 * q)) @ Rx(math.radians(-17 - 52 * q ** 1.3)); return np.array([x, y, z]), R
 def spath(scene, u):
     """arm raised amount at scene-local time u"""
-    a, p = TL.CAM[scene]['watch']; lo = p + 1.7; return float(mj((u - a) / RISE) - mj((u - lo) / DROP))
+    a, p = TL.CAM[scene]['watch']; lo = p + (2.9 if scene == 'intro' else 2.5); return float(mj((u - a) / RISE) - mj((u - lo) / DROP))
 def live(scene, u):
     """watch -> camera at time u, with pulse, breathing and muscle tremor"""
     s = spath(scene, u); t, R = pose(scene, s); pr = press(scene, u); t = t + np.array([.0011 * sn(u, 3.1), .0013 * sn(u, 5.7) + .0009 * math.sin(2 * math.pi * .24 * u), .0012 * sn(u, 8.8)]) + R @ np.array([-.0003, .0002, -.0011]) * pr
