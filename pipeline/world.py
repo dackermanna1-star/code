@@ -21,7 +21,7 @@ def outer():
     S = np.stack([np.clip(-d / .6 + .5, 0, 1), np.clip(-d / 1.2, 0, 1) * np.clip(.35 + .16 * b, 0, 1), np.clip(-d / 1.5, 0, 1) * np.clip(.12 + .12 * b, 0, 1), np.clip(-d / 1.5, 0, 1) * np.clip(.15 * b - .1, 0, 1)], -1) * (1 - w[..., None]) + se * w[..., None]
     # mesh: non uniform lines, finer near the yard
     def axis(lo, hi):
-        L = list(np.arange(lo + .4, hi - .39, 1.6)); L = [lo + .4] + L[1:] + [hi - .4]; s = .6; u = lo - .0
+        L = list(np.arange(lo + .4, hi - .39, .8)); L = [lo + .4] + L[1:] + [hi - .4]; s = .6; u = lo - .0
         left = []; x = lo
         while x > -R: left.append(x); x -= s; s = min(s * 1.06, 6)
         s = .6; x = hi; right = []
@@ -29,7 +29,7 @@ def outer():
         return np.unique(np.round([-R] + left[::-1] + L + right + [R], 3))
     gx, gy = axis(GX0, GX1), axis(GY0, GY1); MX, MY = np.meshgrid(gx, gy); hh = cv2.remap(h.astype(np.float32), ((MX + R) / px - .5).astype(np.float32), ((MY + R) / px - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     ins = (MX > GX0) & (MX < GX1) & (MY > GY0) & (MY < GY1); onb = ~ins & (MX >= GX0) & (MX <= GX1) & (MY >= GY0) & (MY <= GY1)
-    hh[onb] = H[np.clip(((MY[onb] - GY0) / PX).astype(int), 0, GH - 1), np.clip(((MX[onb] - GX0) / PX).astype(int), 0, GW - 1)]; hh[ins] -= .12
+    hh[onb] = H[np.clip(((MY[onb] - GY0) / PX).astype(int), 0, GH - 1), np.clip(((MX[onb] - GX0) / PX).astype(int), 0, GW - 1)]; hh[ins] -= .55
     k = len(gx); jj, ii = np.meshgrid(np.arange(len(gy) - 1), np.arange(k - 1), indexing='ij'); q = (jj * k + ii).ravel(); xm, ym = ((gx[:-1] + gx[1:]) / 2)[ii.ravel()], ((gy[:-1] + gy[1:]) / 2)[jj.ravel()]
     q = q[~((xm > GX0 + .5) & (xm < GX1 - .5) & (ym > GY0 + .5) & (ym < GY1 - .5))]; F = np.concatenate([np.stack([q, q + 1, q + k + 1], 1), np.stack([q, q + k + 1, q + k], 1)]); V = np.stack([MX, MY, hh], -1).reshape(-1, 3); use = np.unique(F); rm = -np.ones(len(V), int); rm[use] = np.arange(len(use))
     return dict(v=V[use], i=rm[F], R=R, n=n, splat=S.astype(np.float32), H=h.astype(np.float32))

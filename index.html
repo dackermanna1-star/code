@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Winter courtyard</title>
-<meta name="claude:search" content="Explorable first-person 3D Russian apartment courtyard in winter: khrushchyovka and nine-storey panel blocks, playground, snowbound Ladas, a Produkty shop, baked light for overcast day, blue dusk and sodium-lit night.">
+<meta name="claude:search" content="A realistic first-person 3D walk through one Russian apartment courtyard in winter. Walk among khrushchyovka and nine-storey panel blocks, a playground, snowbound Ladas and a Produkty shop, read the notices on the doors, leave footprints and push the swings. Switch between an overcast day, blue dusk and a sodium-lit night. A quiet walking simulator with no goals.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--ink:#e9e6df;--dim:#a7a9ad;--line:rgba(233,230,223,.22);--lamp:#f0a44a;--pane:rgba(14,18,25,.80);color-scheme:dark}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:#0d1118;color:var(--ink);font:15px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;opacity:0;transition:opacity 1.6s}.ready #view{opacity:1}
-#menu{position:fixed;left:clamp(16px,4vw,56px);bottom:clamp(16px,5vh,56px);width:min(372px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--pane);border:1px solid var(--line);padding:22px 24px 20px;border-radius:3px}
+#menu{position:fixed;left:max(clamp(16px,4vw,56px),env(safe-area-inset-left));bottom:max(clamp(16px,5vh,56px),env(safe-area-inset-bottom));width:min(372px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--pane);border:1px solid var(--line);padding:22px 24px 20px;border-radius:3px}
 h1{font-size:25px;line-height:1.2;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}p{margin:0 0 14px;color:var(--dim)}
 #bar{height:2px;background:var(--line);margin:0 0 14px}#bar i{display:block;height:100%;background:var(--lamp);transform:scaleX(0);transform-origin:0 50%;transition:transform .2s}.ready #bar{display:none}
 button,select,input{font:inherit;color:inherit}button{background:none;border:1px solid var(--line);border-radius:2px;padding:7px 12px;cursor:pointer;min-height:38px}button:hover{border-color:var(--ink)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
@@ -18,6 +18,7 @@ button,select,input{font:inherit;color:inherit}button{background:none;border:1px
 .row{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px 12px;margin-top:10px}.row label{color:var(--dim)}#times{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#times button{padding:6px 4px}#times button[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}
 input[type=range]{width:100%;accent-color:var(--lamp);height:26px;margin:0}select{background:#151b25;border:1px solid var(--line);border-radius:2px;padding:6px 8px;width:100%;min-height:38px}
 dl{display:grid;grid-template-columns:92px 1fr;gap:3px 12px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px}dt{color:var(--ink)}dd{margin:0;color:var(--dim)}
+details{margin-top:14px;font-size:13.5px;color:var(--dim)}summary{cursor:pointer;color:var(--ink);padding:4px 0}summary:focus-visible,a:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}details p{margin:8px 0}details ul{margin:0;padding-left:18px}details a{color:var(--ink)}
 #keys,#use,#stat{position:fixed;left:50%;transform:translateX(-50%);color:var(--ink);text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.6);pointer-events:none;font-size:14px;text-align:center;width:max-content;max-width:92vw}#keys{bottom:26px;opacity:0;transition:opacity 1s}#keys.on{opacity:.9}#use{top:58%}#stat{top:10px;font-variant-numeric:tabular-nums;font-size:13px}
 #pause{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));background:var(--pane);display:none}@media (pointer:coarse){.in #pause{display:block}dl{display:none}#keys{display:none}}
 @media (max-height:640px){dl{display:none}}@media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -35,6 +36,11 @@ dl{display:grid;grid-template-columns:92px 1fr;gap:3px 12px;margin:16px 0 0;padd
 <label for="vol">Sound</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8">
 <label for="qual">Quality</label><select id="qual"><option value="low">Light</option><option value="medium">Balanced (MacBook Air)</option><option value="high">High</option></select></div>
 <dl><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>Right mouse</dt><dd>look closer (or Z, or scroll)</dd><dt>C</dt><dd>crouch</dd><dt>E</dt><dd>push a swing</dd><dt>1 2 3</dt><dd>day, blue hour, night</dd><dt>P</dt><dd>frame statistics</dd></dl>
+<details id="credits"><summary>Credits</summary>
+<p>Car models, adapted, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>:</p>
+<ul><li><a href="https://sketchfab.com/3d-models/91270dab9d1a47c7ba7ffaaf8c8b0beb" target="_blank" rel="noopener">Old Car - VAZ 2107</a> by Arkady Gribachev</li><li><a href="https://sketchfab.com/3d-models/ba563a31b4754a66a5f0e7f893145922" target="_blank" rel="noopener">VAZ-2104 FREE</a> by sMoKi</li><li><a href="https://sketchfab.com/3d-models/e4f9463f6e004b90bb977d12f6375b9c" target="_blank" rel="noopener">Renault Logan 2004</a> by Denis Petrushin</li><li><a href="https://sketchfab.com/3d-models/90006f59fd594d2b95f1469f651491f1" target="_blank" rel="noopener">Daewoo - Nexia\Cielo</a> by sMoKi</li><li><a href="https://sketchfab.com/3d-models/300e85f5786f48b3abd5f8ab3851c3a1" target="_blank" rel="noopener">Lada Riva 1986</a> by pinokio21</li><li><a href="https://sketchfab.com/3d-models/4f45aa2e9180437b9687b3d567069ca9" target="_blank" rel="noopener">Uaz 452</a> by Sergey Egelsky</li><li><a href="https://sketchfab.com/3d-models/02a509baed044eabb70cdab7d3bb7bb0" target="_blank" rel="noopener">Toyota Tercel</a> by Ashkelon</li><li><a href="https://sketchfab.com/3d-models/a205332373bc4610a3d3487f731c0e13" target="_blank" rel="noopener">Vaz 2199 / Ваз 2199</a> by Yo.Ri</li><li><a href="https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6" target="_blank" rel="noopener">Generic sedan 2010 - Low poly model</a> by Daniel Zhabotinsky</li></ul>
+<p>Surface textures: Poly Haven (CC0). Field recordings: OpenGameArt contributors (CC0, one OGA-BY 3.0). Rendering library: three.js (MIT). All names, phone numbers and plates are invented.</p>
+</details>
 </section>
 <div id="use" hidden>E to push the swing</div>
 <div id="keys">W A S D to walk. Hold the right mouse button to look closer. Esc for the panel.</div>

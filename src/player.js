@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 const LIM = [-29.2, 29, -20.9, 23.2];   // x0 x1 z0 z1
 
 export function makePlayer(camera, dom, ground, META) {
-  const P = { pos: new THREE.Vector3(-9.6, 0, -11.2), vel: new THREE.Vector3(), yaw: 2.6, pitch: -.02, eye: 1.68, phase: 0, foot: 1, zoom: 0, crouch: 0, run: false, onStep: null, onUse: null, moving: 0, stand: 0, locked: false, sens: 1 };
+  const P = { pos: new THREE.Vector3(-9.6, 0, -11.2), vel: new THREE.Vector3(), yaw: 3.14, pitch: -.02, eye: 1.68, phase: 0, foot: 1, zoom: 0, crouch: 0, run: false, onStep: null, onUse: null, moving: 0, stand: 0, locked: false, sens: 1 };
   const keys = new Set(); const solids = META.col.filter(c => c[0] !== 'ramp'), ramps = META.col.filter(c => c[0] === 'ramp'); let gy = null, tyaw = P.yaw, tpitch = P.pitch, tz = 0, bob = 0, sway = 0, joy = null, look = null;
   const floor = (x, z) => { let h = ground.height(x, z); for (const r of ramps) { const [, px, pz, nx, nz, hw, dep, st, top] = r; const dx = x - px, dz = z - pz; const d = dx * nx + dz * nz, s = Math.abs(dx * -nz + dz * nx); if (s < hw + .12 && d > -.6 && d < dep + st) { const k = d < dep ? 1 : 1 - (d - dep) / st; h = Math.max(h, top * k * Math.min(1, Math.max(0, (hw + .12 - s) / .12))); } } return h; };
   const collide = (p) => { const R = .27; for (let it = 0; it < 3; it++) for (const c of solids) {

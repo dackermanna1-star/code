@@ -32,6 +32,6 @@ Notices and signs are set in Google Fonts families (SIL Open Font License) and s
 
 ## Code
 
-three.js r180, MIT licence (`vendor/LICENSE`).
+three.js r180, MIT licence (`vendor/LICENSE.txt`).
 
 All phone numbers, company names, residents and plates are invented.

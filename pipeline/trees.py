@@ -71,8 +71,8 @@ def fir(K, x, y, z, sc, seed):
             ph += 2.4; a = ph + r.normal(0, .15); L = R * r.uniform(.66, 1.2); h = h0 + r.normal(0, .10) * sc; w = L * .46; d = np.array([np.cos(a), np.sin(a), 0]); s = np.array([-d[1], d[0], 0]); u = np.linspace(0, 1, 5)[:, None]; v = np.linspace(-1, 1, 3)[None]
             zz = h + L * (.10 * u - .62 * u ** 1.7 * (1 - .55 * f)) - .22 * w * np.abs(v) ** 1.5 + 0 * u; P = np.array([x, y, 0]) + d * (L * u)[..., None] + s * (w * v * np.ones_like(u))[..., None]; P[..., 2] += zz
             K.net.grid(P, 'smooth', (.5, .5, .5), uv=np.stack(np.broadcast_arrays((v + 1) / 2, u), -1), two=True); K.net.X[-1][:, 0] = 1; K.net.X[-2][:, 0] = 1
-            g = np.linspace(.10, .97, 7)[:, None]; e = np.linspace(-1, 1, 5)[None]; ww = w * .66 * np.sin(np.pi * np.clip(g * .86 + .10, 0, 1)) ** .6; hh = .085 * sc * (1 - e ** 2) ** .6 * np.sin(np.pi * g) ** .45 * (1 + .3 * np.sin(g * 17 + j)) * r.uniform(.5, 1.25)
-            gz = h + L * (.10 * g - .62 * g ** 1.7 * (1 - .55 * f)) - .22 * w * np.abs(e * ww / w) ** 1.5 + hh + .004; Q = np.array([x, y, 0]) + d * (L * g * np.ones_like(e))[..., None] + s * (ww * e)[..., None]; Q[..., 2] += gz; S.grid(Q, 'snow', (.5, .5, .5), flip=True)
+            g = np.linspace(.10, .97, 7)[:, None]; e = np.linspace(-1, 1, 5)[None]; ww = w * .64 * np.sin(np.pi * np.clip(g * .86 + .10, 0, 1)) ** .6 * (1 + .20 * np.sin(g * 19 + j * 2.1 + i) * np.sign(e) ** 2 + .12 * np.sin(g * 31 + e * 4 + i * 1.7)); hh = .115 * sc * (1 - e ** 2) ** .6 * np.sin(np.pi * g) ** .45 * (1 + .3 * np.sin(g * 17 + j)) * r.uniform(.5, 1.25)
+            gz = h + L * (.10 * g - .62 * g ** 1.7 * (1 - .55 * f)) - .22 * w * np.abs(e * ww / w) ** 1.5 + hh + .004; Q = np.array([x, y, 0]) + d * (L * g * np.ones_like(e))[..., None] + s * (ww * e)[..., None]; Q[..., 2] += gz; S.grid(Q, 'snow', (.5, .5, .85), flip=True, uv=np.stack(np.broadcast_arrays(e * np.ones_like(g), g * np.ones_like(e)), -1))
     K.col.append(('circle', (x, y), 1.05 * sc))
 
 
