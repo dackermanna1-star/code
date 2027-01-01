@@ -22,8 +22,9 @@ vec3 torchAt(vec3 P,out vec3 L,float j,bool sh){ vec3 d=tPos.xyz-P; float q=dot(
 export const LIGHT = `
 uniform sampler3D giSky,giSun; uniform sampler2DShadow shadow,lshadow; uniform sampler2D skyLUT,cloudMap,cloudOld,roomMap,rainMap,noiseT;
 ${SKY_LOOK}${SHADOWS}
-int roomAt(vec3 Q,float j){ ivec2 c=ivec2(floor((Q.xz-vec2(${f(RECT.x0)},${f(RECT.z0)}))*4.)); ivec2 z=textureSize(roomMap,0); if(any(lessThan(c,ivec2(0)))||any(greaterThanEqual(c,z)))return -1; int id=int(texelFetch(roomMap,c,0).r*255.+.5); if(id==0)return -1;
-  if(id==255){ float r=length(Q.xz); return Q.y<8.1&&r<4.3-Q.y*.1212?79:-1; } id-=1; vec4 a=rooms[id*2],b=rooms[id*2+1]; if(b.w<.5)return -1; float r=length(Q.xz-a.xz)+(j-.5)*.5,y=Q.y-a.y,k=r/b.w; if(k>1.02)return -1; float t=floor(b.z*.1),h=b.z-t*10.; h+=t<.5?1.1*sqrt(max(0.,1.-k*k))-.08:t<1.5?.1:1.75*(1.-k)+.1; return y<h?id:-1; }
+float roomB=0.; // 0 inside .. 1 outdoors, along the doorway
+int roomAt(vec3 Q,float j){ roomB=0.; ivec2 c=ivec2(floor((Q.xz-vec2(${f(RECT.x0)},${f(RECT.z0)}))*4.)); ivec2 z=textureSize(roomMap,0); if(any(lessThan(c,ivec2(0)))||any(greaterThanEqual(c,z)))return -1; int id=int(texelFetch(roomMap,c,0).r*255.+.5); if(id==0)return -1;
+  if(id==255){ float r=length(Q.xz); return Q.y<8.1&&r<4.3-Q.y*.1212?79:-1; } id-=1; vec4 a=rooms[id*2],b=rooms[id*2+1]; if(b.w<.5)return -1; vec2 d=Q.xz-a.xz; float co=cos(a.w),si=sin(a.w),lx=d.x*co+d.y*si; float y=Q.y-a.y,k=length(d)/b.w; bool dr=lx>0.&&abs(-d.x*si+d.y*co)<.64; if(k>(dr?1.+.35/b.w:1.02))return -1; if(dr)roomB=smoothstep(b.w-.45,b.w+.3,lx); k=min(k,1.); float t=floor(b.z*.1),h=b.z-t*10.; h+=t<.5?1.1*sqrt(max(0.,1.-k*k))-.08:t<1.5?.1:1.75*(1.-k)+.1; return y<h?id:-1; }
 vec3 giUV(vec3 Q,int id){ vec3 g; if(id<0){ g=(Q-vec3(${f(GI.x0)},${f(GI.y0)},${f(GI.z0)}))/vec3(${f(GI.sx)},${f(GI.sy)},${f(GI.sz)}); g=clamp(g,vec3(1.),vec3(${f(GI.nx - 1)},${f(GI.outY - 1)},${f(GI.nz - 1)})); }
   else { vec4 a=rooms[id*2],b=rooms[id*2+1]; vec3 d=Q-a.xyz; float c=cos(a.w),s=sin(a.w); d=vec3(d.x*c+d.z*s,d.y,-d.x*s+d.z*c); vec3 h=id==79?vec3(3.9,4.55,.8):vec3(b.x,b.y,b.x); if(id!=79)d.y-=b.x*.30645; g=clamp((d/h*.5+.5)*vec3(12.,8.,12.),vec3(1.),vec3(11.,7.,11.))+vec3(float((id%12)*12),${f(GI.outY)},float((id/12)*12)); }
   return g/vec3(${f(GI.nx)},${f(GI.ny)},${f(GI.nz)}); }
@@ -38,7 +39,7 @@ void shade(Surf s,float j,out vec3 D,out vec3 I){
   vec3 V=normalize(cam.xyz-s.P); vec3 L=sunDir.xyz; D=vec3(0); float gl=dot(s.G,L);
   if(sunCol.w>0.&&(gl>-.02||s.tr.x>0.)){ float h=keyShadow(s.P,gl<0.?-s.G:s.G,abs(gl),j); if(h>0.){ h*=cloudShade(s.P); D+=sunCol.rgb*h*lit(s,V,L,1.)*mix(1.,s.cav,.35); } }
   vec3 e=flashAt(s.P,L,j,true); if(e.x>0.)D+=e*lit(s,V,L,1.); e=torchAt(s.P,L,j,true); if(e.x>0.)D+=e*lit(s,V,L,1.);
-  int id=roomAt(s.P+s.N*.22,j); vec3 A=ambient(s.P,s.N,id);
+  int id=roomAt(s.P+s.N*.22,j); float rb=roomB; vec3 A=ambient(s.P,s.N,id); if(rb>.01&&id>=0){ float gl0=gL; vec3 gd0=gD; vec3 A1=ambient(s.P,s.N,-1); A=mix(A,A1,rb); gL=mix(gl0,gL,rb); gD=mix(gd0,gD,rb); }
   if(vplN.w>.5){ vec3 d=vpl.xyz-s.P; float q=dot(d,d); d/=sqrt(q); A+=vplC.rgb*(sat(dot(s.N,d)*.8+.2))*max(dot(vplN.xyz,-d),0.)/(q+vpl.w); }
   if(tPos.w>.5){ vec3 d=tPos.xyz-s.P; float q=dot(d,d); if(id>=0&&float(id)==tAmb.w)A+=tAmb.rgb; else A+=tCol.rgb*.035/(q+2.)*(s.N.y*.3+.7)*(id<0?1.:.1); }
   I=s.alb*A*s.cav; if(s.tr.x>0.)I+=s.tr*A*.35;

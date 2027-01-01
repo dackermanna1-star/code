@@ -9,7 +9,7 @@ export const ARCHETYPES = ROOFS.map((roof, id) => {
   a.bench = R() < .6 && !ruin ? { a: Math.PI + R.range(-.9, .9), w: R.range(.55, .85), h: R.range(.2, .3), d: R.range(.5, .68) } : null;
   a.bin = R() < .75 && !ruin ? { a: R.sign() * R.range(1.25, 1.8), r: R.range(.3, .38), h: R.range(.5, .72) } : null;
   if (a.bin && a.bench && Math.abs(((a.bin.a - a.bench.a + Math.PI * 3) % TAU) - Math.PI) < a.bench.w + .45) a.bench = null;
-  a.win = []; if (!ruin && id % 3 !== 2) { a.win.push({ a: R.sign() * R.range(.7, 1.15), y: 1.08, r: R.range(.15, .2) }); if (R() < .4) a.win.push({ a: Math.PI * .5 * R.sign() * -1 + R.range(.5, .9), y: 1.14, r: .12 }); }
+  a.win = []; if (!ruin && id % 3 !== 2) { a.win.push({ a: R.sign() * R.range(.7, 1.15), y: 1.08, r: R.range(.15, .2) }); if (R() < .4) { R.sign(); a.win.push({ a: -Math.sign(a.win[0].a) * R.range(1.45, 2.1), y: 1.14, r: .12 }); } }
   a.niche = R() < .5 && !ruin ? { a: R.range(2.2, 3.4), y: .35 } : null;
   a.nSteps = Math.round((a.d + .02) / .19); a.x1 = a.R + a.L;                                       // steps run from outside the wall to just inside
   a.x0 = a.R - .62; a.top = (roof === 'thatch' ? 3.5 : a.H + a.rise) + .2; return a;

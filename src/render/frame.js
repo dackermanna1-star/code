@@ -18,6 +18,6 @@ vec3 wpos(vec2 uv,float z){ vec4 p=iVP*vec4(uv*2.-1.,z*2.-1.,1.); return p.xyz/p
 export const SKY_LOOK = `
 vec3 skyLum(vec3 d){ float e=asin(clamp(d.y,-1.,1.))*.63661977; return texture(skyLUT,vec2(atan(d.x,-d.z)*.15915494,.5+.5*sign(e)*sqrt(abs(e)))).rgb*lutS.x; }
 vec2 hemi(vec3 d){ vec2 p=d.xz/(abs(d.x)+abs(d.y)+abs(d.z)); return vec2(p.x+p.y,p.x-p.y)*.5+.5; }
-vec4 clouds(vec3 d,float lod){ if(d.y<.004)return vec4(0,0,0,1); vec2 u=hemi(d); vec4 a=textureLod(cloudOld,u,lod),b=textureLod(cloudMap,u,lod); a.rgb*=lutS.z; b.rgb*=lutS.y; vec4 c=mix(a,b,cloudOff.z); float h=smoothstep(.004,.05,d.y); return vec4(c.rgb*h,mix(1.,c.a,h)); }
+vec4 clouds(vec3 d,float lod){ if(d.y<.004)return vec4(0,0,0,1); vec2 u=hemi(d); float px=1./float(textureSize(cloudMap,0).x); vec2 e=vec2(.9,.35)*px,k=vec2(-.35,.9)*px; vec4 a=(textureLod(cloudOld,u+e,lod)+textureLod(cloudOld,u-e,lod)+textureLod(cloudOld,u+k,lod)+textureLod(cloudOld,u-k,lod))*.25,b=(textureLod(cloudMap,u+e,lod)+textureLod(cloudMap,u-e,lod)+textureLod(cloudMap,u+k,lod)+textureLod(cloudMap,u-k,lod))*.25; a.rgb*=lutS.z; b.rgb*=lutS.y; vec4 c=mix(a,b,cloudOff.z); float h=smoothstep(.004,.05,d.y); return vec4(c.rgb*h,mix(1.,c.a,h)); }
 vec3 skyFull(vec3 d,float lod){ vec3 u=vec3(d.x,max(d.y,.003),d.z); vec4 c=clouds(u,lod); return (skyLum(u)+sky[4].w)*c.a+c.rgb; }
 `;

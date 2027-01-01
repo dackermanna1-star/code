@@ -26,6 +26,7 @@ void main(){
   bool flatS=abs(nl.y)+(j-.5)*.2>.66;
   if(uMap.x>.2&&uMap.x<.3&&vM.x>.5){ const vec2 U=vec2(-.93969,-.34202); vec2 W2=vec2(-U.y,U.x),lz=vec2(dot(l.xz,U),dot(l.xz,W2)),ax=vec2(dot(dX.xz,U),dot(dX.xz,W2)),ay=vec2(dot(dY.xz,U),dot(dY.xz,W2)),nn=abs(vec2(dot(nl.xz,U),dot(nl.xz,W2))); if(flatS){ uv=lz; dx=ax; dy=ay; T=vec3(U.x,0,U.y); B=vec3(W2.x,0,W2.y); wall=0.; } else if(nn.y>nn.x){ uv=vec2(lz.x,l.y); dx=vec2(ax.x,dX.y); dy=vec2(ay.x,dY.y); T=vec3(U.x,0,U.y); B=vec3(0,1,0); } else { uv=vec2(lz.y,l.y); dx=vec2(ax.y,dX.y); dy=vec2(ay.y,dY.y); T=vec3(W2.x,0,W2.y); B=vec3(0,1,0); } }
   else if(flatS){ uv=l.xz; dx=dX.xz; dy=dY.xz; T=vec3(1,0,0); B=vec3(0,0,1); wall=0.; }
+  else if(uMap.x<.5&&abs(nl.z*l.x-nl.x*l.z)*inversesqrt(dot(l.xz,l.xz)+1e-4)+(j-.5)*.16>.74){ vec2 q=l.xz*inversesqrt(dot(l.xz,l.xz)+1e-4); uv=vec2(dot(l.xz,q),l.y); dx=vec2(dot(dX.xz,q),dX.y); dy=vec2(dot(dY.xz,q),dY.y); T=vec3(q.x,0,q.y); B=vec3(0,1,0); }   // door reveals face along the wall: map them by depth
   else if(uMap.x<.5){ float r2=dot(l.xz,l.xz)+1e-4,R=uMap.y; uv=vec2(atan(l.z,l.x)*R,l.y); dx=vec2((l.x*dX.z-l.z*dX.x)/r2*R,dX.y); dy=vec2((l.x*dY.z-l.z*dY.x)/r2*R,dY.y); float ir=inversesqrt(r2); T=vec3(-l.z*ir,0,l.x*ir); B=vec3(0,1,0); }
   else if(abs(nl.x)+(j-.5)*.2>abs(nl.z)){ uv=l.zy; dx=dX.zy; dy=dY.zy; T=vec3(0,0,1); B=vec3(0,1,0); } else { uv=l.xy; dx=dX.xy; dy=dY.xy; T=vec3(1,0,0); B=vec3(0,1,0); }
   float sd=vS.x*37.; vec2 nu=uv/16.+sd*vec2(.37,.11); vec4 n0=textureGrad(noiseT,nu,dx/16.,dy/16.),n1=textureGrad(noiseT,uv/4.+sd*.3,dx/4.,dy/4.);
@@ -38,10 +39,10 @@ void main(){
   float edge=0.;
   if(brick>.01){ Tx b=txg(2,uv,dx,dy); float k=hb(t.h*.6+.4,b.h*.55,brick,.1); edge=k*(1.-k)*4.; b.a*=vec3(1.03,1.,.95); t=mixT(t,b,k); }
   vec3 al=t.a; float hv=fract(vS.x*80.*.61803); al*=mix(vec3(.90,.87,.83),vec3(1.08,1.05,1.0),hv)*(.84+.32*n0.r)*(.93+.14*n1.g); 
-  al=mix(al,vec3(.62,.585,.52)*(.8+.35*n1.g)*(.75+.5*t.h),trim*.78*smoothstep(.95,.35,wear+brick));
+  al=mix(al,vec3(.50,.445,.36)*(.78+.4*n1.g)*(.75+.5*t.h),trim*.78*smoothstep(.95,.35,wear+brick));
   float str=(1.-ins)*wall*smoothstep(.35,.9,textureGrad(noiseT,vec2(uv.x/5.+sd,uv.y/60.),dx/5.,dy/60.).g); al*=1.-.2*str; al*=1.-.3*edge; 
   al*=mix(1.,.78,(1.-ins)*wall*(1.-smoothstep(0.,.35,y+.15*(n1.r-.5)))); al=mix(al,vec3(.028,.025,.022)*(.7+.6*n1.g),soot*.9*(.75+.5*n1.r)*(.55+.45*t.h)); if(flo>.5)al*=.9+.2*n0.g;
-  Surf s; s.P=vP; s.G=N; vec3 Tw=vec3(T.x*cy+T.z*sy,T.y,-T.x*sy+T.z*cy),Bw=vec3(B.x*cy+B.z*sy,B.y,-B.x*sy+B.z*cy); s.N=bump(N,Tw,Bw,t.n,flo>.5?.8:1.05); s.alb=al; s.tr=vec3(0); s.rough=.93; s.spec=.012; s.cav=mix(1.,smoothstep(0.,.75,t.h)*.6+.45,.75); s.wet=0.;
+  Surf s; s.P=vP; s.G=N; vec3 Tw=vec3(T.x*cy+T.z*sy,T.y,-T.x*sy+T.z*cy),Bw=vec3(B.x*cy+B.z*sy,B.y,-B.x*sy+B.z*cy); s.N=bump(N,Tw,Bw,t.n,flo>.5?.7:mix(1.05,.52,ins*(1.-brick*.6))); s.alb=al; s.tr=vec3(0); s.rough=.93; s.spec=.012; s.cav=mix(1.,smoothstep(0.,.75,t.h)*.6+.45,.75); s.wet=0.;
   if(wx.x>.01&&ins<.5){ float ex=sheltered(vP,N); float w=wx.x*ex*(wall>.5?smoothstep(1.35,.55,y/max(1.,2.*uMap.w)+.7*(1.-wx.x)+.4*(n1.r-.5))*.8+.25*str:1.); wetten(s,w,1.); }
   else if(wx.x>.01&&ins>.5&&flo>.5){ wetten(s,wx.x*.5*smoothstep(1.7,2.6,l.x+.5*(n1.r-.5)),1.); }
   vec3 D,I; shade(s,j,D,I); o0=D; o1=I; o2=0.; }`;
@@ -128,7 +129,7 @@ void main(){ vec2 zz=vec2(textureSize(gm,0)); vec2 g=(vG+.5)/zz;
   float kr=rock>.02?sat(rock*1.5+(n1.g-.5)):sat((n1.g*n0.r-.34)*3.)*(1.-path*.5); if(kr>.02){ Tx b=nt(rock>.35?10:(wetG>.3?15:6),uv,dx,dy,var,j); if(rock<.35)b.a*=vec3(1.16,1.,.82); a=mixT(a,b,hb(a.h,b.h,kr,.2)); }
   float km=sat(wetG*1.9-.75+(n1.r-.5)*.5); if(km>.02){ Tx b=nt(7,uv,dx,dy,var,j); a=mixT(a,b,hb(a.h,b.h,km,.2)); }
   if(ash>.02){ Tx b=txg(16,uv,dx,dy); float k=sat(ash*1.6+(n2.r-.5)*.7); a=mixT(a,b,hb(a.h,b.h,k,.3)); }
-  vec3 al=a.a*(.80+.36*n0.r)*(.92+.16*n1.g); al=mix(al,al*vec3(1.08,1.,.88),n0.b*.35); al*=1.-.25*path*smoothstep(.5,.9,n0.g)*.5;
+  vec3 al=a.a*(.68+.56*n0.r)*(.82+.34*n1.g); al=mix(al,vec3(lum(al))*vec3(1.05,1.,.93),.22*smoothstep(.35,.7,n1.r)); al=mix(al,al*vec3(1.08,1.,.88),n0.b*.35); al*=1.-.25*path*smoothstep(.5,.9,n0.g)*.5;
   float pudO=0.; Surf s; s.P=vP; s.G=N; s.N=bump(N,vec3(1,0,0),vec3(0,0,1),a.n,1.15); s.alb=al; s.tr=vec3(0); s.rough=.95; s.spec=.01; s.cav=.45+.55*smoothstep(.02,.65,a.h); s.wet=0.;
   float sat0=sat(wetG*1.6-.55+(n1.g-.5)*.4); 
   if(wx.x>.005||sat0>.02){ float ex=wx.x>.005?sheltered(vP+vec3(0,.12,0),N):0.; float w=max(wx.x*ex,sat0); 
@@ -144,8 +145,9 @@ in vec3 vP,vN;
 void main(){ if(vP.x>${f(RECT.x0 + 1)}&&vP.x<${f(RECT.x1 - 1)}&&vP.z>${f(RECT.z0 + 1)}&&vP.z<${f(RECT.z1 - 1)})discard; float j=ign(gl_FragCoord.xy); vec3 N=normalize(vN); vec2 uv=vP.xz,dx=dFdx(uv),dy=dFdy(uv); float D0=length(uv); 
   vec4 n0=textureGrad(noiseT,uv/2300.,dx/2300.,dy/2300.),n1=textureGrad(noiseT,uv/260.,dx/260.,dy/260.),n2=textureGrad(noiseT,uv/37.,dx/37.,dy/37.); float st=1.-N.y; float cliff=smoothstep(.05,.24,st+(n1.g-.5)*.12);
   float near=smoothstep(900.,200.,D0); Tx t; if(near>.01)t=txg(n2.r>.5?5:6,uv,dx,dy); else t=Tx(vec3(.37,.295,.215),vec2(0),.5); 
-  vec3 dust=vec3(.335,.265,.19),marl=vec3(.40,.335,.25),rockc=vec3(.335,.27,.20); float plain=smoothstep(.02,.0,st)*smoothstep(-90.,-20.,-abs(vP.y+40.)); vec3 al=mix(dust,marl,smoothstep(.35,.75,n0.g+.3*(n1.r-.5))); al=mix(al,al*vec3(.82,.86,.68),plain*smoothstep(.45,.7,n1.r)*.7); al=mix(al,t.a*1.02,near*.85);
+  vec3 dust=vec3(.335,.265,.19),marl=vec3(.40,.335,.25),rockc=vec3(.30,.245,.185); float plain=smoothstep(.02,.0,st)*smoothstep(-90.,-20.,-abs(vP.y+40.)); vec3 al=mix(dust,marl,smoothstep(.35,.75,n0.g+.3*(n1.r-.5))); al=mix(al,al*vec3(.82,.86,.68),plain*smoothstep(.45,.7,n1.r)*.7); al=mix(al,t.a*1.02,near*.85);
   if(cliff>.01){ float h=vP.y+6.*(n1.g-.5)+2.*(n2.g-.5); float band=textureLod(noiseT,vec2(h*.021,.3+n0.r*.1),1.).g; float fine=textureLod(noiseT,vec2(h*.13,.7),clamp(log2(D0/700.),0.,6.)).g; vec2 su=vec2(dot(uv,normalize(vec2(-N.z,N.x)+1e-4)),vP.y); float crack=textureGrad(noiseT,su/90.,vec2(length(dx)/90.),vec2(length(dy)/90.)).g; vec3 c=rockc*(.62+.55*band+.2*fine)*(.62+.7*crack); al=mix(al,c,cliff); N=normalize(N+vec3((crack-.5)*.7,(band-.5)*.9+(fine-.5)*.4,(n2.g-.5)*.7)*cliff*.8); }
+  { vec4 n3=textureGrad(noiseT,uv.yx/71.,dx.yx/71.,dy.yx/71.); float hill=smoothstep(.012,.10,st); vec2 ds=normalize(N.xz+1e-4); float gul=textureGrad(noiseT,vec2(dot(uv,vec2(-ds.y,ds.x))/170.,dot(uv,ds)/1400.),dx/170.,dy/170.).g; float rk=smoothstep(.42,.72,n3.g*.6+n2.r*.4+.25*(gul-.5)); al=mix(al,rockc*(.72+.6*n3.g),hill*rk*.8); al*=mix(1.,.62+.72*gul,hill); N=normalize(N+vec3(n3.r-.5+(gul-.5)*.8,0,n3.g-.5)*hill*.95*smoothstep(9000.,1500.,D0)); }
   float scr=smoothstep(.62,.8,n2.g+.25*(n1.r-.5))*(1.-cliff)*smoothstep(5000.,300.,D0); al*=mix(vec3(1),vec3(.50,.52,.40),scr*.75); al*=.86+.28*n1.r; N=normalize(N+vec3(n2.r-.5,0,n2.g-.5)*.35*(1.-cliff)*smoothstep(3000.,300.,D0)); if(vP.y<-171.)al=vec3(.03,.05,.055);
   Surf s; s.P=vP; s.G=normalize(vN); s.N=near>.01?bump(N,vec3(1,0,0),vec3(0,0,1),t.n,near):N; s.alb=al; s.tr=vec3(0); s.rough=.95; s.spec=0.; s.cav=.8+.2*t.h*near; s.wet=0.; if(wx.x>.01)wetten(s,wx.x*.8,.8); s.wet*=near;
   vec3 D,I; shade(s,j,D,I); o0=D; o1=I; o2=0.; }`;
