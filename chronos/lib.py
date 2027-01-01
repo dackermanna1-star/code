@@ -249,8 +249,8 @@ def run(scene, build, water=None):
             mir = water if u.startswith('m') else None; u = float(u.strip('m')); [setattr(s, 'default_value', float(mir is not None)) for s in sw]
             setcam(co, *TL.cam(scene, u), mirror=mir); render_to(f'{SP}/tests/{scene}_{"m" if mir is not None else ""}{u:.1f}.exr')
     elif a[0] == 'draft':                                                                       # draft i:j -> low-res plates for look-dev
-        T = TL.plate_times(scene); out += '_draft'; os.makedirs(out, exist_ok=True); json.dump(T, open(f'{out}/times.json', 'w')); i, j = map(int, a[1].split(':')); S.cycles.samples = 10; S.render.resolution_x, S.render.resolution_y = 800, 450
-        for k in range(i, min(j, len(T))):
+        T = TL.plate_times(scene); out += '_draft'; os.makedirs(out, exist_ok=True); json.dump(T, open(f'{out}/times.json', 'w')); ks = [int(k) for k in a[1].split(',')]; S.cycles.samples = 10; S.render.resolution_x, S.render.resolution_y = 800, 450
+        for k in ks:
             for mir in ([None, water] if water is not None else [None]): [setattr(s, 'default_value', float(mir is not None)) for s in sw]; S.render.resolution_percentage = 60 if mir is not None else 100; setcam(co, *TL.plate_cam(scene, T[k]), mirror=mir); render_to(f'{out}/{"m" if mir is not None else "p"}{k:03d}.exr')
     elif a[0] == 'dome': dome(f'{out}/dome.exr', TL.cam(scene, TL.CAM[scene]['watch'][1])[0])
     else:

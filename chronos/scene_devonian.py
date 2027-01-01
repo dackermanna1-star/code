@@ -1,0 +1,52 @@
+"""SOUTH AFRICA, 400 MILLION YEARS AGO (Early Devonian).
+Evidence: the region lay on the Gondwanan margin at ~60-75 deg S; the Baviaanskloof Formation (coastal plain / shallow shelf) passes up into the marine Bokkeveld Group.
+Plants: ankle-high leafless Cooksonia, Dutoitia, Sporogonites (axes ~5-12 cm). Sea: Malvinoxhosan trilobites (Burmeisteria), brachiopods, brittle stars. The Cape Fold
+mountains did NOT exist yet - relief is low, older quartz-sandstone ledges and ~1.1 Ga Namaqua gneiss boulders. No trees, grass, flowers, seeds or land vertebrates."""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from flora import *
+ZW = -.24; SUN_AZ, SUN_EL = -62, 43
+def land(x, y):
+    """signed distance-like: >0 land, <0 lagoon"""
+    near = 2.25 + .35 * np.sin(x * .8 + .6) + .55 * fbm(x / 2.6, x * 0, 1, 3, seed=3) - y; near = near + np.maximum(-1.1 - x, 0) * 1.05                                        # shoreline sweeps away to the left: the coastal plain
+    bars = np.maximum(3.2 - np.hypot((x + 9) / 2.6, (y - 21)) + 1.6 * fbm(x / 5, y / 5, 1, 3, seed=4), 2.6 - np.hypot((x - 6) / 3.2, (y - 30)) + 1.6 * fbm(x / 5, y / 5, 1, 3, seed=5)); right = (x - 8 - .22 * y) * .8 + 2.2 * fbm(x / 6, y / 6, 1, 3, seed=6) - np.maximum(y - 40, 0) * .6
+    plain = (-x - 9 - .05 * y) * .5 + 5 * fbm(x / 26, y / 15, 1, 4, seed=7); ch = np.abs(fbm(x / 34 + .4, y / 13, 1, 3, seed=8)) * 26 - 1.1; plain = np.minimum(plain, ch); return np.maximum(np.maximum(near, bars), np.maximum(right, plain))
+def rip(x, y): w = fbm(x / 1.3, y / 1.3, 1, 2, seed=14); return np.abs(np.sin((y * 1.0 + x * .25 + .22 * w) * 2 * np.pi / .115 * .5 + 2.2 * w))
+def hf(x, y):
+    s = land(x, y); R = np.hypot(x, y); z = ZW + np.where(s > 0, .24 * (1 - np.exp(-np.maximum(s, 0) * .9)) + .006 * np.minimum(s, 60), -.80 * (1 - np.exp(np.minimum(s, 0) * .36)) - 3.5 * sst(5, 60, -s)); nr = 1 - sst(9, 22, R)
+    z = z + .035 * fbm(x / 1.4, y / 1.4, 1, 5, seed=9) * sst(-.5, .6, s) + nr * np.where(s < 0, .0065, .0035) * rip(x, y); z = z + sst(60, 400, R) * 3.5 * np.maximum(fbm(x / 160, y / 160, 1, 5, seed=10), 0) * (s > 0)
+    hills = sst(1500, 3500, R) * sst(2, 20, np.degrees(np.arctan2(-x, y)) + 4 * pn(x / 900, y / 900, 11)) * (70 + 260 * np.maximum(fbm(x / 1500, y / 1500, 1, 7, .5, seed=12), 0)); return z + hills
+def H(x, y): return hf(np.asarray(x, float), np.asarray(y, float))
+def pick(r, n, xr, yr, cond, k=40): P = np.c_[r.uniform(*xr, n * k), r.uniform(*yr, n * k)]; q = cond(P[:, 0], P[:, 1]); return P[q][:n]
+def veg(x, y): s = land(x, y); return sst(.0, .5, fbm(x / 2.4, y / 2.4, 1, 4, seed=20) + .16 * (1 - np.minimum(np.abs(s - .9), 3) / 1.5)) * sst(.12, .4, s)
+def rockmat(obs, tint, sat, val, mat=None):
+    for mm in {m for o in obs for m in o.data.materials}:
+        gg = N(mm.node_tree); bs = next(n for n in gg.n if n.type == 'BSDF_PRINCIPLED'); s = bs.inputs['Base Color'].links[0].from_socket; c = gg('ShaderNodeHueSaturation', {'Saturation': sat, 'Value': val, 'Color': s}).outputs[0]; c = gg.mix(1., c, tint, 'MULTIPLY')
+        z = gg('ShaderNodeSeparateXYZ', {0: gg('ShaderNodeNewGeometry').outputs['Position']}).outputs[2]; n = gg.noise(None, 3., 5); w = gg.ramp(gg.m('ADD', gg.m('SUBTRACT', z, ZW - .5), gg.m('MULTIPLY', n, .12)), [(.56, .42), (.68, 1)]); c = gg.mix(1., c, w, 'MULTIPLY'); gg.set(bs, 'Base Color', c)      # dark, wet tide line
+    return obs
+def build():
+    S = reset(40); r = np.random.default_rng(31); m, g, b = new_mat('ground'); P = g('ShaderNodeNewGeometry').outputs['Position']; at = lambda n: g('ShaderNodeAttribute', attribute_name=n).outputs['Fac']
+    c1, r1, h1 = pbr(g, 'coast_sand_rocks_02', 2.3, detile=False, sat=.5, val=1.25); c2, r2, h2 = pbr(g, 'damp_sand', 1.7, detile=False, tint=(1.0, 1.0, .98), sat=.5, val=1.75); c = g.mix(at('sand'), c1, c2); mat_ = g.mix(g.ramp(h1, [(.3, 0), (.7, 1)]), (.055, .060, .030), (.16, .125, .06)); c = g.mix(at('crust'), c, mat_); c = g.mix(at('hill'), c, g.ramp(g.noise(P, .004, 7, .65), [(.35, (.13, .115, .09)), (.6, (.24, .21, .165))])); c = g.mix(at('veg'), c, g.ramp(g.noise(P, 1.1, 6, .7), [(.35, (.070, .075, .030)), (.5, (.105, .10, .042)), (.65, (.15, .105, .055))])); wet = at('wet'); c = g.mix(1., c, g.ramp(wet, [(0, 1.), (1, .5)]), 'MULTIPLY')
+    g.set(b, 'Base Color', c); under = g.ramp(g.m('SUBTRACT', ZW + .5, g('ShaderNodeSeparateXYZ', {0: P}).outputs[2]), [(.495, 0), (.505, 1)]); g.set(b, 'Roughness', g.m('MAXIMUM', g.m('SUBTRACT', .85, g.m('MULTIPLY', wet, .6)), under)); g.set(b, 'Normal', bump(g, g.mix(at('sand'), h1, h2), .9, .03))
+    def shade(x, y, z, nz): s = land(x, y); return dict(hill=sst(4, 30, z), sand=sst(-.15, .25, fbm(x / 3, y / 3, 1, 4, seed=15) + .5 * (s < .1)), crust=.9 * sst(.02, .22, fbm(x / 2.2, y / 2.2, 1, 5, .6, seed=16)) * sst(.05, .3, s) * (1 - sst(2.5, 5, s) * .5), veg=np.maximum(veg(x, y) * sst(7, 14, np.hypot(x, y)) * .85, 0), wet=1 - sst(ZW + .01, ZW + .12, z + .04 * fbm(x / .9, y / .9, 1, 3, seed=17)))
+    polar_grid(hf, m, r0=.4, r1=9000, nr=1000, na=1700, ang=(-85, 85), shade=shade, focus=((1.5, 6, 2.2),))
+    # rocks: Namaqua gneiss boulders, quartz-sandstone ledges, cobbles
+    bo = rockmat(ph('namaqualand_boulder_02', '', 1) + ph('namaqualand_boulder_03', '', 1) + ph('namaqualand_boulder_04', '', 1) + ph('namaqualand_boulder_06', '', 1), (1.0, .95, .88), .85, 1.0); led = rockmat(ph('coast_land_rocks_02', '', 3) + ph('coast_land_rocks_03', '', 3) + ph('coast_land_rocks_04', '', 3) + ph('coast_rocks_05', '', 3), (1.05, .98, .9), .8, 1.35); cf = rockmat(ph('namaqualand_cliff_02', '', 2) + ph('namaqualand_cliff_01', '', 2), (1.05, .97, .88), .8, 1.15)
+    for (o, x, y, rz, s, dz) in ((bo[1], 5.2, 7.6, .5, .62, .2), (bo[0], 3.4, 6.1, 2.1, .5, .12), (bo[3], 4.4, 5.3, 1.2, .55, .08), (bo[2], 8.4, 11.5, 2.6, 1.15, .5), (bo[1], 11.5, 14, 4., 1.3, .5), (led[0], -6.5, 9.5, .35, .85, .25), (led[1], -12.5, 15.5, 1.9, 1.1, .3), (led[2], 12, 19, .8, 1., .15), (led[0], 17, 26, 2.4, 1.3, .3), (led[3], -3.3, 5.0, .9, .6, .12), (led[3], 7.2, 9.4, 3.6, 1.1, .2), (bo[2], -18, 24, 1.1, 1.7, .6), (bo[1], -8.8, 12.2, 2.9, .8, .25), (led[1], 2.0, 27, .4, 1.1, .35), (led[0], -24, 38, .2, 2., .5), (cf[0], 30, 44, -.55, 1.15, .8), (cf[1], 21, 36, -.3, 1., .6), (cf[0], 52, 70, -.7, 1.6, 1.), (cf[1], -48, 75, .6, 1.5, 1.2), (cf[0], -75, 130, .4, 2., 2.)):
+        inst(o, (x, y, float(H(x, y)) - dz - (.22 * s if o in led else .05 * s)), rz, s, ry=r.uniform(-.05, .05))
+    st1 = rockmat(ph('namaqualand_stones_01', '', 1) + ph('namaqualand_rocks_01', '', 1), (1., .96, .9), .8, 1.1); X = np.r_[pick(r, 420, (-4, 5), (.9, 6), lambda x, y: pn(x / .9, y / .9, 41) > .12), pick(r, 900, (-22, 22), (4, 26), lambda x, y: pn(x / 2.2, y / 2.2, 42) > .22)]; scatter('cobbles', st1, np.c_[X, H(*X.T) - .012], r.uniform(.25, 1.0, len(X)) * r.choice([.6, 1, 1.6], len(X), p=[.6, .3, .1]), tilt=r.uniform(-3, 3, (len(X), 2)))
+    # plants
+    gr = leaf_mat('axis', (.075, .120, .028), (.155, .145, .050), .25, .4, .022); sp = leaf_mat('sporangium', (.24, .10, .035), (.36, .20, .07), .15, .5, .022); ck = [cooksonia(f'ck{i}', [gr, sp], 70 + i, n=46, h=(.045, .085 + .012 * i)) for i in range(4)]; tall = [cooksonia(f'dt{i}', [gr, sp], 80 + i, n=40, h=(.11, .20), forks=5, rad=.0013, ang=.30) for i in range(3)]; spo = [cooksonia(f'sg{i}', [gr, sp], 90 + i, n=70, h=(.07, .115), spread=.05, forks=1, rad=.0006, ang=.05) for i in range(2)]; pr = ck + tall + spo
+    X = np.r_[pick(r, 2300, (-8, 6), (.5, 9), lambda x, y: veg(x, y) * np.clip(.15 + 1.9 * fbm(x / .8, y / .8, 1, 3, seed=24) + .5 * pn(x / .17, y / .17, 25), 0, 1) > r.uniform(.08, .8, len(x)), 90), pick(r, 9000, (-22, 16), (4, 20), lambda x, y: veg(x, y) * (.4 + 1.2 * pn(x / .7, y / .7, 23)) > r.uniform(.15, .9, len(x)), 40)]; scatter('plants', pr, np.c_[X, H(*X.T)], r.uniform(.75, 1.35, len(X)), pick=r.choice(len(pr), len(X), p=np.array([2, 2, 2, 2, .8, .8, .8, 1, 1]) / 12.4))
+    # sea floor: brachiopod valves (Australospirifer-like), brittle stars
+    shm, sg_, sb_ = new_mat('shell'); nn = sg_.noise(sg_('ShaderNodeTexCoord').outputs['Object'], 60, 4); rn = sg_('ShaderNodeObjectInfo').outputs['Random']; sg_.set(sb_, 'Base Color', sg_.mix(rn, sg_.mix(nn, (.50, .40, .28), (.75, .68, .55)), (.30, .24, .20))); sb_.inputs['Roughness'].default_value = .55; shells = []
+    for i in range(3):
+        u, v = np.meshgrid(np.linspace(-1, 1, 46), np.linspace(0, 1, 22), indexing='ij'); w = .021 * (1 + .2 * i); rib = .06 * np.cos(u * 26) * v; x = u * w * np.sqrt(np.clip(1 - (v - .08) ** 2 * 1.05, 0, 1)); y = (v - .3) * w * 1.25 * (1 - .25 * u * u); z = .38 * w * np.sin(np.clip(v * 2.3 + .25, 0, 3.1)) * np.sqrt(np.clip(1 - u * u, 0, 1)) * (1 + .35 * np.exp(-(u / .16) ** 2)) + rib * w * .5 * np.sqrt(np.clip(1 - u * u, 0, 1)); G = Geo(); k = 22; n = 46; q = (np.arange(n - 1)[:, None] * k + np.arange(k - 1)[None]).ravel(); G.add(np.stack([x, y, z], -1), np.stack([q, q + k, q + k + 1, q + 1], 1)); shells.append(G.obj(f'brach{i}', [shm]))
+    X = pick(r, 240, (-3.5, 4), (2.3, 7), lambda x, y: (land(x, y) < -.05) & (pn(x / 1.1, y / 1.1, 51) > .05)); scatter('brachiopods', shells, np.c_[X, H(*X.T) + .002], r.uniform(.6, 1.3, len(X)), tilt=r.normal(0, .25, (len(X), 2)) + np.where(r.uniform(size=(len(X), 1)) < .25, np.pi, 0) * [1, 0])
+    om, og, ob = new_mat('ophiuroid'); og.set(ob, 'Base Color', og.mix(og('ShaderNodeObjectInfo').outputs['Random'], (.20, .09, .06), (.34, .22, .15))); stars = []
+    for i in range(3):
+        G = Geo(); th = np.linspace(0, 1, 9); G.tube(np.c_[0 * th, 0 * th, .001 + .005 * th], .009 * np.sqrt(np.clip(1 - th ** 4, 0, 1)) + 1e-4, 15, 0)
+        for a in range(5): t = np.linspace(0, 1, 34); aa = a * 2 * np.pi / 5 + np.cumsum(r.normal(0, .03, 34)) + .9 * np.sin(t * 2.6) * r.uniform(-.6, .6); p = np.cumsum(np.c_[np.cos(aa), np.sin(aa), 0 * aa], 0) * .058 / 34; p[:, 2] = .0035; G.tube(p, .0026 * (1 - .85 * t) * (1 + .22 * np.sin(t * 90)), 7, 0)
+        stars.append(G.obj(f'star{i}', [om]))
+    X = np.r_[[(-.42, 3.05), (.55, 3.62), (.95, 2.95), (-.9, 3.9)], pick(r, 14, (-3, 4), (3, 7), lambda x, y: land(x, y) < -.3)]; scatter('brittlestars', stars, np.c_[X, H(*X.T) + .003], r.uniform(.8, 1.3, len(X)))
+    sun(SUN_AZ, SUN_EL, 4.6, (1, .965, .91), .6); sky('kloofendal_48d_partly_cloudy_puresky', 1.0, clamp=6., rot=skyrot(214, SUN_AZ), sat=.92, horizon=((.80, .88, .98), .07, .5)); return S
+if __name__ == '__main__': run('devonian', build, water=ZW)
