@@ -11,7 +11,7 @@ import { creek } from './terrain.js';
 /** Quality presets. "balanced" is budgeted for a fanless Apple M1 (7-core GPU). */
 export const QUALITY = {
   low:      { out: 1,    scale: .58, minScale: .45, tex: 512,  ground: 1024, groundSet: '1k', lod: .68, view: 58,  shadow: 1024, lamp: 768,  vol: 10, volDiv: 4, pom: 0, rain: .55, aniso: 2, nearEvery: 5, farEvery: 40 },
-  balanced: { out: 1.15, scale: .70, minScale: .5,  tex: 1024, ground: 1024, groundSet: '1k', lod: .86, view: 74,  shadow: 1536, lamp: 1024, vol: 14, volDiv: 3, pom: 1, rain: .8,  aniso: 4, nearEvery: 4, farEvery: 30 },
+  balanced: { out: 1.15, scale: .70, minScale: .5,  tex: 1024, leafD: 512, ground: 1024, groundSet: '1k', lod: .86, view: 74,  shadow: 1536, lamp: 1024, vol: 14, volDiv: 3, pom: 1, rain: .8,  aniso: 4, nearEvery: 4, farEvery: 30 },
   high:     { out: 1.5,  scale: .80, minScale: .6,  tex: 1024, ground: 2048, groundSet: '2k', lod: 1.1, view: 92,  shadow: 2048, lamp: 1536, vol: 22, volDiv: 2, pom: 1, rain: 1,   aniso: 8, nearEvery: 2, farEvery: 16 },
   ultra:    { out: 2,    scale: 1,   minScale: .7,  tex: 1024, ground: 2048, groundSet: '2k', lod: 1.5, view: 100, shadow: 3072, lamp: 2048, vol: 32, volDiv: 2, pom: 1, rain: 1.3, aniso: 16, nearEvery: 1, farEvery: 8 },
 };

@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'assets', 'audio')
 SR = 44100
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
-BED_LUFS, BED_PEAK, SHOT_PEAK = -26.0, -3.5, -3.0
+BED_LUFS, BED_PEAK, SHOT_PEAK = -26.0, -3.8, -3.0
 
 
 def run(*cmd):
@@ -136,11 +136,11 @@ def build_bed(name, s, wav):
         sf.write(tmp, y * 10 ** (gain / 20), SR, subtype='FLOAT')
         lim = os.path.join(OUT, '.%s_l.wav' % name)
         run('ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', 'alimiter=level=false:attack=2:release=60:limit=%.5f'
-            % 10 ** ((BED_PEAK - 0.8) / 20), '-c:a', 'pcm_f32le', lim)
+            % 10 ** ((s.get('peak', BED_PEAK) - 0.8) / 20), '-c:a', 'pcm_f32le', lim)
         gain += BED_LUFS - loudness(lim)[0]
     for f in (tmp, lim):
         os.remove(f)
-    encode(y * 10 ** (gain / 20), name, s.get('kbps', 128), BED_PEAK - 0.8)
+    encode(y * 10 ** (gain / 20), name, s.get('kbps', 128), s.get('peak', BED_PEAK) - 0.8)
     return dict(file=name + '.mp3', desc=s['desc'])
 
 

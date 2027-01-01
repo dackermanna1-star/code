@@ -41,14 +41,14 @@ float sheet(vec2 P,float t,float s,out float fil){ float y=P.y,rise=t*2.5; float
  float w=(.34+.16*smoothstep(0.,.16,y))*pow(max(0.,1.-y*.95),.7); float d=1.-abs(x)/max(w,.01); float tg=fb(vec3(x*3.1+s,y*1.5-rise*1.1,t*.6+11.)); d-=smoothstep(.10,.85,y)*(1.15-tg)*1.9-.10; d-=smoothstep(.55,1.,y)*.6;
  float sh=fb(vec3(x*6.5+a*3.,y*1.5-rise*1.25,t*1.1+20.+s)); fil=smoothstep(.34,.66,sh); return d; }
 vec4 flame(vec2 P,float t,float burn){ float y=P.y,f1,f2; P.y=y; float d1=sheet(P+vec2(.10,0.),t,0.,f1),d2=sheet(P*vec2(1.15,1.12)-vec2(.13,0.),t*1.07+40.,13.,f2); float e0=smoothstep(.0,.045,y+.02*sin(P.x*19.));
- float s1=smoothstep(0.,.55,d1)*mix(.35,1.,f1),s2=smoothstep(0.,.55,d2)*mix(.35,1.,f2); float s=(s1+s2)*e0*mix(1.,.55,smoothstep(.3,.95,y)); 
+ float s1=smoothstep(0.,.55,d1)*mix(.35,1.,f1),s2=smoothstep(0.,.55,d2)*mix(.35,1.,f2); float s=(s1+s2)*e0*mix(1.,.10,smoothstep(.42,.92,y)); 
  vec3 c=mix(vec3(1.,.13,.006),vec3(1.,.31,.035),smoothstep(.05,.7,s)); c=mix(c,vec3(1.,.50,.12),smoothstep(.7,1.7,s)); float I=.16*s+.62*s*s*smoothstep(0.,1.,s);
- float bl=smoothstep(.16,.03,y)*smoothstep(0.,.3,max(d1,d2))*e0; return vec4((c*I*(1.-.55*bl)+vec3(.05,.10,.34)*bl*.05)*burn,min(1.,s)*.30*burn); }
+ float bl=smoothstep(.16,.03,y)*smoothstep(0.,.3,max(d1,d2))*e0; return vec4((c*I*(1.-.55*bl)+vec3(.03,.09,.24)*bl*.025)*burn,min(1.,s)*.30*burn); }
 void main(){ vec4 f=flame(vP,uTime,1.); float k=smoothstep(0.,.25,vC.x-vP.y*.75+.05)*vC.x; f*=k*smoothstep(1.,.8,abs(vP.x))*smoothstep(1.,.85,vP.y); if(f.a<.002) discard; o=vec4(f.rgb*max(uLCol.r,.0)*UGAIN,f.a); }`.replace('UGAIN', '1.35');
 // wrap of bark cloth soaked in resin: woven ridges, charred towards the top, embers where the flame sits
 const HELD_FS = /* glsl */`${HEAD} layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2; in vec2 vUv; flat in float vL; in vec3 vN,vW,vD,vQ; flat in vec3 vF;
 void main(){ vec3 N=normalize(vN); float a=atan(vQ.z,vQ.x),y=vQ.y; bool cloth=y>-.128; vec3 alb; float ro=.9,ao=1.; vec2 nt=vec2(0.);
- if(cloth){ float s=y*58.+a*.55+.5*vn(vec2(a*2.,y*40.)); float b=abs(fract(s)-.5)*2.; float th=sin(a*46.+floor(s)*2.)*sin(y*900.); float n=vn(vec2(a*7.,y*210.)); alb=mix(vec3(.050,.032,.019),vec3(.105,.070,.040),n)*(.7+.3*smoothstep(1.,.55,b))*(.85+.15*th); alb=mix(alb,vec3(.012,.010,.009),smoothstep(-.085,-.02,y+.03*(n-.5))*.93); ao=.45+.55*smoothstep(1.,.5,b); nt=vec2((fract(s)-.5)*.6,th*.25); ro=mix(.82,.6,n); }
+ if(cloth){ float s=y*58.+a*.55+.5*vn(vec2(a*2.,y*40.)); float b=abs(fract(s)-.5)*2.; float th=sin(a*46.+floor(s)*2.)*sin(y*900.); float n=vn(vec2(a*7.,y*210.)); alb=mix(vec3(.050,.032,.019),vec3(.105,.070,.040),n)*(.7+.3*smoothstep(1.,.55,b))*(.85+.15*th); alb=mix(alb,vec3(.012,.010,.009),smoothstep(-.085,-.02,y+.03*(n-.5))*.93); ao=.45+.55*smoothstep(1.,.5,b); nt=vec2((fract(s)-.5)*.18,th*.2); ro=mix(.82,.6,n); }
  else { float n=vn(vec2(a*5.,y*16.))*.6+vn(vec2(a*17.,y*50.))*.4; alb=mix(vec3(.10,.070,.045),vec3(.24,.18,.12),n); ro=.8; nt=vec2(0.,(n-.5)*.8); }
  N=normalize(N+vec3(0.,1.,0.)*nt.x+normalize(vec3(-N.z,0.,N.x)+1e-4)*nt.y); g0=vec4(sqrt(alb),0.); g1=vec4(octE(N),ro,0.); g2=vec4(ao,0.,0.,1.); }`;
 const HELD_VS = /* glsl */`${HEAD} in vec3 position,normal; in vec2 uv; in vec4 aDat; uniform mat4 uVP,uHeld; out vec2 vUv; flat out float vL; out vec3 vN,vW,vD,vQ; flat out vec3 vF; void main(){ vQ=position; vW=(uHeld*vec4(position,1.)).xyz; vN=mat3(uHeld)*normal; vUv=uv; vL=aDat.x; vD=vec3(aDat.y,aDat.z,position.y); vF=vec3(1.,1.,aDat.w); gl_Position=uVP*vec4(vW,1.); }`;

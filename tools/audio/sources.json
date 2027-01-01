@@ -1,4 +1,22 @@
 {
+ "fs:12654": {
+  "title": "Drop_Slow_Long_01.wav",
+  "author": "www.bonson.ca (Freesound)",
+  "page": "https://freesound.org/people/www.bonson.ca/sounds/12654/",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://cdn.freesound.org/previews/12/12654_32482-hq.mp3",
+  "note": "FAST ,SINGLE DRIP,WATER DROPMONO WAVE 44100 HZ ,16 BIT"
+ },
+ "fs:154656": {
+  "title": "Flashlight_On_Off.aif",
+  "author": "crcavol (Freesound)",
+  "page": "https://freesound.org/people/crcavol/sounds/154656/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/154/154656_2592500-hq.mp3",
+  "note": "flashlight clicking on and off"
+ },
  "fs:183162": {
   "title": "2013-03-28 rain in the rainforest.wav",
   "author": "tim.kahn (Freesound)",
@@ -9,14 +27,23 @@
   "bytes": 4500001,
   "note": "Some medium rain falling in the Children's Eternal Rainforest of Costa Rica, near the San Gerardo Biological Station. Recorded with a pair of Sound..."
  },
- "fs:204348": {
-  "title": "Crackling Fire",
-  "author": "Sauron974 (Freesound)",
-  "page": "https://freesound.org/people/Sauron974/sounds/204348/",
+ "fs:208102": {
+  "title": "Soil Steps",
+  "author": "Phil25 (Freesound)",
+  "page": "https://freesound.org/people/Phil25/sounds/208102/",
   "licence": "CC0 1.0",
   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "file": "https://cdn.freesound.org/previews/204/204348_152878-hq.mp3",
-  "note": "A close perspective of a small backyard fire, crickets in the background. Recorded in September 2013, on a Zoom H4n's internal mics, in 48KHz, 24bit, in Port..."
+  "file": "https://cdn.freesound.org/previews/208/208102_2943165-hq.mp3",
+  "note": "Walking on grass. In my opinion could be also used for dirt, that why it's called \"soil\". You should play with volume on this one. Background noise removed as..."
+ },
+ "fs:218305": {
+  "title": "01-20 Footsteps, sneakers on dry leaves.wav",
+  "author": "SpliceSound (Freesound)",
+  "page": "https://freesound.org/people/SpliceSound/sounds/218305/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/218/218305_1480854-hq.mp3",
+  "note": "Footsteps, shoes on dry leaves"
  },
  "fs:248282": {
   "title": "Kevyt sade veden pintaan / Light rain on surface of a lake, water",
@@ -28,6 +55,15 @@
   "bytes": 4500001,
   "note": "Rauhallista sadetta järven pintaan. Äänitetty / Rec: Analoginen nauha, Nagra / Analog tape, Nagra Paikka/Place: Suomi / Finland / Eno Aika/Date: 17.07.1980"
  },
+ "fs:342932": {
+  "title": "Wading in Shallow Water.wav",
+  "author": "ryansitz (Freesound)",
+  "page": "https://freesound.org/people/ryansitz/sounds/342932/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/342/342932_5800259-hq.mp3",
+  "note": "The sound of wading through shallow water, picking your feet out and putting them back in. Maybe on a beach or in wetland. Recorded with the H4N Zoom and a..."
+ },
  "fs:346106": {
   "title": "Palm Trees in the Wind.wav",
   "author": "StrangeAcoustics (Freesound)",
@@ -37,6 +73,24 @@
   "file": "https://cdn.freesound.org/previews/346/346106_801328-hq.mp3",
   "bytes": 4500001,
   "note": "Strong, ceaseless dry wind, varying in strength and blowing through the palm trees at Palmaris Gardens, Playa Blanca, Lanzarote. Occasional very distant..."
+ },
+ "fs:403373": {
+  "title": "Crocodile scream (Amazonian Rainforest)",
+  "author": "felix.blume (Freesound)",
+  "page": "https://freesound.org/people/felix.blume/sounds/403373/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/403/403373_1661766-hq.mp3",
+  "note": "Small crocodile (50cm) screaming during the night in the Amazonian Rainforest close to Tauray (Tefé Area). Close recording. Microphones ORTF Setup 2x Schoeps..."
+ },
+ "fs:404114": {
+  "title": "Toucans singing in the Amazonian Rainforest (Brazil)",
+  "author": "felix.blume (Freesound)",
+  "page": "https://freesound.org/people/felix.blume/sounds/404114/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/404/404114_1661766-hq.mp3",
+  "note": "A group of 4 toucans screaming int he forest, then only one toucan. Recorded in the forest close to Tauary at noon. Microphones AB Setup 2x B&K; 4006 Recorder..."
  },
  "fs:408048": {
   "title": "Dawn in the Amazonian Rainforest",
@@ -58,6 +112,24 @@
   "bytes": 15000001,
   "note": "One Hour Thunder & rain during the night in the Amazonian Forest Recorded by a setup AB with 2 B&K4006; omni mics On a Sound Devices 633 recorder Original..."
  },
+ "fs:410434": {
+  "title": "Cicadas and crickets in the Amazonian Rainforest",
+  "author": "felix.blume (Freesound)",
+  "page": "https://freesound.org/people/felix.blume/sounds/410434/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/410/410434_1661766-hq.mp3",
+  "note": "Cicadas and crickets in the Amazonian Rainforest. Recorded by a setup AB with 2 B&K4006; omni mics On a Sound Devices 633 recorder Original Recording in Wave..."
+ },
+ "fs:414767": {
+  "title": "Crackling Fire",
+  "author": "samarobryn (Freesound)",
+  "page": "https://freesound.org/people/samarobryn/sounds/414767/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/414/414767_4955305-hq.mp3",
+  "note": "The sound of fire crackling in a fireplace."
+ },
  "fs:420919": {
   "title": "Toads and Frogs during the night on the edge of the river",
   "author": "felix.blume (Freesound)",
@@ -68,6 +140,24 @@
   "bytes": 4500001,
   "note": "In the Amazonian Forest in the small village of Tauary, frogs and Toads are singing during the night close to the Tefé River. Some crickets in background, and..."
  },
+ "fs:441041": {
+  "title": "Creaking Tree in Liwa Forest",
+  "author": "GirlWithSoundRecorder (Freesound)",
+  "page": "https://freesound.org/people/GirlWithSoundRecorder/sounds/441041/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/441/441041_7834424-hq.mp3",
+  "note": "Short sound of the creaking tree taken in Liwa Forest, Masuria, Poland. https://www.facebook.com/GirlWithSoundRecorder/videos/489979978165484/"
+ },
+ "fs:446753": {
+  "title": "Heavy Thunder Strike - no Rain - QUADRO.wav",
+  "author": "BlueDelta (Freesound)",
+  "page": "https://freesound.org/people/BlueDelta/sounds/446753/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/446/446753_1790434-hq.mp3",
+  "note": "4-channel HQ record of a sudden and heavy thunderstrike (nearly) without rain in the afternoon of a hot summerday. The recording equipment was prepared for..."
+ },
  "fs:450536": {
   "title": "Amazon jungle night crickets birds frogs.flac",
   "author": "kyles (Freesound)",
@@ -77,6 +167,15 @@
   "file": "https://cdn.freesound.org/previews/450/450536_612689-hq.mp3",
   "bytes": 4500001,
   "note": "Amazon jungle night crickets birds frogs"
+ },
+ "fs:462111": {
+  "title": "Match Ignite.aif",
+  "author": "DiArchangeli (Freesound)",
+  "page": "https://freesound.org/people/DiArchangeli/sounds/462111/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/462/462111_1779874-hq.mp3",
+  "note": "A field-recording of the sound of a match striking to ignition. Recorded at home with Scarlett Gen 2 mic. Sound was made by using a match and matchbox"
  },
  "fs:473569": {
   "title": "Amazon Jungle - Day",
@@ -96,6 +195,42 @@
   "file": "https://cdn.freesound.org/previews/473/473570_2409224-hq.mp3",
   "note": "Night time ambient rainforest recording, Reserva Nacional Tambopata, Amazon Basin, Peru"
  },
+ "fs:486557": {
+  "title": "thunder.rumble.ogg",
+  "author": "xUMR (Freesound)",
+  "page": "https://freesound.org/people/xUMR/sounds/486557/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/486/486557_5953161-hq.mp3",
+  "note": "Distant thunder rumble."
+ },
+ "fs:552006": {
+  "title": "Twig being snapped (multiple takes)",
+  "author": "ZoshP (Freesound)",
+  "page": "https://freesound.org/people/ZoshP/sounds/552006/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/552/552006_11786132-hq.mp3",
+  "note": "A sound recording of twigs being snapped."
+ },
+ "fs:555307": {
+  "title": "Foley_Cloth_Movement_Jacket_96khz.wav",
+  "author": "Nox_Sound (Freesound)",
+  "page": "https://freesound.org/people/Nox_Sound/sounds/555307/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/555/555307_9250976-hq.mp3",
+  "note": "Cloth Movement - Jacket. You can find here : Throw (light/moderate) // Crumpling (light/moderate) // Movement (light/moderate - short/long) // PickUp. You can..."
+ },
+ "fs:559804": {
+  "title": "Booming Thunder in Distance",
+  "author": "Fugeni (Freesound)",
+  "page": "https://freesound.org/people/Fugeni/sounds/559804/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/559/559804_6857156-hq.mp3",
+  "note": "Captured during a rainstorm at night. Recorded with Tascam DR 05. Gain increased by about 10 dB. No other effects added."
+ },
  "fs:559955": {
   "title": "Small stream in forest",
   "author": "Cinetony (Freesound)",
@@ -105,6 +240,15 @@
   "file": "https://cdn.freesound.org/previews/559/559955_5985747-hq.mp3",
   "note": "For this sound recording I held my microphone 10 centimeters above a small stream in the forest to get the clearest sound."
  },
+ "fs:567728": {
+  "title": "200602 Thunder, distant rolling low-pass filter.flac",
+  "author": "TRP (Freesound)",
+  "page": "https://freesound.org/people/TRP/sounds/567728/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/567/567728_97550-hq.mp3",
+  "note": "A string of distant rumbly thunders. Toronto."
+ },
  "fs:578067": {
   "title": "drizzle on leaves WoodsMoorlandFens DeNoise 150119_0517.wav",
   "author": "klankbeeld (Freesound)",
@@ -113,6 +257,78 @@
   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
   "file": "https://cdn.freesound.org/previews/578/578067_1648170-hq.mp3",
   "note": "Drizzle on boundery of woodland and moorland. Clean, denoised!! Drizzle on border of woodland and moorland. Here are a lot of fens. NoBirds. NoWind. Location:..."
+ },
+ "fs:581125": {
+  "title": "Distant Thunder 4",
+  "author": "Fission9 (Freesound)",
+  "page": "https://freesound.org/people/Fission9/sounds/581125/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/581/581125_9395330-hq.mp3",
+  "note": "A distant thunderclap, with a rumble following shortly after. Louder and closer than the previous ones, making it more crackly. Frogs and crickets can be heard..."
+ },
+ "fs:584946": {
+  "title": "Distant rumbles",
+  "author": "richwise (Freesound)",
+  "page": "https://freesound.org/people/richwise/sounds/584946/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/584/584946_1481531-hq.mp3",
+  "note": "Active storm in distance, lots of low rumbles Olympus LS-12, internal capsules 21-07-26_181952_rumbles_LS12.WAV"
+ },
+ "fs:594774": {
+  "title": "Bush Rubbing Movement",
+  "author": "EminYILDIRIM (Freesound)",
+  "page": "https://freesound.org/people/EminYILDIRIM/sounds/594774/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/594/594774_10912485-hq.mp3",
+  "note": "Hello and welcome everyone from Istanbul. This is Emin. I'm really happy if you like my audio recordings and sound effects. I'm trying so hard to improve..."
+ },
+ "fs:608344": {
+  "title": "Tree Crack",
+  "author": "EminYILDIRIM (Freesound)",
+  "page": "https://freesound.org/people/EminYILDIRIM/sounds/608344/",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://cdn.freesound.org/previews/608/608344_10912485-hq.mp3",
+  "note": "Hello and welcome everyone from Istanbul. This is Emin. I'm really happy if you like my audio recordings and sound effects. I'm trying so hard to improve..."
+ },
+ "fs:608345": {
+  "title": "Tree Squek",
+  "author": "EminYILDIRIM (Freesound)",
+  "page": "https://freesound.org/people/EminYILDIRIM/sounds/608345/",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://cdn.freesound.org/previews/608/608345_10912485-hq.mp3",
+  "note": "Hello and welcome everyone from Istanbul. This is Emin. I'm really happy if you like my audio recordings and sound effects. I'm trying so hard to improve..."
+ },
+ "fs:628400": {
+  "title": "Animal footsteps on dry leaves",
+  "author": "melle_teich (Freesound)",
+  "page": "https://freesound.org/people/melle_teich/sounds/628400/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/628/628400_12013381-hq.mp3",
+  "note": "Animal footsteps on dry leaves (forest floor). Recorded with Samson G-Track."
+ },
+ "fs:635053": {
+  "title": "Rustling Foliage in Forest",
+  "author": "sillygrizzlies (Freesound)",
+  "page": "https://freesound.org/people/sillygrizzlies/sounds/635053/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/635/635053_5756735-hq.mp3",
+  "note": "Foley recording of a person or maybe wind rustling foliage/bushes/trees."
+ },
+ "fs:655322": {
+  "title": "bird wings flapping.wav",
+  "author": "21100495 (Freesound)",
+  "page": "https://freesound.org/people/21100495/sounds/655322/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/655/655322_13723333-hq.mp3",
+  "note": "The sound of a bird flapping its wings close to the microphone"
  },
  "fs:658098": {
   "title": "amazon_birds.WAV",
@@ -124,15 +340,14 @@
   "bytes": 4500001,
   "note": "Amazon rainforest birds. Recording in Ambisonics A format. Este projeto foi contemplado pelo PROGRAMA CULTURA CRIATIVA – 2021 – PRÊMIO AMAZONAS CRIATIVO."
  },
- "fs:659691": {
-  "title": "dusk_in_the_forest.WAV",
-  "author": "WilliamDauricio (Freesound)",
-  "page": "https://freesound.org/people/WilliamDauricio/sounds/659691/",
-  "licence": "CC BY 4.0",
-  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-  "file": "https://cdn.freesound.org/previews/659/659691_14090125-hq.mp3",
-  "bytes": 4500001,
-  "note": "Dusk in the forest recorded with no people nearby in the Anavilhanas archipelago in Amazonas, Brazil. Recorded in Ambisonics A format. Este projeto foi..."
+ "fs:662970": {
+  "title": "Mosquito 1 Edit.wav",
+  "author": "IanFSA (Freesound)",
+  "page": "https://freesound.org/people/IanFSA/sounds/662970/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/662/662970_4287394-hq.mp3",
+  "note": "A recording of mosquitos in a bathroom"
  },
  "fs:673946": {
   "title": "Rain in puddle mud on ground, drops on soil, traffic hum, recorded in Amazon rainforest",
@@ -153,6 +368,69 @@
   "bytes": 4500001,
   "note": "Waterfall distant in the forest with water flow river, bird, insect, distant voices sometimes recorded in Aguas Frias in Amazon rainforest Sound recorded with..."
  },
+ "fs:689998": {
+  "title": "Pigeon, Flies Away, Flapping Wings",
+  "author": "Kinoton (Freesound)",
+  "page": "https://freesound.org/people/Kinoton/sounds/689998/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/689/689998_2247456-hq.mp3",
+  "note": "Pigeon flies away with flapping wings at close distance. Decoded MS-Stereo; Recorder: MixPre-10 II; Microphone: MK41 (supercardioid), MK8 (figure-8)"
+ },
+ "fs:695978": {
+  "title": "falling branches.wav",
+  "author": "wniebelski (Freesound)",
+  "page": "https://freesound.org/people/wniebelski/sounds/695978/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/695/695978_924574-hq.mp3",
+  "note": "Recoding of falling dry branches. Recorded wit Zoom H4n"
+ },
+ "fs:717907": {
+  "title": "230713 Thunder, close crack crash big, mixpre6 AT875r EM272s, Stratford ON 2am",
+  "author": "TRP (Freesound)",
+  "page": "https://freesound.org/people/TRP/sounds/717907/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/717/717907_97550-hq.mp3",
+  "note": "Single fairly close thunderclap. AT875 EM272s. Stratford."
+ },
+ "fs:717909": {
+  "title": "230724 Thunder, close crack light rain, mixpreroof, Toronto 5pm",
+  "author": "TRP (Freesound)",
+  "page": "https://freesound.org/people/TRP/sounds/717909/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/717/717909_97550-hq.mp3",
+  "note": "Single, somewhat close thunderclap, light rain. EM272s. Toronto."
+ },
+ "fs:726826": {
+  "title": "Footsteps in Mud",
+  "author": "iainmccurdy (Freesound)",
+  "page": "https://freesound.org/people/iainmccurdy/sounds/726826/",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://cdn.freesound.org/previews/726/726826_3655844-hq.mp3",
+  "note": "Footsteps in mud and muddy puddles. Recorded close-miked using the built-in mics on a Sony PCM D100. The recorder was held on a selfie stick to bring it closer..."
+ },
+ "fs:75191": {
+  "title": "FlyPassing.wav",
+  "author": "HerbertBoland (Freesound)",
+  "page": "https://freesound.org/people/HerbertBoland/sounds/75191/",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://cdn.freesound.org/previews/75/75191_129090-hq.mp3",
+  "note": "One fly passing the microphone."
+ },
+ "fs:789765": {
+  "title": "Screaming Piha",
+  "author": "RTB45 (Freesound)",
+  "page": "https://freesound.org/people/RTB45/sounds/789765/",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://cdn.freesound.org/previews/789/789765_2409224-hq.mp3",
+  "note": "\" The screaming piha (Lipaugus vociferans) is a species of passerine bird in the family Cotingidae. It is found in humid forests in the Amazon and tropical..."
+ },
  "fs:826772": {
   "title": "WINDVege_Wind gusts building in a grove_dhi67540_ZH1e",
   "author": "dhi67540 (Freesound)",
@@ -161,6 +439,24 @@
   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
   "file": "https://cdn.freesound.org/previews/826/826772_16449895-hq.mp3",
   "note": "Wind gusts building and declining in a grove of Eucalyptus trees on the lee side of a hill. Mic pointed up at the canopy and shielded from the wind by a tree..."
+ },
+ "fs:836411": {
+  "title": "dripping rain hitting leaves 2",
+  "author": "newtad1 (Freesound)",
+  "page": "https://freesound.org/people/newtad1/sounds/836411/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/836/836411_10255582-hq.mp3",
+  "note": "Dripping rain in forest hitting leaves. Sounds like a fire. Location: Poland Time: November 2025 Recorder: Zoom H6 - SGH-6 Shotgun Mic Capsule"
+ },
+ "fs:867720": {
+  "title": "Dead tree cracking & falling to ground in forest #2",
+  "author": "ozymandias37 (Freesound)",
+  "page": "https://freesound.org/people/ozymandias37/sounds/867720/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/867/867720_11162537-hq.mp3",
+  "note": "dead lodgepole tree cracking & falling #2 Cracking sound of wood splintering followed with a thunderous crashing of a dead lodgepole pine onto forest floor in..."
  },
  "fs:868734": {
   "title": "Night Frogs and Crickets in the Forest -Trésor Nature Reserve, French Guiana",
@@ -171,5 +467,690 @@
   "file": "https://cdn.freesound.org/previews/868/868734_1661766-hq.mp3",
   "bytes": 4500001,
   "note": "Night recording in the Trésor Nature Reserve, French Guiana. Distant Watson’s scops owl, toads and frogs, including grass frogs, and crickets. Light drops of..."
+ },
+ "fs:868748": {
+  "title": "1 Hour of Ambience at Dusk in the Tropical Forest - French Guiana",
+  "author": "felix.blume (Freesound)",
+  "page": "https://freesound.org/people/felix.blume/sounds/868748/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/868/868748_1661766-hq.mp3",
+  "bytes": 14000001,
+  "note": "Dusk recording in the Trésor Nature Reserve, French Guiana. Recorded near a forest pond, close to the roadside, with a light breeze in the trees, frogs and..."
+ },
+ "fs:871623": {
+  "title": "Morning at Nouragues science campsite (Amazon rainforest)",
+  "author": "Clément_Baudet (Freesound)",
+  "page": "https://freesound.org/people/Clément_Baudet/sounds/871623/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/871/871623_4140359-hq.mp3",
+  "note": "Recorded at Nouragues science campsite, Amazon rainforest, French Guiana. With ORTF Stereolux recorder. (2023)"
+ },
+ "fs:874461": {
+  "title": "Scuttling in the Bushes",
+  "author": "FairhavenCollection (Freesound)",
+  "page": "https://freesound.org/people/FairhavenCollection/sounds/874461/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/874/874461_4357738-hq.mp3",
+  "note": "Shaking various brushes to make a sound like someone off in the distance scuttling around in foliage."
+ },
+ "fs:879957": {
+  "title": "Extinguishing Campfire",
+  "author": "Guy_Personface (Freesound)",
+  "page": "https://freesound.org/people/Guy_Personface/sounds/879957/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/879/879957_2825355-hq.mp3",
+  "note": "32-bit recording of a campfire being doused with water."
+ },
+ "fs:95264": {
+  "title": "tree_creak_06.wav",
+  "author": "Department64 (Freesound)",
+  "page": "https://freesound.org/people/Department64/sounds/95264/",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://cdn.freesound.org/previews/95/95264_861714-hq.mp3",
+  "note": "some wind feedback but nice close creaks from inside a dried out tree. There is also some rattling leaves nearby."
+ },
+ "in:1187980": {
+  "title": "Glaucidium hardyi (iNaturalist sound 1187980)",
+  "author": "Rajan Rao (iNaturalist user rajanrao)",
+  "page": "https://www.inaturalist.org/observations/238520754",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1187980.wav",
+  "note": "Tambopata, Peru, needs id"
+ },
+ "in:1188009": {
+  "title": "Xiphorhynchus guttatus (iNaturalist sound 1188009)",
+  "author": "Rajan Rao (iNaturalist user rajanrao)",
+  "page": "https://www.inaturalist.org/observations/238523847",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1188009.wav",
+  "note": "Tambopata, Peru, needs id"
+ },
+ "in:1238979": {
+  "title": "Alouatta seniculus (iNaturalist sound 1238979)",
+  "author": "B. Phalan (iNaturalist user deboas)",
+  "page": "https://www.inaturalist.org/observations/7286000",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1238979.wav",
+  "note": "CO-MA, CO, research"
+ },
+ "in:123988": {
+  "title": "Nyctibius grandis (iNaturalist sound 123988)",
+  "author": "Hersson Ramírez (iNaturalist user hersson)",
+  "page": "https://www.inaturalist.org/observations/54123440",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/123988.wav",
+  "note": "San Carlos, Costa Rica, research"
+ },
+ "in:1281233": {
+  "title": "Megascops watsonii (iNaturalist sound 1281233)",
+  "author": "Steve Collins (iNaturalist user stevecollins)",
+  "page": "https://www.inaturalist.org/observations/257644260",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1281233.wav",
+  "note": "+ Santa Rosa de Otas, Ecuador, needs id"
+ },
+ "in:1284047": {
+  "title": "Lophostrix cristata (iNaturalist sound 1284047)",
+  "author": "Jan Ebr &amp; Ivana Ebrová (iNaturalist user opisska)",
+  "page": "https://www.inaturalist.org/observations/258165738",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1284047.mp3",
+  "note": "Saul, French Guiana, research"
+ },
+ "in:1287434": {
+  "title": "Crypturellus variegatus (iNaturalist sound 1287434)",
+  "author": "Jan Ebr &amp; Ivana Ebrová (iNaturalist user opisska)",
+  "page": "https://www.inaturalist.org/observations/258750559",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1287434.mp3",
+  "note": "Regina, French Guiana, research"
+ },
+ "in:1290788": {
+  "title": "Amazona amazonica (iNaturalist sound 1290788)",
+  "author": "Ben Costamagna (iNaturalist user bencostamagna)",
+  "page": "https://www.inaturalist.org/observations/259286352",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1290788.wav",
+  "note": "CO-GN, CO, needs id"
+ },
+ "in:1315660": {
+  "title": "Ramphastos tucanus (iNaturalist sound 1315660)",
+  "author": "Anders Hastings (iNaturalist user andershastings)",
+  "page": "https://www.inaturalist.org/observations/262933961",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1315660.m4a",
+  "note": "San Martin, Peru, research"
+ },
+ "in:1355219": {
+  "title": "Allobates femoralis (iNaturalist sound 1355219)",
+  "author": "Norbert VERNEAU (iNaturalist user nonomay)",
+  "page": "https://www.inaturalist.org/observations/267779972",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1355219.mp3",
+  "note": "Apatou, Guyane française, research"
+ },
+ "in:1358032": {
+  "title": "Scinax ruber (iNaturalist sound 1358032)",
+  "author": "Norbert VERNEAU (iNaturalist user nonomay)",
+  "page": "https://www.inaturalist.org/observations/268146590",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1358032.mp3",
+  "note": "Apatou, Guyane française, research"
+ },
+ "in:1499238": {
+  "title": "Myrmoborus myotherinus (iNaturalist sound 1499238)",
+  "author": "Laura Gaudette (iNaturalist user gaudettelaura)",
+  "page": "https://www.inaturalist.org/observations/286010249",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1499238.m4a",
+  "note": "AM, BR, research"
+ },
+ "in:1502689": {
+  "title": "Cyphorhinus arada (iNaturalist sound 1502689)",
+  "author": "Laura Gaudette (iNaturalist user gaudettelaura)",
+  "page": "https://www.inaturalist.org/observations/286496875",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1502689.m4a",
+  "note": "AM, BR, needs id"
+ },
+ "in:1527634": {
+  "title": "Plecturocebus toppini (iNaturalist sound 1527634)",
+  "author": "Laura Gaudette (iNaturalist user gaudettelaura)",
+  "page": "https://www.inaturalist.org/observations/290259641",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1527634.m4a",
+  "note": "AC, BR, research"
+ },
+ "in:1535901": {
+  "title": "Rhinella margaritifera (iNaturalist sound 1535901)",
+  "author": "Norbert VERNEAU (iNaturalist user nonomay)",
+  "page": "https://www.inaturalist.org/observations/291613727",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1535901.m4a",
+  "note": "Apatou, Guyane française, needs id"
+ },
+ "in:1543809": {
+  "title": "Pulsatrix perspicillata (iNaturalist sound 1543809)",
+  "author": "Pablo H Capovilla (iNaturalist user pablohcapovilla)",
+  "page": "https://www.inaturalist.org/observations/293120794",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1543809.wav",
+  "note": "Tendal Reserva del Mbaracayu, Paraguay, research"
+ },
+ "in:1556157": {
+  "title": "Dryocopus lineatus (iNaturalist sound 1556157)",
+  "author": "Miguel A. Paixão (iNaturalist user miguelap)",
+  "page": "https://www.inaturalist.org/observations/295452133",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1556157.m4a",
+  "note": "Itajubá - MG, Brasil, needs id"
+ },
+ "in:1611076": {
+  "title": "Laniocera hypopyrra (iNaturalist sound 1611076)",
+  "author": "Laura Gaudette (iNaturalist user gaudettelaura)",
+  "page": "https://www.inaturalist.org/observations/307946920",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1611076.m4a",
+  "note": "BR-RO, BR, needs id"
+ },
+ "in:167504": {
+  "title": "Nyctibius griseus (iNaturalist sound 167504)",
+  "author": "RAP (iNaturalist user r-a-p)",
+  "page": "https://www.inaturalist.org/observations/70318438",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/167504.mp3",
+  "note": "Parque Nacional El Palmar, research"
+ },
+ "in:1682299": {
+  "title": "Nyctidromus albicollis (iNaturalist sound 1682299)",
+  "author": "Norbert VERNEAU (iNaturalist user nonomay)",
+  "page": "https://www.inaturalist.org/observations/324063433",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1682299.m4a",
+  "note": "Apatou, Guyane française, research"
+ },
+ "in:1699682": {
+  "title": "Crypturellus undulatus (iNaturalist sound 1699682)",
+  "author": "Donald Davesne (iNaturalist user donalddavesne)",
+  "page": "https://www.inaturalist.org/observations/327654224",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1699682.wav",
+  "note": "Chapada dos Guimarães - State of Mato Grosso, Brazil, research"
+ },
+ "in:1772509": {
+  "title": "Crypturellus cinereus (iNaturalist sound 1772509)",
+  "author": "Rajan Rao (iNaturalist user rajanrao)",
+  "page": "https://www.inaturalist.org/observations/339373059",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1772509.wav",
+  "note": "Manú Province, Peru, research"
+ },
+ "in:1851757": {
+  "title": "Lipaugus vociferans (iNaturalist sound 1851757)",
+  "author": "thomas_oswald (iNaturalist)",
+  "page": "https://www.inaturalist.org/observations/348861567",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1851757.wav",
+  "note": "Camp Caimans, Französisch-Guyana, research"
+ },
+ "in:1855759": {
+  "title": "Dendropsophus minutus (iNaturalist sound 1855759)",
+  "author": "Michel Pick (iNaturalist user michelpick)",
+  "page": "https://www.inaturalist.org/observations/349385453",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1855759.m4a",
+  "note": "Rio Grande do Sul, BR, research"
+ },
+ "in:192942": {
+  "title": "Orthoptera (iNaturalist sound 192942)",
+  "author": "Douglas (iNaturalist user douglas-u-oliveira)",
+  "page": "https://www.inaturalist.org/observations/74879977",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/192942.mp3",
+  "note": "Brasil, needs id"
+ },
+ "in:1980103": {
+  "title": "Orthoptera (iNaturalist sound 1980103)",
+  "author": "Jared Shorma (iNaturalist user blazeclaw)",
+  "page": "https://www.inaturalist.org/observations/365343187",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/1980103.m4a",
+  "note": "Manú Province, Peru, needs id"
+ },
+ "in:2025052": {
+  "title": "Adenomera (iNaturalist sound 2025052)",
+  "author": "Guillaume Delaitre (iNaturalist user guillaume_delaitre)",
+  "page": "https://www.inaturalist.org/observations/372264830",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/2025052.wav",
+  "note": "Régina, Guyane française, needs id"
+ },
+ "in:2113644": {
+  "title": "Alouatta belzebul (iNaturalist sound 2113644)",
+  "author": "B. Phalan, alguns direitos reservados (CC BY) (iNaturalist user deboas)",
+  "page": "https://www.inaturalist.org/observations/390133512",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/2113644.wav",
+  "note": "Pará, BR, needs id"
+ },
+ "in:2137782": {
+  "title": "Sapajus apella (iNaturalist sound 2137782)",
+  "author": "Guillaume Delaitre (iNaturalist user guillaume_delaitre)",
+  "page": "https://www.inaturalist.org/observations/395278545",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/2137782.wav",
+  "note": "Régina, Guyane française, research"
+ },
+ "in:2217527": {
+  "title": "Pionus menstruus (iNaturalist sound 2217527)",
+  "author": "Cajá-manga (iNaturalist user caja-manga)",
+  "page": "https://www.inaturalist.org/observations/412446158",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/2217527.wav",
+  "note": "BR-AM, BR, needs id"
+ },
+ "in:2241713": {
+  "title": "Turdus lawrencii (iNaturalist sound 2241713)",
+  "author": "Matheus Oliveira (iNaturalist user omatheuscomh)",
+  "page": "https://www.inaturalist.org/observations/417092901",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/2241713.mp3",
+  "note": "BR-AM, BR, needs id"
+ },
+ "in:2258314": {
+  "title": "Amazona farinosa (iNaturalist sound 2258314)",
+  "author": "rogerio-gribel (iNaturalist)",
+  "page": "https://www.inaturalist.org/observations/419799113",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://static.inaturalist.org/sounds/2258314.wav",
+  "note": "BR-AM, BR, needs id"
+ },
+ "in:2258758": {
+  "title": "Nyctidromus albicollis (iNaturalist sound 2258758)",
+  "author": "rogerio-gribel (iNaturalist)",
+  "page": "https://www.inaturalist.org/observations/419846153",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://static.inaturalist.org/sounds/2258758.wav",
+  "note": "BR-AM, BR, needs id"
+ },
+ "in:2258800": {
+  "title": "Ramphastos tucanus (iNaturalist sound 2258800)",
+  "author": "rogerio-gribel (iNaturalist)",
+  "page": "https://www.inaturalist.org/observations/419847335",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://static.inaturalist.org/sounds/2258800.wav",
+  "note": "BR-AM, BR, research"
+ },
+ "in:2258862": {
+  "title": "Trogon viridis (iNaturalist sound 2258862)",
+  "author": "rogerio-gribel (iNaturalist)",
+  "page": "https://www.inaturalist.org/observations/419849255",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://static.inaturalist.org/sounds/2258862.wav",
+  "note": "BR-AM, BR, needs id"
+ },
+ "in:2271938": {
+  "title": "Ara chloropterus (iNaturalist sound 2271938)",
+  "author": "Raquel Mondino (iNaturalist user raquel_mondino)",
+  "page": "https://www.inaturalist.org/observations/421980218",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/2271938.m4a",
+  "note": "BO-EB, BO, needs id"
+ },
+ "in:2276208": {
+  "title": "Psarocolius decumanus (iNaturalist sound 2276208)",
+  "author": "Jose Gutierrez Higa (iNaturalist user josehigas)",
+  "page": "https://www.inaturalist.org/observations/422567992",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/2276208.wav",
+  "note": "Santa Cruz, BO, needs id"
+ },
+ "in:30509": {
+  "title": "Psarocolius decumanus (iNaturalist sound 30509)",
+  "author": "Pedro Henrique Maloso Ramos (iNaturalist user pedro1203)",
+  "page": "https://www.inaturalist.org/observations/19850833",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/30509.mp3",
+  "note": "Catas Altas - Minas Gerais, Brésil, research"
+ },
+ "in:327489": {
+  "title": "Insecta (iNaturalist sound 327489)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/100717483",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/327489.mp3",
+  "note": "Quijos, Ecuador, needs id"
+ },
+ "in:331103": {
+  "title": "Orthoptera (iNaturalist sound 331103)",
+  "author": "Kristof Zyskowski (iNaturalist user kristofz)",
+  "page": "https://www.inaturalist.org/observations/101580918",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/331103.wav",
+  "note": "Orellana, Ecuador, needs id"
+ },
+ "in:338679": {
+  "title": "Nyctibius griseus (iNaturalist sound 338679)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/103296551",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/338679.mp3",
+  "note": "Shushufindi, Ecuador, research"
+ },
+ "in:338814": {
+  "title": "Ara ararauna (iNaturalist sound 338814)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/103315580",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/338814.mp3",
+  "note": "Ecuador, research"
+ },
+ "in:338817": {
+  "title": "Leptodactylus pentadactylus (iNaturalist sound 338817)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/103315584",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/338817.mp3",
+  "note": "Shushufindi, Ecuador, research"
+ },
+ "in:338820": {
+  "title": "Tinamus major (iNaturalist sound 338820)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/103315586",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/338820.mp3",
+  "note": "Shushufindi, Ecuador, research"
+ },
+ "in:340439": {
+  "title": "Boana boans (iNaturalist sound 340439)",
+  "author": "Guillaume Delaitre (iNaturalist user guillaume_delaitre)",
+  "page": "https://www.inaturalist.org/observations/103663703",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/340439.mp3",
+  "note": "Régina, Guyane française, research"
+ },
+ "in:355469": {
+  "title": "Ara ararauna (iNaturalist sound 355469)",
+  "author": "Douglas (iNaturalist user douglas-u-oliveira)",
+  "page": "https://www.inaturalist.org/observations/106459988",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/355469.mp3",
+  "note": "Brazil, research"
+ },
+ "in:359228": {
+  "title": "Allobates femoralis (iNaturalist sound 359228)",
+  "author": "Juan Felipe Herrera Alzate (iNaturalist user jfherrera)",
+  "page": "https://www.inaturalist.org/observations/107074309",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/359228.mp3",
+  "note": "Amazonas, Colombia, needs id"
+ },
+ "in:403424": {
+  "title": "Osteocephalus oophagus (iNaturalist sound 403424)",
+  "author": "Guillaume Delaitre (iNaturalist user guillaume_delaitre)",
+  "page": "https://www.inaturalist.org/observations/112695259",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/403424.wav",
+  "note": "Régina, Guyane française, research"
+ },
+ "in:405221": {
+  "title": "Rhinella marina (iNaturalist sound 405221)",
+  "author": "twsummer (iNaturalist)",
+  "page": "https://www.inaturalist.org/observations/112922892",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://static.inaturalist.org/sounds/405221.m4a",
+  "note": "FL, USA, research"
+ },
+ "in:515747": {
+  "title": "Boana boans (iNaturalist sound 515747)",
+  "author": "Jennifer Rycenga (iNaturalist user gyrrlfalcon)",
+  "page": "https://www.inaturalist.org/observations/129716834",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/515747.wav",
+  "note": "Brazil, research"
+ },
+ "in:538797": {
+  "title": "Trogon melanurus (iNaturalist sound 538797)",
+  "author": "keesgroenendijk (iNaturalist)",
+  "page": "https://www.inaturalist.org/observations/135845480",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/538797.m4a",
+  "note": "PA-DR, PA, needs id"
+ },
+ "in:569841": {
+  "title": "Alouatta (iNaturalist sound 569841)",
+  "author": "Thiago Bicudo (iNaturalist user bicudose)",
+  "page": "https://www.inaturalist.org/observations/143643900",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/569841.mp3",
+  "note": "Brasil, needs id"
+ },
+ "in:569842": {
+  "title": "Ateles paniscus (iNaturalist sound 569842)",
+  "author": "Thiago Bicudo (iNaturalist user bicudose)",
+  "page": "https://www.inaturalist.org/observations/143643907",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/569842.mp3",
+  "note": "BR-AM, BR, research"
+ },
+ "in:575848": {
+  "title": "Potos flavus (iNaturalist sound 575848)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/144977729",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/575848.mp3",
+  "note": "Cosanga, Ecuador, needs id"
+ },
+ "in:576276": {
+  "title": "Potos flavus (iNaturalist sound 576276)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/145043312",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/576276.mp3",
+  "note": "Cosanga, Ecuador, needs id"
+ },
+ "in:576347": {
+  "title": "Cyphorhinus arada (iNaturalist sound 576347)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/145054173",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/576347.mp3",
+  "note": "Hatun Sumaku, Ecuador, research"
+ },
+ "in:577224": {
+  "title": "Hypocnemis peruviana (iNaturalist sound 577224)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/145189143",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/577224.mp3",
+  "note": "Hatun Sumaku, Ecuador, research"
+ },
+ "in:577374": {
+  "title": "Leptodactylus pentadactylus (iNaturalist sound 577374)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/145214231",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/577374.mp3",
+  "note": "Francisco de Orellana, Ecuador, research"
+ },
+ "in:577412": {
+  "title": "Trachycephalus cunauaru (iNaturalist sound 577412)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/145219081",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/577412.mp3",
+  "note": "Francisco de Orellana, Ecuador, research"
+ },
+ "in:577729": {
+  "title": "Psarocolius angustifrons (iNaturalist sound 577729)",
+  "author": "Christoph Moning (iNaturalist user christoph_moning)",
+  "page": "https://www.inaturalist.org/observations/145270663",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/577729.mp3",
+  "note": "Shushufindi, Ecuador, needs id"
+ },
+ "in:582602": {
+  "title": "Panthera onca (iNaturalist sound 582602)",
+  "author": "Pedro Henrique Maloso Ramos (iNaturalist user pedro1203)",
+  "page": "https://www.inaturalist.org/observations/146129830",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/582602.mp3",
+  "note": "Mato Grosso do Sul, BR, research"
+ },
+ "in:593795": {
+  "title": "Thamnophilus praecox (iNaturalist sound 593795)",
+  "author": "Ian Adams (iNaturalist user iadams)",
+  "page": "https://www.inaturalist.org/observations/148209203",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/593795.wav",
+  "note": "Ecuador, research"
+ },
+ "in:78724": {
+  "title": "Lipaugus vociferans (iNaturalist sound 78724)",
+  "author": "Tommy Andriollo (iNaturalist user tommy_andriollo)",
+  "page": "https://www.inaturalist.org/observations/44102123",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/78724.m4a",
+  "note": "Matoury, Guyane française, research"
+ },
+ "in:833998": {
+  "title": "Nyctiphrynus ocellatus (iNaturalist sound 833998)",
+  "author": "Tommy Andriollo (iNaturalist user tommy_andriollo)",
+  "page": "https://www.inaturalist.org/observations/188275403",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/833998.wav",
+  "note": "EC-OR, EC, research"
+ },
+ "in:834000": {
+  "title": "Trachycephalus cunauaru (iNaturalist sound 834000)",
+  "author": "Tommy Andriollo (iNaturalist user tommy_andriollo)",
+  "page": "https://www.inaturalist.org/observations/188275427",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/834000.wav",
+  "note": "EC-OR, EC, needs id"
+ },
+ "in:834004": {
+  "title": "Campephilus melanoleucos (iNaturalist sound 834004)",
+  "author": "Tommy Andriollo (iNaturalist user tommy_andriollo)",
+  "page": "https://www.inaturalist.org/observations/188275517",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/834004.wav",
+  "note": "EC-OR, EC, needs id"
+ },
+ "in:835306": {
+  "title": "Henicorhina leucosticta hauxwelli (iNaturalist sound 835306)",
+  "author": "Tommy Andriollo (iNaturalist user tommy_andriollo)",
+  "page": "https://www.inaturalist.org/observations/188579767",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/835306.wav",
+  "note": "EC-OR, EC, needs id"
+ },
+ "in:835827": {
+  "title": "Patagioenas plumbea (iNaturalist sound 835827)",
+  "author": "Tommy Andriollo (iNaturalist user tommy_andriollo)",
+  "page": "https://www.inaturalist.org/observations/188680158",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/835827.wav",
+  "note": "EC-OR, EC, needs id"
+ },
+ "in:852007": {
+  "title": "Orthoptera (iNaturalist sound 852007)",
+  "author": "Antonio W. Salas (iNaturalist user awsalas)",
+  "page": "https://www.inaturalist.org/observations/192262486",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/852007.m4a",
+  "note": "Departamento de Madre de Dios, PE, needs id"
+ },
+ "in:857966": {
+  "title": "Nyctibius grandis (iNaturalist sound 857966)",
+  "author": "rawcomposition (iNaturalist)",
+  "page": "https://www.inaturalist.org/observations/193326405",
+  "licence": "CC0 1.0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "file": "https://static.inaturalist.org/sounds/857966.wav",
+  "note": "CR-LI, CR, research"
+ },
+ "in:998620": {
+  "title": "Percnostola rufifrons (iNaturalist sound 998620)",
+  "author": "Guillaume Delaitre (iNaturalist user guillaume_delaitre)",
+  "page": "https://www.inaturalist.org/observations/211089297",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "file": "https://static.inaturalist.org/sounds/998620.m4a",
+  "note": "Matoury, Guyane française, research"
  }
 }

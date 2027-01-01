@@ -9,7 +9,7 @@ export const WEATHER = { clear: { rain: 0, cloud: .22, wind: .22, storm: 0 }, mi
 const NEXT = { clear: ['clear', 'overcast', 'mist', 'overcast'], mist: ['clear', 'overcast', 'drizzle'], overcast: ['drizzle', 'rain', 'clear', 'downpour'], drizzle: ['rain', 'overcast', 'mist', 'downpour'], rain: ['downpour', 'drizzle', 'storm', 'overcast'], downpour: ['storm', 'rain', 'drizzle'], storm: ['downpour', 'rain', 'drizzle'] };
 
 export class Atmosphere {
-  constructor() { this.hour = 15.4; this.dayMinutes = 24; this.mode = 'auto'; this.kind = 'overcast'; this.left = 70; this.r = rng(Date.now() & 0xffff); this.cur = { ...WEATHER.clear, cloud: .4, mist: 0 }; this.wet = .35; this.puddle = .28; this.windT = 0; this.gust = 0; this.time = 0; this.flash = 0; this.bolts = []; this.onThunder = null; this.nextBolt = 8; this.exposure = 0; }
+  constructor() { this.hour = 15.4; this.dayMinutes = 24; this.mode = 'auto'; this.kind = 'clear'; this.left = 95; this.r = rng(Date.now() & 0xffff); this.cur = { ...WEATHER.clear, cloud: .4, mist: 0 }; this.wet = .35; this.puddle = .28; this.windT = 0; this.gust = 0; this.time = 0; this.flash = 0; this.bolts = []; this.onThunder = null; this.nextBolt = 8; this.exposure = 0; }
   set(mode) { this.mode = mode; if (mode !== 'auto') this.kind = mode; else this.left = 20; }
   update(dt, run = true) {
     this.time += dt; if (run && this.dayMinutes > 0) this.hour = (this.hour + dt * 24 / (this.dayMinutes * 60)) % 24;

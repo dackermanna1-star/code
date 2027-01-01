@@ -2,51 +2,51 @@
  "beds": {
   "bed_night_1": {
    "file": "bed_night_1.mp3",
-   "dur": 62.0,
+   "dur": 52.0,
    "lufs": -26.2,
    "desc": "Night, Tambopata (Peru): dense, very steady wall of crickets and katydids, 3-12 kHz"
   },
   "bed_night_2": {
    "file": "bed_night_2.mp3",
-   "dur": 62.0,
-   "lufs": -26.4,
+   "dur": 52.0,
+   "lufs": -26.3,
    "desc": "Night, Tresor reserve (French Guiana): crickets with irregular tree-frog chirps and drips, more spacious than night_1"
   },
   "bed_night_3": {
    "file": "bed_night_3.mp3",
-   "dur": 62.0,
+   "dur": 52.0,
    "lufs": -26.3,
    "desc": "Night, Amazon interior: bright high insect layers with a slow pulsing cricket at 4 kHz"
   },
   "bed_night_frogs": {
    "file": "bed_night_frogs.mp3",
-   "dur": 62.0,
-   "lufs": -26.4,
+   "dur": 52.0,
+   "lufs": -26.3,
    "desc": "Frog and toad chorus on the bank of the Tefe river (Amazonas, Brazil), swelling in waves, few insects"
   },
   "bed_day_1": {
    "file": "bed_day_1.mp3",
-   "dur": 62.0,
+   "dur": 52.0,
    "lufs": -26.3,
    "desc": "Day, Tambopata (Peru): steady insect shimmer, 4-10 kHz, hardly any birds"
   },
   "bed_day_2": {
    "file": "bed_day_2.mp3",
-   "dur": 62.0,
+   "dur": 52.0,
    "lufs": -26.3,
    "desc": "Day, Amazonas (Brazil): light insects with scattered mid-distance forest birds"
   },
   "bed_dawn": {
    "file": "bed_dawn.mp3",
-   "dur": 62.0,
+   "dur": 52.0,
    "lufs": -26.3,
    "desc": "Dawn near Tauary (Amazonas, Brazil): birds, distant toucans and crickets"
   },
   "bed_dusk": {
    "file": "bed_dusk.mp3",
-   "dur": 62.0,
-   "lufs": -26.4,
-   "desc": "Dusk, Anavilhanas (Amazonas, Brazil): cicadas and crickets taking over"
+   "dur": 52.0,
+   "lufs": -26.2,
+   "desc": "Dusk, Tresor reserve (French Guiana): thick layered insects swelling, with some small frogs"
   },
   "bed_rain_light": {
    "file": "bed_rain_light.mp3",
@@ -56,58 +56,1189 @@
   },
   "bed_rain_medium": {
    "file": "bed_rain_medium.mp3",
-   "dur": 62.0,
-   "lufs": -26.2,
+   "dur": 48.0,
+   "lufs": -26.3,
    "desc": "Steady rain in rainforest foliage, no wildlife"
   },
   "bed_rain_heavy": {
    "file": "bed_rain_heavy.mp3",
-   "dur": 62.0,
-   "lufs": -26.3,
+   "dur": 48.0,
+   "lufs": -26.2,
    "desc": "Tropical downpour at night near Tauary (Amazonas, Brazil); thunder rumble filtered out"
   },
   "bed_rain_water": {
    "file": "bed_rain_water.mp3",
-   "dur": 62.0,
-   "lufs": -26.1,
+   "dur": 48.0,
+   "lufs": -26.2,
    "desc": "Rain on the surface of a lake: fine drops and plinks"
   },
   "bed_rain_ground": {
    "file": "bed_rain_ground.mp3",
-   "dur": 62.0,
-   "lufs": -26.2,
+   "dur": 48.0,
+   "lufs": -26.3,
    "desc": "Rain on mud, puddles and soil, recorded in the Amazon rainforest"
   },
   "bed_stream": {
    "file": "bed_stream.mp3",
-   "dur": 56.0,
+   "dur": 48.0,
    "lufs": -26.4,
    "desc": "Close small forest stream, bubbling"
   },
   "bed_river": {
    "file": "bed_river.mp3",
-   "dur": 62.0,
+   "dur": 48.0,
    "lufs": -26.3,
    "desc": "Wide distant water: waterfall and river through the forest (Venezuela)"
   },
   "bed_wind_light": {
    "file": "bed_wind_light.mp3",
-   "dur": 62.0,
-   "lufs": -26.3,
+   "dur": 48.0,
+   "lufs": -26.2,
    "desc": "Leaves and fronds moving in a light wind"
   },
   "bed_wind_strong": {
    "file": "bed_wind_strong.mp3",
-   "dur": 62.0,
+   "dur": 48.0,
    "lufs": -26.3,
    "desc": "Gusts building in a grove of trees"
   },
   "bed_fire": {
    "file": "bed_fire.mp3",
-   "dur": 60.0,
-   "lufs": -26.4,
-   "desc": "Small fire: soft flame flutter and crackle"
+   "dur": 48.0,
+   "lufs": -26.2,
+   "desc": "Small wood fire: close crackle and pops over a low soft flame sound"
   }
  },
- "shots": {}
+ "shots": {
+  "thunder_close": [
+   {
+    "file": "thunder_close_1.mp3",
+    "dur": 13.05,
+    "gain": 1.17,
+    "desc": "single close clap, dry"
+   },
+   {
+    "file": "thunder_close_2.mp3",
+    "dur": 11.2,
+    "gain": 0.85,
+    "desc": "single close crack"
+   }
+  ],
+  "thunder_mid": [
+   {
+    "file": "thunder_mid_1.mp3",
+    "dur": 14.4,
+    "gain": 1.18,
+    "desc": "heavy strike and long roll, no rain"
+   },
+   {
+    "file": "thunder_mid_2.mp3",
+    "dur": 11.2,
+    "gain": 1.0,
+    "desc": "crackling clap with roll"
+   },
+   {
+    "file": "thunder_mid_3.mp3",
+    "dur": 14.1,
+    "gain": 0.9,
+    "desc": "booming roll"
+   }
+  ],
+  "thunder_far": [
+   {
+    "file": "thunder_far_1.mp3",
+    "dur": 13.0,
+    "gain": 0.77,
+    "desc": "distant roll"
+   },
+   {
+    "file": "thunder_far_2.mp3",
+    "dur": 15.0,
+    "gain": 0.95,
+    "desc": "distant roll, two swells"
+   },
+   {
+    "file": "thunder_far_3.mp3",
+    "dur": 15.0,
+    "gain": 1.0,
+    "desc": "very distant rumble"
+   },
+   {
+    "file": "thunder_far_4.mp3",
+    "dur": 15.0,
+    "gain": 1.14,
+    "desc": "very distant rumble"
+   },
+   {
+    "file": "thunder_far_5.mp3",
+    "dur": 13.5,
+    "gain": 1.34,
+    "desc": "low far rumble"
+   }
+  ],
+  "step_leaf": [
+   {
+    "file": "step_leaf_1.mp3",
+    "dur": 0.38,
+    "gain": 0.98
+   },
+   {
+    "file": "step_leaf_2.mp3",
+    "dur": 0.52,
+    "gain": 1.39
+   },
+   {
+    "file": "step_leaf_3.mp3",
+    "dur": 0.61,
+    "gain": 1.19
+   },
+   {
+    "file": "step_leaf_4.mp3",
+    "dur": 0.55,
+    "gain": 0.98
+   },
+   {
+    "file": "step_leaf_5.mp3",
+    "dur": 0.47,
+    "gain": 0.99
+   },
+   {
+    "file": "step_leaf_6.mp3",
+    "dur": 0.63,
+    "gain": 1.5
+   },
+   {
+    "file": "step_leaf_7.mp3",
+    "dur": 0.41,
+    "gain": 0.95
+   },
+   {
+    "file": "step_leaf_8.mp3",
+    "dur": 0.54,
+    "gain": 1.01
+   },
+   {
+    "file": "step_leaf_9.mp3",
+    "dur": 0.58,
+    "gain": 1.1
+   },
+   {
+    "file": "step_leaf_10.mp3",
+    "dur": 0.38,
+    "gain": 0.95
+   }
+  ],
+  "step_mud": [
+   {
+    "file": "step_mud_1.mp3",
+    "dur": 0.39,
+    "gain": 1.01
+   },
+   {
+    "file": "step_mud_2.mp3",
+    "dur": 0.44,
+    "gain": 0.7
+   },
+   {
+    "file": "step_mud_3.mp3",
+    "dur": 0.5,
+    "gain": 1.05
+   },
+   {
+    "file": "step_mud_4.mp3",
+    "dur": 0.54,
+    "gain": 0.99
+   },
+   {
+    "file": "step_mud_5.mp3",
+    "dur": 0.55,
+    "gain": 0.76
+   },
+   {
+    "file": "step_mud_6.mp3",
+    "dur": 0.49,
+    "gain": 0.84
+   },
+   {
+    "file": "step_mud_7.mp3",
+    "dur": 0.56,
+    "gain": 1.09
+   },
+   {
+    "file": "step_mud_8.mp3",
+    "dur": 0.52,
+    "gain": 1.07
+   },
+   {
+    "file": "step_mud_9.mp3",
+    "dur": 0.55,
+    "gain": 0.81
+   },
+   {
+    "file": "step_mud_10.mp3",
+    "dur": 0.59,
+    "gain": 1.01
+   }
+  ],
+  "step_water": [
+   {
+    "file": "step_water_1.mp3",
+    "dur": 0.69,
+    "gain": 1.07
+   },
+   {
+    "file": "step_water_2.mp3",
+    "dur": 0.9,
+    "gain": 1.0
+   },
+   {
+    "file": "step_water_3.mp3",
+    "dur": 0.77,
+    "gain": 1.0
+   },
+   {
+    "file": "step_water_4.mp3",
+    "dur": 0.79,
+    "gain": 0.81
+   },
+   {
+    "file": "step_water_5.mp3",
+    "dur": 0.94,
+    "gain": 1.25
+   },
+   {
+    "file": "step_water_6.mp3",
+    "dur": 0.48,
+    "gain": 0.95
+   },
+   {
+    "file": "step_water_7.mp3",
+    "dur": 0.54,
+    "gain": 0.87
+   },
+   {
+    "file": "step_water_8.mp3",
+    "dur": 0.6,
+    "gain": 1.02
+   }
+  ],
+  "step_twig": [
+   {
+    "file": "step_twig_1.mp3",
+    "dur": 0.5,
+    "gain": 1.29
+   },
+   {
+    "file": "step_twig_2.mp3",
+    "dur": 0.38,
+    "gain": 0.97
+   },
+   {
+    "file": "step_twig_3.mp3",
+    "dur": 0.28,
+    "gain": 1.03
+   },
+   {
+    "file": "step_twig_4.mp3",
+    "dur": 0.55,
+    "gain": 0.89
+   },
+   {
+    "file": "step_twig_5.mp3",
+    "dur": 0.29,
+    "gain": 0.82
+   },
+   {
+    "file": "step_twig_6.mp3",
+    "dur": 0.26,
+    "gain": 1.08
+   },
+   {
+    "file": "step_twig_7.mp3",
+    "dur": 0.34,
+    "gain": 1.17
+   },
+   {
+    "file": "step_twig_8.mp3",
+    "dur": 0.56,
+    "gain": 0.78
+   }
+  ],
+  "step_soil": [
+   {
+    "file": "step_soil_1.mp3",
+    "dur": 0.27,
+    "gain": 1.03
+   },
+   {
+    "file": "step_soil_2.mp3",
+    "dur": 0.28,
+    "gain": 1.19
+   },
+   {
+    "file": "step_soil_3.mp3",
+    "dur": 0.31,
+    "gain": 0.97
+   },
+   {
+    "file": "step_soil_4.mp3",
+    "dur": 0.26,
+    "gain": 1.12
+   },
+   {
+    "file": "step_soil_5.mp3",
+    "dur": 0.3,
+    "gain": 0.79
+   },
+   {
+    "file": "step_soil_6.mp3",
+    "dur": 0.31,
+    "gain": 0.76
+   }
+  ],
+  "brush": [
+   {
+    "file": "brush_1.mp3",
+    "dur": 0.79,
+    "gain": 1.0
+   },
+   {
+    "file": "brush_2.mp3",
+    "dur": 0.62,
+    "gain": 1.0
+   },
+   {
+    "file": "brush_3.mp3",
+    "dur": 0.79,
+    "gain": 1.0
+   },
+   {
+    "file": "brush_4.mp3",
+    "dur": 0.64,
+    "gain": 1.12
+   },
+   {
+    "file": "brush_5.mp3",
+    "dur": 0.94,
+    "gain": 1.04
+   },
+   {
+    "file": "brush_6.mp3",
+    "dur": 0.78,
+    "gain": 0.82
+   },
+   {
+    "file": "brush_7.mp3",
+    "dur": 0.8,
+    "gain": 0.55
+   },
+   {
+    "file": "brush_8.mp3",
+    "dur": 0.6,
+    "gain": 0.69
+   }
+  ],
+  "rustle": [
+   {
+    "file": "rustle_1.mp3",
+    "dur": 0.65,
+    "gain": 0.89,
+    "desc": "something moving in a bush"
+   },
+   {
+    "file": "rustle_2.mp3",
+    "dur": 0.96,
+    "gain": 1.0,
+    "desc": "something moving in a bush"
+   },
+   {
+    "file": "rustle_3.mp3",
+    "dur": 1.08,
+    "gain": 0.85,
+    "desc": "something moving in a bush"
+   },
+   {
+    "file": "rustle_4.mp3",
+    "dur": 1.17,
+    "gain": 1.6,
+    "desc": "animal steps on dry leaves"
+   },
+   {
+    "file": "rustle_5.mp3",
+    "dur": 1.72,
+    "gain": 1.6,
+    "desc": "animal steps on dry leaves"
+   }
+  ],
+  "wing": [
+   {
+    "file": "wing_1.mp3",
+    "dur": 2.8,
+    "gain": 0.83,
+    "species": "Columba livia",
+    "desc": "pigeon-sized bird bursting away"
+   },
+   {
+    "file": "wing_2.mp3",
+    "dur": 1.7,
+    "gain": 1.2,
+    "desc": "wing beats close by"
+   }
+  ],
+  "drip_leaf": [
+   {
+    "file": "drip_leaf_1.mp3",
+    "dur": 0.11,
+    "gain": 1.03
+   },
+   {
+    "file": "drip_leaf_2.mp3",
+    "dur": 0.11,
+    "gain": 0.97
+   },
+   {
+    "file": "drip_leaf_3.mp3",
+    "dur": 0.1,
+    "gain": 1.06
+   },
+   {
+    "file": "drip_leaf_4.mp3",
+    "dur": 0.13,
+    "gain": 1.18
+   },
+   {
+    "file": "drip_leaf_5.mp3",
+    "dur": 0.11,
+    "gain": 0.74
+   },
+   {
+    "file": "drip_leaf_6.mp3",
+    "dur": 0.1,
+    "gain": 1.23
+   },
+   {
+    "file": "drip_leaf_7.mp3",
+    "dur": 0.09,
+    "gain": 0.95
+   },
+   {
+    "file": "drip_leaf_8.mp3",
+    "dur": 0.1,
+    "gain": 0.97
+   }
+  ],
+  "drip_water": [
+   {
+    "file": "drip_water_1.mp3",
+    "dur": 0.3,
+    "gain": 0.98
+   },
+   {
+    "file": "drip_water_2.mp3",
+    "dur": 0.3,
+    "gain": 0.75
+   },
+   {
+    "file": "drip_water_3.mp3",
+    "dur": 0.3,
+    "gain": 1.02
+   },
+   {
+    "file": "drip_water_4.mp3",
+    "dur": 0.31,
+    "gain": 1.51
+   },
+   {
+    "file": "drip_water_5.mp3",
+    "dur": 0.31,
+    "gain": 1.02
+   },
+   {
+    "file": "drip_water_6.mp3",
+    "dur": 0.33,
+    "gain": 0.75
+   }
+  ],
+  "creak": [
+   {
+    "file": "creak_1.mp3",
+    "dur": 0.78,
+    "gain": 0.76
+   },
+   {
+    "file": "creak_2.mp3",
+    "dur": 0.85,
+    "gain": 0.69
+   },
+   {
+    "file": "creak_3.mp3",
+    "dur": 0.61,
+    "gain": 1.31
+   },
+   {
+    "file": "creak_4.mp3",
+    "dur": 1.75,
+    "gain": 1.46
+   }
+  ],
+  "crack": [
+   {
+    "file": "crack_1.mp3",
+    "dur": 1.28,
+    "gain": 1.0
+   },
+   {
+    "file": "crack_2.mp3",
+    "dur": 0.5,
+    "gain": 1.02
+   },
+   {
+    "file": "crack_3.mp3",
+    "dur": 0.62,
+    "gain": 0.79
+   }
+  ],
+  "treefall": [
+   {
+    "file": "treefall_1.mp3",
+    "dur": 5.7,
+    "gain": 1.0,
+    "desc": "dead tree splitting and hitting the forest floor"
+   }
+  ],
+  "buzz": [
+   {
+    "file": "buzz_1.mp3",
+    "dur": 0.41,
+    "gain": 1.39,
+    "desc": "fly passing"
+   },
+   {
+    "file": "buzz_2.mp3",
+    "dur": 0.42,
+    "gain": 0.92,
+    "desc": "fly passing"
+   },
+   {
+    "file": "buzz_3.mp3",
+    "dur": 2.8,
+    "gain": 1.0,
+    "desc": "mosquito"
+   }
+  ],
+  "flash_click": [
+   {
+    "file": "flash_click_1.mp3",
+    "dur": 0.19,
+    "gain": 0.99
+   },
+   {
+    "file": "flash_click_2.mp3",
+    "dur": 0.16,
+    "gain": 1.01
+   }
+  ],
+  "torch_ignite": [
+   {
+    "file": "torch_ignite_1.mp3",
+    "dur": 0.85,
+    "gain": 1.0,
+    "desc": "match strike and flare"
+   }
+  ],
+  "torch_out": [
+   {
+    "file": "torch_out_1.mp3",
+    "dur": 2.32,
+    "gain": 1.0,
+    "desc": "fire doused, hiss"
+   }
+  ],
+  "cloth": [
+   {
+    "file": "cloth_1.mp3",
+    "dur": 0.96,
+    "gain": 0.97
+   },
+   {
+    "file": "cloth_2.mp3",
+    "dur": 0.73,
+    "gain": 1.01
+   },
+   {
+    "file": "cloth_3.mp3",
+    "dur": 0.66,
+    "gain": 1.03
+   },
+   {
+    "file": "cloth_4.mp3",
+    "dur": 0.97,
+    "gain": 0.99
+   }
+  ],
+  "piha": [
+   {
+    "file": "piha_1.mp3",
+    "dur": 2.0,
+    "gain": 1.0,
+    "species": "Lipaugus vociferans"
+   },
+   {
+    "file": "piha_2.mp3",
+    "dur": 1.8,
+    "gain": 1.0,
+    "species": "Lipaugus vociferans"
+   },
+   {
+    "file": "piha_3.mp3",
+    "dur": 1.8,
+    "gain": 1.05,
+    "species": "Lipaugus vociferans"
+   }
+  ],
+  "toucan": [
+   {
+    "file": "toucan_1.mp3",
+    "dur": 3.9,
+    "gain": 1.0,
+    "species": "Ramphastos tucanus"
+   },
+   {
+    "file": "toucan_2.mp3",
+    "dur": 1.8,
+    "gain": 0.99,
+    "species": "Ramphastos tucanus"
+   },
+   {
+    "file": "toucan_3.mp3",
+    "dur": 4.5,
+    "gain": 1.03,
+    "species": "Ramphastos sp."
+   }
+  ],
+  "macaw": [
+   {
+    "file": "macaw_1.mp3",
+    "dur": 3.0,
+    "gain": 1.0,
+    "species": "Ara ararauna"
+   },
+   {
+    "file": "macaw_2.mp3",
+    "dur": 1.8,
+    "gain": 1.02,
+    "species": "Ara ararauna"
+   },
+   {
+    "file": "macaw_3.mp3",
+    "dur": 3.7,
+    "gain": 0.95,
+    "species": "Ara chloropterus"
+   }
+  ],
+  "parrot": [
+   {
+    "file": "parrot_1.mp3",
+    "dur": 3.5,
+    "gain": 1.0,
+    "species": "Amazona farinosa"
+   },
+   {
+    "file": "parrot_2.mp3",
+    "dur": 2.6,
+    "gain": 1.46,
+    "species": "Pionus menstruus"
+   },
+   {
+    "file": "parrot_3.mp3",
+    "dur": 3.8,
+    "gain": 0.91,
+    "species": "Amazona amazonica"
+   }
+  ],
+  "oropendola": [
+   {
+    "file": "oropendola_1.mp3",
+    "dur": 1.5,
+    "gain": 0.99,
+    "species": "Psarocolius decumanus"
+   },
+   {
+    "file": "oropendola_2.mp3",
+    "dur": 1.3,
+    "gain": 1.0,
+    "species": "Psarocolius decumanus"
+   },
+   {
+    "file": "oropendola_3.mp3",
+    "dur": 2.0,
+    "gain": 1.05,
+    "species": "Psarocolius angustifrons"
+   }
+  ],
+  "antbird": [
+   {
+    "file": "antbird_1.mp3",
+    "dur": 3.0,
+    "gain": 1.05,
+    "species": "Myrmoborus myotherinus"
+   },
+   {
+    "file": "antbird_2.mp3",
+    "dur": 3.3,
+    "gain": 0.96,
+    "species": "Hypocnemis peruviana"
+   },
+   {
+    "file": "antbird_3.mp3",
+    "dur": 2.8,
+    "gain": 1.02,
+    "species": "Percnostola rufifrons"
+   },
+   {
+    "file": "antbird_4.mp3",
+    "dur": 3.3,
+    "gain": 0.98,
+    "species": "Thamnophilus praecox"
+   }
+  ],
+  "tinamou": [
+   {
+    "file": "tinamou_1.mp3",
+    "dur": 8.5,
+    "gain": 0.99,
+    "species": "Tinamus major"
+   },
+   {
+    "file": "tinamou_2.mp3",
+    "dur": 1.7,
+    "gain": 0.81,
+    "species": "Crypturellus cinereus"
+   },
+   {
+    "file": "tinamou_3.mp3",
+    "dur": 2.5,
+    "gain": 1.06,
+    "species": "Crypturellus undulatus"
+   },
+   {
+    "file": "tinamou_4.mp3",
+    "dur": 6.0,
+    "gain": 1.01,
+    "species": "Crypturellus variegatus"
+   }
+  ],
+  "trogon": [
+   {
+    "file": "trogon_1.mp3",
+    "dur": 5.8,
+    "gain": 1.02,
+    "species": "Trogon viridis"
+   },
+   {
+    "file": "trogon_2.mp3",
+    "dur": 5.65,
+    "gain": 0.98,
+    "species": "Trogon melanurus"
+   }
+  ],
+  "wren": [
+   {
+    "file": "wren_1.mp3",
+    "dur": 4.7,
+    "gain": 1.19,
+    "species": "Cyphorhinus arada"
+   },
+   {
+    "file": "wren_2.mp3",
+    "dur": 1.7,
+    "gain": 1.0,
+    "species": "Henicorhina leucosticta"
+   },
+   {
+    "file": "wren_3.mp3",
+    "dur": 2.2,
+    "gain": 0.9,
+    "species": "Cyphorhinus sp."
+   }
+  ],
+  "woodpecker": [
+   {
+    "file": "woodpecker_1.mp3",
+    "dur": 0.9,
+    "gain": 1.03,
+    "species": "Campephilus melanoleucos"
+   },
+   {
+    "file": "woodpecker_2.mp3",
+    "dur": 1.2,
+    "gain": 0.97,
+    "species": "Dryocopus lineatus"
+   }
+  ],
+  "songbird": [
+   {
+    "file": "songbird_1.mp3",
+    "dur": 2.3,
+    "gain": 1.3,
+    "species": "Turdus lawrencii"
+   },
+   {
+    "file": "songbird_2.mp3",
+    "dur": 7.2,
+    "gain": 0.91,
+    "species": "Laniocera hypopyrra"
+   },
+   {
+    "file": "songbird_3.mp3",
+    "dur": 1.7,
+    "gain": 0.94,
+    "species": "Patagioenas plumbea"
+   },
+   {
+    "file": "songbird_4.mp3",
+    "dur": 5.65,
+    "gain": 1.07,
+    "species": "Xiphorhynchus guttatus"
+   }
+  ],
+  "potoo": [
+   {
+    "file": "potoo_1.mp3",
+    "dur": 2.0,
+    "gain": 1.05,
+    "species": "Nyctibius grandis"
+   },
+   {
+    "file": "potoo_2.mp3",
+    "dur": 1.55,
+    "gain": 0.99,
+    "species": "Nyctibius grandis"
+   },
+   {
+    "file": "potoo_3.mp3",
+    "dur": 4.1,
+    "gain": 0.99,
+    "species": "Nyctibius griseus"
+   },
+   {
+    "file": "potoo_4.mp3",
+    "dur": 2.8,
+    "gain": 1.01,
+    "species": "Nyctibius griseus"
+   }
+  ],
+  "owl": [
+   {
+    "file": "owl_1.mp3",
+    "dur": 5.7,
+    "gain": 1.56,
+    "species": "Megascops watsonii"
+   },
+   {
+    "file": "owl_2.mp3",
+    "dur": 1.3,
+    "gain": 0.91,
+    "species": "Lophostrix cristata"
+   },
+   {
+    "file": "owl_3.mp3",
+    "dur": 3.1,
+    "gain": 1.1,
+    "species": "Pulsatrix perspicillata"
+   },
+   {
+    "file": "owl_4.mp3",
+    "dur": 3.4,
+    "gain": 0.72,
+    "species": "Glaucidium hardyi"
+   }
+  ],
+  "nightjar": [
+   {
+    "file": "nightjar_1.mp3",
+    "dur": 1.0,
+    "gain": 1.0,
+    "species": "Nyctidromus albicollis"
+   },
+   {
+    "file": "nightjar_2.mp3",
+    "dur": 1.0,
+    "gain": 1.02,
+    "species": "Nyctidromus albicollis"
+   },
+   {
+    "file": "nightjar_3.mp3",
+    "dur": 1.4,
+    "gain": 1.0,
+    "species": "Nyctiphrynus ocellatus"
+   }
+  ],
+  "frog_boana_boans": [
+   {
+    "file": "frog_boana_boans_1.mp3",
+    "dur": 1.8,
+    "gain": 0.96,
+    "species": "Boana boans"
+   },
+   {
+    "file": "frog_boana_boans_2.mp3",
+    "dur": 2.95,
+    "gain": 1.04,
+    "species": "Boana boans"
+   }
+  ],
+  "frog_leptodactylus_pentadactylus": [
+   {
+    "file": "frog_leptodactylus_pentadactylus_1.mp3",
+    "dur": 1.4,
+    "gain": 1.0,
+    "species": "Leptodactylus pentadactylus"
+   },
+   {
+    "file": "frog_leptodactylus_pentadactylus_2.mp3",
+    "dur": 1.5,
+    "gain": 1.0,
+    "species": "Leptodactylus pentadactylus"
+   }
+  ],
+  "frog_osteocephalus_oophagus": [
+   {
+    "file": "frog_osteocephalus_oophagus_1.mp3",
+    "dur": 1.58,
+    "gain": 0.99,
+    "species": "Osteocephalus oophagus"
+   },
+   {
+    "file": "frog_osteocephalus_oophagus_2.mp3",
+    "dur": 2.19,
+    "gain": 1.01,
+    "species": "Osteocephalus oophagus"
+   }
+  ],
+  "frog_trachycephalus_cunauaru": [
+   {
+    "file": "frog_trachycephalus_cunauaru_1.mp3",
+    "dur": 3.4,
+    "gain": 1.02,
+    "species": "Trachycephalus cunauaru"
+   },
+   {
+    "file": "frog_trachycephalus_cunauaru_2.mp3",
+    "dur": 2.0,
+    "gain": 0.98,
+    "species": "Trachycephalus cunauaru"
+   }
+  ],
+  "frog_rhinella_margaritifera": [
+   {
+    "file": "frog_rhinella_margaritifera_1.mp3",
+    "dur": 2.4,
+    "gain": 1.02,
+    "species": "Rhinella margaritifera"
+   },
+   {
+    "file": "frog_rhinella_margaritifera_2.mp3",
+    "dur": 2.5,
+    "gain": 0.98,
+    "species": "Rhinella margaritifera"
+   }
+  ],
+  "frog_rhinella_marina": [
+   {
+    "file": "frog_rhinella_marina_1.mp3",
+    "dur": 5.8,
+    "gain": 1.0,
+    "species": "Rhinella marina"
+   }
+  ],
+  "frog_scinax_ruber": [
+   {
+    "file": "frog_scinax_ruber_1.mp3",
+    "dur": 3.6,
+    "gain": 1.0,
+    "species": "Scinax ruber"
+   }
+  ],
+  "frog_adenomera_sp": [
+   {
+    "file": "frog_adenomera_sp_1.mp3",
+    "dur": 1.05,
+    "gain": 1.04,
+    "species": "Adenomera sp."
+   },
+   {
+    "file": "frog_adenomera_sp_2.mp3",
+    "dur": 1.15,
+    "gain": 0.96,
+    "species": "Adenomera sp."
+   }
+  ],
+  "frog_dendropsophus_minutus": [
+   {
+    "file": "frog_dendropsophus_minutus_1.mp3",
+    "dur": 3.0,
+    "gain": 1.01,
+    "species": "Dendropsophus minutus"
+   },
+   {
+    "file": "frog_dendropsophus_minutus_2.mp3",
+    "dur": 3.2,
+    "gain": 0.99,
+    "species": "Dendropsophus minutus"
+   }
+  ],
+  "frog_allobates_femoralis": [
+   {
+    "file": "frog_allobates_femoralis_1.mp3",
+    "dur": 4.5,
+    "gain": 0.96,
+    "species": "Allobates femoralis",
+    "desc": "diurnal"
+   },
+   {
+    "file": "frog_allobates_femoralis_2.mp3",
+    "dur": 3.6,
+    "gain": 1.04,
+    "species": "Allobates femoralis",
+    "desc": "diurnal"
+   }
+  ],
+  "katydid": [
+   {
+    "file": "katydid_1.mp3",
+    "dur": 3.0,
+    "gain": 1.19,
+    "species": "katydid/cricket"
+   },
+   {
+    "file": "katydid_2.mp3",
+    "dur": 3.5,
+    "gain": 0.74,
+    "species": "katydid/cricket"
+   },
+   {
+    "file": "katydid_3.mp3",
+    "dur": 2.2,
+    "gain": 0.93,
+    "species": "katydid/cricket"
+   },
+   {
+    "file": "katydid_4.mp3",
+    "dur": 0.95,
+    "gain": 0.86,
+    "species": "katydid/cricket"
+   },
+   {
+    "file": "katydid_5.mp3",
+    "dur": 2.8,
+    "gain": 1.07,
+    "species": "unidentified insect"
+   },
+   {
+    "file": "katydid_6.mp3",
+    "dur": 2.3,
+    "gain": 1.17,
+    "species": "unidentified insect"
+   }
+  ],
+  "cicada": [
+   {
+    "file": "cicada_1.mp3",
+    "dur": 7.4,
+    "gain": 1.11,
+    "species": "cicada"
+   },
+   {
+    "file": "cicada_2.mp3",
+    "dur": 6.5,
+    "gain": 1.02,
+    "species": "cicada"
+   },
+   {
+    "file": "cicada_3.mp3",
+    "dur": 6.4,
+    "gain": 0.98,
+    "species": "cicada"
+   },
+   {
+    "file": "cicada_4.mp3",
+    "dur": 10.0,
+    "gain": 0.88,
+    "species": "cicada"
+   }
+  ],
+  "howler": [
+   {
+    "file": "howler_1.mp3",
+    "dur": 3.7,
+    "gain": 1.0,
+    "species": "Alouatta seniculus"
+   },
+   {
+    "file": "howler_2.mp3",
+    "dur": 7.95,
+    "gain": 1.0,
+    "species": "Alouatta belzebul"
+   },
+   {
+    "file": "howler_3.mp3",
+    "dur": 10.0,
+    "gain": 0.99,
+    "species": "Alouatta sp."
+   }
+  ],
+  "monkey": [
+   {
+    "file": "monkey_1.mp3",
+    "dur": 3.3,
+    "gain": 0.8,
+    "species": "Ateles paniscus"
+   },
+   {
+    "file": "monkey_2.mp3",
+    "dur": 8.2,
+    "gain": 1.0,
+    "species": "Plecturocebus toppini"
+   },
+   {
+    "file": "monkey_3.mp3",
+    "dur": 2.8,
+    "gain": 1.09,
+    "species": "Sapajus apella"
+   }
+  ],
+  "nightmammal": [
+   {
+    "file": "nightmammal_1.mp3",
+    "dur": 8.2,
+    "gain": 0.99,
+    "species": "Potos flavus",
+    "desc": "kinkajou, observer identification"
+   },
+   {
+    "file": "nightmammal_2.mp3",
+    "dur": 4.0,
+    "gain": 1.01,
+    "species": "Potos flavus",
+    "desc": "kinkajou, observer identification"
+   }
+  ],
+  "bigcat": [
+   {
+    "file": "bigcat_1.mp3",
+    "dur": 2.3,
+    "gain": 1.25,
+    "species": "Panthera onca",
+    "desc": "jaguar, two low grunts"
+   },
+   {
+    "file": "bigcat_2.mp3",
+    "dur": 2.8,
+    "gain": 0.8,
+    "species": "Caiman sp.",
+    "desc": "small caiman screaming at night, not a cat: use as the mysterious animal"
+   }
+  ]
+ }
 }
