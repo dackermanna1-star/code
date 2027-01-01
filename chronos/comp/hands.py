@@ -81,7 +81,12 @@ class Hands:
         C_ = R.T; cam = mkcam(C_ @ (-t), C_, math.radians(WP.FOVREF)); N = TL.W * TL.H; acc = np.zeros((N, 4), np.float32); ws = np.zeros((N, 1), np.float32); zb = np.full(N, 1e9, np.float32); wb = np.zeros(N, np.float32)
         for k, wt in use:
             rgb, g, a, z, pt, pc = s.plate(w, k); col = np.empty((*a.shape, 4), np.float32); col[..., :3] = rgb * light + g * (np.array(gcol, np.float32) * glow) if glow > 0 else rgb * light; col[..., 3] = a; o, zo, wo = np.empty(N * 4, np.float32), np.empty(N, np.float32), np.empty(N, np.float32); M_ = np.ascontiguousarray(M, np.float32); L.reprojL(A(col), A(z), A(pt), C.byref(pc), C.byref(cam), A(M_), NP_, A(o), A(zo), A(wo)); q = wo * wt; acc += o.reshape(-1, 4) * q[:, None]; ws[:, 0] += q; b = q > wb; zb = np.where(b, zo, zb); wb = np.where(b, q, wb)
-        cov = np.clip(ws / max(1e-6, max(w_ for _, w_ in use)) * 3, 0, 1); return (acc / np.maximum(ws, 1e-6) * (ws > 1e-5)).reshape(TL.H, TL.W, 4), zb.reshape(TL.H, TL.W), cam
+        out, zb = (acc / np.maximum(ws, 1e-6) * (ws > 1e-5)).reshape(TL.H, TL.W, 4), zb.reshape(TL.H, TL.W)
+        # hairline cracks where watch, cuff and glove plates part by a pixel: close them with what lies beside, or the world shines through the arm
+        al = out[..., 3]; k5 = np.ones((7, 7), np.uint8); cl = cv2.morphologyEx(al, cv2.MORPH_CLOSE, k5); cr = cl > al + .03
+        if cr.any():
+            sol = (al > .97).astype(np.float32); n = cv2.boxFilter(sol, -1, (7, 7), normalize=False); f = cv2.boxFilter(out * sol[..., None], -1, (7, 7), normalize=False); cr &= n > 2; out[cr] += (cl - al)[cr][:, None] * f[cr] / n[cr][:, None]; zb = np.where(cr & (zb > 50), cv2.erode(zb, k5), zb)
+        return out, zb, cam
     def parts(s, u):
         """moving parts: bezel detents, key travel, gear train.  Rotations wrap at the part's own symmetry so baked light stays true"""
         M = np.tile(np.eye(3, 4), (NP_, 1, 1)); b = WP.bezel(s.n, u); rz = lambda d, c=(0, 0), dz=0.: np.c_[WP.Rz(math.radians(d)), np.array([*c, dz]) - WP.Rz(math.radians(d)) @ np.array([*c, 0.])]; w = lambda d, p: (d + p / 2) % p - p / 2; M[1] = rz(w(b, 30.)); M[2] = np.c_[np.eye(3), [0, 0, -.0009 * WP.press(s.n, u)]]; spin = b * 1.0 + 14 * u + 260 * max(0, u - TL.CAM[s.n]['watch'][1] + .1) ** 1.6
