@@ -58,6 +58,7 @@ class Env:
         if fx:
             for f in P.get('fog', []): fo = st(Fog, sund=sd, **f); L.fog(A(c), A(z), C.byref(cam), C.byref(fo), F(t), 4, int(u * 24) & 1023)
             if 'halo' in P: halo(c, z, cam, sd, P['halo'])
+            if 'disc' in P: sundisc(c, z, cam, sd, *P['disc'])
             if 'part' in P:
                 p1 = mkcam(*TL.cam(s.n, u - .5 / 24), W, H)
                 for j, q in enumerate(P['part']): L.particles(A(c), A(z), C.byref(cam), C.byref(p1), C.byref(st(Part, **q)), F(t), F(.5 / 24), (F * 3)(*sd), 11 + j, F(6.), F(.006))
@@ -68,6 +69,10 @@ def halo(c, z, cam, sd, k):
     """22-degree ice-crystal halo with parhelia: diamond dust in the air between viewer and sky"""
     d = dirs(cam).reshape(-1, 3); a = np.degrees(np.arccos(np.clip(d @ np.array(sd, np.float32), -1, 1))); ring = np.where(a < 22, np.exp(-((a - 22) / .35) ** 2), np.exp(-(a - 22) / 2.2)); ring = np.where(a < 20.5, 0, ring); el = np.degrees(np.arcsin(d[:, 2])); sel = math.degrees(math.asin(sd[2])); dog = np.exp(-((el - sel) / 1.3) ** 2) * np.where(a > 21.6, np.exp(-(a - 21.6) / 2.6), np.exp(-((a - 21.6) / .5) ** 2)) * 2.6
     far = np.clip(z / 2500, 0, 1); I = k * (ring + dog) * far; hue = np.clip((a - 21.5) / 2.2, 0, 1)[:, None]; co = np.array([1.25, .95, .72]) * (1 - hue) + np.array([.85, 1., 1.12]) * hue; c += (I[:, None] * co).astype(np.float32).ravel()
+
+def sundisc(c, z, cam, sd, rad, col, glow):
+    """visible solar disc plus forward-scatter aureole (only where the sky is unobstructed)"""
+    d = dirs(cam).reshape(-1, 3); a = np.degrees(np.arccos(np.clip(d @ np.array(sd, np.float32), -1, 1))); I = np.clip((rad - a) / .03 + .5, 0, 1) * (z > 2e4) + glow * (.10 * np.exp(-a / 1.1) + .016 * np.exp(-a / 7)) * np.clip(z / 1500, 0, 1); c += (I[:, None] * np.array(col, np.float32)).astype(np.float32).ravel()
 
 # ------------------------------------------------------------ film
 _AM = np.array([[.842479062253094, .0423282422610123, .0423756549057051], [.0784335999999992, .878468636469772, .0784336], [.0792237451477643, .0791661274605434, .879142973793104]], np.float32)
