@@ -4,13 +4,13 @@ import { texture, upload } from './gl.js';
 import { LAYER } from './textures.js';
 import { srgb } from './math.js';
 
-const WP = 1, SPLIT = 2, GLOSS = 4, LACE = 8, CLOTH = 16, GRAIN = 32, UNIQ = 64, EMIT = 128, ATLAS = 256;
+const WP = 1, SPLIT = 2, GLOSS = 4, LACE = 8, CLOTH = 16, GRAIN = 32, UNIQ = 64, EMIT = 128, ATLAS = 256, BOARDS = 512;
 export const FLAG = { WP, SPLIT, GLOSS, LACE, CLOTH, GRAIN, UNIQ, EMIT, ATLAS };
 
 /** Physical classes. tough: damage units to break; dens kg/m3; fuel: burn seconds (0 = inert); ign: ignition heat. */
 export const PHYS = {
   concrete: { tough: 230, dens: 2300, fric: .9, rest: .05, fuel: 0, dust: [.58, .56, .53], dustAmt: 1.2, bit: 0, snd: 'concrete', frag: 'chunk' },
-  brick: { tough: 118, dens: 1800, fric: .9, rest: .08, fuel: 0, dust: [.58, .34, .25], dustAmt: 1.1, bit: 0, snd: 'brick', frag: 'chunk' },
+  brick: { tough: 118, dens: 1800, fric: .9, rest: .08, fuel: 0, dust: [.56, .41, .33], dustAmt: 1.0, bit: 0, snd: 'brick', frag: 'chunk' },
   silicate: { tough: 125, dens: 1850, fric: .9, rest: .08, fuel: 0, dust: [.66, .63, .57], dustAmt: 1.1, bit: 0, snd: 'brick', frag: 'chunk' },
   gypsum: { tough: 42, dens: 1100, fric: .9, rest: .04, fuel: 0, dust: [.80, .78, .74], dustAmt: 1.6, bit: 0, snd: 'plaster', frag: 'chunk' },
   plaster: { tough: 20, dens: 1300, fric: .9, rest: .04, fuel: 0, dust: [.80, .78, .73], dustAmt: 1.3, bit: 1, snd: 'plaster', frag: 'chunk' },
@@ -55,8 +55,8 @@ wp('wpStripeG', 'wpStripe', 0xd6ccb0, 0xa9b08c, 0x7d6a48); wp('wpStripeR', 'wpSt
 wp('wp70s', 'wpGeo', 0xc98f45, 0x8a4a22, 0xe3c68a); wp('wp70g', 'wpGeo', 0x8f9a58, 0x54652e, 0xd5cf98); wp('wp70b', 'wpGeo', 0x9db0ad, 0x4f7476, 0xdad3bd);
 def('tileWhite', 'walltile', 1.2, { tint: 0xf2f2ee, f: GLOSS, phys: 'ceramic' }); def('tileBlue', 'walltile', 1.2, { tint: 0x9cc3d4, f: GLOSS, phys: 'ceramic' }); def('tilePink', 'walltile', 1.2, { tint: 0xdcb0a8, f: GLOSS, phys: 'ceramic' }); def('tileGreen', 'walltile', 1.2, { tint: 0x93bd9c, f: GLOSS, phys: 'ceramic' }); def('tileBlack', 'walltile', 2.4, { tint: 0x3a3a3e, f: GLOSS, phys: 'ceramic' });
 def('metlakh', 'metlakh', 1.1, { f: GLOSS, phys: 'ceramic' }); def('floorTile', 'floortile', .9, { f: GLOSS, phys: 'ceramic' }); def('floorTileG', 'floortile', .9, { tint: 0x9db4b8, f: GLOSS, phys: 'ceramic' });
-def('planksRed', 'planks', 2, { tint: 0x6e2d1e, f: GLOSS, phys: 'wood' }); def('planksOchre', 'planks', 2, { tint: 0x9a5f2c, f: GLOSS, phys: 'wood' }); def('planksGrey', 'planks', 2, { tint: 0x8e887c, f: GLOSS, phys: 'wood' });
-def('parquet', 'parquet', 1.2, { f: GLOSS, phys: 'wood' }); def('parquetDk', 'parquet', 1.2, { tint: 0xa88a72, f: GLOSS, phys: 'wood' }); def('laminate', 'birch', 1.1, { tint: 0xcbb594, f: GLOSS, r: .7, phys: 'board' });
+def('planksRed', 'planks', 2, { tint: 0x6e2d1e, f: GLOSS | BOARDS, phys: 'wood' }); def('planksOchre', 'planks', 2, { tint: 0x9a5f2c, f: GLOSS | BOARDS, phys: 'wood' }); def('planksGrey', 'planks', 2, { tint: 0x8e887c, f: GLOSS | BOARDS, phys: 'wood' });
+def('parquet', 'parquet', 1.2, { f: GLOSS | BOARDS, phys: 'wood' }); def('parquetDk', 'parquet', 1.2, { tint: 0xa88a72, f: GLOSS | BOARDS, phys: 'wood' }); def('laminate', 'birch', 1.1, { tint: 0xcbb594, f: GLOSS | BOARDS, r: .7, phys: 'board' });
 def('lino', 'lino', 1.5, { f: GLOSS, phys: 'plastic' }); def('linoGreen', 'lino', 1.5, { tint: 0x9fb08c, f: GLOSS, phys: 'plastic' }); def('linoGrey', 'lino', 1.8, { tint: 0xa8b0b4, f: GLOSS, phys: 'plastic' });
 def('screed', 'concrete', 2, { tint: 0xd0cbc0, phys: 'concrete' }); def('stairConc', 'stair', 1.6, { f: GLOSS, r: 1.05, phys: 'concrete' }); def('stairPaint', 'oilpaint', 1, { tint: 0x5a241c, r: .9, phys: 'concrete' });
 def('facade', 'silicate', 2, { phys: 'silicate' }); def('facadePlaster', 'plaster', 1.4, { tint: 0xb8a88c, phys: 'plaster' }); def('bitumen', 'bitumen', 2.2, { phys: 'plaster' });

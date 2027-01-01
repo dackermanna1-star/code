@@ -20,7 +20,7 @@ export const LIGHT = `
 #define FC_ gl_FragCoord
 #endif
 uniform sampler3D uGI0,uGI1,uVis,uSmoke;uniform usampler3D uCells;uniform sampler2DShadow uShadow,uShadowDyn;uniform sampler2D uPrev,uPrevDepth;
-bool gridUV(vec3 P,vec3 N,out vec3 w){vec3 g=(P+N*.07-uGO.xyz)*uGS.xyz;if(any(lessThan(g,vec3(.5)))||any(greaterThan(g,uGN.xyz-.5)))return false;
+bool gridUV(vec3 P,vec3 N,out vec3 w){vec3 g=(P+N*.07-uGO.xyz)*uGS.xyz;if(g.y>-.4)g.y=max(g.y,.5001);if(any(lessThan(g,vec3(.5)))||any(greaterThan(g,uGN.xyz-.5)))return false;
  ivec3 c=ivec3(g);uint f=texelFetch(uCells,c,0).r;vec3 r=g-vec3(c);
  if((f&1u)!=0u)r.x=max(r.x,.5);if((f&2u)!=0u)r.x=min(r.x,.5);if((f&4u)!=0u)r.y=max(r.y,.5);if((f&8u)!=0u)r.y=min(r.y,.5);if((f&16u)!=0u)r.z=max(r.z,.5);if((f&32u)!=0u)r.z=min(r.z,.5);
  w=(vec3(c)+r)/uGN.xyz;return true;}
@@ -37,7 +37,7 @@ float V_(float nl,float nv,float a){float k=a*.5+.01;return .25/((nl*(1.-k)+k)*(
 struct Mat{vec3 alb;float rough;float metal;vec3 n;float ao;vec3 em;float gloss;};
 vec3 brdf(Mat m,vec3 V,vec3 L,vec3 F0){vec3 H=normalize(V+L);float nl=max(dot(m.n,L),0.),nv=max(dot(m.n,V),.02),nh=max(dot(m.n,H),0.),vh=max(dot(V,H),0.);float a=max(m.rough*m.rough,.004);
  vec3 F=F0+(1.-F0)*exp2(-8.66*vh);return (m.alb*(1.-m.metal)*(1.-F)*.3183+F*min(D_(nh,a)*V_(nl,nv,a),40.))*nl;}
-vec3 reflectSS(vec3 P,vec3 R,float rough,out float hit){hit=0.;float j=ign(FC_.xy+uMisc.y*3.7);float t=.06,dt=.10;vec2 uv;
+vec3 reflectSS(vec3 P,vec3 R,float rough,out float hit){hit=0.;float j=mix(.5,ign(FC_.xy+uMisc.y*3.7),clamp(rough*7.,0.,1.));float t=.06,dt=.10;vec2 uv;
  for(int i=0;i<15;i++){float tt=t+dt*j;vec3 q=P+R*tt;vec4 c=uPVP*vec4(q,1);if(c.w<.05)return vec3(0);uv=c.xy/c.w*.5+.5;if(any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(1))))return vec3(0);
   float zb=lin(textureLod(uPrevDepth,uv,0.).r),zr=c.w,dz=zr-zb;if(dz>0.&&dz<dt*1.1+.08){vec2 e=smoothstep(vec2(0),vec2(.09),uv)*smoothstep(vec2(0),vec2(.09),1.-uv);hit=e.x*e.y*(1.-smoothstep(.25,.5,rough));return min(textureLod(uPrev,uv,0.).rgb,vec3(24));}t+=dt;dt*=1.28;}
  return vec3(0);}
@@ -58,7 +58,7 @@ vec3 shade(Mat m,vec3 P,vec3 Ng){
 `;
 const MATS = `
 uniform sampler2DArray uAlb,uNrm;uniform sampler2D uMats;
-const int F_WP=1,F_SPLIT=2,F_GLOSS=4,F_LACE=8,F_CLOTH=16,F_GRAIN=32,F_UNIQ=64,F_EMIT=128,F_ATLAS=256;
+const int F_WP=1,F_SPLIT=2,F_GLOSS=4,F_LACE=8,F_CLOTH=16,F_GRAIN=32,F_UNIQ=64,F_EMIT=128,F_ATLAS=256,F_BOARDS=512;
 struct Tx{vec3 alb;float rough,metal;vec2 nxy;float h;int fl;};
 Tx fetchMat(int id,vec2 uv,vec2 dx,vec2 dy,float hgt){vec4 a=texelFetch(uMats,ivec2(0,id),0),b=texelFetch(uMats,ivec2(1,id),0),c=texelFetch(uMats,ivec2(2,id),0),d=texelFetch(uMats,ivec2(3,id),0);Tx t;t.fl=int(b.w);float L=a.x;vec3 tint=b.rgb;float rm=a.z;
  if((t.fl&F_SPLIT)!=0&&hgt>d.w+(textureGrad(uGrunge,uv*.35,dx*.35,dy*.35).r-.5)*.012){L=0.;tint=c.rgb;rm=1.;}
@@ -82,7 +82,7 @@ layout(location=0) out vec4 o;
 vec3 bump(vec3 P,vec3 N,float h){vec3 x=dFdx(P),y=dFdy(P),r1=cross(y,N),r2=cross(N,x);float d=dot(x,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*N-g);}
 void main(){vec3 a=abs(vLN);vec2 uv=a.z>.5?vL.xy:a.x>a.y?vec2(vL.z,vL.y):vec2(vL.x,vL.z);vec2 dx=dFdx(uv),dy=dFdy(uv);bool sideA=vLN.z>0.;
  vec4 D=texture(uDamage,vAt);vec4 g1=texture(uGrunge,uv*.83),g2=texture(uGrunge,uv*3.7+.3);float nz=g1.r*.62+g2.r*.38;float loss=D.r+(nz-.5)*5.2*D.r*(1.-D.r);
- float ck=1.-smoothstep(D.g*.10,D.g*.22+.012,g1.g);ck*=step(.02,D.g)*smoothstep(.0,.25,D.g);float ck2=1.-smoothstep(.0,.05+D.g*.10,texture(uGrunge,uv*2.1+.17).g);ck=max(ck,ck2*smoothstep(.35,.8,D.g));
+ float ck=1.-smoothstep(D.g*.055,D.g*.12+.012,g1.g);ck*=step(.02,D.g)*smoothstep(.0,.25,D.g);float ck2=1.-smoothstep(.0,.03+D.g*.06,texture(uGrunge,uv*2.1+.17).g);ck=max(ck,ck2*smoothstep(.35,.8,D.g));
  Mat m;m.em=vec3(0);m.ao=1.;m.gloss=0.;vec3 N=vN;Tx t;float bh=0.;bool core=false;bool bare=sideA?uBare.x>.5:uBare.y>.5;float cs=texelFetch(uMats,ivec2(0,uIds.z),0).y;bool lk=uCore.x>0.&&a.z>.5;vec2 ck_=lk?uCore/cs:vec2(1);vec2 cuv=lk?vQ*ck_:uv,cdx=dx*ck_,cdy=dy*ck_;
 
  if(vKind==0&&bare){t=fetchMat(uIds.z,cuv,cdx,cdy,0.);}
@@ -91,8 +91,8 @@ void main(){vec3 a=abs(vLN);vec2 uv=a.z>.5?vL.xy:a.x>a.y?vec2(vL.z,vL.y):vec2(vL
   if(gone&&vKind==0)discard;
 #endif
   if(gone){core=true;}else{t=fetchMat(id,uv,dx,dy,vL.y);float chip=smoothstep(.335,.36,loss);
-   if(chip>0.){vec3 pl=(vec3(.66,.63,.57)*(.72+.42*g2.r))*(.86+.2*g1.b);t.alb=mix(t.alb,pl,chip);t.rough=mix(t.rough,.95,chip);t.nxy*=1.-.7*chip;t.fl=chip>.5?0:t.fl;}
-   float rim=smoothstep(.30,.335,loss)*(1.-chip);t.alb=mix(t.alb,vec3(.78,.75,.69),rim*.7);bh=-.0016*chip-.006*smoothstep(.55,.60,loss);}
+   if(chip>0.){vec3 pl=(vec3(.66,.63,.57)*(.72+.42*g2.r))*(.86+.2*g1.b);if((t.fl&F_BOARDS)!=0)pl=vec3(.19,.115,.062)*(.55+.9*g2.r);t.alb=mix(t.alb,pl,chip);t.rough=mix(t.rough,.95,chip);t.nxy*=1.-.7*chip;t.fl=chip>.5?0:t.fl;}
+   float rim=smoothstep(.30,.335,loss)*(1.-chip);if((t.fl&F_BOARDS)==0)t.alb=mix(t.alb,vec3(.78,.75,.69),rim*.7);bh=-.0016*chip-.006*smoothstep(.55,.60,loss);}
  }else core=true;
  if(core){if(vKind<=1||vKind==4){t=fetchMat(uIds.z,cuv,cdx,cdy,0.);m.ao=a.z>.5?mix(.42,1.,smoothstep(.60,.80,loss)):1.;t.alb=mix(t.alb,vec3(.55,.52,.47)*(.7+.5*g2.r),smoothstep(.46,.62,g1.r)*.55);}
   else if(vKind==2){t=fetchMat(uIds.z+1,uv,dx,dy,0.);if(uCore.x>0.){vec2 c=vQ*uCore*vec2(8,16);float h=fract(sin(dot(floor(c+.01),vec2(12.99,78.23)))*43758.5);t.alb*=.72+.5*h;}m.ao=.85;}

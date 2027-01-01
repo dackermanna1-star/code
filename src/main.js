@@ -31,7 +31,7 @@ const ENV = {
   evening: { name: 'Evening', sun: { d: n3(-.62, .25, -.74), c: [13, 7.2, 3.1], on: true }, sky: { z: [.22, .34, .72], h: [1.35, .85, .55], g: [.22, .17, .13] }, tone: [1.02, 1.08], lamps: .7, street: true },
   night: { name: 'Night', sun: { d: n3(-.5, .62, .6), c: [.16, .23, .40], on: true }, sky: { z: [.008, .014, .034], h: [.030, .036, .055], g: [.008, .008, .010] }, tone: [.86, 1.02], lamps: .85, street: true, night: true },
 };
-const SPAWN = { street: ['Street', 10.3, -1.38, 17.5, 0, .12], stair: ['Stairwell', 10.3, 2.82, 6.3, Math.PI * 1.06, .02], flat: ['Flat 1', 2.9, .02, 4.9, -.05, -.06], communal: ['Communal flat', 13.9, 2.82, 7.3, Math.PI * .86, -.08], cellar: ['Cellar', 10.6, -2.78, 6.3, Math.PI / 2, 0], roof: ['Roof', 8.4, 14.06, 8.5, -.9, -.1] };
+const SPAWN = { street: ['Street', 10.3, -.97, 17.5, 0, .1], stair: ['Stairwell', 10.3, 2.82, 6.3, Math.PI * 1.06, .02], flat: ['Flat 1', 2.9, .02, 4.9, -.05, -.06], communal: ['Communal flat', 13.9, 2.82, 7.3, Math.PI * .86, -.08], cellar: ['Cellar', 9.2, -2.78, 6.25, Math.PI / 2, 0], roof: ['Roof', 8.4, 14.06, 8.5, -.9, -.1] };
 const keys = new Set(), inp = { x: 0, y: 0, jump: false, run: false, crouch: false, mx: 0, my: 0, active: false, reload: false }; let playing = false, ready = false, locked = false, noLock = false, mov = new Set(), serial = 0, acc = 0, last = 0, now = 0, physMs = 0, frameMs = 16.7, hud = 0, toolIdle = 0, camMenu = 0, building = false;
 export const Dbg = { fails: [], ms: {}, frames: 0, steps: 0, events: 0 };
 
@@ -52,9 +52,11 @@ const go = k => { const s = SPAWN[k] || SPAWN.street; teleport(s[1], s[2], s[3],
 const budget = { snd: 0, fx: 0, brk: 0 };
 function physics(dt) {
   for (const o of mov) o.r0.set(o.r1); stepPlayer(dt, inp); stepHold(dt); stepProjectiles(dt, now); const t0 = performance.now(); P.world.step(P.ev); serial++; Dbg.steps++; const lost = [];
-  P.world.forEachActiveRigidBody(b => { const o = b.userData; if (!o || o.gone || b.isKinematic() && !o.dynamic) return; const t = b.translation(), q = b.rotation(), r = o.r1; r[0] = t.x; r[1] = t.y; r[2] = t.z; r[3] = q.x; r[4] = q.y; r[5] = q.z; r[6] = q.w; o.act = serial; mov.add(o); if (t.y < -9) lost.push(o); }); for (const o of lost) o.destroy(); for (const o of mov) if (o.gone) mov.delete(o); else if (o.act !== serial) { o.r0.set(o.r1); o.sync(1); mov.delete(o); }
+  P.world.forEachActiveRigidBody(b => { const o = b.userData; if (!o || o.gone || b.isKinematic() && !o.dynamic) return; const t = b.translation(), q = b.rotation(), r = o.r1; r[0] = t.x; r[1] = t.y; r[2] = t.z; r[3] = q.x; r[4] = q.y; r[5] = q.z; r[6] = q.w; o.act = serial; mov.add(o); if (t.y < -9) lost.push(o); }); for (const o of lost) o.destroy(); for (const o of mov) if (o.gone) mov.delete(o); else if (o.act !== serial) { o.r0.set(o.r1); o.sync(1); mov.delete(o); } else calm(o);
   P.ev.drainContactForceEvents(e => { Dbg.events++; if (budget.snd > 0 || budget.brk > 0) DX.onContact(e, budget); }); physMs += ((performance.now() - t0) - physMs) * .1; inp.jump = false;
 }
+// Nearly motionless pieces get heavy damping, so a heap of rubble stops jittering and whole piles fall asleep.
+function calm(o) { const a = o.r0, b = o.r1, s = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); if (s < .0045) { if ((o.slow = (o.slow || 0) + 1) === 18) { o.body.setLinearDamping(6); o.body.setAngularDamping(14); o.damped = 1; } } else if (s > .012 || !o.damped) { o.slow = 0; if (o.damped) { o.damped = 0; o.body.setLinearDamping(.03); o.body.setAngularDamping(.35); } } }
 function frame(ts) {
   requestAnimationFrame(frame); if (url.has('manual')) return; if (!ready || building || document.hidden) { last = ts; return; } const raw = ts - last; if (raw > 0 && raw < 400) frameMs += (raw - frameMs) * .06; advance(Math.min(.05, Math.max(.001, raw / 1000))); last = ts; adapt(raw);
 }

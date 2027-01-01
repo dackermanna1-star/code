@@ -23,7 +23,9 @@ export function initAtmos() {
   bindAtmos();
 }
 export function bindAtmos() { bind(UNIT.uGI0, tg0); bind(UNIT.uGI1, tg1); bind(UNIT.uCells, tcell); bind(UNIT.uVis, tvis); bind(UNIT.uSmoke, tsm); }
-export function setEnv(e) { A.night = !!e.night; giW.postMessage({ t: 'env', sun: e.sun, sky: e.sky }); lampKey = ''; }
+// Daylight that reaches rooms is a mix of sky, haze and sunlit ground: more neutral than the blue overhead.
+const soft = (c, k) => { const l = c[0] * .3 + c[1] * .55 + c[2] * .15, t = [l * 1.03, l, l * .93]; return c.map((v, i) => v + (t[i] - v) * k); };
+export function setEnv(e) { A.night = !!e.night; const k = e.night ? .2 : .72; e.amb = { z: soft(e.sky.z, k), h: soft(e.sky.h, k), g: soft(e.sky.g, k * .5) }; giW.postMessage({ t: 'env', sun: e.sun, sky: e.amb }); lampKey = ''; }
 export function resetAtmos() { airW.postMessage({ t: 'reset' }); upload(tsm, new Uint8Array(N * 4)); sent = -1; lampKey = ''; for (const s of A.slots) { s.l = s.want = null; s.k = 0; s.ver = -1; } }
 /** Gas state at a point: [smoke, dust, heat] in display units 0..1 */
 export function gasAt(x, y, z) { if (!A.c) return [0, 0, 0]; const i = Math.floor((x - G.ox) / G.cx), j = Math.floor((y - G.oy) / G.cy), k = Math.floor((z - G.oz) / G.cz); if (i < 0 || j < 0 || k < 0 || i >= G.nx || j >= G.ny || k >= G.nz) return [0, 0, 0]; const o = (i + G.nx * (j + G.ny * k)) * 4; return [A.c[o] / 255, A.c[o + 1] / 255, A.c[o + 2] / 255]; }

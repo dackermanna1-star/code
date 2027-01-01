@@ -27,7 +27,7 @@ export function buildStructure() {
   // ---- walls ----
   const core = { ext: ['silicate', 3], str: ['brick', 2], wet: ['brick', 1], gyp: ['gypsum', 1], bas: ['brick', 1] };
   for (const w of extractWalls(plan)) {
-    const ext = w.kind === 'ext', bas = w.level < 0, [cm, layers] = bas && ext ? ['concrete', 2] : core[w.kind], h = ext ? H : H - SLAB, rA = plan.rooms[w.roomA], rB = plan.rooms[w.roomB], c = M[cm];
+    const ext = w.kind === 'ext', bas = w.level < 0, [cm, layers] = bas && ext ? ['concrete', 2] : core[w.kind], rA = plan.rooms[w.roomA], rB = plan.rooms[w.roomB], h = ext || rA?.type === 'stair' || rB?.type === 'stair' ? H : H - SLAB, c = M[cm];
     const fin = r => r ? r.wall : bas ? M.facadePlaster : c; const ops = [];
     const on = d => d.level === w.level && (w.axis === 2 ? d.dir === 'x' && Math.abs(d.z - w.line) < .01 && d.x > w.g0 && d.x < w.g1 : d.dir === 'z' && Math.abs(d.x - w.line) < .01 && d.z > w.g0 && d.z < w.g1);
     for (const d of plan.doors) if (on(d)) { const s = (w.axis === 2 ? d.x : d.z) - w.a0, hh = d.kind === 'arch' ? 2.2 : d.kind === 'cellar' ? 1.95 : 2.06; ops.push({ u0: s - d.w / 2 - .035, u1: s + d.w / 2 + .035, v0: 0, v1: hh, ref: d, light: d.kind === 'arch' ? 1 : .02, air: d.kind === 'arch' ? 1 : .03 }); d.op = ops.at(-1); }
