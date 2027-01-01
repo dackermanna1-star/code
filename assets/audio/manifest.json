@@ -1,0 +1,113 @@
+{
+ "beds": {
+  "bed_night_1": {
+   "file": "bed_night_1.mp3",
+   "dur": 62.0,
+   "lufs": -26.2,
+   "desc": "Night, Tambopata (Peru): dense, very steady wall of crickets and katydids, 3-12 kHz"
+  },
+  "bed_night_2": {
+   "file": "bed_night_2.mp3",
+   "dur": 62.0,
+   "lufs": -26.4,
+   "desc": "Night, Tresor reserve (French Guiana): crickets with irregular tree-frog chirps and drips, more spacious than night_1"
+  },
+  "bed_night_3": {
+   "file": "bed_night_3.mp3",
+   "dur": 62.0,
+   "lufs": -26.3,
+   "desc": "Night, Amazon interior: bright high insect layers with a slow pulsing cricket at 4 kHz"
+  },
+  "bed_night_frogs": {
+   "file": "bed_night_frogs.mp3",
+   "dur": 62.0,
+   "lufs": -26.4,
+   "desc": "Frog and toad chorus on the bank of the Tefe river (Amazonas, Brazil), swelling in waves, few insects"
+  },
+  "bed_day_1": {
+   "file": "bed_day_1.mp3",
+   "dur": 62.0,
+   "lufs": -26.3,
+   "desc": "Day, Tambopata (Peru): steady insect shimmer, 4-10 kHz, hardly any birds"
+  },
+  "bed_day_2": {
+   "file": "bed_day_2.mp3",
+   "dur": 62.0,
+   "lufs": -26.3,
+   "desc": "Day, Amazonas (Brazil): light insects with scattered mid-distance forest birds"
+  },
+  "bed_dawn": {
+   "file": "bed_dawn.mp3",
+   "dur": 62.0,
+   "lufs": -26.3,
+   "desc": "Dawn near Tauary (Amazonas, Brazil): birds, distant toucans and crickets"
+  },
+  "bed_dusk": {
+   "file": "bed_dusk.mp3",
+   "dur": 62.0,
+   "lufs": -26.4,
+   "desc": "Dusk, Anavilhanas (Amazonas, Brazil): cicadas and crickets taking over"
+  },
+  "bed_rain_light": {
+   "file": "bed_rain_light.mp3",
+   "dur": 45.5,
+   "lufs": -26.1,
+   "desc": "Drizzle and drips on leaves, no wildlife"
+  },
+  "bed_rain_medium": {
+   "file": "bed_rain_medium.mp3",
+   "dur": 62.0,
+   "lufs": -26.2,
+   "desc": "Steady rain in rainforest foliage, no wildlife"
+  },
+  "bed_rain_heavy": {
+   "file": "bed_rain_heavy.mp3",
+   "dur": 62.0,
+   "lufs": -26.3,
+   "desc": "Tropical downpour at night near Tauary (Amazonas, Brazil); thunder rumble filtered out"
+  },
+  "bed_rain_water": {
+   "file": "bed_rain_water.mp3",
+   "dur": 62.0,
+   "lufs": -26.1,
+   "desc": "Rain on the surface of a lake: fine drops and plinks"
+  },
+  "bed_rain_ground": {
+   "file": "bed_rain_ground.mp3",
+   "dur": 62.0,
+   "lufs": -26.2,
+   "desc": "Rain on mud, puddles and soil, recorded in the Amazon rainforest"
+  },
+  "bed_stream": {
+   "file": "bed_stream.mp3",
+   "dur": 56.0,
+   "lufs": -26.4,
+   "desc": "Close small forest stream, bubbling"
+  },
+  "bed_river": {
+   "file": "bed_river.mp3",
+   "dur": 62.0,
+   "lufs": -26.3,
+   "desc": "Wide distant water: waterfall and river through the forest (Venezuela)"
+  },
+  "bed_wind_light": {
+   "file": "bed_wind_light.mp3",
+   "dur": 62.0,
+   "lufs": -26.3,
+   "desc": "Leaves and fronds moving in a light wind"
+  },
+  "bed_wind_strong": {
+   "file": "bed_wind_strong.mp3",
+   "dur": 62.0,
+   "lufs": -26.3,
+   "desc": "Gusts building in a grove of trees"
+  },
+  "bed_fire": {
+   "file": "bed_fire.mp3",
+   "dur": 60.0,
+   "lufs": -26.4,
+   "desc": "Small fire: soft flame flutter and crackle"
+  }
+ },
+ "shots": {}
+}

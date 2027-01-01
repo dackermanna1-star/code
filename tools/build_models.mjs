@@ -60,5 +60,6 @@ for (const [name, d] of Object.entries(LIST)) {
   console.log(name, all.length / 3, '->', lods.map(l => l.tris).join(' / '), 'uv', uMin.toFixed(2), uMax.toFixed(2));
 }
 fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(`${OUT}/scans.bin`, Buffer.concat(chunks)); fs.writeFileSync(`${OUT}/scans.json`, JSON.stringify(index));
+fs.writeFileSync(`${OUT}/scans.txt`, Buffer.concat(chunks).toString('base64'));      // text, because some hosts refuse unknown binaries
+ fs.writeFileSync(`${OUT}/scans.json`, JSON.stringify(index));
 console.log((off / 1e6).toFixed(2), 'MB');

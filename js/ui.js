@@ -7,6 +7,7 @@ export class UI {
     $('enter').onclick = () => this.enter(); $('resume').onclick = () => this.enter(); addEventListener('keydown', e => this.key(e, true)); addEventListener('keyup', e => this.key(e, false)); addEventListener('blur', () => g.player.keys.clear());
     document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (on) this.locked = true; else if (this.locked) { this.locked = false; if (g.playing) this.pause(); } });
     document.addEventListener('mousemove', e => { if (document.pointerLockElement || this.drag) { if (Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) g.player.look(e.movementX, e.movementY); } });
+    $('credits').addEventListener('toggle', () => this.credits(), { once: true });
     addEventListener('mouseup', () => this.drag = false); this.menu(); this.pads();
   }
   bindCanvas(c) { c.addEventListener('mousedown', () => { if (!this.g.playing) return; if (!document.pointerLockElement) { this.drag = true; this.lock(); } }); }
@@ -22,6 +23,8 @@ export class UI {
     const g = this.g; if (e.target.matches?.('input,select') && e.code !== 'Escape') return; if (!g.playing) { if (down && e.code === 'Escape' && !$('menu').hidden && !e.repeat) this.enter(); return; } if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (!down) { g.player.keys.delete(e.code); return; } if (e.metaKey || e.repeat) return; g.player.keys.add(e.code);
     if (e.code === 'KeyF') g.lampKey('flashlight'); else if (e.code === 'KeyT') g.lampKey('torch'); else if (e.code === 'KeyQ') g.lampKey(g.lamps.sel === 'torch' ? 'flashlight' : 'torch'); else if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'Tab') this.pause();
   }
+  /** The sound licences ask for names, so they are one click away. */
+  async credits() { const ul = $('credits').querySelector('ul'); try { const t = await (await fetch('assets/audio/CREDITS.md')).text(); for (const b of t.split(/^## /m).slice(1)) { const g = k => (b.match(new RegExp('^- ' + k + ': (.+)$', 'm')) || [])[1] || '', li = document.createElement('li'), a = document.createElement('a'), u = g('Source'); a.textContent = b.split('\n')[0]; if (/^https:\/\//.test(u)) { a.href = u; a.target = '_blank'; a.rel = 'noopener'; } li.append(a, ' ' + [g('Author'), g('Licence').replace(/ \(http.*/, '')].filter(Boolean).join(', ')); ul.append(li); } } catch { ul.textContent = 'The list is in assets/audio/CREDITS.md.'; } }
   hint(t, ms = 1400) { const h = $('hint'); h.textContent = t; h.classList.add('on'); clearTimeout(this.ht); this.ht = setTimeout(() => h.classList.remove('on'), ms); }
   stats(t) { $('stats').textContent = t; }
   showHour() { const h = this.g.atm.hour, m = Math.floor(h % 1 * 60); $('hourOut').textContent = `${Math.floor(h)}:${String(m).padStart(2, '0')}`; }

@@ -9,7 +9,7 @@ vec3 beads(vec2 p,float amt){ vec2 c=floor(p),f=fract(p); vec2 h=h22(c); if(h.x>
 `;
 export const LEAF_FS = /* glsl */`${HEAD}${OUT}
 uniform sampler2DArray uFA,uFD; uniform vec2 uFSize; in vec2 vUv; flat in float vL; in vec3 vN,vW,vD; flat in vec3 vF;
-void main(){ float dz=dith(gl_FragCoord.xy); if(dz>=vF.y||dz<1.-vF.x) discard;
+void main(){ float dz=dith(gl_FragCoord.xy); if(dz>=vF.y||dz<1.-vF.x||dz>(distance(vW,uCam)-.20)*3.6) discard;      // leaves against the face melt away like anything too close to focus
  vec3 N=normalize(vN),alb; float tr=.75,ro=.5,sd=vF.z; bool back=!gl_FrontFacing; if(back) N=-N;
  vec2 dx=dFdx(vUv)*uFSize,dy=dFdy(vUv)*uFSize; float lod=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));
  if(vL>50.){ alb=mix(vec3(.42,.022,.012),vec3(.62,.30,.03),smoothstep(.72,1.,abs(vUv.x*2.-1.))); alb=mix(alb,vec3(.12,.2,.03),smoothstep(.2,0.,vUv.y)*.6); tr=.3; ro=.32; }
@@ -62,7 +62,7 @@ void main(){ vec2 p=vW.xz; float dist=distance(vW,uCam); vec3 V=normalize(uCam-v
  vec3 N=normalize(vN); N=normalize(vec3(N.x,N.y,N.z)+vec3(nt.x,0.,-nt.y)*mix(1.05,.45,sat(dist/18.))+vec3(-fg.x,0.,-fg.y)*.3);
  // standing water fills the lowest relief first, so puddles get real, ragged shorelines
  float lvl=uPuddle*1.25*smoothstep(.34,.82,vS.z+.3*vS.x+.12*(n2-.5))+.34*vS.x*smoothstep(.55,.85,vS.z); float pd=smoothstep(.0,.07,lvl-H*.62-.12)*step(.5,normalize(vN).y)*step(.05,vW.y); float mir=0.;
- if(pd>.01){ float dep=sat((lvl-H*.62-.12)*1.6); vec2 r=uRain>.01&&dist<16.?ripples(p,sat(uRain*1.3))*.13*sat(1.3-dist/16.):vec2(0.); N=normalize(mix(N,vec3(r.x,1.,r.y),pd)); alb=mix(alb,mix(alb*.55,vec3(.030,.021,.012),dep),pd); ro=mix(ro,.03,pd); mir=step(.5,pd); }
+ if(pd>.01){ float dep=sat((lvl-H*.62-.12)*1.6); vec2 r=uRain>.01&&dist<16.?ripples(p,sat(uRain*1.3))*.27*sat(1.3-dist/16.):vec2(0.); N=normalize(mix(N,vec3(r.x,1.,r.y),pd)); alb=mix(alb,mix(alb*.55,vec3(.030,.021,.012),dep),pd)*(1.+2.4*pd*dot(r,vec2(.8,.6))); ro=mix(ro,.03,pd); mir=step(.5,pd); }
  put(alb,0.,N,ro,mir,mix(.45+.55*smoothstep(.05,.65,H),1.,pd),max(wet*.5,pd)); }`;
 export const SHADOW_LEAF_FS = /* glsl */`${HEAD} uniform sampler2DArray uFA; in vec2 vUv; flat in float vL; out vec4 o; void main(){ if(vL<50.&&texture(uFA,vec3(vUv,vL)).a<.42) discard; o=vec4(1.); }`;
 export const SHADOW_FS = `precision mediump float; out vec4 o; void main(){ o=vec4(1.); }`;

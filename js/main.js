@@ -53,7 +53,7 @@ class Game {
     const env = a.apply(U, this.lamps.on); env.lamp = this.lamps.update(dt, view, p.speed, p.phase, env, U, a.gust, a.cur.rain); env.heldOn = this.lamps.sel === 'torch' && (this.lamps.on || this.lamps.burn > .02); env.dirtyCanopy = this.dirty > 0 && !this.gen && !this.queue.length; if (env.dirtyCanopy) this.dirty = 0; env.snap = this.snap; this.snap = false; this.fx.update(env, this.lamps, view.fov); R.render(view, this.chunks, env, dt); this.env = env; this.audio.update(dt, this, env);
   }
   loop(t) {
-    requestAnimationFrame(t => this.loop(t)); if (this.hold || document.hidden) { this.last = t; return; } const cap = this.set.fps, gap = 1000 / cap; if (this.last && cap < 60 && t - this.last < gap - 3) return; const raw = t - (this.last || t - 16); this.last = t; this.frame(Math.min(raw / 1000, .07)); this.tune(raw, gap);
+    requestAnimationFrame(t => this.loop(t)); if (this.hold || document.hidden) { this.last = t; return; } const cap = this.playing ? this.set.fps : this.ui.first ? 15 : 30, gap = 1000 / cap; if (this.last && cap < 60 && t - this.last < gap - 3) return; const raw = t - (this.last || t - 16); this.last = t; this.frame(Math.min(raw / 1000, .07)); if (this.playing) this.tune(raw, gap);
   }
   /** Fanless laptops slow down as they warm up. Trade resolution for smoothness, and try to win it back patiently. */
   tune(raw, gap) {
