@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Igarapé rainforest walk</title>
+<meta name="claude:search" content="A first-person walk through an endless, photorealistic Amazon rainforest. Explore creeks and muddy trails by day and in near-total darkness, with rain, thunderstorms, real wildlife recordings, a flashlight and a burning torch. Exploration game, walking simulator, nature and ambience experience.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="veil"></div>
+
+<main id="title">
+  <div class="name">
+    <h1>Igarapé</h1>
+    <p>A walk in the Amazon. The word is Tupi for a creek narrow enough to lose under the trees. There is one nearby. Follow the trail, stay until dark.</p>
+    <button id="enter" disabled><span id="enterText">Growing the forest</span><i id="bar"></i></button>
+    <p id="note">Headphones make a real difference: every call has a direction and a distance.</p>
+  </div>
+  <dl class="keys" id="keys"></dl>
+</main>
+
+<p id="hint" role="status"></p>
+<pre id="stats"></pre>
+
+<aside id="menu" aria-label="Menu" hidden>
+  <header><h2>Paused</h2><button id="resume">Back to the forest</button></header>
+  <section>
+    <label for="hour">Time of day <output id="hourOut"></output></label>
+    <input id="hour" type="range" min="0" max="23.98" step="0.02">
+    <label for="day">A full day lasts</label>
+    <select id="day"><option value="0">Time stands still</option><option value="12">12 minutes</option><option value="24">24 minutes</option><option value="48">48 minutes</option><option value="120">2 hours</option><option value="1440">24 hours</option></select>
+    <label for="weather">Weather</label>
+    <select id="weather"><option value="auto">Changes on its own</option><option value="clear">Broken sun</option><option value="mist">Mist</option><option value="overcast">Overcast</option><option value="drizzle">Drizzle</option><option value="rain">Rain</option><option value="downpour">Downpour</option><option value="storm">Thunderstorm</option></select>
+  </section>
+  <section>
+    <label for="volume">Sound</label><input id="volume" type="range" min="0" max="1" step="0.01">
+    <label for="bright">Brightness</label><input id="bright" type="range" min="-1.5" max="2" step="0.05">
+    <label for="sens">Look speed</label><input id="sens" type="range" min="0.2" max="2.5" step="0.05">
+    <label for="fov">Field of view</label><input id="fov" type="range" min="55" max="85" step="1">
+  </section>
+  <section>
+    <label for="quality">Graphics</label>
+    <select id="quality"><option value="auto">Automatic</option><option value="low">Low, for older integrated graphics</option><option value="balanced">Balanced, tuned for MacBook Air</option><option value="high">High</option><option value="ultra">Ultra, for desktop cards</option></select>
+    <label for="fps">Frame rate</label>
+    <select id="fps"><option value="60">Up to 60 fps</option><option value="40">40 fps</option><option value="30">30 fps, cooler and quieter</option><option value="240">No limit</option></select>
+    <label class="check" for="showstats"><input id="showstats" type="checkbox"> Show performance</label>
+  </section>
+  <p class="credit">Plants, bark and ground are photographic scans from Poly Haven and ambientCG (CC0). Wildlife and weather are field recordings; every recordist is listed in assets/audio/CREDITS.md.</p>
+</aside>
+
+<div id="pad" hidden><div id="stick"><i></i></div><div class="tb"><button data-k="torch">Torch</button><button data-k="flashlight">Light</button><button data-k="menu">Menu</button></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
