@@ -1,0 +1,14 @@
+{
+  "name": "podyezd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PODYEZD - first-person destruction sandbox in a Soviet-era apartment block (WebGL2 + Rapier)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node test/unit.mjs && node test/browser.mjs"
+  },
+  "dependencies": { "@dimforge/rapier3d-simd-compat": "^0.21.0" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}

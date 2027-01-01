@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PODYEZD</title>
+<meta name="claude:search" content="PODYEZD is a first-person destruction sandbox set in a fully destructible five-storey Russian apartment block. Every flat, stairwell, door, window and piece of furniture can be smashed, blown up or burned with a sledgehammer, rotary hammer, shotgun, Molotovs, grenades, sticky charges and a pulse ram. It runs in the browser with WebGL2 and includes fire, smoke, dust, structural collapse, spatial sound, and day, evening and night lighting.">
+<meta name="description" content="First-person destruction sandbox in a fully destructible Russian apartment block.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--blue:#17397c;--ink:#0d1420;--paper:#eef0ea;--dim:#a9b3bf;--rust:#d9743f;--font:"PT Sans Narrow","Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0a0d12;color:var(--paper);font:16px/1.4 var(--font);overflow:hidden}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:0}
+[hidden]{display:none!important}
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(300px,410px) 1fr;background:linear-gradient(90deg,rgba(8,11,17,.94) 0,rgba(8,11,17,.86) 360px,rgba(8,11,17,0) 620px);overflow:auto}
+#menu>div{padding:34px 34px 26px;display:flex;flex-direction:column;gap:20px;min-height:100%}
+h1{margin:0;align-self:flex-start;background:var(--blue);border-radius:9px;padding:7px;box-shadow:0 6px 22px rgba(0,0,0,.5)}
+h1 span{display:block;border:2px solid var(--paper);border-radius:5px;padding:6px 20px 8px;font-size:38px;line-height:1;letter-spacing:.07em;font-weight:700}
+h1+p{margin:-6px 0 0;color:var(--dim);max-width:32ch}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
+.go{background:var(--paper);color:var(--ink);font-size:20px;font-weight:700;padding:12px 18px;border-radius:7px;text-align:left}
+.go:hover{background:#fff}.go:disabled{background:#2a3340;color:var(--dim);cursor:default}
+#bar{height:5px;background:#26303d;border-radius:3px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--rust);transition:width .2s}
+#msg{color:var(--dim);font-size:14px;min-height:20px}
+.row{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:12px}.row+.row{margin-top:9px}.row>label,.row>b{font-weight:400;color:var(--dim)}
+.seg{display:flex;flex-wrap:wrap;gap:5px}.seg button{padding:4px 10px;border:1px solid #3a4656;border-radius:5px}.seg button:hover{border-color:#8492a4}.seg button[aria-pressed=true]{background:var(--blue);border-color:#4c74c4}
+input[type=range]{width:100%;accent-color:var(--rust)}
+dl{margin:0;display:grid;grid-template-columns:96px 1fr;gap:3px 12px;font-size:15px}dt{color:var(--paper);font-weight:700}dd{margin:0;color:var(--dim)}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;opacity:.72;box-shadow:0 0 2px #000}
+#use{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);font-size:17px;white-space:nowrap}
+#tools{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:4px;transition:opacity .5s}#tools.idle{opacity:0}
+#tools span{min-width:82px;padding:5px 8px 6px;border-radius:5px;background:rgba(10,14,20,.62);color:var(--dim);font-size:13px;line-height:1.15;text-align:center}#tools span b{display:block;color:#7f8b99;font-size:12px}#tools span.on{background:var(--blue);color:#fff}#tools span.on b{color:#c8d4ee}
+#info{position:absolute;right:20px;bottom:20px;text-align:right;transition:opacity .5s}#info b{display:block;font-size:22px;line-height:1.1}#info small{color:#d4dae2;font-size:14px}
+#fps{position:absolute;right:14px;top:10px;font-size:13px;color:#dfe5ec;text-align:right;font-variant-numeric:tabular-nums;white-space:pre}
+#err{max-width:46ch;color:#ffb694}
+@media(max-width:1180px){#info{bottom:72px}}
+@media(max-width:900px){#tools span{min-width:0;font-size:0;padding:5px 9px}#tools span b{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><canvas id="c" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden><div id="dot"></div><div id="use"></div><div id="tools"></div><div id="info"><b></b><small></small></div><div id="fps" hidden></div></div>
+<main id="menu"><div>
+<h1><span>ПОДЪЕЗД</span></h1><p>A five-storey Russian apartment block you can take apart brick by brick.</p>
+<div><button class="go" id="go" disabled>Loading</button></div>
+<div id="load"><div id="bar"><i></i></div><div id="msg" role="status"></div></div>
+<div id="opts">
+<div class="row"><b>Start at</b><div class="seg" id="spawn"></div></div>
+<div class="row"><b>Light</b><div class="seg" id="time"></div></div>
+<div class="row"><b>Quality</b><div class="seg" id="qual"></div></div>
+<div class="row"><label for="sens">Mouse</label><input type="range" id="sens" min=".2" max="3" step=".05" value="1"></div>
+<div class="row"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step=".02" value=".8"></div>
+<div class="row"><b>Building</b><div class="seg"><button id="rebuild">Rebuild it</button><button id="showfps" aria-pressed="false">Show frame rate</button></div></div>
+</div>
+<dl><dt>W A S D</dt><dd>walk, Shift to run, Space to jump, C to crouch</dd><dt>Mouse</dt><dd>look, left and right buttons use the tool</dd><dt>1 to 9, wheel</dt><dd>change tool, R reloads</dd><dt>E</dt><dd>doors, switches, pick things up</dd><dt>F</dt><dd>torch</dd><dt>T</dt><dd>day, evening, night</dd><dt>Esc</dt><dd>pause</dd></dl>
+</div></main>
+<script>/*BUNDLE*/</script></body></html>

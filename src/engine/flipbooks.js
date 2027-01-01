@@ -1,0 +1,8 @@
+// Unpacks the baked fire / explosion / smoke flipbooks into RGBA textures.
+import fh from '../../assets/fire_heat.webp'; import fa from '../../assets/fire_alpha.webp';
+import br from '../../assets/blast_r.webp'; import bu from '../../assets/blast_u.webp'; import bh from '../../assets/blast_heat.webp'; import ba from '../../assets/blast_alpha.webp';
+import pr from '../../assets/puff_r.webp'; import pu from '../../assets/puff_u.webp'; import pf from '../../assets/puff_f.webp'; import pa from '../../assets/puff_alpha.webp';
+import { texture, mipmap } from './gl.js';
+const load = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('flipbook')); i.src = s; });
+async function pack(list, step) { const im = await Promise.all(list.map(s => s && load(s))), w = im.find(Boolean).naturalWidth, h = im.find(Boolean).naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }), o = new Uint8Array(w * h * 4); for (let k = 0; k < 4; k++) { if (!im[k]) continue; x.drawImage(im[k], 0, 0); const d = x.getImageData(0, 0, w, h).data; for (let y = 0; y < h; y++) for (let i = 0, a = y * w * 4, b = (h - 1 - y) * w * 4 + k; i < w; i++, a += 4, b += 4) o[b] = d[a]; await new Promise(r => setTimeout(r)); } step?.(); return texture({ w, h, fmt: 'rgba8', data: o }); }
+export async function loadFlipbooks(step) { const fire = await pack([fh, null, null, fa], step), blast = await pack([br, bu, bh, ba], step), puff = await pack([pr, pu, pf, pa], step); return { fire, blast, puff }; }
