@@ -8,7 +8,7 @@
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:0}
 [hidden]{display:none!important}
 #menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(300px,410px) 1fr;background:linear-gradient(90deg,rgba(8,11,17,.94) 0,rgba(8,11,17,.86) 360px,rgba(8,11,17,0) 620px);overflow:auto}
-#menu>div{padding:34px 34px 26px;display:flex;flex-direction:column;gap:20px;min-height:100%}
+#menu>div{padding:34px 34px 26px;display:flex;flex-direction:column;gap:18px;min-height:100%}#menu>div>*{flex:none}
 h1{margin:0;align-self:flex-start;background:var(--blue);border-radius:9px;padding:7px;box-shadow:0 6px 22px rgba(0,0,0,.5)}
 h1 span{display:block;border:2px solid var(--paper);border-radius:5px;padding:6px 20px 8px;font-size:38px;line-height:1;letter-spacing:.07em;font-weight:700}
 h1+p{margin:-6px 0 0;color:var(--dim);max-width:32ch}
@@ -45,7 +45,7 @@ dl{margin:0;display:grid;grid-template-columns:96px 1fr;gap:3px 12px;font-size:1
 <div class="row"><b>Quality</b><div class="seg" id="qual"></div></div>
 <div class="row"><label for="sens">Mouse</label><input type="range" id="sens" min=".2" max="3" step=".05" value="1"></div>
 <div class="row"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step=".02" value=".8"></div>
-<div class="row"><b>Building</b><div class="seg"><button id="rebuild">Rebuild it</button><button id="showfps" aria-pressed="false">Show frame rate</button></div></div>
+<div class="row"><b>Building</b><div class="seg"><button id="rebuild">Rebuild</button><button id="showfps" aria-pressed="false">Show frame rate</button></div></div>
 </div>
 <dl><dt>W A S D</dt><dd>walk, Shift to run, Space to jump, C to crouch</dd><dt>Mouse</dt><dd>look, left and right buttons use the tool</dd><dt>1 to 9, wheel</dt><dd>change tool, R reloads</dd><dt>E</dt><dd>doors, switches, pick things up</dd><dt>F</dt><dd>torch</dd><dt>T</dt><dd>day, evening, night</dd><dt>Esc</dt><dd>pause</dd></dl>
 </div></main>
@@ -374,7 +374,7 @@ M wood(vec2 uv,vec3 a,vec3 b,vec3 dk,float rings,int s,float gls){float w=fbm(uv
     float gr=(1.-ss(.05,.12,dg))*ss(.06,.12,e);float face=ss(.012,.03,e);vec3 c=mix(hex(0xb99a62),hex(0xa9854c),k);c=mix(c,hex(0x8a6a40),step(.85,h1(id,49)));c*=.72+.5*n;float dirt=ss(.42,.75,fbm(uv,ivec2(4),5,44));m.c=mix(hex(0x4a443a),c*(1.-.35*gr),face);m.c=mix(m.c,hex(0x4b4436),dirt*.45);
     m.h=mix(.3,.62-.12*gr+.05*(k-.5),face);m.r=mix(.95,.40+.3*dirt,face);float ck=step(.90,h1(id,47))*(1.-ss(.0,.02,abs(f.x*.8+f.y*.6-.7+.15*(fbm(uv,ivec2(40),2,6)-.5))));m.c*=1.-.6*ck;m.h-=.2*ck;`,
     planks: `float r=uv.y*16.;int id=int(floor(r));float f=fract(r);float k=h1(ivec2(id,3),51);vec2 q=vec2(fract(uv.x+k),uv.y);float e=min(f,1.-f)*.125;float jn=abs(fract(uv.x+k)-.5);float n=fbm(uv,ivec2(5),5,52),g=fbm(q,ivec2(5,190),3,53);float wr=ss(.64,.84,fbm(uv,ivec2(7,22),5,54)+.16*g-.03);
-    float gap=ss(.0012,.0045,e)*ss(.0006,.0016,jn);vec3 pt=vec3(.74)*(.82+.2*k)*(.88+.2*n);vec3 wd=hex(0x8a6748)*(.6+.7*g);m.c=mix(pt,wd*.42,wr*.85);m.m=1.-.88*wr;m.c*=mix(.10,1.,gap);float nl=1.-ss(.0028,.0042,length(vec2((jn-.018)*2.,(abs(f-.5)-.27)*.125)));m.c=mix(m.c,vec3(.6),nl*.5);
+    float gap=ss(.0012,.0045,e)*ss(.0006,.0016,jn);vec3 pt=vec3(.74)*(.82+.2*k)*(.88+.2*n);vec3 wd=hex(0x8a6748)*(.6+.7*g);m.c=mix(pt,vec3(.40,.31,.24)*(.6+.7*g),wr);m.m=1.-.35*wr;m.c*=mix(.10,1.,gap);float nl=1.-ss(.0028,.0042,length(vec2((jn-.018)*2.,(abs(f-.5)-.27)*.125)));m.c=mix(m.c,vec3(.6),nl*.5);
     m.h=mix(.12,.62+.05*(k-.5)+.12*(g-.5)-.06*wr+.22*(ss(0.,.035,e)-.9),gap)-.06*nl;m.r=.24+.16*n+.34*wr;`,
     parquet: `vec2 p=uv*8.;vec2 q=p;float x=floor(q.x),y=floor(q.y);int kx=int(mod(x-y,8.));bool hz=kx<4;ivec2 id;vec2 f;if(hz){float s0=x-float(kx);id=ivec2(int(mod(s0,8.)),int(y));f=vec2((q.x-s0)/4.,fract(q.y));}else{float s0=y-float(7-kx);id=ivec2(int(x)+100,int(mod(s0,8.)));f=vec2((q.y-s0)/4.,fract(q.x));}
     float k=h1(id,61),e=min(min(f.x,1.-f.x)*4.,min(f.y,1.-f.y));vec2 gu=vec2(f.x*.5+k,f.y*.12+k*3.);float g=fbm(fract(gu),ivec2(5,40),4,62),fi=fbm(hz?uv.xy:uv.yx,ivec2(10,260),2,64);float gap=ss(.012,.035,e);float wr=ss(.5,.72,fbm(uv,ivec2(4),5,66));
@@ -537,12 +537,12 @@ vec3 shade(Mat m,vec3 P,vec3 Ng){
  vec4 v0=vec4(1),v1=vec4(1);if(in_){vec3 q=w;q.z*=.5;v0=textureLod(uVis,q,0.);q.z+=.5;v1=textureLod(uVis,q,0.);}
  for(int i=0;i<8;i++){vec4 lc=uLC[i];if(lc.w<=0.)continue;vec3 l=uLP[i].xyz-P;float d2=dot(l,l),R=uLP[i].w;if(d2>R*R)continue;float vis=i<4?v0[i]:v1[i-4];if(vis<.01)continue;float q=d2/(R*R);float at=(1.-q*q);at*=at;at/=(d2+.05);l*=inversesqrt(d2);
   float wrap=max(dot(m.n,l),0.);c+=brdf(m,V,l,F0)*lc.rgb*at*vis*vis*3.1416;}
- if(uFlP.w>0.){vec3 l=uFlP.xyz-P;float d2=dot(l,l);vec3 L=l*inversesqrt(d2);float ct=dot(-L,uFlD.xyz);float cone=smoothstep(uFlD.w,uFlD.w+.13,ct)*(.35+.65*smoothstep(.93,.985,ct))*(.9+.1*cos(acos(min(ct,1.))*70.));c+=brdf(m,V,L,F0)*vec3(1.,.93,.80)*uFlP.w*cone/(d2+.25)*3.1416;}
+ if(uFlP.w>0.){vec3 l=uFlP.xyz-P;float d2=dot(l,l);vec3 L=l*inversesqrt(d2);float ct=dot(-L,uFlD.xyz);float cone=smoothstep(uFlD.w,uFlD.w+.13,ct)*(.35+.65*smoothstep(.93,.985,ct))*(.9+.1*cos(acos(min(ct,1.))*70.));c+=brdf(m,V,L,F0)*vec3(1.,.93,.80)*uFlP.w*cone/(d2+.25)*(.06+.94*smoothstep(.25,1.3,d2))*3.1416;}
  vec3 R=reflect(-V,m.n);vec3 amb,spc;if(in_){amb=giAt(w,m.n);spc=giAt(w,mix(R,m.n,m.rough*.6));}else{amb=skyAmb(m.n);spc=mix(skyAmb(R),amb,m.rough);}
  if(m.gloss>.01&&uMisc.z>.5){float h;vec3 r=reflectSS(P+Ng*.01,R,m.rough,h);spc=mix(spc,r,h*m.gloss);}
  vec3 Fr=F0+(max(vec3(1.-m.rough),F0)-F0)*pow(1.-nv,5.);vec2 ab=vec2(1.04,-.04)*(.35+.65*(1.-m.rough))+vec2(.0,.02);
  c+=m.ao*(amb*m.alb*(1.-m.metal)*(1.-Fr)+spc*(Fr*ab.x+.0));
- return c;}
+ return any(isnan(c))?vec3(.02):min(c,vec3(400.));}
 `;
   var MATS = `
 uniform sampler2DArray uAlb,uNrm;uniform sampler2D uMats;
@@ -566,7 +566,7 @@ void main(){vQ=aP.xy;vec4 w=uM*vec4(aP,1);vW=w.xyz;vL=vec3(aP.xy+uOff,aP.z);vec3
 in vec3 vW;in vec3 vL;flat in vec3 vLN;flat in vec3 vN,vTg,vBt;flat in int vKind;in vec2 vAt,vQ;
 uniform sampler2D uDamage;uniform ivec4 uIds;uniform vec2 uCore,uBare;
 layout(location=0) out vec4 o;
-vec3 bump(vec3 P,vec3 N,float h){vec3 x=dFdx(P),y=dFdy(P),r1=cross(y,N),r2=cross(N,x);float d=dot(x,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*N-g);}
+vec3 bump(vec3 P,vec3 N,float h){vec3 x=dFdx(P),y=dFdy(P),r1=cross(y,N),r2=cross(N,x);float d=dot(x,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*N-g+N*1e-12);}
 void main(){vec3 a=abs(vLN);vec2 uv=a.z>.5?vL.xy:a.x>a.y?vec2(vL.z,vL.y):vec2(vL.x,vL.z);vec2 dx=dFdx(uv),dy=dFdy(uv);bool sideA=vLN.z>0.;
  vec4 D=texture(uDamage,vAt);vec4 g1=texture(uGrunge,uv*.83),g2=texture(uGrunge,uv*3.7+.3);float nz=g1.r*.62+g2.r*.38;float loss=D.r+(nz-.5)*5.2*D.r*(1.-D.r);
  float ck=1.-smoothstep(D.g*.055,D.g*.12+.012,g1.g);ck*=step(.02,D.g)*smoothstep(.0,.25,D.g);float ck2=1.-smoothstep(.0,.03+D.g*.06,texture(uGrunge,uv*2.1+.17).g);ck=max(ck,ck2*smoothstep(.35,.8,D.g));
@@ -2105,7 +2105,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
               const f2 = 0.25 + 0.5 * b3 + (hash3(c4, b3, d2) - 0.5) * 0.2, len = 0.05 + hash3(c4, d2, b3 + 40) * 0.24, z2 = this.nB + (b3 ? 0.7 : 0.28) * (this.nA - this.nB), w2 = 6e-3, bx = X2(p3) * (1 - f2) + X2(q2) * f2, by = Y3(p3) * (1 - f2) + Y3(q2) * f2, sg2 = (hash3(c4, d2 + 9, b3) - 0.5) * 0.12, e2 = [bx + nx * len + ny * sg2, by + ny * len + nx * sg2, z2 - hash3(c4, b3, d2 + 3) * 0.08];
               for (const [ox, oy, oz] of [[0, 0, w2], [0, 0, -w2], [ny * w2, nx * w2, 0], [-ny * w2, -nx * w2, 0]]) {
                 const tx = oz ? ny * w2 : 0, ty = oz ? nx * w2 : 0, tz = oz ? 0 : w2;
-                Q(bx - nx * 0.05 + ox - tx, by - ny * 0.05 + oy - ty, z2 + oz - tz, bx - nx * 0.05 + ox + tx, by - ny * 0.05 + oy + ty, z2 + oz + tz, e2[0] + ox + tx, e2[1] + oy + ty, e2[2] + oz + tz, e2[0] + ox - tx, e2[1] + oy - ty, e2[2] + oz - tz, ox, oy, oz, 5, true);
+                Q(bx - nx * 0.05 + ox - tx, by - ny * 0.05 + oy - ty, z2 + oz - tz, bx - nx * 0.05 + ox + tx, by - ny * 0.05 + oy + ty, z2 + oz + tz, e2[0] + ox + tx, e2[1] + oy + ty, e2[2] + oz + tz, e2[0] + ox - tx, e2[1] + oy - ty, e2[2] + oz - tz, Math.sign(Math.round(ox * 1e4)), Math.sign(Math.round(oy * 1e4)), Math.sign(oz), 5, true);
               }
             }
           }
@@ -10138,7 +10138,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     },
     {
       rooms: { hall: [[6.5, 5.5, 9.5, 7]], living: [[0, 0, 5.5, 5.5]], bed: [[0, 5.5, 4, 11]], kitchen: [[4, 5.5, 6.5, 7], [4, 7, 8, 11], [8, 9, 9.5, 11]], bath: [[8, 7, 9.5, 9]] },
-      doors: [[9.5, 6.28, "z", 0.9, "entry"], [6.5, 6.25, "z", 0.95, "arch"], [4.72, 5.5, "x", 0.8, "int"], [4, 6.3, "z", 0.8, "int"], [8.75, 7, "x", 0.7, "bath"]]
+      doors: [[9.5, 6.28, "z", 0.9, "entry"], [6.5, 6.25, "z", 0.95, "arch"], [4.72, 5.5, "x", 0.8, "int"], [4, 6.3, "z", 0.8, "int"], [8.95, 7, "x", 0.7, "bath"]]
     },
     {
       rooms: { hall: [[1.5, 5.5, 9.5, 6.5]], roomA: [[0, 0, 2.5, 5.5]], roomB: [[2.5, 0, 5.5, 5.5]], store: [[0, 5.5, 1.5, 6.5]], roomC: [[0, 6.5, 3.5, 11]], roomD: [[3.5, 6.5, 5.5, 11]], bath: [[5.5, 6.5, 7, 8.5]], toilet: [[5.5, 8.5, 7, 9.5]], kitchen: [[7, 6.5, 9.5, 11], [5.5, 9.5, 7, 11]] },
@@ -10370,8 +10370,11 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     collide(p3) {
       const [a2, b3, c4] = p3.h, g2 = p3.geo;
       let s2;
-      if (p3.hull) s2 = KC.ColliderDesc.convexHull(p3.hull);
-      if (!s2) s2 = g2 === GI.cyl || g2 === GI.pot || g2 === GI.bottle || g2 === GI.vase || g2 === GI.pipe ? KC.ColliderDesc.cylinder(b3, Math.max(a2, c4)) : g2 === GI.sphere && Math.abs(a2 - b3) < 0.01 ? KC.ColliderDesc.ball(a2) : KC.ColliderDesc.cuboid(Math.max(a2, 4e-3), Math.max(b3, 4e-3), Math.max(c4, 4e-3));
+      const thin = Math.min(a2, b3, c4) < 8e-3, tiny = Math.max(a2, b3, c4) < 0.04;
+      if (p3.hull && !thin) s2 = KC.ColliderDesc.convexHull(p3.hull);
+      else if (thin && this.dynamic || tiny) s2 = KC.ColliderDesc.cuboid(Math.max(a2, 7e-3), Math.max(b3, 7e-3), Math.max(c4, 7e-3));
+      if (!s2)
+        s2 = g2 === GI.cyl || g2 === GI.pot || g2 === GI.bottle || g2 === GI.vase || g2 === GI.pipe ? KC.ColliderDesc.cylinder(b3, Math.max(a2, c4)) : g2 === GI.sphere && Math.abs(a2 - b3) < 0.01 ? KC.ColliderDesc.ball(a2) : KC.ColliderDesc.cuboid(Math.max(a2, 4e-3), Math.max(b3, 4e-3), Math.max(c4, 4e-3));
       s2.setTranslation(p3.p[0], p3.p[1], p3.p[2]).setRotation({ x: p3.q[0], y: p3.q[1], z: p3.q[2], w: p3.q[3] }).setMass(p3.mass).setFriction(p3.phys.fric).setRestitution(p3.phys.rest).setCollisionGroups(p3.opt?.cg ?? (this.dynamic ? this.small ? CG.small : CG.dyn : CG.static));
       if (this.dynamic) s2.setActiveEvents(KC.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(Math.max(6, p3.mass * 130));
       p3.col = P2.world.createCollider(s2, this.body);
@@ -10409,11 +10412,26 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
         }
       }
       b3.recomputeMassPropertiesFromColliders();
-      b3.setAngularDamping(0.35);
+      b3.setAngularDamping(this.drag());
       b3.setLinearDamping(0.03);
-      if (!b3.numColliders()) b3.setAdditionalMass(0.2, true);
+      this.solid();
       if (vx || vy || vz) b3.setLinvel({ x: vx, y: vy, z: vz }, true);
       return this;
+    }
+    /** Small things stop rolling sooner than large ones. */
+    drag() {
+      let m2 = 0;
+      for (const p3 of this.parts) m2 = Math.max(m2, ...p3.h);
+      return this.ad = Math.min(5, 0.3 + 0.07 / Math.max(m2, 0.012));
+    }
+    /** A moving assembly needs at least one collider, otherwise it would drift through the building. */
+    solid() {
+      if (this.parts.length && !this.parts.some((p3) => p3.col)) {
+        const p3 = this.parts.reduce((a2, b3) => b3.mass > a2.mass ? b3 : a2);
+        p3.nc = false;
+        this.collide(p3);
+        this.body.recomputeMassPropertiesFromColliders();
+      }
     }
     /** Lets go of everything that merely stands on or hangs from this assembly. */
     spill() {
@@ -10520,7 +10538,10 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       if (!this.dynamic && !this.parts.some((p3) => p3.anchor)) {
         this.wake();
         out.push(this);
-      } else if (this.dynamic) this.body.recomputeMassPropertiesFromColliders();
+      } else if (this.dynamic) {
+        this.solid();
+        this.body.recomputeMassPropertiesFromColliders();
+      }
       return out;
     }
     detach(list2, t2, q2, v2, w2) {
@@ -10618,7 +10639,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     ob.body.setBodyType(KC.RigidBodyType.Dynamic, true);
     ob.collide(pt);
     ob.body.recomputeMassPropertiesFromColliders();
-    ob.body.setAngularDamping(0.5);
+    ob.body.setAngularDamping(ob.drag());
     ob.body.setLinearDamping(0.05);
     touch(pt.id);
     ob.place(pt, ob.p, q2);
@@ -10783,6 +10804,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     }
     P2.world.createCollider(KC.ColliderDesc.cuboid(60, 1, 60).setTranslation(11, GROUND - 1, -60.2).setCollisionGroups(CG.static).setFriction(1), g2);
     P2.world.createCollider(KC.ColliderDesc.cuboid(60, 1, 60).setTranslation(11, GROUND - 1, 71.2).setCollisionGroups(CG.static).setFriction(1), g2);
+    P2.world.createCollider(KC.ColliderDesc.cuboid(BX / 2 + 0.5, 1.5, BZ / 2 + 0.5).setTranslation(BX / 2, -H2 - 0.03 - 1.5, BZ / 2).setCollisionGroups(CG.static).setFriction(1), g2);
     P2.world.createCollider(KC.ColliderDesc.cuboid(40, 1, 6).setTranslation(-40.2, GROUND - 1, 5.5).setCollisionGroups(CG.static).setFriction(1), g2);
     P2.world.createCollider(KC.ColliderDesc.cuboid(40, 1, 6).setTranslation(62.2, GROUND - 1, 5.5).setCollisionGroups(CG.static).setFriction(1), g2);
     ageDamage();
@@ -11881,12 +11903,12 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
         let dmg = rel * 255 * (blast ? q2 * (1.25 - 0.25 * q2) : q2) * (0.72 + 0.56 * r4.f());
         if (p3.nw > 1 && !blast) {
           const depth = side === 0 ? p3.nw - 1 - k2 : k2;
-          let cover = 0;
+          let cover2 = 0;
           for (let t2 = 1; t2 <= depth; t2++) {
             const cc2 = c4 + (side === 0 ? t2 : -t2) * S3 * V4;
-            if (C3[cc2]) cover++;
+            if (C3[cc2]) cover2++;
           }
-          dmg *= cover ? 0.3 ** cover : 1;
+          dmg *= cover2 ? 0.3 ** cover2 : 1;
         } else if (p3.nw > 1) {
           const depth = side === 0 ? p3.nw - 1 - k2 : k2;
           dmg *= 0.78 ** depth;
@@ -12443,9 +12465,10 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       const l2 = p3.toLocal(x2, y2, z2), c4 = p3.toWorld(clamp(l2[0], 0.1, p3.W - 0.1), clamp(l2[1], 0.1, p3.H - 0.1), Math.sign(l2[2] || 1) * (p3.T / 2 + 0.15));
       return trace(x2, y2, z2, c4[0], c4[1], c4[2], true);
     });
-    ps.forEach(([p3], i2) => {
-      const v2 = 0.25 + 0.75 * before[i2];
-      hitPanel(p3, x2, y2, z2, rad * (0.72 + 0.28 * before[i2]), pow * v2, [0, 0, 0], "blast");
+    ps.forEach(([p3, dist], i2) => {
+      const v2 = 0.25 + 0.75 * before[i2], f2 = () => hitPanel(p3, x2, y2, z2, rad * (0.72 + 0.28 * before[i2]), pow * v2, [0, 0, 0], "blast");
+      if (i2 < 2) f2();
+      else later(6e-3 + dist * 0.02, f2);
     });
     const objs = [];
     const R2 = rad * 1.9;
@@ -12453,42 +12476,60 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       const t2 = ob.r1, d2 = Math.hypot(t2[0] - x2, t2[1] - y2, t2[2] - z2);
       if (d2 < R2 + ob.size) objs.push([ob, d2]);
     }
-    objs.sort((a2, b3) => a2[1] - b3[1]);
+    const jobs = [];
     let heavy = 0;
     for (const [ob, d2] of objs) {
-      if (ob.gone) continue;
       if (ob.kind === "chunk") {
+        jobs.push([d2, ob, null]);
+        continue;
+      }
+      for (const p3 of ob.parts) {
+        const c4 = closest(p3, x2, y2, z2);
+        if (c4[3] < R2) jobs.push([c4[3], ob, p3, c4]);
+      }
+    }
+    jobs.sort((a2, b3) => a2[0] - b3[0]);
+    const push = ([d2, ob, p3, c4]) => {
+      if (ob.kind === "chunk") {
+        if (ob.gone) return;
         const k2 = Math.max(0, 1 - d2 / R2);
         ob.body.applyImpulse({ x: (ob.r1[0] - x2) / (d2 + 0.1) * k2 * ob.mass * 5, y: k2 * ob.mass * 3, z: (ob.r1[2] - z2) / (d2 + 0.1) * k2 * ob.mass * 5 }, true);
         if (k2 > 0.5 && heavy++ < 6) breakChunk(ob, x2, y2, z2, 1.5);
-        continue;
+        return;
       }
-      for (const p3 of [...ob.parts]) {
-        if (!p3.alive || p3.obj !== ob) continue;
-        const c4 = closest(p3, x2, y2, z2);
-        if (c4[3] > R2) continue;
-        const see = trace(x2, y2, z2, c4[0] + (x2 - c4[0]) * 0.06, c4[1] + (y2 - c4[1]) * 0.06 + 0.02, c4[2] + (z2 - c4[2]) * 0.06, true), f2 = (1 - c4[3] / R2) ** 1.5 * (0.08 + 0.92 * see);
-        if (f2 < 0.02) continue;
-        const l2 = Math.hypot(c4[0] - x2, c4[1] - y2, c4[2] - z2) || 1, dr = [(c4[0] - x2) / l2, (c4[1] - y2) / l2 + 0.15, (c4[2] - z2) / l2];
-        const gl_ = p3.phys.name === "glass" ? 6 : 1;
-        if (heavy < 60) {
-          if (hitPart(p3, c4[0], c4[1], c4[2], pow * f2 * 0.9 * gl_, dr, Math.min(11, pow / 24 * f2 + 1.5), "blast")) heavy++;
-        }
-        if (c4[3] < rad * 0.8 && p3.alive && see > 0.3) {
-          p3.burn = Math.min(1, p3.burn + 0.25 * f2);
-          if (p3.id >= 0) {
-            D[p3.id * 32 + 15] = p3.burn;
-            touch(p3.id);
-          }
-        }
-        if (o2.fire && see > 0.3 && c4[3] < rad && r4.chance(0.25)) DS.fire?.ignitePart(p3, 0.6);
+      if (!p3.alive || p3.obj.gone) return;
+      const see = d2 < 0.42 ? 1 : trace(x2, y2, z2, c4[0] + (x2 - c4[0]) * 0.06, c4[1] + (y2 - c4[1]) * 0.06 + 0.02, c4[2] + (z2 - c4[2]) * 0.06, true), f2 = (1 - d2 / R2) ** 1.5 * (0.08 + 0.92 * see);
+      if (f2 < 0.02) return;
+      const l2 = Math.hypot(c4[0] - x2, c4[1] - y2, c4[2] - z2) || 1, dr = [(c4[0] - x2) / l2, (c4[1] - y2) / l2 + 0.15, (c4[2] - z2) / l2], gl_ = p3.phys.name === "glass" ? 6 : 1;
+      if (heavy < 110 && hitPart(p3, c4[0], c4[1], c4[2], pow * f2 * 0.9 * gl_, dr, Math.min(11, pow / 24 * f2 + 1.5), "blast")) {
+        heavy++;
+        return;
       }
-      if (!ob.gone && ob.dynamic) {
+      if (d2 < rad * 0.8 && p3.alive && see > 0.3) {
+        p3.burn = Math.min(1, p3.burn + 0.25 * f2);
+        if (p3.id >= 0) {
+          D[p3.id * 32 + 15] = p3.burn;
+          touch(p3.id);
+        }
+      }
+      if (o2.fire && see > 0.3 && d2 < rad && r4.chance(0.25)) DS.fire?.ignitePart(p3, 0.6);
+    };
+    const shove = () => {
+      for (const [ob] of objs) {
+        if (ob.gone || !ob.dynamic || ob.kind === "chunk") continue;
         const t2 = ob.body.translation(), l2 = Math.hypot(t2.x - x2, t2.y - y2, t2.z - z2) || 0.3, f2 = (1 - Math.min(1, l2 / R2)) * (0.1 + 0.9 * trace(x2, y2, z2, t2.x, t2.y + 0.05, t2.z, true)), m2 = ob.body.mass(), k2 = Math.min(12, pow / 28) * f2 * m2;
+        if (k2 <= 0) continue;
         ob.body.applyImpulse({ x: (t2.x - x2) / l2 * k2, y: ((t2.y - y2) / l2 + 0.35) * k2, z: (t2.z - z2) / l2 * k2 }, true);
         ob.body.applyTorqueImpulse({ x: r4.r(-1, 1) * k2 * 0.12 * ob.size, y: r4.r(-1, 1) * k2 * 0.12 * ob.size, z: r4.r(-1, 1) * k2 * 0.12 * ob.size }, true);
       }
+    };
+    let end = 0;
+    for (let i2 = 0; i2 < jobs.length; i2 += 24) {
+      const L3 = jobs.slice(i2, i2 + 24), f2 = () => L3.forEach(push);
+      if (i2) later(end = 3e-3 + L3[0][0] * 0.018, f2);
+      else f2();
     }
+    later(end + 1e-3, shove);
     wakeBits(x2 - R2, y2 - R2, z2 - R2, x2 + R2, y2 + R2, z2 + R2, 5);
     DS.onExplode?.(x2, y2, z2, rad, pow);
     return performance.now() - t0;
@@ -12894,7 +12935,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     const a2 = q2.atlA, b3 = q2.atlB;
     p3.f4("uAtl", a2.x, a2.y, b3.x, b3.y);
     q2.slab ? p3.f2("uOff", q2.z0, q2.x0) : p3.f2("uOff", q2.a0, 0);
-    gl.uniform4i(p3.u.get("uIds"), q2.finA, q2.finB, q2.core, q2.reveal ??= q2.bare[0] ? q2.finB : q2.finA);
+    gl.uniform4i(p3.u.get("uIds"), q2.finA, q2.finB, q2.core, q2.reveal ??= q2.kind !== "ext" && !q2.slab ? M3.ceilOld : q2.bare[0] ? q2.finB : q2.finA);
     q2.brick ? p3.f2("uCore", 1 / (8 * q2.bw), 1 / (16 * q2.rh)) : p3.f2("uCore", 0, 0);
     p3.f2("uBare", q2.bare[0] ? 1 : 0, q2.bare[1] ? 1 : 0);
   }
@@ -13217,6 +13258,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
   var fire_exports = {};
   __export(fire_exports, {
     F: () => F4,
+    cover: () => cover,
     douse: () => douse,
     igniteFace: () => igniteFace,
     ignitePart: () => ignitePart,
@@ -13240,7 +13282,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
   function ignitePart(p3, h2 = 0.25) {
     if (!p3 || !p3.alive || p3.fire || !flam(p3) || list.length >= F4.max) return null;
     const s2 = sizeOf(p3);
-    if (s2 < 0.05) return null;
+    if (s2 < 0.05 || foam.length && p3.id >= 0 && foamed(D[p3.id * 32], D[p3.id * 32 + 1], D[p3.id * 32 + 2])) return null;
     const mid = p3.h[0] + p3.h[1] + p3.h[2] - Math.max(...p3.h) - Math.min(...p3.h), th = Math.min(...p3.h) * 2;
     const e2 = { k: "p", p: p3, h: h2, fuel: p3.phys.fuel * clamp(0.45 + th * 9, 0.45, 1.9) * (1 - p3.burn), s: clamp(0.16 + Math.sqrt(s2 * mid * 2) * 0.75, 0.16, 0.95), seed: r5.f() * 100, t: 0, grow: p3.phys.name === "paper" ? 0.9 : p3.phys.name === "fabric" ? 0.5 : 0.24, x: 0, y: 0, z: 0 };
     p3.fire = e2;
@@ -13274,6 +13316,10 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     if (!p3.solid((i2 + 0.5) * C2, (j2 + 0.5) * C2)) return null;
     B4.add(key2);
     const w2 = p3.toWorld(clamp((i2 + 0.5) * C2, 0, p3.W), clamp((j2 + 0.5) * C2, 0, p3.H), (side ? -1 : 1) * (p3.T / 2 + 0.02));
+    if (foam.length && foamed(...w2)) {
+      B4.delete(key2);
+      return null;
+    }
     const e2 = { k: "f", pan: p3, side, i: i2, j: j2, u: (i2 + 0.5) * C2, v: (j2 + 0.5) * C2, h: h2, fuel: m2.phys.name === "paper" ? r5.r(9, 15) : r5.r(22, 38), s: m2.phys.name === "paper" ? 0.38 : 0.34, seed: r5.f() * 100, t: 0, grow: m2.phys.name === "paper" ? 0.5 : 0.16, x: w2[0], y: w2[1], z: w2[2], ex: 0.14, ey: 0.05, ez: 0.14, floor: !!p3.slab, paper: m2.phys.name === "paper" };
     e2.fuel0 = e2.fuel;
     list.push(e2);
@@ -13392,6 +13438,25 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       }
     }
   }
+  var foam = [];
+  var foamed = (x2, y2, z2) => {
+    for (const f2 of foam) if (f2[3] > clockT && Math.hypot(f2[0] - x2, f2[1] - y2, f2[2] - z2) < 0.7) return true;
+    return false;
+  };
+  function cover(x2, y2, z2) {
+    let o2 = null;
+    for (const f2 of foam) if (Math.hypot(f2[0] - x2, f2[1] - y2, f2[2] - z2) < 0.3) {
+      f2[3] = clockT + 20;
+      return;
+    } else if (!o2 || f2[3] < o2[3]) o2 = f2;
+    if (foam.length < 90) foam.push([x2, y2, z2, clockT + 20]);
+    else {
+      o2[0] = x2;
+      o2[1] = y2;
+      o2[2] = z2;
+      o2[3] = clockT + 20;
+    }
+  }
   function douse(x2, y2, z2, R2, k2) {
     let n4 = 0;
     for (const e2 of list) {
@@ -13400,6 +13465,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       e2.h -= k2 * (1 - 0.5 * d2 / (R2 + e2.s)) * (e2.k === "l" ? 0.8 : 1);
       e2.wet = 1;
       n4 += k2;
+      if (e2.h < 0.4) cover(e2.x, e2.y, e2.z);
       if (r5.chance(0.12)) smoke(e2.x, e2.y + 0.2, e2.z, 0.3, 0.8, 0.35, 2, 1.2);
     }
     return n4;
@@ -13409,6 +13475,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     list.length = 0;
     lights.length = 0;
     F4.gas.length = 0;
+    foam.length = 0;
     hash.clear();
     hashAt = -9;
     F4.hot?.clear();
@@ -13422,7 +13489,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
   function tick(e2, dt) {
     const g2 = gasAt(e2.x, e2.y + 0.2, e2.z), ox = clamp(1.35 - g2[0] * 1.15, 0, 1);
     e2.t += dt;
-    if (e2.fuel > 0 && !(e2.wet && e2.h < 0.1)) {
+    if (e2.fuel > 0 && !(e2.wet > 0.25)) {
       const want = e2.k === "l" ? clamp(e2.fuel / 3, 0, 1) : 1;
       e2.h += (want * ox - e2.h) * (1 - Math.exp(-dt * e2.grow * (want * ox > e2.h ? 1 : 1.5)));
       e2.fuel -= dt * (0.25 + 0.75 * e2.h);
@@ -17066,6 +17133,21 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     return ctx;
   }, get voices() {
     return voices;
+  }, tap() {
+    if (!ctx) return [0, 0];
+    if (!this.an) {
+      this.an = ctx.createAnalyser();
+      this.an.fftSize = 2048;
+      master.connect(this.an);
+      this.ab = new Float32Array(2048);
+    }
+    this.an.getFloatTimeDomainData(this.ab);
+    let p3 = 0, q2 = 0;
+    for (const v2 of this.ab) {
+      p3 = Math.max(p3, Math.abs(v2));
+      q2 += v2 * v2;
+    }
+    return [p3, Math.sqrt(q2 / 2048)];
   } };
   function prepareAudio() {
     if (wk) return;
@@ -17082,12 +17164,21 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     };
     wk.postMessage(1);
   }
+  var resample = (a2, n4) => {
+    if (n4 === a2.length) return a2;
+    const o2 = new Float32Array(n4), k2 = (a2.length - 1) / Math.max(1, n4 - 1);
+    for (let i2 = 0; i2 < n4; i2++) {
+      const x2 = i2 * k2, j2 = x2 | 0, f2 = x2 - j2;
+      o2[i2] = a2[j2] + ((a2[j2 + 1] ?? 0) - a2[j2]) * f2;
+    }
+    return o2;
+  };
   function drain() {
     for (const m2 of pend) {
       if (m2.ir) {
-        const b3 = ctx.createBuffer(2, m2.l.length, m2.SR);
-        b3.copyToChannel(m2.l, 0);
-        b3.copyToChannel(m2.r, 1);
+        const R2 = ctx.sampleRate, n4 = Math.ceil(m2.l.length * R2 / m2.SR), b3 = ctx.createBuffer(2, n4, R2);
+        b3.copyToChannel(resample(m2.l, n4), 0);
+        b3.copyToChannel(resample(m2.r, n4), 1);
         IRb[m2.ir] = b3;
         if (conv[m2.ir]) conv[m2.ir].buffer = b3;
       } else {
@@ -17613,7 +17704,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     const h2 = wide(heavy ? 2.05 : 1.95, 0.07), side = T5.anim === "swingR" ? -1 : 1;
     if (!h2) return;
     const f2 = Pl.f, d2 = heavy ? [f2[0] * 0.85, f2[1] * 0.85 - 0.45, f2[2] * 0.85] : [f2[0] * 0.9 + Pl.R[0] * side * 0.34, f2[1] * 0.9 - 0.12, f2[2] * 0.9 + Pl.R[2] * side * 0.34], o2 = h2.own;
-    const k2 = hit(h2.x, h2.y, h2.z, d2, { rad: heavy ? 0.47 : 0.36, pow: heavy ? 560 : 335, imp: heavy ? 210 : 130, type: "sledge", owner: o2 });
+    const k2 = hit(h2.x, h2.y, h2.z, d2, { rad: heavy ? 0.47 : 0.36, pow: heavy ? 560 : 230, imp: heavy ? 210 : 130, type: "sledge", owner: o2 });
     surfaceSound(h2, heavy ? 1.35 : 1.1, k2);
     play("earth", h2.x, h2.y, h2.z, heavy ? 1.1 : 0.7, { rate: heavy ? 0.62 : 0.75 });
     if (o2 && /steel|tin|castiron|concrete/.test(o2.phys?.name || "")) {
@@ -17979,7 +18070,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     }
     const act = inp2.active && !T5.hold;
     if (T5.anim === "light" && T5.lit > 0.8 && (T5.lclick || T5.rclick)) T5.anim = null;
-    if (T5.anim && (T5.lclick || T5.rclick)) {
+    if (T5.anim && (T5.lclick || T5.rclick) && !(k2 === "sticky" && T5.rclick)) {
       T5.bufT = 0.35;
       T5.bufR = T5.rclick;
     } else if (T5.bufT > 0) {
@@ -18062,8 +18153,10 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       }
       T5.low = lerp(T5.low || 0, T5.reload ? 1 : 0, 1 - Math.exp(-dt * 9));
     } else if (k2 === "molotov" || k2 === "grenade" || k2 === "sticky") {
-      if (k2 === "sticky" && T5.rclick && detonate()) T5.rclick = false;
-      else if (!T5.anim && act && (T5.lclick || T5.rclick)) {
+      if (k2 === "sticky" && T5.rclick) {
+        detonate();
+        T5.rclick = false;
+      } else if (!T5.anim && act && (T5.lclick || T5.rclick)) {
         T5.soft = T5.rclick;
         T5.fired = false;
         if (k2 === "grenade") {
@@ -18090,6 +18183,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
         for (let i2 = 0; i2 < 2; i2++) dust(n4[0] + Pl.f[0] * 0.1, n4[1] + Pl.f[1] * 0.1, n4[2] + Pl.f[2] * 0.1, Pl.f.map((v3) => v3 * 1.5), 1, [0.86, 0.87, 0.88], 0.09, 5.5, 0.34);
         const q2 = cast(Pl.eye, Pl.f, 6.5), D3 = q2 ? q2.t : 6.5;
         for (let d2 = 0.8; d2 < D3 + 0.5; d2 += 0.9) douse(Pl.eye[0] + Pl.f[0] * d2, Pl.eye[1] + Pl.f[1] * d2 - 0.1, Pl.eye[2] + Pl.f[2] * d2, 0.45 + d2 * 0.13, dt * 2.6);
+        if (q2) douse(q2.x + q2.n.x * 0.2, q2.y + q2.n.y * 0.2, q2.z + q2.n.z * 0.2, 0.75, dt * 1.6);
         if (q2 && r10.chance(0.5)) dust(q2.x, q2.y, q2.z, [q2.n.x, q2.n.y + 0.2, q2.n.z], 1, [0.86, 0.87, 0.88], 0.3, 1.5, 0.3);
         DS2.air.push([Pl.eye[0] + Pl.f[0] * Math.min(2.5, D3), Pl.eye[1] + Pl.f[1] * Math.min(2.5, D3), Pl.eye[2] + Pl.f[2] * Math.min(2.5, D3), 0.9, 0, dt * 0.8, -dt * 3, 0]);
         T5.recoilV += dt * 3;
@@ -18396,8 +18490,10 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     physMs += (performance.now() - t0 - physMs) * 0.1;
     inp.jump = false;
   }
+  var O3 = [0, 0, 0];
   function calm(o2) {
-    const a2 = o2.r0, b3 = o2.r1, s2 = Math.abs(a2[0] - b3[0]) + Math.abs(a2[1] - b3[1]) + Math.abs(a2[2] - b3[2]);
+    const a2 = o2.r0, b3 = o2.r1, l2 = o2.parts?.[0]?.p || O3, qa = qrot([a2[3], a2[4], a2[5], a2[6]], ...l2), qb = qrot([b3[3], b3[4], b3[5], b3[6]], ...l2), x2 = b3[0] + qb[0], y2 = b3[1] + qb[1], z2 = b3[2] + qb[2];
+    const turn = 2 * Math.sqrt((a2[3] - b3[3]) ** 2 + (a2[4] - b3[4]) ** 2 + (a2[5] - b3[5]) ** 2 + (a2[6] - b3[6]) ** 2), s2 = Math.abs(a2[0] + qa[0] - x2) + Math.abs(a2[1] + qa[1] - y2) + Math.abs(a2[2] + qa[2] - z2) + (turn > 1 ? 0 : turn * Math.min(o2.size, 0.6) * 0.7);
     if (s2 < 45e-4) {
       if ((o2.slow = (o2.slow || 0) + 1) === 18) {
         o2.body.setLinearDamping(6);
@@ -18409,7 +18505,37 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       if (o2.damped) {
         o2.damped = 0;
         o2.body.setLinearDamping(0.03);
-        o2.body.setAngularDamping(0.35);
+        o2.body.setAngularDamping(o2.ad || 0.35);
+        if (o2.spot?.[4]) {
+          o2.spot[4] = 0;
+          o2.body.lockRotations(false, true);
+        }
+      }
+    }
+    if (s2 > 0.42) {
+      const v2 = o2.body.linvel(), m2 = Math.hypot(v2.x, v2.y, v2.z);
+      if (m2 > 24) {
+        const k2 = 24 / m2;
+        o2.body.setLinvel({ x: v2.x * k2, y: Math.min(v2.y * k2, 12), z: v2.z * k2 }, true);
+      }
+    }
+    const h2 = o2.spot ||= [x2, y2, z2, 0, 0];
+    if (Math.abs(h2[0] - x2) + Math.abs(h2[1] - y2) + Math.abs(h2[2] - z2) > 0.03) {
+      h2[0] = x2;
+      h2[1] = y2;
+      h2[2] = z2;
+      h2[3] = 0;
+      if (h2[4]) {
+        h2[4] = 0;
+        o2.body.lockRotations(false, true);
+      }
+    } else if (++h2[3] === 50 && o2 !== T5.hold?.o) {
+      h2[4] = 1;
+      o2.body.lockRotations(true, false);
+      if (!o2.damped) {
+        o2.body.setLinearDamping(6);
+        o2.body.setAngularDamping(14);
+        o2.damped = 1;
       }
     }
   }
@@ -18553,7 +18679,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       hud = 0.09;
       const p3 = prompt();
       if ($2("use").textContent !== p3) $2("use").textContent = p3;
-      const a2 = T5.tool === "shotgun" ? `${T5.shells} / 6` : T5.tool === "sticky" ? `${T5.proj.filter((q2) => q2.type === "sticky").length || "no"} charges set` : t2[2];
+      const a2 = T5.tool === "shotgun" ? `${T5.shells} / 6` : T5.tool === "sticky" ? ((n4) => n4 ? `${n4} charge${n4 > 1 ? "s" : ""} set \xB7 RMB detonate` : "LMB throw")(T5.proj.filter((q2) => q2.type === "sticky").length) : t2[2];
       $2("info").lastElementChild.textContent = a2;
       $2("info").firstElementChild.textContent = t2[1];
       [...$2("tools").children].forEach((e2, i2) => e2.classList.toggle("on", TOOLS[i2][0] === t2[0]));
@@ -18611,6 +18737,10 @@ ${Bits.count} crumbs, ${F4.count} fires`;
     keys.clear();
     pauseAudio(on);
     if (on) {
+      if (document.pointerLockElement) {
+        locked = false;
+        document.exitPointerLock();
+      }
       $2("go").textContent = Dbg.played ? "Resume" : "Enter the building";
       if (Dbg.played) ready2 = 2;
     }

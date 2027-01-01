@@ -21,7 +21,7 @@ import { buildViewModels, vms } from './game/viewmodel.js';
 import { Pl, initPlayer, stepPlayer, updateCamera, teleport } from './game/player.js';
 import { T, TOOLS, select, cycle, updateTools, stepProjectiles, stepHold, interact, prompt, resetTools } from './game/tools.js';
 import * as Au from './audio/audio.js';
-import { clamp, norm } from './engine/math.js';
+import { clamp, norm, qrot } from './engine/math.js';
 
 const $ = i => document.getElementById(i), c = $('c'), DS = DX.DS, Q = DX.Q, tick = () => new Promise(r => setTimeout(r));
 const url = new URLSearchParams(location.search), S = { time: 'day', qual: 'auto', sens: 1, vol: .8, spawn: 'street', fps: false }; try { Object.assign(S, JSON.parse(localStorage.getItem('podyezd') || '{}')); } catch { } const save = () => { try { localStorage.setItem('podyezd', JSON.stringify(S)); } catch { } };
@@ -56,7 +56,16 @@ function physics(dt) {
   P.ev.drainContactForceEvents(e => { Dbg.events++; if (budget.snd > 0 || budget.brk > 0) DX.onContact(e, budget); }); physMs += ((performance.now() - t0) - physMs) * .1; inp.jump = false;
 }
 // Nearly motionless pieces get heavy damping, so a heap of rubble stops jittering and whole piles fall asleep.
-function calm(o) { const a = o.r0, b = o.r1, s = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); if (s < .0045) { if ((o.slow = (o.slow || 0) + 1) === 18) { o.body.setLinearDamping(6); o.body.setAngularDamping(14); o.damped = 1; } } else if (s > .012 || !o.damped) { o.slow = 0; if (o.damped) { o.damped = 0; o.body.setLinearDamping(.03); o.body.setAngularDamping(.35); } } }
+const O3 = [0, 0, 0];
+function calm(o) {
+  const a = o.r0, b = o.r1, l = o.parts?.[0]?.p || O3, qa = qrot([a[3], a[4], a[5], a[6]], ...l), qb = qrot([b[3], b[4], b[5], b[6]], ...l), x = b[0] + qb[0], y = b[1] + qb[1], z = b[2] + qb[2];
+  const turn = 2 * Math.sqrt((a[3] - b[3]) ** 2 + (a[4] - b[4]) ** 2 + (a[5] - b[5]) ** 2 + (a[6] - b[6]) ** 2), s = Math.abs(a[0] + qa[0] - x) + Math.abs(a[1] + qa[1] - y) + Math.abs(a[2] + qa[2] - z) + (turn > 1 ? 0 : turn * Math.min(o.size, .6) * .7); // measured at the piece itself: its body origin can be far away
+  if (s < .0045) { if ((o.slow = (o.slow || 0) + 1) === 18) { o.body.setLinearDamping(6); o.body.setAngularDamping(14); o.damped = 1; } } else if (s > .012 || !o.damped) { o.slow = 0; if (o.damped) { o.damped = 0; o.body.setLinearDamping(.03); o.body.setAngularDamping(o.ad || .35); if (o.spot?.[4]) { o.spot[4] = 0; o.body.lockRotations(false, true); } } }
+  if (s > .42) { const v = o.body.linvel(), m = Math.hypot(v.x, v.y, v.z); if (m > 24) { const k = 24 / m; o.body.setLinvel({ x: v.x * k, y: Math.min(v.y * k, 12), z: v.z * k }, true); } }
+  // whatever has not left its spot for a while is at rest, even if a sliver keeps trembling between two bricks
+  // (sleeping needs low spin too, which a trembling sliver never reaches, so its rotation is held until it is disturbed)
+  const h = o.spot ||= [x, y, z, 0, 0]; if (Math.abs(h[0] - x) + Math.abs(h[1] - y) + Math.abs(h[2] - z) > .03) { h[0] = x; h[1] = y; h[2] = z; h[3] = 0; if (h[4]) { h[4] = 0; o.body.lockRotations(false, true); } } else if (++h[3] === 50 && o !== T.hold?.o) { h[4] = 1; o.body.lockRotations(true, false); if (!o.damped) { o.body.setLinearDamping(6); o.body.setAngularDamping(14); o.damped = 1; } }
+}
 function frame(ts) {
   requestAnimationFrame(frame); if (url.has('manual')) return; if (!ready || building || document.hidden) { last = ts; return; } const raw = ts - last; if (raw > 0 && raw < 400) frameMs += (raw - frameMs) * .06; advance(Math.min(.05, Math.max(.001, raw / 1000))); last = ts; adapt(raw);
 }
@@ -75,12 +84,12 @@ let slow = 0, fast = 0, ceil = 1; function adapt(raw) { if (url.has('fixed') || 
 
 // ---- interface -------------------------------------------------------------------------------------------------------------
 function ui(dt) {
-  hud -= dt; toolIdle += dt; $('tools').className = $('info').style.opacity = ''; if (toolIdle > 3.2) $('tools').className = 'idle'; const t = TOOLS.find(a => a[0] === (T.next || T.tool)); if (hud < 0) { hud = .09; const p = prompt(); if ($('use').textContent !== p) $('use').textContent = p; const a = T.tool === 'shotgun' ? `${T.shells} / 6` : T.tool === 'sticky' ? `${T.proj.filter(q => q.type === 'sticky').length || 'no'} charges set` : t[2]; $('info').lastElementChild.textContent = a; $('info').firstElementChild.textContent = t[1]; [...$('tools').children].forEach((e, i) => e.classList.toggle('on', TOOLS[i][0] === t[0])); if (S.fps) $('fps').textContent = `${Math.round(1000 / frameMs)} fps  ${Rn.w}×${Rn.h}\nphysics ${physMs.toFixed(1)} ms, ${mov.size} moving\n${Bits.count} crumbs, ${Fire.F.count} fires`; }
+  hud -= dt; toolIdle += dt; $('tools').className = $('info').style.opacity = ''; if (toolIdle > 3.2) $('tools').className = 'idle'; const t = TOOLS.find(a => a[0] === (T.next || T.tool)); if (hud < 0) { hud = .09; const p = prompt(); if ($('use').textContent !== p) $('use').textContent = p; const a = T.tool === 'shotgun' ? `${T.shells} / 6` : T.tool === 'sticky' ? (n => n ? `${n} charge${n > 1 ? 's' : ''} set · RMB detonate` : 'LMB throw')(T.proj.filter(q => q.type === 'sticky').length) : t[2]; $('info').lastElementChild.textContent = a; $('info').firstElementChild.textContent = t[1]; [...$('tools').children].forEach((e, i) => e.classList.toggle('on', TOOLS[i][0] === t[0])); if (S.fps) $('fps').textContent = `${Math.round(1000 / frameMs)} fps  ${Rn.w}×${Rn.h}\nphysics ${physMs.toFixed(1)} ms, ${mov.size} moving\n${Bits.count} crumbs, ${Fire.F.count} fires`; }
 }
 const seg = (id, o, cur, f) => { const e = $(id); e.textContent = ''; for (const [k, n] of o) { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', k === cur()); b.addEventListener('click', () => { f(k); for (const q of e.children) q.setAttribute('aria-pressed', q === b); save(); }); e.append(b); } };
 function setQuality(k) { S.qual = k; const t = k === 'auto' ? autoTier() : k; const was = Rn.q; Rn.q = { ...TIERS[t], steps: was.steps, tex: was.tex, shadow: was.shadow }; Q.base = { low: 200, medium: 340, high: 480, test: 340 }[t]; Q.scale = { low: .55, medium: 1, high: 1.3, test: 1 }[t]; Q.pscale = { low: .6, medium: 1, high: 1.25, test: 1 }[t]; Q.maxChunks = { low: 50, medium: 90, high: 120, test: 90 }[t]; Fire.F.quads = { low: 120, medium: 230, high: 320, test: 230 }[t]; Rn.scale = 1; ceil = 1; if (ready) resize(true); }
 function autoTier() { let n = ''; try { const x = gl.getExtension('WEBGL_debug_renderer_info'); n = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { } if (/swiftshader|llvmpipe|software/i.test(n)) return 'test'; if (/Apple M\d+ (Pro|Max|Ultra)|RTX|RX [67]\d{3}|Apple M[3-9]/i.test(n)) return 'high'; if (/Intel|UHD|Iris|Mali|Adreno/i.test(n)) return 'low'; return 'medium'; }
-function menu(on) { playing = !on && ready; $('menu').hidden = !on; $('hud').hidden = on; T.lmb = T.rmb = false; keys.clear(); Au.pauseAudio(on); if (on) { $('go').textContent = Dbg.played ? 'Resume' : 'Enter the building'; if (Dbg.played) ready = 2; } }
+function menu(on) { playing = !on && ready; $('menu').hidden = !on; $('hud').hidden = on; T.lmb = T.rmb = false; keys.clear(); Au.pauseAudio(on); if (on) { if (document.pointerLockElement) { locked = false; document.exitPointerLock(); } $('go').textContent = Dbg.played ? 'Resume' : 'Enter the building'; if (Dbg.played) ready = 2; } }
 function start() { if (!ready || building) return; Au.startAudio(); Au.setVolume(S.vol); Dbg.played = true; menu(false); toolIdle = 0; last = performance.now(); c.focus(); lock(); }
 function lock() { if (!c.requestPointerLock) { noLock = true; return; } try { const p = c.requestPointerLock({ unadjustedMovement: false }); p?.catch?.(() => { noLock = true; }); } catch { noLock = true; } }
 let ex = 0, ey = 0; const edgeLook = dt => { if (locked || !noLock) return; Pl.yaw -= ex * dt * 2.2; Pl.pitch = clamp(Pl.pitch - ey * dt * 1.4, -1.5, 1.5); }; // fallback when the page may not capture the mouse

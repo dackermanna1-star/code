@@ -8,7 +8,7 @@
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:0}
 [hidden]{display:none!important}
 #menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(300px,410px) 1fr;background:linear-gradient(90deg,rgba(8,11,17,.94) 0,rgba(8,11,17,.86) 360px,rgba(8,11,17,0) 620px);overflow:auto}
-#menu>div{padding:34px 34px 26px;display:flex;flex-direction:column;gap:20px;min-height:100%}
+#menu>div{padding:34px 34px 26px;display:flex;flex-direction:column;gap:18px;min-height:100%}#menu>div>*{flex:none}
 h1{margin:0;align-self:flex-start;background:var(--blue);border-radius:9px;padding:7px;box-shadow:0 6px 22px rgba(0,0,0,.5)}
 h1 span{display:block;border:2px solid var(--paper);border-radius:5px;padding:6px 20px 8px;font-size:38px;line-height:1;letter-spacing:.07em;font-weight:700}
 h1+p{margin:-6px 0 0;color:var(--dim);max-width:32ch}
@@ -45,7 +45,7 @@ dl{margin:0;display:grid;grid-template-columns:96px 1fr;gap:3px 12px;font-size:1
 <div class="row"><b>Quality</b><div class="seg" id="qual"></div></div>
 <div class="row"><label for="sens">Mouse</label><input type="range" id="sens" min=".2" max="3" step=".05" value="1"></div>
 <div class="row"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step=".02" value=".8"></div>
-<div class="row"><b>Building</b><div class="seg"><button id="rebuild">Rebuild it</button><button id="showfps" aria-pressed="false">Show frame rate</button></div></div>
+<div class="row"><b>Building</b><div class="seg"><button id="rebuild">Rebuild</button><button id="showfps" aria-pressed="false">Show frame rate</button></div></div>
 </div>
 <dl><dt>W A S D</dt><dd>walk, Shift to run, Space to jump, C to crouch</dd><dt>Mouse</dt><dd>look, left and right buttons use the tool</dd><dt>1 to 9, wheel</dt><dd>change tool, R reloads</dd><dt>E</dt><dd>doors, switches, pick things up</dd><dt>F</dt><dd>torch</dd><dt>T</dt><dd>day, evening, night</dd><dt>Esc</dt><dd>pause</dd></dl>
 </div></main>

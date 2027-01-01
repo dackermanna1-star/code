@@ -31,7 +31,9 @@ export class Obj {
   }
   box(mat, x, y, z, w, h, d, opt) { return this.add('box', mat, x, y, z, w, h, d, opt); }
   collide(p) {
-    const [a, b, c] = p.h, g = p.geo; let s; if (p.hull) s = R.ColliderDesc.convexHull(p.hull); if (!s) s = g === GI.cyl || g === GI.pot || g === GI.bottle || g === GI.vase || g === GI.pipe ? R.ColliderDesc.cylinder(b, Math.max(a, c)) : g === GI.sphere && Math.abs(a - b) < .01 ? R.ColliderDesc.ball(a) : R.ColliderDesc.cuboid(Math.max(a, .004), Math.max(b, .004), Math.max(c, .004));
+    // plates and slivers get a box with some body to it, or the solver lets them slip through the floor
+    const [a, b, c] = p.h, g = p.geo; let s; const thin = Math.min(a, b, c) < .008, tiny = Math.max(a, b, c) < .04; if (p.hull && !thin) s = R.ColliderDesc.convexHull(p.hull); else if (thin && this.dynamic || tiny) s = R.ColliderDesc.cuboid(Math.max(a, .007), Math.max(b, .007), Math.max(c, .007)); if (!s)
+      s = g === GI.cyl || g === GI.pot || g === GI.bottle || g === GI.vase || g === GI.pipe ? R.ColliderDesc.cylinder(b, Math.max(a, c)) : g === GI.sphere && Math.abs(a - b) < .01 ? R.ColliderDesc.ball(a) : R.ColliderDesc.cuboid(Math.max(a, .004), Math.max(b, .004), Math.max(c, .004));
     s.setTranslation(p.p[0], p.p[1], p.p[2]).setRotation({ x: p.q[0], y: p.q[1], z: p.q[2], w: p.q[3] }).setMass(p.mass).setFriction(p.phys.fric).setRestitution(p.phys.rest).setCollisionGroups(p.opt?.cg ?? (this.dynamic ? (this.small ? CG.small : CG.dyn) : CG.static));
     if (this.dynamic) s.setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(Math.max(6, p.mass * 130));
     p.col = P.world.createCollider(s, this.body); P.owner.set(p.col.handle, p);
@@ -44,8 +46,12 @@ export class Obj {
   wake(vx = 0, vy = 0, vz = 0) {
     if (this.dynamic || this.gone) return this; if (this.parts.some(p => p.g) && !this.solo) this.spill(); if (this.gone) return this; this.dynamic = true; for (const p of this.parts) p.anchor = null; const b = this.body; b.setBodyType(R.RigidBodyType.Dynamic, true); this.onWake?.(this);
     for (const p of this.parts) { I.setZone(p.id, DYN); if (p.col) { p.col.setCollisionGroups(this.small ? CG.small : CG.dyn); p.col.setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS); p.col.setContactForceEventThreshold(Math.max(6, p.mass * 130)); } }
-    b.recomputeMassPropertiesFromColliders(); b.setAngularDamping(.35); b.setLinearDamping(.03); if (!b.numColliders()) b.setAdditionalMass(.2, true); if (vx || vy || vz) b.setLinvel({ x: vx, y: vy, z: vz }, true); return this;
+    b.recomputeMassPropertiesFromColliders(); b.setAngularDamping(this.drag()); b.setLinearDamping(.03); this.solid(); if (vx || vy || vz) b.setLinvel({ x: vx, y: vy, z: vz }, true); return this;
   }
+  /** Small things stop rolling sooner than large ones. */
+  drag() { let m = 0; for (const p of this.parts) m = Math.max(m, ...p.h); return this.ad = Math.min(5, .3 + .07 / Math.max(m, .012)); }
+  /** A moving assembly needs at least one collider, otherwise it would drift through the building. */
+  solid() { if (this.parts.length && !this.parts.some(p => p.col)) { const p = this.parts.reduce((a, b) => b.mass > a.mass ? b : a); p.nc = false; this.collide(p); this.body.recomputeMassPropertiesFromColliders(); } }
   /** Lets go of everything that merely stands on or hangs from this assembly. */
   spill() { this.solo = true; const G = new Map(); for (const p of this.parts) if (p.g) { const l = G.get(p.g); l ? l.push(p) : G.set(p.g, [p]); } const all = G.size && this.parts.every(p => p.g); let first = true; const t = this.body.translation(), r = this.body.rotation(); for (const l of G.values()) { if (all && first) { first = false; for (const p of l) p.g = 0; continue; } const o = this.detach(l, [t.x, t.y, t.z], [r.x, r.y, r.z, r.w], { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }); for (const p of l) p.g = 0; } }
   sync(a) { // interpolate between physics states and push transforms of all parts
@@ -66,7 +72,7 @@ export class Obj {
     let keep = comps.find(hold); if (!keep) keep = comps[0];
     const t = this.body.translation(), r = this.body.rotation(), q = [r.x, r.y, r.z, r.w], v = this.dynamic ? this.body.linvel() : { x: 0, y: 0, z: 0 }, w = this.dynamic ? this.body.angvel() : { x: 0, y: 0, z: 0 };
     for (const c of comps) { if (c === keep || hold(c)) continue; out.push(this.detach(c, [t.x, t.y, t.z], q, v, w)); }
-    if (!this.dynamic && !this.parts.some(p => p.anchor)) { this.wake(); out.push(this); } else if (this.dynamic) this.body.recomputeMassPropertiesFromColliders(); return out;
+    if (!this.dynamic && !this.parts.some(p => p.anchor)) { this.wake(); out.push(this); } else if (this.dynamic) { this.solid(); this.body.recomputeMassPropertiesFromColliders(); } return out;
   }
   detach(list, t, q, v, w) {
     const o = new Obj(t[0], t[1], t[2], q, DYN, this.kind); o.small = this.small; o.tag = this.tag; o.solo = true;
@@ -84,7 +90,7 @@ export function fragment(hull, p, q, mat, tint, o = {}) {
   pt.id = I.alloc(DYN, GI.hex, mat, h[0], h[1], h[2], 0, tint, rnd.f()); if (pt.id < 0) { P.objs.delete(ob); P.world.removeRigidBody(ob.body); return null; } const d = pt.id * 32, H = pt.hull = new Float32Array(24);
   for (let i = 0; i < 8; i++) { let f = 0; for (let a = 0; a < 3; a++) { const s = i >> a & 1 ? 1 : -1, v = (hull[i * 3 + a] - c[a]); H[i * 3 + a] = v; f += Math.round(Math.max(0, Math.min(1, (v / h[a] - s) * .25 + .5)) * 255) * (1 << 8 * a); } I.D[d + 20 + i] = f; }
   if (o.finA) I.D[d + 28] = pack3(o.finA); if (o.finB) I.D[d + 29] = pack3(o.finB); if (o.burn) { I.D[d + 15] = o.burn; pt.burn = o.burn; }
-  if (o.box) pt.hull = null; ob.parts.push(pt); ob.dynamic = true; ob.body.setBodyType(R.RigidBodyType.Dynamic, true); ob.collide(pt); ob.body.recomputeMassPropertiesFromColliders(); ob.body.setAngularDamping(.5); ob.body.setLinearDamping(.05); I.touch(pt.id); ob.place(pt, ob.p, q); return ob;
+  if (o.box) pt.hull = null; ob.parts.push(pt); ob.dynamic = true; ob.body.setBodyType(R.RigidBodyType.Dynamic, true); ob.collide(pt); ob.body.recomputeMassPropertiesFromColliders(); ob.body.setAngularDamping(ob.drag()); ob.body.setLinearDamping(.05); I.touch(pt.id); ob.place(pt, ob.p, q); return ob;
 }
 const pack3 = c => Math.max(1, Math.round(Math.sqrt(Math.min(1, c[0])) * 255) + Math.round(Math.sqrt(Math.min(1, c[1])) * 255) * 256 + Math.round(Math.sqrt(Math.min(1, c[2])) * 255) * 65536);
 export const yaw = a => qaxis(0, 1, 0, a);

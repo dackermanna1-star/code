@@ -2,7 +2,7 @@
 import { gl, caps, UNIT, Program, texture, bind, target, msaaTarget, to, tri, FS_VS, freeTex } from './gl.js';
 import * as S from './shaders.js';
 import * as I from './instances.js';
-import { buildMaterialTable } from './materials.js';
+import { buildMaterialTable, M } from './materials.js';
 import { buildTextures, buildNoise } from './textures.js';
 import { buildGeometry } from './geometry.js';
 import { atlasFlush, AT } from '../world/panels.js';
@@ -76,7 +76,7 @@ function drawShadow(mat, zones, panels) {
 function chunkM(c) { const q = c.mq || [c.r1[3], c.r1[4], c.r1[5], c.r1[6]], t = c.mt || c.r1, o = qrot(q, ...c.ctr); c.M ||= m4(); fromQT(c.M, q[0], q[1], q[2], q[3], t[0] - o[0], t[1] - o[1], t[2] - o[2]); }
 
 // ---- frame ------------------------------------------------------------------------------------------------------------
-function panelUniforms(p, q, M) { p.mat('uM', M); const a = q.atlA, b = q.atlB; p.f4('uAtl', a.x, a.y, b.x, b.y); q.slab ? p.f2('uOff', q.z0, q.x0) : p.f2('uOff', q.a0, 0); gl.uniform4i(p.u.get('uIds'), q.finA, q.finB, q.core, q.reveal ??= q.bare[0] ? q.finB : q.finA); q.brick ? p.f2('uCore', 1 / (8 * q.bw), 1 / (16 * q.rh)) : p.f2('uCore', 0, 0); p.f2('uBare', q.bare[0] ? 1 : 0, q.bare[1] ? 1 : 0); }
+function panelUniforms(p, q, M) { p.mat('uM', M); const a = q.atlA, b = q.atlB; p.f4('uAtl', a.x, a.y, b.x, b.y); q.slab ? p.f2('uOff', q.z0, q.x0) : p.f2('uOff', q.a0, 0); gl.uniform4i(p.u.get('uIds'), q.finA, q.finB, q.core, q.reveal ??= q.kind !== 'ext' && !q.slab ? M.ceilOld : q.bare[0] ? q.finB : q.finA); q.brick ? p.f2('uCore', 1 / (8 * q.bw), 1 / (16 * q.rh)) : p.f2('uCore', 0, 0); p.f2('uBare', q.bare[0] ? 1 : 0, q.bare[1] ? 1 : 0); }
 /** cam: {p:[x,y,z], f:[..], u:[..]} */
 export function render(cam, dt, now) {
   resize(); const env = Rn.env, w = Rn.w, h = Rn.h, st = Rn.stats; Rn.frame++; cur ^= 1; const C = T.hdr[cur], Pv = T.hdr[cur ^ 1];

@@ -49,12 +49,12 @@ vec3 shade(Mat m,vec3 P,vec3 Ng){
  vec4 v0=vec4(1),v1=vec4(1);if(in_){vec3 q=w;q.z*=.5;v0=textureLod(uVis,q,0.);q.z+=.5;v1=textureLod(uVis,q,0.);}
  for(int i=0;i<8;i++){vec4 lc=uLC[i];if(lc.w<=0.)continue;vec3 l=uLP[i].xyz-P;float d2=dot(l,l),R=uLP[i].w;if(d2>R*R)continue;float vis=i<4?v0[i]:v1[i-4];if(vis<.01)continue;float q=d2/(R*R);float at=(1.-q*q);at*=at;at/=(d2+.05);l*=inversesqrt(d2);
   float wrap=max(dot(m.n,l),0.);c+=brdf(m,V,l,F0)*lc.rgb*at*vis*vis*3.1416;}
- if(uFlP.w>0.){vec3 l=uFlP.xyz-P;float d2=dot(l,l);vec3 L=l*inversesqrt(d2);float ct=dot(-L,uFlD.xyz);float cone=smoothstep(uFlD.w,uFlD.w+.13,ct)*(.35+.65*smoothstep(.93,.985,ct))*(.9+.1*cos(acos(min(ct,1.))*70.));c+=brdf(m,V,L,F0)*vec3(1.,.93,.80)*uFlP.w*cone/(d2+.25)*3.1416;}
+ if(uFlP.w>0.){vec3 l=uFlP.xyz-P;float d2=dot(l,l);vec3 L=l*inversesqrt(d2);float ct=dot(-L,uFlD.xyz);float cone=smoothstep(uFlD.w,uFlD.w+.13,ct)*(.35+.65*smoothstep(.93,.985,ct))*(.9+.1*cos(acos(min(ct,1.))*70.));c+=brdf(m,V,L,F0)*vec3(1.,.93,.80)*uFlP.w*cone/(d2+.25)*(.06+.94*smoothstep(.25,1.3,d2))*3.1416;}
  vec3 R=reflect(-V,m.n);vec3 amb,spc;if(in_){amb=giAt(w,m.n);spc=giAt(w,mix(R,m.n,m.rough*.6));}else{amb=skyAmb(m.n);spc=mix(skyAmb(R),amb,m.rough);}
  if(m.gloss>.01&&uMisc.z>.5){float h;vec3 r=reflectSS(P+Ng*.01,R,m.rough,h);spc=mix(spc,r,h*m.gloss);}
  vec3 Fr=F0+(max(vec3(1.-m.rough),F0)-F0)*pow(1.-nv,5.);vec2 ab=vec2(1.04,-.04)*(.35+.65*(1.-m.rough))+vec2(.0,.02);
  c+=m.ao*(amb*m.alb*(1.-m.metal)*(1.-Fr)+spc*(Fr*ab.x+.0));
- return c;}
+ return any(isnan(c))?vec3(.02):min(c,vec3(400.));}
 `;
 const MATS = `
 uniform sampler2DArray uAlb,uNrm;uniform sampler2D uMats;
@@ -79,7 +79,7 @@ export const PANEL_FS = `${FRAME}${SKY}${LIGHT}${MATS}
 in vec3 vW;in vec3 vL;flat in vec3 vLN;flat in vec3 vN,vTg,vBt;flat in int vKind;in vec2 vAt,vQ;
 uniform sampler2D uDamage;uniform ivec4 uIds;uniform vec2 uCore,uBare;
 layout(location=0) out vec4 o;
-vec3 bump(vec3 P,vec3 N,float h){vec3 x=dFdx(P),y=dFdy(P),r1=cross(y,N),r2=cross(N,x);float d=dot(x,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*N-g);}
+vec3 bump(vec3 P,vec3 N,float h){vec3 x=dFdx(P),y=dFdy(P),r1=cross(y,N),r2=cross(N,x);float d=dot(x,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*N-g+N*1e-12);}
 void main(){vec3 a=abs(vLN);vec2 uv=a.z>.5?vL.xy:a.x>a.y?vec2(vL.z,vL.y):vec2(vL.x,vL.z);vec2 dx=dFdx(uv),dy=dFdy(uv);bool sideA=vLN.z>0.;
  vec4 D=texture(uDamage,vAt);vec4 g1=texture(uGrunge,uv*.83),g2=texture(uGrunge,uv*3.7+.3);float nz=g1.r*.62+g2.r*.38;float loss=D.r+(nz-.5)*5.2*D.r*(1.-D.r);
  float ck=1.-smoothstep(D.g*.055,D.g*.12+.012,g1.g);ck*=step(.02,D.g)*smoothstep(.0,.25,D.g);float ck2=1.-smoothstep(.0,.03+D.g*.06,texture(uGrunge,uv*2.1+.17).g);ck=max(ck,ck2*smoothstep(.35,.8,D.g));

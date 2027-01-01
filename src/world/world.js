@@ -63,6 +63,7 @@ export function buildStructure() {
   for (let k = 0; k < G.nz; k++) for (let i = 0; i < G.nx; i++) { const x = i * .5 - 2 + .25, z = k * .5 - 2 + .25; if (x < 0 || z < 0 || x > BX || z > BZ) { const f = gi(i, 3, k); W.light[1][f] = W.air[1][f] = 0; W.faceMat[1][f * 2 + 1] = M.ground; W.faceMat[1][f * 2] = M.ground; } }
   for (const p of W.panels) { p.refreshFaces = true; refreshFaces(p); colliders(p); }
   P.world.createCollider(R.ColliderDesc.cuboid(60, 1, 60).setTranslation(11, GROUND - 1, -60.2).setCollisionGroups(CG.static).setFriction(1), g); P.world.createCollider(R.ColliderDesc.cuboid(60, 1, 60).setTranslation(11, GROUND - 1, 71.2).setCollisionGroups(CG.static).setFriction(1), g);
+  P.world.createCollider(R.ColliderDesc.cuboid(BX / 2 + .5, 1.5, BZ / 2 + .5).setTranslation(BX / 2, -H - .03 - 1.5, BZ / 2).setCollisionGroups(CG.static).setFriction(1), g); // solid earth under the cellar
   P.world.createCollider(R.ColliderDesc.cuboid(40, 1, 6).setTranslation(-40.2, GROUND - 1, 5.5).setCollisionGroups(CG.static).setFriction(1), g); P.world.createCollider(R.ColliderDesc.cuboid(40, 1, 6).setTranslation(62.2, GROUND - 1, 5.5).setCollisionGroups(CG.static).setFriction(1), g);
   ageDamage();
 }
