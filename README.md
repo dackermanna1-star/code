@@ -44,4 +44,6 @@ The pipeline needs `bpy`, `numpy`, `scipy`, `opencv-python`, ffmpeg, Node with P
 cd pipeline && python3 ground.py && python3 world.py && python3 paint.py && ./bakeall.sh && python3 export.py
 ```
 
+Some static hosts refuse raw binary files. For those, run `python3 pack_json.py ../assets/geometry.json` and leave out `assets/world.bin`; the page picks up the JSON by itself.
+
 Credits and licences are in [CREDITS.md](CREDITS.md).
