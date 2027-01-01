@@ -11,7 +11,13 @@ const groups = (m, f) => ((m << 16) | f) >>> 0;
 export const CG = { static: groups(1, 0xffff), dyn: groups(2, 1 | 2 | 4 | 8 | 32), small: groups(4, 1 | 2 | 4 | 32), ramp: groups(16, 8), step: groups(32, 2 | 4), player: groups(8, 1 | 2 | 16), noplayer: groups(2, 1 | 2 | 4 | 32) };
 export const P = { world: null, owner: new Map(), objs: new Set(), ev: null };
 export async function initPhysics() {
-  await R.init(); const w = P.world = new R.World({ x: 0, y: -9.81, z: 0 }); w.timestep = 1 / 60; w.numSolverIterations = 3; P.ev = new R.EventQueue(true); P.owner.clear(); P.objs.clear();
+  await R.init(); const w = P.world = new R.World({ x: 0, y: -9.81, z: 0 }); w.timestep = 1 / 60; w.numSolverIterations = 3; P.ev = new R.EventQueue(true);
+  // After each step Rapier's wrapper walks every body and collider to sync soft bodies. There are none here, so the sweep only has to clear stale entries now and then.
+  const sweep = w.mapNewSoftBodies?.bind(w); let n = 0, full = false; if (sweep) {
+    w.mapNewSoftBodies = () => { if (++n % 300 === 0) { full = true; sweep(); full = false; } };
+    const cs = w.colliders, un = cs.unmapRemovedColliders?.bind(cs); if (un) cs.unmapRemovedColliders = () => { if (full) un(); }; // also runs on every body removal, after that body's own colliders were already dropped
+  }
+  P.owner.clear(); P.objs.clear();
 }
 const rnd = new Rng(77); let oid = 1;
 const WHITE = [1, 1, 1];
