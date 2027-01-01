@@ -330,7 +330,7 @@ class Atlas:
 
 def wall(mesh, atlas, pl, holes, mat, tint=(.5, .5, .5), d=0.0, bands=None, grid_s=(), grid_z=()):
     """Planar wall with rectangular holes. holes: (s0,s1,z0,z1). bands: [(z0,z1,mat,tint)] overrides by height."""
-    F = pl['F']
+    F = pl['F']; pl['holes'] = [tuple(h[:4]) for h in holes]; pl['bands'] = [(b[0], b[1]) for b in bands or []]; pl['mat'] = mat
     S = {round(pl['s0'], 4), round(pl['s1'], 4)} | {round(v, 4) for v in grid_s}
     H = {round(pl['z0'], 4), round(pl['z1'], 4)} | {round(v, 4) for v in grid_z}
     for h in holes:

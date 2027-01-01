@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Winter courtyard</title>
+<meta name="claude:search" content="Explorable first-person 3D Russian apartment courtyard in winter: khrushchyovka and nine-storey panel blocks, playground, snowbound Ladas, a Produkty shop, baked light for overcast day, blue dusk and sodium-lit night.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#e9e6df;--dim:#a7a9ad;--line:rgba(233,230,223,.22);--lamp:#f0a44a;--pane:rgba(14,18,25,.80);color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0d1118;color:var(--ink);font:15px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;opacity:0;transition:opacity 1.6s}.ready #view{opacity:1}
+#menu{position:fixed;left:clamp(16px,4vw,56px);bottom:clamp(16px,5vh,56px);width:min(372px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--pane);border:1px solid var(--line);padding:22px 24px 20px;border-radius:3px}
+h1{font-size:25px;line-height:1.2;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}p{margin:0 0 14px;color:var(--dim)}
+#bar{height:2px;background:var(--line);margin:0 0 14px}#bar i{display:block;height:100%;background:var(--lamp);transform:scaleX(0);transform-origin:0 50%;transition:transform .2s}.ready #bar{display:none}
+button,select,input{font:inherit;color:inherit}button{background:none;border:1px solid var(--line);border-radius:2px;padding:7px 12px;cursor:pointer;min-height:38px}button:hover{border-color:var(--ink)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+#go{width:100%;background:var(--ink);color:#12161d;border-color:var(--ink);font-weight:600;min-height:44px;margin-bottom:16px}#go:hover{background:#fff}#go:disabled{opacity:.45;cursor:default}
+.row{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px 12px;margin-top:10px}.row label{color:var(--dim)}#times{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#times button{padding:6px 4px}#times button[aria-pressed=true]{border-color:var(--lamp);color:var(--lamp)}
+input[type=range]{width:100%;accent-color:var(--lamp);height:26px;margin:0}select{background:#151b25;border:1px solid var(--line);border-radius:2px;padding:6px 8px;width:100%;min-height:38px}
+dl{display:grid;grid-template-columns:92px 1fr;gap:3px 12px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px}dt{color:var(--ink)}dd{margin:0;color:var(--dim)}
+#keys,#use,#stat{position:fixed;left:50%;transform:translateX(-50%);color:var(--ink);text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.6);pointer-events:none;font-size:14px;text-align:center;width:max-content;max-width:92vw}#keys{bottom:26px;opacity:0;transition:opacity 1s}#keys.on{opacity:.9}#use{top:58%}#stat{top:10px;font-variant-numeric:tabular-nums;font-size:13px}
+#pause{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));background:var(--pane);display:none}@media (pointer:coarse){.in #pause{display:block}dl{display:none}#keys{display:none}}
+@media (max-height:640px){dl{display:none}}@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="First-person view of a snowy apartment courtyard"></canvas>
+<section id="menu">
+<h1>Winter courtyard</h1>
+<p id="load" role="status">Loading the yard…</p>
+<div id="bar" aria-hidden="true"><i></i></div>
+<button id="go" disabled>Loading</button>
+<div id="times" role="group" aria-label="Time of day"><button>Overcast</button><button>Blue hour</button><button>Night</button></div>
+<div class="row"><label for="time">Time</label><input id="time" type="range" min="0" max="2" step="0.01" value="1">
+<label for="vol">Sound</label><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8">
+<label for="qual">Quality</label><select id="qual"><option value="low">Light</option><option value="medium">Balanced (MacBook Air)</option><option value="high">High</option></select></div>
+<dl><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>Right mouse</dt><dd>look closer (or Z, or scroll)</dd><dt>C</dt><dd>crouch</dd><dt>E</dt><dd>push a swing</dd><dt>1 2 3</dt><dd>day, blue hour, night</dd><dt>P</dt><dd>frame statistics</dd></dl>
+</section>
+<div id="use" hidden>E to push the swing</div>
+<div id="keys">W A S D to walk. Hold the right mouse button to look closer. Esc for the panel.</div>
+<div id="stat" hidden></div>
+<button id="pause">Menu</button>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

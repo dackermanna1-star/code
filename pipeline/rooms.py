@@ -26,7 +26,11 @@ def room(i):
         def shelf(x0, x1, y0, dep):
             for z in np.arange(.15, 2.2, .40):
                 box(x0, x1, y0, y0 + dep, z - .03, z, wh); x = x0 + .03
-                while x < x1 - .1: w = r.uniform(.06, .17); h = r.uniform(.12, .31); n = r.integers(1, 5); c = cols[r.integers(0, 8)]; [box(x + k * w, x + k * w + w * .92, y0 + .02, y0 + dep * .7, z, z + h, c) for k in range(n) if x + k * w < x1 - w]; x += n * w + .015
+                while x < x1 - .1:
+                    w = r.uniform(.06, .17); h = r.uniform(.12, .31); n = r.integers(1, 5); c, c2 = cols[r.integers(0, 8)], cols[r.integers(0, 8)]
+                    for k in range(n):
+                        if x + k * w < x1 - w: a = x + k * w; box(a, a + w * .92, y0 + .02, y0 + dep * .7, z, z + h, c); box(a + w * .08, a + w * .84, y0 + .012, y0 + .02, z + h * .22, z + h * .62, c2 if r.random() < .5 else wh); box(a + w * .2, a + w * .7, y0 + .008, y0 + .012, z + h * .34, z + h * .46, c)
+                    x += n * w + .015
         shelf(-3.3, 3.3, D - .5, .45); shelf(-3.1, -1.1, 2.6, .5); shelf(1.0, 3.2, 2.4, .5)
         if i != 14: box(-1.6, 1.8, 1.3, 1.9, 0, .95, wh); box(-.3, .05, 1.35, 1.7, .95, 1.25, dk)
         em = bl.solidmat('e', (.93, .97, 1), 9)
@@ -41,7 +45,7 @@ def room(i):
         if k == 4: box(-W / 2, -W / 2 + .6, .8, 3.0, 0, .88, wh); box(-W / 2, -W / 2 + .35, .8, 3.0, 1.45, 2.15, wh); box(W / 2 - .62, W / 2, 2.6, 3.25, 0, 1.75, wh)
         box(.9, 1.35, D - .02, D, 1.2, 1.75, tex('pic', (.25, .3, .2))) if k in (1, 4) else None
         warm = [(1, .62, .30), (1, .70, .40), (1, .56, .24), (.95, .88, .74), (1, .66, .34), (1, .74, .48)][k]; l = bpy.data.lights.new('l', 'POINT'); l.energy = 62; l.color = warm; l.shadow_soft_size = .14; o = bpy.data.objects.new('l', l); o.location = (0, 2.1, H - .5); sc.collection.objects.link(o); me = Mesh('s'); me.lathe(Frame((0, 2.1, H - .42)), [(.05, -.09), (.20, .0), (.10, .12), (.02, .14)], 16); d = me.done(); bl.mesh('s', d['v'], d['i'], d['n'], bl.solidmat('sh', warm, 7)); me = Mesh('s2'); me.rod((0, 2.1, H - .3), (0, 2.1, H), .01); d = me.done(); bl.mesh('r', d['v'], d['i'], d['n'], dk)
-    bl.world(sc, (.5, .6, .8), .02); bl.camera(sc, (0, -1.9 if not store else -2.6, 1.35), (0, 2, 1.35), 76 if not store else 88, (384, 384)); sc.cycles.samples = 40; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.threads_mode = 'FIXED'; sc.render.threads = 1; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -.3
+    bl.world(sc, (.5, .6, .8), .02); bl.camera(sc, (0, -1.9 if not store else -2.6, 1.35), (0, 2, 1.35), 76 if not store else 88, (768, 768) if store else (384, 384)); sc.cycles.samples = 28 if store else 40; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.threads_mode = 'FIXED'; sc.render.threads = 1; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -.3
     sc.render.filepath = OUT + '%02d.png' % i; bpy.ops.render.render(write_still=True)
 
 

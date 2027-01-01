@@ -5,7 +5,7 @@ SRC = os.environ.get('TEXSRC', '/tmp/claude-0/s/219663119348/scratchpad/tex/src/
 N = 1024
 # layer -> (source, tile metres, mode, target mean)
 from core import LAYERS
-L = dict(pebble=('gravel_concrete_02', 2.1, 'grey', .46), concrete=('dirty_concrete', 2.0, 'grey', .44), plaster=('white_plaster_02', 2.4, 'grey', .50), silicate=('whitewashed_brick', 2.0, 'half', .52), redbrick=('red_brick_03', 1.15, 'keep', .36),
+L = dict(pebble=('gravel_concrete_02', 2.1, 'grey', .46), concrete=('dirty_concrete', 2.0, 'grey', .44), plaster=('white_plaster_02', 2.4, 'grey', .50), silicate=('whitewashed_brick', 2.0, 'half', .52), redbrick=('red_brick_03', 1.05, 'keep', .36),
          mosaic=(None, .96, 'gen', 0), peelpaint=('peeling_painted_wall', 2.0, 'hue', .48), paintmetal=('green_metal_rust', 1.6, 'hue', .50), rust=('rusty_metal_04', 1.5, 'keep', .36), corrpaint=('rusty_painted_metal', 1.9, 'hue', .48), corrzinc=('corrugated_iron', 1.12, 'grey', .55),
          woodgrey=('wood_planks_grey', 1.5, 'half', .34), woodpaint=('wood_peeling_paint_weathered', 1.3, 'wood', .46), bark=('bark_brown_02', 1.2, 'grey', .30), birch=(None, 1.0, 'gen', 0), snow=(None, 1.5, 'gen', 0), snowpack=('snow_floor', 1.6, 'white', .74), snowdirt=('snow_field_aerial', 4.0, 'dirt', .58),
          asphalt=('asphalt_02', 3.0, 'grey', .26), slush=('asphalt_snow', 2.2, 'half', .44), smooth=('plastered_wall_04', 1.7, 'flat', .5), stained=('concrete_wall_003', 2.2, 'half', .56), bitumen=('clean_asphalt', 1.5, 'grey', .5))
@@ -41,11 +41,17 @@ def one(i):
     elif n == 'mosaic':                                # 48 mm glazed tiles in paper-set sheets, a few missing
         r0 = np.random.default_rng(4); k = 20; c = N // k; y, x = np.mgrid[:N, :N]; iy, ix = (y * k // N), (x * k // N); fy, fx = (y * k / N) % 1, (x * k / N) % 1; e = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy)); j = np.clip((e - .035) / .05, 0, 1); t = .5 * (1 + .09 * r0.standard_normal((k, k)))[iy, ix]; miss = (r0.random((k, k)) < .02)[iy, ix]
         v = np.where(miss, .36 + .05 * tnoise(6, 3), t + .02 * tnoise(9, 5)); v = v * j + (.33 + .05 * tnoise(5, 9)) * (1 - j); a = np.stack([v] * 3, -1).astype(np.float32); tl = r0.normal(0, .5, (k, k, 2))[iy, ix]; h = j * np.where(miss, .2, 1.) * 5 + (fx * tl[..., 0] + fy * tl[..., 1]) * 1.2; NR = nrm(cv2.GaussianBlur(h.astype(np.float32), (0, 0), 1), .5); r = np.where(j > .5, np.where(miss, .9, .30), .9) + .05 * tnoise(20, 8)
-    elif n == 'birch':
-        y, x = np.mgrid[:N, :N]; v = .70 + .05 * tnoise(40, 1, 3, 1) + .03 * tnoise(8, 2, 5, 1); r0 = np.random.default_rng(6); dk = np.zeros((N, N), np.float32)
-        for _ in range(420): cx, cy, w, h = r0.integers(0, N), r0.integers(0, N), int(r0.exponential(26) + 6), int(r0.uniform(1, 4)); [cv2.ellipse(dk, (cx + o, cy), (w, h), 0, 0, 360, float(r0.uniform(.5, 1)), -1, cv2.LINE_AA) for o in (-N, 0, N)]
-        for _ in range(9): cx, cy = r0.integers(0, N), r0.integers(0, N); [cv2.ellipse(dk, (cx + o, cy), (int(r0.uniform(40, 120)), int(r0.uniform(12, 40))), r0.uniform(-15, 15), 0, 360, 1., -1, cv2.LINE_AA) for o in (-N, 0, N)]
-        dk = np.clip(cv2.GaussianBlur(dk, (0, 0), 1.4) * (1 + .35 * tnoise(5, 11)), 0, 1); v = v * (1 - dk) + .07 * dk; a = np.stack([v * .97, v * .99, v], -1).astype(np.float32); NR = nrm((-dk * 3 + .5 * tnoise(6, 3, 4, 1)).astype(np.float32), .8); r = .78 + .1 * dk
+    elif n == 'birch':                                 # papery white skin, short lenticels, black fissured scars
+        y, x = np.mgrid[:N, :N].astype(np.float32); r0 = np.random.default_rng(6); fine = np.zeros((N, N), np.float32); scar = np.zeros((N, N), np.float32)
+        for _ in range(620): cx, cy, w, h = r0.integers(0, N), r0.integers(0, N), int(r0.exponential(20) + 5), int(r0.uniform(1, 3.4)); [cv2.ellipse(fine, (cx + o, cy), (w, h), 0, 0, 360, float(r0.uniform(.25, .9)), -1, cv2.LINE_AA) for o in (-N, 0, N)]
+        for _ in range(11):
+            cx, cy, w, h = r0.integers(0, N), r0.integers(0, N), r0.uniform(30, 105), r0.uniform(14, 44)
+            for ox in (-N, 0, N):
+                for oy in (-N, 0, N): q = np.abs(x - cx - ox) / w + np.maximum((y - cy - oy) / h, (cy + oy - y) / (h * 1.7)) ** 1.0; scar = np.maximum(scar, np.clip(1.25 - q, 0, 1))
+        wx, wy = 9 * tnoise(22, 21) + 4 * tnoise(6, 22), 5 * tnoise(26, 23) + 3 * tnoise(5, 24); rm = lambda m: cv2.remap(m, (x + wx.astype(np.float32)) % (N - 1), (y + wy.astype(np.float32)) % (N - 1), cv2.INTER_LINEAR)
+        fine = cv2.remap(cv2.GaussianBlur(fine, (0, 0), 1.0), (x + wx.astype(np.float32)) % (N - 1), (y + (4 * tnoise(40, 25) + .8 * tnoise(7, 26)).astype(np.float32)) % (N - 1), cv2.INTER_LINEAR); crack = np.clip(.5 + .55 * tnoise(3.5, 31, 1, 3), 0, 1); sc = np.clip((rm(scar) * 1.5 + .16 * tnoise(9, 32, 3, 1) + .10 * tnoise(2.5, 33)) * 2.4 - .75, 0, 1)
+        v = .69 + .045 * tnoise(46, 1, 3, 1) + .03 * tnoise(8, 2, 5, 1) + .018 * tnoise(1.6, 9); grey = np.clip(.5 + .5 * tnoise(60, 41), 0, 1) * .10; v = v - grey; v = v * (1 - .78 * fine); dark = .05 + .13 * crack ** 2; v = v * (1 - sc) + dark * sc
+        a = np.stack([v * (.955 - .03 * fine), v * .985, v * (1 + .03 * fine)], -1).astype(np.float32); NR = nrm((-fine * 1.6 + sc * (2.5 * crack - .5) + .45 * tnoise(6, 3, 4, 1)).astype(np.float32), .8); r = .76 + .16 * sc
     else:                                              # fresh powder: soft lumps, fine crystals
         h = 2.6 * tnoise(70, 1) + 1.1 * tnoise(26, 2) + .45 * tnoise(9, 3) + .26 * tnoise(3.2, 4) + .22 * tnoise(1.7, 5); c = cv2.GaussianBlur(h, (0, 0), 1); cv = c - cv2.GaussianBlur(c, (0, 0), 6); v = .90 + .018 * cv + .010 * tnoise(2, 7); a = np.stack([v * 1.006, v, v * .992], -1).astype(np.float32); NR = nrm(h.astype(np.float32), .42); r = .62 + .06 * tnoise(3, 8)
     os.makedirs(OUT, exist_ok=True); q = [cv2.IMWRITE_JPEG_QUALITY, 86, cv2.IMWRITE_JPEG_OPTIMIZE, 1]
@@ -72,7 +78,8 @@ def fir():
 def curtains():
     """RGBA window dressings seen from outside: nets, drapes, blinds, plants on the sill."""
     W = 384; out = []; r = np.random.default_rng(9); y, x = np.mgrid[:W, :W].astype(np.float32) / W
-    def folds(f, p, k=1.): return .5 + .5 * np.sin(x * f * 6.28 + p + .6 * np.sin(x * 17 + p) + k * .25 * np.sin(y * 3 + p))
+    def folds(f, p, k=1.):
+        w = x + .018 * np.sin(x * 11 + p) + .011 * np.sin(x * 29 + p * 2) + k * .006 * np.sin(y * 4 + p); a = .5 + .5 * np.sin(x * 7.3 + p * 1.7); q = .5 + .5 * np.sin(w * f * 6.28 + p); return np.clip(.62 + (q ** 1.5 - .45) * (.16 + .34 * a) + .10 * np.sin(x * 5 + p), 0, 1)
     def drape(C, A, lo, hi, col, f): m = ((x > lo) & (x < hi)).astype(np.float32); m = cv2.GaussianBlur(m, (0, 0), 1); s = .45 + .55 * folds(f, lo * 9 + f); return C * (1 - m[..., None]) + (np.array(col) * s[..., None]) * m[..., None], np.maximum(A, m)
     def plant(C, A, cx, h, col=(.20, .30, .13)):
         pot = (np.abs(x - cx) < .055 - .02 * (y - .90) * 8) & (y > .88); C[pot] = np.array([.42, .25, .17]) * (1 - .4 * ((x[pot] - cx) / .05)[..., None]); A[pot] = 1

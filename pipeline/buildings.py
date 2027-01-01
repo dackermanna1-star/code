@@ -423,10 +423,10 @@ def entrance(K, F, c, num, tint, flats, fsplit=.4, top=.42, canz=2.78, wm='plast
     porch(K, F, c, top=top, side=1 if num % 2 else -1); canopy(K, F, c, canz, posts=posts, tint=['#54646b', '#5d6a58', '#6b5c50'][num % 3])
     G = F.at(c, -rec)
     for x, sg in ((a, 1), (b, -1)):
-        P = [F.p(x, 0, z0), F.p(x, -rec, z0), F.p(x, -rec, z1), F.p(x, 0, z1)]; S.quad(P if sg > 0 else P[::-1], wm, wt, sub=.6)
-    S.quad([F.p(a, -rec, z1), F.p(b, -rec, z1), F.p(b, 0, z1), F.p(a, 0, z1)], wm, wt); S.quad([F.p(a, 0, top), F.p(b, 0, top), F.p(b, -rec - .1, top), F.p(a, -rec - .1, top)], 'concrete', (.42, .42, .42))
+        P = [F.p(x, 0, z0), F.p(x, -rec - .05, z0), F.p(x, -rec - .05, z1), F.p(x, 0, z1)]; S.quad(P if sg > 0 else P[::-1], wm, wt, sub=.6)
+    S.quad([F.p(a, -rec - .05, z1), F.p(b, -rec - .05, z1), F.p(b, 0, z1), F.p(a, 0, z1)], wm, wt); S.quad([F.p(a, 0, top), F.p(b, 0, top), F.p(b, -rec - .1, top), F.p(a, -rec - .1, top)], 'concrete', (.42, .42, .42))
     D, x0, W = door(K, G, 0, top + .01, dw, 2.02, tint, .0, leaf2=.38, num=num, seed=num)
-    h = z1 - top; S.quad([G.p(-.74, -.03, top), G.p(.74, -.03, top), G.p(.74, -.03, z1), G.p(-.74, -.03, z1)], 'paintmetal', tint)
+    h = z1 - top; S.quad([G.p(-.78, -.03, top - .02), G.p(.78, -.03, top - .02), G.p(.78, -.03, z1 + .03), G.p(-.78, -.03, z1 + .03)], 'paintmetal', tint)
     bulb(K, F, c + .02, canz - .16, .32, 16, [(1, .60, .27), (1, .66, .34), (.86, .93, 1)][num % 3])
     decal(K, F, 'pod%d' % num, c - 1.02, 2.30, .40, .28, .012)
     # notice board and paper strata
@@ -607,7 +607,7 @@ def store(K):
     for a in (d0 - .66, d1 + .66): S.rod(F.p(a, 0, 2.3), F.p(a, 1.2, 2.62), .014, 6, mat='paintmetal', tint='#7b8083')
     icicles(K, F.p(d0 - .7, 1.3, 2.62), F.p(d1 + .7, 1.3, 2.62), 12, .05, .4)
     S.bbox(F, 1.6, 10.4, .04, .22, 2.92, 3.56, .01, 'smooth', '#c9cccd'); decal(K, F, 'sign_main', 6.0, 3.24, 8.66, .56, .2225); S.pillow(F, 1.6, 10.4, .03, .22, 3.555, .09, K.rng, res=.3)
-    K.lights.append(('area', F.p(6, .45, 3.2), F.n * .6 - Z * .8, 90, (.72, .86, 1.0), 8.2, .5))
+    K.lights.append(('area', F.p(6, .45, 3.2), F.n * .6 - Z * .8, 62, (.72, .86, 1.0), 8.2, .5))
     S.bbox(F, .25, .85, .02, .10, 2.05, 2.45, .006, 'bitumen', '#222222'); decal(K, F, 'led24', .55, 2.25, .56, .36, .102)
     for s in (4.9, 7.1): S.bbox(F, s - .16, s + .16, .0, .16, 2.66, 2.74, .01, 'smooth', '#8a8d8f'); K.glow.quad([F.p(s + .14, .15, 2.655), F.p(s - .14, .15, 2.655), F.p(s - .14, .02, 2.655), F.p(s + .14, .02, 2.655)], tint=(.85, .93, 1)); K.lights.append(('point', F.p(s, .2, 2.56), None, 15, (.85, .93, 1)))
     for a, b in ((1.0, 4.7), (7.3, 11.2)): K.lights.append(('area', F.p((a + b) / 2, .03, 1.7), F.n - Z * .25, 46, (1, .93, .80), b - a, 1.3))

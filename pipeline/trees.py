@@ -6,7 +6,7 @@ SP = dict(
     linden=dict(h=8.6, r=.150, lv=4, first=.24, n=(24, 13, 9, 7), ang=(52, 42, 40, 38), lr=(.50, .46, .42, .40), up=(.16, .10, .06, .03), wob=.10, seg=(12, 8, 5, 3), bark='bark', tint=(.50, .49, .48)),
     birch=dict(h=10.8, r=.118, lv=4, first=.30, n=(34, 13, 8, 5), ang=(38, 42, 36, 30), lr=(.34, .46, .62, .62), up=(.10, -.03, -.20, -.34), wob=.07, seg=(14, 7, 6, 4), bark='birch', tint=(.53, .53, .52)),
     rowan=dict(h=4.6, r=.055, lv=4, first=.22, n=(14, 9, 7, 5), ang=(42, 40, 40, 38), lr=(.55, .46, .44, .40), up=(.16, .10, .02, .0), wob=.10, seg=(9, 6, 4, 3), bark='bark', tint=(.56, .55, .53)),
-    bush=dict(h=1.5, r=.010, lv=3, first=.15, n=(8, 6, 4), ang=(34, 36, 36), lr=(.55, .5, .45), up=(.06, .04, 0), wob=.14, seg=(6, 4, 3), bark='bark', tint=(.52, .46, .42)),
+    bush=dict(h=1.5, r=.010, lv=3, first=.15, n=(8, 6, 4), ang=(34, 36, 36), lr=(.55, .5, .45), up=(.06, .04, 0), wob=.085, seg=(12, 7, 4), bark='bark', tint=(.52, .46, .42)),
 )
 
 
@@ -28,7 +28,7 @@ def grow(sp, seed):
         P = np.array(P); t = np.linspace(0, 1, n + 1); end = .12 if lv == 0 else .30; rr = R * (1 - (1 - end) * t ** (.85 if lv == 0 else 1)); rr = np.maximum(rr, .0011)
         if lv == 0 and sp != 'bush': rr[0] *= 1.55; rr[1] *= 1.05
         if R > .0125:
-            dark = sp == 'birch' and R < .03; nn = 11 if R > .08 else 7 if R > .03 else 5
+            dark = sp == 'birch' and R < .03; nn = 20 if R > .08 else 9 if R > .03 else 6
             PP, RR = (spline(P, n * 3), np.interp(np.linspace(0, 1, n * 3), t, rr)) if R > .04 else (P, rr)
             wood.tube(PP, RR, nn, 'bark' if dark else q['bark'], (.34, .30, .29) if dark else q['tint'], snow=.9, caps=False, uvs=1)
             for a in range(len(PP) - 1):           # ridge of snow on anything flat enough to hold it
@@ -66,13 +66,13 @@ def fir(K, x, y, z, sc, seed):
     """Spruce under load: needle cards bend beneath separate pads of snow."""
     r = np.random.default_rng(seed + 5); S = K.solid; H = 5.6 * sc; S.tube([(x, y, z - .2), (x, y, z + H * .5), (x + .03, y, z + H)], [.085 * sc, .05 * sc, .006], 8, 'bark', (.42, .38, .35)); n = int(19 * sc ** .5); ph = 0
     for i in range(n):
-        f = (i + .3) / n; h = z + .38 + (H - .5) * f; R = (1.62 * (1 - f) ** .85 + .10) * sc; m = int(8 - 3 * f)
+        f = (i + .3) / n; h0 = z + .38 + (H - .5) * f; R = (1.62 * (1 - f) ** .85 + .10) * sc; m = int(8 - 3 * f)
         for j in range(m):
-            ph += 2.4; a = ph + r.normal(0, .15); L = R * r.uniform(.8, 1.12); w = L * .46; d = np.array([np.cos(a), np.sin(a), 0]); s = np.array([-d[1], d[0], 0]); u = np.linspace(0, 1, 5)[:, None]; v = np.linspace(-1, 1, 3)[None]
+            ph += 2.4; a = ph + r.normal(0, .15); L = R * r.uniform(.66, 1.2); h = h0 + r.normal(0, .10) * sc; w = L * .46; d = np.array([np.cos(a), np.sin(a), 0]); s = np.array([-d[1], d[0], 0]); u = np.linspace(0, 1, 5)[:, None]; v = np.linspace(-1, 1, 3)[None]
             zz = h + L * (.10 * u - .62 * u ** 1.7 * (1 - .55 * f)) - .22 * w * np.abs(v) ** 1.5 + 0 * u; P = np.array([x, y, 0]) + d * (L * u)[..., None] + s * (w * v * np.ones_like(u))[..., None]; P[..., 2] += zz
             K.net.grid(P, 'smooth', (.5, .5, .5), uv=np.stack(np.broadcast_arrays((v + 1) / 2, u), -1), two=True); K.net.X[-1][:, 0] = 1; K.net.X[-2][:, 0] = 1
             g = np.linspace(.10, .97, 7)[:, None]; e = np.linspace(-1, 1, 5)[None]; ww = w * .66 * np.sin(np.pi * np.clip(g * .86 + .10, 0, 1)) ** .6; hh = .085 * sc * (1 - e ** 2) ** .6 * np.sin(np.pi * g) ** .45 * (1 + .3 * np.sin(g * 17 + j)) * r.uniform(.5, 1.25)
-            gz = h + L * (.10 * g - .62 * g ** 1.7 * (1 - .55 * f)) - .22 * w * np.abs(e * ww / w) ** 1.5 + hh + .004; Q = np.array([x, y, 0]) + d * (L * g * np.ones_like(e))[..., None] + s * (ww * e)[..., None]; Q[..., 2] += gz; S.grid(Q, 'snow', (.5, .5, .5))
+            gz = h + L * (.10 * g - .62 * g ** 1.7 * (1 - .55 * f)) - .22 * w * np.abs(e * ww / w) ** 1.5 + hh + .004; Q = np.array([x, y, 0]) + d * (L * g * np.ones_like(e))[..., None] + s * (ww * e)[..., None]; Q[..., 2] += gz; S.grid(Q, 'snow', (.5, .5, .5), flip=True)
     K.col.append(('circle', (x, y), 1.05 * sc))
 
 

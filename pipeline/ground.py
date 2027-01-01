@@ -93,7 +93,7 @@ chunk = cv2.GaussianBlur(np.maximum(noise(.24, 21, 2), noise(.17, 22, 2)), (0, 0
 bank = np.exp(-((dR - .52) / .42) ** 2) * (.72 + .30 * noise(1.9, 23, 2)).clip(.2, 1.5)
 bh = np.minimum(amp * bank, .74)
 H = np.maximum(H, H * (1 - ss(.05, .3, bh)) + (.05 + bh * (1 + .24 * np.clip(chunk, -.6, 1.5)) + .25 * ss(.3, 1.3, dR)) * ss(.05, .3, bh))
-dirt = np.maximum(dirt, .62 * ss(.1, .45, bh) * ss(.95, .1, dR) * (.75 + .3 * n_small))
+dirt = np.maximum(dirt, .46 * ss(.1, .45, bh) * ss(.62, .0, dR) * (.7 + .35 * n_small))
 
 # --- tyre ruts
 def ruts(pts, depth, seed, gauge=1.42, tw=.19, slip=0):
@@ -115,7 +115,7 @@ def ruts(pts, depth, seed, gauge=1.42, tw=.19, slip=0):
                 e0 = c + nn[j] * 0; e1 = c + nn[j] * e * tw * .47 + d[j] * .05
                 A = np.array([px(*e0), px(*e1)]); cv2.line(tr, *[tuple(np.round(v * 16).astype(int)) for v in A], 1.0, 1, cv2.LINE_AA, 4)
         H += -depth * mf + .45 * depth * np.clip(wide * 1.5 - mf, 0, 1) + .006 * tr * mf
-        dirt = np.maximum(dirt, mf * (.5 + .2 * n_small)); bare = np.maximum(bare, mf * ss(.1, 1.2, noise(1.7, seed + 50, 2)))
+        dirt = np.maximum(dirt, mf * (.5 + .2 * n_small)); bare = np.maximum(bare, mf * (.16 + .62 * ss(.2, 1.9, noise(2.8, seed + 50, 2) + .45 * noise(.5, seed + 70, 2))))
 
 mainr = ROAD
 for i, (o, dp) in enumerate([(-.9, .026), (-.5, .02), (-1.25, .018), (.6, .016)]):
@@ -160,6 +160,13 @@ k = ss(1.15, .55, r); H = H * (1 - k) + .004 * k; bare = np.maximum(bare, k); ic
 MH2 = (-18.6, 2.6); r = np.hypot(X - MH2[0], Y - MH2[1]) + .10 * n_mid
 k = ss(1.0, .5, r); H = H * (1 - k) + .13 * k; bare = np.maximum(bare, k * .9); ice = np.maximum(ice, k * .5)
 
+# snow does not stand in cliffs: relax everything steeper than its angle of repose, unevenly
+S = (1.15 + .35 * ss(-1, 1.2, n_small)) * PX
+for it in range(34):
+    for a, b, q in ((1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1), (1, 1, 1.414), (-1, 1, 1.414), (1, -1, 1.414), (-1, -1, 1.414))[(0 if it % 2 else 4):(4 if it % 2 else 8)]:
+        g = np.roll(H, (a, b), (0, 1)); H = np.minimum(H, g + S * q)
+keep = H.copy(); H = cv2.GaussianBlur(H, (0, 0), 1.6); H += .4 * (keep - H)
+
 # --- prints
 def boot(L=.305, W=.115):
     n = 26; u, v = np.meshgrid(np.linspace(-1.25, 1.25, int(L * 1.25 / PX) | 1), np.linspace(-1.5, 1.5, int(W * 1.5 / PX) | 1))
@@ -203,11 +210,12 @@ for i, p in enumerate(LONE): walk(p, .20, 2000 + i, jit=.05, rim=.02, floor=.15,
 pc = ((PLAY[0] + PLAY[1]) / 2, (PLAY[2] + PLAY[3]) / 2); q = np.sqrt(((X - pc[0]) / 8.4) ** 2 + ((Y - pc[1]) / 6.0) ** 2) + .16 * n_mid + .10 * n_big
 k = ss(1.02, .55, q) * .62; H = H * (1 - k) + (.275 + .022 * n_mid + .016 * n_small) * k; packed = np.maximum(packed, k * .5); dirt = np.maximum(dirt, k * .10)
 r = np.random.default_rng(99)
-for i in range(170):
-    a = np.array([r.uniform(PLAY[0], PLAY[1]), r.uniform(PLAY[2], PLAY[3])]); pts = [a]
-    th = r.uniform(0, 6.28)
-    for _ in range(3): th += r.normal(0, .8); a = np.clip(a + np.array([np.cos(th), np.sin(th)]) * r.uniform(1.0, 2.6), [PLAY[0], PLAY[2]], [PLAY[1], PLAY[3]]); pts.append(a)
-    walk(pts, .085, 3000 + i, jit=.08, step=.48, rim=.014, floor=.14, scale=r.uniform(.66, 1.05), soft=r.uniform(0, .25))
+def into(a):
+    q = (a - np.array(pc)) / [8.6, 6.1]; l = np.hypot(*q); return np.array(pc) + (q * (r.uniform(.45, .96) / l) if l > 1 else q) * [8.6, 6.1]
+for i in range(150):
+    t = r.uniform(0, 6.28); a = np.array(pc) + np.array([np.cos(t) * 8.6, np.sin(t) * 6.1]) * np.sqrt(r.random()) * .97; pts = [a]; th = r.uniform(0, 6.28)
+    for _ in range(3): th += r.normal(0, .8); a = into(a + np.array([np.cos(th), np.sin(th)]) * r.uniform(1.0, 2.6)); pts.append(a)
+    walk(pts, .062, 3000 + i, jit=.08, step=.48, rim=.014, floor=.14, scale=r.uniform(.66, 1.05), soft=r.uniform(0, .25))
 for i, (p, w, tr) in enumerate(PATHS):           # shallow prints on packed snow
     for q in range(int(7 * tr)): walk(p, .009, 4000 + i * 20 + q, jit=w * .24, rim=.002, rev=q % 2)
 for q in range(16):
