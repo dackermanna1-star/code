@@ -121,4 +121,33 @@ void noise2(f32*o,int W,int H,f32 sx,f32 sy,f32 ox,f32 oy,f32 t,int oct){
 void wpos(const f32*z,const Cam*oc,f32*P){ 
   #pragma omp parallel for
   for(int y=0;y<oc->H;y++) for(int x=0;x<oc->W;x++){ size_t k=(size_t)y*oc->W+x; f32 d[3]; ray(*oc,x,y,d); f32 zz=min(z[k],1e5f); for(int e=0;e<3;e++) P[3*k+e]=oc->p[e]+d[e]*zz; } }
+
+// rigid layer (gloves, watch): RGBA premultiplied plate whose parts may each have moved (M[p]: 3x4 rig->rig).  forward z-splat with part ids, exact inverse gather
+void reprojL(const f32*col,const f32*dep,const f32*part,const Cam*pc,const Cam*oc,const f32*M,int np,f32*co,f32*zo,f32*wo){
+  int W=oc->W,H=oc->H,PW=pc->W,PH=pc->H; vector<std::atomic<uint64_t>> zb((size_t)W*H); vector<f32> IM(np*12);
+  for(int p=0;p<np;p++){ const f32*m=M+12*p; f32*q=&IM[12*p]; for(int i=0;i<3;i++){ for(int j=0;j<3;j++) q[i*4+j]=m[j*4+i]; q[i*4+3]=-(m[0*4+i]*m[3]+m[1*4+i]*m[7]+m[2*4+i]*m[11]); } }
+  auto ap=[](const f32*m,const f32*P,f32*Q){ for(int i=0;i<3;i++) Q[i]=m[i*4]*P[0]+m[i*4+1]*P[1]+m[i*4+2]*P[2]+m[i*4+3]; };
+  #pragma omp parallel for
+  for(int i=0;i<W*H;i++) zb[i].store(~0ull,std::memory_order_relaxed);
+  f32 mag=max(1.f,oc->fx/pc->fx*1.02f);
+  #pragma omp parallel for schedule(dynamic,16)
+  for(int y=0;y<PH;y++) for(int x=0;x<PW;x++){ size_t k=(size_t)y*PW+x; f32 z=dep[k]; if(!(z<50.f)||col[4*k+3]<.004f) continue; int p=min(np-1,max(0,(int)lrintf(part[k]*16))); f32 d[3]; ray(*pc,x,y,d); f32 P[3]={pc->p[0]+d[0]*z,pc->p[1]+d[1]*z,pc->p[2]+d[2]*z},Q[3]; ap(M+12*p,P,Q); f32 X,Y,Z; if(!proj(*oc,Q,X,Y,Z)) continue; f32 mg=mag*min(3.f,max(1.f,(oc->fx/Z)/(pc->fx/z))); int r=mg>1.5f?2:1; int xa=(int)floorf(X),ya=(int)floorf(Y); uint32_t zi; memcpy(&zi,&Z,4); uint64_t v=((uint64_t)zi<<32)|(uint32_t)p;
+    for(int j=-r+1;j<=r;j++)for(int i=-r+1;i<=r;i++){ int a=xa+i,b=ya+j; if(a<0||b<0||a>=W||b>=H||fabsf(X-a)>.5f*mg+.3f||fabsf(Y-b)>.5f*mg+.3f) continue; auto&q=zb[(size_t)b*W+a]; uint64_t o=q.load(std::memory_order_relaxed); while(v<o&&!q.compare_exchange_weak(o,v,std::memory_order_relaxed)); } }
+  #pragma omp parallel for schedule(dynamic,16)
+  for(int y=0;y<H;y++) for(int x=0;x<W;x++){ size_t k=(size_t)y*W+x; uint64_t v=zb[k].load(std::memory_order_relaxed); for(int c=0;c<4;c++) co[4*k+c]=0; zo[k]=INFZ; wo[k]=0; if(v==~0ull) continue; uint32_t zi=v>>32; f32 z; memcpy(&z,&zi,4); int p=v&0xff; f32 d[3]; ray(*oc,x,y,d); f32 Q[3]={oc->p[0]+d[0]*z,oc->p[1]+d[1]*z,oc->p[2]+d[2]*z},P[3],X,Y,Z; ap(&IM[12*p],Q,P); if(!proj(*pc,P,X,Y,Z)) continue; if(X<-1||Y<-1||X>PW||Y>PH) continue;
+    X=min(max(X,0.f),PW-1.001f); Y=min(max(Y,0.f),PH-1.001f); int ix=(int)X,iy=(int)Y; f32 wx[4],wy[4],s[4]={0,0,0,0},lo[4],hi[4]; for(int c=0;c<4;c++){lo[c]=1e9f;hi[c]=-1e9f;} cub(X-ix,wx); cub(Y-iy,wy);
+    for(int j=0;j<4;j++){ int yy=min(max(iy+j-1,0),PH-1); for(int i=0;i<4;i++){ int xx=min(max(ix+i-1,0),PW-1); const f32*q=col+4*((size_t)yy*PW+xx); f32 w=wx[i]*wy[j]; for(int c=0;c<4;c++){ s[c]+=w*q[c]; if((i==1||i==2)&&(j==1||j==2)){lo[c]=min(lo[c],q[c]);hi[c]=max(hi[c],q[c]);} } } }
+    for(int c=0;c<4;c++) co[4*k+c]=min(max(s[c],lo[c]),hi[c]); f32 zp=dep[(size_t)min(PH-1,(int)lrintf(Y))*PW+min(PW-1,(int)lrintf(X))]; f32 e=fabsf(zp-Z)/.004f; zo[k]=z; wo[k]=max(.02f,1.f-min(1.f,max(0.f,e-.5f))); }
+}
+
+// film response in one pass: exposure, bloom mix, falloff, lateral CA, AgX-style curve, look, grain -> 8 bit
+void film(const f32*in,const f32*bl,int BW,int BH,int W,int H,f32 k,const f32*gain,const f32*warm,f32 sat,f32 con,f32 vig,f32 ca,f32 grain,int seed,uint8_t*out){
+  static f32 lut[4097]; static bool init=false; if(!init){ for(int i=0;i<=4096;i++){ f32 q=i/4096.f,q2=q*q,q4=q2*q2; lut[i]=min(1.f,max(0.f,15.5f*q4*q2-40.14f*q4*q+31.96f*q4-6.868f*q2*q+.4298f*q2+.1191f*q-.00232f)); } init=true; }
+  const f32 M[9]={.842479062f,.0784336f,.0792237f,.0423282f,.8784686f,.0791661f,.0423757f,.0784336f,.8791430f}, I[9]={1.19687900f,-.09802088f,-.09902975f,-.05289685f,1.15190313f,-.09896118f,-.05297163f,-.09804346f,1.15107368f};
+  #pragma omp parallel for schedule(static)
+  for(int y=0;y<H;y++){ f32 dy=(y-H*.5f)/(W*.5f); for(int x=0;x<W;x++){ f32 dx=(x-W*.5f)/(W*.5f),r2=dx*dx+dy*dy,c[3],b[3]; bil(bl,BW,BH,3,(x+.5f)*BW/W-.5f,(y+.5f)*BH/H-.5f,b);
+    for(int e=0;e<3;e++){ f32 s=e==1?0:(e==0?ca:-ca); f32 X=x+(x-W*.5f)*s,Y=y+(y-H*.5f)*s; if(s!=0){ X=min(max(X,0.f),W-1.001f);Y=min(max(Y,0.f),H-1.001f); int i=(int)X,j=(int)Y; f32 a=X-i,d=Y-j; const f32*p=in+3*((size_t)j*W+i)+e; c[e]=(p[0]*(1-a)+p[3]*a)*(1-d)+(p[3*W]*(1-a)+p[3*W+3]*a)*d; } else c[e]=in[3*((size_t)y*W+x)+e]; c[e]=(min(c[e],200.f)*gain[e]*(1-k)+k*b[e]*warm[e])*(1-vig*r2); }
+    f32 t[3],l=0; for(int e=0;e<3;e++){ f32 v=max(1e-10f,M[e*3]*c[0]+M[e*3+1]*c[1]+M[e*3+2]*c[2]); v=min(1.f,max(0.f,(log2f(v)+12.47393f)/16.5f))*4096; int i=min(4095,(int)v); v=lut[i]+(lut[i+1]-lut[i])*(v-i); t[e]=v; } l=.2126f*t[0]+.7152f*t[1]+.0722f*t[2]; f32 lc=powf(max(l,0.f),con); for(int e=0;e<3;e++) t[e]=lc+sat*(powf(t[e],con)-lc);
+    f32 o[3]; for(int e=0;e<3;e++) o[e]=min(1.f,max(0.f,I[e*3]*t[0]+I[e*3+1]*t[1]+I[e*3+2]*t[2])); f32 lm=(o[0]+o[1]+o[2])/3,g=0; if(grain>0){ f32 n1=h01(x,y,seed)+h01(x,y,seed+7777)-1.f, n2=vn(x*.55f+seed*13.7f,y*.55f+seed*5.3f,seed*.37f)-.5f; g=(n1*.45f+n2*1.5f)*grain*(1.15f-lm)*1.1f; }
+    f32 di=(h01(x,y,seed+999)-.5f)/255.f; for(int e=0;e<3;e++) out[3*((size_t)y*W+x)+e]=(uint8_t)min(255.f,max(0.f,(o[e]+g+di)*255.f+.5f)); } } }
 }

@@ -18,7 +18,7 @@ def pick(r, n, xr, yr, cond):
 def glb(uid): 
     a = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f'{SP}/dl/obj/glb/{uid}.glb'); o = [q for q in bpy.data.objects if q not in a and q.type == 'MESH']; return o
 def build():
-    S = reset(40); r = np.random.default_rng(21); m, g, b = new_mat('ground'); geo = g('ShaderNodeNewGeometry'); P = geo.outputs['Position']; at = lambda n: g('ShaderNodeAttribute', attribute_name=n).outputs['Fac']
+    S = reset(28); r = np.random.default_rng(21); m, g, b = new_mat('ground'); geo = g('ShaderNodeNewGeometry'); P = geo.outputs['Position']; at = lambda n: g('ShaderNodeAttribute', attribute_name=n).outputs['Fac']
     c1, r1, h1 = pbr(g, 'brown_mud_leaves_01', 1.9, detile=False); c2, r2, h2 = pbr(g, 'coast_sand_01', 2.1, detile=False, tint=(1.06, 1.03, .97), val=1.15); f = at('sand'); c = g.mix(f, c1, c2); wet = at('wet'); c = g.mix(1., c, g.ramp(wet, [(0, 1.), (1, .42)]), 'MULTIPLY'); g.set(b, 'Base Color', c); g.set(b, 'Roughness', g.m('MAXIMUM', g.mix(wet, g.mix(f, r1, r2), (.3,) * 3), g.ramp(g.m('SUBTRACT', ZW + .5, g('ShaderNodeSeparateXYZ', {0: P}).outputs[2]), [(.495, 0), (.505, .9)]))); g.set(b, 'Normal', bump(g, g.mix(f, h1, h2), .9, .035))
     em = g('ShaderNodeEmission', {'Color': (.30, .33, .36, 1)}); dp = g.m('MULTIPLY', g.ramp(g.m('SUBTRACT', ZW + .5 - .17, g('ShaderNodeSeparateXYZ', {0: P}).outputs[2]), [(.47, 0), (.53, 1)]), g('ShaderNodeLightPath').outputs['Is Camera Ray'])      # the deep bed is invisible under blackwater: keep it neutral so blade edges don't pick up a dark fringe
     g.set(next(n for n in g.n if n.type == 'OUTPUT_MATERIAL'), 'Surface', g('ShaderNodeMixShader', {0: dp, 1: b, 2: em}).outputs[0])

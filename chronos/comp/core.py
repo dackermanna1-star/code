@@ -86,14 +86,7 @@ def agx(x, sat=1.12, contrast=1.08):
 def bloom(x, k=.06, warm=(1.06, 1., .93)):
     h = cv2.resize(x, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); h = np.minimum(h, 40); b = sum(w * cv2.GaussianBlur(h, (0, 0), s) for w, s in ((.5, 3), (.3, 10), (.2, 34))); return x * (1 - k) + k * cv2.resize(b, (x.shape[1], x.shape[0]), interpolation=cv2.INTER_LINEAR) * np.array(warm, np.float32)
 _gr = None
-def finish(x, ev=0., wb=(1, 1, 1), fr=0, sat=1.12, contrast=1.08, grain=.010, vig=.16, blo=.06, ca=.0006):
-    """exposure -> bloom -> film curve -> lens falloff -> lateral CA -> sensor grain -> 8 bit"""
-    global _gr
-    H, W = x.shape[:2]; x = np.minimum(x, 200) * (2 ** ev * np.array(wb, np.float32)); x = bloom(x.astype(np.float32), blo); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r2 = ((xx - W / 2) ** 2 + (yy - H / 2) ** 2) / (W / 2) ** 2; x = x * (1 - vig * r2)[..., None]
-    if ca:
-        for c, k in ((0, 1 + ca), (2, 1 - ca)): x[..., c] = cv2.warpAffine(x[..., c], np.array([[k, 0, W / 2 * (1 - k)], [0, k, H / 2 * (1 - k)]], np.float32), (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
-    y = agx(x, sat, contrast)
-    if grain:
-        if _gr is None: r = np.random.default_rng(0); _gr = [cv2.GaussianBlur(r.normal(0, 1, (H + 64, W + 64, 1)).astype(np.float32) * .8 + .2 * r.normal(0, 1, (H + 64, W + 64, 1)).astype(np.float32), (0, 0), .65).reshape(H + 64, W + 64, 1) * 1.7 for _ in range(6)]
-        q = np.random.default_rng(fr); a, b = q.integers(0, 64, 2); g = _gr[q.integers(0, 6)][a:a + H, b:b + W]; lum = y.mean(-1, keepdims=True); y = y + g * grain * (1.15 - lum) * 1.1
-    return (np.clip(y, 0, 1) * 255 + .5).astype(np.uint8)
+def finish(x, ev=0., wb=(1, 1, 1), fr=0, sat=1.12, contrast=1.08, grain=.022, vig=.16, blo=.06, ca=.0006):
+    """exposure -> bloom -> film curve -> lens falloff -> lateral CA -> sensor grain -> 8 bit (kern.film)"""
+    H, W = x.shape[:2]; x = np.ascontiguousarray(x, np.float32); g = (2 ** ev * np.array(wb, np.float32)).astype(np.float32); h = np.minimum(cv2.resize(x, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA) * g, 40); h8 = cv2.resize(h, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); b = .5 * cv2.GaussianBlur(h, (0, 0), 3) + cv2.resize(.3 * cv2.GaussianBlur(h8, (0, 0), 2.5) + .2 * cv2.GaussianBlur(h8, (0, 0), 8.5), (h.shape[1], h.shape[0]), interpolation=cv2.INTER_LINEAR); b = np.ascontiguousarray(b, np.float32); o = np.empty((H, W, 3), np.uint8)
+    L.film(A(x), A(b), b.shape[1], b.shape[0], W, H, F(blo), A(g), A(np.array((1.06, 1., .93), np.float32)), F(sat), F(contrast), F(vig), F(ca), F(grain), int(fr) & 0xffff, o.ctypes.data_as(C.POINTER(C.c_uint8))); return o

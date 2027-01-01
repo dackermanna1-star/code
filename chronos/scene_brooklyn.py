@@ -103,7 +103,7 @@ def mats():
     for n, c, r, me in (('rail', (.16, .115, .075), .42, 1.), ('pv', (.012, .018, .035), .12, 0.), ('cable', (.33, .31, .28), .5, .6)): m, g, b = new_mat(n); g.set(b, 'Base Color', (*c, 1)); b.inputs['Roughness'].default_value = r; b.inputs['Metallic'].default_value = me; M[n] = m
     return M
 def build():
-    S = reset(36); r = np.random.default_rng(8); M = mats(); B = Bx()
+    S = reset(26); r = np.random.default_rng(8); M = mats(); B = Bx()
     # --- ground: granite promenade, tidal marsh terrace, far shores
     m, g, b = new_mat('ground'); at = lambda n: g('ShaderNodeAttribute', attribute_name=n).outputs['Fac']; P = g('ShaderNodeNewGeometry').outputs['Position']; c1, r1, h1 = pbr(g, 'granite_tile_03', 2.4, detile=False, sat=.6, tint=(1, .95, .88)); c2, r2, h2 = pbr(g, 'brown_mud_02', 2.5, sat=.9, val=.6); veg = g.mix(g.noise(P, .03, 5), (.050, .075, .022), (.15, .135, .06)); c = g.mix(at('pav'), g.mix(at('veg'), c2, veg), c1); g.set(b, 'Base Color', c); g.set(b, 'Roughness', g.mix(at('pav'), g.mix(at('wet'), (.8, .8, .8), (.3, .3, .3)), r1)); g.set(b, 'Normal', bump(g, g.mix(at('pav'), h2, h1), .6, .05))
     z_ = g('ShaderNodeSeparateXYZ', {0: P}).outputs[2]; em = g('ShaderNodeEmission', {'Color': (.055, .075, .065, 1)}); dp = g.m('MULTIPLY', g.ramp(g.m('SUBTRACT', ZW + .5 - .35, z_), [(.45, 0), (.6, 1)]), g('ShaderNodeLightPath').outputs['Is Camera Ray']); g.set(next(n for n in g.n if n.type == 'OUTPUT_MATERIAL'), 'Surface', g('ShaderNodeMixShader', {0: dp, 1: b, 2: em}).outputs[0])
