@@ -24,6 +24,8 @@ def world(n, u, t, blur=True):
     uc = min(u, TL.SEGD[n][1] - TL.SEGD[n][0] + TL.POST); c, z, cam, m = env(n).frame(uc, t=u + 20, dyn=CAST.get(n)); c = c.reshape(TL.H, TL.W, 3)
     if blur:
         h = .25 / TL.FPS; c0, c1 = mkcam(*TL.cam(n, uc - h)), mkcam(*TL.cam(n, uc + h)); x = np.empty_like(c); L.mblur(A(np.ascontiguousarray(c)), A(np.ascontiguousarray(z)), A(x), C.byref(mid(c0, cam)), C.byref(c1), 14); c = x
+    if 'shimmer' in ENVS[n]:                                                                      # hot ground: refraction that grows with the length of the light path, strongest just above the surface
+        zz = np.clip(z.reshape(TL.H, TL.W), 1, 4000); R = np.array(cam.R[:]).reshape(3, 3); hz = TL.H / 2 - cam.fx * math.tan(math.asin(float(np.clip(R[2, 2], -1, 1)))); near = np.exp(-np.abs(FX.yy - hz) / (TL.H * .075)); amp = near * np.clip((zz - 18) / 260, 0, 1) ** .6 * ENVS[n]['shimmer']; n1 = FX.noise(.016, .075, 0, t * 1.9, t * 1.3, 3) - .5; n2 = FX.noise(.03, .12, 5, t * 2.6, t * 1.7, 2) - .5; c = FX.warp(c, n1 * amp, (n2 + n1 * .5) * amp * 1.25)
     o.rgb = c * gain(n); o.z = z.reshape(TL.H, TL.W); o.cam = cam; return o
 def mid(c0, cam): return cam
 def dof(n, u):
@@ -42,6 +44,36 @@ def frame(t, fr=0):
     else:
         u = t - a; w = world(n, u, t); x = w.rgb; r = dof(n, u); x = HD.defocus(x, r) if r > .6 else x; s = WP.spath(n, u); x = x * (1 - .18 * s); x = hands(n).render(x, u, t, light=float(gain(n).mean())) if s > .02 else x; sat, con = look(n)
     fade = float(WP.mj(t / 1.3)) * (1 - float(WP.mj((t - (TL.DUR - 2.2)) / 1.9))); return finish(x * fade, 0., (1, 1, 1), fr, sat, con)
+CH = 48; SEGDIR = f'{SP}/renders/seg'
+def need(k):
+    """scenes whose environment / arm plates chunk k looks at"""
+    a, b = k * CH / TL.FPS, min((k + 1) * CH / TL.FPS, TL.DUR); e, h = set(), set()
+    for n, s0, s1 in TL.SEG:
+        if s1 <= a or s0 >= b: continue
+        if n in TR: A0, B0, _ = TR[n]; e |= {A0, B0}; h.add(A0)
+        else: e.add(n); w = TL.CAM[n]['watch']; h |= {n} if b - s0 > w[0] else set()
+    return e - {'intro'}, h
+def ready(k):
+    e, h = need(k); R = f'{SP}/renders'; P = lambda n: all(os.path.exists(f'{R}/{n}/{q}{i:03d}.exr') for i in range(len(TL.all_plates(n))) for q in ('pm' if 'water' in ENVS[n] else 'p')); return all(P(n) for n in e) and all(os.path.exists(f'{R}/hands/{n}/R{q}04.exr') for n in h for q in 'pg')
+def work(once=False):
+    os.makedirs(SEGDIR, exist_ok=True); K = math.ceil(TL.DUR * TL.FPS / CH)
+    while True:
+        todo = [k for k in range(K) if not os.path.exists(f'{SEGDIR}/c{k:03d}.mp4')]; go = [k for k in todo if ready(k) and not os.path.exists(f'{SEGDIR}/c{k:03d}.lock')]
+        if not todo: print('SEG all done', flush=True); return
+        if not go:
+            if once: print('SEG nothing ready', len(todo), 'left', flush=True); return
+            time.sleep(20); continue
+        k = go[0]; lk = f'{SEGDIR}/c{k:03d}.lock'
+        try: os.close(os.open(lk, os.O_CREAT | os.O_EXCL))
+        except FileExistsError: continue
+        try: t0 = time.time(); seg(k * CH, min((k + 1) * CH, round(TL.DUR * TL.FPS)), f'{SEGDIR}/c{k:03d}.mp4', False); print(f'SEG c{k:03d} {k * CH / TL.FPS:.0f}s done {time.time() - t0:.0f}s', flush=True)
+        finally: os.remove(lk)
+def seg(a, b, out, talk=True):
+    tmp = out[:-4] + '.part.mp4'; ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{TL.W}x{TL.H}', '-r', str(TL.FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '6', '-threads', '2', '-pix_fmt', 'yuv444p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709', tmp], stdin=subprocess.PIPE); t0 = time.time()
+    for f in range(a, b):
+        ff.stdin.write(frame((f + .5) / TL.FPS, f).tobytes())
+        if talk and f % 24 == 0: print(f'{out} {f - a}/{b - a} {(time.time() - t0) / max(1, f - a + 1):.2f}s/f', flush=True)
+    ff.stdin.close(); assert ff.wait() == 0; os.replace(tmp, out)
 if __name__ == '__main__':
     if sys.argv[1] == 'stills':
         out = []
@@ -49,10 +81,5 @@ if __name__ == '__main__':
         nm = sys.argv[3] if len(sys.argv) > 3 and not sys.argv[3].startswith('-') else 'film'
         if len(out) == 1: cv2.imwrite(f'{SP}/tests/{nm}.jpg', out[0][..., ::-1], [1, 94])
         else: o = [cv2.resize(q, (960, 540), interpolation=cv2.INTER_AREA) for q in out]; o += [o[0] * 0] * (len(o) % 2); cv2.imwrite(f'{SP}/tests/{nm}.jpg', np.vstack([np.hstack(o[i:i + 2]) for i in range(0, len(o), 2)])[..., ::-1], [1, 90])
-    else:
-        a, b, out = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{TL.W}x{TL.H}', '-r', str(TL.FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '8', '-threads', '1', '-pix_fmt', 'yuv420p', out + '.part.mp4'], stdin=subprocess.PIPE)
-        t0 = time.time()
-        for f in range(a, b):
-            ff.stdin.write(frame((f + .5) / TL.FPS, f).tobytes())
-            if f % 24 == 0: print(f'{out} {f - a}/{b - a} {(time.time() - t0) / max(1, f - a + 1):.2f}s/f', flush=True)
-        ff.stdin.close(); ff.wait(); os.replace(out + '.part.mp4', out); print('SEG', out, 'done', flush=True)
+    elif sys.argv[1] == 'work': work('once' in sys.argv)
+    else: seg(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])

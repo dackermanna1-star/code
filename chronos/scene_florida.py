@@ -1,6 +1,6 @@
 """FLORIDA, 3000 BC (c. 5 ka).
-Evidence: the Everglades' peat-forming marshes were only just establishing (large-scale onset ~5,000 yr BP); seas stood a few metres lower and were still
-rising; sawgrass, waterlily, cypress, cabbage palm, saw palmetto and hardwood hammocks are all in the pollen/peat record. The megafauna had been extinct for
+Evidence: the Everglades were young (peat onset at different sites c. 7-4.5 ka); seas stood a little lower and were still
+rising; sawgrass marsh, sloughs and tree islands are in the record (the cypress stand follows modern Corkscrew-type swamps). The megafauna had been extinct for
 ~7,000 years, so: American alligator, wood stork, white wading birds - no mammoths, no dinosaurs."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flora import *

@@ -56,4 +56,44 @@ def florida(env, c, z, cam, u, t, mirror):
     LI = dict(dir=sund(*env.P['sun']), sun=(4.0, 3.5, 2.7), sky=(.95, 1.05, 1.2), gnd=(.35, .36, .33)); r = np.random.default_rng(5)
     for i in range(13):
         side = 1 if i % 2 else -1; k = (i + 1) // 2; off = np.array([side * k * 1.15 + r.normal(0, .25), -k * 1.5 + r.normal(0, .3), r.normal(0, .35)]); f = r.uniform(2.9, 3.3); ph = r.uniform(0, 6.3); gl = ss(.35, .6, .5 + .5 * math.sin(t * .55 + i * .35)); hd = -1.15; R = np.array([[math.cos(hd), -math.sin(hd)], [math.sin(hd), math.cos(hd)]]); p = np.array([-36., 74.]) + R @ (off[:2] + [0, 9.5 * (u - 7.5)]); draw(c, z, cam, FLK, (p[0], p[1], 15.5 + off[2] + .5 * math.sin(t * .7 + i)), hd, 1., LI, V=flap(FLK, 2 * math.pi * f * t + ph, .15 + .5 * gl), trans=.45, spec=.01)
-CAST = dict(devonian=devonian, florida=florida)
+FER = None; GUL = None
+def boxm(c, d, col, tp=(1., 1.)):
+    """box with optional taper of its top (x, y)"""
+    x, y, z = np.array(d) / 2; V = np.array([[sx * x * (tp[0] if sz > 0 else 1), sy * y * (tp[1] if sz > 0 else 1), sz * z] for sz in (-1, 1) for sy in (-1, 1) for sx in (-1, 1)]) + np.array(c); F_ = []
+    for q in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)): F_ += [V[list(q)]]
+    return Mesh(np.concatenate(F_), [[4 * k, 4 * k + a, 4 * k + b] for k in range(6) for a, b in ((1, 2), (2, 3))], col)
+def person(r, p):
+    """a standing figure, only ever seen from 200 m: proportions, posture and clothing colours are what reads"""
+    h = r.uniform(1.58, 1.86); col = [(.05, .06, .08), (.24, .22, .19), (.10, .14, .20), (.32, .12, .08), (.42, .40, .36), (.12, .15, .10)][r.integers(6)]; leg = [(.05, .05, .07), (.14, .12, .10), (.08, .10, .15)][r.integers(3)]; sk = [(.42, .27, .19), (.20, .11, .07), (.33, .20, .13)][r.integers(3)]; a = np.linspace(0, 2 * np.pi, 9)[None]; t = np.array([0, .05, .25, .47, .50, .66, .79, .825, .85, .872, .90, .935, .97, 1.])[:, None]; lean = r.normal(0, .03)
+    w = np.array([.09, .10, .13, .16, .165, .165, .215, .17, .065, .060, .085, .092, .072, .012])[:, None]; V = np.stack([w * np.cos(a), w * .62 * np.sin(a) + lean * t, t * h + 0 * a], -1).reshape(-1, 3); C_ = np.where(t < .47, leg, np.where(t < .845, col, np.where(t > .945, (.05, .035, .025), sk)))[:, None].repeat(9, 1).reshape(-1, 3); m = Mesh(V, grid_faces(14, 9), C_); c, s_ = math.cos(r.uniform(0, 6.3)), math.sin(r.uniform(0, 6.3)); m.V = (m.V * [1, 1, 1]).astype(np.float32); return Mesh(m.V + np.array(p), m.F, m.C)
+def ferry():
+    """26 m electric catamaran ferry: twin slender hulls, glazed saloon with mullions, timber upper deck under a photovoltaic canopy, mast, rails, a few passengers.  bow +Y, waterline z = 0"""
+    r = np.random.default_rng(7); wh, tim, gl, dk, pv = (.52, .54, .53), (.36, .22, .12), (.035, .05, .06), (.06, .065, .07), (.025, .035, .06); M = []
+    for sx in (-2.9, 2.9):
+        n = 22; t = np.linspace(0, 1, n)[:, None]; a = np.linspace(0, 1, 9)[None]; hw = np.interp(t, [0, .12, .65, .9, 1], [.62, .80, .80, .42, .03]); zz = np.array([1.35, .9, .35, -.35, -.8, -.35, .35, .9, 1.35])[None] * np.ones((n, 1)); xx = np.array([1., 1., .96, .75, 0, -.75, -.96, -1., -1.])[None]; y = -13 + 26 * t + np.interp(t, [0, .85, 1], [0, 0, .9]) * (zz + .8) / 2.1; V = np.stack([sx + xx * hw, y + 0 * a, zz + np.interp(t, [0, .7, 1], [0, 0, .45]) * (zz > 0)], -1).reshape(-1, 3); cc = np.where((zz.ravel() < .28)[:, None], dk, wh); M.append(Mesh(V, grid_faces(n, 9), cc))
+    M += [boxm((0, -.6, 1.42), (7.5, 23.6, .28), wh), boxm((0, -1.6, 2.72), (6.7, 18.4, 2.3), wh, (.95, .965)), boxm((0, -1.6, 2.84), (6.86, 18.1, 1.12), gl, (.965, .97)), boxm((0, -1.8, 3.98), (7.3, 20.2, .20), wh), boxm((0, -1.8, 4.10), (7.0, 19.8, .06), tim), boxm((0, 5.9, 5.10), (4.0, 3.6, 2.0), wh, (.88, .78)), boxm((0, 6.0, 5.28), (4.06, 3.66, .86), gl, (.93, .88)), boxm((0, -3.6, 6.52), (7.2, 14.6, .12), wh), boxm((0, -3.6, 6.60), (6.9, 14.2, .05), pv), boxm((0, 4.9, 7.5), (.12, .12, 2.9), dk), boxm((0, 4.9, 8.1), (1.5, .10, .08), dk), boxm((0, 8.9, 1.75), (5.6, 3.9, .40), wh, (.7, .9))]
+    for y in np.arange(-10.2, 7.3, 1.55): M += [boxm((sx * 3.36, y, 2.84), (.10, .16, 1.16), wh) for sx in (-1, 1)]
+    for y in np.arange(-10.4, 3.6, 2.75): M += [boxm((sx * 3.35, y, 5.3), (.11, .11, 2.4), wh) for sx in (-1, 1)]
+    for zz in (4.55, 4.85, 5.12): M += [boxm((sx * 3.42, -3.9, zz), (.04, 15.4, .035), dk) for sx in (-1, 1)] + [boxm((0, -11.6, zz), (6.8, .04, .035), dk)]
+    for zz in (1.95, 2.35): M += [boxm((sx * 2.75, 9.0, zz), (.04, 4.2, .035), dk) for sx in (-1, 1)]
+    for (x, y) in [(3.0, -9.1), (2.9, -8.5), (-2.8, -7.6), (3.05, -4.3), (-3.0, -3.0), (2.95, -1.1), (2.9, -.5), (-2.9, 1.4), (1.0, -6.2)]: M.append(person(r, (x + r.normal(0, .06), y, 4.12)))
+    for (x, y) in [(1.6, 8.3), (-.9, 9.1)]: M.append(person(r, (x, y, 1.95)))
+    return join(*M)
+def wake(u):
+    """low, broken foam at the two stems and astern; rebuilt so that it drifts aft"""
+    r = np.random.default_rng(3); M = []
+    for sx in (-2.9, 2.9):
+        for sd in (-1, 1): n = 40; t = np.linspace(0, 1, n)[:, None]; k = np.array([0, .5, 1])[None]; w = .12 + .55 * t; ph = np.sin(t * 60 - u * 14 + sx) * .5 + np.sin(t * 23 - u * 6.5 + sd) * .5; V = np.stack([sx + sd * (.25 + 2.5 * t ** 1.1 + w * k * (1 + .35 * ph)), 12.6 - 15 * t + 0 * k, .05 + .16 * np.exp(-t * 7) * (1 - k) + 0 * k], -1).reshape(-1, 3); f = np.clip(.62 * np.exp(-t * 3.2) * (.75 + .6 * ph), .0, 1) * (1 - .7 * np.abs(k - .4)); M.append((Mesh(V, grid_faces(n, 3), np.repeat(.10 + .62 * f.reshape(-1, 1), 3, 1)), float(.5)))
+    n = 60; t = np.linspace(0, 1, n)[:, None]; k = np.linspace(-1, 1, 9)[None]; ph = np.sin(t * 90 - u * 11 + 5 * k) * np.sin(k * 7 + t * 31 - u * 4); V = np.stack([k * (3.4 + 3.5 * t), -12.8 - 46 * t + 0 * k, .04 + 0 * t * k], -1).reshape(-1, 3); f = np.clip(np.exp(-t * 2.6) * (.45 + .55 * ph), 0, 1) * (1 - np.abs(k) ** 3 * .6); M.append((Mesh(V, grid_faces(n, 9), np.repeat(.10 + .55 * f.reshape(-1, 1), 3, 1)), .42)); return M
+def fpos(u): az = math.radians(np.interp(u, [-3, 30], [63, 23])); d = np.interp(u, [-3, 12, 30], [262, 190, 322]); return np.array([-math.sin(az) * d, math.cos(az) * d])
+FP = [(-3 + .25 * k) for k in range(133)]; FQ = np.stack([fpos(q) for q in FP]); FQ = np.stack([np.convolve(np.pad(FQ[:, i], 30, 'reflect', reflect_type='odd'), np.hanning(61) / np.hanning(61).sum(), 'valid') for i in range(2)], 1)
+def brooklyn(env, c, z, cam, u, t, mirror):
+    """an electric ferry crossing below the old bridge, gulls working the wind over the reefs"""
+    global FER, GUL
+    if FER is None: FER = ferry(); GUL = bird(1.35, white=(.80, .80, .79), legs=False); nb = GUL.nb; q = GUL.V[:nb, 1]; GUL.V[:nb, 1] = np.where(q > .02, .02 + (q - .02) * .42, q * .8); w_ = GUL.C[nb:]; w_[w_[:, 0] > .5] = (.50, .52, .55); GUL.C[:int(nb * .08)] = (.55, .38, .06)
+    LI = dict(dir=sund(*env.P['sun']), sun=(3.6, 3.1, 2.4), sky=(.85, .98, 1.18), gnd=(.28, .30, .30)); zw = env.P['water']['zw']; p = np.array([np.interp(u, FP, FQ[:, i]) for i in range(2)]); q = np.array([np.interp(u + .5, FP, FQ[:, i]) for i in range(2)]) - p; hd = math.atan2(-q[0], q[1]); tl = rx(.006 * math.sin(t * .9)) @ ry(.010 * math.sin(t * .63 + 1)); P = (p[0], p[1], zw + .04 * math.sin(t * .8))
+    draw(c, z, cam, FER, P, hd, 1., LI, spec=.10, tilt=tl)
+    if not mirror: [draw(c, z, cam, m, (p[0], p[1], zw), hd, 1., LI, spec=0., opacity=o) for m, o in wake(u)]
+    for i, (u0, a0, rate, d, h, f) in enumerate(((.8, 40, -7.0, 45, 12, 2.5), (1.1, 47, -6.6, 52, 15, 2.7), (9.5, 60, -5.7, 60, 17, 2.4), (10.2, 66, -6.0, 56, 13, 2.8), (9.0, 71, -5.2, 74, 20, 2.5), (17.0, -20, -8.4, 38, 10, 2.6), (17.6, -14, -7.7, 47, 14, 2.5))):
+        az = math.radians(a0 + rate * (u - u0) + 3 * math.sin(.5 * u + i * 2)); dd = d + 5 * math.sin(.33 * u + i * 1.7); gl = ss(.45, .7, .5 + .5 * math.sin(t * .8 + i * 1.9)); pz = h + 1.6 * math.sin(.42 * u + i) + .05 * math.sin(2 * math.pi * f * t); draw(c, z, cam, GUL, (-math.sin(az) * dd, math.cos(az) * dd, pz), az - math.pi / 2 + .25 * math.sin(.33 * u + i), 1., LI, V=flap(GUL, 2 * math.pi * f * t + i, .10 + .48 * gl), trans=.35, spec=.01, tilt=ry(.22 * math.sin(.42 * u + i * 2)))
+CAST = dict(devonian=devonian, florida=florida, brooklyn=brooklyn)
