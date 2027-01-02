@@ -21,8 +21,8 @@ export function houseExtras(a, lod) {
     if (lod < 2) for (let i = 0; i < a.nSteps; i++) { const f = (i + .02) / a.nSteps, xs = a.x1 - .12 - f * (a.x1 - .12 - a.x0), y = stepY(a, xs + .03); if (i) pole([xs - .01, y - .028, -a.dw * .5 - .03], [xs - .01, y - .024, a.dw * .5 + .03], .027, WOOD, L.wood, .003); }
   }
   if (a.roof === 'flat') {                                                                            // radiating/parallel beams poking through the eaves
-    const n = 8; for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) / n * 2 * a.R * .95, hw = Math.sqrt(Math.max(.4, (a.R + .3) ** 2 - z * z)), e1 = R.range(.1, .3), e2 = R.range(.1, .3); pole([-hw - e1, a.H - .07, z], [hw + e2, a.H - .07 + R.normal(0, .02), z + R.normal(0, .05)], R.range(.045, .065)); }
-    if (!lod) for (let i = 0; i < 26; i++) { const x = (i - 12.5) / 13 * (a.R - .15), hw = Math.sqrt(Math.max(.1, a.R * a.R - x * x)); if (Math.hypot(x - a.hole[0] * 2.2, 0) < .25) continue; pole([x, a.H - .005, -hw], [x + R.normal(0, .03), a.H - .005, hw], .017, STRAW, L.wood, .004); }
+    const n = Math.round(a.R * a.kz * 3.3); for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) / n * 2 * a.R * .95, z = u * a.kz, hw = Math.sqrt(Math.max(.4, (a.R + .3) ** 2 - u * u)), e1 = R.range(.1, .3), e2 = R.range(.1, .3); pole([-hw - e1, a.H - .07, z], [hw + e2, a.H - .07 + R.normal(0, .02), z + R.normal(0, .05)], R.range(.045, .065)); }
+    if (!lod) for (let i = 0; i < 26; i++) { const x = (i - 12.5) / 13 * (a.R - .15), hw = a.kz * Math.sqrt(Math.max(.1, a.R * a.R - x * x)); if (Math.hypot(x - a.hole[0] * 2.2, 0) < .25) continue; pole([x, a.H - .005, -hw], [x + R.normal(0, .03), a.H - .005, hw], .017, STRAW, L.wood, .004); }
   }
   if (a.roof === 'dome' && lod < 2) for (let i = 0; i < 9; i++) {                                       // rib ends of the brush frame showing at the smoke hole
     const t = i / 9 * TAU + R() * .4, r = a.hole[2] + .03, y = a.H - .1 + a.rise * .985; pole([a.hole[0] + Math.cos(t) * (r + .1), y - .04, a.hole[1] + Math.sin(t) * (r + .1)], [a.hole[0] + Math.cos(t + .25) * (r - .11), y + R.range(.02, .09), a.hole[1] + Math.sin(t + .25) * (r - .11)], .013, GREY, L.bark, .004); }
@@ -36,6 +36,14 @@ export function houseExtras(a, lod) {
     if (lod < 2) { const n = 11; for (let i = 0; i < n; i++) { const th = (i + .5) / n * TAU, p = at(th, -.02, -.07), q = at(th, .95, -.09); pole(p, q, .034); } for (const t of [.25, .5, .74]) g.tube(Array.from({ length: 19 }, (_, i) => at(i / 18 * TAU, t, -.055)), .016, 5, L.bark, BARK, { cap: false }); }
   }
   if (a.roof === 'ruin') for (let i = 0; i < 9; i++) { const p = [R.normal(0, 1), R.range(-.1, .5), R.normal(0, 1)], t = R() * TAU, l = R.range(.7, 1.6); pole(p, [p[0] + Math.cos(t) * l, p[1] + R.range(-.2, .5), p[2] + Math.sin(t) * l], R.range(.02, .05), GREY); }
+  return g;
+}
+/** timber of a free-standing granary: joists of the raised floor and roof poles showing through the mud, a mat-covered board in the hatch */
+export function granaryExtras(G, lod) {
+  const g = new Geo(), R = rng(977), seg = lod ? 4 : 7, pole = (p, q, r, c = BARK) => g.tube(bent(R, p, q, lod ? 1 : 4, .01), r, seg, L.bark, jit(R, c), { rough: lod ? 0 : .14, seed: R() * 9, cap: true });
+  for (let i = 0; i < 6; i++) { const x = (i - 2.5) * .46, w = Math.sqrt(Math.max(.15, (G.R + .3) ** 2 - x * x)); pole([x, G.H - .05, -w - R.range(.06, .2)], [x + R.normal(0, .03), G.H - .05, w + R.range(.06, .2)], R.range(.036, .05)); }
+  for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .6, w = Math.sqrt(Math.max(.15, (G.R + G.t * .5 + .03) ** 2 - x * x)); pole([x, .46, -w - R.range(.0, .09)], [x, .46 + R.normal(0, .01), w + R.range(.0, .09)], .045, GREY); }
+  const [hy, hw, hh] = G.hatch; if (lod < 2) { g.grid((s, t) => [G.R + .03 - .05 * t + .012 * noise3(s * 4, t * 4, 1), hy - hh + .02 + t * hh * 1.92, (.5 - s) * hw * 1.9], lod ? 2 : 8, lod ? 2 : 8, L.mat, [.92, .84, .68], { uv: [1.1, 1.1] }); pole([G.R + .1, hy + .02, -hw - .1], [G.R + .1, hy + .05, hw + .1], .018, WOOD); }
   return g;
 }
 const brick = (g, o, yaw, R, lod, tone = 1) => { const w = R.range(.17, .2), h = R.range(.05, .06), d = .1, c = [1.02, .98, .9].map(x => x * tone * R.range(.92, 1.06)), G = new Geo(), n = lod ? 2 : 4, m = lod ? 1 : 2; G.grid((s, t) => { const a = (s - .5) * 2, b = (t - .5) * 2, e = Math.pow(Math.max(Math.abs(a) ** 6, Math.abs(b) ** 5), .5); return [a * w, h * 2 * Math.sqrt(Math.max(0, 1 - e * .999)) * (1 - .22 * a * a) * (1 - .12 * b * b) + .003 * noise3(a * 4 + o[0] * 9, b * 4, 1), b * d]; }, n * 2, m * 2, L.erodedmud, c, { uv: [.35, .2] }); g.push(G, [o, yaw, 1]); };

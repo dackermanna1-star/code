@@ -1,7 +1,7 @@
 // The per-frame uniform block shared by every program, and the GLSL that goes with it.
 export const ROWS = [['VP', 'mat4'], ['iVP', 'mat4'], ['pVP', 'mat4'], ['V', 'mat4'], ['cam', 'vec4'], ['camF', 'vec4'], ['res', 'vec4'], ['jit', 'vec4'], ['sunDir', 'vec4'], ['sunCol', 'vec4'], ['sky', 'vec4', 5], ['sunGI', 'vec4'],
   ['casc', 'mat4', 4], ['cascI', 'vec4', 4], ['fMat', 'mat4'], ['fPos', 'vec4'], ['fDir', 'vec4'], ['fCol', 'vec4'], ['tPos', 'vec4'], ['tCol', 'vec4'], ['tAmb', 'vec4'], ['vpl', 'vec4'], ['vplN', 'vec4'], ['vplC', 'vec4'],
-  ['wx', 'vec4'], ['wind', 'vec4'], ['rainM', 'vec4'], ['cloud', 'vec4'], ['cloudOff', 'vec4'], ['fog', 'vec4'], ['fogC', 'vec4'], ['lutS', 'vec4'], ['rooms', 'vec4', 160]];
+  ['wx', 'vec4'], ['wind', 'vec4'], ['rainM', 'vec4'], ['cloud', 'vec4'], ['cloudOff', 'vec4'], ['fog', 'vec4'], ['fogC', 'vec4'], ['lutS', 'vec4'], ['rooms', 'vec4', 360]];
 /* cam.w time | camF forward, w frame | res render w,h,1/w,1/h | jit xy ndc jitter, z mip bias | sunDir.w 1 when moon | sunCol.w direct strength 0/1
    sky[i].rgb lobes (+x,-x,+z,-z,up) | sunGI rgb illuminance, w key index | cascI: texel size m, atlas ox, oy, depth range m | fCol.w tan outer | tPos.w radius | wx: wetness, puddle level, rain rate, splash clock
    wind: dir x,z, speed 0..1, phase | rainM: centre x,z, half extent, top y | cloud: coverage, thickness, shadow strength, base km | cloudOff xy, blend old/new | fog: density, mist, height, visibility  | fogC rgb | lutS: sky scale, cloud scale new, cloud scale old, star level */

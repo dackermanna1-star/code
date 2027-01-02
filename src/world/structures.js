@@ -21,8 +21,9 @@ export function towerSDF(x, y, z, detail = true) {
   return smax(s, d, .07);
 }
 export const towerMat = (x, y, z, ny) => { const [u, v] = towerUV(x, z), ins = Math.hypot(x, z) < towerR(y) - .32 && y < T.h - .2 && passageSDF(u, v, y) < .12 ? 1 : 0; return [ins, 0, ny > .6 ? 1 : 0, ins * .35 * smooth(0, 6, y)]; };
-// curvilinear storage enclosures on the tower's N and E sides (Kenyon's "tanks"/"enclosures")
-const ENC = [[1.4, -7.3, 2.15, 1.35], [5.5, -6.6, 1.75, 1.15], [8.0, -3.4, 1.55, 1.25]];
+// Stage IV installations against the tower: two large round mud stores on its north side (3-4 m across; Kenyon's "tanks"/granaries in square FI), an enclosure on the south (DII), and a closed silo (DI)
+const ENC = [[.15, -6.3, 1.8, 1.5], [3.95, -4.95, 1.62, 1.25], [-.1, 6.1, 1.55, 1.1]];
+export const SILO = { x: 3.72, z: 5.3, rot: -.15, s: 1.16 };
 export function enclosureSDF(x, y, z) { let d = 9; for (const [cx, cz, r, h] of ENC) { const q = Math.hypot(x - cx, z - cz), a = Math.atan2(z - cz, x - cx), H = h + .09 * noise3(Math.cos(a) * 2, cx, Math.sin(a) * 2); let w = Math.abs(q - r - .06 * noise3(Math.cos(a) * 1.5, cz, Math.sin(a) * 1.5)) - .15 - .05 * smooth(.4, 0, y); d = smin(d, smax(Math.max(w, -y - .5), y - H, .12), .14); d = smin(d, Math.max(q - r, Math.abs(y + .12) - .1), .12); } return d - .012 * noise3(x * 2, y * 2, z * 2) - .006 * noise3(x * 6, y * 6, z * 6); }
 export const ENCLOSURES = ENC;
 export function wallPoint(t) { const { P, S } = WALL; let i = 0, b = P.length - 2; while (i < b) { const m = (i + b + 1) >> 1; S[m] <= t ? i = m : b = m - 1; } const f = (t - S[i]) / (S[i + 1] - S[i]), dx = P[i + 1][0] - P[i][0], dz = P[i + 1][1] - P[i][1], l = Math.hypot(dx, dz); return { x: P[i][0] + dx * f, z: P[i][1] + dz * f, tx: dx / l, tz: dz / l }; }
@@ -49,7 +50,7 @@ export function stones() {
   for (let u = -4.05; u < T.u0 - .1; u += .36) { const [x, z] = at(u, R.normal(0, .02)); tower.push([x, T.passH + .07, z, R(), ...yawQ(yE + R.normal(0, .04)), T.passW * .66, .11, .2, 1]); }
   for (let i = 0; i < T.steps; i++) { const u = T.u0 + (i - .2) * T.run, y = roofAt(u + .05); if (y > T.h - .3 || y <= T.passH + .01) continue; const [x, z] = at(u, R.normal(0, .015)); tower.push([x, y + .03, z, R(), ...yawQ(yE + R.normal(0, .03)), T.passW * .6, .1, .15, 1]); }
   // wall, both faces
-  for (const sd of [-1, 1]) layFace(R, wall, WALL.L, s => WALL.height(s), (s, y) => { const q = wallPoint(clamp(s, 0, WALL.L - .01)), H = WALL.height(s), hw = wallHalf(y, H), nx = -q.tz * sd, nz = q.tx * sd, x = q.x + nx * hw, z = q.z + nz * hw; if (Math.hypot(x, z) < towerR(y) - .1) return null; return { p: [x, y + gWall(s), z], yaw: Math.atan2(nx, nz), tilt: .06 }; }, [.28, .62], [.17, .31]);
+  for (const sd of [-1, 1]) layFace(R, wall, WALL.L, s => WALL.height(s), (s, y) => { const q = wallPoint(clamp(s, 0, WALL.L - .01)), H = WALL.height(s), hw = wallHalf(y, H, s), nx = -q.tz * sd, nz = q.tx * sd, x = q.x + nx * hw, z = q.z + nz * hw; if (Math.hypot(x, z) < towerR(y) - .1) return null; return { p: [x, y + gWall(s), z], yaw: Math.atan2(nx, nz), tilt: .06 }; }, [.28, .62], [.17, .31]);
   for (let s = .2; s < WALL.L; s += R.range(.16, .3)) { const q = wallPoint(s), H = WALL.height(s), o = R.range(-.58, .58), x = q.x - q.tz * o, z = q.z + q.tx * o, k = R.range(.14, .3); if (Math.hypot(x, z) < 3.5) continue; wall.push([x, gWall(s) + H - .06 + R() * .08, z, R(), ...qmul(yawQ(R() * TAU), qax(1, 0, 0, R.normal(0, .16))), k * 1.15, k * .5, k * .85, 0]); }
   // rubble of the collapsed stretch and the worn ends
   const heap = (t, n, sp) => { for (let i = 0; i < n; i++) { const q = wallPoint(clamp(t + R.normal(0, sp), .1, WALL.L - .1)), o = R.normal(0, 1.9), x = q.x - q.tz * o, z = q.z + q.tx * o, k = R.range(.1, .32) * (R() < .1 ? 1.4 : 1); loose.push([x, ground(x, z) + k * .25 + Math.max(0, .55 - Math.abs(o) * .25) * R(), z, R(), ...qmul(yawQ(R() * TAU), qmul(qax(1, 0, 0, R.normal(0, .35)), qax(0, 0, 1, R.normal(0, .3)))), k, k * R.range(.45, .7), k * R.range(.65, .9), 0]); } };

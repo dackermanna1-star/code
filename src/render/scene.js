@@ -2,7 +2,7 @@
 import { gl, tex, bind } from './gl.js';
 import { RECT, SPRING, STREAM, waterY, streamHalf } from '../world/layout.js';
 import { DEM, demR } from '../world/dem.js';
-const MAPS = { house: n => [0, 2.54648, 1, .85], tower: () => [.25, 3.81972, 0, 2], encl: () => [1, 1, 0, .6], core: () => [1, 1, 0, 2], silo: () => [0, 2.54648, .35, .5] };
+const MAPS = { house: n => [0, 2.54648, 1, .85], tower: () => [.25, 3.81972, 0, 2], encl: () => [1, 1, 0, .6], core: () => [1, 1, 0, 2], silo: () => [0, 2.54648, .35, .5], granary: () => [0, 2.54648, .5, .7] };
 const BLADE = { palm: [.55, .0, 2], reed: [.9, .25, 1], cattail: [.8, .25, .8], dry: [.35, .55, .22], green: [.35, .6, .22], tall: [.6, .45, .3], cereal: [.45, .4, .5] };
 const LEAFK = { acacia: [0, 2, .25], jujube: [1, 2, .15], shrub0: [2, 2, .5], shrub1: [2, 2, .35], shrub2: [2, 2, .55], scrub0: [3, 1.5, .55], scrub1: [3, 1.5, .6], willowherb: [4, 1, 0] };
 export class Scene {
