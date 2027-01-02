@@ -17,7 +17,7 @@ def lum(x): return x @ np.array([.2126, .7152, .0722], np.float32)
 def polar(c): dx, dy = xx - c[0], yy - c[1]; r = np.sqrt(dx * dx + dy * dy) + 1e-3; return dx / r, dy / r, r
 def days(tau, f0, f1, T):
     """time-lapse daylight: accelerating day/night beat that fuses into twilight, as it would at thousands of days a second"""
-    ph = 2 * math.pi * (f0 * tau + (f1 - f0) * tau * tau / 2 / T); a = float(sm(0, .7, tau)) * (1 - .55 * float(sm(.45 * T, .9 * T, tau))); s = .5 + .5 * math.sin(ph); k = 1 - a * (1 - s) * .80; warm = math.exp(-((s - .35) / .18) ** 2) * a; return np.array([k * (1 + .35 * warm), k * (1 + .02 * warm), k * (1 - .18 * warm) + .035 * a * (1 - s)], np.float32)
+    ph = 2 * math.pi * (f0 * tau + (f1 - f0) * tau * tau / 2 / T); a = float(sm(0, .7, tau)) * (1 - .55 * float(sm(.45 * T, .9 * T, tau))); fq = f0 + (f1 - f0) * tau / T; s = .5 + .5 * math.sin(ph) / (1 + (fq / 2.1) ** 4); k = 1 - a * (1 - s) * .80; warm = math.exp(-((s - .35) / .18) ** 2) * a; return np.array([k * (1 + .35 * warm), k * (1 + .02 * warm), k * (1 - .18 * warm) + .035 * a * (1 - s)], np.float32)
 # ------------------------------------------------------------------ 1  the lens: space bends outward from the wrist, the far side is already Florida
 def t_lens(p, tau, A_, B_, ctx):
     c = ctx['c']; ux, uy, r = polar(c); n = noise(.0032, .0032, 3, 7, tau * .5, 4) - .5; rho = 350 * float(sm(.03, .19, p)) + 1450 * float(sm(.16, .88, p)) ** 1.45 + 40 * math.sin(tau * 9) * (1 - p) * float(sm(.05, .15, p)); edge = r - rho - n * (70 + 120 * p); a = A_.rgb * days(tau, 1.2, 15, 5.); a = zoomblur(a, c, .10 * float(sm(0, .5, p)))
