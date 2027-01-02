@@ -1,8 +1,9 @@
 """Minimal GLB writer: one skinned mesh, one material, WebP/JPEG textures, quantised attributes, compact clips."""
 import json, struct, numpy as np
 
-def write(path, V, N, UV, F, JI, JW, rig, rest, clips, images, name, extras=None, rough_note=None, mat=None):
-    """images: list of (mime, bytes) [baseColor, normal, orm]. rest: default local pose {'rot','pos'}."""
+def write(path, V, N, UV, F, JI, JW, rig, rest, clips, images, name, extras=None, mat=None, prims=None):
+    """images: list of (mime, bytes) [baseColor, normal, orm]. rest: default local pose {'rot','pos'}.
+    prims: optional [(faces, material overrides)] instead of F (e.g. transparent wings as a second primitive)."""
     from .rig import quat
     bin_ = bytearray(); views = []; acc = []
     def view(b, target=None, stride=None):
@@ -21,7 +22,7 @@ def write(path, V, N, UV, F, JI, JW, rig, rest, clips, images, name, extras=None
     w = np.floor(JW*255+.5).astype(int); w[np.arange(len(w)), w.argmax(1)] += 255-w.sum(1); w = w.astype(np.uint8)
     attrs = dict(POSITION=A(V.astype(np.float32), 5126, 'VEC3', 34962, mm=True), NORMAL=A(n4, 5122, 'VEC3', 34962, norm=True, stride=8), TEXCOORD_0=A(uv, 5123, 'VEC2', 34962, norm=True),
                  JOINTS_0=A(JI.astype(np.uint8), 5121, 'VEC4', 34962), WEIGHTS_0=A(w, 5121, 'VEC4', 34962, norm=True))
-    ind = A(F.astype(np.uint16).ravel(), 5123, 'SCALAR', 34963)
+    prims = prims or [(F, mat or {})]; ind = [A(f.astype(np.uint16).ravel(), 5123, 'SCALAR', 34963) for f, _ in prims]
     nb = len(rig.names); nodes = []
     for i, nm in enumerate(rig.names):
         nd = dict(name=nm, translation=(rig.local(i)+rest.get('pos', {}).get(nm, 0)).round(5).tolist())
@@ -46,10 +47,10 @@ def write(path, V, N, UV, F, JI, JW, rig, rest, clips, images, name, extras=None
             sa.append(dict(input=t2 if const else ti, output=out, interpolation='LINEAR')); ch.append(dict(sampler=len(sa)-1, target=dict(node=node, path=pth)))
         anims.append(dict(name=cn, channels=ch, samplers=sa))
     m = dict(name=name, pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2), metallicFactor=0.0, roughnessFactor=1.0), normalTexture=dict(index=1), occlusionTexture=dict(index=2, strength=0.8))
-    if mat: m.update(mat)
+    ms = [{**m, **mm, 'name': name+('' if i == 0 else f'_{i}')} for i, (_, mm) in enumerate(prims)]
     g = dict(asset=dict(version='2.0', generator='time-travel-museum scripts/actors/creatures', copyright='CC0 1.0', extras=extras or {}), scene=0, scenes=[dict(name=name, nodes=roots+[nb])], nodes=nodes,
-             meshes=[dict(name=name, primitives=[dict(attributes=attrs, indices=ind, material=0, mode=4)])], skins=[dict(name=name, joints=list(range(nb)), inverseBindMatrices=ib, skeleton=roots[0])],
-             materials=[m], textures=tex, images=imgs, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], animations=anims, accessors=acc, bufferViews=views, buffers=[dict(byteLength=0)],
+             meshes=[dict(name=name, primitives=[dict(attributes=attrs, indices=q, material=i, mode=4) for i, q in enumerate(ind)])], skins=[dict(name=name, joints=list(range(nb)), inverseBindMatrices=ib, skeleton=roots[0])],
+             materials=ms, textures=tex, images=imgs, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], animations=anims, accessors=acc, bufferViews=views, buffers=[dict(byteLength=0)],
              extensionsUsed=['KHR_mesh_quantization']+(['EXT_texture_webp'] if webp else []), extensionsRequired=['KHR_mesh_quantization']+(['EXT_texture_webp'] if webp else []))
     while len(bin_) % 4: bin_.append(0)
     g['buffers'][0]['byteLength'] = len(bin_); js = json.dumps(g, separators=(',', ':')).encode(); js += b' '*(-len(js) % 4)

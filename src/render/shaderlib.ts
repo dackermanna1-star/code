@@ -144,7 +144,7 @@ const FOG_FRAG = /* glsl */ `
 `;
 
 const SUN_BLOCK = /* glsl */ `
-#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+#if ! defined( TT_BAKED ) && ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
 	DirectionalLight directionalLight = directionalLights[ 0 ];
 	getDirectionalLightInfo( directionalLight, directLight );
 	#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
@@ -181,6 +181,9 @@ const AMBIENT_BLOCK = /* glsl */ `
 {
   vec3 ttN = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );
   vec3 ttR = transformNormalByInverseViewMatrix( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
+  #ifdef TT_BAKED
+  ttBaked( vWPos, normalize( transformNormalByInverseViewMatrix( nonPerturbedNormal, viewMatrix ) ), ttN, ttR, material.roughness, iblIrradiance, radiance );
+  #else
   vec3 ttA = ttAmbient( vWPos, ttN, ttR );
   float ttFloor = uAmbP.z;
   #if defined( USE_ENVMAP )
@@ -188,6 +191,7 @@ const AMBIENT_BLOCK = /* glsl */ `
     iblIrradiance = iblIrradiance * ttA.x + ttAvg * ttFloor * uInteriorTint * ( 1.0 - ttA.x );
     iblIrradiance += uSunCol * uInteriorTint * ttA.z * uAmbP.w;
     radiance *= mix( ttA.x, ttA.y, 0.75 ) + ttFloor * 0.5;
+  #endif
   #endif
 }
 #endif

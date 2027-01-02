@@ -10,12 +10,15 @@ export class Player {
     addEventListener('keydown', e => { if ((e.target as HTMLElement)?.closest?.('input,select,textarea')) return; if (!e.repeat) this.onKey(e.code, e); if (this.enabled) { this.keys.add(e.code); if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); } });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => this.keys.clear());
     el.addEventListener('pointerdown', e => { if (!this.enabled) return; if (e.pointerType === 'touch') return this.touchStart(e); if (this.locked) { if (e.button === 0) this.onInteract(); return; } this.dragging = true; this.downAt = [e.clientX, e.clientY, performance.now()]; this.lock(); });
-    addEventListener('pointerup', e => { if (e.pointerType === 'touch') return this.touchEnd(e); if (this.dragging) { this.dragging = false; } });
+    addEventListener('pointerup', e => { if (e.pointerType === 'touch') return this.touchEnd(e); if (this.dragging) { this.dragging = false; if (this.noLock && performance.now() - this.downAt[2] < 320 && Math.hypot(e.clientX - this.downAt[0], e.clientY - this.downAt[1]) < 6) this.onInteract(); } });
+    document.addEventListener('pointerlockerror', () => { this.noLock = true; });
     addEventListener('pointermove', e => { if (!this.enabled) return; if (e.pointerType === 'touch') return this.touchMove(e); if (this.locked || this.dragging) this.look(e.movementX, e.movementY); });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === this.el; this.onLock(this.locked); });
   }
+  /** true where the browser or an embedding page refuses pointer lock: drag to look, click to interact */
+  noLock = false;
   private downAt: number[] = [0, 0, 0]; onLock: (l: boolean) => void = () => {};
-  lock() { try { const p = (this.el as any).requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* sandboxed frame: drag-look still works */ } }
+  lock() { try { const p = (this.el as any).requestPointerLock?.(); p?.catch?.((e: any) => { if (e?.name !== 'AbortError' && e?.name !== 'InvalidStateError') this.noLock = true; }); } catch { this.noLock = true; } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
   look(dx: number, dy: number) { const k = 0.0021 * this.sensitivity; dx = Math.max(-180, Math.min(180, dx)); dy = Math.max(-180, Math.min(180, dy)); this.yaw -= dx * k; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy * k * (this.invertY ? -1 : 1))); }
   private tid = new Map<number, { side: 'L' | 'R'; x: number; y: number; sx: number; sy: number; t: number }>();

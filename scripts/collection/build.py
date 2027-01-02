@@ -39,16 +39,16 @@ UP_IS_MINUS_Y = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]
 OBJECTS = {
     # ---- atrium
     'mammoth': dict(src=[SI % ('341c96cd-f967-4540-8ed1-d3fc56d31f12', 'woolly-mammoth-150k-4096-high')], draco=True,
-                    rot=UP_IS_MINUS_Y, scale=0.001, tris=60000, tex=2048, tint=True, rough=0.72),
+                    rot=UP_IS_MINUS_Y, scale=0.001, tris=40000, tex=2048, tint=True, rough=0.72),
     # ---- deep time
     'triceratops': dict(src=[SI % ('d8c623be-4ebc-11ea-b77f-2e728ce88125', 'Triceratops_20M-150k-4096-high')], draco=True,
-                        rot=[[0, 0, -1], [1, 0, 0], [0, -1, 0]], scale=1, tris=50000, tex=2048, rough=0.7),
+                        rot=[[0, 0, -1], [1, 0, 0], [0, -1, 0]], scale=1, tris=40000, tex=2048, rough=0.7, q=78, nq=76),
     'trex-skull': dict(src=[OBJAVERSE % '000-092/cf48487de55d454b8adc92dce2840a0d'], az=0, fit=('y', 1.35), tris=30000, tex=2048,
                        rough=0.75, double=True, drop=0.004),
     'trilobite': dict(src=[OBJAVERSE % '000-022/c8660b8b14364e1d9ff19372fd5fa052'],
                       rot=[[-0.1332, -0.9908, 0.0227], [0.0103, -0.0243, -0.9997], [0.991, -0.1329, 0.0135]], scale=0.0571, tris=12000, rough=0.9),
     'eurypterid': dict(src=[OBJAVERSE % '000-087/e77233952c8e4264b1b1603c2bc19a5b'],
-                       rot=[[0.98, 0.062, 0.189], [-0.0692, 0.9971, 0.0317], [-0.1865, -0.0442, 0.9815]], scale=0.13, tris=10000, rough=0.9),
+                       rot=[[0.98, 0.062, 0.189], [-0.0692, 0.9971, 0.0317], [-0.1865, -0.0442, 0.9815]], scale=0.0945, tris=10000, rough=0.9),
     'ammonite': dict(src=[OBJAVERSE % '000-085/a478a7dd64cc43b4a542b1923c45e374'],
                      rot=[[-0.9665, 0.2493, -0.0613], [-0.2472, -0.9682, -0.0394], [-0.0692, -0.0229, 0.9973]], fit=('x', 0.12), tris=10000, rough=0.35),
     'fern': dict(src=[OBJAVERSE % '000-006/467b1faa231b40a9936a4458a51a5fea'],
@@ -58,11 +58,11 @@ OBJECTS = {
                     rot=[[-0.015, -0.0099, -0.9998], [-0.0035, -0.9999, 0.01], [-0.9999, 0.0036, 0.015]], fit=('z', 0.167), tris=8000, rough=0.45),
     'clovis-point': dict(src=[OBJAVERSE % '000-028/f5a48834fc66497ebc416ef94ec2eeeb'],
                          rot=[[-1.0, -0.002, -0.0024], [0.002, -0.9999, 0.0121], [-0.0024, 0.0121, 0.9999]], fit=('z', 0.0845), tris=8000, rough=0.7),
-    'cave-bear-skull': dict(src=[OBJAVERSE % '000-037/637c3670291947e8b95669af9020b364'], az=0, fit=('x', 0.44), tris=20000, rough=0.65, double=True),
+    'cave-bear-skull': dict(src=[OBJAVERSE % '000-037/637c3670291947e8b95669af9020b364'], az=0, fit=('x', 0.44), tris=15000, rough=0.65, double=True),
     'oblazowa-boomerang': dict(src=[OBJAVERSE % '000-124/07c2843a8e1645fe96901db9fdfe49fb'],
                                rot=[[0.0021, 0.0081, 1.0], [-0.9991, -0.043, 0.0025], [0.043, -0.999, 0.0081]], scale=0.001, tris=10000, rough=0.4),
     'maszycka-sceptre': dict(src=[OBJAVERSE % '000-133/63e1de253d2a43e981c94ae4fb146f8e'],
-                             rot=[[-0.0228, 0.063, 0.9978], [-0.1955, -0.979, 0.0573], [0.9804, -0.1938, 0.0346]], fit=('x', 0.298), tris=10000, rough=0.7),
+                             rot=[[-0.0228, 0.063, 0.9978], [-0.1955, -0.979, 0.0573], [0.9804, -0.1938, 0.0346]], fit=('x', 0.298), tris=10000, rough=0.7, recalc=True),
     'bronocice-pot': dict(src=[OBJAVERSE % '000-067/d4a39f66551644ae99ac743d53eccc19'], az=205, fit=('z', 0.103), tris=12000, rough=0.85),
     'dogu': dict(src=[OBJAVERSE % '000-117/6ebf8880ce7349798f9c1a983a3bdf3c'], az=0, scale=1, tris=15000, rough=0.7),
     # ---- ancient world
@@ -79,14 +79,14 @@ OBJECTS = {
     'cosmic-buddha': dict(src=[SI % ('d8c62be8-4ebc-11ea-b77f-2e728ce88125', 'cosmic-buddha-laser-scan-150k-4096-high')], draco=True,
                           az=135, scale=0.001, tris=30000, tex=2048, rough=0.7),
     'nataraja': dict(src=[OBJAVERSE % '000-024/6862a3c673d4434a8dc39ced2a5b5720'], az=0, fit=('z', 1.13), tris=35000, tex=2048, rough=0.5, metal=0.35),
-    'astrolabe': dict(src=[OBJAVERSE % '000-090/530bd21edcdf4c4695cc4c8af856d6bf'], az=0, fit=('x', 0.25), tris=20000, mr=True),
+    'astrolabe': dict(src=[OBJAVERSE % '000-090/530bd21edcdf4c4695cc4c8af856d6bf'], az=0, fit=('x', 0.25), tris=15000, mr=True),
     'kashan-ram': dict(src=[OBJAVERSE % '000-134/105cf696f6c44dc88a7b6f579e9cf9fe'], az=0, fit=('z', 0.1778), tris=14000, rough=0.25),
     'sallet': dict(src=[OBJAVERSE % '000-021/c1d459a7014442889b1729460b0e4228'], az=0, fit=('z', 0.265), tris=14000, mr=True, double=True),
     'chalchiuhtlicue': dict(src=[OBJAVERSE % '000-143/cc716337f8804046a55da0383820ba82'], az=0, fit=('z', 0.5842), tris=14000, rough=0.85),
-    'microscope': dict(src=[OBJAVERSE % '000-132/dfb9849f5af049f6a945de6e7e0001d9'], az=180, fit=('z', 0.286), tris=20000, mr=True),
-    'deity-earring': dict(src=[OBJAVERSE % '000-060/27834259e0c944af8647b9db1f1f851d'], az=0, fit=('z', 0.095), tris=20000, mr=True),
+    'microscope': dict(src=[OBJAVERSE % '000-132/dfb9849f5af049f6a945de6e7e0001d9'], az=180, fit=('z', 0.286), tris=15000, mr=True),
+    'deity-earring': dict(src=[OBJAVERSE % '000-060/27834259e0c944af8647b9db1f1f851d'], az=0, fit=('z', 0.095), tris=15000, mr=True, q=78, nq=74),
     # ---- earth and sky
-    'moon-rock': dict(src=[OBJAVERSE % '000-106/73c4fa8c048e46638f9f19d5b2785624'], az=0, scale=1, tris=15000, rough=0.95),
+    'moon-rock': dict(src=[OBJAVERSE % '000-106/73c4fa8c048e46638f9f19d5b2785624'], az=0, scale=1, tris=15000, rough=0.95, q=76, nq=74),
     'mars-meteorite': dict(src=[OBJAVERSE % '000-062/fed05a58c22949568ba3648f64052f03'], az=0, scale=1, tris=10000, rough=0.9),
     'imilac-pallasite': dict(src=[OBJAVERSE % '000-128/ef00e0522790402f8184d0d26abf4fea'],
                              rot=[[0.3889, -0.0958, -0.9163], [0.8057, 0.5177, 0.2879], [0.4467, -0.8502, 0.2785]], fit=('x', 0.34), tris=12000, rough=0.55, metal=0.2),
@@ -113,6 +113,25 @@ def fetch(oid):
     return out
 
 
+def tidy(pos, nrm, tri):
+    """In place: base centre exactly at the origin after decimation, and no zero-length normals (NaN in the shader)."""
+    import numpy as np
+    mn, mx = pos.min(0), pos.max(0)
+    pos -= np.array([(mn[0] + mx[0]) / 2, mn[1], (mn[2] + mx[2]) / 2], np.float32)
+    ln = np.linalg.norm(nrm, axis=1)
+    bad = np.flatnonzero(~(ln > 0.5))
+    for v in bad:
+        t = tri[(tri == v).any(1)]
+        n = np.cross(pos[t[:, 1]] - pos[t[:, 0]], pos[t[:, 2]] - pos[t[:, 0]])
+        n = n[np.argmax(np.linalg.norm(n, axis=1))] if len(n) else np.zeros(3)
+        k = np.linalg.norm(n)
+        nrm[v] = n / k if k > 0 else (0, 1, 0)
+    ok = np.ones(len(nrm), bool)
+    ok[bad] = False
+    nrm[ok] /= ln[ok, None]
+    return len(bad)
+
+
 def build(oid):
     import bpy, bmesh, numpy as np, xatlas
     from mathutils import Matrix
@@ -129,6 +148,11 @@ def build(oid):
         o.data.transform(o.matrix_world)
         o.parent = None
         o.matrix_world = Matrix()
+        if c.get('recalc') and o.data.has_custom_normals:  # the file's vertex normals are scrambled
+            for k in ('custom_normal', 'sharp_edge', 'sharp_face'):
+                if k in o.data.attributes:
+                    o.data.attributes.remove(o.data.attributes[k])
+            o.data.update()
     for o in [o for o in bpy.data.objects if o.type != 'MESH']:
         bpy.data.objects.remove(o)
 
@@ -160,8 +184,8 @@ def build(oid):
     bm = bmesh.new()
     for o in highs:
         bm.from_mesh(o.data)
-    for layer in list(bm.loops.layers.uv):
-        bm.loops.layers.uv.remove(layer)
+    while len(bm.loops.layers.uv):  # every source UV set must go, or the bake lands in the source layout
+        bm.loops.layers.uv.remove(bm.loops.layers.uv[0])
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
     if c.get('drop'):  # loose floating crumbs of photogrammetry
         seen, small = set(), []
@@ -228,6 +252,7 @@ def build(oid):
         atlas.add_mesh(V, F.astype(np.uint32), N)
         atlas.generate(co, po)
         vmap, I, UV = atlas[0]
+    assert len(me.uv_layers) == 0
     uvl = me.uv_layers.new(name='uv')
     uvl.data.foreach_set('uv', UV[I.reshape(-1)].astype(np.float32).ravel())
 
@@ -358,6 +383,7 @@ def build(oid):
         return np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1).astype(np.float32)
 
     pos, nrm = g(V[vmap]) * size, g(N[vmap])
+    tidy(pos, nrm, I.reshape(-1, 3))
     uv = np.stack([UV[:, 0], 1 - UV[:, 1]], 1).astype(np.float32)
     idx = I.reshape(-1)
     idx = idx.astype(np.uint16 if len(pos) < 65535 else np.uint32)

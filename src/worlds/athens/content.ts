@@ -268,16 +268,6 @@ export const content: WorldContent = {
       sources: ['shear1969', 'pb27', 'agora14'],
     },
     {
-      id: 'house-c',
-      title: 'A house around a court',
-      text:
-        'A narrow passage leads from the street to a court with a well, so passers-by cannot see in. The large north room may be the andron, where men dined with guests. In a small south room, excavators found twenty clay loom weights and a spindle whorl. ' +
-        'Women of the household, free and enslaved, made most of the family’s cloth.',
-      evidence: 'C',
-      evidenceNote: 'The plan and loom weights are excavated; the use of the large room, the furniture and the wall colours are interpretation, and the house has been moved.',
-      sources: ['young1951', 'agora14', 'pb12'],
-    },
-    {
       id: 'south-stoa',
       title: 'Dining rooms in the South Stoa',
       text:

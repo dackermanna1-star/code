@@ -4,3 +4,7 @@ dist
 *.log
 .DS_Store
 *.lock
+__pycache__/
+*.nbc
+*.nbi
+public/actors/.index.lock

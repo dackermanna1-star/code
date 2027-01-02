@@ -17,7 +17,7 @@ class Sheet:
     """simulation mesh: x (n,3), t (nt,3), flat (nt,3,2) pattern coords per corner, panel (nt) id, tag: dict name -> vertex ids,
     q: (n,2) representative pattern coordinate per vertex"""
     def __init__(s, x, t, flat, panel, q, tag=None):
-        s.x = np.asarray(x, float); s.t = np.asarray(t, int); s.flat = np.asarray(flat, float); s.panel = np.asarray(panel, int); s.q = np.asarray(q, float); s.tag = tag or {}
+        s.x = np.asarray(x, float); s.t = np.asarray(t, int); s.flat = np.asarray(flat, float); s.panel = np.asarray(panel, int); s.q = np.asarray(q, float); s.tag = tag or {}; s.x0 = s.x.copy()
     def cloth(s, gather=None, **k):
         c = Cloth(s.x, s.t, s.flat, **k)
         if gather is not None:                       # scale of horizontal rest length as a function of pattern coords
@@ -133,7 +133,7 @@ def tunic(body, W, rig, length, halfw, sleeve=.25, sl_root=.2, sl_cuff=.16, neck
     row = lambda j: np.unique(ids[:, j, :][(ids[:, j, :] >= 0)])
     s = Sheet(pos, np.concatenate(T), np.concatenate(FL), PN, q); s.ids = ids; s.nx, s.ns, s.nr, s.ny = nx, ns, nr, ny; s.yy = yy; s.ytop = ytop; s.ds = ds; s.X = X
     if oneshoulder:                                   # remove the cloth of one shoulder (exomis): keep what lies below a diagonal
-        keep = oneshoulder(s.q); s = submesh(s, keep)
+        d, g = oneshoulder(s.q); k = np.abs(d) < ds * .62; s.q[k] -= d[k, None] * g; fl = s.q[s.t]; s.flat = fl; s.x[k] -= np.c_[d[k, None] * g, np.zeros(k.sum())]; s = submesh(s, d > -ds * .62)
     return s
 
 

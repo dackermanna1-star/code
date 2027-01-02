@@ -15,7 +15,7 @@ def make(sp, out=None, h=None, tris=None, res=None, q=(82, 76, 70), verbose=True
     body = sp.build(); body.grid(h); fld = mesh.Field(body); Vh, Fh = mesh.clip_mid(*mesh.high(body)); Vh, Fh = mesh.largest(Vh, Fh, M.get('components', 1))
     vol = 2*abs((np.cross(Vh[Fh[:, 0]], Vh[Fh[:, 1]])*Vh[Fh[:, 2]]).sum()/6); log('high', len(Fh), 'half tris, volume', round(vol, 5), 'm3')
     parts = sp.parts(); pt = sum(len(p.F) for p in parts)
-    V, F = mesh.decimate(Vh, Fh, tris/2-pt, sp.dens, fld); N = nrm(body, V, M.get('ne', 1.5*h)); b0 = V[:, 0] == 0; N[b0, 0] = 0; N /= np.linalg.norm(N, axis=1)[:, None]
+    V, F = mesh.decimate(Vh, Fh, tris/2-pt, sp.dens, fld); N = nrm(body, V, M.get('ne', 1.5*h)); b0 = V[:, 0] == 0; N[b0, 0] = 0; nl = np.linalg.norm(N, axis=1); N[nl < .05] = [0, 1, 0]; N /= np.linalg.norm(N, axis=1)[:, None]
     # triangles whose SDF normal disagrees with their facing (thin lips, mouth corners): fall back to mesh normals
     ng = mesh.smooth_normals(V, F); bad = (ng*N).sum(1) < 0.3; N[bad] = ng[bad]; log('low body', len(F), 'parts', pt, 'bad normals', int(bad.sum()))
     nbv = len(V); mat = np.zeros(len(F), int); W = mesh.warp(V, sp.dens); pid = np.full(len(V), -1)
@@ -26,13 +26,16 @@ def make(sp, out=None, h=None, tris=None, res=None, q=(82, 76, 70), verbose=True
     Vu, Nu, Fu, pidu = V[vm], N[vm], idx, pid[vm]
     # --- skin
     rig, skin = sp.rig(); Wt = np.zeros((len(Vu), len(rig.names))); B = pidu < 0; Wt[B] = skin(Vu[B], body.tagdist(Vu[B]))
-    for i, p in enumerate(parts): Wt[pidu == i, rig.ix[p.bone]] = 1
+    for i, p in enumerate(parts):
+        k = pidu == i
+        if callable(p.bone): Wt[k] = p.bone(Vu[k], rig)
+        else: Wt[k, rig.ix[p.bone]] = 1
     Wt = smooth_weights(Wt, Vu, Fu, M.get('wsmooth', 4), lock=~B)
     # --- bake
     fid, bc = mesh.rasterize(uv, Fu, R); m = fid >= 0; tri = fid[m]; P, n, T, Bt = mesh.frames(Vu, Nu, uv, Fu, tri, bc[m]); mt = mat[tri]; c = Ctx(); log('texels', len(P), 'fill', round(m.mean(), 3))
     bd = mt == 0; Q = P.copy(); d = np.zeros(bd.sum()); nb_ = n[bd]; lim = M.get('lim', 5*h)
-    for _ in range(4): d = np.clip(d-np.clip(body.eval(P[bd]+nb_*d[:, None]), -lim, lim)*0.8, -lim, lim)
-    Q[bd] += nb_*d[:, None]; nh = n.copy(); nh[bd] = nrm(body, Q[bd], M.get('e', 0.35*h)); flip = (nh*n).sum(1) < 0.15; nh[flip] = n[flip]
+    for _ in range(3): d = np.clip(d-np.clip(body.eval(P[bd]+nb_*d[:, None]), -lim, lim)*0.9, -lim, lim)
+    Q[bd] += nb_*d[:, None]; nh = n.copy(); nh[bd] = nrm(body, Q[bd], M.get('e', 0.35*h)); flip = (nh*n).sum(1) < 0.15; nh[flip] = n[flip]; Q[flip] = P[flip]; zz = ~(np.linalg.norm(nh, axis=1) > .5); nh[zz] = [0, 1, 0]; n[zz] = [0, 1, 0]
     c.P = Q; c.N = nh; c.mat = mt; c.part = pidu[Fu[tri, 0]]; c.parts = parts; c.Vh, c.Fh = Vh, Fh; si = np.random.default_rng(1).choice(len(Q), min(len(Q), 60000), replace=False); aos = mesh.ao(fld, Q[si], n[si], M.get('aod', 30*h)); dd, ii = cKDTree(Q[si]+n[si]*M.get('aod', 30*h)*.05).query(Q+n*M.get('aod', 30*h)*.05, k=4, workers=2); ww = 1/(dd+1e-6); c.ao = (aos[ii]*ww).sum(1)/ww.sum(1); c.tag = body.tagdist(Q); c.body = body; c.rng = np.random.default_rng(3); log('ao')
     if hasattr(sp, 'prepare'): sp.prepare(c); log('prepare')
     tx = np.sqrt(np.median(np.linalg.norm(np.cross(Vu[Fu[:, 1]]-Vu[Fu[:, 0]], Vu[Fu[:, 2]]-Vu[Fu[:, 0]]), axis=1)/np.maximum(np.abs((uv[Fu[:, 1], 0]-uv[Fu[:, 0], 0])*(uv[Fu[:, 2], 1]-uv[Fu[:, 0], 1])-(uv[Fu[:, 2], 0]-uv[Fu[:, 0], 0])*(uv[Fu[:, 1], 1]-uv[Fu[:, 0], 1])), 1e-12)))/R; e = tx*0.6; log('texel', round(tx*1000, 2), 'mm')
@@ -56,7 +59,8 @@ def make(sp, out=None, h=None, tris=None, res=None, q=(82, 76, 70), verbose=True
     return info
 
 def nrm(body, P, e):
-    g = np.stack([body.eval(P+np.eye(3)[i]*e)-body.eval(P-np.eye(3)[i]*e) for i in range(3)], 1); return g/np.maximum(np.linalg.norm(g, axis=1), 1e-12)[:, None]
+    """tetrahedral SDF gradient."""
+    K = np.array([[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]], float)*.577; g = sum(k[None]*body.eval(P+k*e)[:, None] for k in K); return g/np.maximum(np.linalg.norm(g, axis=1), 1e-12)[:, None]
 
 def cache_order(F, n):
     """cheap locality sort so the GPU vertex cache is used reasonably."""

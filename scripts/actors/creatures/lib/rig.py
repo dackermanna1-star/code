@@ -133,7 +133,11 @@ def solve_reach(rig, make, bone, pt, y, lo=0.0, hi=1.8):
     """find k so that point `pt` (bind-space, attached to `bone`) is at height y in pose make(k) (height falls with k)."""
     i = rig.ix[bone]
     def at(k): R, X = rig.fk(make(k)); return (X[i]+R[i]@(np.asarray(pt, float)-rig.pos[i]))[1]-y
-    for _ in range(24):
+    ks = np.linspace(lo, hi, 45); v = [at(k) for k in ks]; i = next((n for n, q in enumerate(v) if q <= 0), None)
+    if i is None: return ks[int(np.argmin(v))]           # cannot reach: take the lowest pose
+    if i == 0: return lo
+    lo, hi = ks[i-1], ks[i]
+    for _ in range(20):
         m = (lo+hi)/2
         if at(m) > 0: lo = m
         else: hi = m

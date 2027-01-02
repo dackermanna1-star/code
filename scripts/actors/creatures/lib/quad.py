@@ -30,7 +30,7 @@ def skinner(J, r, W):
         H, F = J['hind'], J['fore']; up = lambda p, q, k: np.asarray(p, float)+(np.asarray(p, float)-np.asarray(q, float))*k
         hind = chain_weights(P, [up(H[0], H[1], .6)]+list(H)+[J['hind_tip']], ['hips', 'thighL', 'shankL', 'metaL', 'toesL'], r, W['hind'])
         fore = chain_weights(P, [up(F[1], F[2], .5)+[0, 0, -.0]]+list(F[1:])+[J['fore_tip']], ['scapL', 'uarmL', 'farmL', 'handL', 'fingL'], r, W['fore'])
-        dh, df, db = d.get('hind', far), d.get('fore', far), d['body']; hd = d.get('head', far); jw = d.get('jaw', far); s = W['legs']
+        dh, df, db = d.get('hind', far), d.get('fore', far), d['body']; hd = d.get('head', far); jw = d.get('jaw', far); s = W['legs'](P) if callable(W['legs']) else W['legs']
         zc = J['chest'][2]*.5+J['hips'][2]*.5; dh = np.where(P[:, 2] < zc, dh, far); df = np.where(P[:, 2] > zc, df, far)
         fz = ss(W['jz'][0], W['jz'][1], P[:, 2]); mn = np.minimum(hd, jw)
         w = [(hind, g(dh, s)), (fore, g(df, s)), (body, g(np.maximum(db, -.02*s), s)*(1-.98*fz))]
@@ -121,3 +121,4 @@ MAMMAL_HIND = ([(1, 0, 0), (1, .5, 0), (1, .85, 4), (1, 1, 14), (0, .25, 30), (0
 MAMMAL_FORE = ([(1, 0, 0), (1, .5, 0), (1, .9, 0), (1, 1, 10), (0, .3, 62), (0, .55, 58), (0, .85, 6)], [(1, 0, -4), (1, .06, 0), (1, .72, 0), (1, .9, 14), (1, 1, 40), (0, .3, 104), (0, .6, 70), (0, .9, -6)])
 GRAVI_HIND = ([(1, 0, -4), (1, .2, 0), (1, .7, 4), (1, 1, 30), (0, .3, 42), (0, .65, 14), (0, .92, -6)], [(1, 0, 0), (1, .75, 0), (1, .9, 6), (1, 1, 26), (0, .3, 44), (0, .65, 16), (0, .92, -6)])
 GRAVI_FORE = ([(1, 0, -3), (1, .2, 0), (1, .75, 2), (1, 1, 22), (0, .3, 48), (0, .6, 34), (0, .92, -4)], [(1, 0, 0), (1, .78, 0), (1, .9, 6), (1, 1, 24), (0, .3, 64), (0, .6, 44), (0, .92, -4)])
+WALK_FORE = ([(1, 0, 0), (1, .5, 0), (1, .9, 0), (1, 1, 8), (0, .28, 46), (0, .52, 42), (0, .82, 4)], [(1, 0, -4), (1, .06, 0), (1, .72, 0), (1, .9, 12), (1, 1, 34), (0, .3, 82), (0, .58, 58), (0, .88, -6)])

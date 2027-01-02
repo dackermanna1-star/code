@@ -74,8 +74,8 @@ def skin(F, tone, hair='#15100c', lips=None, cheeks=.25, stubble=.0, brow=1., gr
         md = F.kd_mouth.query(P, distance_upper_bound=.03)[0]; my = P[:, 1] - L['mouth'][1]; lim = np.where(my > 0, .0065, .0085) * np.sqrt(np.clip(1 - (ax / .027)**2, 0, 1)); lm = ss(lim + .0012, lim - .0012, md) * (ax < .027)
         col = mix(col, lipc * (.9 + .2 * n2[:, None]), .8 * lm * head); col = mix(col, lin('#2a120d'), .7 * ss(.0018, .0006, md) * (ax < .024)); rough = np.where(lm > .5, .5, rough)
         # eyebrows
-        bx = ax - abs(L['eyeL'][0]); t = np.clip((bx + .018) / .046, 0, 1); by = .0195 + .0055 * np.sin(np.clip(t * 1.15, 0, 1) * np.pi * .8) - .004 * ss(.6, 1, t); th = .0046 * (1 - .65 * t) * ss(0, .1, t) + 1e-5
-        bm = ss(1.25, .35, np.abs(y - by) / th) * (bx > -.0185) * (bx < .0285) * front * ss(.25, .55, noise(np.stack([x * 900 + y * 500, y * 180], 1), 1., 6) + .25); hcol = mix(hc, hg, grey); col = mix(col, hcol * 1.1, np.clip(.85 * brow * bm, 0, 1))
+        bx = ax - abs(L['eyeL'][0]); t = np.clip((bx + .018) / .046, 0, 1); by = .0195 + .0055 * np.sin(np.clip(t * 1.15, 0, 1) * np.pi * .8) - .004 * ss(.6, 1, t); th = .0058 * (1 - .6 * t) * ss(0, .06, t) + 1e-5
+        bm = ss(1.25, .35, np.abs(y - by) / th) * (bx > -.0185) * (bx < .0285) * front * ss(.25, .55, noise(np.stack([x * 900 + y * 500, y * 180], 1), 1., 6) + .38); hcol = mix(hc, hg, grey); col = mix(col, hcol * 1.1, np.clip(.85 * brow * bm, 0, 1))
         # ageing lines
         if age: fl = ss(.0022, .0006, np.abs(ax - (.022 + .35 * np.clip(-(y + .045), -.01, .03)))) * ss(-.03, -.045, y) * ss(-.085, -.07, y) * front; col = mix(col, col * .72, age * .7 * fl); hl = ss(.0016, .0004, np.abs(((y - .038) % .011) - .0055)) * ss(.034, .038, y) * ss(.064, .058, y) * (ax < .04) * front; col = mix(col, col * .8, age * .6 * hl)
         # beard shadow / stubble
@@ -83,10 +83,10 @@ def skin(F, tone, hair='#15100c', lips=None, cheeks=.25, stubble=.0, brow=1., gr
         if stubble: col = mix(col, hcol, stubble * jaw * head * (.55 + .45 * ss(.35, .7, noise(P, 520, 2))))
         hm = np.zeros(len(P))
         if hasattr(c, 'hair'):                     # scalp hair / beard painted where the mesh carries the mask
-            hm = ss(.3, .62, c.hair + .28 * (noise(P, 260, 9) - .5)); sv = c.flow if hasattr(c, 'flow') else P; s_ = fbm(np.stack([sv[:, 0] * 420, sv[:, 1] * 30], 1), 1., 3, 2) if not curl else .25 + .6 * fbm(P, 330, 3, 2)
+            hm = ss(.3, .62, c.hair + .28 * (noise(P, 260, 9) - .5)); sv = c.flow if hasattr(c, 'flow') else P; s_ = fbm(np.stack([sv[:, 0] * 420, sv[:, 1] * 30], 1), 1., 3, 2) if not curl else .1 + 1.15 * fbm(P, 260, 3, 2)
             g2 = np.clip(grey * (1.2 * noise(P, 60, 12) + .4), 0, 1); h_ = mix(np.broadcast_to(hc, col.shape), np.broadcast_to(hg, col.shape), g2)
             if hairtint: h_ = mix(h_, lin(hairtint), .35 * noise(P, 40, 15))
-            col = mix(col, h_ * (.55 + .9 * s_[:, None]), hm); rough = np.where(hm > .5, .9 if curl else .62, rough)
+            col = mix(col, h_ * (.5 + 1.1 * s_[:, None]), hm); rough = np.where(hm > .5, .9 if curl else .62, rough)
         # eyeballs (panel 9)
         ey = c.panel == 9
         if ey.any():

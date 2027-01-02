@@ -28,7 +28,8 @@ export interface SurfaceDef {
   grain?: 'u' | 'v';
 }
 const GRAIN: Record<string, 'u' | 'v'> = { wood_old: 'u', planks: 'v', oak_dark: 'v', oak_light: 'u', bark: 'v', straw: 'v', timber: 'v', floorboards: 'u' };
-export const MAX_LAYERS = 32;
+/** worlds keep to 32; the museum quotes the materials of all of them and uses the larger table */
+export const MAX_LAYERS = 64;
 
 let ktx: KTX2Loader; let manifest: Record<string, { tile: number; avg: [number, number, number]; size: number; src: string; authors: string }>;
 export async function getTextureManifest() { return manifest ??= await (await fetch('tex/manifest.json')).json(); }
@@ -39,13 +40,15 @@ export class MaterialSet {
   private tint: THREE.Color[] = [];
   material: THREE.MeshStandardMaterial; materialDS: THREE.MeshStandardMaterial;
   private uA = { value: null as THREE.Texture }; private uN = { value: null as THREE.Texture };
-  private p0 = { value: Array.from({ length: MAX_LAYERS }, () => new THREE.Vector4(0.5, 1, 1, 0)) };
-  private p1 = { value: Array.from({ length: MAX_LAYERS }, () => new THREE.Vector4(0.35, 0.4, 0, 0)) };
+  /** length of the surface table in the shader */
+  size = 32;
+  private p0 = { value: [] as THREE.Vector4[] };
+  private p1 = { value: [] as THREE.Vector4[] };
   bytes = 0;
 
   constructor(defs: Record<string, SurfaceDef>) {
     for (const [k, v] of Object.entries(defs)) { this.names.push(k); this.defs.push(v); }
-    if (this.names.length > MAX_LAYERS) throw new Error('at most ' + MAX_LAYERS + ' surfaces per world');
+    if (this.names.length > MAX_LAYERS) throw new Error('at most ' + MAX_LAYERS + ' surfaces per world'); this.size = this.names.length > 32 ? MAX_LAYERS : 32; for (let i = 0; i < this.size; i++) { this.p0.value.push(new THREE.Vector4(0.5, 1, 1, 0)); this.p1.value.push(new THREE.Vector4(0.35, 0.4, 0, 0)); }
     this.material = this.make(THREE.FrontSide); this.materialDS = this.make(THREE.DoubleSide);
   }
   index(name: string) { const i = this.names.indexOf(name); if (i < 0) throw new Error(`unknown surface "${name}" (have: ${this.names.join(', ')})`); return i; }
@@ -91,7 +94,7 @@ export class MaterialSet {
   private make(side: THREE.Side) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, side, roughness: 1, metalness: 0 });
     m.onBeforeCompile = (s: any) => { bindGlobals(s, m); this.patch(s); };
-    m.customProgramCacheKey = () => 'tt-uber'; m.userData.uber = true; return m;
+    m.customProgramCacheKey = () => 'tt-uber' + this.size; m.userData.uber = true; return m;
   }
 
   /** Extra GLSL for lightmapped geometry is added by the museum. */
@@ -105,7 +108,7 @@ export class MaterialSet {
         if ( aLayer.w > 0.5 ) { vec3 ttRoot = ( modelMatrix * instanceMatrix[ 3 ] ).xyz; mat3 ttI = mat3( instanceMatrix ); vec3 ttW = ttWind( ttRoot + ttI * transformed, aLayer.w / 255.0, ttRoot ); transformed += transpose( ttI ) * ttW / max( dot( ttI[ 1 ], ttI[ 1 ] ), 1e-4 ); vH = 9.0; }
         #endif`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define TT_EVI ( vLayer.y )\nflat varying vec4 vLayer; varying vec2 vTUv; varying float vH; uniform highp sampler2DArray uTexA; uniform highp sampler2DArray uTexN; uniform vec4 uP0[ ${MAX_LAYERS} ]; uniform vec4 uP1[ ${MAX_LAYERS} ];
+      .replace('#include <common>', `#include <common>\n#define TT_EVI ( vLayer.y )\nflat varying vec4 vLayer; varying vec2 vTUv; varying float vH; uniform highp sampler2DArray uTexA; uniform highp sampler2DArray uTexN; uniform vec4 uP0[ ${this.size} ]; uniform vec4 uP1[ ${this.size} ];
         mat3 ttTBN( vec3 eye, vec3 n, vec2 uv ) { vec3 q0 = dFdx( eye ), q1 = dFdy( eye ); vec2 s0 = dFdx( uv ), s1 = dFdy( uv ); vec3 a = cross( q1, n ), b = cross( n, q0 ); vec3 T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float d = max( dot( T, T ), dot( B, B ) ); float k = d == 0.0 ? 0.0 : inversesqrt( d ); return mat3( T * k, B * k, n ); }`)
       .replace('#include <color_fragment>', /* glsl */ `
         int ttL = int( vLayer.x + 0.5 ); vec4 ttA = uP0[ ttL ], ttB = uP1[ ttL ]; vec2 ttUv = vTUv * ttA.x; float ttRough = ttA.y;

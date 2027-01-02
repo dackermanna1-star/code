@@ -13,7 +13,7 @@ HX = Xf(rot(21), (0, 0, 0), (0, 1.66, 1.86))
 EYE0 = np.array([.298, .075, .47]); EYE = HX(EYE0); d_ = np.array([.94, .05, .34]); EYE_D = HX.d(d_/np.linalg.norm(d_)); EYE_R = .047
 BEND = .72
 def sheet(q): q = (q-HX.o)@HX.R; q[:, 1] += BEND*q[:, 0]**2; return q
-FR = [[0, .20, .18, .28, .07, .09, 3, 3], [0, .33, -.10, .47, .06, .07, 3.4, 3.4], [0, .47, -.38, .665, .052, .055, 4, 4], [0, .585, -.62, .715, .05, .05, 4, 4], [0, .665, -.80, .64, .05, .05, 4, 4], [0, .705, -.91, .46, .048, .048, 3.6, 3.6], [0, .72, -.96, .26, .045, .045, 3, 3]]
+FR = [[0, .20, .18, .28, .07, .09, 3, 3], [0, .33, -.10, .47, .066, .075, 3.4, 3.4], [0, .47, -.38, .665, .060, .065, 4, 4], [0, .585, -.62, .715, .058, .058, 4, 4], [0, .665, -.80, .64, .055, .055, 4, 4], [0, .705, -.91, .46, .048, .048, 3.6, 3.6], [0, .72, -.96, .26, .045, .045, 3, 3]]
 def tb(z, top, bot, w, nu=2.0, nd=2.0): c = (top+bot)/2; return [0, c, z, w, top-c, c-bot, nu, nd]
 
 HIP, KNE, ANK, MTP = np.array([.42, 1.80, -1.14]), np.array([.51, .76, -.94]), np.array([.51, .235, -1.13]), np.array([.515, .11, -1.02])
@@ -28,9 +28,9 @@ def build():
     ax = [tb(-4.85, .985, .945, .018), tb(-4.3, 1.17, 1.04, .05), tb(-3.6, 1.45, 1.20, .105), tb(-2.95, 1.76, 1.33, .175), tb(-2.35, 2.06, 1.40, .28), tb(-1.8, 2.33, 1.33, .42), tb(-1.25, 2.50, 1.20, .57, 2.1, 2), tb(-.65, 2.56, 1.05, .69, 2.0, 2.1), tb(-.05, 2.53, .97, .755, 1.9, 2.2),
           tb(.45, 2.44, .98, .74, 1.9, 2.2), tb(.9, 2.32, 1.06, .63, 2, 2.1), tb(1.3, 2.17, 1.17, .49), tb(1.62, 2.05, 1.27, .38), tb(1.9, 1.97, 1.33, .31)]
     b.add(Loft(ax, samples=140, cap=.5), 0)
-    b.add(Loft([[0, 1.25, -4.1, .008, .01, .02], [0, 1.48, -3.4, .03, .015, .05], [0, 2.15, -2.1, .07, .05, .1], [0, 2.47, -1.2, .11, .06, .1], [0, 2.50, -.3, .11, .06, .1], [0, 2.36, .6, .10, .05, .1], [0, 2.1, 1.4, .05, .03, .05]], cap=.3), .16)   # neural spines
+    b.add(Loft([[0, 1.36, -3.5, .01, .01, .02], [0, 1.72, -2.85, .04, .03, .06], [0, 2.15, -2.1, .07, .05, .1], [0, 2.47, -1.2, .11, .06, .1], [0, 2.50, -.3, .11, .06, .1], [0, 2.36, .6, .10, .05, .1], [0, 2.1, 1.4, .05, .03, .05]], cap=.3), .16)   # neural spines
     b.add(Loft([[.10, 2.16, -2.15, .02, .02, .03], [.32, 2.24, -1.80, .11, .08, .14], [.46, 2.22, -1.3, .14, .10, .2], [.47, 2.20, -.8, .13, .09, .2], [.38, 2.22, -.3, .09, .05, .1], [.25, 2.24, .05, .03, .02, .03]], cap=.4), .24)          # broad ilium under muscle
-    for i, z in enumerate(np.linspace(-.30, .60, 7)): b.add(Loft([[.50, 2.10, z+.05, .01, .01, .01], [.700-.025*abs(i-2.5), 1.78, z-.02, .018, .024, .024], [.62-.025*abs(i-2.5), 1.35, z-.12, .012, .022, .022], [.50, 1.10, z-.18, .01, .01, .01]], up=(0, 0, 1), cap=.5), .12)
+    for i, z in enumerate(np.linspace(-.30, .60, 7)): b.add(Loft([[.50, 2.10, z+.05, .01, .01, .01], [.700-.025*abs(i-2.5), 1.78, z-.02, .018, .024, .024], [.60-.025*abs(i-2.5), 1.42, z-.10, .01, .02, .02], [.45, 1.25, z-.15, .01, .01, .01]], up=(0, 0, 1), cap=.5), .12)
     b.add(Loft([[.40, 2.18, .18, .05, .09, .09], [.52, 1.98, .46, .08, .15, .15], [.57, 1.68, .80, .12, .2, .2], [.48, 1.40, 1.10, .15, .22, .2], [.24, 1.30, 1.22, .13, .15, .10]], cap=.4), .2)                 # scapula, coracoid, pectoral
     f = (0, .12, 1)
     b.add(Loft([[.30, 2.28, -1.15, .10, .30, .30], [.42, 2.02, -1.15, .22, .46, .50], [.505, 1.66, -1.08, .285, .43, .50], [.535, 1.28, -.99, .255, .32, .385], [.525, .97, -.93, .205, .235, .275], [.515, .76, -.94, .175, .185, .21]], up=f, cap=.6), .14, 'hind')
@@ -54,9 +54,10 @@ def build():
     b.add(Bent(Loft(FR, samples=60, cap=1.2), sheet, lo, hi, .78), .09, 'head')
     b.add(Bent(Loft([[0, .30, .05, .10, .08, .1], [0, .52, -.40, .07, .06, .08], [0, .69, -.84, .05, .035, .06]]), sheet, lo, hi, .8), .10, 'head')                                                                                     # parietal midline ridge
     A = np.array(FR)
+    def sc(c, r): w = HX([c[0], c[1]-BEND*c[0]**2, c[2]]); return Bent(Ell(c, r), sheet, w-.16, w+.16, .8)
     for t in np.r_[np.linspace(-.06, -.80, 7)]:                                                                                                                                                                                       # worn epoccipitals on the frill edge
-        w = np.interp(-t, -A[:, 2], A[:, 3]); y = np.interp(-t, -A[:, 2], A[:, 1]); b.add(Bent(Ell([w-.018, y, t], [.045, .038, .082]), sheet, lo, hi, .8), .03, 'head')
-    for x, z in ((.50, -.905), (.29, -.965), (0.0, -.985)): b.add(Bent(Ell([x, np.interp(-z, -A[:, 2], A[:, 1]), z], [.095, .038, .040]), sheet, lo, hi, .8), .03, 'head')
+        w = np.interp(-t, -A[:, 2], A[:, 3]); y = np.interp(-t, -A[:, 2], A[:, 1]); b.add(sc([w-.018, y, t], [.045, .038, .082]), .03, 'head')
+    for x, z in ((.50, -.905), (.29, -.965), (0.0, -.985)): b.add(sc([x, np.interp(-z, -A[:, 2], A[:, 1]), z], [.095, .038, .040]), .03, 'head')
     b.cut(Loft([[0, -.352, .93, .20, .008, .008], [0, -.362, 1.08, .2, .010, .010], [0, -.40, 1.20, .15, .012, .012], [0, -.47, 1.285, .15, .012, .012], [0, -.60, 1.33, .15, .014, .014]], n=6, xf=HX), .010)                                                      # beak gape
     b.cut(Ell([.125, -.17, 1.075], [.035, .035, .060], rot(25, 12, 0), xf=HX), .025)
     b.cut(Ell([.30, .09, -.03], [.03, .035, .018], xf=HX), .02)
@@ -79,16 +80,16 @@ def parts():
     for yaw, x, z, w, l, h in ((2, .545, 1.10, .056, .09, .078), (22, .655, 1.10, .060, .095, .082), (46, .745, 1.04, .050, .085, .07)): L.append(pt.hoof([x, 0, z], yaw, w, l, h, 2, 'fingL', seg=6))
     L.append(pt.cap(EYE, EYE_D, EYE_R, 3, 'head', ang=75, seg=12, rings=3, dens=5)); L.append(pt.lid(EYE, EYE_D, EYE_R*1.07, 4, 'lidL', dens=2.5)); return L
 
-dens = [(lambda P: ss(1.0, 1.7, P[:, 2])*ss(1.1, 1.3, P[:, 2]+.35*(P[:, 1]-1.2)), (0, 1.66, 1.5), 1.45)]
+dens = [(lambda P: ss(1.0, 1.7, P[:, 2])*ss(1.1, 1.3, P[:, 2]+.35*(P[:, 1]-1.2)), (0, 1.66, 1.5), 1.45),
+        (lambda P: ss(.16, .09, Bent(Loft(FR, samples=40, cap=1.2), sheet, HX.o-2, HX.o+2, .78).dist(P))*ss(1.9, 1.5, P[:, 2]), HX([0, .5, -.4]), 1.5)]
 def label(C): return np.digitize(C[:, 2], [-2.6, -.6, 1.0])
 
 def rig():
     r = quad.make_rig(J); W = dict(tail=.3, tail0=.35, hip=.35, spine=.4, neck=[.25, .2], head=.16, breath=.75, legs=.065, hind=[.30, .13, .08, .05], fore=[.18, .11, .07, .05], jz=(1.55, 1.9), jaw=(.05, .012), sig_head=.05)
     sk = quad.skinner(J, r, W)
     def skin(P, d):
-        d = dict(d); d['head'] = np.minimum(d['head'], d['cheek']+.015); w = sk(P, d); q = (P-HX.o)@HX.R; fr = ss(.06, -.02, P[:, 2]*0+np.abs(0)) if False else None
-        # the frill is bone: rigid with the head
-        fd = Bent(Loft(FR, samples=60, cap=1.2), sheet, HX.o-2, HX.o+2, .78).dist(P); k = ss(.07, .02, fd)*ss(.15, -.1, q[:, 2])*ss(-.02, .10, q[:, 1]+BEND*q[:, 0]**2*.6+.1); w = w*(1-k)[:, None]; w[:, r.ix['head']] += k; return w
+        d = dict(d); raw = d['head']; d['head'] = np.minimum(d['head'], d['cheek']+.015); w = sk(P, d); q = (P-HX.o)@HX.R
+        k = ss(.05, .015, raw)*ss(.0, -.14, q[:, 2])*ss(.12, .22, q[:, 1]+BEND*q[:, 0]**2); w = w*(1-k)[:, None]; w[:, r.ix['head']] += k; return w     # the frill is bone: rigid with the head
     return r, skin
 
 def prepare(c):
@@ -96,6 +97,7 @@ def prepare(c):
     def rad(p):
         q = c.q(p); big = np.where(vnoise(p, 9, 3) > -.1, 1.0, .58); head = ss(1.5, 1.8, p[:, 2]); low = ss(.9, .5, p[:, 1]); tail = ss(-2.2, -3.6, p[:, 2]); return np.clip(.098*big*(1-.45*low)*(1-.45*tail)*(1-head)+.040*head, .032, .12)
     c.sc = Scales(V, F, rad, 1); st = np.array([.6, .6, 2.4]); c.st = st; c.fo = Scales(V*st, F, lambda p: .18, 2); sl = np.array([.6, 2.6, .6]); c.sl = sl; c.fl = Scales(V*sl, F, lambda p: .15, 4)
+    fr = ss(.0, -.14, c.q(c.P)[:, 2])*ss(.1, .2, c.q(c.P)[:, 1]+BEND*c.q(c.P)[:, 0]**2)*ss(-.2, .2, c.N@HX.d((0, 1, .5))); c.ao = np.maximum(c.ao, .85*fr)
     c.leg = ss(.05, -.02, np.minimum(c.tag['hind'], c.tag['fore'])); c.hd = c.tag['head']; q = c.q(c.P); c.beak = ss(.93, 1.03, q[:, 2]-.25*np.clip(q[:, 1]+.25, 0, 1)+.01*vnoise(c.P, 20, 2))*(c.mat == 0)
 
 def folds(c, p):
@@ -119,7 +121,7 @@ def paint(c):
     fr = head*ss(.08, -.12, q[:, 2])*ss(-.05, .1, q[:, 1]+.5*q[:, 0]**2); y2 = q[:, 1]+BEND*q[:, 0]**2; ed = np.clip(1-np.abs(q[:, 0])/np.interp(-q[:, 2], -np.array(FR)[:, 2], np.array(FR)[:, 3]), 0, 1)
     w = mix(w, lin('#8c6f52'), fr*.45*ss(.15, .55, fbm(p, 2.3, 3, 19)+.5)); w = mix(w, lin('#463a30'), fr*.5*ss(.22, .04, ed+.05*fbm(p, 6, 3, 4)))
     eye = np.linalg.norm(p-EYE, axis=1); w = mix(w, lin('#2c231c'), ss(.12, .06, eye)*.7); w = w*(1+.20*fbm(p, 3.5, 4, 11)+.08*vnoise(p, 40, 12))[:, None]
-    e, d, r = c.sc(p); g = np.exp(-(e/.0065)**2)*(1-bk); w = w*(1-.38*g*(1-.3*head)+.22*(r-.5)*(1-bk))[:, None]; f, l, mf, ml = folds(c, p); w = w*(1-.18*np.exp(-(f/.03)**2)*mf*(1-head)*(1-leg)-.2*np.exp(-(l/.022)**2)*ml*leg)[:, None]
+    e, d, r = c.sc(p); g = np.exp(-(e/.0065)**2)*(1-bk); w = w*(1-.28*g*(1-.3*head)+.20*(r-.5)*(1-bk))[:, None]; f, l, mf, ml = folds(c, p); w = w*(1-.18*np.exp(-(f/.03)**2)*mf*(1-head)*(1-leg)-.2*np.exp(-(l/.022)**2)*ml*leg)[:, None]
     k = mix(lin('#3c342b'), lin('#6b5d47'), ss(-.5, .6, fbm(q*[1, .6, .25], 16, 3, 6))); k = mix(k, lin('#8a7b60'), ss(1.22, 1.36, q[:, 2])*.5); w = mix(w, k, bk); mud = ss(.42, .03, p[:, 1]+.14*fbm(p, 5, 3, 21)); w = mix(w, lin('#5f523f'), mud*.6)
     gap = ss(.016, .0, np.abs(q[:, 1]-np.interp(q[:, 2], [.93, 1.08, 1.2, 1.285, 1.33], [-.352, -.362, -.40, -.47, -.60])))*ss(.90, .96, q[:, 2]); w = w*(1-.75*gap)[:, None]; w = mix(w, lin('#1c1613'), ss(.055, .02, np.linalg.norm((q-[.128, -.17, 1.075])/[1, .7, 1.1], axis=1))*.9)
     col[b] = w; ro[b] = .86-.34*bk
@@ -132,7 +134,7 @@ def paint(c):
     paint_eye(c, c.mat == 3, col, ro, EYE, EYE_D, EYE_R, lin('#6d4a26'), lin('#2c1b10'), pupil=.34); t = c.mat == 4; col[t] = lin('#41362c')*(1+.3*vnoise(P[t], 90, 3))[:, None]; ro[t] = .65
     return np.clip(col, .004, 1), np.clip(ro, .2, 1)
 
-MO = dict(V=1.0, T=2.25, duty=.70, lift=(.17, .20), track=(.16, .12), bob=.022, sway=.045, hip_yaw=3.0, hip_roll=1.6, nod=2.2, hind_c=quad.GRAVI_HIND, fore_c=quad.GRAVI_FORE, leg_gain=(.55, .7), tail_sway=1.9, drop=.03, bias=(.10, .02),
+MO = dict(V=1.0, T=2.25, duty=.70, lift=(.17, .20), track=(.16, .12), bob=.022, sway=.045, hip_yaw=3.0, hip_roll=1.6, nod=2.2, hind_c=quad.GRAVI_HIND, fore_c=quad.GRAVI_FORE, leg_gain=(.55, .7), tail_sway=1.9, drop=.03, bias=(.10, .02), close=-1.5,
           shift=.03, look=9, look_up=3, idle_breaths=2, T_idle=9, breath=.022, graze=dict(neck=[9, 9], head=9, headk=True, hips=1.0, spine=.5, chest=2.0, drop=.03, y=.10, y_drink=.02, muzzle=HX([0, -.44, 1.36]), chew=6, swing=8), chews=8, T_graze=9)
 META['walkSpeed'] = MO['V']
 def clips(r): return quad.Motion(r, J, MO).clips()

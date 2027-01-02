@@ -34,7 +34,7 @@ static V closest(V p, V a, V b, V c, f *u, f *v, f *w) {
 
 #define HS (1 << 18)
 static inline unsigned hsh(int x, int y, int z) { return ((unsigned)(x * 73856093) ^ (unsigned)(y * 19349663) ^ (unsigned)(z * 83492791)) & (HS - 1); }
-#define MAXC 24
+#define MAXC 12
 
 /* frames: nf body frames; the cloth starts at frame 0 and is integrated to frame nf-1. */
 int cloth_sim(int n, f *X, f *Vv, const f *im, int ne, const int *E, const f *L0, const f *L1, f growT, const f *ec,
@@ -64,6 +64,7 @@ int cloth_sim(int n, f *X, f *Vv, const f *im, int ne, const int *E, const f *L0
         unsigned q = hsh(i, j, k); cel[nn] = t; nxt[nn] = head[q]; head[q] = nn++;
       }
     }
+    #pragma omp parallel for num_threads(2) schedule(dynamic, 256)
     for (int i = 0; i < n; i++) {
       nc[i] = 0; if (im[i] == 0) continue;
       f R = .032f + maxmv * .5f; if (R > .06f) R = .06f; if (cling[i] < 1) { f r2 = cling[i] + .09f; if (r2 > R) R = r2; }
@@ -108,11 +109,13 @@ int cloth_sim(int n, f *X, f *Vv, const f *im, int ne, const int *E, const f *L0
           V rv = sub(sub(x[i], xp[i]), sub(x[j], xp[j])); V nrm = mul(d, 1 / l); V tv = sub(rv, mul(nrm, dot(rv, nrm))); f fr2 = .15f / w; 
           x[i] = add(x[i], sub(mul(c, im[i]), mul(tv, fr2 * im[i]))); x[j] = sub(x[j], sub(mul(c, im[j]), mul(tv, fr2 * im[j]))); }
       for (int i = 0; i < n; i++) if (im[i] > 0 && x[i].y < gy) { x[i].y = gy; x[i].x = xp[i].x + .5f * (x[i].x - xp[i].x); x[i].z = xp[i].z + .5f * (x[i].z - xp[i].z); }
+      #pragma omp parallel for num_threads(2) schedule(static)
       for (int i = 0; i < n; i++) { if (!nc[i] || im[i] == 0) continue; int *c = cand + (size_t)i * MAXC; f best = 1e9f; int bk = -1; V bp, bnn, bvv; 
         for (int k = 0; k < nc[i]; k++) { int t = c[k]; f u, v, w; V a = bt[T[3 * t]], b = bt[T[3 * t + 1]], cc = bt[T[3 * t + 2]]; V q = closest(x[i], a, b, cc, &u, &v, &w);
           V d = sub(x[i], q); f l = dot(d, d); if (l < best) { best = l; bk = t; bp = q; 
             bnn = add(add(mul(bn[T[3 * t]], u), mul(bn[T[3 * t + 1]], v)), mul(bn[T[3 * t + 2]], w)); bvv = add(add(mul(bv[T[3 * t]], u), mul(bv[T[3 * t + 1]], v)), mul(bv[T[3 * t + 2]], w)); } }
         if (bk < 0) continue; f bl = len(bnn) + 1e-9f; bnn = mul(bnn, 1 / bl); V d = sub(x[i], bp); f dist = sqrtf(best), sg = dot(d, bnn); V nr;
+        if (sg < 0 && -sg < .55f * dist) continue;   /* beside an open hem, not behind the surface */
         if (sg >= 0) { nr = dist > 1e-6f ? mul(d, 1 / dist) : bnn; } else { dist = -dist; nr = dist < -1e-6f ? mul(d, 1 / dist) : bnn; }
         f pen = thick[i] - dist;
         if (pen > 0) { if (pen > .05f) continue; f mp = pen > .004f ? .004f + (pen - .004f) * .3f : pen; x[i] = add(x[i], mul(nr, mp));

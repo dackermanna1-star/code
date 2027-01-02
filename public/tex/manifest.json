@@ -21,6 +21,50 @@
   "size": 1024,
   "authors": "Rob Tuytel"
  },
+ "bark_cedar": {
+  "src": "japanese_cedar_bark",
+  "tile": 1,
+  "avg": [
+   0.0555,
+   0.0284,
+   0.0122
+  ],
+  "size": 1024,
+  "authors": "Charlotte Baglioni"
+ },
+ "bark_metasequoia": {
+  "src": "metasequoia_bark",
+  "tile": 1.94,
+  "avg": [
+   0.085,
+   0.0405,
+   0.0198
+  ],
+  "size": 1024,
+  "authors": "Charlotte Baglioni"
+ },
+ "bark_palm": {
+  "src": "palm_bark",
+  "tile": 1.86,
+  "avg": [
+   0.0862,
+   0.065,
+   0.0498
+  ],
+  "size": 1024,
+  "authors": "Charlotte Baglioni"
+ },
+ "bark_plane": {
+  "src": "bark_platanus",
+  "tile": 1.5,
+  "avg": [
+   0.0918,
+   0.0616,
+   0.0425
+  ],
+  "size": 1024,
+  "authors": "Dimitrios Savva"
+ },
  "brick": {
   "src": "medieval_red_brick",
   "tile": 2,
@@ -32,6 +76,39 @@
   "size": 1024,
   "authors": "Rob Tuytel"
  },
+ "burnt_ground": {
+  "src": "burned_ground_01",
+  "tile": 1,
+  "avg": [
+   0.1047,
+   0.0773,
+   0.0545
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel"
+ },
+ "clay_red": {
+  "src": "red_mud_stones",
+  "tile": 1.5,
+  "avg": [
+   0.1008,
+   0.0347,
+   0.0122
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel"
+ },
+ "clay_smoothed": {
+  "src": "patterned_clay_plaster",
+  "tile": 2,
+  "avg": [
+   0.3556,
+   0.2682,
+   0.2028
+  ],
+  "size": 1024,
+  "authors": "Amal Kumar"
+ },
  "cobble": {
   "src": "cobblestone_floor_04",
   "tile": 1.5,
@@ -42,6 +119,17 @@
   ],
   "size": 1024,
   "authors": "Rob Tuytel"
+ },
+ "cocciopesto": {
+  "src": "granular_concrete",
+  "tile": 2.4,
+  "avg": [
+   0.0967,
+   0.0836,
+   0.0621
+  ],
+  "size": 1024,
+  "authors": "Dario Barresi, Michael Jenkins"
  },
  "concrete_fine": {
   "src": "concrete_wall_008",
@@ -64,6 +152,17 @@
   ],
   "size": 1024,
   "authors": "Amal Kumar"
+ },
+ "concrete_slab": {
+  "src": "concrete_slab_wall",
+  "tile": 2.3,
+  "avg": [
+   0.3903,
+   0.3559,
+   0.3189
+  ],
+  "size": 1024,
+  "authors": "Dimitrios Savva"
  },
  "dirt": {
   "src": "dry_ground_01",
@@ -131,6 +230,28 @@
   "size": 1024,
   "authors": "Jenelle van Heerden, Dimitrios Savva"
  },
+ "karst": {
+  "src": "rock_boulder_dry",
+  "tile": 1.8,
+  "avg": [
+   0.3781,
+   0.3204,
+   0.2571
+  ],
+  "size": 1024,
+  "authors": "Dimitrios Savva, Rico Cilliers"
+ },
+ "lava_worn": {
+  "src": "rock_surface",
+  "tile": 2,
+  "avg": [
+   0.1387,
+   0.1017,
+   0.07
+  ],
+  "size": 1024,
+  "authors": "Amal Kumar"
+ },
  "leaf_litter": {
   "src": "leaves_forest_ground",
   "tile": 1.26,
@@ -149,6 +270,17 @@
    0.0704,
    0.0199,
    0.0023
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel"
+ },
+ "limestone_ashlar": {
+  "src": "white_sandstone_blocks_02",
+  "tile": 2,
+  "avg": [
+   0.457,
+   0.3805,
+   0.2895
   ],
   "size": 1024,
   "authors": "Rob Tuytel"
@@ -175,6 +307,17 @@
   "size": 1024,
   "authors": "Rob Tuytel"
  },
+ "limewash_rough": {
+  "src": "white_rough_plaster",
+  "tile": 1,
+  "avg": [
+   0.4141,
+   0.4096,
+   0.3798
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel"
+ },
  "linen": {
   "src": "rough_linen",
   "tile": 0.27,
@@ -186,6 +329,28 @@
   "size": 1024,
   "authors": "colormass, Rico Cilliers"
  },
+ "litter_brown": {
+  "src": "dry_decay_leaves",
+  "tile": 2,
+  "avg": [
+   0.1472,
+   0.0621,
+   0.0263
+  ],
+  "size": 1024,
+  "authors": "Amal Kumar"
+ },
+ "litter_needle": {
+  "src": "forrest_ground_03",
+  "tile": 2,
+  "avg": [
+   0.1948,
+   0.127,
+   0.0783
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel"
+ },
  "mossy_rock": {
   "src": "mossy_rock",
   "tile": 3,
@@ -193,6 +358,28 @@
    0.1419,
    0.1356,
    0.0868
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel"
+ },
+ "mud_cracked": {
+  "src": "mud_cracked_dry_riverbed_002",
+  "tile": 2,
+  "avg": [
+   0.2151,
+   0.1461,
+   0.0924
+  ],
+  "size": 1024,
+  "authors": "Dario Barresi, Dimitrios Savva"
+ },
+ "mud_dark": {
+  "src": "brown_mud_03",
+  "tile": 1.3,
+  "avg": [
+   0.0743,
+   0.0572,
+   0.036
   ],
   "size": 1024,
   "authors": "Rob Tuytel"
@@ -219,6 +406,17 @@
   "size": 1024,
   "authors": "Rob Tuytel"
  },
+ "mud_stones": {
+  "src": "brown_mud_rocks_01",
+  "tile": 1.3,
+  "avg": [
+   0.0913,
+   0.0692,
+   0.0415
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel"
+ },
  "mud_wet": {
   "src": "brown_mud",
   "tile": 1.3,
@@ -229,6 +427,17 @@
   ],
   "size": 1024,
   "authors": "Rob Tuytel"
+ },
+ "mudbrick": {
+  "src": "slumped_mortar_brick",
+  "tile": 1.77,
+  "avg": [
+   0.1863,
+   0.1391,
+   0.0933
+  ],
+  "size": 1024,
+  "authors": "Dimitrios Savva"
  },
  "oak_dark": {
   "src": "white_oak_veneer",
@@ -252,6 +461,28 @@
   "size": 1024,
   "authors": "Jenelle van Heerden"
  },
+ "opus_incertum": {
+  "src": "old_stone_wall",
+  "tile": 2,
+  "avg": [
+   0.2385,
+   0.1809,
+   0.1221
+  ],
+  "size": 1024,
+  "authors": "Charlotte Baglioni"
+ },
+ "packed_earth": {
+  "src": "dirt_floor",
+  "tile": 2.07,
+  "avg": [
+   0.4347,
+   0.2419,
+   0.1161
+  ],
+  "size": 1024,
+  "authors": "eye-candy.xyz"
+ },
  "parquet": {
   "src": "herringbone_parquet",
   "tile": 3.4,
@@ -262,6 +493,17 @@
   ],
   "size": 1024,
   "authors": "Jenelle van Heerden, Sergej Majboroda"
+ },
+ "peat_soil": {
+  "src": "farm_soil",
+  "tile": 2,
+  "avg": [
+   0.0771,
+   0.038,
+   0.0138
+  ],
+  "size": 1024,
+  "authors": "Amal Kumar"
  },
  "pebbles": {
   "src": "ganges_river_pebbles",
@@ -285,6 +527,17 @@
   "size": 1024,
   "authors": "Rob Tuytel"
  },
+ "plaster_aged": {
+  "src": "white_plaster_02",
+  "tile": 1,
+  "avg": [
+   0.1946,
+   0.176,
+   0.1415
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel"
+ },
  "plaster_fine": {
   "src": "plastered_wall_04",
   "tile": 3.2,
@@ -292,6 +545,17 @@
    0.2716,
    0.2603,
    0.249
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel"
+ },
+ "rammed_gravel": {
+  "src": "floor_pebbles_01",
+  "tile": 3,
+  "avg": [
+   0.2621,
+   0.212,
+   0.1359
   ],
   "size": 1024,
   "authors": "Rob Tuytel"
@@ -307,6 +571,17 @@
   "size": 1024,
   "authors": "Greg Zaal, Dario Barresi"
  },
+ "rubble_coursed": {
+  "src": "yellow_stone_wall",
+  "tile": 2,
+  "avg": [
+   0.4175,
+   0.302,
+   0.1819
+  ],
+  "size": 1024,
+  "authors": "Sơn Nguyễn"
+ },
  "sand": {
   "src": "sand_01",
   "tile": 1.5,
@@ -317,6 +592,17 @@
   ],
   "size": 1024,
   "authors": "Rob Tuytel"
+ },
+ "sand_damp": {
+  "src": "damp_beach_sand_02",
+  "tile": 1.87,
+  "avg": [
+   0.1004,
+   0.0841,
+   0.0531
+  ],
+  "size": 1024,
+  "authors": "Dimitrios Savva"
  },
  "sand_ripple": {
   "src": "aerial_beach_01",
@@ -362,6 +648,39 @@
   "size": 1024,
   "authors": "Rob Tuytel"
  },
+ "square_gravel": {
+  "src": "stadium_limestone_gravel_floor",
+  "tile": 2,
+  "avg": [
+   0.394,
+   0.3186,
+   0.2246
+  ],
+  "size": 1024,
+  "authors": "Dimitrios Savva"
+ },
+ "steppe_grass": {
+  "src": "withered_grass",
+  "tile": 2,
+  "avg": [
+   0.3534,
+   0.2527,
+   0.1669
+  ],
+  "size": 1024,
+  "authors": "Charlotte Baglioni"
+ },
+ "stone_clad": {
+  "src": "stone_tile_wall",
+  "tile": 2,
+  "avg": [
+   0.3995,
+   0.375,
+   0.3514
+  ],
+  "size": 1024,
+  "authors": "Charlotte Baglioni"
+ },
  "stone_wall": {
   "src": "medieval_blocks_02",
   "tile": 1.5,
@@ -395,6 +714,28 @@
   "size": 1024,
   "authors": "Rob Tuytel"
  },
+ "tuff": {
+  "src": "worn_rock_natural_01",
+  "tile": 2,
+  "avg": [
+   0.3876,
+   0.2693,
+   0.1393
+  ],
+  "size": 1024,
+  "authors": "Rob Tuytel, Dimitrios Savva"
+ },
+ "velvet": {
+  "src": "velour_velvet",
+  "tile": 0.5,
+  "avg": [
+   0.3827,
+   0.0199,
+   0.0536
+  ],
+  "size": 1024,
+  "authors": "colormass, Rico Cilliers"
+ },
  "wood_old": {
   "src": "weathered_brown_planks",
   "tile": 1.8,
@@ -405,5 +746,16 @@
   ],
   "size": 1024,
   "authors": "Dimitrios Savva, Rico Cilliers"
+ },
+ "wool": {
+  "src": "poly_wool_herringbone",
+  "tile": 0.4,
+  "avg": [
+   0.1687,
+   0.1576,
+   0.1446
+  ],
+  "size": 1024,
+  "authors": "colormass, Rico Cilliers"
  }
 }

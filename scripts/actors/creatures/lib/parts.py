@@ -70,3 +70,24 @@ def hoof(c, yaw, w, l, h, mat, bone, seg=8, slope=.28, dens=1.4, back=.35):
     N = smooth_normals(V, F); m = V.mean(0)
     if ((V-m)*N).sum() < 0: F = F[:, ::-1]; N = -N
     return Part(V, F, mat, bone, N, dens, m, np.array([0, 1., 0]))
+
+def sheet(top, mat, bone, thick=.002, dens=1.0):
+    """double-sided membrane from a (n, m, 3) grid of points (upper surface seen from +Y)."""
+    from .mesh import smooth_normals
+    G = np.asarray(top, float); n, m = G.shape[:2]; V = G.reshape(-1, 3); F = []
+    for i in range(n-1):
+        for j in range(m-1): a = i*m+j; F += [[a, a+1, a+m+1], [a, a+m+1, a+m]]
+    F = np.array(F); N = smooth_normals(V, F)
+    if N[:, 1].mean() < 0: F = F[:, ::-1]; N = -N
+    return Part(np.r_[V+N*thick/2, V-N*thick/2], np.r_[F, F[:, ::-1]+len(V)], mat, bone, np.r_[N, -N], dens, V.mean(0), np.array([0, 1., 0]))
+
+def leaf(base, tipdir, face, ln, w, mat, bone, cup=.5, thick=.006, rows=5, cols=4, shape=((0, .42), (.25, .85), (.5, 1.0), (.75, .74), (1.0, .06)), curl=0.0, dens=1.3, droop=0.0):
+    """cupped ear: base point, direction to the tip, direction the concave side faces, length, full width."""
+    from .mesh import smooth_normals
+    t = np.asarray(tipdir, float); t /= np.linalg.norm(t); f = np.asarray(face, float); f = f-t*(f@t); f /= np.linalg.norm(f); s = np.cross(t, f); sh = np.array(shape); G = np.zeros((rows, cols+1, 3)); b = np.asarray(base, float)
+    for i, v in enumerate(np.linspace(0, 1, rows)):
+        hw = np.interp(v, sh[:, 0], sh[:, 1])*w/2; tt = t*np.cos(np.radians(droop*v))+(-f*0+np.array([0, -1., 0]))*np.sin(np.radians(droop*v)) if droop else t; c = b+tt*ln*v+f*curl*ln*v*v
+        for j, u in enumerate(np.linspace(-1, 1, cols+1)): a = u*1.35*(cup+(1-v)*.25); G[i, j] = c+s*hw*(np.sin(a)/max(np.sin(1.35*(cup+(1-v)*.25)), .2) if cup > .05 else u)+f*hw*cup*1.1*(1-np.cos(a))
+    V = G.reshape(-1, 3); m = cols+1; F = np.array([[i*m+j, i*m+j+1, (i+1)*m+j+1] for i in range(rows-1) for j in range(cols)]+[[i*m+j, (i+1)*m+j+1, (i+1)*m+j] for i in range(rows-1) for j in range(cols)]); N = smooth_normals(V, F)
+    if (N@f).mean() < 0: F = F[:, ::-1]; N = -N
+    n = len(V); return Part(np.r_[V+N*thick/2, V-N*thick/2], np.r_[F, F[:, ::-1]+n], mat, bone, np.r_[N, -N], dens, V.mean(0), f)

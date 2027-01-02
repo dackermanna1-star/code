@@ -43,13 +43,15 @@ export interface WorldConfig {
   /** colour of the arrival mist */
   veil?: string; eye?: number;
 }
-export interface WorldModule { content: WorldContent; config: WorldConfig; build(s: Stage): void | Promise<void>; update?(s: Stage, dt: number, t: number): void }
+export interface WorldModule { content: WorldContent; config: WorldConfig; build(s: Stage): void | Promise<void>; /** brings its own baked lighting: no sun shadows, no ambient volume */ light?(s: Stage, cam: THREE.PerspectiveCamera): Promise<void>; update?(s: Stage, dt: number, t: number): void }
 
 export interface Interactable { id: string; pos: THREE.Vector3; r: number; label: string; verb: string; kind: 'info' | 'door' | 'climb' | 'travel' | 'artifact' | 'sit' | 'use'; act: () => void; enabled?: () => boolean; reach?: number; evidence?: Evidence; seen?: boolean; hidden?: boolean }
 export interface Lamp { pos: THREE.Vector3; color: THREE.Color; power: number; range: number; flicker: number; nightOnly?: boolean; seed: number }
 
 export class Stage {
   readonly scene = new THREE.Scene(); readonly occ = new THREE.Scene(); mats: MaterialSet; b: Builder; terrain: Terrain = null; plants: Plants; actors: Actors; waters: Water[] = []; volume: AmbientVolume = null; readonly phys = new Physics(); readonly interact: Interactable[] = []; readonly lamps: Lamp[] = []; chunks: Chunk[] = []; onUpdate: ((dt: number, t: number) => void)[] = []; private disposables: (() => void)[] = []; mirrors: { m: Mirror; hide: THREE.Object3D[]; far?: number }[] = []; private proxies: { mesh: THREE.Mesh; q: WebGLQuery; busy: boolean; vis: boolean; box: THREE.Box3; chunk: Chunk; age: number }[] = [];
+  /** visitor position (feet), shared by the engine */
+  player: THREE.Vector3 = null;
   detailDist = 46; occlusion = true; surfaces: { test: (x: number, y: number, z: number) => boolean; s: string }[] = []; defaultSurface = 'dirt';
   constructor(readonly renderer: THREE.WebGLRenderer, readonly content: WorldContent, readonly config: WorldConfig) {
     this.mats = new MaterialSet(config.materials); this.b = new Builder(this.mats); this.plants = new Plants(this.mats); this.scene.add(this.plants.group); this.actors = new Actors((x, z, y) => this.phys.ground(x, Math.min(y, 900), z, 1000)); this.scene.add(this.actors.group); this.scene.matrixWorldAutoUpdate = true;
@@ -61,7 +63,7 @@ export class Stage {
   addWater(d: Omit<WaterDef, 'bed'> & { bed?: WaterDef['bed']; /** planar reflections when settings allow (one per world) */ mirror?: boolean }) { const w = new Water({ ...d, bed: d.bed ?? ((x, z) => this.h(x, z)) }); this.waters.push(w); this.scene.add(w.mesh); if (d.mirror) { const m = new Mirror(d.y, 640); m.every = 2; w.mirror = m; (w as any).wantMirror = m; this.mirrors.push({ m, hide: [w.mesh], far: 500 }); } return w; }
   /** Anchor an info point from content.points to a place in the world. r = size of the thing (m). */
   point(id: string, pos: [number, number, number], r = 0.5, reach = 5) { const p = this.content.points.find(q => q.id === id); if (!p) throw new Error(`no info point "${id}" in ${this.content.id}`); this.interact.push({ id: 'p:' + id, pos: new THREE.Vector3(...pos), r, label: p.title, verb: 'Read', kind: 'info', act: () => this.onInfo(id), reach: reach + r, evidence: p.evidence, hidden: p.hidden }); }
-  onInfo: (id: string) => void = () => {}; onTravel: (pts: THREE.Vector3[], dur: number, yaw?: number) => Promise<void> = async () => {}; onSound: (n: string, at: THREE.Vector3) => void = () => {};
+  onInfo: (id: string) => void = () => {}; /** museum features ask the app for things: 'travel' <world>, 'artifact' <id>, 'atlas' <tab> */ onEvent: (type: string, arg: string) => void = () => {}; onTravel: (pts: THREE.Vector3[], dur: number, yaw?: number) => Promise<void> = async () => {}; onSound: (n: string, at: THREE.Vector3) => void = () => {};
   /** Ladder between two points: interact at either end. `off` = where to step off at the top. */
   ladder(bottom: [number, number, number], top: [number, number, number], off: [number, number, number], label = 'ladder', start?: [number, number, number]) { const B = new THREE.Vector3(...(start ?? bottom)), T = new THREE.Vector3(...top), O = new THREE.Vector3(...off), foot = new THREE.Vector3(...bottom); const d = Math.max(1.4, foot.distanceTo(T) / 1.1); this.interact.push({ id: 'up' + this.interact.length, pos: foot.clone().setY(foot.y + 1.1), r: 0.4, label, verb: 'Climb up', kind: 'climb', reach: 2, act: () => { this.onTravel([foot, T, O], d); } }, { id: 'dn' + this.interact.length, pos: T.clone(), r: 0.4, label, verb: 'Climb down', kind: 'climb', reach: 2.4, act: () => { this.onTravel([T, foot, B], d); } }); }
   /** A longer walk skipped with a fade: interact at `at`, arrive at `to` facing `yaw`. `note` is shown while the screen is dark (say honestly what was skipped). */
@@ -97,9 +99,12 @@ export class Stage {
   add(o: THREE.Object3D, dispose?: () => void) { this.scene.add(o); this.disposables.push(dispose ?? (() => o.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); ([] as THREE.Material[]).concat(m.material).forEach(x => x.dispose()); } }))); return o; }
 
   /* -------------------------------------------------- finishing */
-  async finish(y: (label: string, f: number) => Promise<void>, q: { shadows: boolean; directions: number }) {
+  /** overrides the sky as reflected environment (museum rooms) */
+  env: THREE.Texture = null;
+  async finish(y: (label: string, f: number) => Promise<void>, q: { shadows: boolean; directions: number; own?: boolean }) {
     const f = this.b.finish(); this.chunks = f.chunks; for (const c of f.chunks) { this.scene.add(c.mesh); this.disposables.push(() => c.mesh.geometry.dispose()); if (c.lod === 'all' && c.mesh.castShadow) { const m = new THREE.Mesh(c.mesh.geometry); m.frustumCulled = false; this.occ.add(m); } }
     await y('Indexing collisions', 0.72); this.phys.setStatic(f.collider.position, f.collider.index); for (const o of this.plants.occluders) this.occ.add(o); if (this.flames.length) this.makeFlames(); if (this.smokes.length) this.makeSmoke(); this.scene.updateMatrixWorld(true); this.occ.updateMatrixWorld(true);
+    if (q.own) { this.makeProxies(); return; }
     await y('Baking sky light', 0.78); const v = this.config.volume; this.volume = new AmbientVolume(this.renderer, { min: new THREE.Vector3(...v.min), size: new THREE.Vector3(...v.size), cell: v.cell, cellY: v.cellY, minIndoor: v.minIndoor, bounce: v.bounce, directions: Math.min(q.directions, v.directions ?? 64) }); await this.volume.bake(this.occ, () => y('Baking sky light', 0.85)); this.makeProxies();
   }
   private makeProxies() { const gl = this.renderer.getContext() as WebGL2RenderingContext; const mat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }); const unit = new THREE.BoxGeometry(1, 1, 1); for (const c of this.chunks) { if (c.lod !== 'all') continue; const box = c.mesh.geometry.boundingBox.clone().expandByScalar(0.6); const m = new THREE.Mesh(unit, mat); box.getCenter(m.position); box.getSize(m.scale); m.updateMatrix(); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.renderOrder = 40; m.layers.set(3); const p = { mesh: m, q: gl.createQuery(), busy: false, vis: true, box: box.clone().expandByScalar(1.5), chunk: c, age: 0 }; let on = false; m.onBeforeRender = () => { if (!p.busy && this.queryNow) { gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, p.q); on = true; } }; m.onAfterRender = () => { if (on) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); on = false; p.busy = true; } }; this.scene.add(m); this.proxies.push(p); } this.disposables.push(() => { unit.dispose(); mat.dispose(); this.proxies.forEach(p => gl.deleteQuery(p.q)); }); }

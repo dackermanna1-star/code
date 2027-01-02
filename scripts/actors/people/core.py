@@ -23,11 +23,11 @@ class Figure:
         ex = {k: lids for k in LIDS}; ex.update(extra or {}); s.name = name; v = mh.morph(extra=ex, **body); v0, r0 = rig.make(v)
         s.arms = {sd: {**dict(abd=20, flex=2, twist=0, elbow=12, pron=0), **(arms or {}).get(sd, {})} for sd in 'LR'}
         s.v, s.rig = rig.rebind(v0, r0, rig.stance(r0, width=width, arms=s.arms)); b = mh.base(); s.bq = b['f'][mh.body_faces()]; s.bt = np.concatenate([s.bq[:, [0, 1, 2]], s.bq[:, [0, 2, 3]]]); s.nb = s.bt.max() + 1
-        s.W = s.rig.W; s.bv = s.v[:s.nb]; s.height = s.bv[:, 1].max(); s.layers = []; s.props = []; s._marks(); s.sel = G.body_part(s.W[:s.nb]); s.hull = G.Hull(s.bv, s.sel); s.hang = G.Hull(s.bv, s.sel, hang=.35)
+        s.W = s.rig.W; s.bv = s.v[:s.nb]; s.height = s.bv[:, 1].max(); s.layers = []; s.props = []; s._marks(); s.sel = G.body_part(s.W[:s.nb]); s.ct = simplify(s.bv, G.normals(s.bv, s.bt) * (1 - .8 * s.W[:s.nb, [BI['head']]] - .8 * s.W[:s.nb][:, [BI[a + b_] for a in ('hand', 'fing1', 'fing2', 'thumb', 'toe') for b_ in 'LR']].sum(1, keepdims=True)), s.bt, 7000, .06, tag=name + '_col'); s.hull = G.Hull(s.bv, s.sel); s.hang = G.Hull(s.bv, s.sel, hang=.35)
     # ---- landmarks
     def _marks(s):
         j = mh.joints(s.v); b = mh.base(); uv = b['vt']; bf = mh.body_faces(); cu = uv[b['ft'][bf]].mean(1)
-        mouth = (cu[:, 0] > .75) & (cu[:, 0] < .93) & (cu[:, 1] < .145); sock = (cu[:, 0] < .155) & (cu[:, 1] > .54) & (cu[:, 1] < .64); s.inner = mouth | sock
+        mouth = (cu[:, 0] > .75) & (cu[:, 0] < .93) & (cu[:, 1] < .145); mouth &= s.W[b['f'][bf]][:, :, BI['head']].mean(1) > .6; sock = (cu[:, 0] < .155) & (cu[:, 1] > .54) & (cu[:, 1] < .64); s.inner = mouth | sock
         face = np.unique(b['f'][bf][~s.inner]); s.kd_mouth = cKDTree(s.v[np.intersect1d(face, np.unique(b['f'][bf][mouth]))]); s.kd_lid = cKDTree(s.v[np.intersect1d(face, np.unique(b['f'][bf][sock]))])
         el, er = (s.v[np.unique(b['f'][mh.group_faces(f'helper-{k}-eye')])] for k in 'lr'); hd = s.v[:s.nb][s.W[:s.nb, BI['head']] > .8]
         mth = s.kd_mouth.data; s.lm = dict(eyeL=(el.max(0) + el.min(0)) / 2, eyeR=(er.max(0) + er.min(0)) / 2, mouth=mth.mean(0), chin=np.array([0, hd[np.abs(hd[:, 0]) < .01][:, 1].min(), 0]), top=hd[:, 1].max())
@@ -42,9 +42,14 @@ class Figure:
         return p.solve()
     def collider(s, B, inner=()):
         """append other garments' surfaces (static or animated) to the body sequence"""
-        t = [s.bt]; v = [B]; n = B.shape[1]
-        for x, tt in inner: t.append(tt + n); v.append(np.broadcast_to(x, (len(B),) + x.shape[-2:])); n += x.shape[-2]
+        t = [s.ct]; v = [B]; n = B.shape[1]
+        for x, tt in inner: tt = s.coarse(x if x.ndim == 2 else x[0], tt); t.append(tt + n); v.append(np.broadcast_to(x, (len(B),) + x.shape[-2:])); n += x.shape[-2]
         return np.concatenate(v, 1), np.concatenate(t)
+    def coarse(s, x, t):
+        """cheaper triangulation of a garment used as a collider (same vertices), cached"""
+        k = (len(x), len(t)); s._co = getattr(s, '_co', {})
+        if k not in s._co: s._co[k] = simplify(x, G.normals(x, t), t, max(len(t) // 4, 400), .1, tag=s.name + '_col')
+        return s._co[k]
     def drape_t(s, sheet, hold=20, lower=45, settle=70, pins=None, pintgt=None, pinc=1e-7, inner=(), sub=16, grow=20, selfr=.0095, mu=.35, damp=1.5, **k):
         """put on in T-pose, lower the arms, settle in the bind pose"""
         c = sheet.cloth(**k) if not isinstance(sheet, cloth.Cloth) else sheet; ks = np.r_[np.ones(hold), .5 + .5 * np.cos(np.linspace(0, np.pi, lower)), np.zeros(settle)]; B = s.bodies([s.tpose(q) for q in ks]); cb, ct = s.collider(B, inner)
@@ -57,20 +62,35 @@ class Figure:
         ids = np.arange(s.nb) if sel is None else np.nonzero(sel)[0]; d, i = cKDTree(s.bv[ids]).query(x, k=k); w = 1 / (d + .004)**2; w /= w.sum(1, keepdims=True); W = np.einsum('ij,ijk->ik', w, s.W[ids][i])
         if t is not None: W = G.smooth(W, t, it, .6)
         return W / W.sum(1, keepdims=True)
+    def tunicw(s, sheet, x, it=10):
+        """weights for T-cut garments: the arm share comes from the T-pose layout, so cloth bunched in the armpit is not confused"""
+        T = s.bodies([s.tpose(1)])[0]; armv = ~s.sel; d, i = cKDTree(T).query(sheet.x0, k=6); a = s.W[:s.nb][:, G.ARM].sum(1)[i].mean(1); hw = np.interp(-sheet.q[:, 1], sheet.yy, sheet.hwf(sheet.yy)); a = np.maximum(a * (np.abs(sheet.x0[:, 0]) > abs(s.rig.h('uparmL')[0]) - .03), PT.ss(.0, .05, np.abs(sheet.q[:, 0]) - hw)); a = G.smooth(a[:, None], sheet.t, it, .6)[:, 0]
+        A_ = s.bodyw(x, None, sel=armv); k = np.zeros(len(BONES)); k[G.ARM] = 1; A_ = A_ * k + 1e-9 * k; A_ /= A_.sum(1, keepdims=True); B_ = s.bodyw(x, None, sel=s.sel); B_ = B_ * (1 - k); B_ /= B_.sum(1, keepdims=True); W = A_ * a[:, None] + B_ * (1 - a[:, None]); W = G.smooth(W, sheet.t, it, .6); return W / W.sum(1, keepdims=True)
     def add(s, *a, **k): l = Layer(*a, **k); s.layers.append(l); return l
-    def add_cloth(s, name, sheet, c, paint, budget, pins=None, pinc=1e-6, inner=(), W=None, it=12, dens=1., sub=14, mu=.4, open=None, **k):
-        x = np.asarray(c.x, float); W = s.bodyw(x, sheet.t, it) if W is None else W; l = s.add(name, x, sheet.t, sheet.flat, sheet.panel, paint, budget, W=W, dens=dens, sim=dict(c=c, pins=pins, pinc=pinc, inner=inner, sub=sub, mu=mu), **k); l.q = sheet.q; l.open = open; return l
+    def add_cloth(s, name, sheet, c, paint, budget, pins=None, pinc=1e-6, inner=(), W=None, it=12, dens=1., sub=10, mu=.4, open=None, tack=False, **k):
+        x = np.asarray(c.x, float); W = (s.tunicw(sheet, x) if hasattr(sheet, 'hwf') else s.bodyw(x, sheet.t, it)) if W is None else W; l = s.add(name, x, sheet.t, sheet.flat, sheet.panel, paint, budget, W=W, dens=dens, sim=dict(c=c, pins=pins, pinc=pinc, inner=inner, sub=sub, mu=mu), **k); l.q = sheet.q; l.open = open
+        if tack: s.lap(l, tack)
+        return l
+    def lap(s, l, share=.35, margin=.035, reach=.07):
+        """stitch the overlapping turns of a wrap together and drop the turn that is never seen"""
+        x = l.x; n = G.normals(x, l.t); q = np.asarray(l.q, float); nt = l.sim['c'].tack(q, n, share=.35 if share is True else share); kd = cKDTree(x); cov = np.zeros(len(x), bool)
+        for r in np.arange(.004, reach, .006):
+            d, j = kd.query(x + n * r, k=8, distance_upper_bound=.011); ok = np.isfinite(d); jj = np.where(ok, j, 0); cov |= (ok & (np.linalg.norm(q[jj] - q[:, None], axis=2) > .12) & ((n[jj] * n[:, None]).sum(2) > .2)).any(1)
+        bd = s.borders([l]); cov &= cKDTree(bd).query(x)[0] > margin; k = ~cov[l.t].all(1); print(f'  {l.name}: {nt} tacks, {(~k).sum()} of {len(k)} hidden faces dropped'); l.t, l.uvc, l.panel = l.t[k], l.uvc[k], l.panel[k]
     def snug(s, x, off, sel=None):
         """points pulled onto the body surface plus an offset"""
         ids = np.nonzero(s.sel if sel is None else sel)[0]; n = G.normals(s.bv, s.bt)[ids]; d, i = cKDTree(s.bv[ids]).query(x, k=5); w = 1 / (d + .003)**2; w /= w.sum(1, keepdims=True); b = np.einsum('ij,ijk->ik', w, s.bv[ids][i]); m = np.einsum('ij,ijk->ik', w, n[i]); m /= np.linalg.norm(m, axis=1, keepdims=True); r = b + m * np.reshape(off, (-1, 1)); r[:, 1] = x[:, 1]; return r
-    def belt(s, name, src, y, h, paint, off=.004, prof=.004, budget=160, tilt=None, n=72, top=None, dens=1.3, arms=True):
+    def belt(s, name, src, y, h, paint, off=.004, prof=.004, budget=160, tilt=None, n=72, dens=1.3, ring=None):
         """closed band over the cloth of layer(s) src at height y(phi)"""
         xs = np.concatenate([l.x for l in src]); W_ = np.concatenate([l.W for l in src]); k = W_[:, G.ARM].sum(1) < .3; x = np.r_[xs[k], s.bv[s.sel]]; ph = np.arange(n + 1) / n * 2 * np.pi; yc = y + (tilt(ph) if tilt else 0 * ph); R = []
+        if ring is not None:
+            q = np.concatenate([l.x[r] for l, r in zip(src, ring)]); cz = np.interp(y, s.hull.y, s.hull.C[:, 1]); qa = np.arctan2(q[:, 0], q[:, 2] - cz) % (2 * np.pi); qr = np.hypot(q[:, 0], q[:, 2] - cz)
+            base = np.array([(lambda d: (qr[d < .12].max() if (d < .12).any() else qr[d.argmin()]))(np.abs((qa - a + np.pi) % (2 * np.pi) - np.pi)) for a in ph[:-1]]); base = np.convolve(np.r_[base[-4:], base, base[:4]], np.ones(5) / 5, 'same')[4:-4]; base = np.r_[base, base[:1]]
         rows = [(-.5, 0.), (-.42, prof), (0., prof * 1.3), (.42, prof), (.5, 0.)]; vs = []
-        cz = (x[np.abs(x[:, 1] - y) < .02][:, 2].max() + x[np.abs(x[:, 1] - y) < .02][:, 2].min()) / 2
+        if ring is None: cz = (x[np.abs(x[:, 1] - y) < .02][:, 2].max() + x[np.abs(x[:, 1] - y) < .02][:, 2].min()) / 2
         for f, o in rows:
-            r = np.zeros(n + 1)
-            for i, a in enumerate(ph):
+            r = np.zeros(n + 1) if ring is None else base.copy()
+            for i, a in enumerate(ph if ring is None else []):
                 d = np.array([np.sin(a), np.cos(a)]); q = x[np.abs(x[:, 1] - yc[i] - f * h) < .012]; p = np.stack([q[:, 0], q[:, 2] - cz], 1); pr = p @ d; lat = np.abs(p @ [d[1], -d[0]]); r[i] = (pr - .6 * np.maximum(lat - .01, 0))[lat < .05].max() if (lat < .05).any() else pr.max()
             r[-1] = r[0]; r = np.convolve(np.r_[r[-4:-1], r, r[1:4]], np.ones(7) / 7, 'valid'); vs.append(np.stack([np.sin(ph) * (r + off + o), yc + f * h, cz + np.cos(ph) * (r + off + o)], 1))
         V = np.concatenate(vs); m = n + 1; ids = np.arange(len(V)).reshape(len(rows), m); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(vs[2], axis=0), axis=1))]; t = G.grid_tris(ids); fl = np.stack([np.tile(L, (len(rows), 1)), np.array([r_[0] * h for r_ in rows])[:, None].repeat(m, 1)], -1)
@@ -80,7 +100,7 @@ class Figure:
         """signed distance-like field over head vertices: >0 inside the hair. line(theta_deg)->height above eye level"""
         x = s.v; L = s.lm; d = x - L['hc']; th = np.degrees(np.abs(np.arctan2(d[:, 0], d[:, 2]))); K = line or ([0, 25, 42, 54, 64, 74, 84, 92, 100, 112, 128, 150, 180], [.067, .066, .060, .044, .020, -.018, -.022, .030, .034, -.014, -.058, -.078, -.084]); y = np.interp(th, *K); m = (d[:, 1] - y) / soft
         m[x[:, 1] < L['chin'][1] - .06] = -9; return np.clip(m, -1, 1)
-    def skin_layer(s, paint, budget=2600, hair=None, hide=True, dens=1., headscale=2.1, sub=1, covers=None, margin=.05, keep=None, lowcut=None):
+    def skin_layer(s, paint, budget=2600, hair=None, hide=True, dens=1., headscale=2.1, sub=1, covers=None, margin=.04, keep=None, lowcut=None, shrink=.011, shape=None):
         """hair: dict(mask=(n) field, thick=fn(P, mask)->metres, rough=noise amplitude)"""
         b = mh.base(); bf = mh.body_faces()[~s.inner]; q = b['f'][bf]; qt = b['ft'][bf]; t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); tt = np.concatenate([qt[:, [0, 1, 2]], qt[:, [0, 2, 3]]])
         x = s.v.copy(); W = s.W.copy(); uv = b['vt'][tt]; n0 = G.normals(x, t); at = {}
@@ -94,7 +114,11 @@ class Figure:
                 cov |= (vis < .012) & (cKDTree(s.borders([l for l in (covers or L_)])).query(x[:s.nb])[0] > margin)
             if keep is not None: cov &= ~keep(x[:s.nb])
             if lowcut is not None: cov |= lowcut(x[:s.nb])
-            c = np.zeros(len(x), bool); c[:s.nb] = cov; k = ~c[t].all(1); t, uv = t[k], uv[k]
+            c = np.zeros(len(x), bool); c[:s.nb] = cov; k = ~c[t].all(1); t, uv = t[k], uv[k]; Lc = [l for l in L_ if l.kind == 'cloth']
+            if Lc:                                     # retained skin is drawn in under the cloth so that coarse cloth facets never cut it
+                u = s.covered(x[:s.nb], n0[:s.nb], Lc, 0, .03).astype(float) * (.003 + shrink * PT.ss(.0, .03, cKDTree(s.borders([type('b', (), dict(x=l.x, t=l.t))() for l in Lc])).query(x[:s.nb])[0])); u = np.r_[u, np.zeros(len(x) - s.nb)]
+                u = G.smooth(u[:, None], np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), 2)[:, 0] * (s.W[:, BI['head']] < .3); x = x - n0 * u[:, None]
+        if shape is not None: x = shape(x, t, s)
         if hair:
             m = hair['mask']; em = lambda e: (m[e] > -.99).all(1)
             for i in range(sub + 1):
@@ -116,7 +140,7 @@ class Figure:
     def covered(s, x, n, layers, margin=.05, reach=.16):
         if not layers: return np.zeros(len(x), bool)
         X = np.concatenate([l.x for l in layers]); kd = cKDTree(X); bd = s.borders(layers); cov = np.zeros(len(x), bool)
-        for r in np.arange(.0, reach, .007): cov |= kd.query(x + n * r, distance_upper_bound=.013)[0] < .013
+        for r in np.arange(-.014, reach, .007): cov |= kd.query(x + n * r, distance_upper_bound=.013)[0] < .013
         if margin: cov &= cKDTree(bd).query(x)[0] > margin
         return cov
     @staticmethod
@@ -193,8 +217,9 @@ def pack(sz, res, pad):
     return pos
 
 
-def build(F, clips, ng=11, res=RES, tag='', quality=(88, 90), aomix=.5, meta=None, nrm=1.):
+def build(F, clips, ng=None, res=RES, tag='', quality=(88, 90), aomix=.5, meta=None, nrm=1.):
     """layers -> low poly + textures + animated, fitted GLB"""
+    ng = 40 - len(BONES) - len(F.props) if ng is None else ng
     t0 = time.time(); Ls = F.layers; off = 0; X = np.concatenate([l.x for l in Ls]); T = []
     for l in Ls: l.n = G.normals(l.x, l.t); T.append(l.t + off); off += len(l.x)
     T2 = np.concatenate([t for t, l in zip(T, Ls) if l.kind != 'prop']); N = np.concatenate([l.n for l in Ls]); ao_ = cloth.ao(X, T2, X, N, nd=128, res=900, bias=.006); o = 0
@@ -274,11 +299,11 @@ def animate(F, clips, fps=30):
     """clips: dict name -> dict(fn=u->Pose, dur, keys, loops, enter). Simulates every cloth layer, returns per-key poses + cloth targets"""
     out = {}; bind = Pose(F.rig).solve()
     for name, c in clips.items():
-        t0 = time.time(); nf = max(8, int(round(c['dur'] * fps))); loops = c.get('loops', 2); ent = c.get('enter', 24); K = c['keys']; cyc = [c['fn'](i / nf).solve() for i in range(nf)]; RP = lerp_rp(F, bind, cyc[0], A.sm(0, 1, np.arange(ent) / ent)) + cyc * loops + [cyc[0]]; st = ent + nf * (loops - 1)
+        t0 = time.time(); nf = max(8, int(round(c['dur'] * fps / c.get('speed', 1.)))); loops = c.get('loops', 2); ent = c.get('enter', 24); K = c['keys']; cyc = [c['fn'](i / nf).solve() for i in range(nf)]; RP = lerp_rp(F, bind, cyc[0], A.sm(0, 1, np.arange(ent) / ent)) + cyc * loops + [cyc[0]]; st = ent + nf * (loops - 1)
         B = F.bodies(RP); tr = {}
         for l in F.layers:
             if l.sim is None: continue
-            s = l.sim; k = s['c']; x0, v0 = k.x.copy(), k.v.copy(); k.v[:] = 0; k.thick += .004; inner = [(tr[i.name], getattr(i, 'simt', i.t)) for i in s['inner']]; cb, ct = F.collider(B, inner); pn = s['pins']; tg = None if pn is None else np.stack([F.rig.skin(l.x[pn], R, P, l.W[pn]) for R, P in RP])
+            s = l.sim; k = s['c']; x0, v0 = k.x.copy(), k.v.copy(); k.v[:] = 0; k.thick += .004; inner = [(tr[i.name], i.t) for i in s['inner']]; cb, ct = F.collider(B, inner); pn = s['pins']; tg = None if pn is None else np.stack([F.rig.skin(l.x[pn], R, P, l.W[pn]) for R, P in RP])
             tr[l.name] = k.run(cb, ct, pins=pn, pintgt=tg, pinc=s['pinc'], grow=0, sub=s['sub'], mu=s['mu'], selfr=.0085, selfon=c.get('selfon', False), damp=c.get('damp', 2.), keep=True).copy(); k.x[:] = x0; k.v[:] = v0; k.thick -= .004
         fr = np.arange(K) / K * nf; i0 = np.floor(fr).astype(int); w = fr - i0; keys = [c['fn'](u).solve() for u in np.arange(K) / K]; tg = {}
         for n, y in tr.items():
@@ -294,7 +319,7 @@ def export(F, clips, ng, quality, meta):
         X0 = np.concatenate([d['x'] for d in cl]); Y = np.concatenate([np.concatenate([clips[n]['tg'][d['l'].name][:, d['src']] for n in names]) for d in cl], 1); W0 = np.concatenate([d['l'].W[d['src']] for d in cl]); o = 0; tt = []
         # weld split vertices for smoothness
         for d in cl: tt.append(d['t'] + o); o += len(d['x'])
-        W, RG, TG, err, cen = FT.fit(X0, Y, allR, TB, W0, ng_, np.concatenate(tt)); F.fiterr = err
+        W, RG, TG, err, cen = FT.fit(X0, Y, allR, TB, W0, ng_, np.concatenate(tt), N0=np.concatenate([d['n'] for d in cl]), stiff=PT.ss(.15, .5, W0[:, G.ARM].sum(1))); F.fiterr = err
         k = np.round(X0 * 1e5).astype(np.int64); _, inv = np.unique(k, axis=0, return_inverse=True); inv = inv.ravel(); cnt = np.bincount(inv); Wm = np.stack([np.bincount(inv, W[:, j]) / cnt for j in range(W.shape[1])], 1)[inv]; W = Wm
     o = 0; jn = list(BONES) + [f'cloth{i}' for i in range(ng_)] + [p['name'] for p in F.props]; nj = len(jn); pos, nor, uv, WW, tri = [], [], [], [], []; vo = 0
     for d in low:

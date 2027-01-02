@@ -1,0 +1,9 @@
+/** Credits: assembled from the same manifests the build uses, so that they cannot fall out of date. */
+import { h } from './dom.ts';
+import { getTextureManifest } from '../render/MaterialSet.ts';
+import { collection } from '../data/collection.ts';
+export async function credits() {
+  let man: Record<string, { authors: string }> = {}; try { man = await getTextureManifest(); } catch { /* offline */ } const holders = [...new Set(collection.map(a => a.holder))].sort(); const authors = [...new Set(Object.values(man).flatMap(m => m.authors.split(',').map(s => s.trim())))].filter(Boolean).sort(); const P = (t: string) => h('p', { style: { 'margin-top': '10px', 'font-weight': 400, 'max-width': '68ch' } }, t);
+  return h('div.cols', {}, h('section', {}, h('h3', {}, 'How the places were rebuilt'), P('Each reconstruction starts from a research file with plans, measurements and sources. Every label names its evidence, and the evidence lens shows the same grading on every wall, tree and tool. Nobody has walked these places for centuries, so some of what you see is inference. The labels say which parts.'), P('The museum building is imaginary. People and animals are original models built for this project.')),
+    h('section', {}, h('h3', {}, 'Objects'), P('Scans and photographs released for free reuse by:'), h('ul.list', { style: { 'margin-top': '8px' } }, holders.map(x => h('li', { style: { 'margin-top': '6px', 'font-weight': 400 } }, x)))), h('section', {}, h('h3', {}, 'Materials and maps'), P(`Surface scans from Poly Haven, CC0, by ${authors.join(', ')}.`), P('Coastlines: Natural Earth, public domain. Ancient positions of the continents: Merdith et al. 2021, through the GPlates Web Service, CC BY.'), P('Typefaces: Marcellus by Astigmatic and Alegreya Sans by Huerta Tipográfica, SIL Open Font Licence.'), P('Built with three.js and three-mesh-bvh, MIT licence. All sounds are synthesised in the browser.')));
+}

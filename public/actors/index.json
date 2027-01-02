@@ -19,5 +19,183 @@
   "length": 11.98,
   "tris": 11600,
   "kb": 789
+ },
+ {
+  "name": "triceratops",
+  "file": "triceratops.glb",
+  "height": 2.75,
+  "walkSpeed": 1.0,
+  "clips": [
+   "idle",
+   "walk",
+   "graze",
+   "drink"
+  ],
+  "tags": [
+   "hellcreek",
+   "dinosaur",
+   "large"
+  ],
+  "note": "Triceratops prorsus, 7.9 m, adult. Large polygonal scales (A), cheeks and keratin sheath lengths inferred (B/C), colour conjecture (D). No quills.",
+  "length": 8.0,
+  "tris": 11798,
+  "kb": 692
+ },
+ {
+  "name": "edmontosaurus",
+  "file": "edmontosaurus.glb",
+  "height": 2.9,
+  "walkSpeed": 1.2,
+  "clips": [
+   "idle",
+   "walk",
+   "graze",
+   "drink"
+  ],
+  "tags": [
+   "hellcreek",
+   "dinosaur",
+   "large"
+  ],
+  "note": "Edmontosaurus annectens, 9.4 m, adult. Midline crest, spike row and hooves after the 2025 mummies (A/B); crest height in adults and colour are conjecture (C/D); no bony or fleshy head crest shown.",
+  "length": 9.44,
+  "tris": 10998,
+  "kb": 780
+ },
+ {
+  "name": "borealosuchus",
+  "file": "borealosuchus.glb",
+  "height": 0.28,
+  "walkSpeed": 0.45,
+  "clips": [
+   "idle",
+   "walk"
+  ],
+  "tags": [
+   "hellcreek",
+   "crocodylian",
+   "small"
+  ],
+  "note": "Borealosuchus sternbergii type, 2.2 m. Idle = basking on the belly. Build and plates from crocodylians in general and the genus (B); colour conjecture (D).",
+  "length": 2.4,
+  "tris": 6200,
+  "kb": 658
+ },
+ {
+  "name": "baenid_turtle",
+  "file": "baenid_turtle.glb",
+  "height": 0.11,
+  "walkSpeed": 0.1,
+  "clips": [
+   "idle",
+   "walk"
+  ],
+  "tags": [
+   "hellcreek",
+   "turtle",
+   "small"
+  ],
+  "note": "Baenid turtle, shell 30 cm. Idle = basking on the plastron. Smooth shell and long tail (B); colour and algae film conjecture (D).",
+  "length": 0.52,
+  "tris": 2998,
+  "kb": 260
+ },
+ {
+  "name": "dendrerpeton",
+  "file": "dendrerpeton.glb",
+  "height": 0.062,
+  "walkSpeed": 0.1,
+  "clips": [
+   "idle",
+   "walk"
+  ],
+  "tags": [
+   "carboniferous",
+   "small",
+   "amphibian"
+  ],
+  "note": "Dendrerpeton, 45 cm, terrestrial temnospondyl (proportions A/B after Holmes et al. 1998 via the dossier; skin and colour D).",
+  "length": 0.47,
+  "tris": 3000,
+  "kb": 206
+ },
+ {
+  "name": "hylonomus",
+  "file": "hylonomus.glb",
+  "height": 0.02,
+  "walkSpeed": 0.12,
+  "clips": [
+   "idle",
+   "walk"
+  ],
+  "tags": [
+   "carboniferous",
+   "small",
+   "amniote"
+  ],
+  "note": "Hylonomus lyelli, 20 cm, after Dawson (A for bones, 2026 taxonomy of its amniote status disputed). Skin, scales above and colour are D.",
+  "length": 0.2,
+  "tris": 2398,
+  "kb": 235
+ },
+ {
+  "name": "arthropleura",
+  "file": "arthropleura.glb",
+  "height": 0.14,
+  "walkSpeed": 0.2,
+  "clips": [
+   "idle",
+   "walk",
+   "feed"
+  ],
+  "tags": [
+   "carboniferous",
+   "arthropod",
+   "large"
+  ],
+  "note": "Arthropleura, 1.4 m x 0.36 m (size C for Joggins, where only tracks and fragments are known). Head with stalked eyes and plates after 2024 juvenile fossils (A/B); adult plate count C; colour D.",
+  "length": 1.43,
+  "tris": 9676,
+  "kb": 651
+ },
+ {
+  "name": "azhdarchid_flight",
+  "file": "azhdarchid_flight.glb",
+  "height": 0.5,
+  "walkSpeed": 12.0,
+  "clips": [
+   "walk",
+   "glide",
+   "flap"
+  ],
+  "tags": [
+   "hellcreek",
+   "pterosaur",
+   "flying"
+  ],
+  "note": "Azhdarchid, 3.4 m span (Infernodrakon size, B). Origin at the body, not on the ground. walkSpeed = airspeed; clip walk = five beats then a glide. Membrane to the ankle (B), short pycnofibres (B by analogy), colour conjecture (D).",
+  "length": 2.85,
+  "tris": 7600,
+  "kb": 524
+ },
+ {
+  "name": "griffinfly",
+  "file": "griffinfly.glb",
+  "height": 0.045,
+  "walkSpeed": 3.0,
+  "clips": [
+   "idle",
+   "walk"
+  ],
+  "tags": [
+   "carboniferous",
+   "insect",
+   "flying",
+   "small"
+  ],
+  "note": "Griffinfly, Namurotypus type, 32 cm span (B as an analogue; not found at Joggins: C). Clip walk = flight (beats and glides), idle = perched with wings flat. Origin under the feet. Two primitives: opaque body, blended wings.",
+  "length": 0.22,
+  "tris": 1288,
+  "kb": 482
  }
 ]

@@ -77,3 +77,11 @@ class Scales:
         d, i = s.t.query(P, k=2, workers=2)
         e = (d[:, 1]**2-d[:, 0]**2)/(2*np.maximum(np.linalg.norm(s.S[i[:, 1]]-s.S[i[:, 0]], axis=1), 1e-9))   # distance to bisector
         return e, d[:, 0], s.r[i[:, 0]]
+
+def fur(P, D, f, stretch=9.0, seed=0, oct=2):
+    """hair-like streak noise: high frequency f across, f/stretch along the hair direction field D (unit vectors)."""
+    o = 0; a = 1; t = 0
+    for i in range(oct):
+        k = f*1.9**i; al = (P*D).sum(1); Q = P*k-D*(al*k*(1-1/stretch))[:, None]; w = .35*np.stack([vnoise(P, k/stretch, seed+41), vnoise(P, k/stretch, seed+42), vnoise(P, k/stretch, seed+43)], 1); o = o+a*vnoise(Q+w, 1.0, seed+i*5); t += a; a *= .6
+    return o/t
+def unit(v): return v/np.maximum(np.linalg.norm(v, axis=-1), 1e-9)[..., None]

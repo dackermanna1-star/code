@@ -113,5 +113,29 @@ def talk(rig, u, side='R', hold=None, amp=1., look=8):
     """standing conversation: one hand explains in two phrases, the other hangs or holds the garment"""
     p = idle(rig, u, shift=.02, look=look, arm=hold); a = (sm(.06, .16, u) - sm(.40, .52, u)) + .75 * (sm(.58, .66, u) - sm(.84, .95, u)); a *= amp; b = np.sin(TAU * 3 * u) * a; g = 1 if side == 'L' else -1
     c = p.G['chest']; nod = 4 * a * np.sin(TAU * 4 * u + 1); p.G['head'] = p.G['head'] @ rx(nod)
-    h = (hold or {}).get(side, {}); e0 = dict(flex=1, abd=8, twist=10, elbow=14, pron=14); e0.update({k: v for k, v in h.items() if k in e0}); e1 = dict(flex=24 + 5 * b, abd=13 + 4 * b, twist=-8 - 12 * b, elbow=86 + 10 * b, pron=-38 - 14 * b)
+    h = (hold or {}).get(side, {}); e0 = dict(flex=1, abd=8, twist=10, elbow=14, pron=14); e0.update({k: v for k, v in h.items() if k in e0}); e1 = dict(flex=9 + 4 * b, abd=10 + 2 * b, twist=-4 - 12 * b, elbow=82 + 12 * b, pron=-38 - 14 * b)
     p.arm(side, **{k: e0[k] * (1 - a) + e1[k] * a for k in e0}, wrist=(-8 * a + 8 * b, 0)); p.grip(side, 16 - 4 * a, 24 - 8 * a, 8 - 6 * a); return p
+
+
+def _carve(u):
+    """two mallet blows per cycle; returns (chisel tip, chisel dir, mallet height 0..1)"""
+    k = (u * 3) % 1.; up = sm(0, .55, k) * (1 - sm(.62, .86, k)); tip = np.array([.03 + .03 * np.sin(TAU * u), .80, .50]); d = unit(np.array([.55, 1., -.35])); return tip, d, up, k
+
+
+def carve(rig, u):
+    """standing at a block about 0.8 m high, chisel in the left hand, mallet in the right"""
+    tip, d, up, k = _carve(u); p = Pose(rig); h0 = rig.h('hips'); hit = np.exp(-((k - .87) / .05)**2); p.hips = np.array([.01, h0[1] - .035, h0[2] + .015]); p.torso(tilt=12, yaw=-6 + 3 * up, bend=15 - 3 * up + 1.5 * hit, twist=2 - 7 * up, lean=-2 * up, neck=(16, 4, 0), head=(14, 3, 0)); feet(p, rig, width=.12, toe=12, fz=(.12, -.10))
+    hl = tip + d * .13; p.shrug('L', 2, 6); p.reach('L', hl + np.array([.055, -.005, -.075]), [1., -.5, -.5]); p.hand('L', fingers=[-.75, -.05, .55], palm=[-.5, -.35, -.75]); p.grip('L', 50, 60, 22)
+    (Rm, hm), sw = _mallet(u); gp = hm + Rm @ np.array([0, -.15, 0]); p.shrug('R', 2 + 7 * up, 4); hd = Rm @ np.array([0, 1., 0]); p.reach('R', gp + np.array([-.075, -.01, -.045]), [-1., -.45, -.35]); p.hand('R', fingers=[.85, .05, .45], palm=[.3, -.3, -.9] ); p.grip('R', 62, 66, 30); return p
+
+
+def _mallet(u):
+    tip, d, up, k = _carve(u); head = tip + d * .235; rest = head + np.array([-.02, .02, 0]); R0 = frame_to([0, 1, 0], [0, 0, 1], [.95, -.1, .3], [0, 1, 0]); top = rest + np.array([-.13, .17, -.06]); R = rot([0, 0, 1], 40 * up) @ rot([1, 0, 0], -10 * up) @ R0; return (R, rest * (1 - up) + top * up), up
+
+
+def carve_tool(side):
+    def f(u):
+        tip, d, up, k = _carve(u)
+        if side == 'L': return frame_to([0, 1, 0], [0, 0, 1], d, [0, 0, 1]), tip + d * .11
+        return _mallet(u)[0]
+    return f
