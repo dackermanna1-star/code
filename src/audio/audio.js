@@ -143,7 +143,7 @@ function blast(x, y, z, g) {
   const d = Math.hypot(x - L[0], y - L[1], z - L[2]), t = ctx.currentTime; play('boom', x, y, z, 1.25 * g, { ref: 9, bus: 'big', rev: 1.5, keep: 3, rate: clamp(1.08 - g * .06, .86, 1.06) }); play('boom_deb', x, y, z, .9 * g, { ref: 5, bus: 'big', delay: .16 + r.f() * .12, rev: 1.1, keep: 1.6 }); if (d > 12 || Au.open > .6) play('boom_far', x, y, z, .7 * g, { ref: 26, bus: 'big', delay: .05, keep: 1.5, vis: 1 });
   feed(x, y, z, 2.2 * g); duck(clamp(1.1 - d / 26, 0, .8), 1.1); if (d < 10) { muffle = Math.max(muffle, (1 - d / 10) * Math.min(1, g)); const f = out.tone.frequency; f.cancelScheduledValues(t); f.setValueAtTime(20000, t); f.setValueAtTime(20000, t + .16); f.exponentialRampToValueAtTime(lerp(9000, 1100, muffle), t + .5); f.exponentialRampToValueAtTime(20000, t + 1.2 + 2.6 * muffle); }
 }
-export function shot() { duck(.6, .5); ui('shot', 1.15, { bus: 'big', rev: 1.9, keep: 3 }); if (Au.open > .5) ui('boom_far', .22, { bus: 'big', delay: .09, hp: 90 }); }
+export function shot() { if (!ctx) return; duck(.6, .5); ui('shot', 1.15, { bus: 'big', rev: 1.9, keep: 3 }); if (Au.open > .5) ui('boom_far', .22, { bus: 'big', delay: .09, hp: 90 }); }
 
 // ---- loops -------------------------------------------------------------------------------------------------------------------
 // Beds without a position run twice at different offsets, left and right, which makes a wide field out of one recording.

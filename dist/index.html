@@ -1137,13 +1137,13 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     o2[15] = 1;
     return o2;
   }
-  function lookDir(o2, e2, d2, up2) {
+  function lookDir(o2, e2, d2, up3) {
     let zx = -d2[0], zy = -d2[1], zz = -d2[2];
     let l2 = Math.hypot(zx, zy, zz);
     zx /= l2;
     zy /= l2;
     zz /= l2;
-    let xx = up2[1] * zz - up2[2] * zy, xy = up2[2] * zx - up2[0] * zz, xz = up2[0] * zy - up2[1] * zx;
+    let xx = up3[1] * zz - up3[2] * zy, xy = up3[2] * zx - up3[0] * zz, xz = up3[0] * zy - up3[1] * zx;
     l2 = Math.hypot(xx, xy, xz);
     xx /= l2;
     xy /= l2;
@@ -10297,13 +10297,13 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
   // src/world/objects.js
   var DYN = 0;
   var groups = (m2, f2) => (m2 << 16 | f2) >>> 0;
-  var CG = { static: groups(1, 65535), dyn: groups(2, 1 | 2 | 4 | 8 | 32), small: groups(4, 1 | 2 | 4 | 32), ramp: groups(16, 8), step: groups(32, 2 | 4), player: groups(8, 1 | 2 | 16), noplayer: groups(2, 1 | 2 | 4 | 32) };
+  var CG = { static: groups(1, 65535), dyn: groups(2, 1 | 2 | 4 | 8 | 32), small: groups(4, 1 | 2 | 4 | 32), tiny: groups(4, 1 | 2 | 32), ramp: groups(16, 8), step: groups(32, 2 | 4), player: groups(8, 1 | 2 | 16), noplayer: groups(2, 1 | 2 | 4 | 32) };
   var P2 = { world: null, owner: /* @__PURE__ */ new Map(), objs: /* @__PURE__ */ new Set(), ev: null };
   async function initPhysics() {
     await KC.init();
     const w2 = P2.world = new KC.World({ x: 0, y: -9.81, z: 0 });
     w2.timestep = 1 / 60;
-    w2.numSolverIterations = 3;
+    w2.numSolverIterations = 4;
     P2.ev = new KC.EventQueue(true);
     const sweep = w2.mapNewSoftBodies?.bind(w2);
     let n4 = 0, full = false;
@@ -10395,7 +10395,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       else if (thin && this.dynamic || tiny) s2 = KC.ColliderDesc.cuboid(Math.max(a2, 7e-3), Math.max(b3, 7e-3), Math.max(c4, 7e-3));
       if (!s2)
         s2 = g2 === GI.cyl || g2 === GI.pot || g2 === GI.bottle || g2 === GI.vase || g2 === GI.pipe ? KC.ColliderDesc.cylinder(b3, Math.max(a2, c4)) : g2 === GI.sphere && Math.abs(a2 - b3) < 0.01 ? KC.ColliderDesc.ball(a2) : KC.ColliderDesc.cuboid(Math.max(a2, 4e-3), Math.max(b3, 4e-3), Math.max(c4, 4e-3));
-      s2.setTranslation(p3.p[0], p3.p[1], p3.p[2]).setRotation({ x: p3.q[0], y: p3.q[1], z: p3.q[2], w: p3.q[3] }).setMass(p3.mass).setFriction(p3.phys.fric).setRestitution(p3.phys.rest).setCollisionGroups(p3.opt?.cg ?? (this.dynamic ? this.small ? CG.small : CG.dyn : CG.static));
+      s2.setTranslation(p3.p[0], p3.p[1], p3.p[2]).setRotation({ x: p3.q[0], y: p3.q[1], z: p3.q[2], w: p3.q[3] }).setMass(p3.mass).setFriction(p3.phys.fric).setRestitution(p3.phys.rest).setCollisionGroups(p3.opt?.cg ?? (this.dynamic ? this.tiny ? CG.tiny : this.small ? CG.small : CG.dyn : CG.static));
       if (this.dynamic) s2.setActiveEvents(KC.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(Math.max(6, p3.mass * 130));
       p3.col = P2.world.createCollider(s2, this.body);
       P2.owner.set(p3.col.handle, p3);
@@ -10403,6 +10403,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     place(p3, t2, q2) {
       const [x2, y2, z2] = p3.p, r12 = qrot(q2, x2, y2, z2), k2 = p3.q[3] === 1 ? q2 : qmul(q2, p3.q);
       setXf(p3.id, r12[0] + t2[0], r12[1] + t2[1], r12[2] + t2[2], k2[0], k2[1], k2[2], k2[3]);
+      if (p3.marks) for (const m2 of p3.marks) setMark(m2, [r12[0] + t2[0], r12[1] + t2[1], r12[2] + t2[2]], k2);
     }
     /** World position of a local point. */
     world(x2, y2, z2) {
@@ -10426,6 +10427,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       P2.onWake?.(this);
       for (const p3 of this.parts) {
         setZone(p3.id, DYN);
+        if (p3.marks) for (const m2 of p3.marks) for (const i2 of m2.ids) setZone(i2, DYN);
         if (p3.col) {
           p3.col.setCollisionGroups(this.small ? CG.small : CG.dyn);
           p3.col.setActiveEvents(KC.ActiveEvents.CONTACT_FORCE_EVENTS);
@@ -10495,6 +10497,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       for (const c4 of p3.extra || []) P2.world.removeCollider(c4, true);
       release(p3.id);
       p3.id = -1;
+      if (p3.marks) for (const m2 of [...p3.marks]) dropMark(m2);
       const i2 = this.parts.indexOf(p3);
       if (i2 >= 0) this.parts.splice(i2, 1);
       p3.onBreak?.(p3);
@@ -10598,6 +10601,59 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       return o2;
     }
   };
+  var marks = [];
+  var up = (n4) => {
+    const d2 = 1 + n4[1];
+    return d2 < 1e-4 ? [1, 0, 0, 0] : ((l2) => [n4[2] / l2, 0, -n4[0] / l2, d2 / l2])(Math.hypot(n4[2], n4[0], d2));
+  };
+  function setMark(m2, t2, q2) {
+    const a2 = qrot(q2, ...m2.l), k2 = qmul(q2, m2.q);
+    for (const i2 of m2.ids) setXf(i2, a2[0] + t2[0], a2[1] + t2[1], a2[2] + t2[2], k2[0], k2[1], k2[2], k2[3]);
+  }
+  function dropMark(m2) {
+    const i2 = marks.indexOf(m2);
+    if (i2 < 0) return;
+    marks.splice(i2, 1);
+    for (const id of m2.ids) release(id);
+    if (m2.p) {
+      m2.p.marks.splice(m2.p.marks.indexOf(m2), 1);
+      if (!m2.p.marks.length) m2.p.marks = null;
+    }
+  }
+  function addMark(owner, x2, y2, z2, n4, zone, rad = 6e-3) {
+    if (marks.length > 260) dropMark(marks[0]);
+    const part = owner.obj ? owner : null, ph = owner.phys, ids = [], put3 = (mat, r12, h2, tint) => {
+      const i2 = alloc(part ? part.obj.dynamic ? DYN : part.obj.zone : zone, GI.cyl, M[mat], r12, h2, r12, 0, tint, rnd.f());
+      if (i2 >= 0) ids.push(i2);
+    };
+    if (/wood|board/.test(ph.name)) put3("rawWood", rad * rnd.r(1.7, 2.6), 7e-4, [1.1, 1, 0.9]);
+    else if (/steel|tin|castiron/.test(ph.name)) put3("steel", rad * 1.7, 8e-4, [1.1, 1.1, 1.1]);
+    else if (!part) put3("gypsumRaw", rad * rnd.r(1.8, 2.8), 7e-4, [0.8, 0.76, 0.7]);
+    put3("rubber", rad, 14e-4, [0.02, 0.018, 0.016]);
+    if (!ids.length) return;
+    const m2 = { ids, p: part, panel: part ? null : owner, l: null, q: null, at: [x2, y2, z2] };
+    marks.push(m2);
+    if (!part) {
+      const q2 = up([n4.x, n4.y, n4.z]);
+      m2.l = [0, 0, 0];
+      m2.q = q2;
+      setMark(m2, [x2, y2, z2], [0, 0, 0, 1]);
+      return;
+    }
+    const o2 = part.id * 32, D4 = D, qi = qinv([D4[o2 + 4], D4[o2 + 5], D4[o2 + 6], D4[o2 + 7]]);
+    m2.l = qrot(qi, x2 - D4[o2], y2 - D4[o2 + 1], z2 - D4[o2 + 2]);
+    m2.q = up(qrot(qi, n4.x, n4.y, n4.z));
+    (part.marks ||= []).push(m2);
+    setMark(m2, [D4[o2], D4[o2 + 1], D4[o2 + 2]], [D4[o2 + 4], D4[o2 + 5], D4[o2 + 6], D4[o2 + 7]]);
+  }
+  function dropMarks(panel) {
+    for (let i2 = marks.length - 1; i2 >= 0; i2--) {
+      const m2 = marks[i2];
+      if (m2.panel !== panel) continue;
+      const [u2, v2] = panel.toLocal(...m2.at);
+      if (!panel.solid(u2, v2)) dropMark(m2);
+    }
+  }
   var SWAP = { pic: "paper", picGl: "laminate", tv: "glassDk", glow: "glass" };
   function fragment(hull, p3, q2, mat, tint, o2 = {}) {
     const sw = SWAP[MATS2[mat].name];
@@ -10618,6 +10674,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     const ob = new Obj(p3[0] + w2[0], p3[1] + w2[1], p3[2] + w2[2], q2, DYN, "piece");
     ob.small = true;
     ob.size = Math.hypot(...h2);
+    ob.tiny = ob.size < 0.1;
     const pt = new Part();
     pt.geo = GI.hex;
     pt.mat = mat;
@@ -10707,6 +10764,10 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     if (l2 < -1 || l2 > LEVELS) return -1;
     return W3.plan.at[l2 + 1][Math.floor(x2 * 2) + Math.floor(z2 * 2) * W3.plan.nx];
   }
+  var zoneAt = (x2, y2, z2) => {
+    const r12 = roomAt(x2, y2, z2);
+    return r12 < 0 ? EXT : zoneOfRoom(r12);
+  };
   function addPanel(o2) {
     const p3 = new Panel(o2);
     W3.panels.push(p3);
@@ -11454,13 +11515,13 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     if (!m2) return 0;
     const s2 = ord.subarray(0, m2).sort((a2, b3) => key[b3] - key[a2]);
     for (let i2 = 0; i2 < m2; i2++) tmp2.set(buf2.subarray(s2[i2] * 12, s2[i2] * 12 + 12), i2 * 12);
-    up(tmp2, m2);
+    up2(tmp2, m2);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m2);
     return m2;
   }
   function drawFlamesOnly() {
     if (!fn_) return 0;
-    up(flame, fn_);
+    up2(flame, fn_);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, fn_);
     return fn_;
   }
@@ -11484,11 +11545,11 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       sbuf[w2 + 11] = p2[o2 + 3];
     }
     if (!m2) return 0;
-    up(sbuf, m2);
+    up2(sbuf, m2);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, m2);
     return m2;
   }
-  function up(d2, m2) {
+  function up2(d2, m2) {
     gl.bindVertexArray(vao2);
     gl.bindBuffer(gl.ARRAY_BUFFER, vb2);
     gl.bufferData(gl.ARRAY_BUFFER, buf2.byteLength, gl.STREAM_DRAW);
@@ -11597,7 +11658,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     const c32 = (a2) => a2.map((v2) => v2.slice());
     giW.postMessage({ t: "grid", light: c32(W3.light), mat: c32(W3.faceMat), hard: !A4.ready });
     airW.postMessage({ t: "grid", air: c32(W3.air) });
-    const [X2, Y3, Z2] = W3.light, T6 = 120;
+    const [X2, Y3, Z2] = W3.light, T6 = 205;
     for (let k2 = 0, o2 = 0; k2 < G2.nz; k2++) for (let j2 = 0; j2 < G2.ny; j2++) for (let i2 = 0; i2 < G2.nx; i2++) {
       const f2 = gi(i2, j2, k2);
       cells[o2++] = (X2[f2] < T6 ? 1 : 0) | (X2[f2 + 1] < T6 ? 2 : 0) | (Y3[f2] < T6 ? 4 : 0) | (Y3[f2 + 53] < T6 ? 8 : 0) | (Z2[f2] < T6 ? 16 : 0) | (Z2[f2 + 1908] < T6 ? 32 : 0);
@@ -13165,16 +13226,16 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     for (let k2 = 0, o2 = 0; k2 < G2.nz; k2++) for (let j2 = 0; j2 < G2.ny; j2++) for (let i2 = 0; i2 < G2.nx; i2++) cellRoom[o2++] = roomAt(G2.ox + (i2 + 0.5) * 0.5, G2.oy + (j2 + 0.5) * 0.56, G2.oz + (k2 + 0.5) * 0.5);
     seenT.fill(-99);
   }
-  function rays(now2, n4, cam2, fwd, right2, up2, spread) {
+  function rays(now2, n4, cam2, fwd, right2, up3, spread) {
     const [X2, Y3, Z2] = W3.light, x0 = (cam2[0] - G2.ox) / G2.cx, y0 = (cam2[1] - G2.oy) / G2.cy, z0 = (cam2[2] - G2.oz) / G2.cz;
     const inG = x0 > 0 && y0 > 0 && z0 > 0 && x0 < G2.nx && y0 < G2.ny && z0 < G2.nz;
     for (let r12 = 0; r12 < n4; r12++) {
       let dx, dy, dz;
       if (spread) {
         const a2 = (rf() * 2 - 1) * spread[0], b3 = (rf() * 2 - 1) * spread[1];
-        dx = fwd[0] + right2[0] * a2 + up2[0] * b3;
-        dy = fwd[1] + right2[1] * a2 + up2[1] * b3;
-        dz = fwd[2] + right2[2] * a2 + up2[2] * b3;
+        dx = fwd[0] + right2[0] * a2 + up3[0] * b3;
+        dy = fwd[1] + right2[1] * a2 + up3[1] * b3;
+        dz = fwd[2] + right2[2] * a2 + up3[2] * b3;
       } else {
         const z3 = rf() * 2 - 1, a2 = rf() * 6.2832, s2 = Math.sqrt(1 - z3 * z3);
         dx = Math.cos(a2) * s2;
@@ -13231,8 +13292,8 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
   }
   var roomSeen = (r12, now2) => now2 - seenT[r12] < 1.4;
   function sunMatrix(o2, ctr, rx, ry, rz) {
-    const d2 = Rn.env.sun.d, up2 = Math.abs(d2[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
-    lookDir(V3, [ctr[0] + d2[0] * rz, ctr[1] + d2[1] * rz, ctr[2] + d2[2] * rz], [-d2[0], -d2[1], -d2[2]], up2);
+    const d2 = Rn.env.sun.d, up3 = Math.abs(d2[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
+    lookDir(V3, [ctr[0] + d2[0] * rz, ctr[1] + d2[1] * rz, ctr[2] + d2[2] * rz], [-d2[0], -d2[1], -d2[2]], up3);
     ortho(Pm, -rx, rx, -ry, ry, 0, rz * 2);
     return mul(o2, Pm, V3);
   }
@@ -13285,7 +13346,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     Rn.frame++;
     cur ^= 1;
     const C3 = T3.hdr[cur], Pv = T3.hdr[cur ^ 1];
-    const right2 = norm(cross(cam2.f, cam2.u)), up2 = cross(right2, cam2.f), th = Math.tan(Rn.fov * Math.PI / 360), asp = canvas.width / canvas.height;
+    const right2 = norm(cross(cam2.f, cam2.u)), up3 = cross(right2, cam2.f), th = Math.tan(Rn.fov * Math.PI / 360), asp = canvas.width / canvas.height;
     flush();
     bind(UNIT.uInst, flush());
     atlasFlush();
@@ -13315,7 +13376,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     frustum(FR, VP);
     if (Rn.snap) rays(now2, 9e3, cam2.p);
     rays(now2, 110, cam2.p);
-    rays(now2, 170, cam2.p, cam2.f, right2, up2, [th * asp * 1.08, th * 1.08]);
+    rays(now2, 170, cam2.p, cam2.f, right2, up3, [th * asp * 1.08, th * 1.08]);
     const here = roomAt(...cam2.p);
     if (here >= 0) seenT[here] = now2;
     const ext = now2 - extT < 1.4, vis2 = ext ? [EXT, 1, 0, 1] : [0, 1];
@@ -14832,6 +14893,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       }
     }
     dropDecals(p3);
+    dropMarks(p3);
   };
   function rest(o2, need) {
     const a2 = o2.q, l2 = Math.round(o2.p[1] / H2);
@@ -15464,10 +15526,10 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
   // src/world/stairs.js
   var flights = [];
   function flight(zone, x0, x1, zA2, yA2, zB, yB, n4, tint, paintEdge) {
-    const w2 = x1 - x0, cx = (x0 + x1) / 2, dir = Math.sign(zB - zA2), run = Math.abs(zB - zA2) / n4, rise = (yB - yA2) / n4, o2 = new Obj(cx, 0, 0, yaw(0), zone, "stairs"), up2 = Math.sign(yB - yA2) || 1, L3 = Math.hypot(zB - zA2, yB - yA2), ang = Math.atan2(yB - yA2, zB - zA2) * 1, steps = [], r12 = new Rng(Math.round(yA2 * 100 + x0 * 7));
+    const w2 = x1 - x0, cx = (x0 + x1) / 2, dir = Math.sign(zB - zA2), run = Math.abs(zB - zA2) / n4, rise = (yB - yA2) / n4, o2 = new Obj(cx, 0, 0, yaw(0), zone, "stairs"), up3 = Math.sign(yB - yA2) || 1, L3 = Math.hypot(zB - zA2, yB - yA2), ang = Math.atan2(yB - yA2, zB - zA2) * 1, steps = [], r12 = new Rng(Math.round(yA2 * 100 + x0 * 7));
     for (let i2 = 0; i2 < n4; i2++) {
-      const z2 = zA2 + dir * run * (i2 + 0.5), top3 = up2 > 0 ? yA2 + rise * (i2 + 1) : yA2 + rise * i2, h2 = Math.abs(rise) + 0.02;
-      const s2 = o2.box("stairObj", 0, top3 - h2 / 2, z2 + dir * (up2 > 0 ? -0.012 : 0.012), w2, h2, run + 0.03, { bevel: r12.r(6e-3, 0.014), anchor: i2 === 0 || i2 === n4 - 1, cg: CG.step, hp: 0.8 });
+      const z2 = zA2 + dir * run * (i2 + 0.5), top3 = up3 > 0 ? yA2 + rise * (i2 + 1) : yA2 + rise * i2, h2 = Math.abs(rise) + 0.02;
+      const s2 = o2.box("stairObj", 0, top3 - h2 / 2, z2 + dir * (up3 > 0 ? -0.012 : 0.012), w2, h2, run + 0.03, { bevel: r12.r(6e-3, 0.014), anchor: i2 === 0 || i2 === n4 - 1, cg: CG.step, hp: 0.8 });
       steps.push(s2);
       if (paintEdge) for (const e2 of [-1, 1]) o2.box("stairPaint", e2 * (w2 / 2 - 0.05), top3 + 15e-4, z2, 0.1, 4e-3, run + 0.03, { nc: true, bevel: 0, hp: 0.1 });
     }
@@ -17599,6 +17661,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     }
   }
   function shot() {
+    if (!ctx) return;
     duck(0.6, 0.5);
     ui("shot", 1.15, { bus: "big", rev: 1.9, keep: 3 });
     if (Au.open > 0.5) ui("boom_far", 0.22, { bus: "big", delay: 0.09, hp: 90 });
@@ -17795,11 +17858,11 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     if (Pl.ladder) {
       const L3 = Pl.ladder;
       Pl.vy = 0;
-      const up2 = inp2.y * (Pl.pitch < -0.5 ? -1 : 1) * 1.5;
-      Pl.y += up2 * dt;
+      const up3 = inp2.y * (Pl.pitch < -0.5 ? -1 : 1) * 1.5;
+      Pl.y += up3 * dt;
       Pl.x += (L3.x - Pl.x) * 0.12;
       Pl.z += (L3.z - Pl.z) * 0.12;
-      Pl.climb = (Pl.climb || 0) + Math.abs(up2) * dt;
+      Pl.climb = (Pl.climb || 0) + Math.abs(up3) * dt;
       if (Pl.climb > 0.42) {
         Pl.climb = 0;
         play("step_metal", Pl.x, Pl.y + 0.5, Pl.z, 0.35);
@@ -18336,6 +18399,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     W3.cars = [];
     W3.hangers = void 0;
     resetAftermath();
+    marks.length = 0;
     resetDestruction();
     AT.x = AT.y = 1;
     AT.h = 0;
@@ -18713,6 +18777,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
         const h2 = cast(o2, d2, left);
         if (!h2) break;
         const ow = h2.own, ph = ow?.phys, k2 = hit(h2.x, h2.y, h2.z, d2, { rad: 0.105, pow: 50 * e2 * (h2.t < 5 ? 1.25 : 1), imp: 15 * e2, type: "pellet", owner: ow });
+        if (ow && h2.n && ph?.name !== "glass" && (isPanel(ow) ? !ow.dead && ow.solid(...ow.toLocal(h2.x, h2.y, h2.z)) : ow.alive && ow.id >= 0)) addMark(ow, h2.x, h2.y, h2.z, h2.n, zoneAt(h2.x + h2.n.x * 0.1, h2.y + h2.n.y * 0.1, h2.z + h2.n.z * 0.1));
         if (snd++ < 4) {
           surfaceSound(h2, 0.5 * e2, k2);
           if (snd < 3) impact(/steel|tin|castiron|brass/.test(ph?.name || "") ? "ping" : "pellet", h2.x, h2.y, h2.z, 0.5 * e2);
@@ -19461,16 +19526,44 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     inp.jump = false;
   }
   var O3 = [0, 0, 0];
+  var oidx = 0;
   function calm(o2) {
     const a2 = o2.r0, b3 = o2.r1, l2 = o2.parts?.[0]?.p || O3, qa = qrot([a2[3], a2[4], a2[5], a2[6]], ...l2), qb = qrot([b3[3], b3[4], b3[5], b3[6]], ...l2), x2 = b3[0] + qb[0], y2 = b3[1] + qb[1], z2 = b3[2] + qb[2];
     const turn = 2 * Math.sqrt((a2[3] - b3[3]) ** 2 + (a2[4] - b3[4]) ** 2 + (a2[5] - b3[5]) ** 2 + (a2[6] - b3[6]) ** 2), s2 = Math.abs(a2[0] + qa[0] - x2) + Math.abs(a2[1] + qa[1] - y2) + Math.abs(a2[2] + qa[2] - z2) + (turn > 1 ? 0 : turn * Math.min(o2.size, 0.6) * 0.7);
+    const hx = b3[0] - a2[0], hz = b3[2] - a2[2], hv = Math.sqrt(hx * hx + hz * hz) * 60;
+    if (hv > 0.35 && hv < 9 && Math.abs(b3[1] - a2[1]) < 7e-3) {
+      if ((o2.slid = (o2.slid || 0) + 1) > 3 && o2 !== T5.hold?.o) {
+        const m2 = o2.mass || (o2.kg ||= o2.body.mass());
+        if (m2 > 1.2) slide(o2.panel ? o2.panel.phys.snd : o2.parts[0]?.phys.snd, x2, y2, z2, Math.min(1, hv * 0.3) * Math.min(1, 0.07 + Math.sqrt(m2) * 0.075));
+      }
+    } else o2.slid = 0;
+    const k2 = o2.com ||= [0, 0, 0, 0, oidx++ & 15];
+    if ((serial + k2[4] & 15) === 0) {
+      const c4 = o2.body.worldCom();
+      if (Math.abs(c4.x - k2[0]) + Math.abs(c4.y - k2[1]) + Math.abs(c4.z - k2[2]) < 0.035 + Math.min(o2.size || 1, 3) * 0.075) {
+        if (++k2[3] === 4 && !o2.damped) {
+          o2.body.setLinearDamping(6);
+          o2.body.setAngularDamping(14);
+          o2.damped = 1;
+        } else if (k2[3] === 7 && !o2.spot?.[4] && o2 !== T5.hold?.o && !o2.hinge) {
+          (o2.spot ||= [x2, y2, z2, 0, 0])[4] = 1;
+          o2.body.lockRotations(true, false);
+        }
+      } else {
+        k2[3] = 0;
+        k2[0] = c4.x;
+        k2[1] = c4.y;
+        k2[2] = c4.z;
+      }
+    }
+    const pin = k2[3] > 3;
     if (s2 < 45e-4) {
       if ((o2.slow = (o2.slow || 0) + 1) === 18) {
         o2.body.setLinearDamping(6);
         o2.body.setAngularDamping(14);
         o2.damped = 1;
       }
-    } else if (s2 > 0.012 || !o2.damped) {
+    } else if (!pin && (s2 > 0.012 || !o2.damped)) {
       o2.slow = 0;
       if (o2.damped) {
         o2.damped = 0;
@@ -19485,8 +19578,8 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     if (s2 > 0.42) {
       const v2 = o2.body.linvel(), m2 = Math.hypot(v2.x, v2.y, v2.z);
       if (m2 > 24) {
-        const k2 = 24 / m2;
-        o2.body.setLinvel({ x: v2.x * k2, y: Math.min(v2.y * k2, 12), z: v2.z * k2 }, true);
+        const k3 = 24 / m2;
+        o2.body.setLinvel({ x: v2.x * k3, y: Math.min(v2.y * k3, 12), z: v2.z * k3 }, true);
       }
     }
     const h2 = o2.spot ||= [x2, y2, z2, 0, 0];
@@ -19495,7 +19588,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       h2[1] = y2;
       h2[2] = z2;
       h2[3] = 0;
-      if (h2[4]) {
+      if (h2[4] && !pin) {
         h2[4] = 0;
         o2.body.lockRotations(false, true);
       }
@@ -19846,6 +19939,43 @@ ${Bits.count} crumbs, ${F4.count} fires`;
     S2.time = k2;
     if (ready) applyTime();
   });
+  async function rehearse() {
+    say("Testing the charges", 0.95);
+    await tick2();
+    const snd = DS3.snd, sc = Rn.scale;
+    DS3.snd = null;
+    Rn.scale = 0.2;
+    resize(true);
+    ready = 1;
+    playing = true;
+    try {
+      teleport(3.4, 0.02, 4.9, 0.1, 0);
+      const run = (n4, blind) => {
+        for (let i2 = 0; i2 < n4; i2++) advance(1 / 60, blind);
+      };
+      run(1, false);
+      explode(2.6, 0.6, 2.4, 2.35, 330, { smoke: 1 });
+      molotov(4.2, 0.05, 3, [0, 0, 0]);
+      run(14, true);
+      run(1, false);
+      explode(3.4, 1.4, 5.4, 2.75, 540, { smoke: 1 });
+      run(12, true);
+      for (let i2 = 0; i2 < 6; i2++) hit(1 + i2 * 0.2, 1.2, 5.4, [0, 0, 1], { rad: 0.36, pow: 230, imp: 130 });
+      run(14, true);
+      run(1, false);
+    } catch (e2) {
+      console.warn("rehearsal", e2);
+    }
+    playing = false;
+    ready = 0;
+    building = true;
+    DS3.snd = snd;
+    Rn.scale = sc;
+    resize(true);
+    await tick2();
+    await resetWorld();
+    await buildWorld(false);
+  }
   async function rebuild() {
     if (!ready || building) return;
     building = true;
@@ -19917,6 +20047,7 @@ ${Bits.count} crumbs, ${F4.count} fires`;
       setQuality(S2.qual === "auto" ? "auto" : S2.qual);
       if (url.get("q")) Rn.q = { ...TIERS[tier] };
       await buildWorld(true);
+      if (!url.has("cold")) await rehearse();
       Dbg.ms.total = performance.now() - t0;
       say("", 1);
       $2("load").hidden = true;
@@ -19925,7 +20056,7 @@ ${Bits.count} crumbs, ${F4.count} fires`;
       menu(true);
       last = performance.now();
       requestAnimationFrame(frame);
-      if (url.has("debug")) Object.assign(window, { game: { AM, Water, tele: teleport, start, menu, advance, go, rebuild, setTime, Pl, T: T5, TOOLS, DX: destruction_exports, DS: DS3, Fire: fire_exports, W: W3, P: P2, Rn, A: A4, Au: audio_exports, I: instances_exports, FX: particles_exports, Bits, Dbg, inp, keys, select, interact, prompt, doors, vms, mov: () => mov, phys: () => physMs, S: S2, view, play: (v2) => {
+      if (url.has("debug")) Object.assign(window, { game: { AM, Water, marks, tele: teleport, start, menu, advance, go, rebuild, setTime, Pl, T: T5, TOOLS, DX: destruction_exports, DS: DS3, Fire: fire_exports, W: W3, P: P2, Rn, A: A4, Au: audio_exports, I: instances_exports, FX: particles_exports, Bits, Dbg, inp, keys, select, interact, prompt, doors, vms, mov: () => mov, phys: () => physMs, S: S2, view, play: (v2) => {
         playing = v2;
         $2("menu").hidden = v2;
         $2("hud").hidden = !v2;

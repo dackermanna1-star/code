@@ -1,7 +1,7 @@
 // Construction kit: attachment of assemblies to the structure, room layout solver, lamps, decal batches.
 import { gl, mesh } from '../engine/gl.js';
 import { W, slabSolid, roomAt, zoneOfRoom, EXT, refreshFaces } from './world.js';
-import { Obj, yaw, DYN } from './objects.js';
+import { Obj, yaw, DYN, dropMarks } from './objects.js';
 import { AT } from './panels.js';
 import { G, gi, H, LEVELS, BX, BZ } from './plan.js';
 import { MATS, M } from '../engine/materials.js';
@@ -15,7 +15,7 @@ export const slabPanel = (l, x, z) => { const i = Math.floor(x * 4), k = Math.fl
 const local = (p, x, y, z) => { const l = p.toLocal(x, y, z); return [clamp(l[0], .02, p.W - .02), clamp(l[1], .02, p.H - .02)]; };
 /** The object falls once fewer than `need` of its support points remain solid. */
 export function attach(o, p, pts, need = 1, cb) { if (!p || !pts.length) return; p.attached.push({ o, pts, need, cb }); }
-W.wokeObjects = p => { const L = p.attached; for (let i = L.length - 1; i >= 0; i--) { const a = L[i]; if (a.o.gone || a.o.dynamic) { L.splice(i, 1); continue; } let n = 0; for (const [u, v] of a.pts) if (p.solid(u, v)) n++; if (n < a.need) { L.splice(i, 1); a.cb ? a.cb() : a.o.wake(); } } dropDecals(p); };
+W.wokeObjects = p => { const L = p.attached; for (let i = L.length - 1; i >= 0; i--) { const a = L[i]; if (a.o.gone || a.o.dynamic) { L.splice(i, 1); continue; } let n = 0; for (const [u, v] of a.pts) if (p.solid(u, v)) n++; if (n < a.need) { L.splice(i, 1); a.cb ? a.cb() : a.o.wake(); } } dropDecals(p); dropMarks(p); };
 /** Stand on the floor slab: uses the lowest parts as feet. */
 export function rest(o, need) { const a = o.q, l = Math.round(o.p[1] / H); let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const p of o.parts) if (p.p[1] - p.h[1] < .06) { x0 = Math.min(x0, p.p[0] - p.h[0]); x1 = Math.max(x1, p.p[0] + p.h[0]); z0 = Math.min(z0, p.p[2] - p.h[2]); z1 = Math.max(z1, p.p[2] + p.h[2]); } if (x0 > x1) return o; const by = new Map(); for (const [x, z] of [[x0 * .8 + x1 * .2, z0 * .8 + z1 * .2], [x1 * .8 + x0 * .2, z0 * .8 + z1 * .2], [x0 * .8 + x1 * .2, z1 * .8 + z0 * .2], [x1 * .8 + x0 * .2, z1 * .8 + z0 * .2]]) { const w = qrot(a, x, 0, z), p = slabPanel(l, w[0] + o.p[0], w[2] + o.p[2]); if (!p) continue; const q = local(p, w[0] + o.p[0], o.p[1], w[2] + o.p[2]); by.get(p)?.push(q) || by.set(p, [q]); } for (const [p, pts] of by) attach(o, p, pts, Math.max(1, pts.length - 1)); return o; }
 /** Fix to a wall behind local z = 0. All parts touching the wall become anchors. */

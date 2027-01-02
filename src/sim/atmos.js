@@ -31,7 +31,7 @@ export function resetAtmos() { airW.postMessage({ t: 'reset' }); upload(tsm, new
 export function gasAt(x, y, z) { if (!A.c) return [0, 0, 0]; const i = Math.floor((x - G.ox) / G.cx), j = Math.floor((y - G.oy) / G.cy), k = Math.floor((z - G.oz) / G.cz); if (i < 0 || j < 0 || k < 0 || i >= G.nx || j >= G.ny || k >= G.nz) return [0, 0, 0]; const o = (i + G.nx * (j + G.ny * k)) * 4; return [A.c[o] / 255, A.c[o + 1] / 255, A.c[o + 2] / 255]; }
 function sendGrid(now) {
   sent = W.gridVersion; gridT = now; const c3 = a => a.map(v => v.slice()); giW.postMessage({ t: 'grid', light: c3(W.light), mat: c3(W.faceMat), hard: !A.ready }); airW.postMessage({ t: 'grid', air: c3(W.air) });
-  const [X, Y, Z] = W.light, T = 120; for (let k = 0, o = 0; k < G.nz; k++) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const f = gi(i, j, k); cells[o++] = (X[f] < T ? 1 : 0) | (X[f + 1] < T ? 2 : 0) | (Y[f] < T ? 4 : 0) | (Y[f + 53] < T ? 8 : 0) | (Z[f] < T ? 16 : 0) | (Z[f + 1908] < T ? 32 : 0); } upload(tcell, cells);
+  const [X, Y, Z] = W.light, T = 205; for (let k = 0, o = 0; k < G.nz; k++) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const f = gi(i, j, k); cells[o++] = (X[f] < T ? 1 : 0) | (X[f + 1] < T ? 2 : 0) | (Y[f] < T ? 4 : 0) | (Y[f + 53] < T ? 8 : 0) | (Z[f] < T ? 16 : 0) | (Z[f + 1908] < T ? 32 : 0); } upload(tcell, cells);
 }
 function computeVis(s, n) {
   const l = s.l, R = l.R, off = n >= 4 ? N : 0, ch = n & 3; for (let c = off * 4 + ch, e = (off + N) * 4; c < e; c += 4) vis[c] = 0;
