@@ -9,4 +9,4 @@ arrays and, for models, simplified with `tools/build_textures.py` and `tools/bui
 - **ambientCG** (https://ambientcg.com, CC0): leaf atlases, bark, moss and ground materials.
 
 Trees, palms, heliconias, lianas and leaf litter are built in code (`js/plants.js`) and dressed with those materials.
-Sound credits are in `assets/audio/CREDITS.md`.
+Animals are credited in `assets/animals/CREDITS.md`, sounds in `assets/audio/CREDITS.md`.

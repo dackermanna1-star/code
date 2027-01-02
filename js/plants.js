@@ -180,10 +180,31 @@ export function heliconia(seed, { n = 8, stalk = 1.1, blade = 1.1, flower = fals
       const bl = blade * r.range(.7, 1.15), c = r() < .1 ? 1 : r.pick([0, 2, 4, 5]), dr = lerp(.7, 1.5, k) * r.range(.8, 1.2);
       f.blade({ base: V.add(e, [0, -.02, 0]), dir: polar(a + r.range(-.2, .2), pit - .12), up: [Math.cos(a) * -1, .5, Math.sin(a) * -1], len: bl, wid: bl * .31, droop: dr, fold: .2, sl: [8, 4, 2][L], sw: L === 2 ? 1 : (L ? 2 : 4), layer: 8, uv: cell(c), flex: [.35, 1], ao: [.8, 1], phase: i * .1, twist: r.range(-.4, .4), rag: L ? 0 : .012, r });
     }
-    if (flower && L < 2) { const a = r() * TAU, h = stalk * .95, top = [Math.cos(a) * .12, h, Math.sin(a) * .12]; f.blade({ base: [0, 0, 0], dir: V.norm(top), up: [1, 0, 0], len: h, wid: .018, droop: .05, sl: 1, sw: 1, layer: 15, uv: [.02, .1, .1, .5], flex: [0, .3], phase: .3 });
+    if (flower && L < 2) { const a = r() * TAU, h = stalk * .95, top = [Math.cos(a) * .12, h, Math.sin(a) * .12]; out.flower = [top[0], h + .2, top[2], a + Math.PI / 2]; f.blade({ base: [0, 0, 0], dir: V.norm(top), up: [1, 0, 0], len: h, wid: .018, droop: .05, sl: 1, sw: 1, layer: 15, uv: [.02, .1, .1, .5], flex: [0, .3], phase: .3 });
       for (let b = 0; b < 7; b++) { const s = b % 2 ? 1 : -1, q = V.add(top, [0, b * .055, 0]), l = lerp(.17, .05, b / 7); for (const fl of [1, -1]) f.blade({ base: q, dir: [s * Math.cos(a + 1.57), .55, s * Math.sin(a + 1.57)], up: [Math.cos(a) * fl, .1, Math.sin(a) * fl], len: l, wid: .055, droop: -.35, fold: -.5, taper: .96, sl: L ? 1 : 3, sw: 2, layer: 100, flex: [.3, .35], phase: .3 }); } }
     out.leaf.push(f.data()); }
   out.H = stalk + blade; return out;
+}
+
+// --------------------------------------------------------------------------------------------- perches
+/** A tree that fell half over, kept growing, and now carries a mossy, near-level limb: where animals sit and travel. */
+export function bough(seed, { H = 3.6, span = 6.5, R = .085, bark = 1, sprig = 12 }) {
+  const out = { wood: [], leaf: [], perch: [] }, q0 = rng(seed), wob = [q0.range(0, 6), q0.range(0, 6)], at = t => [span * (.25 * t + .75 * t ** 1.5), -.25 + (H + .25) * (1 - (1 - t) ** 2.7) + .14 * Math.sin(t * 9 + wob[0]) * t + .5 * Math.max(0, t - .8), .32 * Math.sin(t * 5.2 + wob[1]) * t], rad = t => R * (1.25 - .85 * t) * (1 + .7 * Math.exp(-t * 26));
+  for (let L = 0; L < 3; L++) {
+    const r = rng(seed + 1), w = new Mesh(), f = new Mesh(), n = [30, 18, 11][L]; w.tube(Array.from({ length: n }, (_, i) => at(i / (n - 1))), (t, g) => rad(t) * (1 + .1 * Math.sin(g * 2 + t * 30)), [9, 6, 4][L], bark, { moss: t => .62 + .3 * Math.sin(t * 17), ao: t => .5 + .5 * smooth(0, .06, t) });
+    for (let k = 0; k < 9; k++) { const t = r.range(.62, 1), b = at(t), d = polar(r() * TAU, r.range(-.1, 1)), e = V.add(b, d, r.range(.5, 1.5) * (1.3 - t * .5)); if (L < 2) w.tube([b, V.add(V.mix(b, e, .5), [0, .06, 0]), e], h => lerp(.017, .005, h), L ? 3 : 4, bark, { ao: () => .8, moss: () => .3 }); for (let c = 0; c < 2; c++) { const sz = r.range(.55, 1), up = [r.range(-1.2, 1.2), 1.1, r.range(-1.2, 1.2)], dr = r.range(.4, 1.3), ph = r(); f.blade({ base: V.mix(b, e, .55 + c * .4), dir: d, up, len: sz * (L === 2 ? 1.3 : 1), wid: sz * (L === 2 ? 1.3 : 1), droop: dr, fold: .2, sl: L ? 1 : 3, sw: L ? 1 : 2, layer: sprig, flex: [.05, 1], ao: [.7, 1], phase: ph }); } }
+    for (let k = 0; k < 12; k++) { const t = r.range(.3, .9), b = at(t), a = r() * TAU, l = r.range(.25, .8); if (L < 2) w.tube([V.add(b, [0, -rad(t) * .8, 0]), V.add(b, [.03 * Math.cos(a), -l, .03 * Math.sin(a)])], h => lerp(.004, .0015, h), 3, bark, { moss: () => .9 }); }       // hanging roots and moss
+    out.wood.push(w.data()); out.leaf.push(f.data());
+  }
+  for (let i = 0; i < 9; i++) { const t = lerp(.46, .9, i / 8), a = at(t), b = at(t + .02); out.perch.push([a[0], a[1], a[2], b[0] - a[0], b[2] - a[2], rad(t) * .95, (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[2] - a[2])]); }
+  out.H = H + 1; return out;
+}
+/** A drowned or lightning-killed tree by the water: bare arms against the sky. */
+export function snag(seed, { H = 12, R = .17, bark = 0 }) {
+  const out = { wood: [], perch: [] }, q = rng(seed), arms = Array.from({ length: 7 }, (_, i) => { const y = H * lerp(.42, .97, i / 6), a = i * 2.3 + q.range(-.4, .4), l = lerp(2.3, .9, i / 6) * q.range(.8, 1.2), d = polar(a, q.range(.12, .4)); return { y, d, l }; }), lean = q.range(-.5, .5), ax = y => [lean * (y / H) ** 2 * 1.2, y, .3 * Math.sin(y * .4)];
+  for (let L = 0; L < 3; L++) { const w = new Mesh(), n = [16, 9, 5][L]; w.tube(Array.from({ length: n }, (_, i) => ax(lerp(-.3, H, i / (n - 1)))), t => R * (1.1 - .72 * t) * (1 + .8 * Math.exp(-t * 30)), [9, 6, 4][L], bark, { moss: t => .35 * (1 - t * 2.5), ao: t => .5 + .5 * smooth(0, .05, t) });
+    for (const { y, d, l } of arms) { const b = ax(y), m = V.add(b, d, l * .5), e = V.add(V.add(b, d, l), [0, l * .12, 0]); w.tube([b, m, e], t => lerp(.05, .018, t), [6, 4, 3][L], bark, { moss: () => .12 }); if (L < 2) { const s = V.norm(V.add(d, [d[2] * .8, .5, -d[0] * .8])); w.tube([m, V.add(m, s, l * .45)], t => lerp(.022, .007, t), L ? 3 : 4, bark, {}); } } out.wood.push(w.data()); }
+  for (const { y, d, l } of arms) { const b = ax(y); for (const k of [.45, .85]) out.perch.push([b[0] + d[0] * l * k, b[1] + d[1] * l * k + Math.max(0, k - .5) * l * .24, b[2] + d[2] * l * k, d[0], d[2], lerp(.05, .018, k), d[1]]); } out.top = ax(H); out.H = H; return out;
 }
 
 // --------------------------------------------------------------------------------------------- lianas, litter

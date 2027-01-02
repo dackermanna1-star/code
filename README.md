@@ -37,9 +37,15 @@ resolution when frames take too long and raises it again when there is room. If 
 - `js/atmosphere.js`: sun and moon for the latitude of Manaus, and weather that drifts from clear to storm.
 - `js/audio.js`: no loops. Ambience is made of random overlapping stretches of field recordings pinned to compass
   directions; animals are single recordings with their own perch, pitch and rhythm, chosen by hour and weather.
+- `js/animals/`: the residents. `zoo.js` decides who lives where and how they behave, `moves.js` poses them, `rig.js` and
+  `herd.js` draw them: one bone texture, instancing, three levels of detail, fur shells up close, motion vectors. Animals
+  appear only where a path gives a view of them, out of sight, and walk, fly or climb in when it has been quiet for a while.
+  A call you hear comes from the animal you see whenever one of its kind is near.
 - `js/fx.js`: rain, splashes, drips, motes, fireflies, falling leaves, the flame.
 
 Useful while developing: `?q=low|balanced|high|ultra`, `?stats`, `?debug` (exposes `window.game`). Run
 `node tools/sizes.mjs` after changing anything in `assets/`.
 
-Credits: [pictures](assets/CREDITS.md), [sounds](assets/audio/CREDITS.md). three.js is MIT licensed (`vendor/`).
+`tools/animals/` bakes animal models from their source files (`npm install` in `tools/` first); the game itself needs no build.
+
+Credits: [pictures](assets/CREDITS.md), [animals](assets/animals/CREDITS.md), [sounds](assets/audio/CREDITS.md). three.js is MIT licensed (`vendor/`).

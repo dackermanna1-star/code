@@ -1,8 +1,8 @@
 // Materials. They only describe surfaces; all lighting happens once per pixel in the lighting pass.
-//  g0 albedo (gamma 2) + translucency   g1 octahedral normal, roughness, mirror flag   g2 occlusion, wetness film, -, -
+//  g0 albedo (gamma 2) + translucency   g1 octahedral normal, roughness, mirror flag   g2 occlusion, wetness film, screen motion of animals (0,0 = part of the still forest)
 import { HEAD } from './common.js';
-const OUT = /* glsl */`layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2;
-void put(vec3 alb,float tr,vec3 n,float ro,float mir,float ao,float film){ g0=vec4(sqrt(sat3(alb)),tr); g1=vec4(octE(n),ro,mir); g2=vec4(ao,film,0.,1.); }
+export const OUT = /* glsl */`layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2;
+void put(vec3 alb,float tr,vec3 n,float ro,float mir,float ao,float film){ g0=vec4(sqrt(sat3(alb)),tr); g1=vec4(octE(n),ro,mir); g2=vec4(ao,film,0.,0.); }
 vec3 bump(vec3 N,vec3 p,vec2 uv,vec2 t){ vec3 a=dFdx(p),b=dFdy(p); vec2 c=dFdx(uv),d=dFdy(uv); vec3 q=cross(b,N),r=cross(N,a); vec3 T=q*c.x+r*d.x,B=q*c.y+r*d.y; float m=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); return normalize(N*sqrt(max(.05,1.-dot(t,t)))+(T*t.x-B*t.y)*m); }
 // rain beads: returns slope xy and coverage
 vec3 beads(vec2 p,float amt){ vec2 c=floor(p),f=fract(p); vec2 h=h22(c); if(h.x>amt) return vec3(0.); vec2 d=f-(.3+.4*h22(c+7.)); float r=.1+.2*h.y,L=length(d); float m=smoothstep(r,r*.72,L); return vec3(d/r*m,m); }

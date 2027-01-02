@@ -1,0 +1,12 @@
+// Runs the baker in headless Chromium. Usage: node serve.mjs <grid|bake|view> <models dir> <out dir> name[:arg] ...
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), [mode, models, out, ...names] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+let pw; for (const p of ['playwright', 'playwright-core', '/opt/node-tools/node_modules/playwright-core']) { try { pw = createRequire(import.meta.url)(p); break; } catch { } }
+const mt = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.json': 'application/json', '.wasm': 'application/wasm' }, roots = { nm: path.join(here, '../node_modules'), g: path.join(here, '../..'), m: path.resolve(models), o: path.resolve(out) };
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), [, a, ...rest] = u.split('/');
+  if (q.method === 'POST') { const ch = []; q.on('data', d => ch.push(d)); q.on('end', () => { fs.writeFileSync(path.join(roots.o, path.basename(u)), Buffer.concat(ch)); r.end('ok'); }); return; }
+  const base = roots[a] || here, p = path.resolve(base, roots[a] ? rest.join('/') : u.slice(1)); if (!p.startsWith(base) || !fs.existsSync(p)) { console.log('missing', u); r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mt[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); }).listen(0);
+const b = await pw.chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => console.log('ERR', String(e.stack || e).slice(0, 500))); p.on('console', m => m.text().includes('GPU stall') ? 0 : /error|warning/.test(m.type()) ? console.log(m.type(), m.text().slice(0, 300)) : m.text().startsWith('#') && console.log(m.text()));
+await p.goto(`http://127.0.0.1:${srv.address().port}/bake.html`); await p.waitForFunction(() => window.ready, null, { timeout: 8000 });
+for (const n of names) { const t = Date.now(); try { const r = await p.evaluate(([m, n]) => window[m](n), [mode, n]); console.log(n, ((Date.now() - t) / 1000).toFixed(1) + 's', typeof r === 'string' ? r : JSON.stringify(r)); } catch (e) { console.log(n, 'FAIL', String(e.message).slice(0, 500)); } }
+await b.close(); srv.close();

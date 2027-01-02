@@ -8,6 +8,9 @@ import { Effects, Lamps } from './fx.js';
 import { findStart, ground, creek } from './terrain.js';
 import { Soundscape } from './audio.js';
 import { UI } from './ui.js';
+import { Herd, Beast } from './animals/herd.js';
+import { Zoo } from './animals/zoo.js';
+import * as moves from './animals/moves.js';
 import { clamp } from './util.js';
 
 const params = new URLSearchParams(location.search), TEST = params.has('test'), base = new URL('../assets/', import.meta.url).href;
@@ -31,7 +34,7 @@ class Game {
   async initGPU() {
     const old = document.getElementById('view'), cv = document.createElement('canvas'); cv.id = 'view'; old.replaceWith(cv); this.canvas = cv; this.ui.bindCanvas(cv); const q = QUALITY[this.quality]; const gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this.canvas === cv) this.ui.fail('The graphics driver reset. Reload the page to go back in, and choose a lower quality in the menu if it happens again.'); });
-    const { tex, scans } = await loadWorld(gl, q, base, p => this.ui.progress(p * .86)); this.species = buildSpecies(scans); this.R = new Renderer(cv, q, tex, this.species.list); this.fx = new Effects(this.R); this.atm.onThunder = (km, a) => this.audio.thunder(km, a); this.player.onStep = s => this.step(s); this.size();
+    const { tex, scans, zoo } = await loadWorld(gl, q, base, p => this.ui.progress(p * .86)); this.species = buildSpecies(scans); this.R = new Renderer(cv, q, tex, this.species.list); const was = this.R0; this.R.herd = new Herd(this.R, q, zoo, base + 'animals/'); this.zoo ||= new Zoo(this); this.zoo.tune(); this.zoo.moveIn(was); this.R0 = this.R.herd; this.R0.prefetch(); this.fx = new Effects(this.R); this.atm.onThunder = (km, a) => this.audio.thunder(km, a); this.player.onStep = s => this.step(s); this.size();
     for (const c of this.chunks.values()) if (c.inst) this.R.addGround(c); this.stream(true); const n = this.queue.length + 1; while (this.queue.length || this.gen) { this.work(28); this.ui.progress(.86 + .12 * (1 - this.queue.length / n)); await new Promise(r => setTimeout(r)); } this.dirty = 1; if (!TEST) await this.warm();
     for (let i = 0; i < (TEST ? 1 : 3); i++) { this.frame(.016); await new Promise(r => setTimeout(r)); } this.ui.progress(1);
   }
@@ -52,7 +55,7 @@ class Game {
 
   frame(dt) {
     const a = this.atm, p = this.player, R = this.R, U = R.U; a.exposure = this.set.bright; a.update(dt, this.playing || TEST); this.stream(); this.work(this.playing ? 2.2 : 5); const view = p.update(dt, this.chunks); view.fov = this.set.fov; if (innerHeight > innerWidth) view.fov = Math.min(88, view.fov * 1.22); U.uPlayer.value.set(p.pos.x, p.y, p.pos.z, .85);
-    const env = a.apply(U, this.lamps.on); env.lamp = this.lamps.update(dt, view, p.speed, p.phase, env, U, a.gust, a.cur.rain); env.heldOn = this.lamps.sel === 'torch' && (this.lamps.on || this.lamps.burn > .02); env.dirtyCanopy = this.dirty > 0 && !this.gen && !this.queue.length; if (env.dirtyCanopy) this.dirty = 0; env.snap = this.snap; this.snap = false; this.fx.update(env, this.lamps, view.fov); R.render(view, this.chunks, env, dt); this.env = env; this.audio.update(dt, this, env);
+    const env = a.apply(U, this.lamps.on); env.lamp = this.lamps.update(dt, view, p.speed, p.phase, env, U, a.gust, a.cur.rain); env.heldOn = this.lamps.sel === 'torch' && (this.lamps.on || this.lamps.burn > .02); env.dirtyCanopy = this.dirty > 0 && !this.gen && !this.queue.length; if (env.dirtyCanopy) this.dirty = 0; env.snap = this.snap; this.snap = false; this.fx.update(env, this.lamps, view.fov); if (this.playing || TEST) this.zoo.update(dt, env); env.posed = () => this.fx.eyes(this.zoo.shine); R.render(view, this.chunks, env, dt); this.env = env; this.audio.update(dt, this, env);
   }
   loop(t) {
     requestAnimationFrame(t => this.loop(t)); if (this.hold || document.hidden) { this.last = t; return; } const cap = this.playing ? this.set.fps : this.ui.first ? 15 : 30, gap = 1000 / cap; if (this.last && cap < 60 && t - this.last < gap - 3) return; const raw = t - (this.last || t - 16); this.last = t; this.frame(Math.min(raw / 1000, .07)); if (this.playing) this.tune(raw, gap);
@@ -65,5 +68,5 @@ class Game {
   }
 }
 const game = new Game(); window.addEventListener('resize', () => { clearTimeout(game.rz); game.rz = setTimeout(() => game.R && game.size(), 120); });
-if (TEST || params.has('debug')) { window.game = game; window.T = T; window.ter = { ground, creek }; }
+if (TEST || params.has('debug')) { window.game = game; window.T = T; window.Beast = Beast; window.moves = moves; import('./animals/zoo.js').then(m => { window.CASTX = m.RESIDENTS; window.ENTERX = m.ENTER; }); window.ter = { ground, creek }; }
 game.start().catch(e => { console.error(e); game.ui.fail('The forest could not load: ' + e.message + '. Check your connection and reload.'); });

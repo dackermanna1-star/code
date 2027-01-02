@@ -9,6 +9,8 @@ async function bytes(url, on) {
   const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; on(value.length); }
   const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
 }
+/** Base64 text to bytes, straight from the download without building a giant string. */
+function unbase(b) { const L = new Uint8Array(128), A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'; for (let i = 0; i < 64; i++) L[A.charCodeAt(i)] = i; let n = b.length; while (n && (b[n - 1] === 61 || b[n - 1] < 33)) n--; const o = new Uint8Array(n * 3 >> 2); let k = 0; for (let i = 0; i < n; i += 4) { const a = L[b[i]] << 18 | L[b[i + 1]] << 12 | (i + 2 < n ? L[b[i + 2]] << 6 : 0) | (i + 3 < n ? L[b[i + 3]] : 0); o[k++] = a >> 16; if (k < o.length) o[k++] = a >> 8 & 255; if (k < o.length) o[k++] = a & 255; } return o; }
 const opts = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
 async function bitmap(data, type, size) { const blob = new Blob([data], { type }); let bm = await createImageBitmap(blob, opts); if (bm.width !== size) { const b2 = await createImageBitmap(blob, { ...opts, resizeWidth: size, resizeHeight: size, resizeQuality: 'high' }); bm.close(); bm = b2; } return bm; }
 
@@ -26,9 +28,10 @@ export async function loadWorld(ctx, q, base, progress) {
   const sizes = await (await fetch(base + 'sizes.json')).json(); const jobs = [], tex = {}, files = []; let total = 0, got = 0; const on = n => { got += n; progress(got / total); };
   for (const g of Object.keys(LAYERS)) { const S = g === 'ground' ? q.ground : q.tex, D = g === 'ground' ? q.ground : g === 'foliage' ? q.leafD || q.tex : q.tex, dir = g === 'ground' ? `tex/ground_${q.groundSet}` : 'tex'; tex[g + 'A'] = makeArray(ctx, S, LAYERS[g], true, g === 'ground' ? q.aniso : Math.min(4, q.aniso)); tex[g + 'D'] = makeArray(ctx, D, LAYERS[g], false, g === 'ground' ? q.aniso : 2);
     for (let i = 0; i < LAYERS[g]; i++) for (const [k, ext, size] of [['A', 'a.webp', S], ['D', 'd.jpg', D]]) { const f = `${dir}/${g}_${i}_${ext}`; files.push(f); jobs.push(async () => { const b = await bytes(base + f, on); tex[g + k].put(i, await bitmap(b, k === 'A' ? 'image/webp' : 'image/jpeg', size)); }); } }
-  let bin, idx; for (const f of ['models/scans.txt', 'models/scans.json']) { files.push(f); jobs.unshift(async () => { const b = await bytes(base + f, on); if (f.endsWith('json')) idx = JSON.parse(new TextDecoder().decode(b)); else { const s = atob(new TextDecoder().decode(b)); bin = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) bin[i] = s.charCodeAt(i); } }); }
+  let bin, idx; for (const f of ['models/scans.txt', 'models/scans.json']) { files.push(f); jobs.unshift(async () => { const b = await bytes(base + f, on); if (f.endsWith('json')) idx = JSON.parse(new TextDecoder().decode(b)); else bin = unbase(b); }); }
+  const zoo = {}; for (const f of ['animals/animals.txt', 'animals/animals.json']) { files.push(f); jobs.splice(2, 0, async () => { const b = await bytes(base + f, on); if (f.endsWith('json')) zoo.index = JSON.parse(new TextDecoder().decode(b)); else zoo.bin = unbase(b).buffer; }); }
   for (const f of files) total += sizes[f] || 3e5; await pool(jobs, 8); for (const k in tex) tex[k].done();
-  return { tex, scans: unpack(bin.buffer, idx) };
+  return { tex, scans: unpack(bin.buffer, idx), zoo };
 }
 /** Expands quantised scans and derives wind flex, occlusion and phase from shape. */
 function unpack(buf, idx) {
