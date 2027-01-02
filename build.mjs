@@ -32,7 +32,7 @@ const html = {
 };
 const opts = {
   entryPoints: ['src/main.js'], bundle: true, write: false, minify, format: 'iife', target: 'es2022',
-  loader: { '.webp': 'dataurl', '.glsl': 'text' }, plugins: [workers, html], logLevel: 'warning',
+  loader: { '.webp': 'dataurl', '.glsl': 'text', '.mp3': 'base64' }, plugins: [workers, html], logLevel: 'warning',
   define: { 'import.meta.url': '""' },
 };
 if (serve) {
