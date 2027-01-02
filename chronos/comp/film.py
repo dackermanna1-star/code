@@ -36,13 +36,19 @@ def dof(n, u):
 def watch_px(n, u): t, R, s = WP.live(n, min(u, TL.CAM[n]['watch'][1] + 1.2)); q, _ = HD.proj_rig(np.zeros((1, 3)), t, R, TL.W / 2 / math.tan(math.radians(20))); return q[0]
 TR = dict(T1=('intro', 'florida', FX.t_lens), T2=('florida', 'devonian', FX.t_shaft), T3=('devonian', 'future', FX.t_stars), T4=('future', 'brooklyn', FX.t_lattice), T5=('brooklyn', 'iceland', FX.t_freeze))
 def look(n): L_ = ENVS.get(n, LOOK0); return L_.get('sat', 1.12), L_.get('contrast', 1.08)
+def burst(x, tau, c):
+    """the moment of departure: light leaps out of the dial, lights arm and surroundings by distance, and dies away"""
+    e = float(FX.sm(-.02, .05, tau)) * math.exp(-tau / .12)
+    if e < .004: return x
+    yy, xx = np.mgrid[0:TL.H, 0:TL.W].astype(np.float32); dx, dy = xx - c[0], yy - c[1]; r2 = dx * dx + dy * dy; lit = 1 / (1 + r2 / 330. ** 2); core = np.exp(-r2 / (150. + 260 * tau) ** 2); ray = np.exp(-np.abs(dy) / 7.) / (1 + (np.abs(dx) / 420.) ** 2)
+    return x * (1 + e * 3.2 * lit)[..., None] + (e * (1.5 * core + .16 * lit + .55 * ray))[..., None] * np.array([.72, .93, 1.12], np.float32)
 def frame(t, fr=0):
     seg = next(s for s in TL.SEG if s[1] <= t < s[2] + 1e-6); n, a, b = seg
     if n in TR:
         A0, B0, fn = TR[n]; tau = t - a; T = b - a; p = tau / T; ua = TL.SEGD[A0][1] - TL.SEGD[A0][0] + tau; ub = t - TL.SEGD[B0][0]; wa = world(A0, ua, t) if p < .72 or n in ('T1', 'T5') and p < .9 else None; wb = world(B0, ub, t) if p > .04 else None; wa, wb = wa or wb, wb or wa
         r = dof(A0, ua); 
         if p < .72 or wa is not wb: wa.rgb = HD.defocus(wa.rgb, r) if r > .6 else wa.rgb
-        ka = [np.array(TL.cam(A0, ua)[1]), TL.cam(B0, ub)[1]]; m_ = float(FX.sm(.25, .75, p)); U, _, Vt = np.linalg.svd(ka[0] * (1 - m_) + ka[1] * m_); fa, fb = TL.cam(A0, ua)[2], TL.cam(B0, ub)[2]; ctx = dict(c=watch_px(A0, ua), t=t, fr=fr, cam=mkcam((0, 0, 0), U @ Vt, fa + (fb - fa) * m_)); x = fn(p, tau, wa, wb, ctx); g = gain(A0); lt = float(g.mean()); x = hands(A0).render(x, ua, t, light=lt * (1 - .45 * min(1, p * 3)) , power=1.0); fl = math.exp(-((tau - .02) / .07) ** 2) * .5; x = x + fl * np.array([.5, .7, .9], np.float32); k = float(FX.sm(.35, .9, p)); (s1, c1), (s2, c2) = look(A0), look(B0); sat, con = s1 + (s2 - s1) * k, c1 + (c2 - c1) * k
+        ka = [np.array(TL.cam(A0, ua)[1]), TL.cam(B0, ub)[1]]; m_ = float(FX.sm(.25, .75, p)); U, _, Vt = np.linalg.svd(ka[0] * (1 - m_) + ka[1] * m_); fa, fb = TL.cam(A0, ua)[2], TL.cam(B0, ub)[2]; ctx = dict(c=watch_px(A0, ua), t=t, fr=fr, cam=mkcam((0, 0, 0), U @ Vt, fa + (fb - fa) * m_)); x = fn(p, tau, wa, wb, ctx); g = gain(A0); lt = float(g.mean()); x = hands(A0).render(x, ua, t, light=lt * (1 - .45 * min(1, p * 3)) , power=1.0); x = burst(x, tau, ctx['c']); k = float(FX.sm(.35, .9, p)); (s1, c1), (s2, c2) = look(A0), look(B0); sat, con = s1 + (s2 - s1) * k, c1 + (c2 - c1) * k
     else:
         u = t - a; w = world(n, u, t); x = w.rgb; r = dof(n, u); x = HD.defocus(x, r) if r > .6 else x; s = WP.spath(n, u); x = x * (1 - .18 * s); x = hands(n).render(x, u, t, light=float(gain(n).mean())) if s > .02 else x; sat, con = look(n)
     fade = float(WP.mj(t / 1.3)) * (1 - float(WP.mj((t - (TL.DUR - 2.2)) / 1.9))); return finish(x * fade, 0., (1, 1, 1), fr, sat, con)
