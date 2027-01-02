@@ -35,17 +35,17 @@ export const floorUnder = (x, y, z) => { // highest support at or below y
 export function stepBits(dt, hit) {
   const g = -9.81 * dt; let n = 0;
   for (let a = 0; a < active.length; a++) {
-    const i = active[a], o = i * 7, v = i * 3, q = i * 4; if (!st[i]) continue; let x = F[o], y = F[o + 1], z = F[o + 2]; const s = F[o + 3], sh = U8[i * STR + 27]; age[i] += dt; const dr = Math.exp(-dt * (sh === 1 ? 1.6 : sh === 3 ? .4 : .25) * (1 + .01 / s)); V[v] *= dr; V[v + 1] = V[v + 1] * dr + g; V[v + 2] *= dr;
+    const i = active[a], o = i * 7, v = i * 3, q = i * 4; if (!st[i]) continue; let x = F[o], y = F[o + 1], z = F[o + 2]; const s = F[o + 3], sh = U8[i * STR + 27]; age[i] += dt; const dr = 1 / (1 + dt * (sh === 1 ? 1.6 : sh === 3 ? .4 : .25) * (1 + .01 / s)); V[v] *= dr; V[v + 1] = V[v + 1] * dr + g; V[v + 2] *= dr;
     let nx = x + V[v] * dt, ny = y + V[v + 1] * dt, nz = z + V[v + 2] * dt, ground = false; const rad = s * (sh === 1 || sh === 3 ? .2 : .55);
     if (nx > -.3 && nx < BX + .3 && nz > -.3 && nz < BZ + .3 && ny < 14.6) {
-      const Lx = Math.round(nx * 2) / 2, p = wallHit(Lx, ny, nz, 0); if (p) { const h = p.T / 2 + rad, d = nx - Lx; if (Math.abs(d) < h && (x - Lx) * V[v] < 0) { nx = Lx + Math.sign(x - Lx || 1) * h; V[v] *= -.28; V[v + 2] *= .8; } }
-      const Lz = Math.round(nz * 2) / 2, p2 = wallHit(nx, ny, Lz, 1); if (p2) { const h = p2.T / 2 + rad, d = nz - Lz; if (Math.abs(d) < h && (z - Lz) * V[v + 2] < 0) { nz = Lz + Math.sign(z - Lz || 1) * h; V[v + 2] *= -.28; V[v] *= .8; } }
+      const Lx = Math.round(nx * 2) / 2, dx = nx - Lx, p = (x - Lx) * V[v] < 0 && Math.abs(dx) < .2 + rad ? wallHit(Lx, ny, nz, 0) : null; if (p) { const h = p.T / 2 + rad; if (Math.abs(dx) < h) { nx = Lx + Math.sign(x - Lx || 1) * h; V[v] *= -.28; V[v + 2] *= .8; } }
+      const Lz = Math.round(nz * 2) / 2, dz = nz - Lz, p2 = (z - Lz) * V[v + 2] < 0 && Math.abs(dz) < .2 + rad ? wallHit(nx, ny, Lz, 1) : null; if (p2) { const h = p2.T / 2 + rad; if (Math.abs(dz) < h) { nz = Lz + Math.sign(z - Lz || 1) * h; V[v + 2] *= -.28; V[v] *= .8; } }
       const l = Math.ceil((ny - .01) / H), cy = l * H - .2 - rad; if (V[v + 1] > 0 && ny > cy && y <= cy && slabSolid(l, nx, nz)) { ny = cy; V[v + 1] *= -.2; }
     }
     if (V[v + 1] < 0) { let f = floorUnder(nx, y + .02, nz) + rad; if (Bits.tops) { const t = Bits.tops(nx, y + .03, nz) + rad; if (t > f) f = t; } if (ny < f) { ny = f; const imp = -V[v + 1]; if (imp > 1.1 && hit) hit(nx, ny, nz, imp, s, sh); V[v + 1] = imp > .55 ? imp * (sh === 3 ? .22 : .18 + r.f() * .14) : 0; const fr = imp > .55 ? .62 : .78; V[v] *= fr; V[v + 2] *= fr; A[q] *= .6; A[q + 1] *= .7; A[q + 2] *= .6; ground = true; } }
     F[o] = nx; F[o + 1] = ny; F[o + 2] = nz; const wx = A[q] * dt * .5, wy = A[q + 1] * dt * .5, wz = A[q + 2] * dt * .5; let a0 = Qt[q], b0 = Qt[q + 1], c0 = Qt[q + 2], d0 = Qt[q + 3]; let a1 = a0 + wx * d0 + wy * c0 - wz * b0, b1 = b0 + wy * d0 + wz * a0 - wx * c0, c1 = c0 + wz * d0 + wx * b0 - wy * a0, d1 = d0 - wx * a0 - wy * b0 - wz * c0;
     if (ground && V[v + 1] === 0) { const k = .25; a1 *= 1 - k; c1 *= 1 - k; } // settle flat
-    const m = 1 / (Math.hypot(a1, b1, c1, d1) || 1); S16[i * 14 + 8] = (Qt[q] = a1 * m) * 32767; S16[i * 14 + 9] = (Qt[q + 1] = b1 * m) * 32767; S16[i * 14 + 10] = (Qt[q + 2] = c1 * m) * 32767; S16[i * 14 + 11] = (Qt[q + 3] = d1 * m) * 32767; bl[i >> 8] = 1;
+    const m = 1 / (Math.sqrt(a1 * a1 + b1 * b1 + c1 * c1 + d1 * d1) || 1); S16[i * 14 + 8] = (Qt[q] = a1 * m) * 32767; S16[i * 14 + 9] = (Qt[q + 1] = b1 * m) * 32767; S16[i * 14 + 10] = (Qt[q + 2] = c1 * m) * 32767; S16[i * 14 + 11] = (Qt[q + 3] = d1 * m) * 32767; bl[i >> 8] = 1;
     if ((ground && V[v] * V[v] + V[v + 2] * V[v + 2] < .0025 && V[v + 1] === 0 && Math.abs(a1) + Math.abs(c1) < .12) || ny < -6 || age[i] > 14) st[i] = 0; else active[n++] = i;
   }
   active.length = n;

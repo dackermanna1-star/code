@@ -17,6 +17,7 @@ import { furnish } from './world/furnish.js';
 import { buildExterior } from './world/exterior.js';
 import { buildDecals } from './world/kit.js';
 import { resetWorld } from './world/reset.js';
+import { solveWall } from './sim/structure.js';
 import { marks } from './world/objects.js';
 import { buildViewModels, vms } from './game/viewmodel.js';
 import { Pl, initPlayer, stepPlayer, updateCamera, teleport } from './game/player.js';
@@ -54,7 +55,7 @@ const go = k => { const s = SPAWN[k] || SPAWN.street; teleport(s[1], s[2], s[3],
 // ---- loop -----------------------------------------------------------------------------------------------------------------
 const budget = { snd: 0, fx: 0, brk: 0 };
 function physics(dt) {
-  for (const o of mov) o.r0.set(o.r1); stepPlayer(dt, inp); stepHold(dt); stepProjectiles(dt, now); const t0 = performance.now(); P.world.step(P.ev); serial++; Dbg.steps++; const lost = [];
+  for (const o of mov) o.r0.set(o.r1); stepPlayer(dt, inp); stepHold(dt); stepProjectiles(dt, now); P.world.numSolverIterations = mov.size > 420 ? 2 : 4; const t0 = performance.now(); P.world.step(P.ev); serial++; Dbg.steps++; const lost = [];
   P.world.forEachActiveRigidBody(b => { const o = b.userData; if (!o || o.gone || b.isKinematic() && !o.dynamic) return; const t = b.translation(), q = b.rotation(), r = o.r1; r[0] = t.x; r[1] = t.y; r[2] = t.z; r[3] = q.x; r[4] = q.y; r[5] = q.z; r[6] = q.w; o.act = serial; mov.add(o); if (t.y < -9) lost.push(o); }); for (const o of lost) o.destroy(); for (const o of mov) if (o.gone) mov.delete(o); else if (o.act !== serial) { o.r0.set(o.r1); o.sync(1); mov.delete(o); } else calm(o);
   P.ev.drainContactForceEvents(e => { Dbg.events++; if (budget.snd > 0 || budget.brk > 0) DX.onContact(e, budget); }); physMs += ((performance.now() - t0) - physMs) * .1; inp.jump = false;
 }
@@ -120,7 +121,7 @@ async function rebuild() { if (!ready || building) return; building = true; $('g
   try {
     drawTime(); seg('qual', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], () => S.qual, setQuality); seg('spawn', Object.entries(SPAWN).map(([k, v]) => [k, v[0]]), () => S.spawn, k => { S.spawn = k; if (ready) { go(k); ready = Dbg.played ? 2 : ready; } }); $('sens').value = S.sens; $('vol').value = S.vol; $('sens').addEventListener('input', e => { S.sens = +e.target.value; save(); }); $('vol').addEventListener('input', e => { S.vol = +e.target.value; Au.setVolume(S.vol); save(); }); $('go').addEventListener('click', start); $('rebuild').addEventListener('click', rebuild); const sf = () => { $('fps').hidden = !S.fps; $('showfps').setAttribute('aria-pressed', S.fps); }; $('showfps').addEventListener('click', () => { S.fps = !S.fps; sf(); save(); }); sf(); TOOLS.forEach((t, i) => { const s = document.createElement('span'), b = document.createElement('b'); b.textContent = i + 1; s.append(b, t[1]); $('tools').append(s); });
     if (url.has('time')) S.time = url.get('time'); if (url.has('spawn')) S.spawn = url.get('spawn'); const t0 = performance.now(); say('Starting graphics', .02); await tick(); initGL(c); Au.prepareAudio(); const tier = (url.get('q') in TIERS ? url.get('q') : '') || (S.qual === 'auto' ? autoTier() : S.qual); await initPhysics(); await initRenderer(c, tier, p => say('Mixing plaster and paint', .04 + p * .54)); Dbg.ms.renderer = performance.now() - t0; let k = 0; setExtraTextures({ ...await loadFlipbooks(() => say('Lighting matches', .6 + .03 * ++k)), decals: buildArt() }); setQuality(S.qual === 'auto' ? 'auto' : S.qual); if (url.get('q')) Rn.q = { ...TIERS[tier] }; await buildWorld(true); if (!url.has('cold')) await rehearse(); Dbg.ms.total = performance.now() - t0; say('', 1); $('load').hidden = true; $('go').disabled = false; ready = 1; menu(true); last = performance.now(); requestAnimationFrame(frame);
-    if (url.has('debug')) Object.assign(window, { game: { AM, Water, marks, tele: teleport, start, menu, advance, go, rebuild, setTime, Pl, T, TOOLS, DX, DS, Fire, W, P, Rn, A, Au, I, FX, Bits, Dbg, inp, keys, select, interact, prompt, doors, vms, mov: () => mov, phys: () => physMs, S, view, play: v => { playing = v; $('menu').hidden = v; $('hud').hidden = !v; } } });
+    if (url.has('debug')) Object.assign(window, { game: { AM, Water, marks, solveWall, tele: teleport, start, menu, advance, go, rebuild, setTime, Pl, T, TOOLS, DX, DS, Fire, W, P, Rn, A, Au, I, FX, Bits, Dbg, inp, keys, select, interact, prompt, doors, vms, mov: () => mov, phys: () => physMs, S, view, play: v => { playing = v; $('menu').hidden = v; $('hud').hidden = !v; } } });
   } catch (e) { console.error(e.stack || e.message); $('go').textContent = 'Could not start'; const p = document.createElement('p'); p.id = 'err'; p.textContent = /webgl/i.test(e.message) ? 'This needs WebGL 2. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.' : 'Something went wrong while starting: ' + e.message; $('load').replaceChildren(p); }
   window.done = 1;
 })();

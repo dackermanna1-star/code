@@ -11201,26 +11201,26 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
       let x2 = F3[o2], y2 = F3[o2 + 1], z2 = F3[o2 + 2];
       const s2 = F3[o2 + 3], sh = U8[i2 * STR + 27];
       age[i2] += dt;
-      const dr = Math.exp(-dt * (sh === 1 ? 1.6 : sh === 3 ? 0.4 : 0.25) * (1 + 0.01 / s2));
+      const dr = 1 / (1 + dt * (sh === 1 ? 1.6 : sh === 3 ? 0.4 : 0.25) * (1 + 0.01 / s2));
       V2[v2] *= dr;
       V2[v2 + 1] = V2[v2 + 1] * dr + g2;
       V2[v2 + 2] *= dr;
       let nx = x2 + V2[v2] * dt, ny = y2 + V2[v2 + 1] * dt, nz = z2 + V2[v2 + 2] * dt, ground = false;
       const rad = s2 * (sh === 1 || sh === 3 ? 0.2 : 0.55);
       if (nx > -0.3 && nx < BX + 0.3 && nz > -0.3 && nz < BZ + 0.3 && ny < 14.6) {
-        const Lx = Math.round(nx * 2) / 2, p3 = wallHit(Lx, ny, nz, 0);
+        const Lx = Math.round(nx * 2) / 2, dx = nx - Lx, p3 = (x2 - Lx) * V2[v2] < 0 && Math.abs(dx) < 0.2 + rad ? wallHit(Lx, ny, nz, 0) : null;
         if (p3) {
-          const h2 = p3.T / 2 + rad, d2 = nx - Lx;
-          if (Math.abs(d2) < h2 && (x2 - Lx) * V2[v2] < 0) {
+          const h2 = p3.T / 2 + rad;
+          if (Math.abs(dx) < h2) {
             nx = Lx + Math.sign(x2 - Lx || 1) * h2;
             V2[v2] *= -0.28;
             V2[v2 + 2] *= 0.8;
           }
         }
-        const Lz = Math.round(nz * 2) / 2, p22 = wallHit(nx, ny, Lz, 1);
+        const Lz = Math.round(nz * 2) / 2, dz = nz - Lz, p22 = (z2 - Lz) * V2[v2 + 2] < 0 && Math.abs(dz) < 0.2 + rad ? wallHit(nx, ny, Lz, 1) : null;
         if (p22) {
-          const h2 = p22.T / 2 + rad, d2 = nz - Lz;
-          if (Math.abs(d2) < h2 && (z2 - Lz) * V2[v2 + 2] < 0) {
+          const h2 = p22.T / 2 + rad;
+          if (Math.abs(dz) < h2) {
             nz = Lz + Math.sign(z2 - Lz || 1) * h2;
             V2[v2 + 2] *= -0.28;
             V2[v2] *= 0.8;
@@ -11263,7 +11263,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
         a1 *= 1 - k2;
         c1 *= 1 - k2;
       }
-      const m2 = 1 / (Math.hypot(a1, b1, c1, d1) || 1);
+      const m2 = 1 / (Math.sqrt(a1 * a1 + b1 * b1 + c1 * c1 + d1 * d1) || 1);
       S16[i2 * 14 + 8] = (Qt[q2] = a1 * m2) * 32767;
       S16[i2 * 14 + 9] = (Qt[q2 + 1] = b1 * m2) * 32767;
       S16[i2 * 14 + 10] = (Qt[q2 + 2] = c1 * m2) * 32767;
@@ -11775,9 +11775,12 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
   });
 
   // src/sim/structure.js
-  var LIM = { brick: 7, silicate: 7, gypsum: 5, concrete: 9 };
+  var LIM = { brick: 7, silicate: 7, gypsum: 7, concrete: 9 };
   var HANG = { brick: 3, silicate: 3, gypsum: 2, concrete: 1 };
+  var FREE = { brick: 3, silicate: 3, gypsum: 5, concrete: 5 };
   var nbs = [];
+  var stC = [];
+  var stH = [];
   var wallPanel = (ax, x2, y2, z2) => {
     const g2 = ax ? gi(Math.floor(x2 * 2) + 4, Math.floor((y2 + 2.8) / 0.56), Math.round(z2 * 2) + 4) : gi(Math.round(x2 * 2) + 4, Math.floor((y2 + 2.8) / 0.56), Math.floor(z2 * 2) + 4), p3 = W3.wallAt[ax][g2];
     return p3 >= 0 ? W3.panels[p3] : null;
@@ -11787,57 +11790,94 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     const A5 = p3.axis, x2 = A5 === 0 ? p3.line : p3.a0 + u2, z2 = A5 === 0 ? p3.a0 + u2 : p3.line, y2 = p3.y0;
     const q2 = wallPanel(A5 === 0 ? 0 : 1, x2, y2 - 0.5, z2);
     if (q2 && q2 !== p3 && (p3.kind === "ext" || q2.structural) && q2.solid(u2 + p3.a0 - q2.a0, q2.H - 0.03)) return true;
+    if (p3.structural && p3.kind !== "parapet" && q2 && q2 !== p3 && (p3.kind === "ext" || q2.structural)) {
+      const t2 = u2 + p3.a0 - q2.a0;
+      if (!q2.openings?.some((o2) => t2 > o2.u0 - 0.2 && t2 < o2.u1 + 0.2 && o2.v1 > q2.H - 0.12)) return false;
+    }
     const e2 = p3.T / 2 + 0.1;
     return A5 === 0 ? slabSolid(p3.level, x2 - e2, z2) || slabSolid(p3.level, x2 + e2, z2) : slabSolid(p3.level, x2, z2 - e2) || slabSolid(p3.level, x2, z2 + e2);
   }
+  function grounded(q2, t2) {
+    if (!q2.structural) return true;
+    for (let d2 = 0; d2 <= 1.6; d2 += 0.25) for (const u2 of d2 ? [t2 - d2, t2 + d2] : [t2]) if (u2 > 0 && u2 < q2.W && q2.solid(u2, 0.1) && based(q2, u2)) return true;
+    return false;
+  }
+  var ADD = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1];
+  function graph(p3) {
+    const { S: S3, N: N4 } = p3, cu = new Float32Array(N4), T6 = new Int32Array(N4 * 10).fill(-1);
+    for (let c4 = 0; c4 < N4; c4++) {
+      cu[c4] = (p3.brick ? (p3.c0[c4] + p3.c1[c4]) / 2 : (p3.us[c4 % S3] + p3.us[c4 % S3 + 1]) / 2) / p3.bw;
+      for (let q2 = 0; q2 < 6; q2++) {
+        const L3 = p3.nb(c4, q2, nbs), t2 = c4 * 10 + (q2 < 2 ? q2 : q2 * 2 - 2);
+        for (let i2 = 0; i2 < L3.length; i2++) T6[t2 + i2] = L3[i2];
+      }
+    }
+    return { cu, T: T6 };
+  }
   function solveWall(p3) {
     p3.ensure();
-    const { cells: C3, S: S3, nv: V4, nw, N: N4 } = p3, cost = new Uint8Array(N4).fill(255), lim = LIM[p3.phys.name] || 7, hang2 = HANG[p3.phys.name] || 2, B3 = Array.from({ length: lim + 4 }, () => []);
-    for (let i2 = 0; i2 < S3; i2++) {
-      const c4 = i2, u2 = p3.brick ? (p3.c0[c4] + p3.c1[c4]) / 2 : (p3.us[i2] + p3.us[i2 + 1]) / 2;
-      let ok = -1;
-      for (let k2 = 0; k2 < nw; k2++) {
-        const q2 = c4 + S3 * V4 * k2;
-        if (C3[q2]) {
-          if (ok < 0) ok = based(p3, u2) ? 1 : 0;
-          if (ok) {
-            cost[q2] = 0;
-            B3[0].push(q2);
-          }
-        }
-      }
+    const { cells: C3, S: S3, nv: V4, nw, N: N4 } = p3, lim = LIM[p3.phys.name] || 7, hang2 = HANG[p3.phys.name] || 2, free2 = FREE[p3.phys.name] || 3, seeds = [];
+    for (let k2 = 0; k2 < nw; k2++) for (let i2 = 0; i2 < S3; i2++) {
+      const q2 = i2 + S3 * V4 * k2;
+      if (C3[q2] && based(p3, p3.brick ? (p3.c0[q2] + p3.c1[q2]) / 2 : (p3.us[i2] + p3.us[i2 + 1]) / 2)) seeds.push(q2, 0);
     }
     for (const e2 of [0, 1]) {
       const u2 = e2 ? p3.W + 0.1 : -0.1, A5 = p3.axis;
+      let prop = -1;
       for (let j2 = 0; j2 < V4; j2++) {
         const y2 = p3.y0 + (p3.brick ? (j2 + 0.5) * p3.rh : (p3.vs[j2] + p3.vs[j2 + 1]) / 2), x2 = A5 === 0 ? p3.line : p3.a0 + u2, z2 = A5 === 0 ? p3.a0 + u2 : p3.line;
         const q2 = wallPanel(A5 === 0 ? 1 : 0, x2, y2, z2);
         if (!q2 || q2 === p3) continue;
         const qu = (A5 === 0 ? x2 : z2) - q2.a0;
         if (!(q2.solid(qu - 0.16, y2 - q2.y0) || q2.solid(qu + 0.16, y2 - q2.y0))) continue;
+        if (prop < 0) prop = grounded(q2, qu) ? 1 : 0;
+        if (!prop) break;
         for (let k2 = 0; k2 < nw; k2++) for (const i2 of e2 ? [S3 - 1, S3 - 2] : [0]) {
           const c4 = i2 + S3 * (j2 + V4 * k2);
-          if (C3[c4] && cost[c4] > 3) {
-            cost[c4] = 3;
-            B3[3].push(c4);
+          if (C3[c4]) {
+            seeds.push(c4, 3);
             break;
           }
         }
       }
     }
-    for (let d2 = 0; d2 <= lim; d2++) for (const c4 of B3[d2]) {
-      if (cost[c4] !== d2) continue;
-      for (let q2 = 0; q2 < 6; q2++) {
-        const w2 = d2 + (q2 === 3 ? 0 : q2 === 2 ? hang2 : 1);
-        if (w2 > lim) continue;
-        for (const n4 of p3.nb(c4, q2, nbs)) if (C3[n4] && cost[n4] > w2) {
-          cost[n4] = w2;
-          (w2 === d2 ? B3[d2] : B3[w2]).push(n4);
+    const { cu, T: T6 } = p3.graph ||= graph(p3);
+    const order = [];
+    for (let i2 = 0; i2 < seeds.length; i2 += 2) if (C3[seeds[i2]]) order.push(i2);
+    order.sort((m2, n4) => cu[seeds[m2]] - cu[seeds[n4]]);
+    const flood = (dir) => {
+      const cost = new Uint8Array(N4).fill(255);
+      for (let t2 = 0; t2 < order.length; t2++) {
+        const o2 = order[dir > 0 ? order.length - 1 - t2 : t2], s0 = seeds[o2], us = cu[s0], h0 = seeds[o2 + 1];
+        if (cost[s0] <= h0) continue;
+        cost[s0] = h0;
+        stC.length = stH.length = 0;
+        stC.push(s0);
+        stH.push(h0);
+        while (stC.length) {
+          const c4 = stC.pop(), h2 = stH.pop();
+          for (let q2 = 0, t3 = c4 * 10; q2 < 10; q2++, t3++) {
+            const n4 = T6[t3];
+            if (n4 < 0 || !C3[n4]) continue;
+            const g2 = h2 + ADD[q2] + (q2 === 2 || q2 === 3 ? hang2 : 0);
+            if (g2 > lim) continue;
+            {
+              const du = (cu[n4] - us) * dir;
+              if (du < -0.8) continue;
+              const w2 = Math.ceil(Math.max(0, du - 0.3) + g2);
+              if (w2 <= lim && cost[n4] > w2) {
+                cost[n4] = w2;
+                stC.push(n4);
+                stH.push(g2);
+              }
+            }
+          }
         }
       }
-    }
-    const out2 = [];
-    for (let c4 = 0; c4 < N4; c4++) if (C3[c4] && cost[c4] === 255) out2.push(c4);
+      return cost;
+    };
+    const a2 = flood(1), b3 = flood(-1), out2 = [];
+    for (let c4 = 0; c4 < N4; c4++) if (C3[c4] && (a2[c4] === 255 || b3[c4] === 255) && Math.min(a2[c4], b3[c4]) > free2) out2.push(c4);
     return out2;
   }
   function crushRow(p3) {
@@ -19491,6 +19531,7 @@ void main(){int ty=int(vF.z);vec2 su=gl_FragCoord.xy*uRes.zw*PSCALE;float zs=lin
     stepPlayer(dt, inp);
     stepHold(dt);
     stepProjectiles(dt, now);
+    P2.world.numSolverIterations = mov.size > 420 ? 2 : 4;
     const t0 = performance.now();
     P2.world.step(P2.ev);
     serial++;
@@ -20056,7 +20097,7 @@ ${Bits.count} crumbs, ${F4.count} fires`;
       menu(true);
       last = performance.now();
       requestAnimationFrame(frame);
-      if (url.has("debug")) Object.assign(window, { game: { AM, Water, marks, tele: teleport, start, menu, advance, go, rebuild, setTime, Pl, T: T5, TOOLS, DX: destruction_exports, DS: DS3, Fire: fire_exports, W: W3, P: P2, Rn, A: A4, Au: audio_exports, I: instances_exports, FX: particles_exports, Bits, Dbg, inp, keys, select, interact, prompt, doors, vms, mov: () => mov, phys: () => physMs, S: S2, view, play: (v2) => {
+      if (url.has("debug")) Object.assign(window, { game: { AM, Water, marks, solveWall, tele: teleport, start, menu, advance, go, rebuild, setTime, Pl, T: T5, TOOLS, DX: destruction_exports, DS: DS3, Fire: fire_exports, W: W3, P: P2, Rn, A: A4, Au: audio_exports, I: instances_exports, FX: particles_exports, Bits, Dbg, inp, keys, select, interact, prompt, doors, vms, mov: () => mov, phys: () => physMs, S: S2, view, play: (v2) => {
         playing = v2;
         $2("menu").hidden = v2;
         $2("hud").hidden = !v2;
