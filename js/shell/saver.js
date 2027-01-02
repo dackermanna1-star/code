@@ -1,7 +1,7 @@
 // Screensavers. Small 2D canvases at 30 fps; nothing runs until one starts, and everything stops when it ends.
 import { h, rnd, pick, asset } from '../core/dom.js';
 import { store } from '../core/store.js';
-export const SAVERS = [['none', '(None)'], ['starfield', 'Starfield'], ['pipes', 'Pipes'], ['mystify', 'Mystify'], ['bouncinglogo', 'Bouncing Logo'], ['marquee', 'Scrolling Marquee'], ['fishtank', 'Fish Tank'], ['flyingtoasters', 'Flying Toasters'], ['matrix', 'Green Rain'], ['fireworks', 'Fireworks']];
+export const SAVERS = [['none', '(None)'], ['starfield', 'Starfield'], ['pipes', 'Pipes'], ['mystify', 'Mystify'], ['bouncinglogo', 'Bouncing Logo'], ['marquee', 'Scrolling Marquee'], ['fishtank', 'Fish Tank'], ['flyingtoasters', 'Flying Toast'], ['matrix', 'Green Rain'], ['fireworks', 'Fireworks']];
 export const PREINSTALLED = ['none', 'starfield', 'pipes', 'mystify', 'bouncinglogo', 'marquee'];
 export const haveSaver = id => PREINSTALLED.includes(id) || store.get('savers', []).includes(id);
 

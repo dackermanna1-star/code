@@ -2,6 +2,7 @@
 import { SITES } from './manifest.js';
 import { spider } from './server.js';
 import { esc } from '../core/dom.js';
+import { bus } from '../core/bus.js';
 
 const loaded = new Map();
 const hosts = new Map();
@@ -73,6 +74,7 @@ export async function request(href, { method = 'GET', form = {}, crawler = false
     console.error(`500 at ${u.href}`, e);
     r = { status: 500, html: `<html><head><title>500 Internal Server Error</title></head><body bgcolor=white><h1>Internal Server Error</h1>The server encountered an internal error or misconfiguration and was unable to complete your request.<p>Please contact the server administrator, webmaster@${esc(host.replace('www.', ''))} and inform them of the time the error occurred.<hr><address>Apache/1.3.27 Server at ${esc(host)} Port 80</address></body></html>` };
   } finally { spider.on = was; }
+  if (method === 'POST' && !crawler) bus.emit('posted', meta.id);
   if (r == null) { r = site.notFound ? site.notFound(req) : apache404(u); if (typeof r === 'string') r = { html: r }; r.status = 404; }
   if (typeof r === 'string') r = { html: r };
   if (r.redirect) return hops < 8 ? request(new URL(r.redirect, u.href).href, { crawler, hops: hops + 1, referrer }) : { status: 0, url: u.href, error: 'timeout', host };

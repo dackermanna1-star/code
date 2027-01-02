@@ -1,0 +1,9 @@
+// The same forecast everywhere on this internet: worked out from the date and the town.
+import { hash, now } from './server.js';
+export const TOWNS = { Mapleton: ['Mapleton, OH', 47, 33], Columbus: ['Columbus, OH', 49, 35], Duluth: ['Duluth, MN', 33, 20], Tulsa: ['Tulsa, OK', 60, 41], 'Port Ellery': ['Port Ellery, ME', 44, 30], Chicago: ['Chicago, IL', 46, 32], Portland: ['Portland, OR', 51, 41], 'San Jose': ['San Jose, CA', 64, 45], Baltimore: ['Baltimore, MD', 55, 37], Boise: ['Boise, ID', 46, 29], Austin: ['Austin, TX', 70, 48], Moncton: ['Moncton, NB', 41, 27], Vancouver: ['Vancouver, BC', 48, 38], Niigata: ['Niigata, Japan', 54, 42], Leeds: ['Leeds, UK', 48, 38] };
+const SEA = [-16, -13, -4, 6, 16, 25, 29, 27, 20, 9, 0, -11];
+export function day(town, n = 0) {
+  const [name, hi, lo] = TOWNS[town] || TOWNS.Mapleton, d = now(); d.setDate(d.getDate() + n); const k = `${town}${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`, a = hash(k), b = hash(k + 'x'), s = SEA[d.getMonth()] * (/Austin|San Jose|Leeds|Vancouver|Portland/.test(town) ? .6 : 1); const H = Math.round(hi + s + (a - .5) * 16), L = Math.round(Math.min(H - 5, lo + s + (b - .5) * 12)), wet = hash(k + 'w'); const c = wet > .72 ? (H < 36 ? 'snow' : 'rain') : wet > .66 ? 'fog' : wet > .42 ? 'cloud' : wet > .2 ? 'pc' : 'sun';
+  return { name, d, hi: H, lo: L, icon: c, text: { snow: ['Snow showers', 'Flurries, heavy at times'], rain: ['Rain', 'Showers likely'], fog: ['Morning fog', 'Fog, then gray'], cloud: ['Cloudy', 'Mostly cloudy'], pc: ['Partly cloudy', 'Sun and clouds'], sun: ['Sunny', 'Clear and cool'] }[c][a > .5 ? 1 : 0], wind: Math.round(3 + b * 17) + ' mph ' + ['N', 'NW', 'W', 'SW', 'S', 'NE'][Math.floor(a * 6)] };
+}
+export function current(town) { const d = day(town), h = now().getHours(), k = (Math.cos((h - 15) / 24 * 2 * Math.PI) + 1) / 2; return { ...d, temp: Math.round(d.lo + (d.hi - d.lo) * k), night: h < 7 || h > 17 }; }

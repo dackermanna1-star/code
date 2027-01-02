@@ -37,6 +37,7 @@ function assetFor(src, site) {
   if (/broken/i.test(src)) return null;
   if (src.startsWith('lib/')) return asset('assets/' + src);
   if (/^(wall|av|ui)\//.test(src)) return asset('assets/' + src);
+  if (src.startsWith('assets/')) return asset(src);
   const base = src.split(/[?#]/)[0].split('/').pop();
   return asset(`${(site && site.assets) || 'assets/sites/misc'}/${base}`);
 }
@@ -109,7 +110,7 @@ export function openBrowser(url, opts = {}) {
     if (/^[a-z]:\\/i.test(u) || /^(my computer|my documents|recycle bin|control panel)$/i.test(u)) { launch(/control/i.test(u) ? 'control' : 'explorer', { path: /recycle/i.test(u) ? '/Recycle Bin' : /documents/i.test(u) ? '/My Documents' : /^c/i.test(u) ? '/C:' : '/' }); return; }
     if (o.typed && !looksLikeUrl(u)) u = /\s|^[^.]+$/.test(u) ? 'http://www.pigeonsearch.com/search?q=' + encodeURIComponent(u) : u;
     if (/^javascript:/i.test(u)) { if (/history\.(back|go\(-1\))/.test(u)) go(-1); else if (/close/.test(u)) W.close(); else if (/print/.test(u)) print(); else if (/forward/.test(u)) go(1); return; }
-    if (/^mailto:/i.test(u)) return launch('mail', { compose: u.slice(7) });
+    if (/^mailto:/i.test(u)) return launch('mail', u.length > 7 ? { compose: u.slice(7) } : {});
     if (/^blip:/i.test(u)) return launch('blip', { add: u.slice(5).replace(/^\/*(add\?)?/, '') });
     if (/^irc:/i.test(u)) return launch('irc', { join: '#' + (u.split('#')[1] || u.split('/').pop() || 'lobby') });
     if (u === 'about:refresh') return refresh(); if (u === 'about:back') return go(-1);
