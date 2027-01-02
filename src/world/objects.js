@@ -50,7 +50,7 @@ export class Obj {
   partPos(p) { const o = p.id * 32; return [I.D[o], I.D[o + 1], I.D[o + 2]]; }
   /** Turns a resting / fixed assembly into a free rigid body. */
   wake(vx = 0, vy = 0, vz = 0) {
-    if (this.dynamic || this.gone) return this; if (this.parts.some(p => p.g) && !this.solo) this.spill(); if (this.gone) return this; this.dynamic = true; for (const p of this.parts) p.anchor = null; const b = this.body; b.setBodyType(R.RigidBodyType.Dynamic, true); this.onWake?.(this);
+    if (this.dynamic || this.gone) return this; if (this.parts.some(p => p.g) && !this.solo) this.spill(); if (this.gone) return this; this.dynamic = true; for (const p of this.parts) p.anchor = null; const b = this.body; b.setBodyType(R.RigidBodyType.Dynamic, true); this.onWake?.(this); P.onWake?.(this);
     for (const p of this.parts) { I.setZone(p.id, DYN); if (p.col) { p.col.setCollisionGroups(this.small ? CG.small : CG.dyn); p.col.setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS); p.col.setContactForceEventThreshold(Math.max(6, p.mass * 130)); } }
     b.recomputeMassPropertiesFromColliders(); b.setAngularDamping(this.drag()); b.setLinearDamping(.03); this.solid(); if (vx || vy || vz) b.setLinvel({ x: vx, y: vy, z: vz }, true); return this;
   }
@@ -95,7 +95,7 @@ export function fragment(hull, p, q, mat, tint, o = {}) {
   const ob = new Obj(p[0] + w[0], p[1] + w[1], p[2] + w[2], q, DYN, 'piece'); ob.small = true; ob.size = Math.hypot(...h); const pt = new Part(); pt.geo = GI.hex; pt.mat = mat; pt.phys = MATS[mat].phys; pt.obj = ob; pt.p = [0, 0, 0]; pt.q = [0, 0, 0, 1]; pt.h = h; pt.tint = tint; pt.nc = false; pt.opt = {}; const vol = 8 * h[0] * h[1] * h[2] * .72; pt.mass = Math.max(.01, vol * pt.phys.dens); pt.hp = pt.hp0 = pt.phys.tough * Math.min(1.4, .3 + Math.min(...h) * 10);
   pt.id = I.alloc(DYN, GI.hex, mat, h[0], h[1], h[2], 0, tint, rnd.f()); if (pt.id < 0) { P.objs.delete(ob); P.world.removeRigidBody(ob.body); return null; } const d = pt.id * 32, H = pt.hull = new Float32Array(24);
   for (let i = 0; i < 8; i++) { let f = 0; for (let a = 0; a < 3; a++) { const s = i >> a & 1 ? 1 : -1, v = (hull[i * 3 + a] - c[a]); H[i * 3 + a] = v; f += Math.round(Math.max(0, Math.min(1, (v / h[a] - s) * .25 + .5)) * 255) * (1 << 8 * a); } I.D[d + 20 + i] = f; }
-  if (o.finA) I.D[d + 28] = pack3(o.finA); if (o.finB) I.D[d + 29] = pack3(o.finB); if (o.burn) { I.D[d + 15] = o.burn; pt.burn = o.burn; }
+  if (o.raw !== undefined) { I.D[d + 30] = o.raw + 1; I.D[d + 31] = o.axis; pt.raw = o.raw; pt.rawAx = o.axis; } if (o.finA) I.D[d + 28] = pack3(o.finA); if (o.finB) I.D[d + 29] = pack3(o.finB); if (o.burn) { I.D[d + 15] = o.burn; pt.burn = o.burn; }
   if (o.box) pt.hull = null; ob.parts.push(pt); ob.dynamic = true; ob.body.setBodyType(R.RigidBodyType.Dynamic, true); ob.collide(pt); ob.body.recomputeMassPropertiesFromColliders(); ob.body.setAngularDamping(ob.drag()); ob.body.setLinearDamping(.05); I.touch(pt.id); ob.place(pt, ob.p, q); return ob;
 }
 const pack3 = c => Math.max(1, Math.round(Math.sqrt(Math.min(1, c[0])) * 255) + Math.round(Math.sqrt(Math.min(1, c[1])) * 255) * 256 + Math.round(Math.sqrt(Math.min(1, c[2])) * 255) * 65536);

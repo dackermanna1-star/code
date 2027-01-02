@@ -3,7 +3,7 @@ export let gl = null;
 export const caps = { maxSamples: 4, aniso: 1, anisoExt: null, renderer: '' };
 
 /** Fixed texture units shared by all programs, so binding once per frame is enough. */
-export const UNIT = { uAlb: 0, uNrm: 1, uDamage: 2, uGI0: 3, uGI1: 4, uCells: 5, uVis: 6, uShadow: 7, uShadowDyn: 8, uPrev: 9, uPrevDepth: 10, uMats: 11, uGrunge: 12, uNoise3: 13, uDecals: 14,
+export const UNIT = { uAlb: 0, uNrm: 1, uDamage: 2, uGI0: 3, uGI1: 4, uCells: 5, uVis: 6, uShadow: 7, uShadowDyn: 8, uPrev: 9, uPrevDepth: 10, uMats: 11, uGrunge: 12, uNoise3: 13, uDecals: 14, uWet: 15,
   uInst: 16, uSmoke: 17, uFire: 18, uBlast: 19, uPuff: 20, uTex: 21, uTex2: 22, uDepth: 23, uAO: 24, uVol: 25, uBloom: 26, uExpo: 27, uDistort: 28, uBits: 29 };
 const SCRATCH = 31;
 

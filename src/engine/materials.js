@@ -71,7 +71,7 @@ def('plastic', 'dial', 1, { r: .7, f: 0, phys: 'plastic' }); def('plasticGl', 'd
 def('glass', 'dial', 1, { r: .1, phys: 'glass' }); def('glassDk', 'dial', 1, { r: .16, tint: 0x0a0d0e, f: GLOSS, phys: 'glass' }); def('mirror', 'dial', 1, { r: .06, m: 1, tint: 0xe4ecea, f: GLOSS, phys: 'glass' });
 def('glow', 'dial', 1, { f: EMIT, phys: 'glass' }); def('glowCloth', 'fabric', .2, { f: EMIT, phys: 'fabric' }); def('screen', 'dial', 1, { r: .2, tint: 0x15181a, f: EMIT | GLOSS, phys: 'glass' });
 def('paper', 'paper', .4, { phys: 'paper' }); def('book', 'fabric', .12, { phys: 'paper' }); def('cardboard', 'cardboard', .6, { phys: 'paper' }); def('ceramic', 'dial', 1, { r: .3, f: GLOSS, phys: 'ceramic' });
-def('pic', 'dial', 1, { f: UNIQ | ATLAS, r: 1.1, phys: 'paper' }); def('picGl', 'dial', 1, { f: UNIQ | ATLAS | GLOSS, r: .3, phys: 'board' }); def('tv', 'dial', 1, { f: UNIQ | ATLAS | GLOSS, r: .18, phys: 'glass' });
+def('ceramRaw', 'gypsum', .4, { tint: 0xe6ddcb, phys: 'ceramic' }); def('pic', 'dial', 1, { f: UNIQ | ATLAS, r: 1.1, phys: 'paper' }); def('picGl', 'dial', 1, { f: UNIQ | ATLAS | GLOSS, r: .3, phys: 'board' }); def('tv', 'dial', 1, { f: UNIQ | ATLAS | GLOSS, r: .18, phys: 'glass' });
 def('concObj', 'concrete', 1.5, { phys: 'concrete' }); def('stairObj', 'stair', 1.5, { f: GLOSS, phys: 'concrete' }); def('brickObj', 'gypsum', .5, { tint: 0xb4583a, phys: 'brick' });
 def('asphalt', 'asphalt', 3, { phys: 'earth' }); def('ground', 'ground', 4, { phys: 'earth' }); def('bark', 'bark', .9, { phys: 'wood' }); def('leaf', 'dial', 1, { r: 1.2, f: CLOTH, phys: 'paper' }); def('soil', 'ground', 1, { phys: 'earth' }); def('food', 'plaster', .4, { phys: 'paper' });
 

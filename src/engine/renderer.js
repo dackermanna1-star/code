@@ -11,6 +11,7 @@ import { G, gi, BX, BZ, H, LEVELS } from '../world/plan.js';
 import { A, bindAtmos } from '../sim/atmos.js';
 import { DS } from '../sim/destruction.js';
 import { drawBits } from '../sim/debris.js';
+import { bindWater } from '../sim/water.js';
 import * as FX from '../sim/particles.js';
 import { m4, mul, perspective, ortho, lookDir, invert, fromQT, frustum, boxInFrustum, clamp, norm, cross, qrot } from './math.js';
 
@@ -91,7 +92,7 @@ export function render(cam, dt, now) {
   for (const z of W.zones2) if ((z.ext && ext || z.rooms.some(r => now - seenT[r] < 1.4)) && boxInFrustum(FR, ...z.box)) { const d = Math.hypot((z.box[0] + z.box[3]) / 2 - cam.p[0], (z.box[1] + z.box[4]) / 2 - cam.p[1], (z.box[2] + z.box[5]) / 2 - cam.p[2]); vis.push(z.id, d < 11 ? 1 : 0); }
   // frame constants
   const U = ubo; U.set(VP, 0); U.set(V, 16); U.set(IVP, 32); U.set(PVP, 48); U.set(SVP, 64); U.set(DVP, 80); U.set([...cam.p, now % 1000], 96); U.set([...env.sun.d, env.sun.on ? 1 : 0], 100); U.set(env.sun.c, 104); U.set(env.sky.z, 108); U.set(env.sky.h, 112); U.set(env.sky.g, 116); U.set([w, h, 1 / w, 1 / h], 120); U.set([G.ox, G.oy, G.oz, 0], 124); U.set([1 / G.cx, 1 / G.cy, 1 / G.cz, 0], 128); U.set([G.nx, G.ny, G.nz, env.night ? 1 : 0], 132); U.set(Rn.flash, 136); U.set([0, Rn.frame % 64, Rn.q.ssr && !Rn.fresh ? 1 : 0, .00052], 144); U.set(A.lp, 148); U.set(A.lc, 180); gl.bindBuffer(gl.UNIFORM_BUFFER, ub); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ub);
-  bindAtmos(); bind(UNIT.uPrev, Pv.c); bind(UNIT.uPrevDepth, Pv.d);
+  bindAtmos(); bindWater(); bind(UNIT.uPrev, Pv.c); bind(UNIT.uPrevDepth, Pv.d);
   // ---- opaque ----
   to(T.ms); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); I.stats.draws = I.stats.inst = I.stats.tris = 0;
   if (Rn.vm.length) { gl.depthRange(0, .06); I.draw(Rn.vm, 'opaque', { box: pr.box, hex: pr.hex, geo: pr.geo, cut: pr.geo }); gl.depthRange(0, 1); }
