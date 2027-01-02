@@ -1,0 +1,28 @@
+{
+  "name": "time-travel-museum",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An explorable first-person museum with evidence-graded historical and deep-time reconstructions.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "vite build && vite preview --open",
+    "typecheck": "tsc --noEmit",
+    "assets:textures": "node scripts/build-textures.mjs",
+    "shot": "node scripts/shot.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "ktx2-encoder": "^0.6.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

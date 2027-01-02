@@ -1,0 +1,23 @@
+[
+ {
+  "name": "trex",
+  "file": "trex.glb",
+  "height": 3.9,
+  "walkSpeed": 1.5,
+  "clips": [
+   "idle",
+   "walk",
+   "sniff",
+   "drink"
+  ],
+  "tags": [
+   "hellcreek",
+   "dinosaur",
+   "large"
+  ],
+  "note": "Adult T. rex, 12 m, ~9 t. Lips cover the teeth (B/C, disputed); scales <=1 mm are not resolved, hide reads as creased leather; colour is conjecture (D).",
+  "length": 11.98,
+  "tris": 11600,
+  "kb": 789
+ }
+]
