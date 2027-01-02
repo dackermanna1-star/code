@@ -70,10 +70,10 @@ const BLANK = '<html><head><title>about:blank</title></head><body bgcolor=white>
 
 export function openBrowser(url, opts = {}) {
   const B = { hist: [], pos: -1, loading: 0, zoom: store.get('browser.text', 1), url: '', title: '', html: '', side: null, clean: [], timers: new Set(), visible: true };
-  const chrome = opts.popup !== true;
+  const chrome = opts.popup !== true, FF = opts.skin === 'ferret', NAME = FF ? 'FireFerret' : 'Internet Wanderer';
   const frame = h('iframe', { title: 'Web page' });
   const addr = h('input', { type: 'text', spellcheck: false, autocomplete: 'off', 'aria-label': 'Address' });
-  const pico = h('span', icon('file-html', 16)), throb = h('div.br-throb', icon('browser', 30));
+  const pico = h('span', icon('file-html', 16)), throb = h('div.br-throb', icon(FF ? 'ferret' : 'browser', 30));
   const T = (ic, text, tip, run, cls = '') => h('button.tbtn' + cls, { type: 'button', title: tip, tabindex: -1, onclick: run }, icon(ic, 24), text ? h('span', text) : null);
   const bBack = T('back', 'Back', 'Back', () => go(-1)), bFwd = T('forward', '', 'Forward', () => go(1));
   const ddB = h('button.tbtn.dd', { type: 'button', tabindex: -1, 'aria-label': 'Back list', onclick: e => histMenu(e, -1) }, '▼'), ddF = h('button.tbtn.dd', { type: 'button', tabindex: -1, 'aria-label': 'Forward list', onclick: e => histMenu(e, 1) }, '▼');
@@ -91,7 +91,7 @@ export function openBrowser(url, opts = {}) {
   if (chrome && !store.get('browser.links', true)) linksBar.style.display = 'none';
 
   const W = openWindow({
-    app: 'browser', title: 'Internet Wanderer', icon: 'browser', w: opts.w || Math.min(880, innerWidth), h: opts.h || 640, minW: 260, minH: 160, content, x: opts.x, y: opts.y, maximized: opts.maximized,
+    app: 'browser', title: NAME, icon: FF ? 'ferret' : 'browser', cls: FF ? 'ferret' : '', w: opts.w || Math.min(880, innerWidth), h: opts.h || 640, minW: 260, minH: 160, content, x: opts.x, y: opts.y, maximized: opts.maximized,
     onClosed() { teardown(); B.dead = true; bus.emit('browser:close', B); }, onVisible: v => { B.visible = v; }, onFocus: () => { B.focused = true; }, onBlur: () => { B.focused = false; },
   });
   Object.assign(B, { win: W, frame, nav, go, refresh, popup: !chrome });
@@ -125,7 +125,7 @@ export function openBrowser(url, opts = {}) {
     saveScroll(); busy(true); addr.value = o.from && !o.push ? addr.value : u; status(`Opening page ${u}...`); prog(5); info.classList.remove('on');
     let res;
     if (/^about:/.test(u)) res = { url: u, html: BLANK, title: 'about:blank', status: 200 };
-    else if (!net.online) { await sleep(300); res = { url: u, html: OFFLINE(), title: 'Cannot find server', status: 0, err: true }; }
+    else if (!net.online) { if (!opts.noDial && net.mode === 'dialup') { opts.noDial = true; launch('dialup', { then: () => refresh() }); } await sleep(300); res = { url: u, html: OFFLINE(), title: 'Cannot find server', status: 0, err: true }; }
     else if (o.cached) res = o.cached;
     else {
       const host = (u.match(/^https?:\/\/([^/:]+)/) || [])[1] || '';
@@ -150,7 +150,7 @@ export function openBrowser(url, opts = {}) {
     else if (B.pos < 0) { B.hist.push({ url: finalUrl }); B.pos = 0; }
     Object.assign(B.hist[B.pos], { url: finalUrl, title: res.title, post: o.method === 'POST' });
     B.url = finalUrl; B.title = res.title; B.html = res.html; B.res = res; addr.value = finalUrl;
-    W.setTitle(`${dec(res.title)} - Internet Wanderer`); bBack.disabled = ddB.disabled = B.pos <= 0; bFwd.disabled = ddF.disabled = B.pos >= B.hist.length - 1;
+    W.setTitle(`${dec(res.title)} - ${NAME}`); bBack.disabled = ddB.disabled = B.pos <= 0; bFwd.disabled = ddF.disabled = B.pos >= B.hist.length - 1;
     if (!res.err && /^http/.test(finalUrl)) { markVisited(finalUrl); logHistory(finalUrl, dec(res.title)); bus.emit('visit', { url: finalUrl, title: dec(res.title), site: res.meta }); }
     status(`(1 item remaining) Opening page ${finalUrl}...`); prog(30);
 
@@ -252,6 +252,7 @@ export function openBrowser(url, opts = {}) {
     d.addEventListener('mouseover', e => { const a = e.target.closest && e.target.closest('a[href],area[href]'); if (a) { const s = a.getAttribute('onmouseover_status') || a.dataset.status; status(s || resolve(a.getAttribute('href'), d)); } else if (!B.busy) status('Done'); });
     d.addEventListener('pointerdown', () => { closeMenus(); W.focus(); }, true);
     d.addEventListener('contextmenu', e => { e.preventDefault(); pageMenu(e, d, sub); });
+    for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) d.addEventListener(ev, () => window.__poke && window.__poke(), { passive: true });
     d.addEventListener('keydown', e => { sound.typing2 = 0; if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) sound.typing(e); keys(e, true); });
     d.addEventListener('dragstart', e => e.preventDefault());
   }
@@ -271,7 +272,7 @@ export function openBrowser(url, opts = {}) {
     return E;
   }
   function popup(u, o = {}) {
-    if (store.get('browser.blockPopups', false)) { info.lastChild.textContent = 'Pop-up blocked. To see this pop-up or additional options click here...'; info.classList.add('on'); info.onclick = () => { info.classList.remove('on'); openBrowser(u, { popup: true, w: o.w || 360, h: o.h || 300 }); }; sound.play('balloon'); return null; }
+    if (FF || store.get('browser.blockPopups', false)) { info.lastChild.textContent = 'Pop-up blocked. To see this pop-up or additional options click here...'; info.classList.add('on'); info.onclick = () => { info.classList.remove('on'); openBrowser(u, { popup: true, w: o.w || 360, h: o.h || 300 }); }; sound.play('balloon'); return null; }
     if (windows.filter(w => w.app === 'browser' && w.opts._pop).length > 2) return null;
     const b = openBrowser(u, { popup: true, w: (o.w || 360) + 8, h: (o.h || 300) + 34, status: o.status, x: o.x, y: o.y }); b.win.opts._pop = true; if (o.under) { W.focus(); } return b;
   }
@@ -286,7 +287,7 @@ export function openBrowser(url, opts = {}) {
     else if (mod && k === 'd') { e.preventDefault(); addFav(); } else if (mod && k === 'f') { e.preventDefault(); find(); } else if (mod && (k === 'o' || k === 'l')) { e.preventDefault(); openDlg(); } else if (k === 'F11') { e.preventDefault(); W.toggleMax(); } else if (mod && k === 'h') { e.preventDefault(); toggleSide('history'); } else if (e.altKey && k === 'd') { e.preventDefault(); addr.focus(); }
   }
   // ── menus ──
-  function fileMenu() { return [{ text: '&New Window', key: 'Ctrl+N', run: () => openBrowser(B.url || HOME()) }, { text: '&Open...', key: 'Ctrl+O', run: openDlg }, { text: 'Save &As...', run: savePage }, '-', { text: '&Print...', key: 'Ctrl+P', run: print }, '-', { text: 'P&roperties', run: () => props() }, { text: '&Work Offline', checked: !net.online, run: () => (net.online ? launch('disconnect') : launch('dialup')) }, { text: '&Close', run: () => W.close() }]; }
+  function fileMenu() { return [{ text: '&New Window', key: 'Ctrl+N', run: () => openBrowser(B.url || HOME(), { skin: opts.skin }) }, { text: '&Open...', key: 'Ctrl+O', run: openDlg }, { text: 'Save &As...', run: savePage }, '-', { text: '&Print...', key: 'Ctrl+P', run: print }, '-', { text: 'P&roperties', run: () => props() }, { text: '&Work Offline', checked: !net.online, run: () => (net.online ? launch('disconnect') : launch('dialup')) }, { text: '&Close', run: () => W.close() }]; }
   function editMenu() { const s = () => frame.contentWindow.getSelection().toString(); return [{ text: '&Copy', key: 'Ctrl+C', icon: 'copy', disabled: !s(), run: () => navigator.clipboard?.writeText(s()).catch(() => {}) }, { text: 'Select &All', key: 'Ctrl+A', run: () => { const d = doc(), r = d.createRange(); r.selectNodeContents(d.body); const x = d.defaultView.getSelection(); x.removeAllRanges(); x.addRange(r); } }, '-', { text: '&Find (on This Page)...', key: 'Ctrl+F', run: find }]; }
   function viewMenu() { const Z = [['Lar&gest', 1.3], ['&Larger', 1.15], ['&Medium', 1], ['&Smaller', .9], ['Sm&allest', .8]]; return [{ text: '&Links Bar', checked: linksBar.style.display !== 'none', run: () => { const on = linksBar.style.display === 'none'; linksBar.style.display = on ? '' : 'none'; store.set('browser.links', on); } }, { text: '&Explorer Bar', sub: () => [['&Search', 'search'], ['&Favorites', 'favs'], ['&History', 'history']].map(([t, s]) => ({ text: t, checked: B.side === s, run: () => toggleSide(s) })) }, '-', { text: 'G&o To', sub: () => [{ text: '&Back', key: 'Alt+Left', disabled: B.pos <= 0, run: () => go(-1) }, { text: '&Forward', key: 'Alt+Right', disabled: B.pos >= B.hist.length - 1, run: () => go(1) }, { text: '&Home Page', run: () => nav(HOME()) }, '-', ...B.hist.slice(-9).map((e, i, a) => ({ text: dec(e.title).slice(0, 50) || e.url, checked: B.hist.length - a.length + i === B.pos, run: () => go(B.hist.length - a.length + i - B.pos) }))] }, { text: 'Sto&p', key: 'Esc', disabled: !B.busy, run: stop }, { text: '&Refresh', key: 'F5', run: refresh }, '-', { text: 'Te&xt Size', sub: Z.map(([t, z]) => ({ text: t, checked: B.zoom === z, radio: true, run: () => { B.zoom = z; store.set('browser.text', z); if (doc().body) doc().body.style.zoom = z; } })) }, '-', { text: 'Sour&ce', run: source }, { text: '&Full Screen', key: 'F11', run: () => W.toggleMax() }]; }
   function favItems(list) { return list.map(f => (f.f ? { text: f.f, icon: 'folder', sub: () => (f.kids.length ? favItems(f.kids) : [{ text: '(Empty)', disabled: true }]) } : { text: f.t, icon: 'file-html', run: () => nav(f.u) })); }

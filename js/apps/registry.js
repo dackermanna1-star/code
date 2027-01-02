@@ -7,6 +7,8 @@ const apps = {
   calc: () => import('./accessories.js').then(m => m.openCalc), cmd: () => import('./cmd.js').then(m => m.openCmd), taskmgr: () => import('./accessories.js').then(m => m.openTaskMgr), run: () => import('./accessories.js').then(m => m.openRun), clock: () => import('./accessories.js').then(m => m.openClock),
   control: () => import('./control.js').then(m => m.openControl), display: () => import('./control.js').then(m => m.openDisplay), sounds: () => import('./control.js').then(m => m.openSounds), addremove: () => import('./control.js').then(m => m.openAddRemove), users: () => import('./control.js').then(m => m.openUsers),
   dialup: () => import('./dialup.js').then(m => m.openDialup), disconnect: () => import('./dialup.js').then(m => m.openStatus), mail: () => import('./mail.js').then(m => m.openMail), help: () => import('./help.js').then(m => m.openHelp), find: () => import('./explorer.js').then(m => m.openFind), game: () => import('./gamewin.js').then(m => m.openGameWindow),
+  setup: () => import('./setup.js').then(m => m.openSetup), props: () => import('./setup.js').then(m => m.openProps), openwith: () => import('./setup.js').then(m => m.openWith),
+  goat: () => import('./toys.js').then(m => m.openGoat), ram: () => import('./toys.js').then(m => m.openRam), defrag: () => import('./toys.js').then(m => m.openDefrag),
 };
 export async function launch(name, opts = {}) {
   const l = apps[name]; if (!l) { console.warn('no such program:', name); return null; }
