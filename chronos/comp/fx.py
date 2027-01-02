@@ -10,7 +10,7 @@ def zoomblur(x, c, k, n=17):
     """radial motion streak toward c (k: fraction)"""
     if k < .004: return x
     h = cv2.resize(x, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); s = np.zeros_like(h); cx, cy = c[0] / 2, c[1] / 2
-    for i in range(n): f = 1 + k * (i / (n - 1) - .5); s += cv2.warpAffine(h, np.array([[f, 0, cx * (1 - f)], [0, f, cy * (1 - f)]], np.float32), (h.shape[1], h.shape[0]), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    for i in range(n): f = 1 + k * i / (n - 1); s += cv2.warpAffine(h, np.array([[f, 0, cx * (1 - f)], [0, f, cy * (1 - f)]], np.float32), (h.shape[1], h.shape[0]), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     b = cv2.resize(s / n, (Wd, Hd)); w = min(1., k * 12); return x * (1 - w) + b * w
 def vblur(x, k): k = int(k); return x if k < 2 else cv2.blur(x, (1, k | 1), borderType=cv2.BORDER_REFLECT)
 def lum(x): return x @ np.array([.2126, .7152, .0722], np.float32)
@@ -23,7 +23,7 @@ def t_lens(p, tau, A_, B_, ctx):
     c = ctx['c']; ux, uy, r = polar(c); n = noise(.0032, .0032, 3, 7, tau * .5, 4) - .5; rho = 350 * float(sm(.03, .19, p)) + 1450 * float(sm(.16, .88, p)) ** 1.45 + 40 * math.sin(tau * 9) * (1 - p) * float(sm(.05, .15, p)); edge = r - rho - n * (70 + 120 * p); a = A_.rgb * days(tau, 1.2, 15, 5.); a = zoomblur(a, c, .10 * float(sm(0, .5, p)))
     w = 90 + 60 * p; bend = np.exp(-np.maximum(edge, 0) / (w * 2.2)) * (edge > 0); pre = 16 * math.exp(-tau * 1.1) * np.sin(r * .028 - tau * 17) * np.exp(-r / 900.) * float(sm(0, .08, p)); out = warp(a, -ux * (bend * (w * 1.9) + pre), -uy * (bend * (w * 1.9) + pre), .05)
     if rho > 2:
-        q = np.clip(-edge / max(60., rho * .62), 0, 1); lens = (1 - q) ** 2.2 * max(0, 1 - p * .9) * min(rho, 520.) * .85; b = warp(zoomblur(B_.rgb, c, .12 * (1 - float(sm(.5, .95, p)))), ux * lens, uy * lens, .07); m = sm(3., -9., edge)[..., None]; out = out * (1 - m) + b * m
+        q = np.clip(-edge / max(60., rho * .62), 0, 1); lens = (1 - q) ** 2.2 * max(0, 1 - p * .9) * min(rho, 520.) * .85; rb = np.minimum(np.where(ux > 0, Wd - 1 - xx, xx) / np.maximum(np.abs(ux), 1e-4), np.where(uy > 0, Hd - 1 - yy, yy) / np.maximum(np.abs(uy), 1e-4)) * .93 + .01; lens = rb * (1 - np.exp(-lens / rb)); b = warp(zoomblur(B_.rgb, c, .12 * (1 - float(sm(.5, .95, p)))), ux * lens, uy * lens, .07); m = sm(3., -9., edge)[..., None]; out = out * (1 - m) + b * m
     f2 = noise(.012, .012, 1, 2, tau * 1.6, 3); k = 1 - float(sm(.72, .95, p)); rim = np.exp(-(edge / 7.) ** 2) * 1.5 + np.exp(-np.abs(edge) / 42.) * .42 * (.3 + 1.4 * f2); ring = rim * k * float(sm(.07, .16, p)); col = np.array([.62, .88, 1.15], np.float32) * (1 - p) + np.array([1.25, .92, .55], np.float32) * p; return out + ring[..., None] * col * 1.5
 # ------------------------------------------------------------------ 2  the shaft: 400 million years of rock falls upward past the viewer
 _st = {}
