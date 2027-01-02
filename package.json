@@ -1,0 +1,14 @@
+{
+  "name": "the-internet-2004",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A self-contained, explorable miniature internet, as it was in November 2004.",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node tools/check.mjs",
+    "test": "node tests/run.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
