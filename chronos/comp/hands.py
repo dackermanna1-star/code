@@ -106,20 +106,20 @@ class Hands:
             for (p0, p1, rad, k_) in (((0, 0, .004), (-.014, -.004, .085), .0085, .80), ((-.02, .01, .07), (-.04, .0, .16), .034, .5)):
                 a_, b_ = R2 @ np.array(p0) + T2, R2 @ np.array(p1) + T2; ab = b_ - a_; h = np.clip(((P - a_) @ ab) / (ab @ ab), 0, 1); dd = np.linalg.norm(P - a_ - h[..., None] * ab, axis=-1); sh = 1 - (1 - sh) * (1 - k_ * np.clip(rad / np.maximum(dd, rad * .8), 0, 1) ** 2.2)
             sh = np.where(z8 < 50, sh, 0); m = np.ones((TL.H, TL.W), np.float32); m[y0:y1, x0:x1] -= cv2.GaussianBlur(cv2.resize(sh, (x1 - x0, y1 - y0)), (0, 0), 3); C1[..., :3] *= m[..., None]
-        out = bg * (1 - a1) + C1[..., :3]
+        out = bg * (1 - a1) + C1[..., :3]; thru = 1 - a1                                  # how much of the world still shows
         # --- screen under the crystal
         r = .01435; c4, _ = proj_rig(np.array([[-r, r, -.0013], [r, r, -.0013], [r, -r, -.0013], [-r, -r, -.0013]]), tr, R, fx); D = quad_warp(display(S_, t), c4); out += D * 2.6 * gain * S_['on'] * a1 * np.array([.80, 1., 1.15], np.float32) * (1 if z1 is not None else 1)
         # key ring and bezel light
         kp, _ = proj_rig(np.array([[*WP.KEY, 0.]]), tr, R, fx); ring = np.zeros((TL.H, TL.W), np.uint8); k2 = np.linspace(0, 2 * np.pi, 60); pr, _ = proj_rig(np.c_[WP.KEY[0] + .00255 * np.cos(k2), WP.KEY[1] + .00255 * np.sin(k2), 0 * k2 - .0004], tr, R, fx); cv2.polylines(ring, [np.round(pr * 16).astype(np.int32)], True, 255, 5, cv2.LINE_AA, 4); pulse = S_['on'] * (.35 + .65 * S_['lock'] * (.6 + .4 * math.sin(t * 6)) + 3 * S_['press'] + 3 * S_['jump']); lc = np.array(AM if S_['lock'] > .5 else CY, np.float32) / 255; add = np.zeros_like(bg); add += (ring.astype(np.float32) / 255)[..., None] * lc * 3.2 * pulse * gain
         pr, _ = proj_rig(np.c_[.02125 * np.cos(k2), .02125 * np.sin(k2), 0 * k2 + .0007], tr, R, fx); ring2 = np.zeros((TL.H, TL.W), np.uint8); cv2.polylines(ring2, [np.round(pr * 16).astype(np.int32)], True, 255, 3, cv2.LINE_AA, 4); add += (ring2.astype(np.float32) / 255)[..., None] * lc * (1.1 * S_['roll'] + .5 * S_['lock'] + 4 * S_['jump']) * gain * S_['on']; out += add * a1
-        holo, dimm = s.hologram(S_, t, tr, R, fx); hk_ = S_['on'] * (1 - S_['jump']); out = out * (1 - dimm[..., None] * .62 * hk_) + holo * hk_ * gain
+        holo, dimm = s.hologram(S_, t, tr, R, fx); hk_ = S_['on'] * (1 - S_['jump']); sh_ = 1 - dimm[..., None] * .62 * hk_; out = out * sh_ + holo * hk_ * gain; thru = thru * sh_
         if hz:
-            kk = sorted(s.kr, key=lambda k: np.linalg.norm(WP.hand_live(s.n, WP.hk(s.n)[k])[0] - T2))[:2]; C2, z2, _ = s.layer('R', [(kk[0], 1.)] + [(k, .25) for k in kk[1:]], T2, R2, np.tile(np.eye(3, 4), (NP_, 1, 1)), glow * .8, gcol, light); a2 = C2[..., 3:]; out = out * (1 - a2) + C2[..., :3]
-        # shutter: the swing of the forearm
+            kk = sorted(s.kr, key=lambda k: np.linalg.norm(WP.hand_live(s.n, WP.hk(s.n)[k])[0] - T2))[:2]; C2, z2, _ = s.layer('R', [(kk[0], 1.)] + [(k, .25) for k in kk[1:]], T2, R2, np.tile(np.eye(3, 4), (NP_, 1, 1)), glow * .8, gcol, light); a2 = C2[..., 3:]; out = out * (1 - a2) + C2[..., :3]; thru = thru * (1 - a2)
+        # shutter: the swing of the forearm blurs the arm, never the world behind it
         h_ = .25 / TL.FPS; c0, _ = proj_rig(np.zeros((1, 3)), *WP.live(s.n, u - h_)[:2], fx); c1, _ = proj_rig(np.zeros((1, 3)), *WP.live(s.n, u + h_)[:2], fx); v = c1[0] - c0[0]; ln = float(np.hypot(*v))
         if ln > 1.5 and np.isfinite(ln):
             n = int(min(ln, 90)) | 1; K = np.zeros((n, n), np.float32); d_ = v / ln * (n - 1) / 2; cv2.line(K, tuple(np.round((n // 2 - d_) * 16).astype(int).tolist()), tuple(np.round((n // 2 + d_) * 16).astype(int).tolist()), 1., 1, cv2.LINE_AA, 4); K = K / K.sum() if K.sum() > 0 else None
-            if K is not None: out = cv2.filter2D(out.astype(np.float32), -1, K, borderType=cv2.BORDER_REPLICATE)
+            if K is not None: bl_ = lambda q: cv2.filter2D(np.ascontiguousarray(q, np.float32), -1, K, borderType=cv2.BORDER_REPLICATE); tb = bl_(thru); out = bg * (tb[..., None] if tb.ndim == 2 else tb) + bl_(out - bg * thru)
         return out.astype(np.float32)
     def hologram(s, S_, t, tr, R, fx):
         """volumetric globe (coastlines reconstructed for the dialled age) and read-out, hanging over the dial"""

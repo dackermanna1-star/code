@@ -13,7 +13,7 @@ ENVS = {
     water=dict(zw=-.24, amp=.0022, scale=1.6, rough=.05, flow=(.03, -.05), absorb=(.42, .10, .075), scat=(.006, .135, .118), caust=1.7, sunc=(7., 6.8, 6.3), fres=.02, foam=0),                # cold, clear, unpolluted sea
     fog=[dict(dens=.00016, h0=-.3, hf=300, bank=0, bh0=0, bhf=1, bscale=1, vel=(0, 0, 0), col=(.72, .86, 1.0), sunc=(.9, .88, .82), g=.55, maxd=9000, warpn=0)],
     part=[dict(n=120, box=9, size=.0022, bright=(1.2, 1.2, 1.15), vel=(1.2, .3, .02), turb=.2, alpha=.35, glow=2.)]),                                                                             # fine quartz dust on the sea breeze; no insects yet filling this air
- 'future': dict(sun=(14, 29), wind=0., ev=-.38, wb=(1.02, 1., .95), sat=1.30, contrast=1.34, shimmer=7., disc=(.30, (60, 46, 30), .10),
+ 'future': dict(aureole=(1., (1.6, 1.32, .98)), sun=(14, 29), wind=0., ev=-.38, wb=(1.02, 1., .95), sat=1.30, contrast=1.34, shimmer=7., disc=(.30, (60, 46, 30), .10),
     water=dict(zw=-.10, amp=.0007, scale=.5, rough=.02, flow=(.02, .01), absorb=(1.1, 7.5, 6.0), scat=(.42, .105, .115), caust=.1, sunc=(7., 5.6, 4.), fres=.022, foam=0),                         # viscous, near-saturated brine tinted by halophiles
     fog=[dict(dens=.000125, h0=-.1, hf=900, bank=0, bh0=0, bhf=1, bscale=1, vel=(0, 0, 0), col=(.98, .66, .44), sunc=(1.5, 1.1, .74), g=.68, maxd=14000, warpn=0),
          dict(dens=0., h0=0, hf=1, bank=.010, bh0=-.1, bhf=5., bscale=30., vel=(1.1, .3, .12), col=(1.0, .76, .56), sunc=(1.7, 1.25, .85), g=.6, maxd=900, warpn=0)],                                  # vapour steaming off hot brine

@@ -75,6 +75,7 @@ class Env:
         if fx:
             for f in P.get('fog', []): fo = st(Fog, sund=sd, **f); L.fog(A(c), A(z), C.byref(cam), C.byref(fo), F(t), 4, int(u * 24) & 1023)
             if 'halo' in P: halo(c, z, cam, sd, P['halo'])
+            if 'aureole' in P: aureole(c, z, cam, sd, *P['aureole'])
             if 'disc' in P: sundisc(c, z, cam, sd, *P['disc'])
             if 'part' in P:
                 p1 = mkcam(*TL.cam(s.n, u - .5 / 24), W, H)
@@ -82,6 +83,11 @@ class Env:
         return c.reshape(H, W, 3), z.reshape(H, W), cam, mask.reshape(H, W)
 def dirs(cam):
     x = (np.arange(cam.W, dtype=np.float32) + .5 - cam.W / 2) / cam.fx; y = -(np.arange(cam.H, dtype=np.float32) + .5 - cam.H / 2) / cam.fx; R = np.array(cam.R[:], np.float32).reshape(3, 3); d = x[None, :, None] * R[:, 0] + y[:, None, None] * R[:, 1] - R[:, 2]; return d / np.linalg.norm(d, axis=-1, keepdims=True)
+def aureole(c, z, cam, sd, k, col):
+    """light scattered forwards by haze rises without a step towards the sun's disc"""
+    W, H = cam.W, cam.H; R = np.array(cam.R[:]).reshape(3, 3); xx, yy = np.meshgrid((np.arange(W) + .5 - W / 2) / cam.fx, -(np.arange(H) + .5 - H / 2) / cam.fx); d = np.stack([xx, yy, -np.ones_like(xx)], -1) @ R.T; d /= np.linalg.norm(d, axis=-1, keepdims=True); a = np.degrees(np.arccos(np.clip(d @ np.array(sd), -1, 1)))
+    far = 1 - np.exp(-np.minimum(z.reshape(H, W), 3e4) / 2600.); g = k * np.exp(-a / 9.) * .30 * far; i = np.maximum(np.exp(-a / 1.5) - math.exp(-5.1 / 1.5), 0) * far                 # the rendered sky levels off inside 5 degrees: carry its slope on to the disc
+    c += (g[..., None] * np.array(col) + i[..., None] * np.array((40., 26.5, 17.)) * k).astype(np.float32).reshape(c.shape)
 def halo(c, z, cam, sd, k):
     """22-degree ice-crystal halo with parhelia: diamond dust in the air between viewer and sky"""
     d = dirs(cam).reshape(-1, 3); a = np.degrees(np.arccos(np.clip(d @ np.array(sd, np.float32), -1, 1))); ring = np.where(a < 22, np.exp(-((a - 22) / .35) ** 2), np.exp(-(a - 22) / 2.2)); ring = np.where(a < 20.5, 0, ring); el = np.degrees(np.arcsin(d[:, 2])); sel = math.degrees(math.asin(sd[2])); dog = np.exp(-((el - sel) / 1.3) ** 2) * np.where(a > 21.6, np.exp(-(a - 21.6) / 2.6), np.exp(-((a - 21.6) / .5) ** 2)) * 2.6
